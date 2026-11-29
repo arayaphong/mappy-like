@@ -63,16 +63,18 @@ void NamcoIo::set_reset(bool asserted)
     }
 }
 
-void NamcoIo::tick(const InputState& inputs)
+std::optional<NamcoIo::ControlSample> NamcoIo::tick(const InputState& inputs)
 {
     if (reset_)
-        return;
+        return std::nullopt;
 
+    std::optional<ControlSample> controls_sample;
     for (std::size_t i = 0; i < chips_.size(); ++i) {
         auto& chip = chips_[i];
         auto& reg = chip.registers;
         const auto ports = i == 1 ? dips(inputs) : controls(inputs);
-        switch (reg[8]) {
+        const auto mode = reg[8];
+        switch (mode) {
         case 1:
             for (std::size_t port = 0; port < ports.size(); ++port)
                 reg[4 + port] = static_cast<std::uint8_t>(ports[port]);
@@ -80,7 +82,7 @@ void NamcoIo::tick(const InputState& inputs)
         case 2:
             chip.coins_per_credit = {reg[9], reg[11]};
             chip.credits_per_coin = {reg[10], reg[12]};
-            break;
+            continue;
         case 3:
             process_controls(chip, ports);
             break;
@@ -94,11 +96,13 @@ void NamcoIo::tick(const InputState& inputs)
             break;
         case 5:
             self_test(chip);
-            break;
+            continue;
         default:
-            break;
+            continue;
         }
+        if (i == 0) controls_sample = ControlSample{mode, ports};
     }
+    return controls_sample;
 }
 
 void NamcoIo::process_controls(Controller& chip, const std::array<unsigned, 4>& ports)

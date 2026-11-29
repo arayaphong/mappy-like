@@ -33,11 +33,11 @@ Cpu6809::Cpu6809(void* context, Read read, Write write)
 
 Cpu6809::~Cpu6809() = default;
 
-void Cpu6809::reset() { cpu_->reset(); }
+void Cpu6809::reset(std::uint64_t) { cpu_->reset(); }
 
-void Cpu6809::set_irq(bool asserted) { cpu_->set_irq(asserted); }
+void Cpu6809::set_irq(std::uint64_t, bool asserted) { cpu_->set_irq(asserted); }
 
-unsigned Cpu6809::step() {
+unsigned Cpu6809::step(std::uint64_t) {
     const auto cycles = cpu_->execute();
     // Keep the board scheduler moving even on reserved opcodes, which the
     // upstream core reports as zero cycles.
@@ -45,5 +45,15 @@ unsigned Cpu6809::step() {
 }
 
 std::uint16_t Cpu6809::pc() const { return cpu_->get_pc(); }
+
+Cpu6809::Registers Cpu6809::registers() const {
+    return {cpu_->get_pc(), cpu_->get_xr(), cpu_->get_yr(), cpu_->get_us(), cpu_->get_sp(),
+            cpu_->get_ac(), cpu_->get_br(), cpu_->get_dp(), cpu_->get_cc()};
+}
+
+void Cpu6809::set_pc_and_cc(std::uint16_t pc, std::uint8_t cc) {
+    cpu_->set_pc(pc);
+    cpu_->set_cc(cc);
+}
 
 }  // namespace mappy

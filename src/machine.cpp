@@ -1,15 +1,13 @@
 #include "machine.hpp"
-#include "rom_program.hpp"
 
 #include <algorithm>
-#include <fstream>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 
 namespace mappy {
 namespace {
 
-constexpr std::array<char, 9> asset_header{'M', 'P', 'Y', 'A', 'S', 'S', 'E', 'T', '\x01'};
 constexpr auto never = std::numeric_limits<std::uint64_t>::max();
 constexpr auto clocks_per_sample = Machine::clock / Machine::sample_rate;
 constexpr unsigned io_delay = 77; // 50 microseconds after the start of vblank.
@@ -17,132 +15,79 @@ constexpr unsigned vblank_start = 224 * Machine::clocks_per_line;
 
 } // namespace
 
-Assets Assets::load(const std::filesystem::path& path) {
-    std::ifstream file(path, std::ios::binary);
-    if (!file) {
-        throw std::runtime_error("Could not open assets: " + path.string());
+Machine::Machine(const Assets& assets, Programs programs, const Processor::Factory& main,
+                 const Processor::Factory& sound, VBlankObserver observe_vblank,
+                 IoObserver observe_io)
+    : board_(assets), programs_(programs), main_cpu_(main({this, read_main, write_main})),
+      sound_cpu_(sound({this, read_sound, write_sound})), observe_vblank_(std::move(observe_vblank)),
+      observe_io_(std::move(observe_io)) {
+    if ((!programs.main.empty() && programs.main.size() != 0x6000) ||
+        (!programs.sound.empty() && programs.sound.size() != 0x2000) ||
+        !main_cpu_ || !sound_cpu_) {
+        throw std::invalid_argument("Invalid program window or processor");
     }
-    auto read = [&file](auto& bytes) {
-        file.read(reinterpret_cast<char*>(bytes.data()), bytes.size());
-    };
-    std::array<char, asset_header.size()> header{};
-    read(header);
-    Assets assets{};
-    read(assets.characters);
-    read(assets.sprites);
-    read(assets.palette);
-    read(assets.tile_lookup);
-    read(assets.sprite_lookup);
-    read(assets.waveforms);
-    if (!file || header != asset_header || file.peek() != std::char_traits<char>::eof()) {
-        throw std::runtime_error("Invalid mappy.assets file: " + path.string());
-    }
-    return assets;
-}
-
-Machine::Machine(const Assets& assets)
-    : video_(assets.characters, assets.sprites, assets.palette, assets.tile_lookup,
-             assets.sprite_lookup),
-      sound_(assets.waveforms), main_cpu_(this, read_main, write_main),
-      sound_cpu_(this, read_sound, write_sound) {
     reset();
 }
 
 void Machine::reset() {
-    vram_.fill(0);
-    work_ram_.fill(0);
+    board_.clear_ram();
     time_ = 0;
     vblank_time_ = vblank_start;
     sample_time_ = 0;
     reset_board();
-    frame_ = &video_.render(vram_, work_ram_, scroll_, false);
+    frame_ = &board_.render();
 }
 
 void Machine::reset_board() {
-    latch_ = 0;
-    scroll_ = 0;
-    watchdog_ = 0;
+    board_.reset_devices();
     io_time_ = never;
-    io_.set_reset(true);
-    sound_.set_enabled(false);
-    main_cpu_.reset();
-    sound_cpu_.reset();
-    main_cpu_.set_irq(false);
-    sound_cpu_.set_irq(false);
+    main_cpu_->reset(time_);
+    sound_cpu_->reset(time_);
+    main_cpu_->set_irq(time_, false);
+    sound_cpu_->set_irq(time_, false);
     main_time_ = time_;
     sound_time_ = never;
 }
 
 std::uint8_t Machine::read_main(void* instance, std::uint16_t address) {
     auto& machine = *static_cast<Machine*>(instance);
-    if (address < 0x1000) return machine.vram_[address];
-    if (address < 0x2800) return machine.work_ram_[address - 0x1000];
-    if (address >= 0xa000) return program::main[address - 0xa000];
-    if (address >= 0x4000 && address < 0x4400) return machine.sound_.read(address - 0x4000);
-    if (address >= 0x4800 && address < 0x4820) return machine.io_.read(address - 0x4800);
-    return 0;
+    if (address >= 0xa000 && !machine.programs_.main.empty())
+        return machine.programs_.main[address - 0xa000];
+    return machine.board_.read(Board::Bus::main, address);
 }
 
 std::uint8_t Machine::read_sound(void* instance, std::uint16_t address) {
     auto& machine = *static_cast<Machine*>(instance);
-    if (address < 0x400) return machine.sound_.read(address);
-    if (address >= 0xe000) return program::sound[address - 0xe000];
-    return 0;
+    if (address >= 0xe000 && !machine.programs_.sound.empty())
+        return machine.programs_.sound[address - 0xe000];
+    return machine.board_.read(Board::Bus::sound, address);
 }
 
 void Machine::write_main(void* instance, std::uint16_t address, std::uint8_t data) {
-    auto& machine = *static_cast<Machine*>(instance);
-    if (address < 0x1000) {
-        machine.vram_[address] = data;
-    } else if (address < 0x2800) {
-        machine.work_ram_[address - 0x1000] = data;
-    } else if (address >= 0x3800 && address < 0x4000) {
-        machine.scroll_ = static_cast<std::uint8_t>((address - 0x3800) >> 3);
-    } else if (address >= 0x4000 && address < 0x4400) {
-        machine.sound_.write(address - 0x4000, data);
-    } else if (address >= 0x4800 && address < 0x4820) {
-        machine.io_.write(address - 0x4800, data);
-    } else if (address >= 0x5000 && address < 0x5010) {
-        machine.set_latch(address);
-    } else if (address == 0x8000) {
-        machine.watchdog_ = 0;
-    }
+    static_cast<Machine*>(instance)->write_board(Board::Bus::main, address, data);
 }
 
 void Machine::write_sound(void* instance, std::uint16_t address, std::uint8_t data) {
-    auto& machine = *static_cast<Machine*>(instance);
-    if (address < 0x400) {
-        machine.sound_.write(address, data);
-    } else if (address >= 0x2000 && address < 0x2010) {
-        machine.set_latch(address);
-    }
+    static_cast<Machine*>(instance)->write_board(Board::Bus::sound, address, data);
 }
 
-void Machine::set_latch(std::uint16_t address) {
-    const auto index = (address & 0x0e) >> 1;
-    const auto mask = 1u << index;
-    const bool on = address & 1;
-    if (static_cast<bool>(latch_ & mask) == on) return;
-    latch_ = static_cast<std::uint8_t>(on ? latch_ | mask : latch_ & ~mask);
+void Machine::write_board(Board::Bus bus, std::uint16_t address, std::uint8_t data) {
+    const auto change = board_.write(bus, address, data);
+    if (!change) return;
+    const auto [index, on] = *change;
     switch (index) {
     case 0:
-        if (!on) sound_cpu_.set_irq(false);
+        if (!on) sound_cpu_->set_irq(time_, false);
         break;
     case 1:
-        if (!on) main_cpu_.set_irq(false);
-        break;
-    case 3:
-        sound_.set_enabled(on);
-        break;
-    case 4:
-        io_.set_reset(!on);
+        if (!on) main_cpu_->set_irq(time_, false);
         break;
     case 5:
         if (on) {
-            sound_cpu_.reset();
+            sound_cpu_->reset(time_);
             sound_time_ = time_;
         } else {
-            sound_cpu_.set_irq(false);
+            sound_cpu_->set_irq(time_, false);
             sound_time_ = never;
         }
         break;
@@ -150,11 +95,12 @@ void Machine::set_latch(std::uint16_t address) {
 }
 
 void Machine::vblank() {
-    frame_ = &video_.render(vram_, work_ram_, scroll_, latch_ & 4);
-    if (++watchdog_ >= 8) reset_board();
-    if (latch_ & 1) sound_cpu_.set_irq(true);
-    if (latch_ & 2) main_cpu_.set_irq(true);
-    if (latch_ & 16) io_time_ = time_ + io_delay;
+    if (observe_vblank_) observe_vblank_(time_, board_);
+    frame_ = &board_.render();
+    if (board_.watchdog_expired()) reset_board();
+    if (board_.latch(0)) sound_cpu_->set_irq(time_, true);
+    if (board_.latch(1)) main_cpu_->set_irq(time_, true);
+    if (board_.latch(4)) io_time_ = time_ + io_delay;
     vblank_time_ += clocks_per_frame;
 }
 
@@ -165,23 +111,35 @@ void Machine::run_until(std::uint64_t end, const InputState& input) {
         if (time_ == vblank_time_) {
             vblank();
         } else if (time_ == io_time_) {
-            io_.tick(input);
+            const auto sampled = board_.tick_io(input);
+            if (sampled && observe_io_) observe_io_(time_, *sampled);
             io_time_ = never;
         } else if (time_ == sample_time_) {
-            samples_[sample_index_++] = sound_.sample();
+            samples_[sample_index_++] = board_.sample();
             sample_time_ += clocks_per_sample;
         } else if (time_ == main_time_) {
-            main_time_ += std::max(1u, main_cpu_.step());
+            main_time_ += std::max(1u, main_cpu_->step(time_));
         } else {
-            const auto elapsed = std::max(1u, sound_cpu_.step());
+            const auto elapsed = std::max(1u, sound_cpu_->step(time_));
             if (sound_time_ != never) sound_time_ += elapsed;
         }
     }
 }
 
-void Machine::advance_frame(const InputState& input) {
+void Machine::advance_frame(InputState input, std::span<const InputChange> changes) {
+    const auto end = time_ + clocks_per_frame;
+    if (!changes.empty() &&
+        (changes.front().tick < time_ || changes.back().tick >= end ||
+         !std::ranges::is_sorted(changes, {}, &InputChange::tick))) {
+        throw std::invalid_argument("Input changes must be ordered within the current frame");
+    }
     sample_index_ = 0;
-    run_until(time_ + clocks_per_frame, input);
+    for (const auto& change : changes) {
+        // run_until stops before events at its end tick, so the new state wins ties.
+        run_until(change.tick, input);
+        input = change.state;
+    }
+    run_until(end, input);
 }
 
 } // namespace mappy

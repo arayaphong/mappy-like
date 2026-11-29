@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
 
 namespace mappy {
@@ -16,10 +17,15 @@ struct InputState {
 // Two Namco 58XX controllers, each with sixteen 4-bit host registers.
 class NamcoIo {
 public:
+    struct ControlSample {
+        std::uint8_t mode;
+        std::array<unsigned, 4> ports;
+    };
+
     std::uint8_t read(std::uint16_t offset) const;
     void write(std::uint16_t offset, std::uint8_t value);
     void set_reset(bool asserted);
-    void tick(const InputState& inputs);
+    std::optional<ControlSample> tick(const InputState& inputs);
 
 private:
     struct Controller {
@@ -46,6 +52,7 @@ public:
     std::uint8_t read(std::uint16_t offset) const;
     void write(std::uint16_t offset, std::uint8_t value);
     void set_enabled(bool enabled);
+    std::span<const std::uint8_t> shared_ram() const { return memory_; }
     std::int16_t sample(); // 48 kHz, signed mono PCM
 
 private:

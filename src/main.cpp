@@ -1,22 +1,18 @@
+#include "desktop.hpp"
 #include "machine.hpp"
 
-#include <X11/XKBlib.h>
-#include <X11/Xlib.h>
-#include <X11/Xutil.h>
-#include <X11/keysym.h>
-#include <dlfcn.h>
-
 #include <algorithm>
-#include <bit>
+#include <array>
 #include <charconv>
-#include <chrono>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
-#include <memory>
+#include <sstream>
 #include <stdexcept>
+#include <string>
 #include <string_view>
-#include <thread>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -25,25 +21,33 @@ using mappy::Machine;
 using mappy::Video;
 namespace fs = std::filesystem;
 
-constexpr int screen_width = Video::height;
-constexpr int screen_height = Video::width;
-constexpr auto frame_period = std::chrono::nanoseconds(Machine::frame_nanoseconds);
-
-std::uint32_t screen_pixel(const Video::Frame& frame, int x, int y) {
-    return frame[(Video::height - 1 - x) * Video::width + y];
-}
+using mappy::screen_height;
+using mappy::screen_pixel;
+using mappy::screen_width;
 
 struct Options {
     fs::path assets;
     fs::path screenshot;
+    fs::path replay;
     unsigned headless_frames = 0;
     unsigned scale = 3;
     bool mute = false;
+    bool trace_vblank_ram = false;
+    bool trace_frame_state = false;
+    bool trace_io = false;
+    bool replay_in_ticks = false;
 };
 
 void usage(std::ostream& out) {
     out << "Usage: mappy [--assets FILE] [--scale 1-4] [--mute]\n"
         << "       mappy --headless FRAMES [--snapshot FRAME.ppm] [--assets FILE]\n"
+        << "             [--replay FILE | --replay-ticks FILE] [--trace-io]\n"
+        << "             [--trace-vblank-ram | --trace-frame-state]\n"
+        << "       --replay reads zero-based FRAME BUTTON press|release events.\n"
+        << "       --replay-ticks reads TICK BUTTON press|release events from cold boot.\n"
+        << "       --trace-io logs sampled 58XX controls to stderr.\n"
+        << "       --trace-vblank-ram streams binary RAM records to stdout.\n"
+        << "       --trace-frame-state streams shared RAM, framebuffer and PCM to stdout.\n"
         << "Controls: 5/6 insert coin, 1/2 start, left/right move, Space opens door.\n"
         << "          A/D/W for player two, F1 service credit, F2 service switch, F3 reset, Esc quit.\n";
 }
@@ -71,6 +75,21 @@ Options parse_options(int argc, char** argv) {
             options.headless_frames = positive_number(value(), 1'000'000);
         } else if (argument == "--snapshot") {
             options.screenshot = value();
+        } else if (argument == "--replay" || argument == "--replay-ticks") {
+            const bool in_ticks = argument == "--replay-ticks";
+            if (!options.replay.empty() && options.replay_in_ticks != in_ticks) {
+                throw std::runtime_error("Choose either --replay or --replay-ticks");
+            }
+            const auto path = value();
+            if (path.empty()) throw std::runtime_error("Empty path for " + std::string(argument));
+            options.replay = path;
+            options.replay_in_ticks = in_ticks;
+        } else if (argument == "--trace-vblank-ram") {
+            options.trace_vblank_ram = true;
+        } else if (argument == "--trace-frame-state") {
+            options.trace_frame_state = true;
+        } else if (argument == "--trace-io") {
+            options.trace_io = true;
         } else if (argument == "--scale") {
             options.scale = positive_number(value(), 4);
         } else if (argument == "--mute") {
@@ -85,203 +104,79 @@ Options parse_options(int argc, char** argv) {
     if (!options.screenshot.empty() && !options.headless_frames) {
         throw std::runtime_error("--snapshot requires --headless FRAMES");
     }
+    if (options.trace_vblank_ram && !options.headless_frames) {
+        throw std::runtime_error("--trace-vblank-ram requires --headless FRAMES");
+    }
+    if (options.trace_frame_state && !options.headless_frames) {
+        throw std::runtime_error("--trace-frame-state requires --headless FRAMES");
+    }
+    if (options.trace_frame_state && options.trace_vblank_ram) {
+        throw std::runtime_error("Choose one binary trace for stdout");
+    }
+    if (!options.replay.empty() && !options.headless_frames) {
+        throw std::runtime_error(options.replay_in_ticks ? "--replay-ticks requires --headless FRAMES"
+                                                         : "--replay requires --headless FRAMES");
+    }
+    if (options.trace_io && !options.headless_frames) {
+        throw std::runtime_error("--trace-io requires --headless FRAMES");
+    }
     if (options.assets.empty()) {
         options.assets = fs::read_symlink("/proc/self/exe").parent_path() / "mappy.assets";
     }
     return options;
 }
 
-// Small PulseAudio simple client. The stable public ABI lets the player run
-// with sound on PulseAudio/PipeWire desktops, or silently without the library.
-enum class PulseFormat : int { s16_le = 3, s16_be = 4 };
-enum class PulseDirection : int { playback = 1 };
-struct PulseStream;
-struct PulseChannelMap;
-struct PulseSampleSpec {
-    PulseFormat format;
-    std::uint32_t rate;
-    std::uint8_t channels;
-};
-struct PulseBufferAttr {
-    std::uint32_t maxlength, tlength, prebuf, minreq, fragsize;
-};
+std::vector<Machine::InputChange> load_replay(const fs::path& path, unsigned frames, bool in_ticks) {
+    if (path.empty()) return {};
+    std::ifstream file(path);
+    if (!file) throw std::runtime_error("Could not open replay: " + path.string());
 
-class Audio {
-public:
-    explicit Audio(bool mute) {
-        if (mute) return;
-        library_ = dlopen("libpulse-simple.so.0", RTLD_NOW | RTLD_LOCAL);
-        if (library_) {
-            auto open = symbol<Open>("pa_simple_new");
-            write_ = symbol<decltype(write_)>("pa_simple_write");
-            close_ = symbol<decltype(close_)>("pa_simple_free");
-            constexpr auto format = std::endian::native == std::endian::little
-                ? PulseFormat::s16_le : PulseFormat::s16_be;
-            const PulseSampleSpec specification{format, Machine::sample_rate, 1};
-            constexpr auto automatic = static_cast<std::uint32_t>(-1);
-            constexpr std::uint32_t frame_bytes = Machine::samples_per_frame * sizeof(std::int16_t);
-            const PulseBufferAttr latency{automatic, 4 * frame_bytes, 2 * frame_bytes,
-                                          frame_bytes, automatic};
-            if (open && write_ && close_) {
-                stream_ = open(nullptr, "Mappy", PulseDirection::playback, nullptr,
-                               "Game audio", &specification, nullptr, &latency, nullptr);
-            }
+    constexpr std::array<std::pair<std::string_view, bool InputState::*>, 12> buttons{{
+        {"left", &InputState::left}, {"right", &InputState::right}, {"action", &InputState::action},
+        {"start1", &InputState::start1}, {"start2", &InputState::start2},
+        {"coin1", &InputState::coin1}, {"coin2", &InputState::coin2},
+        {"service", &InputState::service}, {"service_mode", &InputState::service_mode},
+        {"p2_left", &InputState::p2_left}, {"p2_right", &InputState::p2_right},
+        {"p2_action", &InputState::p2_action},
+    }};
+
+    const auto end_tick = std::uint64_t{frames} * Machine::clocks_per_frame;
+    const auto unit = in_ticks ? "TICK" : "FRAME";
+    std::vector<Machine::InputChange> events;
+    InputState state;
+    std::size_t line_number = 0;
+    for (std::string line; std::getline(file, line);) {
+        ++line_number;
+        std::istringstream fields(line.substr(0, line.find('#')));
+        std::string position_text, name, action, extra;
+        if (!(fields >> position_text)) continue;
+        const auto invalid = [&](std::string_view message) {
+            return std::runtime_error(path.string() + ":" + std::to_string(line_number) + ": " +
+                                      std::string(message));
+        };
+        if (!(fields >> name >> action) || (fields >> extra) ||
+            (action != "press" && action != "release")) {
+            throw invalid(std::string("Expected ") + unit + " BUTTON press|release");
         }
-        if (!stream_) std::cerr << "Audio server unavailable. Playing muted.\n";
-    }
-
-    ~Audio() {
-        if (stream_) close_(stream_);
-        if (library_) dlclose(library_);
-    }
-
-    Audio(const Audio&) = delete;
-    Audio& operator=(const Audio&) = delete;
-
-    void play(std::span<const std::int16_t> samples) {
-        if (stream_ && write_(stream_, samples.data(), samples.size_bytes(), nullptr) != 0) {
-            std::cerr << "Audio connection lost. Playing muted.\n";
-            close_(stream_);
-            stream_ = nullptr;
+        std::uint64_t position = 0;
+        const auto end = position_text.data() + position_text.size();
+        const auto [parsed, error] = std::from_chars(position_text.data(), end, position);
+        if (error != std::errc{} || parsed != end || position >= (in_ticks ? end_tick : frames)) {
+            throw invalid(std::string(unit) + " must be a zero-based index within the headless run");
         }
-    }
-
-private:
-    template<typename T> T symbol(const char* name) const {
-        return reinterpret_cast<T>(dlsym(library_, name));
-    }
-
-    using Open = PulseStream* (*)(const char*, const char*, PulseDirection, const char*,
-                                  const char*, const PulseSampleSpec*, const PulseChannelMap*,
-                                  const PulseBufferAttr*, int*);
-    void* library_ = nullptr;
-    PulseStream* stream_ = nullptr;
-    int (*write_)(PulseStream*, const void*, std::size_t, int*) = nullptr;
-    void (*close_)(PulseStream*) = nullptr;
-};
-
-struct CloseDisplay {
-    void operator()(Display* display) const { XCloseDisplay(display); }
-};
-struct DestroyImage {
-    void operator()(XImage* image) const { XDestroyImage(image); }
-};
-
-class PlayerWindow {
-public:
-    explicit PlayerWindow(int scale) : display_(XOpenDisplay(nullptr)), scale_(scale) {
-        if (!display_) throw std::runtime_error("Could not open an X11 display");
-        const int screen = DefaultScreen(display_.get());
-        auto* visual = DefaultVisual(display_.get(), screen);
-        const int width = screen_width * scale_;
-        const int height = screen_height * scale_;
-        image_.reset(XCreateImage(display_.get(), visual, DefaultDepth(display_.get(), screen),
-                                  ZPixmap, 0, nullptr, width, height, 32, 0));
-        if (!image_) throw std::runtime_error("Could not create the display buffer");
-        image_->data = static_cast<char*>(std::calloc(height, image_->bytes_per_line));
-        if (!image_->data) throw std::bad_alloc();
-        native_rgb_ = image_->bits_per_pixel == 32 && image_->red_mask == 0xff0000 &&
-            image_->green_mask == 0xff00 && image_->blue_mask == 0xff &&
-            (image_->byte_order == LSBFirst) == (std::endian::native == std::endian::little);
-
-        window_ = XCreateSimpleWindow(display_.get(), RootWindow(display_.get(), screen),
-                                      0, 0, width, height, 0, 0, BlackPixel(display_.get(), screen));
-        gc_ = DefaultGC(display_.get(), screen);
-        auto close_atom = XInternAtom(display_.get(), "WM_DELETE_WINDOW", False);
-        close_atom_ = close_atom;
-        XSetWMProtocols(display_.get(), window_, &close_atom, 1);
-        XStoreName(display_.get(), window_, "Mappy");
-        XSizeHints size{};
-        size.flags = PMinSize | PMaxSize;
-        size.min_width = size.max_width = width;
-        size.min_height = size.max_height = height;
-        XSetWMNormalHints(display_.get(), window_, &size);
-        XSelectInput(display_.get(), window_, KeyPressMask | KeyReleaseMask | FocusChangeMask);
-        XkbSetDetectableAutoRepeat(display_.get(), True, nullptr);
-        XMapRaised(display_.get(), window_);
-    }
-
-    bool poll(InputState& input, Machine& machine) {
-        while (XPending(display_.get())) {
-            XEvent event;
-            XNextEvent(display_.get(), &event);
-            if (event.type == ClientMessage && static_cast<Atom>(event.xclient.data.l[0]) == close_atom_) {
-                return false;
-            }
-            if (event.type == FocusOut) {
-                input = InputState{.service_mode = input.service_mode};
-                service_key_ = false;
-            }
-            if (event.type != KeyPress && event.type != KeyRelease) continue;
-            const auto key = XLookupKeysym(&event.xkey, 0);
-            const bool down = event.type == KeyPress;
-            switch (key) {
-            case XK_Escape: if (down) return false; break;
-            case XK_Left: input.left = down; break;
-            case XK_Right: input.right = down; break;
-            case XK_space: input.action = down; break;
-            case XK_1: input.start1 = down; break;
-            case XK_2: input.start2 = down; break;
-            case XK_5: input.coin1 = down; break;
-            case XK_6: input.coin2 = down; break;
-            case XK_a: input.p2_left = down; break;
-            case XK_d: input.p2_right = down; break;
-            case XK_w: input.p2_action = down; break;
-            case XK_F1: input.service = down; break;
-            case XK_F2:
-                if (down && !service_key_) input.service_mode = !input.service_mode;
-                service_key_ = down;
-                break;
-            case XK_F3: if (down) machine.reset(); break;
-            }
+        const auto tick = in_ticks ? position : position * Machine::clocks_per_frame;
+        if (!events.empty() && tick < events.back().tick) {
+            throw invalid(std::string("Replay events must be ordered by ") + unit);
         }
-        return true;
+        const auto button = std::find_if(buttons.begin(), buttons.end(),
+                                         [&](const auto& entry) { return entry.first == name; });
+        if (button == buttons.end()) throw invalid("Unknown replay button: " + name);
+        state.*(button->second) = action == "press";
+        events.push_back({tick, state});
     }
-
-    void show(const Video::Frame& frame) {
-        if (native_rgb_) {
-            for (int y = 0; y < screen_height; ++y) {
-                char* target = image_->data + y * scale_ * image_->bytes_per_line;
-                auto* row = reinterpret_cast<std::uint32_t*>(target);
-                for (int x = 0; x < screen_width; ++x) {
-                    std::fill_n(row + x * scale_, scale_, screen_pixel(frame, x, y) & 0xffffff);
-                }
-                for (int i = 1; i < scale_; ++i) {
-                    std::copy_n(target, image_->bytes_per_line, target + i * image_->bytes_per_line);
-                }
-            }
-        } else {
-            for (int y = 0; y < screen_height; ++y) {
-                for (int x = 0; x < screen_width; ++x) {
-                    const auto rgb = screen_pixel(frame, x, y);
-                    const auto pixel = channel(rgb >> 16, image_->red_mask) |
-                        channel(rgb >> 8, image_->green_mask) | channel(rgb, image_->blue_mask);
-                    for (int j = 0; j < scale_; ++j) {
-                        for (int i = 0; i < scale_; ++i) XPutPixel(image_.get(), x * scale_ + i, y * scale_ + j, pixel);
-                    }
-                }
-            }
-        }
-        XPutImage(display_.get(), window_, gc_, image_.get(), 0, 0, 0, 0, image_->width, image_->height);
-        XFlush(display_.get());
-    }
-
-private:
-    static unsigned long channel(unsigned rgb, unsigned long mask) {
-        if (!mask) return 0;
-        const auto shift = std::countr_zero(mask);
-        return (((rgb & 255) * (mask >> shift) + 127) / 255) << shift;
-    }
-
-    std::unique_ptr<Display, CloseDisplay> display_;
-    std::unique_ptr<XImage, DestroyImage> image_;
-    ::Window window_{};
-    GC gc_{};
-    Atom close_atom_{};
-    int scale_;
-    bool native_rgb_{};
-    bool service_key_{};
-};
+    if (file.bad()) throw std::runtime_error("Could not read replay: " + path.string());
+    return events;
+}
 
 void snapshot(const fs::path& path, const Video::Frame& frame) {
     std::ofstream output(path, std::ios::binary);
@@ -296,32 +191,73 @@ void snapshot(const fs::path& path, const Video::Frame& frame) {
     if (!output) throw std::runtime_error("Could not write snapshot: " + path.string());
 }
 
+void write_trace(std::span<const std::byte> bytes) {
+    std::cout.write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+    if (!std::cout) throw std::runtime_error("Could not write binary trace");
+}
+
+void write_vblank_ram(std::uint64_t tick, const mappy::Board& board) {
+    // Each record contains a little-endian tick followed by Video RAM and Work RAM.
+    std::array<std::uint8_t, 8> tick_bytes{};
+    for (auto& byte : tick_bytes) {
+        byte = static_cast<std::uint8_t>(tick);
+        tick >>= 8;
+    }
+    write_trace(std::as_bytes(std::span(tick_bytes)));
+    write_trace(std::as_bytes(board.video_ram()));
+    write_trace(std::as_bytes(board.work_ram()));
+}
+
+void write_shared_ram(std::uint64_t, const mappy::Board& board) {
+    write_trace(std::as_bytes(board.shared_ram()));
+}
+
+void write_io_sample(std::uint64_t tick, const mappy::NamcoIo::ControlSample& sample) {
+    std::cerr << "58XX " << tick << ' ' << static_cast<unsigned>(sample.mode);
+    for (const auto port : sample.ports) std::cerr << ' ' << port;
+    std::cerr << '\n';
+    if (!std::cerr) throw std::runtime_error("Could not write 58XX input trace");
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
     try {
         const auto options = parse_options(argc, argv);
         const auto assets = mappy::Assets::load(options.assets);
-        Machine machine(assets);
+        auto observe_vblank = options.trace_vblank_ram ? write_vblank_ram : nullptr;
+        if (options.trace_frame_state) observe_vblank = write_shared_ram;
+        const bool binary_trace = observe_vblank != nullptr;
+        Machine machine(assets, observe_vblank,
+                        options.trace_io ? write_io_sample : nullptr);
         InputState input;
         if (options.headless_frames) {
-            for (unsigned i = 0; i < options.headless_frames; ++i) machine.advance_frame(input);
+            const auto events = load_replay(options.replay, options.headless_frames,
+                                            options.replay_in_ticks);
+            std::size_t next = 0;
+            std::uint64_t end_tick = 0;
+            for (unsigned frame = 0; frame < options.headless_frames; ++frame) {
+                end_tick += Machine::clocks_per_frame;
+                const auto first = next;
+                while (next < events.size() && events[next].tick < end_tick) ++next;
+                const auto changes = std::span(events).subspan(first, next - first);
+                machine.advance_frame(input, changes);
+                if (!changes.empty()) input = changes.back().state;
+                if (options.trace_frame_state) {
+                    write_trace(std::as_bytes(std::span(machine.frame())));
+                    write_trace(std::as_bytes(machine.audio()));
+                }
+            }
             if (!options.screenshot.empty()) snapshot(options.screenshot, machine.frame());
-            std::cout << "Completed " << options.headless_frames << " frames.\n";
+            if (binary_trace && !std::cout.flush()) {
+                throw std::runtime_error("Could not finish binary trace");
+            }
+            auto& status = binary_trace ? std::cerr : std::cout;
+            status << "Completed " << options.headless_frames << " frames.\n";
             return 0;
         }
-        PlayerWindow window(options.scale);
-        Audio audio(options.mute);
-        auto deadline = std::chrono::steady_clock::now();
-        while (window.poll(input, machine)) {
-            machine.advance_frame(input);
-            window.show(machine.frame());
-            audio.play(machine.audio());
-            deadline += frame_period;
-            const auto now = std::chrono::steady_clock::now();
-            if (now > deadline + frame_period) deadline = now;
-            std::this_thread::sleep_until(deadline);
-        }
+        mappy::run_desktop(machine, {"Mappy", "Mappy", "Game audio",
+                                    static_cast<int>(options.scale), options.mute});
     } catch (const std::exception& error) {
         std::cerr << "Mappy: " << error.what() << '\n';
         return 1;

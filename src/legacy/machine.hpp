@@ -6,7 +6,9 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <span>
+#include <vector>
 
 namespace mappy {
 
@@ -15,6 +17,13 @@ public:
     struct InputChange {
         std::uint64_t tick;
         InputState state;
+    };
+    // A bus write performed at a given tick, before other events at that tick.
+    struct BusWrite {
+        std::uint64_t tick;
+        Board::Bus bus;
+        std::uint16_t address;
+        std::uint8_t value;
     };
     struct Programs {
         std::span<const std::uint8_t> main;
@@ -41,6 +50,9 @@ public:
     Machine& operator=(const Machine&) = delete;
     void reset();
     void advance_frame(InputState input, std::span<const InputChange> changes = {});
+    // Test hook: injects writes into the running board; replaces earlier writes.
+    void schedule_writes(std::vector<BusWrite> writes);
+    std::uint64_t time() const { return time_; }
     const Video::Frame& frame() const { return *frame_; }
     std::span<const std::int16_t> audio() const { return samples_; }
 
@@ -70,6 +82,9 @@ private:
     std::uint64_t io_time_ = 0;
     std::uint64_t sample_time_ = 0;
     std::uint64_t vblank_time_ = 0;
+    std::vector<BusWrite> writes_;
+    std::size_t next_write_ = 0;
+    std::uint64_t write_time_ = std::numeric_limits<std::uint64_t>::max();
 };
 
 } // namespace mappy

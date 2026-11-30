@@ -76,13 +76,13 @@ class _ProcessTrace:
 
     TRACE_OPTION = None
 
-    def __init__(self, executable, assets, frames, name):
+    def __init__(self, executable, assets, frames, name, arguments=()):
         if frames < 1:
             raise ValueError("frames must be positive")
         self.name = name
         self.frames = frames
         self.command = [str(Path(executable)), "--assets", str(Path(assets)),
-                        "--headless", str(frames), self.TRACE_OPTION]
+                        "--headless", str(frames), self.TRACE_OPTION, *arguments]
         self.raster = bytearray(RASTER_BYTES)
         self.pcm = bytearray(PCM_BYTES)
         self._process = None
@@ -144,8 +144,8 @@ class LegacyTrace(_ProcessTrace):
 
     TRACE_OPTION = "--trace-frame-state"
 
-    def __init__(self, executable, assets, frames, name="Legacy"):
-        super().__init__(executable, assets, frames, name)
+    def __init__(self, executable, assets, frames, name="Legacy", arguments=()):
+        super().__init__(executable, assets, frames, name, arguments)
         self._ram = bytearray(SHARED_RAM_BYTES)
 
     def __iter__(self):
@@ -163,8 +163,8 @@ class NativeTrace(_ProcessTrace):
 
     TRACE_OPTION = "--trace-av"
 
-    def __init__(self, executable, assets, frames, name="Native"):
-        super().__init__(executable, assets, frames, name)
+    def __init__(self, executable, assets, frames, name="Native", arguments=()):
+        super().__init__(executable, assets, frames, name, arguments)
         self._header = bytearray(NATIVE_HEADER.size)
 
     def __iter__(self):

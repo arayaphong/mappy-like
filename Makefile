@@ -19,15 +19,20 @@ NATIVE_DIAGNOSTIC_OBJECTS := $(MEDIA_OBJECTS) build/obj/tests/diagnostics/native
 NATIVE_OUTPUT_OBJECTS := build/obj/src/native/frame_output.o
 NATIVE_TRACE_SYNTHETIC_OBJECTS := $(NATIVE_OUTPUT_OBJECTS) \
                                   build/obj/tests/diagnostics/native_trace_synthetic.o
+LEGACY_INJECT_OBJECTS := $(BOARD_OBJECTS) $(NATIVE_OUTPUT_OBJECTS) \
+                         $(addprefix build/obj/src/legacy/,legacy_machine.o cpu6809.o) \
+                         build/obj/tests/diagnostics/legacy_inject.o $(CPU_CORE_OBJECTS)
 DEPFILES := $(sort $(OBJECTS:.o=.d) $(DIAGNOSTIC_OBJECTS:.o=.d) $(NATIVE_DIAGNOSTIC_OBJECTS:.o=.d) \
-                   $(NATIVE_TRACE_SYNTHETIC_OBJECTS:.o=.d))
+                   $(NATIVE_TRACE_SYNTHETIC_OBJECTS:.o=.d) $(LEGACY_INJECT_OBJECTS:.o=.d))
 
-.PHONY: all clean native-diagnostic native-trace-synthetic
+.PHONY: all clean native-diagnostic native-trace-synthetic legacy-inject
 all: build/mappy build/mappy.assets $(CPU_CORE_DIR)/LICENSE
 
 native-diagnostic: build/native-board-diagnostic build/diagnostic.assets
 
 native-trace-synthetic: build/native-trace-synthetic
+
+legacy-inject: build/legacy-inject
 
 build/rom_program.hpp build/mappy.assets &: tools/prepare_rom.py $(ROM)
 	$(PYTHON) tools/prepare_rom.py "$(ROM)" build
@@ -47,6 +52,9 @@ build/native-board-diagnostic: $(NATIVE_DIAGNOSTIC_OBJECTS)
 build/native-trace-synthetic: $(NATIVE_TRACE_SYNTHETIC_OBJECTS)
 	$(CXX) $(LDFLAGS) $(NATIVE_TRACE_SYNTHETIC_OBJECTS) $(LDLIBS) -o $@
 
+build/legacy-inject: $(LEGACY_INJECT_OBJECTS)
+	$(CXX) $(LDFLAGS) $(LEGACY_INJECT_OBJECTS) $(LDLIBS) -o $@
+
 build/diagnostic.assets: tools/make_diagnostic_assets.py
 	mkdir -p $(@D)
 	$(PYTHON) tools/make_diagnostic_assets.py $@
@@ -65,7 +73,7 @@ build/obj/%.o: %.cpp
 clean:
 	rm -f build/mappy build/board-diagnostic build/mappy.assets build/rom_program.hpp \
 	      build/native-board-diagnostic build/diagnostic.assets build/native-trace-synthetic \
-	      $(sort $(OBJECTS) $(DIAGNOSTIC_OBJECTS) $(NATIVE_DIAGNOSTIC_OBJECTS) \
-	             $(NATIVE_TRACE_SYNTHETIC_OBJECTS)) $(DEPFILES)
+	      build/legacy-inject $(sort $(OBJECTS) $(DIAGNOSTIC_OBJECTS) $(NATIVE_DIAGNOSTIC_OBJECTS) \
+	             $(NATIVE_TRACE_SYNTHETIC_OBJECTS) $(LEGACY_INJECT_OBJECTS)) $(DEPFILES)
 
 -include $(DEPFILES)

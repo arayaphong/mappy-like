@@ -94,6 +94,16 @@ void Machine::write_board(Board::Bus bus, std::uint16_t address, std::uint8_t da
     }
 }
 
+void Machine::schedule_writes(std::vector<BusWrite> writes) {
+    std::ranges::stable_sort(writes, {}, &BusWrite::tick);
+    if (!writes.empty() && writes.front().tick < time_) {
+        throw std::invalid_argument("Scheduled writes must not be in the past");
+    }
+    writes_ = std::move(writes);
+    next_write_ = 0;
+    write_time_ = writes_.empty() ? never : writes_.front().tick;
+}
+
 void Machine::vblank() {
     if (observe_vblank_) observe_vblank_(time_, board_);
     frame_ = &board_.render();
@@ -106,9 +116,14 @@ void Machine::vblank() {
 
 void Machine::run_until(std::uint64_t end, const InputState& input) {
     while (true) {
-        time_ = std::min({main_time_, sound_time_, sample_time_, vblank_time_, io_time_, end});
+        time_ = std::min({main_time_, sound_time_, sample_time_, vblank_time_, io_time_,
+                          write_time_, end});
         if (time_ == end) return;
-        if (time_ == vblank_time_) {
+        if (time_ == write_time_) {
+            const auto& write = writes_[next_write_++];
+            write_board(write.bus, write.address, write.value);
+            write_time_ = next_write_ < writes_.size() ? writes_[next_write_].tick : never;
+        } else if (time_ == vblank_time_) {
             vblank();
         } else if (time_ == io_time_) {
             const auto sampled = board_.tick_io(input);

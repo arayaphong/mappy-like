@@ -4,7 +4,8 @@
 0: every frame matches and both processes end normally after exactly the
 requested frames. 1: a fully read frame differs, and stays 1 once the processes
 are stopped. 2: data is malformed, missing or extra, or a process fails before
-any difference is found. Faults are injected by trace_faults.py on one side.
+any difference is found. Each fault is injected into one running Legacy
+(build/legacy-inject); compare_av.py runs as a separate process.
 """
 
 import subprocess
@@ -19,17 +20,19 @@ from av_trace import (PCM_BYTES, RASTER_BYTES, SHARED_RAM_BYTES,  # noqa: E402
                       LegacyTrace)
 
 LEGACY = ROOT / "build" / "mappy"
+INJECTED = ROOT / "build" / "legacy-inject"
 ASSETS = ROOT / "build" / "mappy.assets"
 FRAMES = 400  # Ends inside the black, silent stretch of frames 287-410.
 RASTER = SHARED_RAM_BYTES
 PCM = SHARED_RAM_BYTES + RASTER_BYTES
 MID_PIXEL = RASTER + 4 * 1000 + 2
 MID_SAMPLE = PCM + 2 * 100 + 1
+assert MID_SAMPLE < PCM + PCM_BYTES
 
-# (description, side, trace_faults.py options, status, text in the report, frames)
+# (description, side, injected arguments, status, text in the report, frames)
 CASES = (
     ("unchanged run", "right", [], 0, "Matched 400 frames", FRAMES),
-    ("shared RAM changed, raster and PCM intact", "right", ["--flip", "10:5"], 0,
+    ("shared RAM changed, raster and PCM intact", "right", ["--flip-ram", "10:5"], 0,
      "Matched 400 frames", FRAMES),
     ("data ends in the middle of a pixel", "right", ["--cut", f"200:{MID_PIXEL}"], 2,
      "right Legacy: stream ended in raster of frame 200", FRAMES),
@@ -41,7 +44,7 @@ CASES = (
      f"right Legacy: stream ended in shared RAM of frame {FRAMES - 1} (0 of", FRAMES),
     ("last frame missing on the left", "left", ["--cut", f"{FRAMES - 1}:0"], 2,
      f"left Legacy: stream ended in shared RAM of frame {FRAMES - 1} (0 of", FRAMES),
-    ("one extra frame", "right", ["--extra"], 2,
+    ("one extra frame", "right", ["--extra-frame"], 2,
      f"right Legacy: data continues after frame {FRAMES - 1}", FRAMES),
     ("complete trace, then exit status 3", "right", ["--exit", "3"], 2,
      "right Legacy: process exited with status 3", FRAMES),
@@ -51,13 +54,17 @@ CASES = (
      "right Legacy: stream ended in shared RAM of frame 100 (0 of 1024 bytes); exit status 1",
      FRAMES),
     ("difference in frame 50, then the process fails", "right",
-     ["--flip", f"50:{RASTER + 8}", "--cut", "120:500", "--exit", "3"], 1,
+     ["--flip-pixel", "50:2:0", "--cut", "120:500", "--exit", "3"], 1,
      "Frame 50: raster at (x=2, y=0)", FRAMES),
     ("difference in frame 50, but its PCM is cut short", "right",
-     ["--flip", f"50:{RASTER + 8}", "--cut", f"50:{MID_SAMPLE}"], 2,
+     ["--flip-pixel", "50:2:0", "--cut", f"50:{MID_SAMPLE}"], 2,
      "right Legacy: stream ended in PCM of frame 50", FRAMES),
+    # Frame 1000 shows this write (see check_first_difference.py); the black frames do not.
+    ("Video RAM written in frame 1000, then the process fails", "right",
+     ["--write", f"{25_344 * 1000}:main:0x0400:0x41", "--exit", "3"], 1,
+     "Frame 1000: raster at (x=18, y=1)", 1100),
     ("difference in frame 5 of 7,800; processes are stopped", "right",
-     ["--flip", f"5:{PCM + 3}"], 1, "Frame 5: PCM sample j=1", 7800),
+     ["--set-sample", "5:1:-256"], 1, "Frame 5: PCM sample j=1", 7800),
 )
 
 
@@ -80,12 +87,11 @@ def compare(frames, left=LEGACY, right=LEGACY):
     return subprocess.run(command, capture_output=True, text=True, timeout=300)
 
 
-def faulty(directory, index, options):
-    """An executable that runs Legacy and alters its trace as `options` say."""
-    script = Path(directory) / f"faulty-{index}"
-    arguments = " ".join(f"'{option}'" for option in options)
-    script.write_text(f"#!/bin/sh\nexec '{sys.executable}' '{ROOT / 'tests' / 'trace_faults.py'}' "
-                      f"'{LEGACY}' {arguments} -- \"$@\"\n")
+def injected(directory, index, arguments):
+    """compare_av.py takes an executable, so pass the injections through a script."""
+    script = Path(directory) / f"injected-{index}"
+    quoted = " ".join(f"'{argument}'" for argument in arguments)
+    script.write_text(f"#!/bin/sh\nexec '{INJECTED}' \"$@\" {quoted}\n")
     script.chmod(0o755)
     return script
 
@@ -94,8 +100,8 @@ def main():
     check_last_frames_repeat()
     failures = 0
     with tempfile.TemporaryDirectory() as directory:
-        cases = [(name, side, faulty(directory, i, options), expected, text, frames)
-                 for i, (name, side, options, expected, text, frames) in enumerate(CASES)]
+        cases = [(name, side, injected(directory, i, arguments), expected, text, frames)
+                 for i, (name, side, arguments, expected, text, frames) in enumerate(CASES)]
         cases.append(("missing executable", "right", Path(directory) / "missing", 2,
                       "No such file or directory", FRAMES))
         for name, side, executable, expected, text, frames in cases:

@@ -22,10 +22,18 @@ NATIVE_TRACE_SYNTHETIC_OBJECTS := $(NATIVE_OUTPUT_OBJECTS) \
 LEGACY_INJECT_OBJECTS := $(BOARD_OBJECTS) $(NATIVE_OUTPUT_OBJECTS) \
                          $(addprefix build/obj/src/legacy/,legacy_machine.o cpu6809.o) \
                          build/obj/tests/diagnostics/legacy_inject.o $(CPU_CORE_OBJECTS)
+# MAME master: a worktree of the release in third_party/mame.revision, built with
+# only the mappy driver. It stays out of this repository's history.
+MAME_DIR := third_party/mame
+MAME_GIT := third_party/mame.git
+MAME_TAG := $(word 1,$(file < third_party/mame.revision))
+MAME_COMMIT := $(word 2,$(file < third_party/mame.revision))
+MAME_FLAGS := SUBTARGET=mappy SOURCES=src/mame/namco/mappy.cpp TOOLS=0 USE_QTDEBUG=0 \
+              NO_USE_PORTAUDIO=1 NO_USE_PULSEAUDIO=1 NO_USE_PIPEWIRE=1 NO_USE_MIDI=1
 DEPFILES := $(sort $(OBJECTS:.o=.d) $(DIAGNOSTIC_OBJECTS:.o=.d) $(NATIVE_DIAGNOSTIC_OBJECTS:.o=.d) \
                    $(NATIVE_TRACE_SYNTHETIC_OBJECTS:.o=.d) $(LEGACY_INJECT_OBJECTS:.o=.d))
 
-.PHONY: all clean native-diagnostic native-trace-synthetic legacy-inject
+.PHONY: all clean native-diagnostic native-trace-synthetic legacy-inject mame
 all: build/mappy build/mappy.assets $(CPU_CORE_DIR)/LICENSE
 
 native-diagnostic: build/native-board-diagnostic build/diagnostic.assets
@@ -33,6 +41,16 @@ native-diagnostic: build/native-board-diagnostic build/diagnostic.assets
 native-trace-synthetic: build/native-trace-synthetic
 
 legacy-inject: build/legacy-inject
+
+mame: $(MAME_DIR)/makefile
+	test "$$(git -C $(MAME_DIR) rev-parse HEAD)" = "$(MAME_COMMIT)" || \
+	    { echo "$(MAME_DIR) is not at $(MAME_TAG) $(MAME_COMMIT)" >&2; exit 1; }
+	+$(MAKE) -C $(MAME_DIR) $(MAME_FLAGS)
+
+$(MAME_DIR)/makefile:
+	test -d $(MAME_GIT) || git clone --bare --depth 1 --branch $(MAME_TAG) \
+	    https://github.com/mamedev/mame.git $(MAME_GIT)
+	git -C $(MAME_GIT) worktree add ../mame $(MAME_TAG)
 
 build/rom_program.hpp build/mappy.assets &: tools/prepare_rom.py $(ROM)
 	$(PYTHON) tools/prepare_rom.py "$(ROM)" build

@@ -77,16 +77,23 @@ class LegacyTrace:
     def __enter__(self):
         # stderr goes to a file so a chatty process can never block on a full pipe.
         self._stderr = tempfile.TemporaryFile()
-        self._process = subprocess.Popen(self.command, stdin=subprocess.DEVNULL,
-                                         stdout=subprocess.PIPE, stderr=self._stderr)
+        try:
+            self._process = subprocess.Popen(self.command, stdin=subprocess.DEVNULL,
+                                             stdout=subprocess.PIPE, stderr=self._stderr)
+        except BaseException:
+            self._stderr.close()
+            raise
         return self
 
     def __exit__(self, *_):
-        if self._process.poll() is None:
-            self._process.kill()
-        self._process.stdout.close()
-        self._process.wait()
-        self._stderr.close()
+        # Stopping a process after a difference must not change the result.
+        try:
+            if self._process.poll() is None:
+                self._process.kill()
+            self._process.stdout.close()
+            self._process.wait()
+        finally:
+            self._stderr.close()
 
     def _fill(self, buffer, frame, what):
         view = memoryview(buffer)
@@ -114,14 +121,14 @@ class LegacyTrace:
         status = self._process.wait()
         if status:
             raise TraceError(f"{self.name}: process exited with status {status}"
-                             f"{self._status_note()}")
+                             f"{self._status_note(with_status=False)}")
 
-    def _status_note(self):
+    def _status_note(self, with_status=True):
         try:  # The stream has ended, so the process is normally exiting.
             status = self._process.wait(timeout=5)
         except subprocess.TimeoutExpired:
             status = None
         self._stderr.seek(0)
         message = self._stderr.read(4096).decode(errors="replace").strip()
-        note = "" if status is None else f"; exit status {status}"
+        note = "" if status is None or not with_status else f"; exit status {status}"
         return f"{note}; stderr: {message}" if message else note

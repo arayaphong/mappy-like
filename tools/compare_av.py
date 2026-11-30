@@ -6,8 +6,11 @@ paired by arrival order and compared as exact integers. The SHA-256 digests
 cover the raw little-endian raster and PCM bytes in frame order, without shared
 RAM, so they can be checked against the recorded reference.
 
-Exit status: 0 when every frame matches and both runs end normally, 1 when a
-frame differs, 2 when a trace is malformed or a process fails.
+Exit status: 0 when every frame matches and both processes end normally after
+exactly the requested frames. 1 when a fully read frame differs; the processes
+are then stopped and the result stays 1. 2 when a trace is malformed, missing
+data, too short or too long, or a process fails before any difference is found.
+Any other failure of the comparator also returns 2, never 1.
 """
 
 import argparse
@@ -157,6 +160,9 @@ def main():
         result = run(args.legacy, args.candidate_legacy or args.legacy, args.assets, args.frames)
     except (TraceError, OSError) as error:
         print(error, file=sys.stderr)
+        return 2
+    except Exception as error:  # An uncaught exception would exit 1, the code for a difference.
+        print(f"Comparator failed: {error!r}", file=sys.stderr)
         return 2
     if result.difference:
         print(result.difference, file=sys.stderr)

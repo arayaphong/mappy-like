@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Task M2: the MAME master's raster through tools/mame/trace.lua.
+"""Tasks M2 and M3: the MAME master's raster and 15XX PCM through tools/mame/trace.lua.
 
-1. Two fresh MAME processes give the same raster for 7,800 frames, and the
-   digest equals the recorded reference, so a reader that misreads both sides
-   the same way still fails. The comparator's memory does not grow with the
-   number of frames.
-2. A third run checks every pixel's alpha, the black stretch, and the raster
-   digest of each checkpoint frame.
+1. Two fresh MAME processes give the same raster and PCM for 7,800 frames, and
+   both digests equal the recorded reference, so a reader that misreads both
+   sides the same way still fails. The comparator's memory does not grow with
+   the number of frames.
+2. A third run checks every pixel's alpha, the black stretch, the raster
+   digest of each checkpoint frame, and the first nonzero PCM sample. The
+   script itself fails if a sample x 1,024 is not an exact 16-bit integer.
 3. A trace that ends early, runs long, or whose script fails is reported as a
    TraceError, never as a normal run.
 
@@ -20,7 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from av_trace import RASTER_BYTES, MameTrace, TraceError  # noqa: E402
+from av_trace import (MAME_SAMPLES, RASTER_BYTES, MameTrace, TraceError,  # noqa: E402
+                      mame_sample_tick)
 from compare_av import compare, peak_rss_kib  # noqa: E402
 
 MAME = ROOT / "third_party" / "mame" / "mappy"
@@ -28,6 +30,10 @@ FRAMES = 7800
 SHORT_FRAMES = 60
 MAX_RSS_GROWTH_KIB = 4 * 1024  # One frame is about 252 KiB.
 VIDEO_SHA256 = "cacafbe08955c51bbec008d748f9928145367e6ecdc6e268ddf6698a08ade298"
+PCM_SHA256 = "6cc8ceb0b0a319cdfee2679a125a8b3327b927d1196aa3cbef6a3646fced7a42"
+SAMPLES = FRAMES * MAME_SAMPLES  # 24,710,400 at 192,000 Hz
+NONZERO_PCM_FRAMES = 898
+FIRST_SOUND = (2153, 68, 72)  # frame, sample within the frame, value (units of 1/1,024)
 BLACK = range(287, 410)  # frames 287-409: every pixel 0xFF000000
 BLACK_PIXEL = (0xFF000000).to_bytes(4, "little")
 CHECKPOINTS = {  # frame: raster SHA-256
@@ -58,10 +64,20 @@ def matched_run(frames):
     return result
 
 
+def first_nonzero(pcm):
+    for index in range(0, len(pcm), 2):
+        if pcm[index] or pcm[index + 1]:
+            return index // 2, int.from_bytes(pcm[index:index + 2], "little", signed=True)
+    return None
+
+
 def check_frames():
-    black, found = [], {}
+    black, found, sound = [], {}, None
     with trace(FRAMES) as run:
-        for frame, raster, _ in run:
+        for frame, raster, pcm in run:
+            if sound is None and any(pcm):
+                sample, value = first_nonzero(pcm)
+                sound = (frame, sample, value)
             if raster[3::4].count(0xFF) != RASTER_BYTES // 4:
                 raise SystemExit(f"Frame {frame}: a pixel has alpha other than 0xFF")
             if raster.count(BLACK_PIXEL) == RASTER_BYTES // 4:
@@ -75,8 +91,12 @@ def check_frames():
     for frame, expected in CHECKPOINTS.items():
         if found[frame] != expected:
             raise SystemExit(f"Frame {frame}: raster SHA-256 {found[frame]}, expected {expected}")
+    if sound != FIRST_SOUND:
+        raise SystemExit(f"First nonzero sample (frame, sample, value) {sound}, expected {FIRST_SOUND}")
+    frame, sample, value = sound
     print(f"Alpha 0xFF in every pixel; black frames {BLACK.start}-{BLACK.stop - 1}; "
-          f"{len(CHECKPOINTS)} checkpoint digests match")
+          f"{len(CHECKPOINTS)} checkpoint digests match; first sound at frame {frame}, "
+          f"sample {sample}, tick {mame_sample_tick(frame, sample)}, value {value}")
 
 
 def expect_error(description, text, frames, **options):
@@ -98,12 +118,18 @@ def main():
     short_rss = peak_rss_kib()
     result = matched_run(FRAMES)
     growth = peak_rss_kib() - short_rss
-    if result.video_sha256 != VIDEO_SHA256:
-        raise SystemExit(f"raster SHA-256 {result.video_sha256}, expected {VIDEO_SHA256}")
+    expected = {"video_sha256": VIDEO_SHA256, "pcm_sha256": PCM_SHA256, "samples": SAMPLES,
+                "nonzero_pcm_frames": NONZERO_PCM_FRAMES}
+    for field, value in expected.items():
+        if getattr(result, field) != value:
+            raise SystemExit(f"{field}: expected {value}, got {getattr(result, field)}")
     if growth > MAX_RSS_GROWTH_KIB:
         raise SystemExit(f"Peak RSS grew by {growth} KiB from {SHORT_FRAMES} to {FRAMES} frames")
     print(f"Matched {FRAMES} frames from two fresh MAME processes: {result.pixels} pixels, "
-          f"raster SHA-256 {result.video_sha256}, peak RSS growth {growth} KiB")
+          f"{result.samples} samples, {result.nonzero_pcm_frames} frames with nonzero PCM, "
+          f"peak RSS growth {growth} KiB")
+    print(f"raster SHA-256: {result.video_sha256}")
+    print(f"PCM SHA-256:    {result.pcm_sha256}")
 
     check_frames()
 

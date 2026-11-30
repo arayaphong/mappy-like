@@ -14,9 +14,12 @@ the ones the shared clock gives for that frame (src/native/frame_output.hpp).
 MAME: `tools/mame/trace.lua` runs inside a fresh MAME process and writes
 MPNF version 2 records to a FIFO the reader creates. The 40-byte header adds the
 sample rate and the number of samples in the frame (u32 each) to the version 1
-fields. Ticks count from MAME's time zero, which is the start of a VBlank, so
-VBlank n is at tick 25,344 (n + 1); the reader checks the frame number, both
-ticks and the sample count. MAME VBlank n pairs with Native frame n (checked in
+fields. PCM is the 15XX stream at 192,000 Hz before MAME mixes or resamples
+it, 3,168 signed 16-bit samples per frame in units of 1/1,024 (one internal
+step: the sum over voices of waveform x volume). Ticks count from MAME's time
+zero, which is the start of a VBlank, so VBlank n is at tick 25,344 (n + 1) and
+the frame's samples run from VBlank n - 1; the reader checks the frame number,
+both ticks, the rate and the sample count. MAME VBlank n pairs with Native frame n (checked in
 task M2 of docs/mame-master-plan.md); the reader does not shift frames.
 
 Every reader exposes only the raster and PCM. Every buffer is allocated once,
@@ -50,6 +53,9 @@ NATIVE_FRAME_BYTES = NATIVE_HEADER.size + RASTER_BYTES + PCM_BYTES
 # Version 2 adds the sample rate and the number of samples in the frame.
 TRACE_V2_HEADER = struct.Struct("<4sIQQQII")
 TRACE_V2_VERSION = 2
+MAME_SAMPLE_RATE = 192_000  # the 15XX stream before MAME mixes or resamples it
+MAME_SAMPLES = 3_168  # 192,000 Hz x 16.5 ms
+MAME_CLOCKS_PER_SAMPLE = 8  # 1,536,000 / 192,000 ticks per 15XX sample
 
 # Virtual clock at 1,536,000 ticks per second (src/legacy/machine.hpp).
 CLOCKS_PER_FRAME = 25_344
@@ -68,6 +74,11 @@ def sample_tick(frame, sample):
 def mame_vblank_tick(frame):
     """MAME's time zero is the start of a VBlank, so its VBlank n ends frame n + 1."""
     return CLOCKS_PER_FRAME * (frame + 1)
+
+
+def mame_sample_tick(frame, sample):
+    """15XX sample j of MAME frame n, at 192,000 Hz from VBlank n - 1."""
+    return CLOCKS_PER_FRAME * frame + MAME_CLOCKS_PER_SAMPLE * sample
 
 
 class TraceError(Exception):
@@ -97,6 +108,8 @@ class _ProcessTrace:
     """
 
     TRACE_OPTION = None
+    raster_tick = staticmethod(vblank_tick)
+    sample_tick = staticmethod(sample_tick)
 
     def __init__(self, executable, assets, frames, name, arguments=()):
         if frames < 1:
@@ -227,8 +240,10 @@ class MameTrace(_ProcessTrace):
     """
 
     SCRIPT = ROOT / "tools" / "mame" / "trace.lua"
-    SAMPLE_RATE = 0  # Audio comes with task M3.
-    SAMPLES = 0
+    SAMPLE_RATE = MAME_SAMPLE_RATE
+    SAMPLES = MAME_SAMPLES
+    raster_tick = staticmethod(mame_vblank_tick)
+    sample_tick = staticmethod(mame_sample_tick)
     START_TIMEOUT = 60  # seconds for MAME to start and open the FIFO
 
     def __init__(self, executable, rom_path, frames, name="MAME", arguments=(),

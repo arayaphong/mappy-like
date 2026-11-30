@@ -75,21 +75,21 @@ def first_difference(left, right, item_size):
     return None
 
 
-def pixel_difference(frame, left, right):
+def pixel_difference(frame, left, right, tick=vblank_tick):
     index = first_difference(left, right, 4)
     if index is None:
         return None
     value = lambda raster: int.from_bytes(raster[4 * index:4 * index + 4], "little")
     y, x = divmod(index, RASTER_WIDTH)
-    return PixelDifference(x, y, vblank_tick(frame), value(left), value(right))
+    return PixelDifference(x, y, tick(frame), value(left), value(right))
 
 
-def sample_difference(frame, left, right):
+def sample_difference(frame, left, right, tick=sample_tick):
     index = first_difference(left, right, 2)
     if index is None:
         return None
     value = lambda pcm: int.from_bytes(pcm[2 * index:2 * index + 2], "little", signed=True)
-    return SampleDifference(index, sample_tick(frame, index), value(left), value(right))
+    return SampleDifference(index, tick(frame, index), value(left), value(right))
 
 
 @dataclass
@@ -116,8 +116,10 @@ def compare(left, right):
         _, right_raster, right_pcm = next(right_frames)
         if left_raster != right_raster or left_pcm != right_pcm:
             result.difference = FrameDifference(frame,
-                                                pixel_difference(frame, left_raster, right_raster),
-                                                sample_difference(frame, left_pcm, right_pcm))
+                                                pixel_difference(frame, left_raster, right_raster,
+                                                                 left.raster_tick),
+                                                sample_difference(frame, left_pcm, right_pcm,
+                                                                  left.sample_tick))
             return result
         video.update(left_raster)
         pcm.update(left_pcm)

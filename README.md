@@ -19,7 +19,8 @@ A small Linux C++20 emulator for the Namco board used by Mappy (US). It runs the
 original MC6809 program supplied in `mappy.zip`. The build verifies the chip
 images, embeds the two CPU program regions in the executable, and packs the
 remaining graphics, palette and sound data separately. MAME serves as a hardware
-reference. The build and the player work independently of the `mame/` checkout.
+reference. The build and the player work independently of the MAME worktree in
+`third_party/mame`, which tests use as the master (`make mame`).
 
 ## Work log
 

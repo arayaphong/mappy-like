@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Task 2.1 with Legacy standing in for the Native game.
+"""Task 2.1 with the emulated board standing in for the Native game.
 
-build/legacy-inject --trace-av runs the Legacy board and writes its frames
+build/native-inject --trace-av runs the emulated board and writes its frames
 through native::TraceWriter, with the frame number and the ticks taken from the
-running machine. compare_av.py --native must match it with Legacy over 7,800
+running machine. compare_av.py --native must match it with --trace-frame-state over 7,800
 frames, reject wrong frame numbers and ticks, and locate differences injected
 while it runs. The Native game replaces this stand-in once it exists.
 """
@@ -14,8 +14,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LEGACY = ROOT / "build" / "mappy"
-INJECTED = ROOT / "build" / "legacy-inject"
+NATIVE = ROOT / "build" / "mappy"
+INJECTED = ROOT / "build" / "native-inject"
 ASSETS = ROOT / "build" / "mappy.assets"
 FRAMES = 7800
 REFERENCE = (
@@ -57,7 +57,7 @@ def main():
             script.chmod(0o755)
             run = subprocess.run(
                 [sys.executable, str(ROOT / "tools" / "compare_av.py"), "--frames", str(FRAMES),
-                 "--legacy", str(LEGACY), "--assets", str(ASSETS), "--native", str(script)],
+                 "--left", str(NATIVE), "--assets", str(ASSETS), "--native", str(script)],
                 capture_output=True, text=True, timeout=600)
             report = (run.stderr.strip() or run.stdout.strip()).splitlines()
             first = report[0] if report else ""

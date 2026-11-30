@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Compare raster and PCM from two cold-boot runs, frame by frame.
 
-Both sides are fresh processes with every button released: Legacy on the
-left, and Legacy or Native on the right. Frames are paired by arrival order and
-compared as exact integers; Native frame numbers and ticks are checked too. The SHA-256 digests
-cover the raw little-endian raster and PCM bytes in frame order, without shared
-RAM, so they can be checked against the recorded reference.
+Both sides are fresh processes with every button released: Native's
+--trace-frame-state on the left, and a second --trace-frame-state or a
+--trace-av run on the right. Frames are paired by arrival order and compared as
+exact integers; --trace-av frame numbers and ticks are checked too. The SHA-256
+digests cover the raw little-endian raster and PCM bytes in frame order,
+without shared RAM, so they can be checked against the recorded reference.
 
 Exit status: 0 when every frame matches and both processes end normally after
 exactly the requested frames. 1 when a fully read frame differs; the processes
@@ -21,7 +22,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from av_trace import (RASTER_BYTES, RASTER_WIDTH, LegacyTrace,
+from av_trace import (RASTER_BYTES, RASTER_WIDTH, FrameStateTrace,
                       NativeTrace, TraceError, sample_tick, vblank_tick)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -134,11 +135,11 @@ def compare(left, right):
     return result
 
 
-def run(legacy, candidate, assets, frames, native=False):
-    """Compare Legacy with a second Legacy, or with Native when `native` is set."""
+def run(left_executable, candidate, assets, frames, native=False):
+    """Compare a frame-state trace with a second one, or with --trace-av when `native` is set."""
     right_side = (NativeTrace(candidate, assets, frames) if native
-                  else LegacyTrace(candidate, assets, frames, "right Legacy"))
-    with LegacyTrace(legacy, assets, frames, "left Legacy") as left, right_side as right:
+                  else FrameStateTrace(candidate, assets, frames, "right Native"))
+    with FrameStateTrace(left_executable, assets, frames, "left Native") as left, right_side as right:
         return compare(left, right)
 
 
@@ -151,11 +152,12 @@ def main():
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--frames", type=int, default=7800,
                         help="frames to request from cold boot (default: 7800)")
-    parser.add_argument("--legacy", type=Path, default=ROOT / "build" / "mappy",
-                        help="Legacy executable for the left side")
+    parser.add_argument("--left", type=Path, default=ROOT / "build" / "mappy",
+                        help="Native executable for the left side, run with --trace-frame-state")
     right = parser.add_mutually_exclusive_group()
-    right.add_argument("--candidate-legacy", type=Path,
-                       help="Legacy executable for the right side (default: --legacy)")
+    right.add_argument("--candidate", type=Path,
+                       help="Native executable for the right side, run with "
+                            "--trace-frame-state (default: --left)")
     right.add_argument("--native", type=Path,
                        help="Native executable for the right side, run with --trace-av")
     parser.add_argument("--assets", type=Path, default=ROOT / "build" / "mappy.assets")
@@ -164,7 +166,7 @@ def main():
         parser.error("--frames must be positive")
 
     try:
-        result = run(args.legacy, args.native or args.candidate_legacy or args.legacy,
+        result = run(args.left, args.native or args.candidate or args.left,
                      args.assets, args.frames, native=args.native is not None)
     except (TraceError, OSError) as error:
         print(error, file=sys.stderr)

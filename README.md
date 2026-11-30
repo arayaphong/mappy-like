@@ -67,6 +67,19 @@ X11-free boot check, run `./build/mappy --headless 920 --snapshot /tmp/mappy.ppm
 The implementation targets the supplied US set and factory settings. The player
 uses instruction scheduling rather than an exact electrical simulation.
 
+## Source layout and tests
+
+`src/native/` holds the project's C++ code: the emulated board, the MC6809
+binding, the player and the frame trace output. `src/shared/` holds the asset
+loader. The tests compare frames from fresh cold boots as exact integers.
+
+| Command | Checks |
+| --- | --- |
+| `make mame` | Builds the pinned MAME master in `third_party/mame` (outside Git) |
+| `python3 tests/check_mame_trace.py` | Two MAME runs agree on raster and 15XX audio over 7,800 frames |
+| `python3 tests/check_native_av.py` | Two Native runs agree with the recorded regression digests |
+| `make native-inject && python3 tests/check_run_integrity.py` | The comparator's exit status and reports under injected faults |
+
 The build fetches and verifies the MIT-licensed [elmerucr/MC6809](https://github.com/elmerucr/MC6809)
 core at a pinned revision. The dependency stays in the build directory. See the
 [MAME hardware reference notice](third_party/MAME-NOTICE.md) for attribution.

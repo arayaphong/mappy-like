@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Task 1.1: compare two fresh Legacy runs over 7,800 idle frames.
+"""Task 1.1: compare two fresh Native runs over 7,800 idle frames.
 
 Checks the raster and PCM digests against the recorded reference so that a
 reader that misreads both sides the same way still fails, and checks that the
@@ -51,7 +51,7 @@ def main():
     if growth > MAX_RSS_GROWTH_KIB:
         raise SystemExit(f"Peak RSS grew by {growth} KiB from {SHORT_FRAMES} to {FRAMES} frames")
     print(f"Peak RSS growth from {SHORT_FRAMES} to {FRAMES} frames: {growth} KiB")
-    print(f"Matched {FRAMES} frames from two fresh Legacy processes.")
+    print(f"Matched {FRAMES} frames from two fresh Native processes.")
 
 
 if __name__ == "__main__":

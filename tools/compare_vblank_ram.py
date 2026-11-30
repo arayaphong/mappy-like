@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare VBlank RAM from two Legacy cold boots."""
+"""Compare VBlank RAM from two Native cold boots."""
 
 import argparse
 import subprocess
@@ -74,7 +74,7 @@ def main():
                     return 1
                 left_status, right_status = left.wait(), right.wait()
                 if left_status or right_status:
-                    raise ValueError(f"Legacy process failed: left={left_status}, right={right_status}")
+                    raise ValueError(f"Native process failed: left={left_status}, right={right_status}")
     except (OSError, ValueError) as error:
         parser.exit(2, f"{error}\n")
 

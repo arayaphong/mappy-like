@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare two Legacy runs with the shared RAM, raster and PCM baseline."""
+"""Compare two Native runs with the shared RAM, raster and PCM baseline."""
 
 import argparse
 import hashlib
@@ -41,7 +41,7 @@ def main():
             if left.stdout.read(1) or right.stdout.read(1):
                 raise SystemExit("Unexpected trace data")
             if left.wait() or right.wait():
-                raise SystemExit("Legacy process failed")
+                raise SystemExit("Native process failed")
 
     for (name, _, expected), digest in zip(FIELDS, hashes):
         if digest.hexdigest() != expected:

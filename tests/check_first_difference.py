@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Task 1.2: the comparator must stop at, and locate, the first difference.
 
-The left side is Legacy; the right side is the same Legacy built as
-build/legacy-inject, with one change injected while it runs:
+The left side is Native; the right side is the same Native built as
+build/native-inject, with one change injected while it runs:
   output  the raster or PCM of one frame is changed before it is written
   board   a bus write or a coin press changes the running game, so the effect
           reaches the raster and PCM only through the emulated board
 The report must name the frame, the pixel or PCM sample, the tick and both
 values of the first difference, and no difference may precede the injection.
-Board cases record what Legacy actually shows at that point.
+Board cases record what Native actually shows at that point.
 """
 
 import sys
@@ -17,13 +17,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from av_trace import LegacyTrace, vblank_tick  # noqa: E402
+from av_trace import FrameStateTrace, vblank_tick  # noqa: E402
 from compare_av import (FrameDifference, PixelDifference, SampleDifference,  # noqa: E402
                         compare)
 
 FRAMES = 7800
-LEGACY = ROOT / "build" / "mappy"
-INJECTED = ROOT / "build" / "legacy-inject"
+NATIVE = ROOT / "build" / "mappy"
+INJECTED = ROOT / "build" / "native-inject"
 ASSETS = ROOT / "build" / "mappy.assets"
 FRAME_TICKS = 25_344
 BLACK, WHITE, PINK, YELLOW = 0xFF000000, 0xFFDEDEFF, 0xFFFF97AE, 0xFFDEDE00
@@ -68,8 +68,8 @@ CASES = (
 
 def main():
     for name, arguments, injected_at, expected in CASES:
-        with LegacyTrace(LEGACY, ASSETS, FRAMES, "Legacy") as left, \
-             LegacyTrace(INJECTED, ASSETS, FRAMES, "injected Legacy", arguments) as right:
+        with FrameStateTrace(NATIVE, ASSETS, FRAMES, "Native") as left, \
+             FrameStateTrace(INJECTED, ASSETS, FRAMES, "injected Native", arguments) as right:
             difference = compare(left, right).difference
         if difference is None or difference.frame < injected_at:
             raise SystemExit(f"{name}: first difference {difference} precedes frame {injected_at}")

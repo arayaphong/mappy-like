@@ -1,6 +1,6 @@
-#include "legacy/cpu6809.hpp"
+#include "native/cpu6809.hpp"
 #include "diagnostic_media.hpp"
-#include "legacy/machine.hpp"
+#include "native/machine.hpp"
 
 #include <algorithm>
 #include <array>
@@ -183,13 +183,13 @@ void check_diagnostic_picture() {
         ++captures;
     };
 
-    Machine legacy(assets, {program, {}}, cpu, held_sound, validate);
+    Machine emulated(assets, {program, {}}, cpu, held_sound, validate);
     Machine diagnostic(assets, {}, native, held_sound, validate);
     const auto blank = diagnostic.frame();
-    legacy.advance_frame({});
+    emulated.advance_frame({});
     diagnostic.advance_frame({});
     require(captures == 2 && native_steps == 1, "Missing VBlank capture or native step");
-    require(legacy.frame() == diagnostic.frame(), "Diagnostic framebuffers differ");
+    require(emulated.frame() == diagnostic.frame(), "Diagnostic framebuffers differ");
     require(diagnostic.frame() != blank, "Diagnostic should produce a visible change");
     std::cout << "MC6809 and C++ diagnostic match 10240 RAM bytes, scroll, flip and "
               << diagnostic.frame().size() << " pixels at tick " << vblank << '\n';
@@ -270,32 +270,32 @@ void check_watchdog_comparison() {
         const WatchdogBus::Program program{
             0xc6, value, 0x1c, 0x00, 0x1a, initial_cc, 0xf7, 0x80, 0x00,
         };
-        WatchdogBus legacy{initial, program, 0, {}};
-        mappy::Cpu6809 cpu(&legacy, WatchdogBus::read, WatchdogBus::write);
+        WatchdogBus emulated{initial, program, 0, {}};
+        mappy::Cpu6809 cpu(&emulated, WatchdogBus::read, WatchdogBus::write);
         cpu.reset(0);
         for (unsigned instruction = 0; instruction < 3; ++instruction) cpu.step(0);
 
         const auto before = cpu.registers();
         require(before.pc == WatchdogBus::rom_start + 6 && before.b == value &&
-                before.cc == initial_cc && legacy.writes.empty(), "Invalid watchdog diagnostic setup");
+                before.cc == initial_cc && emulated.writes.empty(), "Invalid watchdog diagnostic setup");
 
-        auto native = legacy;
+        auto native = emulated;
         auto native_output = before;
-        legacy.now = native.now = start;
+        emulated.now = native.now = start;
         const auto elapsed = cpu.step(start);
         const auto native_elapsed = run_native_watchdog(
             {&native, WatchdogBus::read, WatchdogBus::write}, native_output);
         const auto after = cpu.registers();
 
         const std::vector<WatchdogBus::Write> expected_writes{{start, WatchdogBus::watchdog, value}};
-        require(legacy.writes == expected_writes && native.writes == legacy.writes,
+        require(emulated.writes == expected_writes && native.writes == emulated.writes,
                 "Watchdog bus address, tick or value differs");
         auto expected_state = before;
         expected_state.pc = WatchdogBus::rom_start + program.size();
         expected_state.cc = expected_cc;
         require(after == expected_state && native_output == after, "Watchdog exit registers differ");
         require(elapsed == 5 && native_elapsed == elapsed, "Watchdog step must take five ticks");
-        for (auto* bus : {&legacy, &native}) {
+        for (auto* bus : {&emulated, &native}) {
             require(std::ranges::equal(bus->board.video_ram(), initial.video_ram()) &&
                     std::ranges::equal(bus->board.work_ram(), initial.work_ram()) &&
                     std::ranges::equal(bus->board.shared_ram(), initial.shared_ram()),
@@ -334,35 +334,35 @@ public:
     ScheduledWatchdogProcessor(Bus bus, std::uint16_t watchdog_pc, bool hybrid,
                                ScheduledWatchdogTrace& trace)
         : bus_(bus), watchdog_pc_(watchdog_pc), hybrid_(hybrid), trace_(trace),
-          legacy_(this, read, write) {}
+          core_(this, read, write) {}
 
     void reset(Tick tick) override {
         trace_.resets.push_back(tick);
-        legacy_.reset(tick);
+        core_.reset(tick);
     }
 
     void set_irq(Tick tick, bool asserted) override {
         require(!asserted, "Unexpected IRQ in watchdog diagnostic");
-        legacy_.set_irq(tick, asserted);
+        core_.set_irq(tick, asserted);
     }
 
     unsigned step(Tick tick) override {
         tick_ = tick;
         if (trace_.watchdog && !trace_.next_step) trace_.next_step = tick;
-        if (legacy_.pc() != watchdog_pc_) return legacy_.step(tick);
+        if (core_.pc() != watchdog_pc_) return core_.step(tick);
 
-        const auto before = legacy_.registers();
+        const auto before = core_.registers();
         unsigned elapsed;
         if (hybrid_) {
             auto after = before;
             elapsed = run_native_watchdog({this, read, write}, after);
-            legacy_.set_pc_and_cc(after.pc, after.cc);
+            core_.set_pc_and_cc(after.pc, after.cc);
             ++trace_.native_steps;
         } else {
-            elapsed = legacy_.step(tick);
+            elapsed = core_.step(tick);
         }
         require(!trace_.watchdog, "Unexpected repeated watchdog instruction");
-        trace_.watchdog = WatchdogTransition{tick, elapsed, before, legacy_.registers()};
+        trace_.watchdog = WatchdogTransition{tick, elapsed, before, core_.registers()};
         return elapsed;
     }
 
@@ -383,7 +383,7 @@ private:
     const std::uint16_t watchdog_pc_;
     const bool hybrid_;
     ScheduledWatchdogTrace& trace_;
-    Cpu6809 legacy_;
+    Cpu6809 core_;
     Tick tick_ = 0;
 };
 
@@ -452,12 +452,12 @@ void check_scheduled_watchdog() {
                     "The following MC6809 branch did not see the restored flags and B");
         }
     };
-    Machine legacy(assets, {program, {}}, reference_cpu, held_sound, reference_vblank);
+    Machine emulated(assets, {program, {}}, reference_cpu, held_sound, reference_vblank);
     Machine hybrid(assets, {program, {}}, hybrid_cpu, held_sound, compare_vblank);
     for (unsigned frame = 0; frame < 9; ++frame) {
-        legacy.advance_frame({});
+        emulated.advance_frame({});
         hybrid.advance_frame({});
-        require(legacy.frame() == hybrid.frame() && std::ranges::equal(legacy.audio(), hybrid.audio()),
+        require(emulated.frame() == hybrid.frame() && std::ranges::equal(emulated.audio(), hybrid.audio()),
                 "Framebuffer or PCM differed during the scheduled watchdog diagnostic");
     }
     require(matching_vblanks == 9, "Expected nine VBlank comparisons");

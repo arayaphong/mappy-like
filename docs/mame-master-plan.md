@@ -44,7 +44,7 @@ tools/
 tests/                       ชุดทดสอบเดิมที่ปรับบทบาท และชุดทดสอบใหม่ของ MAME
 ```
 
-ไฟล์ที่ตอนนี้อยู่ใน `src/legacy/` จะย้ายด้วย `git mv` โดยไม่แก้พฤติกรรม `build/mappy` ยังเป็นตัวเล่นเกมของโปรเจกต์ ส่วน `legacy-inject` เปลี่ยนชื่อเป็น `native-inject` และยังใช้ทดสอบเส้นทาง Native ได้
+ไฟล์ที่เคยอยู่ใน `src/legacy/` ย้ายด้วย `git mv` แล้วในงาน M4 โดยไม่แก้พฤติกรรม `build/mappy` ยังเป็นตัวเล่นเกมของโปรเจกต์ ส่วน `legacy-inject` เปลี่ยนชื่อเป็น `native-inject` และยังใช้ทดสอบเส้นทาง Native ได้
 
 ## การตรึง revision ของ MAME
 
@@ -74,7 +74,7 @@ tests/                       ชุดทดสอบเดิมที่ปร
 | M1 เตรียม MAME **(เสร็จ 2026-11-30)** | สร้าง worktree ตาม revision ที่ตรึง ติดตั้ง dependency ที่ build ต้องใช้ แล้ว build เฉพาะไดรเวอร์ `mappy` เช่น `make SUBTARGET=mappy SOURCES=src/mame/namco/mappy.cpp TOOLS=0` (ต้องยืนยัน flag จริงกับ revision ที่ใช้) | รันแบบ headless จาก `mappy.zip` จน `machine:exit()` ได้ บันทึกคำสั่ง build, เวลา, พื้นที่ดิสก์ และ SHA-256 ของ binary |
 | M2 ภาพจาก MAME **(เสร็จ 2026-11-30)** | เขียน `tools/mame/trace.lua` รับค่าผ่านตัวแปรสภาพแวดล้อม (จำนวนเฟรม, ปลายทางเขียน trace) เขียน record ต่อเฟรมลง FIFO ที่ตัวเปรียบเทียบสร้าง รันด้วยไดเรกทอรี cfg และ nvram ว่างทุกครั้ง เพื่อให้เป็น cold boot ที่ค่า DIP เป็นค่าเริ่มต้น | ยืนยันว่าภาพเป็น 288 × 224 ก่อนหมุน, ค่า alpha และว่าภาพยังวาดเมื่อใช้ `-video none` (ถ้าไม่วาด ให้หาตัวเลือกอื่นที่ยังไม่ต้องมีจอ) ยืนยันการจับคู่เฟรม 0 และ tick VBlank MAME สองโปรเซสต้องให้ภาพตรงกันครบ 7,800 เฟรม แล้วบันทึก SHA-256 ภาพและจุดตรวจใหม่ (เฟรมที่จอดำ, ไตเติล, แนะนำตัวละคร, สาธิต, TOP 5) |
 | M3 เสียงจาก MAME **(เสร็จ 2026-11-30)** | ตั้ง `sound.hook` ให้ 15XX แล้วเก็บตัวอย่างจาก `register_sound_update` ตัดเป็นช่วงต่อเฟรม | ยืนยันอัตรา 192 kHz และ 3,168 ตัวอย่างต่อเฟรม แปลงกลับเป็นจำนวนเต็มได้ตรงทุกค่า MAME สองโปรเซสให้เสียงตรงกัน บันทึก SHA-256 เสียงและเสียงแรกที่ไม่เป็นศูนย์ แล้วเลือกจุดเทียบเสียงกับ Native |
-| M4 ย้ายโค้ดไป Native | `git mv src/legacy/* src/native/` ปรับ include, Makefile และชื่อ (`legacy-inject` → `native-inject`, คลาส `LegacyTrace` → ตัวอ่าน Native) ปรับ README | ไม่เปลี่ยนพฤติกรรม ผลของ `build/mappy` เท่ากับก่อนย้าย (stdout `736da6c0…` ภาพ `9253a080…` PCM `ec82e52a…`) ค่าเหล่านี้กลายเป็นค่าตรวจถดถอยของ Native ไม่ใช่ค่าอ้างอิงของเกมอีกต่อไป ชุดทดสอบเดิมผ่านทั้งหมด |
+| M4 ย้ายโค้ดไป Native **(เสร็จ 2026-11-30)** | `git mv src/legacy/* src/native/` ปรับ include, Makefile และชื่อ (`legacy-inject` → `native-inject`, คลาส `LegacyTrace` → ตัวอ่าน Native) ปรับ README | ไม่เปลี่ยนพฤติกรรม ผลของ `build/mappy` เท่ากับก่อนย้าย (stdout `736da6c0…` ภาพ `9253a080…` PCM `ec82e52a…`) ค่าเหล่านี้กลายเป็นค่าตรวจถดถอยของ Native ไม่ใช่ค่าอ้างอิงของเกมอีกต่อไป ชุดทดสอบเดิมผ่านทั้งหมด |
 | M5 ตัวเปรียบเทียบกับ master | ตัวอ่าน trace ของ MAME และ `compare_av.py` ที่ใช้ MAME เป็นฝั่งซ้าย ทำข้อ 1.1–1.3 ใหม่โดยใช้ MAME สองโปรเซส ฝั่งขวาแทรกการแก้ผ่าน Lua ได้แก่ เขียน Video RAM, sprite RAM, รีจิสเตอร์เสียง และ Work RAM ที่ขอบเฟรม, กดเหรียญ, แก้ภาพหรือเสียงของหนึ่งเฟรม, ตัดหรือเพิ่ม record, เลขเฟรมหรือ tick ผิด และออกด้วยสถานะผิดพลาด | เกณฑ์เดิมของข้อ 1.1–1.3 แต่ค่าอ้างอิงเป็นของ MAME ไม่มีจุดต่างก่อนจุดที่แทรก exit code 0/1/2 ตามกติกาเดิม |
 | M6 Native เทียบ MAME | ให้ `build/mappy` ส่ง trace รูปแบบเวอร์ชัน 2 (`--trace-av`) แล้วรัน `compare_av.py` เทียบกับ MAME | ได้รายงานจุดต่างแรกที่ตรวจซ้ำได้ ถ้าไม่ตรงทั้งหมด จะเป็นจุดเริ่มงานแก้ Native ตามจุดตรวจสะสมในแผน [Native](native-cpp-idle-av-plan.md) |
 
@@ -209,6 +209,17 @@ MAPPY_FRAMES=7800 timeout -s KILL 300 third_party/mame/mappy mappy -rompath . \
 
 - ในช่วงที่มีเสียง ตัวอย่างที่ 48 kHz ตรงกัน 449,016 จาก 664,590 ตัวอย่าง ตัวอย่างแรกตรงกัน แต่ตั้งแต่ตัวอย่างถัดไป MAME เปลี่ยนค่าภายในกลุ่มสี่ขั้น ขณะที่ Native คงค่าเดิมทั้งกลุ่ม เช่น MAME ได้ 72, 72, 72, −96 ส่วน Native เท่ากับ 72 สี่ครั้ง ตัวแปลงเสียงทั้งสองใช้รีจิสเตอร์ความถี่ 20 บิตและบิตเศษ 18 บิตเหมือนกัน ผู้ต้องสงสัยคือ MAME ใช้ค่าที่เขียนลงรีจิสเตอร์ทันทีที่ตัวอย่าง 192 kHz ถัดไป แต่ Native ใช้สถานะรีจิสเตอร์เดียวกันทั้งสี่ขั้นของตัวอย่าง 48 kHz รวมถึงเฟสเริ่มต้นของตัวนับ ซึ่งยังไม่ได้พิสูจน์
 - จึงเลือกเทียบที่ 192 kHz ในหน่วย 1/1,024 โดยจับคู่ตาม VBlank ไม่รวมเป็น 48 kHz เพราะการรวมจะซ่อนความต่างภายในกลุ่ม และตัวอย่างที่รวมแล้วอาจบังเอิญเท่ากันได้ งาน M6 ต้องให้ Native ส่ง PCM ที่ 192 kHz ใน trace เวอร์ชัน 2 ส่วนเกณฑ์เสียงจะกำหนดเมื่อภาพผ่านแล้ว ตามหลักภาพก่อนเสียง
+
+### M4 ย้ายโค้ดไป Native (เสร็จ 2026-11-30)
+
+| รายการ | ผล |
+| --- | --- |
+| ย้ายไฟล์ | `git mv` ทุกไฟล์ใน `src/legacy/` ไป `src/native/` ไฟล์ `legacy_machine.cpp` เปลี่ยนชื่อเป็น `rom_machine.cpp` เพราะทำหน้าที่ผูกโปรแกรม ROM เข้ากับแกน MC6809 include ใน `tests/diagnostics/` เปลี่ยนจาก `legacy/...` เป็น `native/...` |
+| ชื่อ | `legacy-inject` → `native-inject` (`tests/diagnostics/native_inject.cpp`), `LegacyTrace` → `FrameStateTrace` (ตัวอ่าน `--trace-frame-state` ของ Native คู่กับ `NativeTrace` ที่อ่าน `--trace-av`), `tests/check_legacy_av.py` → `tests/check_native_av.py`, ตัวเลือก `compare_av.py --legacy/--candidate-legacy` → `--left/--candidate` ข้อความรายงานใช้ชื่อ `Native` แทน `Legacy` ตัวแปรใน `board_diagnostic.cpp` ที่หมายถึงเส้นทางผ่านแกน MC6809 เปลี่ยนเป็น `emulated` |
+| พฤติกรรม | `build/mappy --headless 7800 --trace-frame-state` ได้ stdout `736da6c0…` ภาพ `9253a080…` PCM `ec82e52a…` เท่าก่อนย้าย และ `--trace-vblank-ram` ได้ `d569412f784bf3ff372b932f78ed2bc2e05d5ffef3e52706ec211971a1404ed2` เท่าก่อนย้าย |
+| ชุดทดสอบ | ผ่านทั้งหมด: `check_native_av`, `check_first_difference`, `check_run_integrity`, `check_native_trace`, `check_native_stand_in`, `check_frame_state`, `check_io_replay`, `check_native_diagnostic`, `check_mame_trace` และ `build/board-diagnostic` หลัง `make clean` แล้ว build ใหม่ไม่มี warning |
+
+ค่าทั้งสามข้างต้นเป็นค่าตรวจถดถอยของ Native ไม่ใช่ค่าอ้างอิงของเกม ค่าอ้างอิงของเกมคือค่าจาก MAME ในผล M2 และ M3
 
 ## ประเด็นที่ยังต้องตัดสินหรือตรวจ
 

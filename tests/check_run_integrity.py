@@ -4,8 +4,8 @@
 0: every frame matches and both processes end normally after exactly the
 requested frames. 1: a fully read frame differs, and stays 1 once the processes
 are stopped. 2: data is malformed, missing or extra, or a process fails before
-any difference is found. Each fault is injected into one running Legacy
-(build/legacy-inject); compare_av.py runs as a separate process.
+any difference is found. Each fault is injected into one running Native
+(build/native-inject); compare_av.py runs as a separate process.
 """
 
 import subprocess
@@ -17,10 +17,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 from av_trace import (PCM_BYTES, RASTER_BYTES, SHARED_RAM_BYTES,  # noqa: E402
-                      LegacyTrace)
+                      FrameStateTrace)
 
-LEGACY = ROOT / "build" / "mappy"
-INJECTED = ROOT / "build" / "legacy-inject"
+NATIVE = ROOT / "build" / "mappy"
+INJECTED = ROOT / "build" / "native-inject"
 ASSETS = ROOT / "build" / "mappy.assets"
 FRAMES = 400  # Ends inside the black, silent stretch of frames 287-410.
 RASTER = SHARED_RAM_BYTES
@@ -35,30 +35,30 @@ CASES = (
     ("shared RAM changed, raster and PCM intact", "right", ["--flip-ram", "10:5"], 0,
      "Matched 400 frames", FRAMES),
     ("data ends in the middle of a pixel", "right", ["--cut", f"200:{MID_PIXEL}"], 2,
-     "right Legacy: stream ended in raster of frame 200", FRAMES),
+     "right Native: stream ended in raster of frame 200", FRAMES),
     ("data ends in the middle of a PCM sample", "right", ["--cut", f"200:{MID_SAMPLE}"], 2,
-     "right Legacy: stream ended in PCM of frame 200", FRAMES),
+     "right Native: stream ended in PCM of frame 200", FRAMES),
     ("data ends inside shared RAM", "right", ["--cut", "200:512"], 2,
-     "right Legacy: stream ended in shared RAM of frame 200", FRAMES),
+     "right Native: stream ended in shared RAM of frame 200", FRAMES),
     ("last frame missing on the right", "right", ["--cut", f"{FRAMES - 1}:0"], 2,
-     f"right Legacy: stream ended in shared RAM of frame {FRAMES - 1} (0 of", FRAMES),
+     f"right Native: stream ended in shared RAM of frame {FRAMES - 1} (0 of", FRAMES),
     ("last frame missing on the left", "left", ["--cut", f"{FRAMES - 1}:0"], 2,
-     f"left Legacy: stream ended in shared RAM of frame {FRAMES - 1} (0 of", FRAMES),
+     f"left Native: stream ended in shared RAM of frame {FRAMES - 1} (0 of", FRAMES),
     ("one extra frame", "right", ["--extra-frame"], 2,
-     f"right Legacy: data continues after frame {FRAMES - 1}", FRAMES),
+     f"right Native: data continues after frame {FRAMES - 1}", FRAMES),
     ("complete trace, then exit status 3", "right", ["--exit", "3"], 2,
-     "right Legacy: process exited with status 3", FRAMES),
+     "right Native: process exited with status 3", FRAMES),
     ("complete trace, then killed by SIGSEGV", "left", ["--signal", "SEGV"], 2,
-     "left Legacy: process exited with status -11", FRAMES),
+     "left Native: process exited with status -11", FRAMES),
     ("exits with status 1 after frame 99", "right", ["--cut", "100:0", "--exit", "1"], 2,
-     "right Legacy: stream ended in shared RAM of frame 100 (0 of 1024 bytes); exit status 1",
+     "right Native: stream ended in shared RAM of frame 100 (0 of 1024 bytes); exit status 1",
      FRAMES),
     ("difference in frame 50, then the process fails", "right",
      ["--flip-pixel", "50:2:0", "--cut", "120:500", "--exit", "3"], 1,
      "Frame 50: raster at (x=2, y=0)", FRAMES),
     ("difference in frame 50, but its PCM is cut short", "right",
      ["--flip-pixel", "50:2:0", "--cut", f"50:{MID_SAMPLE}"], 2,
-     "right Legacy: stream ended in PCM of frame 50", FRAMES),
+     "right Native: stream ended in PCM of frame 50", FRAMES),
     # Frame 1000 shows this write (see check_first_difference.py); the black frames do not.
     ("Video RAM written in frame 1000, then the process fails", "right",
      ["--write", f"{25_344 * 1000}:main:0x0400:0x41", "--exit", "3"], 1,
@@ -71,7 +71,7 @@ CASES = (
 def check_last_frames_repeat():
     """The dropped-frame cases matter only if the frames before them look alike."""
     previous = None
-    with LegacyTrace(LEGACY, ASSETS, FRAMES) as trace:
+    with FrameStateTrace(NATIVE, ASSETS, FRAMES) as trace:
         for frame, raster, pcm in trace:
             if frame == FRAMES - 2:
                 previous = bytes(raster), bytes(pcm)
@@ -81,9 +81,9 @@ def check_last_frames_repeat():
     print(f"Frames {FRAMES - 2} and {FRAMES - 1} are identical, with silent PCM.")
 
 
-def compare(frames, left=LEGACY, right=LEGACY):
+def compare(frames, left=NATIVE, right=NATIVE):
     command = [sys.executable, str(ROOT / "tools" / "compare_av.py"), "--frames", str(frames),
-               "--assets", str(ASSETS), "--legacy", str(left), "--candidate-legacy", str(right)]
+               "--assets", str(ASSETS), "--left", str(left), "--candidate", str(right)]
     return subprocess.run(command, capture_output=True, text=True, timeout=300)
 
 

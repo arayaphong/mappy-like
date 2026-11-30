@@ -9,7 +9,7 @@
 // Native frame output. The Native game hands one FrameOutput per frame to a
 // FrameSink: the play path passes the raster and PCM to the display and audio
 // libraries, and the headless path writes the same values to a TraceWriter.
-// Nothing here depends on the Legacy board.
+// Nothing here depends on the emulated board.
 namespace mappy::native {
 
 inline constexpr int raster_width = 288;   // unrotated, row-major, top to bottom
@@ -17,7 +17,7 @@ inline constexpr int raster_height = 224;
 inline constexpr int raster_pixels = raster_width * raster_height;
 inline constexpr int samples_per_frame = 792;  // mono signed 16-bit at 48,000 Hz
 
-// Virtual clock shared with the Legacy reference: 1,536,000 ticks per second.
+// Virtual clock shared with the emulated board: 1,536,000 ticks per second.
 inline constexpr std::uint64_t clocks_per_frame = 25'344;
 inline constexpr std::uint64_t vblank_offset = 21'504;
 inline constexpr std::uint64_t clocks_per_sample = clocks_per_frame / samples_per_frame;

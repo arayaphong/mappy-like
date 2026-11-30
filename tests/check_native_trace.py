@@ -23,7 +23,7 @@ from compare_av import (FrameDifference, PixelDifference, SampleDifference,  # n
                         compare, first_difference)
 
 SYNTHETIC = ROOT / "build" / "native-trace-synthetic"
-LEGACY = ROOT / "build" / "mappy"
+NATIVE = ROOT / "build" / "mappy"
 ASSETS = ROOT / "build" / "mappy.assets"
 FRAMES = 6
 
@@ -119,12 +119,12 @@ def check_difference(faults, expected):
 def check_command_line():
     """compare_av.py --native runs the right side with --trace-av and checks headers."""
     command = [sys.executable, str(ROOT / "tools" / "compare_av.py"), "--frames", "3",
-               "--legacy", str(LEGACY), "--assets", str(ASSETS)]
+               "--left", str(NATIVE), "--assets", str(ASSETS)]
     with tempfile.TemporaryDirectory() as directory:
         swapped = Path(directory) / "swapped"
         swapped.write_text(f"#!/bin/sh\nexec '{SYNTHETIC}' \"$@\" --swap-frames 0\n")
         swapped.chmod(0o755)
-        # Synthetic pixel (0,0) of frame 0 is 0xFF000000, the same black as Legacy.
+        # Synthetic pixel (0,0) of frame 0 is 0xFF000000, the same black as the emulated board.
         for executable, status, text in ((SYNTHETIC, 1, "Frame 0: raster at (x=1, y=0)"),
                                          (swapped, 2, "frame 0: header carries frame number 1")):
             run = subprocess.run([*command, "--native", str(executable)], capture_output=True,

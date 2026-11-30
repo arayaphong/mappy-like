@@ -7,21 +7,21 @@ CPU_CORE_DIR := build/mc6809
 CPU_CORE_SOURCES := mc6809.cpp mc6809_instructions.cpp mc6809_addressing_modes.cpp
 CPU_CORE_FILES := $(addprefix $(CPU_CORE_DIR)/,$(CPU_CORE_SOURCES) mc6809.hpp LICENSE)
 CPU_CORE_OBJECTS := $(CPU_CORE_SOURCES:%.cpp=build/obj/mc6809/%.o)
-BOARD_OBJECTS := $(addprefix build/obj/src/legacy/,machine.o board.o video.o peripherals.o) \
+BOARD_OBJECTS := $(addprefix build/obj/src/native/,machine.o board.o video.o peripherals.o) \
                  build/obj/src/shared/assets.o
-OBJECTS := $(BOARD_OBJECTS) $(addprefix build/obj/src/legacy/,main.o desktop.o legacy_machine.o cpu6809.o) \
+OBJECTS := $(BOARD_OBJECTS) $(addprefix build/obj/src/native/,main.o desktop.o rom_machine.o cpu6809.o) \
            $(CPU_CORE_OBJECTS)
 MEDIA_OBJECTS := $(BOARD_OBJECTS) build/obj/tests/diagnostics/diagnostic_media.o
 DIAGNOSTIC_OBJECTS := $(MEDIA_OBJECTS) build/obj/tests/diagnostics/board_diagnostic.o \
-                      build/obj/src/legacy/cpu6809.o $(CPU_CORE_OBJECTS)
+                      build/obj/src/native/cpu6809.o $(CPU_CORE_OBJECTS)
 NATIVE_DIAGNOSTIC_OBJECTS := $(MEDIA_OBJECTS) build/obj/tests/diagnostics/native_board_diagnostic.o \
-                             build/obj/src/legacy/desktop.o
+                             build/obj/src/native/desktop.o
 NATIVE_OUTPUT_OBJECTS := build/obj/src/native/frame_output.o
 NATIVE_TRACE_SYNTHETIC_OBJECTS := $(NATIVE_OUTPUT_OBJECTS) \
                                   build/obj/tests/diagnostics/native_trace_synthetic.o
-LEGACY_INJECT_OBJECTS := $(BOARD_OBJECTS) $(NATIVE_OUTPUT_OBJECTS) \
-                         $(addprefix build/obj/src/legacy/,legacy_machine.o cpu6809.o) \
-                         build/obj/tests/diagnostics/legacy_inject.o $(CPU_CORE_OBJECTS)
+NATIVE_INJECT_OBJECTS := $(BOARD_OBJECTS) $(NATIVE_OUTPUT_OBJECTS) \
+                         $(addprefix build/obj/src/native/,rom_machine.o cpu6809.o) \
+                         build/obj/tests/diagnostics/native_inject.o $(CPU_CORE_OBJECTS)
 # MAME master: a worktree of the release in third_party/mame.revision, built with
 # only the mappy driver. It stays out of this repository's history.
 MAME_DIR := third_party/mame
@@ -31,16 +31,16 @@ MAME_COMMIT := $(word 2,$(file < third_party/mame.revision))
 MAME_FLAGS := SUBTARGET=mappy SOURCES=src/mame/namco/mappy.cpp TOOLS=0 USE_QTDEBUG=0 \
               NO_USE_PORTAUDIO=1 NO_USE_PULSEAUDIO=1 NO_USE_PIPEWIRE=1 NO_USE_MIDI=1
 DEPFILES := $(sort $(OBJECTS:.o=.d) $(DIAGNOSTIC_OBJECTS:.o=.d) $(NATIVE_DIAGNOSTIC_OBJECTS:.o=.d) \
-                   $(NATIVE_TRACE_SYNTHETIC_OBJECTS:.o=.d) $(LEGACY_INJECT_OBJECTS:.o=.d))
+                   $(NATIVE_TRACE_SYNTHETIC_OBJECTS:.o=.d) $(NATIVE_INJECT_OBJECTS:.o=.d))
 
-.PHONY: all clean native-diagnostic native-trace-synthetic legacy-inject mame
+.PHONY: all clean native-diagnostic native-trace-synthetic native-inject mame
 all: build/mappy build/mappy.assets $(CPU_CORE_DIR)/LICENSE
 
 native-diagnostic: build/native-board-diagnostic build/diagnostic.assets
 
 native-trace-synthetic: build/native-trace-synthetic
 
-legacy-inject: build/legacy-inject
+native-inject: build/native-inject
 
 mame: $(MAME_DIR)/makefile
 	test "$$(git -C $(MAME_DIR) rev-parse HEAD)" = "$(MAME_COMMIT)" || \
@@ -70,15 +70,15 @@ build/native-board-diagnostic: $(NATIVE_DIAGNOSTIC_OBJECTS)
 build/native-trace-synthetic: $(NATIVE_TRACE_SYNTHETIC_OBJECTS)
 	$(CXX) $(LDFLAGS) $(NATIVE_TRACE_SYNTHETIC_OBJECTS) $(LDLIBS) -o $@
 
-build/legacy-inject: $(LEGACY_INJECT_OBJECTS)
-	$(CXX) $(LDFLAGS) $(LEGACY_INJECT_OBJECTS) $(LDLIBS) -o $@
+build/native-inject: $(NATIVE_INJECT_OBJECTS)
+	$(CXX) $(LDFLAGS) $(NATIVE_INJECT_OBJECTS) $(LDLIBS) -o $@
 
 build/diagnostic.assets: tools/make_diagnostic_assets.py
 	mkdir -p $(@D)
 	$(PYTHON) tools/make_diagnostic_assets.py $@
 
-build/obj/src/legacy/legacy_machine.o: build/rom_program.hpp
-build/obj/src/legacy/cpu6809.o: $(CPU_CORE_DIR)/mc6809.hpp
+build/obj/src/native/rom_machine.o: build/rom_program.hpp
+build/obj/src/native/cpu6809.o: $(CPU_CORE_DIR)/mc6809.hpp
 
 $(CPU_CORE_OBJECTS): build/obj/mc6809/%.o: $(CPU_CORE_DIR)/%.cpp $(CPU_CORE_DIR)/mc6809.hpp
 	mkdir -p $(@D)
@@ -91,7 +91,7 @@ build/obj/%.o: %.cpp
 clean:
 	rm -f build/mappy build/board-diagnostic build/mappy.assets build/rom_program.hpp \
 	      build/native-board-diagnostic build/diagnostic.assets build/native-trace-synthetic \
-	      build/legacy-inject $(sort $(OBJECTS) $(DIAGNOSTIC_OBJECTS) $(NATIVE_DIAGNOSTIC_OBJECTS) \
-	             $(NATIVE_TRACE_SYNTHETIC_OBJECTS) $(LEGACY_INJECT_OBJECTS)) $(DEPFILES)
+	      build/native-inject $(sort $(OBJECTS) $(DIAGNOSTIC_OBJECTS) $(NATIVE_DIAGNOSTIC_OBJECTS) \
+	             $(NATIVE_TRACE_SYNTHETIC_OBJECTS) $(NATIVE_INJECT_OBJECTS)) $(DEPFILES)
 
 -include $(DEPFILES)

@@ -1,14 +1,14 @@
-// Legacy with faults injected while it runs, for testing the A/V comparator.
+// Native with faults injected while it runs, for testing the A/V comparator.
 //
 // Without fault options it produces the same frames as `mappy --headless N`.
-// --trace-frame-state writes the Legacy trace (shared RAM, raster, PCM in host
+// --trace-frame-state writes the frame-state trace (shared RAM, raster, PCM in host
 // byte order); --trace-av writes the Native trace through native::TraceWriter,
 // standing in for the Native game until it exists. Faults act at three levels:
 //   board:  bus writes at a tick and coin presses, so effects run through the game
 //   output: changes to one frame's shared RAM, raster or PCM before it is written
 //   stream: cut, repeated or swapped records, wrong ticks, failing exit
 
-#include "legacy/machine.hpp"
+#include "native/machine.hpp"
 #include "native/frame_output.hpp"
 #include "shared/assets.hpp"
 
@@ -61,11 +61,11 @@ std::vector<std::uint64_t> numbers(std::string_view text, std::size_t count, int
 struct Options {
     std::filesystem::path assets = "build/mappy.assets";
     std::uint64_t frames = 0;
-    bool legacy_trace = false;
+    bool frame_state_trace = false;
     bool native_trace = false;
     std::vector<Machine::BusWrite> writes;
     std::vector<std::array<std::uint64_t, 2>> coins;          // first frame, frame count
-    std::optional<std::array<std::uint64_t, 2>> flip_ram;      // frame, byte (Legacy trace)
+    std::optional<std::array<std::uint64_t, 2>> flip_ram;      // frame, byte (frame-state trace)
     std::optional<std::array<std::uint64_t, 3>> flip_pixel;    // frame, x, y
     std::optional<std::array<std::uint64_t, 3>> set_sample;    // frame, j, value
     bool delay_audio = false;
@@ -87,7 +87,7 @@ std::array<std::uint64_t, N> take(std::string_view text) {
 }
 
 void usage(std::ostream& out) {
-    out << "Usage: legacy-inject --assets FILE --headless N (--trace-frame-state | --trace-av)\n"
+    out << "Usage: native-inject --assets FILE --headless N (--trace-frame-state | --trace-av)\n"
         << "  board:  --write TICK:main|sound:ADDRESS:VALUE (hex address and value)\n"
         << "          --coin FRAME:COUNT\n"
         << "  output: --flip-ram FRAME:BYTE  --flip-pixel FRAME:X:Y\n"
@@ -110,7 +110,7 @@ Options parse(int argc, char** argv) {
         } else if (argument == "--headless") {
             options.frames = numbers(value(), 1)[0];
         } else if (argument == "--trace-frame-state") {
-            options.legacy_trace = true;
+            options.frame_state_trace = true;
         } else if (argument == "--trace-av") {
             options.native_trace = true;
         } else if (argument == "--write") {
@@ -169,7 +169,7 @@ Options parse(int argc, char** argv) {
             throw std::invalid_argument("Unknown option: " + std::string(argument));
         }
     }
-    if (!options.frames || options.legacy_trace == options.native_trace) {
+    if (!options.frames || options.frame_state_trace == options.native_trace) {
         usage(std::cerr);
         throw std::invalid_argument("Choose --headless N and exactly one trace format");
     }
@@ -275,7 +275,7 @@ int main(int argc, char** argv) {
             }
 
             bytes.clear();
-            if (options.legacy_trace) {
+            if (options.frame_state_trace) {
                 if (const auto& r = options.flip_ram; r && (*r)[0] == frame) shared_ram[(*r)[1]] ^= 0xff;
                 append(bytes, shared_ram);
                 append(bytes, raster);
@@ -295,7 +295,7 @@ int main(int argc, char** argv) {
         if (options.signal) std::raise(options.signal);
         return options.exit_status;
     } catch (const std::exception& error) {
-        std::cerr << "legacy-inject: " << error.what() << '\n';
+        std::cerr << "native-inject: " << error.what() << '\n';
         return 1;
     }
 }

@@ -1,9 +1,9 @@
-"""Stream raster and PCM frames from a fresh Legacy or Native process.
+"""Stream raster and PCM frames from a fresh Native or MAME process.
 
-Legacy: `mappy --headless N --trace-frame-state` writes, for each frame and
+Frame state: `mappy --headless N --trace-frame-state` writes, for each frame and
 with no header, shared RAM, the VBlank raster and the frame's PCM. The reader
 skips the shared RAM and numbers frames by the order in which they arrive; the
-ticks follow from the verified Legacy clock formula.
+ticks follow from the verified Native clock formula.
 
 Native: `EXE --assets FILE --headless N --trace-av` writes, for each frame, a
 32-byte header (magic "MPNF", u32 version, u64 frame, u64 raster tick, u64 tick
@@ -57,7 +57,7 @@ MAME_SAMPLE_RATE = 192_000  # the 15XX stream before MAME mixes or resamples it
 MAME_SAMPLES = 3_168  # 192,000 Hz x 16.5 ms
 MAME_CLOCKS_PER_SAMPLE = 8  # 1,536,000 / 192,000 ticks per 15XX sample
 
-# Virtual clock at 1,536,000 ticks per second (src/legacy/machine.hpp).
+# Virtual clock at 1,536,000 ticks per second (src/native/machine.hpp).
 CLOCKS_PER_FRAME = 25_344
 VBLANK_OFFSET = 21_504  # The raster is captured at the start of VBlank.
 CLOCKS_PER_SAMPLE = CLOCKS_PER_FRAME // PCM_SAMPLES  # 32 at 48,000 Hz
@@ -86,7 +86,7 @@ class TraceError(Exception):
 
 
 def _little_endian(buffer, typecode, size):
-    """Legacy writes host byte order; references are stored little-endian."""
+    """The frame-state trace is in host byte order; references are little-endian."""
     if sys.byteorder == "little":
         return
     words = array(typecode)
@@ -176,12 +176,12 @@ class _ProcessTrace:
         return f"{note}; stderr: {message}" if message else note
 
 
-class LegacyTrace(_ProcessTrace):
+class FrameStateTrace(_ProcessTrace):
     """`mappy --trace-frame-state`: shared RAM, raster and PCM in host byte order."""
 
     TRACE_OPTION = "--trace-frame-state"
 
-    def __init__(self, executable, assets, frames, name="Legacy", arguments=()):
+    def __init__(self, executable, assets, frames, name="Native", arguments=()):
         super().__init__(executable, assets, frames, name, arguments)
         self._ram = bytearray(SHARED_RAM_BYTES)
 

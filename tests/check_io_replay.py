@@ -23,7 +23,7 @@ def main():
                 text=True, capture_output=True,
             )
             if run.returncode:
-                raise SystemExit(run.stderr.strip() or f"Legacy exited with status {run.returncode}")
+                raise SystemExit(run.stderr.strip() or f"Native exited with status {run.returncode}")
 
             samples = {}
             for line in run.stderr.splitlines():

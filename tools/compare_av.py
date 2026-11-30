@@ -17,10 +17,76 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from av_trace import PCM_BYTES, PCM_SAMPLES, RASTER_BYTES, LegacyTrace, TraceError
+from av_trace import (PCM_BYTES, PCM_SAMPLES, RASTER_BYTES, RASTER_WIDTH, LegacyTrace,
+                      TraceError, sample_tick, vblank_tick)
 
 ROOT = Path(__file__).resolve().parents[1]
 SILENCE = bytes(PCM_BYTES)
+SEARCH_CHUNK = 4096  # bytes; a multiple of the pixel and sample sizes
+
+
+@dataclass(frozen=True)
+class PixelDifference:
+    x: int
+    y: int
+    vblank_tick: int
+    left: int  # 0xAARRGGBB
+    right: int
+
+    def __str__(self):
+        return (f"raster at (x={self.x}, y={self.y}), VBlank tick {self.vblank_tick}: "
+                f"left=0x{self.left:08X}, right=0x{self.right:08X}")
+
+
+@dataclass(frozen=True)
+class SampleDifference:
+    sample: int  # j, counted from zero within the frame
+    tick: int
+    left: int  # signed 16-bit PCM
+    right: int
+
+    def __str__(self):
+        return (f"PCM sample j={self.sample}, tick {self.tick}: "
+                f"left={self.left}, right={self.right}")
+
+
+@dataclass(frozen=True)
+class FrameDifference:
+    frame: int
+    pixel: PixelDifference | None
+    sample: SampleDifference | None
+
+    def __str__(self):
+        parts = [str(part) for part in (self.pixel, self.sample) if part]
+        return f"Frame {self.frame}: " + "; ".join(parts)
+
+
+def first_difference(left, right, item_size):
+    """Index of the first `item_size`-byte item that differs, or None."""
+    left, right = memoryview(left), memoryview(right)
+    for start in range(0, len(left), SEARCH_CHUNK):
+        stop = start + SEARCH_CHUNK
+        if left[start:stop] != right[start:stop]:
+            offset = next(i for i in range(start, min(stop, len(left))) if left[i] != right[i])
+            return offset // item_size
+    return None
+
+
+def pixel_difference(frame, left, right):
+    index = first_difference(left, right, 4)
+    if index is None:
+        return None
+    value = lambda raster: int.from_bytes(raster[4 * index:4 * index + 4], "little")
+    y, x = divmod(index, RASTER_WIDTH)
+    return PixelDifference(x, y, vblank_tick(frame), value(left), value(right))
+
+
+def sample_difference(frame, left, right):
+    index = first_difference(left, right, 2)
+    if index is None:
+        return None
+    value = lambda pcm: int.from_bytes(pcm[2 * index:2 * index + 2], "little", signed=True)
+    return SampleDifference(index, sample_tick(frame, index), value(left), value(right))
 
 
 @dataclass
@@ -31,21 +97,24 @@ class Result:
     nonzero_pcm_frames: int = 0
     video_sha256: str = ""
     pcm_sha256: str = ""
-    difference: str | None = None
+    difference: FrameDifference | None = None
 
 
 def compare(left, right):
-    """Compare two opened traces; stop at the first frame that differs."""
+    """Compare two opened traces; stop at the first frame that differs.
+
+    A differing frame is reported with the first differing pixel and the first
+    differing PCM sample in that frame, whichever of the two differ.
+    """
     result = Result()
     video, pcm = hashlib.sha256(), hashlib.sha256()
     right_frames = iter(right)
     for frame, left_raster, left_pcm in left:
         _, right_raster, right_pcm = next(right_frames)
-        differs = [name for name, a, b in (("raster", left_raster, right_raster),
-                                           ("PCM", left_pcm, right_pcm)) if a != b]
-        if differs:
-            verb = "differ" if len(differs) > 1 else "differs"
-            result.difference = f"Frame {frame}: {' and '.join(differs)} {verb}"
+        if left_raster != right_raster or left_pcm != right_pcm:
+            result.difference = FrameDifference(frame,
+                                                pixel_difference(frame, left_raster, right_raster),
+                                                sample_difference(frame, left_pcm, right_pcm))
             return result
         video.update(left_raster)
         pcm.update(left_pcm)

@@ -21,6 +21,19 @@ PCM_SAMPLES = 792
 PCM_BYTES = PCM_SAMPLES * 2  # mono signed 16-bit
 FRAME_BYTES = SHARED_RAM_BYTES + RASTER_BYTES + PCM_BYTES
 
+# Virtual clock at 1,536,000 ticks per second (src/legacy/machine.hpp).
+CLOCKS_PER_FRAME = 25_344
+VBLANK_OFFSET = 21_504  # The raster is captured at the start of VBlank.
+CLOCKS_PER_SAMPLE = CLOCKS_PER_FRAME // PCM_SAMPLES  # 32 at 48,000 Hz
+
+
+def vblank_tick(frame):
+    return CLOCKS_PER_FRAME * frame + VBLANK_OFFSET
+
+
+def sample_tick(frame, sample):
+    return CLOCKS_PER_FRAME * frame + CLOCKS_PER_SAMPLE * sample
+
 
 class TraceError(Exception):
     """A trace was malformed, incomplete, too long, or its process failed."""

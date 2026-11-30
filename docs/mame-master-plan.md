@@ -108,6 +108,8 @@ MAPPY_FRAMES=7800 timeout -s KILL 300 third_party/mame/mappy mappy -rompath . \
 | 60 | `screen frame_number 59, 288x224 pixels, time 0.990000000 s` | 0.045 วินาที | 0 |
 | 7,800 | `screen frame_number 7799, 288x224 pixels, time 128.699999999 s` | 2.2 วินาที | 0 |
 
+ตรวจ `make mame` เพิ่ม: บน worktree ที่ build แล้วผ่านภายใน 0.7 วินาทีโดย binary ไม่เปลี่ยน, สร้าง clone และ worktree ใหม่ในโฟลเดอร์ว่างได้ HEAD เป็น `f34f0250` และปฏิเสธเมื่อ commit ไม่ตรง (สถานะ 2) ส่วนการ build จากศูนย์ใช้ flag ชุดเดียวกับ `make mame` แต่สั่งผ่าน `make -C third_party/mame` โดยตรง
+
 ข้อสังเกตสำหรับ M2
 
 - callback ครั้งที่ `n` เกิดที่เวลาเสมือน `n × 16.5 ms` และ `frame_number` เป็น `n − 1` ภาพที่ได้ ณ จุดนั้นเป็นของเฟรมใดเมื่อเทียบกับเฟรม 0 ของ Native ยังต้องตรวจใน M2

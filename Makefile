@@ -9,7 +9,7 @@ CPU_CORE_FILES := $(addprefix $(CPU_CORE_DIR)/,$(CPU_CORE_SOURCES) mc6809.hpp LI
 CPU_CORE_OBJECTS := $(CPU_CORE_SOURCES:%.cpp=build/obj/mc6809/%.o)
 BOARD_OBJECTS := $(addprefix build/obj/src/native/,machine.o board.o video.o peripherals.o) \
                  build/obj/src/shared/assets.o
-OBJECTS := $(BOARD_OBJECTS) $(addprefix build/obj/src/native/,main.o desktop.o rom_machine.o cpu6809.o) \
+OBJECTS := $(BOARD_OBJECTS) $(addprefix build/obj/src/native/,main.o desktop.o rom_machine.o cpu6809.o frame_output.o) \
            $(CPU_CORE_OBJECTS)
 MEDIA_OBJECTS := $(BOARD_OBJECTS) build/obj/tests/diagnostics/diagnostic_media.o
 DIAGNOSTIC_OBJECTS := $(MEDIA_OBJECTS) build/obj/tests/diagnostics/board_diagnostic.o \

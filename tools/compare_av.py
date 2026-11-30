@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """Compare raster and PCM from two cold-boot runs, frame by frame.
 
-Both sides are fresh processes with every button released: Native's
---trace-frame-state on the left, and a second --trace-frame-state or a
---trace-av run on the right. Frames are paired by arrival order and compared as
-exact integers; --trace-av frame numbers and ticks are checked too. The SHA-256
-digests cover the raw little-endian raster and PCM bytes in frame order,
-without shared RAM, so they can be checked against the recorded reference.
+Master mode (the default): the left side is the MAME master, run unmodified
+with tools/mame/trace.lua; the right side is Native run with --trace-av. Both
+write MPNF version 2 on the master's timeline, and the reader checks every
+header. --left-native puts a second Native --trace-av run on the left instead,
+to test the comparator where Native does not yet match MAME.
+
+Frame-state mode (--frame-state): two Native runs with --trace-frame-state,
+Native's regression check against its own recorded digests.
+
+Frames are paired by arrival order and compared as exact integers. The SHA-256
+digests cover the raw little-endian raster and PCM bytes in frame order, so
+they can be checked against the recorded reference.
 
 Exit status: 0 when every frame matches and both processes end normally after
 exactly the requested frames. 1 when a fully read frame differs; the processes
@@ -22,10 +28,13 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from av_trace import (RASTER_BYTES, RASTER_WIDTH, FrameStateTrace,
+from av_trace import (RASTER_BYTES, RASTER_WIDTH, FrameStateTrace, MameTrace,
                       NativeTrace, TraceError, sample_tick, vblank_tick)
 
 ROOT = Path(__file__).resolve().parents[1]
+MAME = ROOT / "third_party" / "mame" / "mappy"
+NATIVE = ROOT / "build" / "mappy"
+ASSETS = ROOT / "build" / "mappy.assets"
 SEARCH_CHUNK = 4096  # bytes; a multiple of the pixel and sample sizes
 
 
@@ -135,11 +144,18 @@ def compare(left, right):
     return result
 
 
-def run(left_executable, candidate, assets, frames, native=False):
-    """Compare a frame-state trace with a second one, or with --trace-av when `native` is set."""
-    right_side = (NativeTrace(candidate, assets, frames) if native
-                  else FrameStateTrace(candidate, assets, frames, "right Native"))
-    with FrameStateTrace(left_executable, assets, frames, "left Native") as left, right_side as right:
+def run(left_executable, candidate, assets, frames):
+    """Frame-state mode: two Native --trace-frame-state runs."""
+    with FrameStateTrace(left_executable, assets, frames, "left Native") as left, \
+         FrameStateTrace(candidate, assets, frames, "right Native") as right:
+        return compare(left, right)
+
+
+def run_master(native, assets, frames, mame=MAME, rom_path=ROOT, left_native=None):
+    """Master mode: unmodified MAME (or `left_native`) on the left, Native --trace-av on the right."""
+    left_side = (NativeTrace(left_native, assets, frames, "left Native") if left_native
+                 else MameTrace(mame, rom_path, frames))
+    with left_side as left, NativeTrace(native, assets, frames) as right:
         return compare(left, right)
 
 
@@ -152,22 +168,28 @@ def main():
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--frames", type=int, default=7800,
                         help="frames to request from cold boot (default: 7800)")
-    parser.add_argument("--left", type=Path, default=ROOT / "build" / "mappy",
-                        help="Native executable for the left side, run with --trace-frame-state")
-    right = parser.add_mutually_exclusive_group()
-    right.add_argument("--candidate", type=Path,
-                       help="Native executable for the right side, run with "
-                            "--trace-frame-state (default: --left)")
-    right.add_argument("--native", type=Path,
-                       help="Native executable for the right side, run with --trace-av")
-    parser.add_argument("--assets", type=Path, default=ROOT / "build" / "mappy.assets")
+    parser.add_argument("--assets", type=Path, default=ASSETS)
+    parser.add_argument("--native", type=Path, default=NATIVE,
+                        help="Native executable for the right side (default: build/mappy)")
+    left = parser.add_mutually_exclusive_group()
+    left.add_argument("--mame", type=Path, default=MAME,
+                      help="MAME master for the left side (default: third_party/mame/mappy)")
+    left.add_argument("--left-native", type=Path,
+                      help="Native executable for the left side instead of MAME, with --trace-av")
+    left.add_argument("--frame-state", type=Path, metavar="LEFT",
+                      help="frame-state mode: LEFT and --native both run with --trace-frame-state")
+    parser.add_argument("--rom-path", type=Path, default=ROOT,
+                        help="directory holding mappy.zip for MAME (default: project root)")
     args = parser.parse_args()
     if args.frames < 1:
         parser.error("--frames must be positive")
 
     try:
-        result = run(args.left, args.native or args.candidate or args.left,
-                     args.assets, args.frames, native=args.native is not None)
+        if args.frame_state:
+            result = run(args.frame_state, args.native, args.assets, args.frames)
+        else:
+            result = run_master(args.native, args.assets, args.frames, args.mame, args.rom_path,
+                                args.left_native)
     except (TraceError, OSError) as error:
         print(error, file=sys.stderr)
         return 2

@@ -83,7 +83,7 @@ def check_last_frames_repeat():
 
 def compare(frames, left=NATIVE, right=NATIVE):
     command = [sys.executable, str(ROOT / "tools" / "compare_av.py"), "--frames", str(frames),
-               "--assets", str(ASSETS), "--left", str(left), "--candidate", str(right)]
+               "--assets", str(ASSETS), "--frame-state", str(left), "--native", str(right)]
     return subprocess.run(command, capture_output=True, text=True, timeout=300)
 
 

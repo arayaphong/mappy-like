@@ -11,7 +11,7 @@ namespace {
 constexpr auto never = std::numeric_limits<std::uint64_t>::max();
 constexpr auto clocks_per_sample = Machine::clock / Machine::sample_rate;
 constexpr unsigned io_delay = 77; // 50 microseconds after the start of vblank.
-constexpr unsigned vblank_start = 224 * Machine::clocks_per_line;
+constexpr unsigned vblank_start = Machine::vblank_start;
 
 } // namespace
 
@@ -130,7 +130,9 @@ void Machine::run_until(std::uint64_t end, const InputState& input) {
             if (sampled && observe_io_) observe_io_(time_, *sampled);
             io_time_ = never;
         } else if (time_ == sample_time_) {
-            samples_[sample_index_++] = board_.sample();
+            samples_[sample_index_] = board_.sample();
+            std::ranges::copy(board_.sample_steps(), steps_.begin() + steps_per_sample * sample_index_);
+            ++sample_index_;
             sample_time_ += clocks_per_sample;
         } else if (time_ == main_time_) {
             main_time_ += std::max(1u, main_cpu_->step(time_));

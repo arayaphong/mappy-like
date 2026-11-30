@@ -54,11 +54,15 @@ public:
     void set_enabled(bool enabled);
     std::span<const std::uint8_t> shared_ram() const { return memory_; }
     std::int16_t sample(); // 48 kHz, signed mono PCM
+    // The four internal steps behind the last sample(), at 192 kHz: the sum over
+    // voices of waveform (-8..7) x volume, so sample() is 8 x their sum.
+    std::span<const std::int16_t, 4> steps() const { return steps_; }
 
 private:
     std::array<std::uint8_t, 256> waveforms_{};
     std::array<std::uint8_t, 1024> memory_{};
     std::array<std::uint32_t, 8> phase_{};
+    std::array<std::int16_t, 4> steps_{};
     bool enabled_{};
 };
 

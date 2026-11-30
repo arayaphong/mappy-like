@@ -206,10 +206,11 @@ void NamcoSound::set_enabled(bool enabled)
 
 std::int16_t NamcoSound::sample()
 {
+    steps_.fill(0);
     if (!enabled_)
         return 0;
 
-    int mix = 0;
+    std::array<int, 4> mix{};
     for (std::size_t channel = 0; channel < phase_.size(); ++channel) {
         const auto reg = memory_.data() + 8 * channel;
         const int volume = reg[3] & 15;
@@ -221,12 +222,13 @@ std::int16_t NamcoSound::sample()
         for (int i = 0; i < 4; ++i) {
             const unsigned position = (phase_[channel] >> phase_bits) & 31;
             const int amplitude = (waveforms_[waveform + position] & 15) - 8;
-            mix += amplitude * volume;
+            mix[i] += amplitude * volume;
             phase_[channel] += increment;
         }
     }
+    for (int i = 0; i < 4; ++i) steps_[i] = static_cast<std::int16_t>(mix[i]);
     // Average four internal samples and scale the eight voices into 16-bit PCM.
-    return static_cast<std::int16_t>(mix * 8);
+    return static_cast<std::int16_t>((mix[0] + mix[1] + mix[2] + mix[3]) * 8);
 }
 
 } // namespace mappy

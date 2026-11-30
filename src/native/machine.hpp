@@ -38,6 +38,12 @@ public:
     static constexpr unsigned clocks_per_frame = clocks_per_line * 264;
     static constexpr unsigned sample_rate = 48'000;
     static constexpr unsigned samples_per_frame = sample_rate * clocks_per_frame / clock;
+    static constexpr unsigned vblank_start = 224 * clocks_per_line;
+    // Power-on is at line 0, this many ticks after the start of the previous VBlank
+    // on the MAME master's timeline (native/frame_output.hpp).
+    static constexpr unsigned power_on_lead = clocks_per_frame - vblank_start;  // 3,840
+    static constexpr unsigned steps_per_sample = 4;  // 15XX internal steps at 192 kHz
+    static constexpr unsigned steps_per_frame = samples_per_frame * steps_per_sample;
     static constexpr auto frame_nanoseconds = 16'500'000;
 
     explicit Machine(const Assets& assets, VBlankObserver observe_vblank = {},
@@ -55,6 +61,8 @@ public:
     std::uint64_t time() const { return time_; }
     const Video::Frame& frame() const { return *frame_; }
     std::span<const std::int16_t> audio() const { return samples_; }
+    // The frame's 15XX steps; step i of sample k is at tick 32 k + 8 i of the frame.
+    std::span<const std::int16_t, steps_per_frame> audio_steps() const { return steps_; }
 
 private:
     static std::uint8_t read_main(void* machine, std::uint16_t address);
@@ -74,6 +82,7 @@ private:
     VBlankObserver observe_vblank_;
     IoObserver observe_io_;
     std::array<std::int16_t, samples_per_frame> samples_{};
+    std::array<std::int16_t, steps_per_frame> steps_{};
     const Video::Frame* frame_ = nullptr;
     unsigned sample_index_ = 0;
     std::uint64_t time_ = 0;

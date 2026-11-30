@@ -1,26 +1,22 @@
 """Stream raster and PCM frames from a fresh Native or MAME process.
 
-Frame state: `mappy --headless N --trace-frame-state` writes, for each frame and
-with no header, shared RAM, the VBlank raster and the frame's PCM. The reader
-skips the shared RAM and numbers frames by the order in which they arrive; the
-ticks follow from the verified Native clock formula.
+Version 2 traces (MPNF): MAME running `tools/mame/trace.lua` and Native running
+`EXE --assets FILE --headless N --trace-av` write the same records, all
+little-endian: a 40-byte header (magic "MPNF", u32 version 2, u64 frame, u64
+raster tick, u64 tick of PCM sample 0, u32 sample rate, u32 samples in the
+frame), the 288 x 224 raster as 0xAARRGGBB, and 3,168 signed 16-bit PCM samples
+of the 15XX stream at 192,000 Hz in units of 1/1,024. Ticks of 1,536,000 Hz
+count on the MAME master's timeline, where tick 0 is the start of a VBlank: the
+raster of frame n is captured at VBlank n, tick 25,344 (n + 1), and its samples
+run from VBlank n - 1, tick 25,344 n. The reader checks every header field
+against the frame's arrival order; it never shifts frames. MAME is read
+through a FIFO the reader creates, Native through its stdout.
 
-Native: `EXE --assets FILE --headless N --trace-av` writes, for each frame, a
-32-byte header (magic "MPNF", u32 version, u64 frame, u64 raster tick, u64 tick
-of PCM sample 0) and then the raster and PCM, all little-endian. The reader
-checks that the frame number matches the arrival order and that both ticks are
-the ones the shared clock gives for that frame (src/native/frame_output.hpp).
-
-MAME: `tools/mame/trace.lua` runs inside a fresh MAME process and writes
-MPNF version 2 records to a FIFO the reader creates. The 40-byte header adds the
-sample rate and the number of samples in the frame (u32 each) to the version 1
-fields. PCM is the 15XX stream at 192,000 Hz before MAME mixes or resamples
-it, 3,168 signed 16-bit samples per frame in units of 1/1,024 (one internal
-step: the sum over voices of waveform x volume). Ticks count from MAME's time
-zero, which is the start of a VBlank, so VBlank n is at tick 25,344 (n + 1) and
-the frame's samples run from VBlank n - 1; the reader checks the frame number,
-both ticks, the rate and the sample count. MAME VBlank n pairs with Native frame n (checked in
-task M2 of docs/mame-master-plan.md); the reader does not shift frames.
+Frame state: `mappy --headless N --trace-frame-state` writes, for each frame
+and with no header, shared RAM, the VBlank raster and the frame's 48 kHz PCM in
+host byte order, on the emulated board's own clock (power-on at tick 0, VBlank
+f at 25,344 f + 21,504). It is Native's regression trace. The reader skips the
+shared RAM and numbers frames by arrival.
 
 Every reader exposes only the raster and PCM. Every buffer is allocated once,
 so memory does not grow with the number of frames.
@@ -28,7 +24,6 @@ so memory does not grow with the number of frames.
 
 import os
 import select
-
 import struct
 import subprocess
 import sys
@@ -43,42 +38,43 @@ SHARED_RAM_BYTES = 1024
 RASTER_WIDTH = 288
 RASTER_HEIGHT = 224
 RASTER_BYTES = RASTER_WIDTH * RASTER_HEIGHT * 4  # 0xAARRGGBB, row-major
+# Frame-state trace: 48 kHz PCM on the emulated board's clock.
 PCM_SAMPLES = 792
 PCM_BYTES = PCM_SAMPLES * 2  # mono signed 16-bit
 FRAME_BYTES = SHARED_RAM_BYTES + RASTER_BYTES + PCM_BYTES
-NATIVE_HEADER = struct.Struct("<4sIQQQ")  # magic, version, frame, raster tick, audio tick
-NATIVE_MAGIC = b"MPNF"
-NATIVE_VERSION = 1
-NATIVE_FRAME_BYTES = NATIVE_HEADER.size + RASTER_BYTES + PCM_BYTES
-# Version 2 adds the sample rate and the number of samples in the frame.
-TRACE_V2_HEADER = struct.Struct("<4sIQQQII")
-TRACE_V2_VERSION = 2
-MAME_SAMPLE_RATE = 192_000  # the 15XX stream before MAME mixes or resamples it
-MAME_SAMPLES = 3_168  # 192,000 Hz x 16.5 ms
-MAME_CLOCKS_PER_SAMPLE = 8  # 1,536,000 / 192,000 ticks per 15XX sample
+# Version 2 trace (MAME master and Native --trace-av).
+TRACE_HEADER = struct.Struct("<4sIQQQII")
+TRACE_MAGIC = b"MPNF"
+TRACE_VERSION = 2
+TRACE_SAMPLE_RATE = 192_000  # the 15XX stream before mixing or resampling
+TRACE_SAMPLES = 3_168  # 192,000 Hz x 16.5 ms
+TRACE_BYTES = TRACE_HEADER.size + RASTER_BYTES + 2 * TRACE_SAMPLES
 
-# Virtual clock at 1,536,000 ticks per second (src/native/machine.hpp).
+# Virtual clock at 1,536,000 ticks per second.
 CLOCKS_PER_FRAME = 25_344
-VBLANK_OFFSET = 21_504  # The raster is captured at the start of VBlank.
+VBLANK_OFFSET = 21_504  # The emulated board's VBlank starts at line 224.
 CLOCKS_PER_SAMPLE = CLOCKS_PER_FRAME // PCM_SAMPLES  # 32 at 48,000 Hz
+TRACE_CLOCKS_PER_SAMPLE = CLOCKS_PER_FRAME // TRACE_SAMPLES  # 8 at 192,000 Hz
 
 
 def vblank_tick(frame):
+    """Frame-state trace: VBlank of frame f on the emulated board's clock."""
     return CLOCKS_PER_FRAME * frame + VBLANK_OFFSET
 
 
 def sample_tick(frame, sample):
+    """Frame-state trace: 48 kHz sample j of frame f on the emulated board's clock."""
     return CLOCKS_PER_FRAME * frame + CLOCKS_PER_SAMPLE * sample
 
 
-def mame_vblank_tick(frame):
-    """MAME's time zero is the start of a VBlank, so its VBlank n ends frame n + 1."""
+def master_vblank_tick(frame):
+    """Version 2: tick 0 is the start of a VBlank, so VBlank n is at 25,344 (n + 1)."""
     return CLOCKS_PER_FRAME * (frame + 1)
 
 
-def mame_sample_tick(frame, sample):
-    """15XX sample j of MAME frame n, at 192,000 Hz from VBlank n - 1."""
-    return CLOCKS_PER_FRAME * frame + MAME_CLOCKS_PER_SAMPLE * sample
+def master_sample_tick(frame, sample):
+    """Version 2: 192 kHz sample j of frame n, counted from VBlank n - 1."""
+    return CLOCKS_PER_FRAME * frame + TRACE_CLOCKS_PER_SAMPLE * sample
 
 
 class TraceError(Exception):
@@ -195,14 +191,16 @@ class FrameStateTrace(_ProcessTrace):
             yield frame, self.raster, self.pcm
 
 
-class NativeTrace(_ProcessTrace):
-    """`--trace-av`: a checked header, then raster and PCM, all little-endian."""
+class _VersionTwo:
+    """Reading and checking MPNF version 2 records, shared by MAME and Native."""
 
-    TRACE_OPTION = "--trace-av"
+    raster_tick = staticmethod(master_vblank_tick)
+    sample_tick = staticmethod(master_sample_tick)
 
-    def __init__(self, executable, assets, frames, name="Native", arguments=()):
-        super().__init__(executable, assets, frames, name, arguments)
-        self._header = bytearray(NATIVE_HEADER.size)
+    def _buffers(self):
+        self.raster = bytearray(RASTER_BYTES)
+        self.pcm = bytearray(2 * TRACE_SAMPLES)
+        self._header = bytearray(TRACE_HEADER.size)
 
     def __iter__(self):
         for frame in range(self.frames):
@@ -213,22 +211,37 @@ class NativeTrace(_ProcessTrace):
             yield frame, self.raster, self.pcm
 
     def _check_header(self, frame):
-        magic, version, number, raster_tick, audio_tick = NATIVE_HEADER.unpack(self._header)
+        magic, version, number, raster_tick, audio_tick, rate, samples = \
+            TRACE_HEADER.unpack(self._header)
         where = f"{self.name}: frame {frame}"
-        if magic != NATIVE_MAGIC:
-            raise TraceError(f"{where}: header magic is {magic!r}, expected {NATIVE_MAGIC!r}")
-        if version != NATIVE_VERSION:
-            raise TraceError(f"{where}: trace version {version}, expected {NATIVE_VERSION}")
+        if magic != TRACE_MAGIC:
+            raise TraceError(f"{where}: header magic is {magic!r}, expected {TRACE_MAGIC!r}")
+        if version != TRACE_VERSION:
+            raise TraceError(f"{where}: trace version {version}, expected {TRACE_VERSION}")
         if number != frame:
             raise TraceError(f"{where}: header carries frame number {number}")
-        if raster_tick != vblank_tick(frame):
-            raise TraceError(f"{where}: raster tick {raster_tick}, expected {vblank_tick(frame)}")
-        if audio_tick != sample_tick(frame, 0):
+        if raster_tick != master_vblank_tick(frame):
+            raise TraceError(f"{where}: raster tick {raster_tick}, "
+                             f"expected {master_vblank_tick(frame)}")
+        if audio_tick != master_sample_tick(frame, 0):
             raise TraceError(f"{where}: PCM sample 0 tick {audio_tick}, "
-                             f"expected {sample_tick(frame, 0)}")
+                             f"expected {master_sample_tick(frame, 0)}")
+        if (rate, samples) != (TRACE_SAMPLE_RATE, TRACE_SAMPLES):
+            raise TraceError(f"{where}: {samples} samples at {rate} Hz, expected "
+                             f"{TRACE_SAMPLES} at {TRACE_SAMPLE_RATE} Hz")
 
 
-class MameTrace(_ProcessTrace):
+class NativeTrace(_VersionTwo, _ProcessTrace):
+    """`EXE --assets FILE --headless N --trace-av`: version 2 on stdout."""
+
+    TRACE_OPTION = "--trace-av"
+
+    def __init__(self, executable, assets, frames, name="Native", arguments=()):
+        super().__init__(executable, assets, frames, name, arguments)
+        self._buffers()
+
+
+class MameTrace(_VersionTwo, _ProcessTrace):
     """MAME running tools/mame/trace.lua, read through a FIFO.
 
     Every run gets a new temporary directory for the FIFO and for MAME's home,
@@ -240,10 +253,6 @@ class MameTrace(_ProcessTrace):
     """
 
     SCRIPT = ROOT / "tools" / "mame" / "trace.lua"
-    SAMPLE_RATE = MAME_SAMPLE_RATE
-    SAMPLES = MAME_SAMPLES
-    raster_tick = staticmethod(mame_vblank_tick)
-    sample_tick = staticmethod(mame_sample_tick)
     START_TIMEOUT = 60  # seconds for MAME to start and open the FIFO
 
     def __init__(self, executable, rom_path, frames, name="MAME", arguments=(),
@@ -257,9 +266,7 @@ class MameTrace(_ProcessTrace):
         self.script = Path(script or self.SCRIPT).resolve()
         self.script_frames = frames if script_frames is None else script_frames
         self.arguments = list(arguments)
-        self.raster = bytearray(RASTER_BYTES)
-        self.pcm = bytearray(2 * self.SAMPLES)
-        self._header = bytearray(TRACE_V2_HEADER.size)
+        self._buffers()
         self._directory = None
         self._process = None
         self._stderr = None
@@ -319,32 +326,3 @@ class MameTrace(_ProcessTrace):
                     item.close()
             if self._directory is not None:
                 self._directory.cleanup()
-
-    def __iter__(self):
-        for frame in range(self.frames):
-            self._fill(self._header, frame, "header")
-            self._check_header(frame)
-            self._fill(self.raster, frame, "raster")
-            if self.pcm:
-                self._fill(self.pcm, frame, "PCM")
-            yield frame, self.raster, self.pcm
-
-    def _check_header(self, frame):
-        magic, version, number, raster_tick, audio_tick, rate, samples = \
-            TRACE_V2_HEADER.unpack(self._header)
-        where = f"{self.name}: frame {frame}"
-        if magic != NATIVE_MAGIC:
-            raise TraceError(f"{where}: header magic is {magic!r}, expected {NATIVE_MAGIC!r}")
-        if version != TRACE_V2_VERSION:
-            raise TraceError(f"{where}: trace version {version}, expected {TRACE_V2_VERSION}")
-        if number != frame:
-            raise TraceError(f"{where}: header carries frame number {number}")
-        if raster_tick != mame_vblank_tick(frame):
-            raise TraceError(f"{where}: raster tick {raster_tick}, "
-                             f"expected {mame_vblank_tick(frame)}")
-        if audio_tick != CLOCKS_PER_FRAME * frame:
-            raise TraceError(f"{where}: PCM sample 0 tick {audio_tick}, "
-                             f"expected {CLOCKS_PER_FRAME * frame}")
-        if (rate, samples) != (self.SAMPLE_RATE, self.SAMPLES):
-            raise TraceError(f"{where}: {samples} samples at {rate} Hz, expected "
-                             f"{self.SAMPLES} at {self.SAMPLE_RATE} Hz")

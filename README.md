@@ -76,9 +76,10 @@ loader. The tests compare frames from fresh cold boots as exact integers.
 | Command | Checks |
 | --- | --- |
 | `make mame` | Builds the pinned MAME master in `third_party/mame` (outside Git) |
-| `python3 tests/check_mame_trace.py` | Two MAME runs agree on raster and 15XX audio over 7,800 frames |
-| `python3 tests/check_native_av.py` | Two Native runs agree with the recorded regression digests |
-| `make native-inject && python3 tests/check_run_integrity.py` | The comparator's exit status and reports under injected faults |
+| `python3 tools/compare_av.py` | Native (`build/mappy --trace-av`) against the unmodified MAME master; reports the first difference |
+| `python3 tests/check_mame_trace.py` | One MAME run gives the recorded raster and 15XX audio digests over 7,800 frames |
+| `make native-inject && python3 tests/check_master_av.py` | Against the master: the first real difference, and faults injected into Native |
+| `python3 tests/check_native_av.py` | Two Native runs agree with Native's own regression digests |
 
 The build fetches and verifies the MIT-licensed [elmerucr/MC6809](https://github.com/elmerucr/MC6809)
 core at a pinned revision. The dependency stays in the build directory. See the

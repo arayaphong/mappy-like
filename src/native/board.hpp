@@ -32,6 +32,7 @@ public:
     std::span<const std::uint8_t> shared_ram() const { return sound_.shared_ram(); }
     std::optional<NamcoIo::ControlSample> tick_io(const InputState& input) { return io_.tick(input); }
     std::int16_t sample() { return sound_.sample(); }
+    std::span<const std::int16_t, 4> sample_steps() const { return sound_.steps(); }
     const Video::Frame& render();
 
 private:

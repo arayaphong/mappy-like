@@ -4,7 +4,7 @@
 build/native-trace-synthetic writes frames through the Native TraceWriter
 (src/native/frame_output.cpp) with values computed below as well. The check
 covers row order, channel order, PCM sign, frame order and the sample boundary
-791 -> 0, and confirms that swapped frames or wrong ticks are rejected. It does
+3167 -> 0, and confirms that swapped frames or wrong ticks are rejected. It does
 not involve the Native game, which is checked once it exists.
 """
 
@@ -17,8 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from av_trace import (PCM_SAMPLES, RASTER_HEIGHT, RASTER_WIDTH, NativeTrace,  # noqa: E402
-                      TraceError, sample_tick, vblank_tick)
+from av_trace import (RASTER_HEIGHT, RASTER_WIDTH, TRACE_SAMPLES, NativeTrace,  # noqa: E402
+                      TraceError, master_sample_tick, master_vblank_tick)
 from compare_av import (FrameDifference, PixelDifference, SampleDifference,  # noqa: E402
                         compare, first_difference)
 
@@ -39,7 +39,7 @@ def tone(sample):
 def expected_frame(frame):
     raster = array("I", (pixel(x, y, frame) for y in range(RASTER_HEIGHT)
                          for x in range(RASTER_WIDTH)))
-    pcm = array("h", (tone(frame * PCM_SAMPLES + j) for j in range(PCM_SAMPLES)))
+    pcm = array("h", (tone(frame * TRACE_SAMPLES + j) for j in range(TRACE_SAMPLES)))
     if sys.byteorder != "little":
         raster.byteswap()
         pcm.byteswap()
@@ -80,18 +80,18 @@ def check_known_values():
                 checks = [(value(raster, RASTER_WIDTH, 4), 0xFF01_0002, "pixel (0,1)"),
                           (bytes(raster[-4:]), bytes([0x03, 0x1F, 0xDF, 0xFF]),
                            "bytes of pixel (287,223)"),
-                          (value(pcm, 208, 2, True), -20_000, "PCM sign at j=208")]
+                          (value(pcm, 232, 2, True), -20_000, "PCM sign at j=232")]
                 for got, want, what in checks:
                     if got != want:
                         raise SystemExit(f"Frame 1 {what}: {got!r}, expected {want!r}")
                 boundary = (boundary, value(pcm, 0, 2, True))
             if frame == 0:
-                boundary = value(pcm, PCM_SAMPLES - 1, 2, True)
+                boundary = value(pcm, TRACE_SAMPLES - 1, 2, True)
         trace.finish()
-    if boundary != (18_200, 18_400):
-        raise SystemExit(f"Samples 791 -> 0 across frames 0 -> 1: {boundary}, expected 18200 -> 18400")
+    if boundary != (13_400, 13_600):
+        raise SystemExit(f"Samples 3167 -> 0 across frames 0 -> 1: {boundary}, expected 13400 -> 13600")
     print(f"Read {FRAMES} synthetic frames exactly: row and channel order, PCM sign, "
-          f"and samples 791 -> 0 continue the tone (18200 -> 18400).")
+          f"and samples 3167 -> 0 continue the tone (13400 -> 13600).")
 
 
 def check_rejected(faults, message):
@@ -119,7 +119,7 @@ def check_difference(faults, expected):
 def check_command_line():
     """compare_av.py --native runs the right side with --trace-av and checks headers."""
     command = [sys.executable, str(ROOT / "tools" / "compare_av.py"), "--frames", "3",
-               "--left", str(NATIVE), "--assets", str(ASSETS)]
+               "--left-native", str(NATIVE), "--assets", str(ASSETS)]
     with tempfile.TemporaryDirectory() as directory:
         swapped = Path(directory) / "swapped"
         swapped.write_text(f"#!/bin/sh\nexec '{SYNTHETIC}' \"$@\" --swap-frames 0\n")
@@ -139,16 +139,17 @@ def main():
     check_known_values()
     check_rejected(["--swap-frames", "2"], "Native: frame 2: header carries frame number 3")
     check_rejected(["--raster-tick-offset", "4:1"],
-                   f"frame 4: raster tick {vblank_tick(4) + 1}, expected {vblank_tick(4)}")
-    check_rejected(["--audio-tick-offset", "4:32"],
-                   f"frame 4: PCM sample 0 tick {sample_tick(4, 0) + 32}")
+                   f"frame 4: raster tick {master_vblank_tick(4) + 1}, "
+                   f"expected {master_vblank_tick(4)}")
+    check_rejected(["--audio-tick-offset", "4:8"],
+                   f"frame 4: PCM sample 0 tick {master_sample_tick(4, 0) + 8}")
     check_difference(["--flip-pixel", "3:5:7"],
-                     FrameDifference(3, PixelDifference(5, 7, vblank_tick(3), pixel(5, 7, 3),
+                     FrameDifference(3, PixelDifference(5, 7, master_vblank_tick(3), pixel(5, 7, 3),
                                                         pixel(5, 7, 3) ^ 1), None))
-    check_difference(["--bump-sample", "4:791"],
+    check_difference(["--bump-sample", "4:3167"],
                      FrameDifference(4, None, SampleDifference(
-                         791, sample_tick(4, 791), tone(4 * PCM_SAMPLES + 791),
-                         tone(4 * PCM_SAMPLES + 791) + 1)))
+                         3167, master_sample_tick(4, 3167), tone(4 * TRACE_SAMPLES + 3167),
+                         tone(4 * TRACE_SAMPLES + 3167) + 1)))
     check_command_line()
     print("The comparator is ready to receive Native frames.")
 

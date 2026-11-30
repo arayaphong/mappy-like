@@ -1,4 +1,5 @@
 #include "desktop.hpp"
+#include "frame_output.hpp"
 #include "machine.hpp"
 
 #include <algorithm>
@@ -34,6 +35,7 @@ struct Options {
     bool mute = false;
     bool trace_vblank_ram = false;
     bool trace_frame_state = false;
+    bool trace_av = false;
     bool trace_io = false;
     bool replay_in_ticks = false;
 };
@@ -42,12 +44,13 @@ void usage(std::ostream& out) {
     out << "Usage: mappy [--assets FILE] [--scale 1-4] [--mute]\n"
         << "       mappy --headless FRAMES [--snapshot FRAME.ppm] [--assets FILE]\n"
         << "             [--replay FILE | --replay-ticks FILE] [--trace-io]\n"
-        << "             [--trace-vblank-ram | --trace-frame-state]\n"
+        << "             [--trace-vblank-ram | --trace-frame-state | --trace-av]\n"
         << "       --replay reads zero-based FRAME BUTTON press|release events.\n"
         << "       --replay-ticks reads TICK BUTTON press|release events from cold boot.\n"
         << "       --trace-io logs sampled 58XX controls to stderr.\n"
         << "       --trace-vblank-ram streams binary RAM records to stdout.\n"
         << "       --trace-frame-state streams shared RAM, framebuffer and PCM to stdout.\n"
+        << "       --trace-av streams MPNF version 2 frames (raster, 192 kHz 15XX steps).\n"
         << "Controls: 5/6 insert coin, 1/2 start, left/right move, Space opens door.\n"
         << "          A/D/W for player two, F1 service credit, F2 service switch, F3 reset, Esc quit.\n";
 }
@@ -88,6 +91,8 @@ Options parse_options(int argc, char** argv) {
             options.trace_vblank_ram = true;
         } else if (argument == "--trace-frame-state") {
             options.trace_frame_state = true;
+        } else if (argument == "--trace-av") {
+            options.trace_av = true;
         } else if (argument == "--trace-io") {
             options.trace_io = true;
         } else if (argument == "--scale") {
@@ -110,7 +115,10 @@ Options parse_options(int argc, char** argv) {
     if (options.trace_frame_state && !options.headless_frames) {
         throw std::runtime_error("--trace-frame-state requires --headless FRAMES");
     }
-    if (options.trace_frame_state && options.trace_vblank_ram) {
+    if (options.trace_av && !options.headless_frames) {
+        throw std::runtime_error("--trace-av requires --headless FRAMES");
+    }
+    if (options.trace_frame_state + options.trace_vblank_ram + options.trace_av > 1) {
         throw std::runtime_error("Choose one binary trace for stdout");
     }
     if (!options.replay.empty() && !options.headless_frames) {
@@ -225,9 +233,14 @@ int main(int argc, char** argv) {
     try {
         const auto options = parse_options(argc, argv);
         const auto assets = mappy::Assets::load(options.assets);
-        auto observe_vblank = options.trace_vblank_ram ? write_vblank_ram : nullptr;
+        Machine::VBlankObserver observe_vblank;
+        if (options.trace_vblank_ram) observe_vblank = write_vblank_ram;
         if (options.trace_frame_state) observe_vblank = write_shared_ram;
-        const bool binary_trace = observe_vblank != nullptr;
+        std::uint64_t vblank_tick = 0;
+        if (options.trace_av) observe_vblank = [&](std::uint64_t tick, const mappy::Board&) { vblank_tick = tick; };
+        const bool binary_trace = static_cast<bool>(observe_vblank);
+        mappy::native::TraceWriter av_writer(std::cout);
+        mappy::native::PcmAligner aligner(Machine::power_on_lead);
         Machine machine(assets, observe_vblank,
                         options.trace_io ? write_io_sample : nullptr);
         InputState input;
@@ -246,6 +259,11 @@ int main(int argc, char** argv) {
                 if (options.trace_frame_state) {
                     write_trace(std::as_bytes(std::span(machine.frame())));
                     write_trace(std::as_bytes(machine.audio()));
+                }
+                if (options.trace_av) {
+                    av_writer.present({frame, vblank_tick + Machine::power_on_lead,
+                                       mappy::native::audio_tick(frame), machine.frame(),
+                                       aligner.push(machine.audio_steps())});
                 }
             }
             if (!options.screenshot.empty()) snapshot(options.screenshot, machine.frame());

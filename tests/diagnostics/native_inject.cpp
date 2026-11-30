@@ -2,8 +2,10 @@
 //
 // Without fault options it produces the same frames as `mappy --headless N`.
 // --trace-frame-state writes the frame-state trace (shared RAM, raster, PCM in host
-// byte order); --trace-av writes the Native trace through native::TraceWriter,
-// standing in for the Native game until it exists. Faults act at three levels:
+// byte order, 48 kHz PCM); --trace-av writes MPNF version 2 through
+// native::TraceWriter on the MAME master's timeline, with the 192 kHz 15XX steps,
+// standing in for the Native game until it exists. --set-sample and
+// --delay-audio act on whichever PCM the chosen trace carries. Faults act at three levels:
 //   board:  bus writes at a tick and coin presses, so effects run through the game
 //   output: changes to one frame's shared RAM, raster or PCM before it is written
 //   stream: cut, repeated or swapped records, wrong ticks, failing exit
@@ -21,6 +23,7 @@
 #include <filesystem>
 #include <iostream>
 #include <optional>
+#include <span>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -34,7 +37,7 @@ namespace native = mappy::native;
 
 static_assert(mappy::Video::width == native::raster_width &&
               mappy::Video::height == native::raster_height &&
-              Machine::samples_per_frame == native::samples_per_frame);
+              Machine::steps_per_frame == native::samples_per_frame);
 
 std::vector<std::uint64_t> numbers(std::string_view text, std::size_t count, int base = 10) {
     std::vector<std::uint64_t> values;
@@ -245,7 +248,12 @@ int main(int argc, char** argv) {
 
         Output output(options);
         mappy::Video::Frame raster{};
-        std::array<std::int16_t, native::samples_per_frame> pcm{};
+        std::array<std::int16_t, Machine::samples_per_frame> frame_state_pcm{};
+        std::array<std::int16_t, native::samples_per_frame> av_pcm{};
+        const std::span<std::int16_t> pcm = options.frame_state_trace
+                                                ? std::span<std::int16_t>(frame_state_pcm)
+                                                : std::span<std::int16_t>(av_pcm);
+        native::PcmAligner aligner(Machine::power_on_lead);
         std::int16_t carried = 0;
         std::string bytes;
         std::ostringstream encoded;
@@ -256,15 +264,19 @@ int main(int argc, char** argv) {
             for (const auto& [first, count] : options.coins) {
                 input.coin1 = input.coin1 || (frame >= first && frame < first + count);
             }
-            const auto audio_tick = machine.time();
             machine.advance_frame(input);
             raster = machine.frame();
-            std::copy(machine.audio().begin(), machine.audio().end(), pcm.begin());
+            if (options.frame_state_trace) {
+                std::ranges::copy(machine.audio(), frame_state_pcm.begin());
+            } else {
+                std::ranges::copy(aligner.push(machine.audio_steps()), av_pcm.begin());
+            }
 
             if (const auto& f = options.flip_pixel; f && (*f)[0] == frame) {
                 raster[(*f)[2] * native::raster_width + (*f)[1]] ^= 1;
             }
             if (const auto& s = options.set_sample; s && (*s)[0] == frame) {
+                if ((*s)[1] >= pcm.size()) throw std::invalid_argument("Sample index out of range");
                 pcm[(*s)[1]] = static_cast<std::int16_t>(static_cast<std::uint16_t>((*s)[2]));
             }
             if (options.delay_audio) {
@@ -279,9 +291,10 @@ int main(int argc, char** argv) {
                 if (const auto& r = options.flip_ram; r && (*r)[0] == frame) shared_ram[(*r)[1]] ^= 0xff;
                 append(bytes, shared_ram);
                 append(bytes, raster);
-                append(bytes, pcm);
+                append(bytes, frame_state_pcm);
             } else {
-                native::FrameOutput out{frame, vblank_tick, audio_tick, raster, pcm};
+                native::FrameOutput out{frame, vblank_tick + Machine::power_on_lead,
+                                        native::audio_tick(frame), raster, av_pcm};
                 if (const auto& r = options.raster_tick; r && (*r)[0] == frame) out.raster_tick += (*r)[1];
                 if (const auto& a = options.audio_tick; a && (*a)[0] == frame) out.audio_tick += (*a)[1];
                 encoded.str({});

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Compare raster and PCM from two cold-boot runs, frame by frame.
 
-Both sides are fresh Legacy processes with every button released. Frames are
-paired by arrival order and compared as exact integers. The SHA-256 digests
+Both sides are fresh processes with every button released: Legacy on the
+left, and Legacy or Native on the right. Frames are paired by arrival order and
+compared as exact integers; Native frame numbers and ticks are checked too. The SHA-256 digests
 cover the raw little-endian raster and PCM bytes in frame order, without shared
 RAM, so they can be checked against the recorded reference.
 
@@ -21,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from av_trace import (PCM_BYTES, PCM_SAMPLES, RASTER_BYTES, RASTER_WIDTH, LegacyTrace,
-                      TraceError, sample_tick, vblank_tick)
+                      NativeTrace, TraceError, sample_tick, vblank_tick)
 
 ROOT = Path(__file__).resolve().parents[1]
 SILENCE = bytes(PCM_BYTES)
@@ -132,9 +133,11 @@ def compare(left, right):
     return result
 
 
-def run(legacy, candidate, assets, frames):
-    with LegacyTrace(legacy, assets, frames, "left Legacy") as left, \
-         LegacyTrace(candidate, assets, frames, "right Legacy") as right:
+def run(legacy, candidate, assets, frames, native=False):
+    """Compare Legacy with a second Legacy, or with Native when `native` is set."""
+    right_side = (NativeTrace(candidate, assets, frames) if native
+                  else LegacyTrace(candidate, assets, frames, "right Legacy"))
+    with LegacyTrace(legacy, assets, frames, "left Legacy") as left, right_side as right:
         return compare(left, right)
 
 
@@ -149,15 +152,19 @@ def main():
                         help="frames to request from cold boot (default: 7800)")
     parser.add_argument("--legacy", type=Path, default=ROOT / "build" / "mappy",
                         help="Legacy executable for the left side")
-    parser.add_argument("--candidate-legacy", type=Path,
-                        help="Legacy executable for the right side (default: --legacy)")
+    right = parser.add_mutually_exclusive_group()
+    right.add_argument("--candidate-legacy", type=Path,
+                       help="Legacy executable for the right side (default: --legacy)")
+    right.add_argument("--native", type=Path,
+                       help="Native executable for the right side, run with --trace-av")
     parser.add_argument("--assets", type=Path, default=ROOT / "build" / "mappy.assets")
     args = parser.parse_args()
     if args.frames < 1:
         parser.error("--frames must be positive")
 
     try:
-        result = run(args.legacy, args.candidate_legacy or args.legacy, args.assets, args.frames)
+        result = run(args.legacy, args.native or args.candidate_legacy or args.legacy,
+                     args.assets, args.frames, native=args.native is not None)
     except (TraceError, OSError) as error:
         print(error, file=sys.stderr)
         return 2

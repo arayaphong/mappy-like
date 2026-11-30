@@ -16,12 +16,18 @@ DIAGNOSTIC_OBJECTS := $(MEDIA_OBJECTS) build/obj/tests/diagnostics/board_diagnos
                       build/obj/src/legacy/cpu6809.o $(CPU_CORE_OBJECTS)
 NATIVE_DIAGNOSTIC_OBJECTS := $(MEDIA_OBJECTS) build/obj/tests/diagnostics/native_board_diagnostic.o \
                              build/obj/src/legacy/desktop.o
-DEPFILES := $(sort $(OBJECTS:.o=.d) $(DIAGNOSTIC_OBJECTS:.o=.d) $(NATIVE_DIAGNOSTIC_OBJECTS:.o=.d))
+NATIVE_OUTPUT_OBJECTS := build/obj/src/native/frame_output.o
+NATIVE_TRACE_SYNTHETIC_OBJECTS := $(NATIVE_OUTPUT_OBJECTS) \
+                                  build/obj/tests/diagnostics/native_trace_synthetic.o
+DEPFILES := $(sort $(OBJECTS:.o=.d) $(DIAGNOSTIC_OBJECTS:.o=.d) $(NATIVE_DIAGNOSTIC_OBJECTS:.o=.d) \
+                   $(NATIVE_TRACE_SYNTHETIC_OBJECTS:.o=.d))
 
-.PHONY: all clean native-diagnostic
+.PHONY: all clean native-diagnostic native-trace-synthetic
 all: build/mappy build/mappy.assets $(CPU_CORE_DIR)/LICENSE
 
 native-diagnostic: build/native-board-diagnostic build/diagnostic.assets
+
+native-trace-synthetic: build/native-trace-synthetic
 
 build/rom_program.hpp build/mappy.assets &: tools/prepare_rom.py $(ROM)
 	$(PYTHON) tools/prepare_rom.py "$(ROM)" build
@@ -37,6 +43,9 @@ build/board-diagnostic: $(DIAGNOSTIC_OBJECTS)
 
 build/native-board-diagnostic: $(NATIVE_DIAGNOSTIC_OBJECTS)
 	$(CXX) $(LDFLAGS) $(NATIVE_DIAGNOSTIC_OBJECTS) -lX11 -ldl $(LDLIBS) -o $@
+
+build/native-trace-synthetic: $(NATIVE_TRACE_SYNTHETIC_OBJECTS)
+	$(CXX) $(LDFLAGS) $(NATIVE_TRACE_SYNTHETIC_OBJECTS) $(LDLIBS) -o $@
 
 build/diagnostic.assets: tools/make_diagnostic_assets.py
 	mkdir -p $(@D)
@@ -55,7 +64,8 @@ build/obj/%.o: %.cpp
 
 clean:
 	rm -f build/mappy build/board-diagnostic build/mappy.assets build/rom_program.hpp \
-	      build/native-board-diagnostic build/diagnostic.assets \
-	      $(sort $(OBJECTS) $(DIAGNOSTIC_OBJECTS) $(NATIVE_DIAGNOSTIC_OBJECTS)) $(DEPFILES)
+	      build/native-board-diagnostic build/diagnostic.assets build/native-trace-synthetic \
+	      $(sort $(OBJECTS) $(DIAGNOSTIC_OBJECTS) $(NATIVE_DIAGNOSTIC_OBJECTS) \
+	             $(NATIVE_TRACE_SYNTHETIC_OBJECTS)) $(DEPFILES)
 
 -include $(DEPFILES)

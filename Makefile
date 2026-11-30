@@ -3,17 +3,19 @@ PYTHON ?= python3
 ROM ?= mappy.zip
 CXXFLAGS ?= -O2 -Wall -Wextra -Wpedantic
 
-SOURCES := src/main.cpp src/desktop.cpp src/machine.cpp src/legacy_machine.cpp src/board.cpp src/video.cpp \
-           src/peripherals.cpp src/cpu6809.cpp
 CPU_CORE_DIR := build/mc6809
 CPU_CORE_SOURCES := mc6809.cpp mc6809_instructions.cpp mc6809_addressing_modes.cpp
 CPU_CORE_FILES := $(addprefix $(CPU_CORE_DIR)/,$(CPU_CORE_SOURCES) mc6809.hpp LICENSE)
 CPU_CORE_OBJECTS := $(CPU_CORE_SOURCES:%.cpp=build/obj/mc6809/%.o)
-OBJECTS := $(SOURCES:%.cpp=build/obj/%.o) $(CPU_CORE_OBJECTS)
-MEDIA_OBJECTS := $(addprefix build/obj/src/,machine.o board.o video.o peripherals.o diagnostic_media.o)
-DIAGNOSTIC_OBJECTS := $(MEDIA_OBJECTS) build/obj/src/cpu6809.o \
-                      $(CPU_CORE_OBJECTS) build/obj/tests/board_diagnostic.o
-NATIVE_DIAGNOSTIC_OBJECTS := $(MEDIA_OBJECTS) build/obj/src/native_board_diagnostic.o build/obj/src/desktop.o
+BOARD_OBJECTS := $(addprefix build/obj/src/legacy/,machine.o board.o video.o peripherals.o) \
+                 build/obj/src/shared/assets.o
+OBJECTS := $(BOARD_OBJECTS) $(addprefix build/obj/src/legacy/,main.o desktop.o legacy_machine.o cpu6809.o) \
+           $(CPU_CORE_OBJECTS)
+MEDIA_OBJECTS := $(BOARD_OBJECTS) build/obj/tests/diagnostics/diagnostic_media.o
+DIAGNOSTIC_OBJECTS := $(MEDIA_OBJECTS) build/obj/tests/diagnostics/board_diagnostic.o \
+                      build/obj/src/legacy/cpu6809.o $(CPU_CORE_OBJECTS)
+NATIVE_DIAGNOSTIC_OBJECTS := $(MEDIA_OBJECTS) build/obj/tests/diagnostics/native_board_diagnostic.o \
+                             build/obj/src/legacy/desktop.o
 DEPFILES := $(sort $(OBJECTS:.o=.d) $(DIAGNOSTIC_OBJECTS:.o=.d) $(NATIVE_DIAGNOSTIC_OBJECTS:.o=.d))
 
 .PHONY: all clean native-diagnostic
@@ -40,9 +42,8 @@ build/diagnostic.assets: tools/make_diagnostic_assets.py
 	mkdir -p $(@D)
 	$(PYTHON) tools/make_diagnostic_assets.py $@
 
-build/obj/src/legacy_machine.o: build/rom_program.hpp
-build/obj/src/cpu6809.o: $(CPU_CORE_DIR)/mc6809.hpp
-build/obj/tests/board_diagnostic.o: CPPFLAGS += -Isrc
+build/obj/src/legacy/legacy_machine.o: build/rom_program.hpp
+build/obj/src/legacy/cpu6809.o: $(CPU_CORE_DIR)/mc6809.hpp
 
 $(CPU_CORE_OBJECTS): build/obj/mc6809/%.o: $(CPU_CORE_DIR)/%.cpp $(CPU_CORE_DIR)/mc6809.hpp
 	mkdir -p $(@D)
@@ -50,7 +51,7 @@ $(CPU_CORE_OBJECTS): build/obj/mc6809/%.o: $(CPU_CORE_DIR)/%.cpp $(CPU_CORE_DIR)
 
 build/obj/%.o: %.cpp
 	mkdir -p $(@D)
-	$(CXX) $(CPPFLAGS) -Ibuild -I$(CPU_CORE_DIR) $(CXXFLAGS) -std=c++20 -MMD -MP -c $< -o $@
+	$(CXX) $(CPPFLAGS) -Isrc -Ibuild -I$(CPU_CORE_DIR) $(CXXFLAGS) -std=c++20 -MMD -MP -c $< -o $@
 
 clean:
 	rm -f build/mappy build/board-diagnostic build/mappy.assets build/rom_program.hpp \

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "machine.hpp"
+#include "legacy/machine.hpp"
 
 #include <array>
 #include <filesystem>

@@ -1,6 +1,6 @@
-#include "cpu6809.hpp"
+#include "legacy/cpu6809.hpp"
 #include "diagnostic_media.hpp"
-#include "machine.hpp"
+#include "legacy/machine.hpp"
 
 #include <algorithm>
 #include <array>

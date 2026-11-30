@@ -1,4 +1,4 @@
-#include "desktop.hpp"
+#include "legacy/desktop.hpp"
 #include "diagnostic_media.hpp"
 
 #include <filesystem>

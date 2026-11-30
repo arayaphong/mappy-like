@@ -21,11 +21,10 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from av_trace import (PCM_BYTES, PCM_SAMPLES, RASTER_BYTES, RASTER_WIDTH, LegacyTrace,
+from av_trace import (RASTER_BYTES, RASTER_WIDTH, LegacyTrace,
                       NativeTrace, TraceError, sample_tick, vblank_tick)
 
 ROOT = Path(__file__).resolve().parents[1]
-SILENCE = bytes(PCM_BYTES)
 SEARCH_CHUNK = 4096  # bytes; a multiple of the pixel and sample sizes
 
 
@@ -124,8 +123,8 @@ def compare(left, right):
         pcm.update(left_pcm)
         result.frames += 1
         result.pixels += RASTER_BYTES // 4
-        result.samples += PCM_SAMPLES
-        result.nonzero_pcm_frames += left_pcm != SILENCE
+        result.samples += len(left_pcm) // 2
+        result.nonzero_pcm_frames += left_pcm.count(0) != len(left_pcm)
     left.finish()
     right.finish()
     result.video_sha256 = video.hexdigest()

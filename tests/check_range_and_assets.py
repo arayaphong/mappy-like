@@ -96,13 +96,16 @@ def check_assets():
           f"asset-rip matches tests/masters/assets.sha256 (exit {proc.returncode})")
 
     mappy_img = Image.open(ASSETS_DIR / "mappy.png")
+    goro_img = Image.open(ASSETS_DIR / "goro.png")
+    meowky_img = Image.open(ASSETS_DIR / "meowky.png")
     logo_img = Image.open(ASSETS_DIR / "mappy_logo.png")
     namco_img = Image.open(ASSETS_DIR / "namco_logo.png")
     tmp_dir = ROOT / "tmp"
     spr_img = Image.open(tmp_dir / "sprites.png")
     til_img = Image.open(tmp_dir / "tiles.png")
-    check(mappy_img.size == (320, 16) and logo_img.size == (176, 48) and namco_img.size == (56, 8),
-          f"active sprites in assets/: mappy={mappy_img.size}, logo={logo_img.size}, namco={namco_img.size}")
+    check(mappy_img.size == (320, 16) and goro_img.size == (128, 16) and meowky_img.size == (128, 16)
+          and logo_img.size == (176, 48) and namco_img.size == (56, 8),
+          f"active sprites in assets/: mappy={mappy_img.size}, goro={goro_img.size}, meowky={meowky_img.size}, logo={logo_img.size}, namco={namco_img.size}")
     check(spr_img.size == (2048, 256) and til_img.size == (2048, 512),
           f"raw reference sheets in tmp/: sprites={spr_img.size}, tiles={til_img.size}")
     check(not (ASSETS_DIR / "sprites.png").exists() and not (ASSETS_DIR / "tiles.png").exists(),
@@ -127,17 +130,17 @@ def check_reimpl_sprite_test():
     if build.returncode != 0:
         return
 
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--to", "1016")
-    check(rc == 0 and "Matched 607 frames (frames 410-1016)" in line,
-          f"reimpl/mappy matches master sequentially on 410-1016 (boot -> title): {line[:85]}")
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--to", "1973")
+    check(rc == 0 and "Matched 1564 frames (frames 410-1973)" in line,
+          f"reimpl/mappy matches master sequentially on 410-1973 (boot -> starring): {line[:85]}")
 
     rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--checkpoint", "title")
     check(rc == 0 and "Matched 215 frames (frames 802-1016)" in line,
           f"reimpl/mappy matches master on title checkpoint (802-1016): {line[:85]}")
 
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--frames", "1017", "--from", "747", "--to", "801")
-    check(rc == 0 and "Matched 55 frames (frames 747-801)" in line,
-          f"reimpl/mappy with --master-start 410 + sub-range 747-801: {line[:85]}")
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--frames", "1974", "--from", "1017", "--to", "1973")
+    check(rc == 0 and "Matched 957 frames (frames 1017-1973)" in line,
+          f"reimpl/mappy matches master on starring (1017-1973): {line[:85]}")
 
 
 def main():

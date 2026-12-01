@@ -19,6 +19,28 @@
 
 ## บันทึก
 
+### 2026-12-01: เพิ่ม `assets/goro.png`, `assets/meowky.png` และฉาก `starring` (`1,017–1,973`) แบบเคลื่อนที่ต่อเนื่อง
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `c7516b5`
+**ทำอะไรไป**
+- เพิ่มชุดแอนิเมชันเต็มตัวของแมว 2 ชนิดใน `tools/asset-rip.py` ลง `assets/` (เก็บใน Git): `assets/goro.png` (`128×16` RGBA ครบ 8 เฟรมของบอส Goro) และ `assets/meowky.png` (`128×16` RGBA ครบ 8 เฟรมของลูกน้อง Meowky) พร้อมปรับ `assets/mappy_logo.png` ให้คงพิกเซลพื้นสีดำทึบ (`pen 0`) ตามที่ต้นฉบับตั้งใจใช้เป็นม่านบังข้อความระหว่างโลโก้เลื่อนลง และอัปเดต `tests/masters/assets.sha256`
+- เพิ่มการตัดขอบ viewport (`SDL_RenderSetClipRect`) ใน `reimpl/src/sdl_renderer.cpp` เพื่อไม่ให้ข้อความหรือโลโก้ที่เลื่อนเข้า-ออกขอบจอโผล่ทับแถบดำ letterbox
+- สร้าง `reimpl/src/starring_scene.hpp/.cpp` ต่อท้าย `TitleScene` ใน `SceneSequence` ครอบคลุมช่วง `1,017–1,973` (957 เฟรม): เลื่อนกล้องแนวนอนต่อเนื่องจากหน้า `title` เข้าหา `"STARRING"` (ชั้นหน้าสุด `fg_texts`), เลื่อนโลโก้ `mappy_logo.png` ลงมาเป็นม่านเผยตัวละคร Mappy → Goro → Meowky พร้อมชื่อและฉายาทีละตัวด้วยสมการความเร็วต่อเนื่อง `pos += speed * dt_sec` แล้ววนกลับด้านบนค้างโชว์ 210 เฟรมก่อนเลื่อนลงตำแหน่งรอเข้าฉากบ้าน `howto-house`
+- อัปเดตชุดทดสอบ `tests/check_range_and_assets.py` และเอกสาร `README.md`, `docs/roadmap.md`, `docs/master.md`
+**ตรวจแล้ว**
+- `python3 tools/asset-rip.py` ตรวจ digest ของไฟล์ทั้ง 7 ไฟล์ใน `assets/` ตรงกับ `tests/masters/assets.sha256`
+- `make reimpl` คอมไพล์ผ่านโดยไม่มีคำเตือน (`-Wall -Wextra -Wpedantic`)
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master-start 410 --to 1973` ตรงกับ master `idle` ครบทั้ง **1,564 เฟรมต่อเนื่อง (`410–1,973`, `100,896,768` พิกเซล)**
+- `python3 tests/check_range_and_assets.py` (ผ่านครบ 25 ข้อ) และ `python3 tests/check_scenarios.py` (ผ่าน 11 ข้อ)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- เฟรม `1,974` ใน master เป็นเฟรมเปลี่ยนผ่านเริ่มวาดหลังคาฉากบ้านของ `howto-house` (`1,975–2,101`) จึงยกไปทำคู่กับฉาก `howto-*` ถัดไป
+- โหมดหน้าต่างจริงยังไม่ได้เปิดดูบนหน้าจอใน sandbox (เจ้าของงานรัน `./reimpl/mappy` แล้วกด `N`/`Tab` ข้ามไปดูฉาก `starring` บนจอจริงได้ทันที)
+**ข้อควรรู้**
+- ใน `starring`, แถบ HUD (`1UP / HIGH SCORE / CREDIT 0`) และคำว่า `"STARRING"` อยู่ชั้น `fg_texts` (วาดทับบน Sprite) จึงไม่ถูกโลโก้ `MAPPY` บังเวลาโลโก้เลื่อนพ้นขอบบน-ล่าง ส่วนชื่อตัวละครอยู่ชั้น `bg_texts` จึงถูกม่านสีดำของ `mappy_logo.png` บังตอนเลื่อนผ่านได้ตรงตามต้นฉบับ
+**งานถัดไป** คุยกับเจ้าของงานเพื่อออกแบบฉากถัดไป (`howto-house` / `howto-trampoline` / `howto-door` / `howto-microwave` เฟรม `1,974–3,631`) และเริ่มระบบฉากบ้าน (พื้น ประตู แทรมโพลีน และของสะสม)
+
+— Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-01, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-01: อัปเดตโครงสร้างโฟลเดอร์ให้ `reimpl/` และ `asset-rip` ใช้ `assets/` ที่รากโปรเจกต์ (เก็บใน Git)
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `fbb2aa0`

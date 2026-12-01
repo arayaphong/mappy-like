@@ -170,7 +170,8 @@ void SdlRenderer::render_frame(const SDL_Rect& viewport, const FrameDrawList& fr
     SDL_RenderClear(renderer_);
 
     SDL_RenderSetViewport(renderer_, &viewport);
-    SDL_RenderSetClipRect(renderer_, nullptr);
+    const SDL_Rect clip{0, 0, viewport.w, viewport.h};
+    SDL_RenderSetClipRect(renderer_, &clip);
 
     draw_images(viewport, frame.bg_images);
     draw_texts(viewport, frame.bg_texts);

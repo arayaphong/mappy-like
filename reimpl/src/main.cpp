@@ -2,6 +2,7 @@
 #include "scene.hpp"
 #include "sdl_renderer.hpp"
 #include "sprite_test_scene.hpp"
+#include "starring_scene.hpp"
 #include "title_scene.hpp"
 
 #include <SDL.h>
@@ -343,6 +344,7 @@ int main(int argc, char** argv) {
     sequence.add_scene(std::move(sprite_test));
     sequence.add_scene(std::make_unique<mappy::BootSelfTestScene>());
     sequence.add_scene(std::make_unique<mappy::TitleScene>());
+    sequence.add_scene(std::make_unique<mappy::StarringScene>());
 
     if (opt.headless) {
         return run_headless(opt, sequence);

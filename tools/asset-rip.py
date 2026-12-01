@@ -6,6 +6,8 @@
 
 Active runtime assets for `reimpl/` are written to `assets/` (tracked in Git):
   mappy.png              320 x 16 RGBA full Mappy animation sheet (20 frames of 16x16)
+  goro.png               128 x 16 RGBA full Goro (boss cat) animation sheet (8 frames of 16x16)
+  meowky.png             128 x 16 RGBA full Meowky animation sheet (8 frames of 16x16)
   mappy_logo.png         176 x 48 RGBA full assembled MAPPY title logo (transparent background)
   namco_logo.png          56 x  8 RGBA full assembled red NAMCO mark (transparent background)
   mappy.ttf              TrueType 8x8 pixel-outline font extracted from monochrome glyphs in mp1_5.3b
@@ -226,7 +228,7 @@ MAPPY_ANIM_SPRITES = (
     0x00, 0x01, 0x02, 0x03,
     # 4..6: trampoline jump / squash
     0x04, 0x05, 0x06,
-    # 7: skid / turn
+    # 7: skid / turn (also cast pose in starring)
     0x07,
     # 8..11: stunned / caught
     0x18, 0x19, 0x1A, 0x1B,
@@ -234,16 +236,22 @@ MAPPY_ANIM_SPRITES = (
     0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x5E, 0x5F,
 )
 
+# Goro (boss cat, 8 frames 0x08..0x0F; frame 7 = 0x0F cast pose in starring)
+GORO_ANIM_SPRITES = tuple(range(0x08, 0x10))
 
-def build_mappy_anim_sheet(sprites, rgb_list, sprite_lut):
-    """320 x 16 RGBA: all 20 upright Mappy animation frames in palette 0."""
-    width, height = len(MAPPY_ANIM_SPRITES) * 16, 16
+# Meowky (naughty folks, 8 frames 0x10..0x17; frame 7 = 0x17 cast pose in starring)
+MEOWKY_ANIM_SPRITES = tuple(range(0x10, 0x18))
+
+
+def build_anim_strip(sprites, sprite_ids, rgb_list, sprite_lut, palette=0):
+    """Build a horizontal N*16 x 16 RGBA animation strip for a character."""
+    width, height = len(sprite_ids) * 16, 16
     rgba = bytearray(width * height * 4)
-    for frame_idx, sp_idx in enumerate(MAPPY_ANIM_SPRITES):
+    for frame_idx, sp_idx in enumerate(sprite_ids):
         grid = sprites[sp_idx]
         for py in range(16):
             for px in range(16):
-                ctab = sprite_lut[grid[py][px]]  # palette 0
+                ctab = sprite_lut[palette * 16 + grid[py][px]]
                 if ctab == 15:
                     continue
                 r, g, b = rgb_list[ctab]
@@ -295,14 +303,11 @@ def build_mappy_logo(sprites, rgb_list, sprite_lut, rom_a000):
                         ctab = sprite_lut[col * 16 + grid[py][px]]
                         if ctab == 15:
                             continue
-                        # Palettes 4..7 use pen 0 (black) to mask packed bitplanes; leave
-                        # background pixels transparent while preserving logo colors.
+                        # Preserve opaque black (ctab == 0): Namco intentionally uses it as a
+                        # sliding curtain behind the MAPPY letters in the `starring` cast intro.
                         d_off = (dst_y * width + dst_x) * 4
-                        if ctab == 0:
-                            rgba[d_off:d_off + 4] = b"\x00\x00\x00\x00"
-                        else:
-                            rc, gc, bc = rgb_list[ctab]
-                            rgba[d_off:d_off + 4] = bytes((rc, gc, bc, 255))
+                        rc, gc, bc = rgb_list[ctab]
+                        rgba[d_off:d_off + 4] = bytes((rc, gc, bc, 255))
     return width, height, rgba
 
 
@@ -820,9 +825,15 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     sprites = decode_sprites_upright(roms["mp1_6.3m"], roms["mp1_7.3n"])
     tiles = decode_tiles_upright(roms["mp1_5.3b"])
 
-    # Active runtime assets in build/assets/:
-    mw, mh, m_rgba = build_mappy_anim_sheet(sprites, rgb_list, sprite_lut)
+    # Active runtime assets in assets/:
+    mw, mh, m_rgba = build_anim_strip(sprites, MAPPY_ANIM_SPRITES, rgb_list, sprite_lut)
     write_rgba_png(out_dir / "mappy.png", mw, mh, m_rgba)
+
+    gw, gh, g_rgba = build_anim_strip(sprites, GORO_ANIM_SPRITES, rgb_list, sprite_lut)
+    write_rgba_png(out_dir / "goro.png", gw, gh, g_rgba)
+
+    kw, kh, k_rgba = build_anim_strip(sprites, MEOWKY_ANIM_SPRITES, rgb_list, sprite_lut)
+    write_rgba_png(out_dir / "meowky.png", kw, kh, k_rgba)
 
     lw, lh, l_rgba = build_mappy_logo(sprites, rgb_list, sprite_lut, roms["mpx_3.1d"])
     write_rgba_png(out_dir / "mappy_logo.png", lw, lh, l_rgba)
@@ -855,6 +866,8 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
 
     produced = (
         "mappy.png",
+        "goro.png",
+        "meowky.png",
         "mappy_logo.png",
         "namco_logo.png",
         "mappy.ttf",

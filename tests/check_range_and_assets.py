@@ -95,17 +95,18 @@ def check_assets():
     check(proc.returncode == 0 and "Matches" in proc.stdout,
           f"asset-rip matches tests/masters/assets.sha256 (exit {proc.returncode})")
 
-    spr_img = Image.open(ASSETS_DIR / "sprites.png")
-    til_img = Image.open(ASSETS_DIR / "tiles.png")
-    mappy_img = Image.open(ASSETS_DIR / "sprites" / "mappy.png")
-    logo_img = Image.open(ASSETS_DIR / "sprites" / "mappy_logo.png")
-    namco_img = Image.open(ASSETS_DIR / "sprites" / "namco_logo.png")
-    check(spr_img.size == (2048, 256) and spr_img.mode == "RGBA",
-          f"sprites.png is 2048x256 RGBA (128 sprites x 16 palettes, got {spr_img.size})")
-    check(til_img.size == (2048, 512) and til_img.mode == "RGBA",
-          f"tiles.png is 2048x512 RGBA (got {til_img.size} {til_img.mode})")
+    mappy_img = Image.open(ASSETS_DIR / "mappy.png")
+    logo_img = Image.open(ASSETS_DIR / "mappy_logo.png")
+    namco_img = Image.open(ASSETS_DIR / "namco_logo.png")
+    tmp_dir = ROOT / "tmp"
+    spr_img = Image.open(tmp_dir / "sprites.png")
+    til_img = Image.open(tmp_dir / "tiles.png")
     check(mappy_img.size == (320, 16) and logo_img.size == (176, 48) and namco_img.size == (56, 8),
-          f"full sprites in build/assets/sprites/: mappy={mappy_img.size}, logo={logo_img.size}, namco={namco_img.size}")
+          f"active sprites in build/assets/: mappy={mappy_img.size}, logo={logo_img.size}, namco={namco_img.size}")
+    check(spr_img.size == (2048, 256) and til_img.size == (2048, 512),
+          f"raw reference sheets in tmp/: sprites={spr_img.size}, tiles={til_img.size}")
+    check(not (ASSETS_DIR / "sprites.png").exists() and not (ASSETS_DIR / "tiles.png").exists(),
+          "unused raw sheets/palette are not cluttering build/assets/")
 
     ttf_bytes = (ASSETS_DIR / "mappy.ttf").read_bytes()
     check(len(ttf_bytes) > 1024 and ttf_bytes[:4] == b"\x00\x01\x00\x00",

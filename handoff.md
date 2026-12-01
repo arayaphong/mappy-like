@@ -19,6 +19,27 @@
 
 ## บันทึก
 
+### 2026-12-01: จัดระเบียบ `build/assets/` ให้เหลือเฉพาะไฟล์ที่ใช้งานจริง และย้ายไฟล์อ้างอิงดิบไปไว้ใน `tmp/`
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `51634aa`
+**ทำอะไรไป**
+- ตามข้อตกลงกับเจ้าของงาน: ย้ายไฟล์อ้างอิงดิบที่ตัวเกม `reimpl/mappy` ไม่ได้เปิดใช้ (`palette.json`, `sprites.png`, `tiles.png`, `waveforms.wav`) ไปไว้ใน `tmp/` ที่รากโปรเจกต์ (เพิ่ม `/tmp/` ใน `.gitignore` ไม่ให้ข้อมูลจาก ROM เข้า Git) และย้ายไฟล์ภาพที่ใช้งานจริง (`mappy.png`, `mappy_logo.png`, `namco_logo.png`) ขึ้นมาอยู่ระดับเดียวกับ `mappy.ttf` และ `boot_sprite_test.tsv` ใน `build/assets/` โดยตรง
+- ปรับ `tools/asset-rip.py` และ `tests/masters/assets.sha256` ให้สอดคล้องกับผังใหม่
+- ปรับ `reimpl/src/draw_commands.hpp` และ `reimpl/src/sdl_renderer.hpp/.cpp` ให้โหลดภาพจาก `build/assets/<name>.png` โดยตรงและตัดการโหลด `tiles.png` ที่ไม่ได้ใช้ออก พร้อมเพิ่ม `-MMD -MP` ใน `reimpl/Makefile` เพื่อตรวจจับการแก้ไฟล์ `.hpp` อัตโนมัติ
+- อัปเดตชุดทดสอบ `tests/check_range_and_assets.py` และเอกสาร `README.md`, `docs/roadmap.md`, `docs/master.md`
+**ตรวจแล้ว**
+- `python3 tools/asset-rip.py` ตรวจ digest ของไฟล์ที่ใช้งานจริงทั้ง 5 ไฟล์ใน `build/assets/` ตรงกับ `tests/masters/assets.sha256`
+- `make reimpl` คอมไพล์ผ่านโดยไม่มีคำเตือน (`-Wall -Wextra -Wpedantic`)
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master-start 410 --to 1016` ตรงกับ master `idle` ครบทั้ง 607 เฟรม (`410–1,016`, `39,158,784` พิกเซล)
+- `python3 tests/check_range_and_assets.py` (ผ่านครบ 25 ข้อ) และ `python3 tests/check_scenarios.py` (ผ่าน 11 ข้อ)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ลำดับฉากปัจจุบันครอบคลุมถึงเฟรม `1,016` จบหน้า `title` รอคุยและทำฉาก `starring` (`1,017–1,974`) ถัดไป
+**ข้อควรรู้**
+- ปัจจุบัน `build/assets/` เก็บเฉพาะไฟล์ที่ `reimpl/mappy` ใช้งานจริงเท่านั้น (`mappy.png`, `mappy_logo.png`, `namco_logo.png`, `mappy.ttf`, `boot_sprite_test.tsv`) เมื่อทำฉากใหม่ที่มีตัวละครหรือชิ้นส่วนใหม่ ให้เพิ่มไฟล์เต็มชิ้นลงใน `build/assets/` ทีละรายการ
+**งานถัดไป** คุยกับเจ้าของงานเพื่อออกแบบฉาก `starring` (`1,017–1,974`)
+
+— Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-01, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-01: แยกโฟลเดอร์ `build/assets/sprites/` แบบเต็มชิ้น (ชุด Mappy 20 เฟรม + โลโก้) และต่อฉาก `title` (`802–1,016`)
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `49ae6e9`

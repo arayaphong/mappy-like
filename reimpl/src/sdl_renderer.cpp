@@ -26,17 +26,13 @@ SdlRenderer::~SdlRenderer() {
         TTF_CloseFont(font_);
         font_ = nullptr;
     }
-    if (tiles_tex_) {
-        SDL_DestroyTexture(tiles_tex_);
-        tiles_tex_ = nullptr;
-    }
 }
 
 bool SdlRenderer::init(SDL_Renderer* renderer,
                        const std::filesystem::path& assets_dir,
                        std::string& error) {
     renderer_ = renderer;
-    sprites_dir_ = assets_dir / "sprites";
+    assets_dir_ = assets_dir;
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");  // crisp nearest-neighbor pixel art
 
     if (TTF_WasInit() == 0 && TTF_Init() != 0) {
@@ -44,26 +40,8 @@ bool SdlRenderer::init(SDL_Renderer* renderer,
         return false;
     }
 
-    const auto tiles_png = assets_dir / "tiles.png";
-    SDL_Surface* til_surf = load_png_surface(tiles_png, error);
-    if (!til_surf) {
-        return false;
-    }
-    if (til_surf->w != 256 * kTileCell || til_surf->h != 64 * kTileCell) {
-        error = tiles_png.string() + ": expected 2048x512 tile sheet";
-        SDL_FreeSurface(til_surf);
-        return false;
-    }
-    tiles_tex_ = SDL_CreateTextureFromSurface(renderer_, til_surf);
-    SDL_FreeSurface(til_surf);
-    if (!tiles_tex_) {
-        error = std::string("SDL_CreateTextureFromSurface(tiles) failed: ") + SDL_GetError();
-        return false;
-    }
-    SDL_SetTextureBlendMode(tiles_tex_, SDL_BLENDMODE_BLEND);
-
-    const auto font_ttf = assets_dir / "mappy.ttf";
-    font_ = TTF_OpenFont(font_ttf.c_str(), kTileCell);
+    const auto font_ttf = assets_dir_ / "mappy.ttf";
+    font_ = TTF_OpenFont(font_ttf.c_str(), kBaseFontPt);
     if (!font_) {
         error = font_ttf.string() + ": TTF_OpenFont failed: " + TTF_GetError();
         return false;
@@ -81,7 +59,7 @@ const SdlRenderer::CachedTexture* SdlRenderer::get_or_load_image(const std::stri
         return &it->second;
     }
 
-    const auto png_path = sprites_dir_ / (name + ".png");
+    const auto png_path = assets_dir_ / (name + ".png");
     std::string error;
     SDL_Surface* surf = load_png_surface(png_path, error);
     if (!surf) {
@@ -136,23 +114,6 @@ const SdlRenderer::CachedTexture* SdlRenderer::get_or_render_text(const TextDraw
 
     auto [ins_it, _] = text_cache_.emplace(std::move(key), CachedTexture{tex, w, h});
     return &ins_it->second;
-}
-
-void SdlRenderer::draw_tiles(const SDL_Rect& viewport, const std::vector<TileDrawCmd>& cmds) {
-    for (const TileDrawCmd& cmd : cmds) {
-        SDL_Rect src{
-            (cmd.tile & 0xFF) * kTileCell,
-            (cmd.color_group & 0x3F) * kTileCell,
-            kTileCell,
-            kTileCell,
-        };
-        const int x0 = static_cast<int>(std::lround(cmd.rel_x * viewport.w));
-        const int y0 = static_cast<int>(std::lround(cmd.rel_y * viewport.h));
-        const int x1 = static_cast<int>(std::lround((cmd.rel_x + cmd.rel_w) * viewport.w));
-        const int y1 = static_cast<int>(std::lround((cmd.rel_y + cmd.rel_h) * viewport.h));
-        SDL_Rect dst{x0, y0, x1 - x0, y1 - y0};
-        SDL_RenderCopy(renderer_, tiles_tex_, &src, &dst);
-    }
 }
 
 void SdlRenderer::draw_texts(const SDL_Rect& viewport, const std::vector<TextDrawCmd>& cmds) {
@@ -211,10 +172,10 @@ void SdlRenderer::render_frame(const SDL_Rect& viewport, const FrameDrawList& fr
     SDL_RenderSetViewport(renderer_, &viewport);
     SDL_RenderSetClipRect(renderer_, nullptr);
 
-    draw_tiles(viewport, frame.bg_tiles);
+    draw_images(viewport, frame.bg_images);
     draw_texts(viewport, frame.bg_texts);
     draw_images(viewport, frame.sprites);
-    draw_tiles(viewport, frame.fg_tiles);
+    draw_images(viewport, frame.fg_images);
     draw_texts(viewport, frame.fg_texts);
 
     SDL_RenderPresent(renderer_);

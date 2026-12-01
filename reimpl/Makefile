@@ -17,6 +17,7 @@ OBJ_DIR := ../build/reimpl
 TARGET  := mappy
 SRCS    := src/main.cpp src/sprite_test_scene.cpp src/boot_self_test_scene.cpp src/title_scene.cpp src/sdl_renderer.cpp src/png_loader.cpp
 OBJS    := $(patsubst src/%.cpp,$(OBJ_DIR)/%.o,$(SRCS))
+DEPS    := $(OBJS:.o=.d)
 
 .PHONY: all clean
 
@@ -27,7 +28,9 @@ $(TARGET): $(OBJS)
 
 $(OBJ_DIR)/%.o: src/%.cpp
 	@mkdir -p $(OBJ_DIR)
-	$(CXX) $(CXXFLAGS) $(SDL_CFLAGS) $(IMG_CFLAGS) -c $< -o $@
+	$(CXX) $(CXXFLAGS) -MMD -MP $(SDL_CFLAGS) $(IMG_CFLAGS) -c $< -o $@
+
+-include $(DEPS)
 
 clean:
 	rm -rf $(OBJ_DIR) $(TARGET)

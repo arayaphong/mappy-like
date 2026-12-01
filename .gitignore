@@ -1,4 +1,5 @@
 /build/
+/tmp/
 /reimpl/mappy
 /third_party/mame/
 /third_party/mame.git/

@@ -24,7 +24,7 @@ public:
 
     bool init(SDL_Renderer* renderer, const std::filesystem::path& assets_dir, std::string& error);
 
-    // Clear target viewport to opaque black and draw layered commands (tiles, text, full sprites).
+    // Clear target viewport to opaque black and draw layered commands (text & PNG images).
     void render_frame(const SDL_Rect& viewport, const FrameDrawList& frame);
 
 private:
@@ -53,20 +53,18 @@ private:
         int h = 0;
     };
 
-    void draw_tiles(const SDL_Rect& viewport, const std::vector<TileDrawCmd>& cmds);
     void draw_texts(const SDL_Rect& viewport, const std::vector<TextDrawCmd>& cmds);
     void draw_images(const SDL_Rect& viewport, const std::vector<ImageDrawCmd>& cmds);
     const CachedTexture* get_or_render_text(const TextDrawCmd& cmd);
     const CachedTexture* get_or_load_image(const std::string& name);
 
     SDL_Renderer* renderer_ = nullptr;
-    std::filesystem::path sprites_dir_;
-    SDL_Texture* tiles_tex_ = nullptr;
+    std::filesystem::path assets_dir_;
     TTF_Font* font_ = nullptr;
     std::unordered_map<std::string, CachedTexture> image_cache_;
     std::unordered_map<TextCacheKey, CachedTexture, TextCacheKeyHash> text_cache_;
 
-    static constexpr int kTileCell = 8;
+    static constexpr int kBaseFontPt = 8;
     static constexpr double kRefW = 224.0;
     static constexpr double kRefH = 288.0;
 };

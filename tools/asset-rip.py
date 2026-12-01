@@ -4,17 +4,19 @@
     python3 tools/asset-rip.py              extract to build/assets and check digests
     python3 tools/asset-rip.py --update     extract and record digests in tests/masters/assets.sha256
 
-All ROM-derived files stay outside Git in `build/assets/`:
-  sprites/mappy.png      320 x 16 RGBA full Mappy animation sheet (20 frames of 16x16)
-  sprites/mappy_logo.png 176 x 48 RGBA full assembled MAPPY title logo (transparent background)
-  sprites/namco_logo.png  56 x  8 RGBA full assembled red NAMCO mark (transparent background)
-  sprites.png            2048 x 256 RGBA raw upright sprite reference (128 sprites x 16 palettes)
-  tiles.png              2048 x 512 RGBA raw upright tile reference (256 tiles x 64 color groups)
+Active runtime assets stay outside Git in `build/assets/`:
+  mappy.png              320 x 16 RGBA full Mappy animation sheet (20 frames of 16x16)
+  mappy_logo.png         176 x 48 RGBA full assembled MAPPY title logo (transparent background)
+  namco_logo.png          56 x  8 RGBA full assembled red NAMCO mark (transparent background)
   mappy.ttf              TrueType 8x8 pixel-outline font extracted from monochrome glyphs in mp1_5.3b
-  palette.json           32 master RGB colors and character/sprite color lookup tables
-  waveforms.wav          8 x 32-step wavetable reference from sound PROM mp1-3.3m
   boot_sprite_test.tsv   relative timed steps (seconds) and relative screen deltas (0..1)
                          for the boot sprite-test stretch, verified bit-for-bit against master
+
+Unused raw hardware reference dumps are placed in `tmp/` at the project root:
+  sprites.png            2048 x 256 RGBA raw upright sprite reference (128 sprites x 16 palettes)
+  tiles.png              2048 x 512 RGBA raw upright tile reference (256 tiles x 64 color groups)
+  palette.json           32 master RGB colors and character/sprite color lookup tables
+  waveforms.wav          8 x 32-step wavetable reference from sound PROM mp1-3.3m
 
 Sprites and tiles are rotated 90 degrees clockwise (ROTATE_270) from the raw
 288x224 arcade raster so Mappy stands upright on a standard 224x288 portrait
@@ -42,6 +44,7 @@ from master import MASTERS, Master, MasterError, mame_revision  # noqa: E402
 
 MAME = ROOT / "third_party" / "mame" / "mappy"
 ASSETS_DIR = ROOT / "build" / "assets"
+TMP_DIR = ROOT / "tmp"
 DIGESTS_PATH = MASTERS / "assets.sha256"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
@@ -804,10 +807,12 @@ def write_recorded_digests(path, mame_rev, digests):
     Path(path).write_text("".join(lines))
 
 
-def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS):
+def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     roms = read_romset(Path(rom_dir) / "mappy.zip")
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    tmp_dir = Path(tmp_dir)
+    tmp_dir.mkdir(parents=True, exist_ok=True)
 
     rgb_list, argb_list, char_lut, sprite_lut = decode_palette(
         roms["mp1-5.5b"], roms["mp1-6.4c"], roms["mp1-7.5k"]
@@ -815,49 +820,44 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS):
     sprites = decode_sprites_upright(roms["mp1_6.3m"], roms["mp1_7.3n"])
     tiles = decode_tiles_upright(roms["mp1_5.3b"])
 
-    sprites_dir = out_dir / "sprites"
-    sprites_dir.mkdir(parents=True, exist_ok=True)
-
+    # Active runtime assets in build/assets/:
     mw, mh, m_rgba = build_mappy_anim_sheet(sprites, rgb_list, sprite_lut)
-    write_rgba_png(sprites_dir / "mappy.png", mw, mh, m_rgba)
+    write_rgba_png(out_dir / "mappy.png", mw, mh, m_rgba)
 
     lw, lh, l_rgba = build_mappy_logo(sprites, rgb_list, sprite_lut, roms["mpx_3.1d"])
-    write_rgba_png(sprites_dir / "mappy_logo.png", lw, lh, l_rgba)
+    write_rgba_png(out_dir / "mappy_logo.png", lw, lh, l_rgba)
 
     nw, nh, n_rgba = build_namco_logo(tiles, rgb_list, char_lut, roms["mpx_3.1d"])
-    write_rgba_png(sprites_dir / "namco_logo.png", nw, nh, n_rgba)
-
-    sw, sh, s_rgba = build_sprite_sheet(sprites, rgb_list, sprite_lut)
-    write_rgba_png(out_dir / "sprites.png", sw, sh, s_rgba)
-
-    tw, th, t_rgba = build_tile_sheet(tiles, rgb_list, char_lut)
-    write_rgba_png(out_dir / "tiles.png", tw, th, t_rgba)
+    write_rgba_png(out_dir / "namco_logo.png", nw, nh, n_rgba)
 
     ttf_tmp = out_dir / "mappy.ttf.tmp"
     ttf_tmp.write_bytes(build_mappy_ttf(tiles))
     ttf_tmp.replace(out_dir / "mappy.ttf")
+
+    boot_tsv = extract_boot_sprite_test(mame_bin, rom_dir, sprites, argb_list, sprite_lut, masters_dir)
+    (out_dir / "boot_sprite_test.tsv").write_text(boot_tsv)
+
+    # Unused raw reference dumps in tmp/:
+    sw, sh, s_rgba = build_sprite_sheet(sprites, rgb_list, sprite_lut)
+    write_rgba_png(tmp_dir / "sprites.png", sw, sh, s_rgba)
+
+    tw, th, t_rgba = build_tile_sheet(tiles, rgb_list, char_lut)
+    write_rgba_png(tmp_dir / "tiles.png", tw, th, t_rgba)
 
     pal_doc = {
         "master_argb": [f"0x{c:08X}" for c in argb_list],
         "char_clut": [char_lut[i * 4:(i + 1) * 4] for i in range(64)],
         "sprite_clut": [sprite_lut[i * 16:(i + 1) * 16] for i in range(16)],
     }
-    (out_dir / "palette.json").write_text(json.dumps(pal_doc, indent=2) + "\n")
+    (tmp_dir / "palette.json").write_text(json.dumps(pal_doc, indent=2) + "\n")
 
-    write_waveforms_wav(out_dir / "waveforms.wav", roms["mp1-3.3m"])
-
-    boot_tsv = extract_boot_sprite_test(mame_bin, rom_dir, sprites, argb_list, sprite_lut, masters_dir)
-    (out_dir / "boot_sprite_test.tsv").write_text(boot_tsv)
+    write_waveforms_wav(tmp_dir / "waveforms.wav", roms["mp1-3.3m"])
 
     produced = (
-        "sprites/mappy.png",
-        "sprites/mappy_logo.png",
-        "sprites/namco_logo.png",
-        "sprites.png",
-        "tiles.png",
+        "mappy.png",
+        "mappy_logo.png",
+        "namco_logo.png",
         "mappy.ttf",
-        "palette.json",
-        "waveforms.wav",
         "boot_sprite_test.tsv",
     )
     return {name: hashlib.sha256((out_dir / name).read_bytes()).hexdigest() for name in produced}
@@ -870,6 +870,7 @@ def main():
                         help="record generated SHA-256 digests in tests/masters/assets.sha256")
     parser.add_argument("--rom-path", type=Path, default=ROOT)
     parser.add_argument("--out-dir", type=Path, default=ASSETS_DIR)
+    parser.add_argument("--tmp-dir", type=Path, default=TMP_DIR)
     parser.add_argument("--mame", type=Path, default=MAME)
     parser.add_argument("--digests", type=Path, default=DIGESTS_PATH)
     parser.add_argument("--masters", type=Path, default=MASTERS, help=argparse.SUPPRESS)
@@ -877,7 +878,7 @@ def main():
 
     try:
         mame_rev = mame_revision()
-        digests = rip_all(args.rom_path, args.out_dir, args.mame, args.masters)
+        digests = rip_all(args.rom_path, args.out_dir, args.mame, args.masters, args.tmp_dir)
         for name, digest in sorted(digests.items()):
             size = (args.out_dir / name).stat().st_size
             print(f"  {name:22s} {size:8d} B  {digest[:16]}…")

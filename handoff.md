@@ -19,6 +19,26 @@
 
 ## บันทึก
 
+### 2026-12-01: รีแฟกเตอร์ฉากบ้าน `howto` จากไทล์ 8×8 เป็นภาพสมบูรณ์ 2 ชั้น (`house_howto_bg.png` + `house_howto_roof.png`)
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `8f95256`
+**ทำอะไรไป**
+- ปรับให้ตรงกับแกนหลักของโปรเจกต์ (ไม่ให้ตัวเกมต่อจิ๊กซอว์ไทล์ 8×8 เอง): แก้ `tools/asset-rip.py` ให้ประกอบฉากบ้านเป็นภาพสมบูรณ์ 2 ชิ้นใน `assets/` แทนชุดไทล์และไฟล์ `.map`:
+  - `assets/house_howto_bg.png` (`480×208` RGBA, 1,335 ไบต์ — ตัวบ้านด้านในและผนังทั้งหมด ไม่มีแทรมโพลีน)
+  - `assets/house_howto_roof.png` (`480×40` RGBA, 776 ไบต์ — หลังคาชั้นหน้าสุด `fg` ทั้งผืน)
+- ลบ `assets/house_tiles.png`, `assets/house_howto.map`, `reimpl/src/house_map.hpp` และ `reimpl/src/house_map.cpp` ออกทั้งหมด และอัปเดต `reimpl/src/howto_trampoline_scene.hpp/.cpp`, `reimpl/src/main.cpp`, `reimpl/Makefile` ให้วาดฉากบ้านด้วยคำสั่ง `ImageDrawCmd` เพียง 2 ครั้ง (`bg` + `fg`)
+- อัปเดต `tests/masters/assets.sha256`, `tests/check_range_and_assets.py`, `docs/roadmap.md`, `docs/master.md` และ `README.md`
+**ตรวจแล้ว**
+- `make reimpl` คอมไพล์ผ่านโดยไม่มีคำเตือน (`-Wall -Wextra -Wpedantic`)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้ง 26 ข้อ (รวม `asset-rip` ตรงกับ `tests/masters/assets.sha256`, `pixel-diff` เฟรม `410–1,973` ครบ 1,564 เฟรม และ `1,975–2,299` ครบ 325 เฟรม)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ฉากถัดไป `howto-door` (`2,300–2,567`) ยังไม่ได้เริ่ม รอคุยกับเจ้าของงาน
+**ข้อควรรู้**
+- หลักเกณฑ์สำหรับ assets ฉากและวัตถุใน `reimpl/` ที่ยึดร่วมกัน: ให้ `asset-rip` ประกอบภาพฉาก/วัตถุเป็นชิ้นสมบูรณ์ (`house_howto_bg.png`, `house_howto_roof.png`, ประตูทั้งบาน, ของสะสมทั้งชิ้น ฯลฯ) ไม่แตกเป็นไทล์ 8×8 ให้ตัวเกมต้องมาต่อเอง
+**งานถัดไป** คุยกับเจ้าของงานเพื่อวางแผน Step 2 ของฉาก `howto-*` (`howto-door`, เฟรม `2,300–2,567`)
+
+— Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-01, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-01: เพิ่มฉาก `howto-house` + `howto-trampoline` + `howto-gap-1` (`1,975–2,299`) พร้อมแทรมโพลีนแบบ procedural parabola
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `0fb25c3`

@@ -124,7 +124,7 @@ MAPPY_FRAMES=7800 timeout -s KILL 300 third_party/mame/mappy mappy -rompath . \
 | `tools/master-replay.py` | โปรแกรมแทนที่ส่งภาพของ master เป็น trace (เสียงเงียบ) แทรกความผิดได้ รับ `--input` แต่ไม่ใช้ |
 | `tools/timeline-sheet.py NAME` | สร้างตาราง timeline และภาพตัวอย่างจาก `NAME.timeline.yaml` |
 | `tools/rom-probe.py {dasm,trace,watch,ram}` | รัน MAME ด้วย `-debug -debugger none` และ `tools/mame/probe.lua` เพื่อถอดคำสั่ง บันทึก trace เฝ้าดู RAM และถ่ายค่า RAM รายเฟรม เก็บผลดิบนอก Git ใน `build/probe/` และตรวจภาพเฟรมท้ายเทียบกับ master อัตโนมัติ |
-| `tools/asset-rip.py [--update]` | ถอดเฉพาะ assets ที่ใช้งานจริงไว้ใน `assets/` (`mappy.png`, `goro.png`, `meowky.png`, `mappy_logo.png`, `namco_logo.png`, `house_tiles.png`, `house_howto.map`, `mappy.ttf`, `boot_sprite_test.tsv`) เทียบ SHA-256 กับ `tests/masters/assets.sha256` และเก็บไฟล์อ้างอิงดิบที่ยังไม่ได้ใช้ (`sprites.png`, `tiles.png`, `palette.json`, `waveforms.wav`) แยกไว้นอก Git ใน `tmp/` |
+| `tools/asset-rip.py [--update]` | ถอดเฉพาะ assets ที่ใช้งานจริงไว้ใน `assets/` (`mappy.png`, `goro.png`, `meowky.png`, `mappy_logo.png`, `namco_logo.png`, `house_howto_bg.png`, `house_howto_roof.png`, `mappy.ttf`, `boot_sprite_test.tsv`) เทียบ SHA-256 กับ `tests/masters/assets.sha256` และเก็บไฟล์อ้างอิงดิบที่ยังไม่ได้ใช้ (`sprites.png`, `tiles.png`, `palette.json`, `waveforms.wav`) แยกไว้นอก Git ใน `tmp/` |
 
 ## ชุดทดสอบ
 

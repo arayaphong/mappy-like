@@ -341,19 +341,12 @@ int main(int argc, char** argv) {
         return 2;
     }
 
-    auto howto_trampoline = std::make_unique<mappy::HowtoTrampolineScene>();
-    if (!howto_trampoline->load(opt.assets_dir / "house_howto.map", error)) {
-        std::cerr << "mappy-reimpl: " << error
-                  << " (run `python3 tools/asset-rip.py` first)\n";
-        return 2;
-    }
-
     mappy::SceneSequence sequence;
     sequence.add_scene(std::move(sprite_test));
     sequence.add_scene(std::make_unique<mappy::BootSelfTestScene>());
     sequence.add_scene(std::make_unique<mappy::TitleScene>());
     sequence.add_scene(std::make_unique<mappy::StarringScene>());
-    sequence.add_scene(std::move(howto_trampoline));
+    sequence.add_scene(std::make_unique<mappy::HowtoTrampolineScene>());
 
     if (opt.headless) {
         return run_headless(opt, sequence);

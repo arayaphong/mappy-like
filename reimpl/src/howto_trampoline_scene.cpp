@@ -24,6 +24,19 @@ constexpr RgbColor kBlue{33, 104, 255};
 
 constexpr double kLogoUx = 25.0;
 constexpr double kLogoUy = 80.0;
+constexpr double kHouseRoofUy = 24.0;
+constexpr double kHouseBgUy = 64.0;
+
+struct TrampolineSpan {
+    double world_x;
+    double screen_y;
+    double width;
+};
+
+constexpr std::array<TrampolineSpan, 2> kTrampolines = {{
+    {6.0, 261.0, 28.0},
+    {422.0, 261.0, 28.0},
+}};
 
 struct Vec2 {
     double x;
@@ -94,10 +107,6 @@ void emit_hud(FrameDrawList& out) {
 
 }  // namespace
 
-bool HowtoTrampolineScene::load(const std::filesystem::path& house_map_path, std::string& error) {
-    return house_map_.load(house_map_path, error);
-}
-
 double HowtoTrampolineScene::phase_duration(Phase p) {
     switch (p) {
         case Phase::IntroHold:      return 63.0 * kFrameSec;  // f=1974..2036
@@ -155,9 +164,22 @@ double HowtoTrampolineScene::advance(double dt_sec) {
 void HowtoTrampolineScene::collect_draw_commands(FrameDrawList& out) const {
     out.clear();
 
-    // Layer 1 & 3: static house interior (bg) and roof/facade (fg) at hardware scroll $1389 = $FF (1 px).
+    // Whole-layer house interior (bg, 1 draw call) and foreground roof (fg, 1 draw call)
+    // at hardware scroll $1389 = $FF (1 px).
     constexpr double kScrollRelX = 1.0 / kRefW;
-    house_map_.emit_tiles(kScrollRelX, out);
+    {
+        ImageDrawCmd bg;
+        bg.image = "house_howto_bg";
+        bg.rel_x = -kScrollRelX;
+        bg.rel_y = kHouseBgUy / kRefH;
+        out.bg_images.push_back(std::move(bg));
+
+        ImageDrawCmd roof;
+        roof.image = "house_howto_roof";
+        roof.rel_x = -kScrollRelX;
+        roof.rel_y = kHouseRoofUy / kRefH;
+        out.fg_images.push_back(std::move(roof));
+    }
 
     // Evaluate Mappy's continuous state, trampoline dip/color, and tutorial text visibility.
     bool show_mappy = false;
@@ -271,8 +293,8 @@ void HowtoTrampolineScene::collect_draw_commands(FrameDrawList& out) const {
 
     // Layer 1: procedural parabola trampolines (only visible ones).
     const double scroll_px = kScrollRelX * kRefW;
-    for (std::size_t i = 0; i < house_map_.trampolines().size(); ++i) {
-        const TrampolineDef& tr = house_map_.trampolines()[i];
+    for (std::size_t i = 0; i < kTrampolines.size(); ++i) {
+        const TrampolineSpan& tr = kTrampolines[i];
         const double sx = tr.world_x - scroll_px;
         if (sx + tr.width <= 0.0 || sx >= kRefW) {
             continue;

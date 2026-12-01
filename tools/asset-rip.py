@@ -10,8 +10,8 @@ Active runtime assets for `reimpl/` are written to `assets/` (tracked in Git):
   meowky.png             128 x 16 RGBA full Meowky animation sheet (8 frames of 16x16)
   mappy_logo.png         176 x 48 RGBA full assembled MAPPY title logo (opaque black curtain)
   namco_logo.png          56 x  8 RGBA full assembled red NAMCO mark (transparent background)
-  house_tiles.png        N*8 x  8 RGBA distinct non-trampoline 8x8 house tile pieces (howto)
-  house_howto.map        60 x 32 house layout + procedural trampoline spans for howto scenes
+  house_howto_bg.png     480 x 208 RGBA assembled howto house interior (no trampolines, uy 64..272)
+  house_howto_roof.png   480 x  40 RGBA assembled howto house foreground roof (uy 24..64)
   mappy.ttf              TrueType 8x8 pixel-outline font extracted from monochrome glyphs in mp1_5.3b
   boot_sprite_test.tsv   relative timed steps (seconds) and relative screen deltas (0..1)
                          for the boot sprite-test stretch, verified bit-for-bit against master
@@ -619,113 +619,62 @@ def _render_upright_and_to_raw_raster(slot_states, sprites_upright, argb_list, s
     return arr.tobytes()
 
 
-def build_howto_house_assets(tiles, rgb_list, char_lut, vram):
-    """Build compact house_tiles.png (N*8 x 8 RGBA) and house_howto.map (60x32)
-    from MAME's playfield VRAM at idle frame 1975 ($0000..$077F tiles, $0800..$0F7F attrs).
+def build_howto_house_images(tiles, rgb_list, char_lut, vram):
+    """Assemble whole-layer PNGs for the howto house directly from MAME VRAM at idle frame 1975:
+      - house_howto_roof.png: 480 x  40 RGBA foreground roof (playfield rows 1..5, uy 24..64)
+      - house_howto_bg.png:   480 x 208 RGBA interior/walls/floors (playfield rows 6..31, uy 64..272)
 
-    Trampoline tiles ($78) are omitted from the static map and green trampoline anchor pixels
-    on $6C/$64 are stripped so all trampolines are rendered procedurally.
+    Trampoline body tiles ($78) are skipped and green anchor pixels on $6C/$64 are stripped
+    so all trampolines are rendered procedurally.
     """
     if len(vram) != 0x1000:
         raise AssetError(f"Expected 4096 VRAM bytes for howto house, got {len(vram)}")
 
-    cols, rows = 60, 32
-    palette_map = {}   # (tile_id, group, strip_tramp_green) -> 1-based tile index
-    palette_list = []  # ordered list of (tile_id, group, strip_tramp_green)
-    grid_rows = []
+    cols = 60
+    width = cols * 8
+    roof_row0, roof_rows = 1, 5     # rows 1..5 -> 40 px tall (uy 24..64)
+    bg_row0, bg_rows = 6, 26        # rows 6..31 -> 208 px tall (uy 64..272)
+    roof_h = roof_rows * 8
+    bg_h = bg_rows * 8
+    roof_rgba = bytearray(width * roof_h * 4)
+    bg_rgba = bytearray(width * bg_h * 4)
 
-    for r in range(rows):
-        row_vals = []
+    for r in range(32):
         for col in range(cols):
             blk = 59 - col
             a = blk * 32 + r
             tid = vram[a]
+            if tid == 0x20 or tid == 0x78:
+                continue
             attr = vram[a + 0x800]
             group = attr & 0x3F
             fg = (attr >> 6) & 1
+            strip_green = (tid in (0x6C, 0x64))
+            g = tiles[tid]
 
-            # Omit empty spaces and trampoline body tiles ($78) from static map
-            if tid == 0x20 or tid == 0x78:
-                row_vals.append(0)
+            if fg and roof_row0 <= r < roof_row0 + roof_rows:
+                dst_buf = roof_rgba
+                base_y = (r - roof_row0) * 8
+            elif (not fg) and bg_row0 <= r < bg_row0 + bg_rows:
+                dst_buf = bg_rgba
+                base_y = (r - bg_row0) * 8
+            else:
                 continue
 
-            strip_green = (tid in (0x6C, 0x64))
-            # Check if tile has any visible (non-transparent) pixels after optional stripping
-            g = tiles[tid]
-            has_visible = False
+            base_x = col * 8
             for py in range(8):
+                row_off = (base_y + py) * width + base_x
                 for px in range(8):
                     ind = char_lut[group * 4 + g[py][px]]
                     if ind == 31:
                         continue
-                    if strip_green and rgb_list[ind] == (0, 255, 0):
+                    rc, gc, bc = rgb_list[ind]
+                    if strip_green and (rc, gc, bc) == (0, 255, 0):
                         continue
-                    has_visible = True
-                    break
-                if has_visible:
-                    break
-            if not has_visible:
-                row_vals.append(0)
-                continue
+                    off = (row_off + px) * 4
+                    dst_buf[off:off + 4] = bytes((rc, gc, bc, 255))
 
-            key = (tid, group, strip_green)
-            idx = palette_map.get(key)
-            if idx is None:
-                idx = len(palette_list) + 1
-                palette_map[key] = idx
-                palette_list.append(key)
-            row_vals.append(-idx if fg else idx)
-        grid_rows.append(row_vals)
-
-    # Render compact single-row RGBA sheet (len(palette_list) * 8 x 8)
-    width = len(palette_list) * 8
-    height = 8
-    rgba = bytearray(width * height * 4)
-    for tile_idx, (tid, group, strip_green) in enumerate(palette_list):
-        g = tiles[tid]
-        for py in range(8):
-            for px in range(8):
-                ind = char_lut[group * 4 + g[py][px]]
-                if ind == 31:
-                    continue
-                r_c, g_c, b_c = rgb_list[ind]
-                if strip_green and (r_c, g_c, b_c) == (0, 255, 0):
-                    continue
-                off = (py * width + tile_idx * 8 + px) * 4
-                rgba[off:off + 4] = bytes((r_c, g_c, b_c, 255))
-
-    # Detect trampoline spans from $6C .. $78* .. $64 on row 30 (uy = 16 + 30*8 + 5 = 261)
-    trampolines = []
-    for r in range(rows):
-        col = 0
-        while col < cols:
-            blk = 59 - col
-            if vram[blk * 32 + r] == 0x6C:
-                end_col = col + 1
-                while end_col < cols and vram[(59 - end_col) * 32 + r] == 0x78:
-                    end_col += 1
-                if end_col < cols and vram[(59 - end_col) * 32 + r] == 0x64:
-                    # Anchor green starts at +6 px inside $6C and ends at +1 px inside $64 (2 + 24 + 2 = 28 px)
-                    tx = col * 8 + 6
-                    ty = 16 + r * 8 + 5
-                    tw = (end_col * 8 + 2) - tx
-                    trampolines.append((tx, ty, tw))
-                    col = end_col + 1
-                    continue
-            col += 1
-
-    map_lines = [
-        f"# Mappy howto house layout ({cols}x{rows} tiles, 8x8 each, screen rows 2..33).\n",
-        f"# Extracted from MAME ({mame_revision()}) idle frame {HOWTO_HOUSE_FRAME}.\n",
-        "# Values: 0 = empty, +N = bg tile N-1 in house_tiles.png, -N = fg tile N-1 (in front of sprites).\n",
-        f"size {cols} {rows}\n",
-    ]
-    for tx, ty, tw in trampolines:
-        map_lines.append(f"trampoline {tx} {ty} {tw}\n")
-    for r, row_vals in enumerate(grid_rows):
-        map_lines.append(f"row {r} " + " ".join(str(v) for v in row_vals) + "\n")
-
-    return (width, height, rgba), "".join(map_lines)
+    return (width, bg_h, bg_rgba), (width, roof_h, roof_rgba)
 
 
 def extract_boot_sprite_test(mame_bin, rom_dir, sprites_upright, argb_list, sprite_lut, masters_dir=MASTERS):
@@ -971,9 +920,11 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     )
     (out_dir / "boot_sprite_test.tsv").write_text(boot_tsv)
 
-    (ht_w, ht_h, ht_rgba), house_map_txt = build_howto_house_assets(tiles, rgb_list, char_lut, vram_1975)
-    write_rgba_png(out_dir / "house_tiles.png", ht_w, ht_h, ht_rgba)
-    (out_dir / "house_howto.map").write_text(house_map_txt)
+    (bg_w, bg_h, bg_rgba), (rf_w, rf_h, rf_rgba) = build_howto_house_images(
+        tiles, rgb_list, char_lut, vram_1975
+    )
+    write_rgba_png(out_dir / "house_howto_bg.png", bg_w, bg_h, bg_rgba)
+    write_rgba_png(out_dir / "house_howto_roof.png", rf_w, rf_h, rf_rgba)
 
     # Unused raw reference dumps in tmp/:
     sw, sh, s_rgba = build_sprite_sheet(sprites, rgb_list, sprite_lut)
@@ -997,8 +948,8 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "meowky.png",
         "mappy_logo.png",
         "namco_logo.png",
-        "house_tiles.png",
-        "house_howto.map",
+        "house_howto_bg.png",
+        "house_howto_roof.png",
         "mappy.ttf",
         "boot_sprite_test.tsv",
     )

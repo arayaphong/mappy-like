@@ -7,7 +7,10 @@ MAME_COMMIT := $(word 2,$(file < third_party/mame.revision))
 MAME_FLAGS := SUBTARGET=mappy SOURCES=src/mame/namco/mappy.cpp TOOLS=0 USE_QTDEBUG=0 \
               NO_USE_PORTAUDIO=1 NO_USE_PULSEAUDIO=1 NO_USE_PIPEWIRE=1 NO_USE_MIDI=1
 
-.PHONY: mame
+.PHONY: mame reimpl
+
+reimpl:
+	+$(MAKE) -C reimpl
 
 mame: $(MAME_DIR)/makefile
 	test "$$(git -C $(MAME_DIR) rev-parse HEAD)" = "$(MAME_COMMIT)" || \

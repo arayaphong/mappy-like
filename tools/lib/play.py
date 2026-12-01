@@ -137,6 +137,7 @@ class Scenario:
     last: int | None = None
     stop: tuple | None = None   # (situation, count)
     steps: list = field(default_factory=list)
+    checkpoints: dict = field(default_factory=dict)  # name -> (from_frame, to_frame)
     text: str = ""              # the file as written, for its digest
 
     @property
@@ -148,13 +149,47 @@ class Scenario:
         return hashlib.sha256(self.text.encode()).hexdigest()
 
 
+def _parse_checkpoints(raw, frames, path):
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise MasterError(f"{path}: checkpoints must be a mapping of NAME: [FROM, TO]")
+    out = {}
+    for cp_name, bounds in raw.items():
+        if (not isinstance(cp_name, str) or not isinstance(bounds, (list, tuple))
+                or len(bounds) != 2 or not all(isinstance(v, int) for v in bounds)):
+            raise MasterError(f"{path}: checkpoint {cp_name!r} needs [FROM, TO] integers")
+        a, b = bounds
+        if not (0 <= a <= b < frames):
+            raise MasterError(f"{path}: checkpoint {cp_name!r} ({a}..{b}) outside 0..{frames - 1}")
+        out[cp_name] = (a, b)
+    return out
+
+
+def resolve_checkpoint(scenario_name, checkpoint_name, directory=MASTERS):
+    """Return (from_frame, to_frame) for a named checkpoint in NAME.yaml or NAME.timeline.yaml."""
+    directory = Path(directory)
+    yaml_path = directory / f"{scenario_name}.yaml"
+    if yaml_path.exists():
+        scenario = load_scenario(scenario_name, directory)
+        if checkpoint_name in scenario.checkpoints:
+            return scenario.checkpoints[checkpoint_name]
+    timeline_path = directory / f"{scenario_name}.timeline.yaml"
+    if timeline_path.exists():
+        tdata = yaml_load(timeline_path) or {}
+        for seg in tdata.get("segments") or []:
+            if seg.get("id") == checkpoint_name:
+                return int(seg["from"]), int(seg["to"])
+    raise MasterError(f"Unknown checkpoint {checkpoint_name!r} for scenario {scenario_name}")
+
+
 def load_scenario(name, directory=MASTERS):
     path = Path(directory) / f"{name}.yaml"
     if not path.exists():
         raise MasterError(f"No scenario {path}")
     text = path.read_text()
     data = yaml_load(path) or {}
-    known = {"name", "frames", "from", "to", "stop", "steps"}
+    known = {"name", "frames", "from", "to", "stop", "steps", "checkpoints"}
     if set(data) - known:
         raise MasterError(f"{path}: unknown keys {sorted(set(data) - known)}")
     if data.get("name") != name:
@@ -173,7 +208,8 @@ def load_scenario(name, directory=MASTERS):
         if not isinstance(on, str) or not isinstance(count, int) or count < 1:
             raise MasterError(f"{path}: stop needs `on: SITUATION` and a positive `count`")
         stop = (on, count)
-    scenario = Scenario(name, frames, first, last, stop, data.get("steps") or [], text)
+    checkpoints = _parse_checkpoints(data.get("checkpoints"), frames, path)
+    scenario = Scenario(name, frames, first, last, stop, data.get("steps") or [], checkpoints, text)
     compile_plan(scenario, load_situations())  # validates the steps
     return scenario
 

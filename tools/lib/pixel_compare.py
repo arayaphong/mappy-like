@@ -98,6 +98,8 @@ class DigestDifference:
 @dataclass
 class Result:
     frames: int = 0
+    first_frame: int = 0
+    last_frame: int = -1
     pixels: int = 0
     samples: int = 0
     nonzero_pcm_frames: int = 0
@@ -106,17 +108,24 @@ class Result:
     difference: FrameDifference | None = None
 
 
-def compare(left, right):
-    """Compare two opened traces; stop at the first frame that differs.
+def compare(left, right, first_frame=0, last_frame=None, master_start=0):
+    """Compare two opened traces over master [first_frame, last_frame]; stop at the first difference.
 
-    A differing frame is reported with the first differing pixel and the first
-    differing PCM sample in that frame, whichever of the two differ.
+    `master_start` aligns frame 0 of `right` with frame `master_start` of `left`.
+    Frames outside [first_frame, last_frame] are still read and header-checked.
+    A differing frame inside the window is reported with the first differing
+    pixel and the first differing PCM sample in that frame.
     """
-    result = Result()
+    result = Result(first_frame=first_frame,
+                    last_frame=(left.frames - 1) if last_frame is None else last_frame)
     video, pcm = hashlib.sha256(), hashlib.sha256()
     right_frames = iter(right)
     for frame, left_raster, left_pcm in left:
+        if frame < master_start:
+            continue
         _, right_raster, right_pcm = next(right_frames)
+        if frame < result.first_frame or frame > result.last_frame:
+            continue
         if left_raster != right_raster or left_pcm != right_pcm:
             result.difference = FrameDifference(frame,
                                                 pixel_difference(frame, left_raster, right_raster,
@@ -137,12 +146,15 @@ def compare(left, right):
     return result
 
 
-def compare_stored(master, right):
-    """Check each right raster against the stored master; stop at the first difference."""
-    result = Result()
+def compare_stored(master, right, first_frame=None, last_frame=None, master_start=0):
+    """Check right rasters in master [first_frame, last_frame] against the stored master."""
+    cmp_first = max(master.first, master_start) if first_frame is None else first_frame
+    cmp_last = (master_start + right.frames - 1) if last_frame is None else last_frame
+    result = Result(first_frame=cmp_first, last_frame=cmp_last)
     video = hashlib.sha256()
-    for frame, raster, _ in right:
-        if frame < master.first:  # before the recording: read and header-checked only
+    for reimpl_frame, raster, _ in right:
+        frame = master_start + reimpl_frame
+        if frame < cmp_first or frame > cmp_last:  # outside window: read and header-checked only
             continue
         digest = hashlib.sha256(raster).hexdigest()
         if digest != master.digest(frame):
@@ -160,33 +172,81 @@ def compare_stored(master, right):
     return result
 
 
-def run_stored(scenario, program, frames=None, store=STORE, directory=MASTERS):
+def shift_inputs_text(text, master_start, scenario):
+    """Shift input event frame numbers by `-master_start` for a program starting at `master_start`."""
+    if master_start == 0 or not text:
+        return text
+    shifted = []
+    for line in text.splitlines():
+        parts = line.split()
+        if not parts:
+            continue
+        ev_frame = int(parts[0])
+        if ev_frame < master_start:
+            raise MasterError(
+                f"Scenario {scenario} applies input at frame {ev_frame}, "
+                f"before --master-start {master_start}"
+            )
+        shifted.append(f"{ev_frame - master_start} {' '.join(parts[1:])}\n")
+    return "".join(shifted)
+
+
+def run_stored(scenario, program, frames=None, store=STORE, directory=MASTERS,
+               first_frame=None, last_frame=None, master_start=0):
     """Stored master on the left, the program under test on the right, raster only.
 
-    The program runs from cold boot with the master's applied input events
-    (--input FILE) and frames before the recording are read but not compared.
-    The scenario file must still be the one the master was recorded from.
+    `master_start` aligns frame 0 of `program` with frame `master_start` of the
+    master. Frames outside [first_frame, last_frame] are read and header-checked,
+    never compared.
     """
+    if master_start < 0:
+        raise MasterError("--master-start must be non-negative")
     master = Master(scenario, directory, store)
     path = master.directory / f"{scenario}.yaml"
     if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != master.digests.scenario_sha256:
         raise MasterError(f"{path} changed since its master was recorded; "
                           f"run tools/master-record.py {scenario} --update")
-    frames = master.end if frames is None else frames
+    cmp_first = max(master.first, master_start) if first_frame is None else first_frame
+    if frames is None:
+        frames = (last_frame + 1) if last_frame is not None else master.end
+    cmp_last = (frames - 1) if last_frame is None else last_frame
     if not master.first < frames <= master.end:
         raise MasterError(f"Master {scenario} records frames {master.first}-{master.end - 1}; "
                           f"cannot compare {frames} frames from cold boot")
+    if master_start >= frames:
+        raise MasterError(f"--master-start {master_start} must be less than end frame {frames}")
+    if cmp_first < master_start:
+        raise MasterError(f"Comparison range {cmp_first}..{cmp_last} starts before "
+                          f"--master-start {master_start}")
+    if not (master.first <= cmp_first <= cmp_last < frames):
+        raise MasterError(f"Comparison range {cmp_first}..{cmp_last} must lie within "
+                          f"recorded frames {master.first}..{frames - 1}")
+    reimpl_frames = frames - master_start
+    inputs_data = shift_inputs_text(master.inputs_text(), master_start, scenario)
     with tempfile.TemporaryDirectory(prefix="pixel-diff-") as directory:
         inputs = Path(directory) / "inputs.txt"
-        inputs.write_text(master.inputs_text())
-        with ReimplTrace(program, frames, arguments=["--input", str(inputs)]) as right:
-            return compare_stored(master, right), master
+        inputs.write_text(inputs_data)
+        with ReimplTrace(program, reimpl_frames, arguments=["--input", str(inputs)]) as right:
+            return compare_stored(master, right, cmp_first, cmp_last, master_start), master
 
 
-def run_live(program, frames, mame=MAME, rom_path=ROOT):
+def run_live(program, frames=None, mame=MAME, rom_path=ROOT, first_frame=None, last_frame=None,
+             master_start=0):
     """Unmodified MAME on the left, the program under test on the right, raster and PCM."""
-    with MameTrace(mame, rom_path, frames) as left, ReimplTrace(program, frames) as right:
-        return compare(left, right)
+    if master_start < 0:
+        raise MasterError("--master-start must be non-negative")
+    cmp_first = master_start if first_frame is None else first_frame
+    if frames is None:
+        frames = (last_frame + 1) if last_frame is not None else 7800
+    cmp_last = (frames - 1) if last_frame is None else last_frame
+    if frames < 1 or master_start >= frames:
+        raise MasterError(f"--master-start {master_start} must be less than end frame {frames}")
+    if cmp_first < master_start or not (0 <= cmp_first <= cmp_last < frames):
+        raise MasterError(f"Comparison range {cmp_first}..{cmp_last} must lie within "
+                          f"{master_start}..{frames - 1}")
+    reimpl_frames = frames - master_start
+    with MameTrace(mame, rom_path, frames) as left, ReimplTrace(program, reimpl_frames) as right:
+        return compare(left, right, cmp_first, cmp_last, master_start)
 
 
 def peak_rss_kib():

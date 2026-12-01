@@ -1,0 +1,604 @@
+#!/usr/bin/env python3
+"""asset-rip: extract upright graphics, palette, waveforms and relative boot-sprite steps.
+
+    python3 tools/asset-rip.py              extract to build/assets and check digests
+    python3 tools/asset-rip.py --update     extract and record digests in tests/masters/assets.sha256
+
+All ROM-derived files stay outside Git in `build/assets/`:
+  sprites.png            1024 x 256 RGBA upright sprite sheet (64 sprites x 16 palettes, 16x16 each)
+  tiles.png              2048 x 512 RGBA upright tile sheet (256 tiles x 64 color groups, 8x8 each)
+  palette.json           32 master RGB colors and character/sprite color lookup tables
+  waveforms.wav          8 x 32-step wavetable reference from sound PROM mp1-3.3m
+  boot_sprite_test.tsv   relative timed steps (seconds) and relative screen deltas (0..1)
+                         for the boot sprite-test stretch, verified bit-for-bit against master
+
+Sprites and tiles are rotated 90 degrees clockwise (ROTATE_270) from the raw
+288x224 arcade raster so Mappy stands upright on a standard 224x288 portrait
+screen. Only `tests/masters/assets.sha256` is stored in Git.
+"""
+
+import argparse
+import array
+import hashlib
+import json
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+import wave
+import zipfile
+import zlib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "lib"))
+
+from master import MASTERS, Master, MasterError, mame_revision  # noqa: E402
+
+MAME = ROOT / "third_party" / "mame" / "mappy"
+ASSETS_DIR = ROOT / "build" / "assets"
+DIGESTS_PATH = MASTERS / "assets.sha256"
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+SCREEN_W = 224  # upright portrait width in pixels
+SCREEN_H = 288  # upright portrait height in pixels
+FRAME_SEC = 0.0165  # 25,344 ticks / 1,536,000 Hz = exact 16.5 ms per VBlank
+
+EXPECTED_ROMS = {
+    "mpx_3.1d": (0x2000, 0x52E6C708),
+    "mp1_2.1c": (0x2000, 0xA958A61C),
+    "mpx_1.1b": (0x2000, 0x203766D4),
+    "mp1_4.1k": (0x2000, 0x8182DD5B),
+    "mp1_5.3b": (0x1000, 0x16498B9F),
+    "mp1_6.3m": (0x2000, 0xF2D9647A),
+    "mp1_7.3n": (0x2000, 0x757CF2B6),
+    "mp1-5.5b": (0x0020, 0x56531268),
+    "mp1-6.4c": (0x0100, 0x50765082),
+    "mp1-7.5k": (0x0100, 0x5396BD78),
+    "mp1-3.3m": (0x0100, 0x16A9166A),
+}
+
+BOOT_SPRITE_FIRST = 410
+BOOT_SPRITE_LAST = 746
+
+
+class AssetError(Exception):
+    """Raised when ROM verification, asset decoding, or MAME trace fails."""
+
+
+def read_romset(zip_path):
+    if not Path(zip_path).exists():
+        raise AssetError(f"ROM archive not found: {zip_path}")
+    roms = {}
+    with zipfile.ZipFile(zip_path, "r") as archive:
+        names = {Path(info.filename).name: info for info in archive.infolist()}
+        for name, (size, crc) in EXPECTED_ROMS.items():
+            if name not in names:
+                raise AssetError(f"{zip_path}: missing ROM file {name}")
+            data = archive.read(names[name])
+            actual_crc = zlib.crc32(data) & 0xFFFFFFFF
+            if len(data) != size or actual_crc != crc:
+                raise AssetError(
+                    f"{zip_path}:{name}: expected {size} bytes CRC {crc:08x}, "
+                    f"got {len(data)} bytes CRC {actual_crc:08x}"
+                )
+            roms[name] = data
+    return roms
+
+
+def compute_resistor_weights(networks):
+    """Match MAME's compute_resistor_weights(0, 255, -1.0, ...) in video/resnet.cpp."""
+    raw_weights = []
+    max_out = 0.0
+    for resistors in networks:
+        w = []
+        for idx in range(len(resistors)):
+            r0 = 1e-12 + sum(1.0 / r for j, r in enumerate(resistors) if j != idx)
+            r1 = 1e-12 + 1.0 / resistors[idx]
+            inv_r0, inv_r1 = 1.0 / r0, 1.0 / r1
+            w.append(255.0 * inv_r0 / (inv_r1 + inv_r0))
+        raw_weights.append(w)
+        max_out = max(max_out, sum(w))
+    scale = 255.0 / max_out
+    return [[val * scale for val in w] for w in raw_weights]
+
+
+def decode_palette(prom_pal, prom_chr, prom_spr):
+    """Return (ind_rgb_list, ind_argb_list, char_lut, sprite_lut)."""
+    rw, gw, bw = compute_resistor_weights([[1000, 470, 220], [1000, 470, 220], [470, 220]])
+    rgb_list = []
+    argb_list = []
+    for b in prom_pal:
+        r = int(rw[0] * ((b >> 0) & 1) + rw[1] * ((b >> 1) & 1) + rw[2] * ((b >> 2) & 1) + 0.5)
+        g = int(gw[0] * ((b >> 3) & 1) + gw[1] * ((b >> 4) & 1) + gw[2] * ((b >> 5) & 1) + 0.5)
+        bl = int(bw[0] * ((b >> 6) & 1) + bw[1] * ((b >> 7) & 1) + 0.5)
+        rgb_list.append((r, g, bl))
+        argb_list.append(0xFF000000 | (r << 16) | (g << 8) | bl)
+    char_lut = [((b & 0x0F) + 0x10) for b in prom_chr]
+    sprite_lut = [(b & 0x0F) for b in prom_spr]
+    return rgb_list, argb_list, char_lut, sprite_lut
+
+
+def _get_bit(buf, bitpos):
+    return (buf[bitpos >> 3] >> (7 - (bitpos & 7))) & 1
+
+
+def _rotate_cell_cw90(raw_grid, size):
+    """Rotate a size x size grid 90 degrees clockwise (ROTATE_270) so characters stand upright.
+
+    Raw pixel (px, py) maps to upright pixel (upx = size - 1 - py, upy = px).
+    """
+    return [[raw_grid[size - 1 - upx][upy] for upx in range(size)] for upy in range(size)]
+
+
+def decode_sprites_upright(rom_even, rom_odd):
+    """Decode 64 upright 16x16 4bpp sprites."""
+    interleaved = bytearray(0x4000)
+    interleaved[0::2] = rom_even
+    interleaved[1::2] = rom_odd
+    xoffs = [0, 1, 2, 3, 128, 129, 130, 131, 256, 257, 258, 259, 384, 385, 386, 387]
+    yoffs = [y * 16 for y in range(8)] + [512 + y * 16 for y in range(8)]
+    planes = (0, 4, 8, 12)
+    sprites = []
+    for idx in range(64):
+        base = idx * 1024
+        raw_grid = []
+        for y in range(16):
+            row = []
+            for x in range(16):
+                pos = base + yoffs[y] + xoffs[x]
+                pen = ((_get_bit(interleaved, pos + planes[0]) << 3)
+                       | (_get_bit(interleaved, pos + planes[1]) << 2)
+                       | (_get_bit(interleaved, pos + planes[2]) << 1)
+                       | _get_bit(interleaved, pos + planes[3]))
+                row.append(pen)
+            raw_grid.append(row)
+        sprites.append(_rotate_cell_cw90(raw_grid, 16))
+    return sprites
+
+
+def decode_tiles_upright(rom_tiles_raw):
+    """Decode 256 upright 8x8 2bpp tiles."""
+    inverted = bytes(b ^ 0xFF for b in rom_tiles_raw)
+    xoffs = [64, 65, 66, 67, 0, 1, 2, 3]
+    yoffs = [y * 8 for y in range(8)]
+    tiles = []
+    for idx in range(256):
+        base = idx * 128
+        raw_grid = []
+        for y in range(8):
+            row = []
+            for x in range(8):
+                pos = base + yoffs[y] + xoffs[x]
+                pen = (_get_bit(inverted, pos) << 1) | _get_bit(inverted, pos + 4)
+                row.append(pen)
+            raw_grid.append(row)
+        tiles.append(_rotate_cell_cw90(raw_grid, 8))
+    return tiles
+
+
+def write_rgba_png(path, width, height, rgba_bytes):
+    """Write deterministic 8-bit RGBA PNG (filter 0, compression level 9)."""
+    if len(rgba_bytes) != width * height * 4:
+        raise ValueError("RGBA buffer size mismatch")
+    stride = width * 4
+    rows = b"".join(b"\x00" + rgba_bytes[y * stride:(y + 1) * stride] for y in range(height))
+
+    def chunk(kind, body):
+        crc = zlib.crc32(kind + body) & 0xFFFFFFFF
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", crc)
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    png = PNG_SIGNATURE + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b"")
+    tmp = Path(path).with_suffix(".tmp")
+    tmp.write_bytes(png)
+    tmp.replace(path)
+
+
+def build_sprite_sheet(sprites, rgb_list, sprite_lut):
+    """1024 x 256 RGBA: 64 upright sprites across x 16 palettes down, 16x16 per cell."""
+    width, height = 64 * 16, 16 * 16
+    rgba = bytearray(width * height * 4)
+    for pal in range(16):
+        for sp_idx, grid in enumerate(sprites):
+            for py in range(16):
+                dst_y = pal * 16 + py
+                for px in range(16):
+                    ctab = sprite_lut[pal * 16 + grid[py][px]]
+                    if ctab == 15:
+                        continue
+                    r, g, b = rgb_list[ctab]
+                    off = (dst_y * width + sp_idx * 16 + px) * 4
+                    rgba[off:off + 4] = bytes((r, g, b, 255))
+    return width, height, rgba
+
+
+def build_tile_sheet(tiles, rgb_list, char_lut):
+    """2048 x 512 RGBA: 256 upright tiles across x 64 color groups down, 8x8 per cell."""
+    width, height = 256 * 8, 64 * 8
+    rgba = bytearray(width * height * 4)
+    for group in range(64):
+        for t_idx, grid in enumerate(tiles):
+            for py in range(8):
+                dst_y = group * 8 + py
+                for px in range(8):
+                    ind = char_lut[group * 4 + grid[py][px]]
+                    if ind == 31:
+                        continue
+                    r, g, b = rgb_list[ind]
+                    off = (dst_y * width + t_idx * 8 + px) * 4
+                    rgba[off:off + 4] = bytes((r, g, b, 255))
+    return width, height, rgba
+
+
+def write_waveforms_wav(path, sound_prom):
+    """Write 8 waveforms x 32 steps (256 samples) as deterministic 16-bit mono WAV."""
+    samples = array.array("h", (((b & 0x0F) - 8) * 4096 for b in sound_prom))
+    if sys.byteorder != "little":
+        samples.byteswap()
+    tmp = Path(path).with_suffix(".tmp")
+    with wave.open(str(tmp), "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(24000)
+        wav.writeframes(samples.tobytes())
+    tmp.replace(path)
+
+
+def _decode_slot_upright(s1, s2, s3, slot):
+    """Convert raw hardware sprite slot (0..63) to upright portrait state tuple:
+    (ux_px, uy_px, visible, sprite, color, cols, rows, flip_h, flip_v).
+    """
+    offs = slot * 2
+    visible = ((~s3[offs + 1]) >> 1) & 1
+    raw_sp = s1[offs] & 0x3F
+    color = s1[offs + 1] & 0x0F
+    raw_sx = s2[offs + 1] + 0x100 * (s3[offs + 1] & 1) - 40
+    raw_sy = 256 - s2[offs] + 1
+    raw_flipx = s3[offs] & 1
+    raw_flipy = (s3[offs] >> 1) & 1
+    raw_sizex = (s3[offs] >> 2) & 1
+    raw_sizey = (s3[offs] >> 3) & 1
+
+    raw_sp &= ~raw_sizex
+    raw_sp &= ~(raw_sizey << 1)
+    raw_sy = ((raw_sy - 16 * raw_sizey) & 0xFF) - 32
+
+    # Upright 224x288 portrait mapping (ROTATE_270 = 90 deg CW):
+    cols = raw_sizey + 1       # horizontal cell count on portrait screen (1 or 2)
+    rows = raw_sizex + 1       # vertical cell count on portrait screen (1 or 2)
+    ux = SCREEN_W - 16 * cols - raw_sy
+    uy = raw_sx
+    flip_h = raw_flipy         # horizontal mirror on portrait screen
+    flip_v = raw_flipx         # vertical mirror on portrait screen
+    return (ux, uy, visible, raw_sp, color, cols, rows, flip_h, flip_v)
+
+
+def _render_upright_and_to_raw_raster(slot_states, sprites_upright, argb_list, sprite_lut):
+    """Simulate rendering upright portrait 224x288 from normalized [0..1] states,
+    then rotate 90 deg CCW back to raw 288x224 MAME raster to verify exactness.
+    """
+    gfx_offs = ((0, 1), (2, 3))
+    portrait = [0xFF000000] * (SCREEN_W * SCREEN_H)
+    for st in slot_states:
+        if not st["visible"]:
+            continue
+        ux = round(st["rel_x"] * SCREEN_W)
+        uy = round(st["rel_y"] * SCREEN_H)
+        sp = st["sprite"]
+        col = st["color"]
+        cols = st["cols"]
+        rows = st["rows"]
+        fh = st["flip_h"]
+        fv = st["flip_v"]
+        for r in range(rows):
+            for c in range(cols):
+                by = ((cols - 1) - c) ^ ((cols - 1) * fh)
+                bx = r ^ ((rows - 1) * fv)
+                sub_sp = (sp + gfx_offs[by][bx]) & 0x3F
+                grid = sprites_upright[sub_sp]
+                ox, oy = ux + 16 * c, uy + 16 * r
+                for py in range(16):
+                    dst_y = oy + py
+                    if not (0 <= dst_y < SCREEN_H):
+                        continue
+                    src_y = (15 - py) if fv else py
+                    row_g = grid[src_y]
+                    for px in range(16):
+                        dst_x = ox + px
+                        if not (0 <= dst_x < SCREEN_W):
+                            continue
+                        src_x = (15 - px) if fh else px
+                        ctab = sprite_lut[col * 16 + row_g[src_x]]
+                        if ctab != 15:
+                            portrait[dst_y * SCREEN_W + dst_x] = argb_list[ctab]
+
+    # Inverse of ROTATE_270: raw (rx, ry) corresponds to upright (ux = 223 - ry, uy = rx)
+    raw_fb = [0] * (288 * 224)
+    for ry in range(224):
+        ux = 223 - ry
+        row_base = ry * 288
+        for rx in range(288):
+            raw_fb[row_base + rx] = portrait[rx * SCREEN_W + ux]
+    arr = array.array("I", raw_fb)
+    if sys.byteorder != "little":
+        arr.byteswap()
+    return arr.tobytes()
+
+
+def extract_boot_sprite_test(mame_bin, rom_dir, sprites_upright, argb_list, sprite_lut, masters_dir=MASTERS):
+    """Trace hardware sprite RAM for idle frames 410..746, encode as relative timed steps
+    with normalized [0..1] deltas, and verify playback matches all 337 master frames.
+    """
+    if not Path(mame_bin).exists():
+        raise AssetError(f"MAME executable not found: {mame_bin}; run `make mame`")
+    master = Master("idle", masters_dir)
+    with tempfile.TemporaryDirectory(prefix="asset-rip-") as tmp:
+        tmp_path = Path(tmp)
+        spr_bin = tmp_path / "spr.bin"
+        lua = tmp_path / "dump_boot_sprites.lua"
+        lua.write_text(f"""
+local mem = manager.machine.devices[":maincpu"].spaces["program"]
+local out, err = io.open({str(spr_bin)!r}, "wb")
+if not out then io.stderr:write(tostring(err)); os.exit(3) end
+local cb = 0
+sub = emu.add_machine_frame_notifier(function()
+    local idx = cb
+    cb = cb + 1
+    if idx >= {BOOT_SPRITE_FIRST} and idx <= {BOOT_SPRITE_LAST} then
+        local bytes = {{}}
+        for a = 0x1780, 0x17ff do bytes[#bytes + 1] = string.char(mem:read_u8(a)) end
+        for a = 0x1f80, 0x1fff do bytes[#bytes + 1] = string.char(mem:read_u8(a)) end
+        for a = 0x2780, 0x27ff do bytes[#bytes + 1] = string.char(mem:read_u8(a)) end
+        out:write(table.concat(bytes))
+    end
+    if idx == {BOOT_SPRITE_LAST + 1} then
+        out:close()
+        manager.machine:exit()
+    end
+end)
+""")
+        env = dict(os.environ)
+        env.setdefault("SDL_VIDEODRIVER", "dummy")
+        env.setdefault("SDL_AUDIODRIVER", "dummy")
+        proc = subprocess.run(
+            [str(Path(mame_bin).resolve()), "mappy",
+             "-rompath", str(Path(rom_dir).resolve()),
+             "-video", "none", "-sound", "none", "-nothrottle",
+             "-skip_gameinfo", "-noreadconfig",
+             "-homepath", str(tmp_path),
+             "-cfg_directory", str(tmp_path / "cfg"),
+             "-nvram_directory", str(tmp_path / "nvram"),
+             "-autoboot_script", str(lua)],
+            cwd=tmp_path, env=env, stdin=subprocess.DEVNULL,
+            capture_output=True, text=True, timeout=120,
+        )
+        if proc.returncode != 0:
+            raise AssetError(f"MAME failed while tracing boot sprites: {proc.stderr.strip()}")
+        raw = spr_bin.read_bytes()
+
+    total_frames = BOOT_SPRITE_LAST - BOOT_SPRITE_FIRST + 1
+    if len(raw) != total_frames * 384:
+        raise AssetError(f"Expected {total_frames * 384} sprite RAM bytes, got {len(raw)}")
+
+    # Group consecutive frames with identical 64-slot states into timed steps.
+    per_frame_states = []
+    for i in range(total_frames):
+        chunk = raw[i * 384:(i + 1) * 384]
+        s1, s2, s3 = chunk[0:128], chunk[128:256], chunk[256:384]
+        per_frame_states.append(tuple(_decode_slot_upright(s1, s2, s3, slot) for slot in range(64)))
+
+    runs = []
+    start_idx = 0
+    for i in range(1, total_frames + 1):
+        if i == total_frames or per_frame_states[i] != per_frame_states[start_idx]:
+            runs.append((per_frame_states[start_idx], i - start_idx))
+            start_idx = i
+
+    # Encode relative deltas (d_rel_x, d_rel_y) from the previous step's state.
+    prev_slots = [(0, 0, 0, 0, 0, 1, 1, 0, 0)] * 64
+    steps_data = []
+    lines = [
+        f"# Relative sprite-test sequence traced from MAME ({mame_revision()}).\n",
+        "# Screen space: upright portrait [0..1] x [0..1] (reference 224 x 288 px).\n",
+        "# Time unit: real seconds (1 master VBlank = 0.0165 s).\n",
+        "# Format:\n",
+        "#   UNIT_SIZE <cell_rel_w> <cell_rel_h>\n",
+        "#   SLOTS <count>\n",
+        "#   STEP <hold_seconds> <changed_slot_count>\n",
+        "#   DELTA <slot> <d_rel_x> <d_rel_y> <visible> <sprite> <color> <cols> <rows> <flip_h> <flip_v>\n",
+        f"UNIT_SIZE {16.0 / SCREEN_W:.12f} {16.0 / SCREEN_H:.12f}\n",
+        "SLOTS 64\n",
+    ]
+
+    for slots, frame_span in runs:
+        hold_sec = frame_span * FRAME_SEC
+        deltas = []
+        for slot_idx in range(64):
+            cur = slots[slot_idx]
+            prv = prev_slots[slot_idx]
+            if cur != prv:
+                d_rx = (cur[0] - prv[0]) / SCREEN_W
+                d_ry = (cur[1] - prv[1]) / SCREEN_H
+                deltas.append((slot_idx, d_rx, d_ry, *cur[2:]))
+        prev_slots = list(slots)
+        steps_data.append((hold_sec, deltas))
+        lines.append(f"STEP {hold_sec:.9f} {len(deltas)}\n")
+        for slot_idx, d_rx, d_ry, vis, sp, col, cols, rows, fh, fv in deltas:
+            lines.append(
+                f"DELTA {slot_idx} {d_rx:+.12f} {d_ry:+.12f} "
+                f"{vis} {sp} {col} {cols} {rows} {fh} {fv}\n"
+            )
+
+    # Self-verify: play back the parsed float strings using cumulative `+=` and dt=0.0165s!
+    sim_slots = [
+        {"rel_x": 0.0, "rel_y": 0.0, "visible": 0, "sprite": 0, "color": 0,
+         "cols": 1, "rows": 1, "flip_h": 0, "flip_v": 0}
+        for _ in range(64)
+    ]
+    parsed_steps = []
+    it = iter(lines)
+    for ln in it:
+        if ln.startswith("STEP "):
+            _, hold_s, cnt_s = ln.split()
+            d_list = []
+            for _ in range(int(cnt_s)):
+                parts = next(it).split()
+                d_list.append((
+                    int(parts[1]), float(parts[2]), float(parts[3]),
+                    int(parts[4]), int(parts[5]), int(parts[6]),
+                    int(parts[7]), int(parts[8]), int(parts[9]), int(parts[10]),
+                ))
+            parsed_steps.append((float(hold_s), d_list))
+
+    def apply_deltas(d_list):
+        for s_i, drx, dry, vis, sp, col, cols, rows, fh, fv in d_list:
+            st = sim_slots[s_i]
+            st["rel_x"] += drx
+            st["rel_y"] += dry
+            st["visible"] = vis
+            st["sprite"] = sp
+            st["color"] = col
+            st["cols"] = cols
+            st["rows"] = rows
+            st["flip_h"] = fh
+            st["flip_v"] = fv
+
+    step_idx = 0
+    step_elapsed = 0.0
+    apply_deltas(parsed_steps[0][1])
+    cached_key = None
+    cached_digest = None
+    for i in range(total_frames):
+        frame = BOOT_SPRITE_FIRST + i
+        while step_idx < len(parsed_steps) and step_elapsed + 1e-9 >= parsed_steps[step_idx][0]:
+            step_elapsed -= parsed_steps[step_idx][0]
+            step_idx += 1
+            if step_idx < len(parsed_steps):
+                apply_deltas(parsed_steps[step_idx][1])
+        key = tuple((round(s["rel_x"] * SCREEN_W), round(s["rel_y"] * SCREEN_H),
+                     s["visible"], s["sprite"], s["color"], s["cols"], s["rows"],
+                     s["flip_h"], s["flip_v"]) for s in sim_slots)
+        if key != cached_key:
+            raw_bytes = _render_upright_and_to_raw_raster(sim_slots, sprites_upright, argb_list, sprite_lut)
+            cached_digest = hashlib.sha256(raw_bytes).hexdigest()
+            cached_key = key
+        if cached_digest != master.digest(frame):
+            raise AssetError(
+                f"Relative step playback mismatch at idle frame {frame}: "
+                f"got {cached_digest[:16]}…, expected {master.digest(frame)[:16]}…"
+            )
+        step_elapsed += FRAME_SEC
+
+    return "".join(lines)
+
+
+def load_recorded_digests(path):
+    if not Path(path).exists():
+        raise AssetError(f"No recorded asset digests at {path}; run with --update")
+    mame_rev = None
+    digests = {}
+    for line in Path(path).read_text().splitlines():
+        words = line.split("#", 1)[0].split()
+        if not words:
+            continue
+        if words[0] == "mame":
+            mame_rev = " ".join(words[1:])
+        elif len(words) == 2 and len(words[0]) == 64:
+            digests[words[1]] = words[0]
+        else:
+            raise AssetError(f"{path}: malformed line: {line!r}")
+    return mame_rev, digests
+
+
+def write_recorded_digests(path, mame_rev, digests):
+    lines = [
+        "# SHA-256 digests of ROM-derived assets generated in build/assets/.\n",
+        "# Regenerate and verify with: python3 tools/asset-rip.py\n",
+        f"mame {mame_rev}\n",
+    ]
+    for name in sorted(digests):
+        lines.append(f"{digests[name]}  {name}\n")
+    Path(path).write_text("".join(lines))
+
+
+def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS):
+    roms = read_romset(Path(rom_dir) / "mappy.zip")
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    rgb_list, argb_list, char_lut, sprite_lut = decode_palette(
+        roms["mp1-5.5b"], roms["mp1-6.4c"], roms["mp1-7.5k"]
+    )
+    sprites = decode_sprites_upright(roms["mp1_6.3m"], roms["mp1_7.3n"])
+    tiles = decode_tiles_upright(roms["mp1_5.3b"])
+
+    sw, sh, s_rgba = build_sprite_sheet(sprites, rgb_list, sprite_lut)
+    write_rgba_png(out_dir / "sprites.png", sw, sh, s_rgba)
+
+    tw, th, t_rgba = build_tile_sheet(tiles, rgb_list, char_lut)
+    write_rgba_png(out_dir / "tiles.png", tw, th, t_rgba)
+
+    pal_doc = {
+        "master_argb": [f"0x{c:08X}" for c in argb_list],
+        "char_clut": [char_lut[i * 4:(i + 1) * 4] for i in range(64)],
+        "sprite_clut": [sprite_lut[i * 16:(i + 1) * 16] for i in range(16)],
+    }
+    (out_dir / "palette.json").write_text(json.dumps(pal_doc, indent=2) + "\n")
+
+    write_waveforms_wav(out_dir / "waveforms.wav", roms["mp1-3.3m"])
+
+    boot_tsv = extract_boot_sprite_test(mame_bin, rom_dir, sprites, argb_list, sprite_lut, masters_dir)
+    (out_dir / "boot_sprite_test.tsv").write_text(boot_tsv)
+
+    produced = ("sprites.png", "tiles.png", "palette.json", "waveforms.wav", "boot_sprite_test.tsv")
+    return {name: hashlib.sha256((out_dir / name).read_bytes()).hexdigest() for name in produced}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--update", action="store_true",
+                        help="record generated SHA-256 digests in tests/masters/assets.sha256")
+    parser.add_argument("--rom-path", type=Path, default=ROOT)
+    parser.add_argument("--out-dir", type=Path, default=ASSETS_DIR)
+    parser.add_argument("--mame", type=Path, default=MAME)
+    parser.add_argument("--digests", type=Path, default=DIGESTS_PATH)
+    parser.add_argument("--masters", type=Path, default=MASTERS, help=argparse.SUPPRESS)
+    args = parser.parse_args()
+
+    try:
+        mame_rev = mame_revision()
+        digests = rip_all(args.rom_path, args.out_dir, args.mame, args.masters)
+        for name, digest in sorted(digests.items()):
+            size = (args.out_dir / name).stat().st_size
+            print(f"  {name:22s} {size:8d} B  {digest[:16]}…")
+
+        if args.update or not args.digests.exists():
+            write_recorded_digests(args.digests, mame_rev, digests)
+            print(f"Recorded {args.digests}")
+            return 0
+
+        rec_rev, rec_digests = load_recorded_digests(args.digests)
+        if rec_rev != mame_rev:
+            print(f"Differs from {args.digests}: MAME {mame_rev}, recorded {rec_rev}", file=sys.stderr)
+            return 1
+        if set(rec_digests) != set(digests):
+            print(f"Differs from {args.digests}: file list {sorted(digests)} != {sorted(rec_digests)}",
+                  file=sys.stderr)
+            return 1
+        for name in sorted(digests):
+            if digests[name] != rec_digests[name]:
+                print(f"Differs from {args.digests}: {name} SHA-256 {digests[name]}, "
+                      f"recorded {rec_digests[name]}", file=sys.stderr)
+                return 1
+        print(f"Matches {args.digests}")
+        return 0
+    except (AssetError, MasterError, OSError) as error:
+        print(f"asset-rip: {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

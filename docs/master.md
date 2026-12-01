@@ -120,10 +120,11 @@ MAPPY_FRAMES=7800 timeout -s KILL 300 third_party/mame/mappy mappy -rompath . \
 | --- | --- |
 | `tools/master-record.py NAME` และ `--monkey-play NAME` | รัน MAME ที่ไม่แก้ไขครั้งเดียวตามไฟล์ฉาก เขียนภาพที่ยังไม่มี อ่านภาพไม่ซ้ำทุกภาพกลับมาตรวจ แล้วเทียบ digest, hash ของไฟล์ฉาก และเหตุการณ์ปุ่มกับที่อยู่ใน Git ถ้าต่างจะบอกสิ่งแรกที่ต่างและคืนสถานะ 1 ส่วน `--update` บันทึกใหม่และลบภาพที่ไม่ใช้แล้ว ใช้ตัวเลือก `--monkey-play` ให้ตรงกับชนิดของฉาก `idle` ใช้ราว 15 วินาทีเมื่อมีภาพอยู่แล้ว |
 | `tools/lib/master.py`, `tools/lib/play.py` | อ่านไฟล์ digest และ PNG / อ่านไฟล์ฉาก ตัวตรวจสถานการณ์ แปลงสคริปต์ และอ่านเหตุการณ์ปุ่ม |
-| `tools/pixel-diff.py --program PROGRAM [--master NAME]` | เทียบภาพกับ master ที่บันทึกไว้ รันโปรแกรมด้วย `--headless N --trace-av --input FILE` โดย `FILE` คือเหตุการณ์ปุ่มของ master เฟรมก่อนช่วงที่บันทึกอ่านแต่ไม่เทียบ ปฏิเสธเมื่อไฟล์ฉากหรือไฟล์เหตุการณ์ถูกแก้หลังบันทึก รายงานพิกเซลแรกที่ต่าง หรือ digest ถ้าไม่มีภาพ `--live-mame` รัน MAME สดแทน สถานะออก 0, 1, 2 ตามเดิม |
+| `tools/pixel-diff.py --program PROGRAM [--master NAME] [--master-start M] [--from A --to B \| --checkpoint ID]` | เทียบภาพกับ master ที่บันทึกไว้ รันโปรแกรมด้วย `--headless N --trace-av --input FILE` โดย `--master-start M` ผูกเฟรม `0` ของโปรแกรมเข้ากับเฟรม `M` ของ master (และเลื่อนเลขเฟรมปุ่มกดใน `FILE` ลบด้วย `M`) เฟรมนอกช่วงที่เลือกอ่านและตรวจ header แต่ไม่เทียบพิกเซล ปฏิเสธเมื่อไฟล์ฉากหรือไฟล์เหตุการณ์ถูกแก้หลังบันทึก รายงานพิกเซลแรกที่ต่าง หรือ digest ถ้าไม่มีภาพ `--live-mame` รัน MAME สดแทน สถานะออก 0, 1, 2 ตามเดิม |
 | `tools/master-replay.py` | โปรแกรมแทนที่ส่งภาพของ master เป็น trace (เสียงเงียบ) แทรกความผิดได้ รับ `--input` แต่ไม่ใช้ |
 | `tools/timeline-sheet.py NAME` | สร้างตาราง timeline และภาพตัวอย่างจาก `NAME.timeline.yaml` |
 | `tools/rom-probe.py {dasm,trace,watch,ram}` | รัน MAME ด้วย `-debug -debugger none` และ `tools/mame/probe.lua` เพื่อถอดคำสั่ง บันทึก trace เฝ้าดู RAM และถ่ายค่า RAM รายเฟรม เก็บผลดิบนอก Git ใน `build/probe/` และตรวจภาพเฟรมท้ายเทียบกับ master อัตโนมัติ |
+| `tools/asset-rip.py [--update]` | ถอดแผ่นภาพ `sprites.png`, `tiles.png` (หมุนตั้งตรง `224×288`), `palette.json`, `waveforms.wav` และลำดับขั้นแบบ relative ของฉาก `boot-sprite-test` ไว้ใน `build/assets/` เทียบ SHA-256 กับ `tests/masters/assets.sha256` |
 
 ## ชุดทดสอบ
 
@@ -133,6 +134,7 @@ MAPPY_FRAMES=7800 timeout -s KILL 300 third_party/mame/mappy mappy -rompath . \
 | `tests/check_scenarios.py` | งาน B: ตัวตรวจสถานการณ์บน `idle`, `coin-start` เหมือน `idle` จนถึงเฟรม 805 และต่างตั้งแต่ 806, ไฟล์ฉากที่ผิดถูกปฏิเสธ, ไฟล์ฉากหรือเหตุการณ์ที่ถูกแก้ถูกปฏิเสธ ส่วน `--with-mame` เพิ่มการบันทึกซ้ำให้ตรงกับ Git, การเลื่อนเหรียญหนึ่งเฟรมเลื่อนผลหนึ่งเฟรม, สคริปต์ที่รอสถานการณ์ที่ไม่มาต้องล้มเหลว และช่วง `from 3700 to 3800` ตรงกับ `idle` | ราว 5 วินาที / ราว 2 นาที |
 | `tests/check_master_av.py` | ตัวเปรียบเทียบกับ master ที่บันทึกไว้ 19 กรณี: ตรงครบ 13 และ 6,312 เฟรม (ทั้งฉาก `idle`), พลิกพิกเซลที่เฟรม 0, 12, 5,000 และ 6,311, รายงานจาก digest เมื่อไม่มีภาพ, สลับเฟรม, tick ผิด, ขาดใน header กลางพิกเซล และกลางตัวอย่างเสียง, ขาดเฟรมสุดท้าย, เกินหนึ่งเฟรม, โปรเซสออกด้วยสถานะ 3 หรือ SIGSEGV, พบค่าต่างแล้วโปรเซสล้ม, และขอเฟรมเกินกว่าที่ master มี ค่าพิกเซลที่คาดหมายอ่านจากภาพด้วย Pillow ไม่ใช่ตัวอ่านของตัวเปรียบเทียบ | ราว 35 วินาที |
 | `tests/check_rom_probe.py` | ตรวจอาร์กิวเมนต์ของ `rom-probe`, ตรวจ YAML frontmatter และความสมบูรณ์ของ `knowledge/` และ `knowledge/maps/*.yaml` ส่วน `--with-mame` ตรวจ `dasm`, `trace`, `watch` และ `ram` เทียบกับ master ทั้ง `idle` และ `coin-start` | < 1 วินาที / ราว 6 วินาที |
+| `tests/check_range_and_assets.py` | ตรวจงาน C (`--master-start`, `--from`, `--to`, `--checkpoint` ของ `pixel-diff`), ตรวจผลของ `asset-rip` และตรวจว่า `reimpl/mappy` เริ่มวาดช่วง `boot-sprite-test` ที่เฟรม `0` แล้วตรงกับ master เฟรม `410–746` ทุกพิกเซล | ราว 7 วินาที |
 
 ## งานที่ยังค้าง
 

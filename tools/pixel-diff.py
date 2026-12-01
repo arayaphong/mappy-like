@@ -5,14 +5,18 @@ A diagnostic tool: a reimplementation is judged by its state (state-diff),
 not by exact pixels. This shows exactly where frames differ.
 
     python3 tools/pixel-diff.py --program PROGRAM [--master NAME] [--frames N]
+    python3 tools/pixel-diff.py --program PROGRAM [--from A] [--to B]
+    python3 tools/pixel-diff.py --program PROGRAM [--master-start M] --checkpoint boot-sprite-test
 
-The right side is PROGRAM run as `PROGRAM --headless N --trace-av --input FILE`
-from cold boot, writing MPNF version 2 records (tools/lib/av_trace.py). FILE
-holds the button events the master applied, one per line `FRAME BUTTON
-press|release` (empty for a scenario without input); the program must apply
-each from the input read of that frame. Frames before the master's recording
-are read but not compared, and a scenario file changed since recording is
-refused.
+The right side is PROGRAM run as `PROGRAM --headless N --trace-av --input FILE`,
+writing MPNF version 2 records (tools/lib/av_trace.py). By default both sides
+start at cold-boot frame 0; `--master-start M` aligns frame 0 of PROGRAM with
+frame M of the MAME master (for example when PROGRAM skips the arcade power-on
+self-test) and shifts input event frame numbers in FILE by `-M`. FILE holds the
+button events the master applied, one per line `FRAME BUTTON press|release`
+(empty for a scenario without input); the program must apply each from the input
+read of that frame. Frames outside `--from .. --to` are read and header-checked
+without pixel comparison, and a scenario file changed since recording is refused.
 
 Stored master (the default): the left side is a scenario recorded from the
 MAME master by tools/master-record.py (tests/masters/NAME.sha256 and the images
@@ -44,6 +48,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 from av_trace import TraceError  # noqa: E402
 from master import MASTERS, STORE, MasterError  # noqa: E402
 from pixel_compare import MAME, ROOT, peak_rss_kib, run_live, run_stored  # noqa: E402
+from play import resolve_checkpoint  # noqa: E402
 
 
 def main():
@@ -52,7 +57,15 @@ def main():
     parser.add_argument("--program", type=Path, required=True,
                         help="program under test, run with --headless N --trace-av")
     parser.add_argument("--frames", type=int,
-                        help="frames from cold boot (default: the master's, or 7800 live)")
+                        help="end frame on the master timeline, exclusive (default: --to + 1, the master's, or 7800 live)")
+    parser.add_argument("--master-start", type=int, default=0, metavar="FRAME",
+                        help="master frame aligned with frame 0 of --program (default: 0)")
+    parser.add_argument("--from", dest="from_frame", type=int,
+                        help="first master frame to compare (earlier frames are read and header-checked)")
+    parser.add_argument("--to", dest="to_frame", type=int,
+                        help="last master frame to compare (inclusive)")
+    parser.add_argument("--checkpoint",
+                        help="named frame span from NAME.yaml or NAME.timeline.yaml")
     left = parser.add_mutually_exclusive_group()
     left.add_argument("--master", default="idle",
                       help="stored master scenario for the left side (default: idle)")
@@ -64,16 +77,24 @@ def main():
     parser.add_argument("--rom-path", type=Path, default=ROOT,
                         help="directory holding mappy.zip for live MAME (default: project root)")
     args = parser.parse_args()
-    if args.frames is not None and args.frames < 1:
-        parser.error("--frames must be positive")
     stored = args.live_mame is None
 
     try:
+        if args.frames is not None and args.frames < 1:
+            raise MasterError("--frames must be positive")
+        if args.master_start < 0:
+            raise MasterError("--master-start must be non-negative")
+        from_frame, to_frame = args.from_frame, args.to_frame
+        if args.checkpoint is not None:
+            if from_frame is not None or to_frame is not None:
+                raise MasterError("--checkpoint cannot be combined with --from or --to")
+            from_frame, to_frame = resolve_checkpoint(args.master, args.checkpoint, args.masters)
         if stored:
             result, master = run_stored(args.master, args.program, args.frames, args.store,
-                                        args.masters)
+                                        args.masters, from_frame, to_frame, args.master_start)
         else:
-            result = run_live(args.program, args.frames or 7800, args.live_mame, args.rom_path)
+            result = run_live(args.program, args.frames, args.live_mame, args.rom_path,
+                              from_frame, to_frame, args.master_start)
     except (TraceError, MasterError, OSError) as error:
         print(error, file=sys.stderr)
         return 2
@@ -83,9 +104,9 @@ def main():
     if result.difference:
         print(result.difference, file=sys.stderr)
         return 1
+    span = f"frames {result.first_frame}-{result.last_frame}"
     if stored:
-        whole = result.frames == master.end - master.first
-        span = f"frames {master.first}-{master.first + result.frames - 1}"
+        whole = result.first_frame == master.first and result.last_frame == master.end - 1
         print(f"Matched {result.frames} frames ({span}) with master {master.name} ({master.digests.mame}): "
               f"{result.pixels} pixels, raster only")
         print(f"raster SHA-256: {result.video_sha256}"
@@ -95,7 +116,7 @@ def main():
                   file=sys.stderr)
             return 2
     else:
-        print(f"Matched {result.frames} frames: {result.pixels} pixels, {result.samples} samples, "
+        print(f"Matched {result.frames} frames ({span}): {result.pixels} pixels, {result.samples} samples, "
               f"{result.nonzero_pcm_frames} frames with nonzero PCM")
         print(f"raster SHA-256: {result.video_sha256}")
         print(f"PCM SHA-256:    {result.pcm_sha256}")

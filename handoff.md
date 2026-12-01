@@ -19,6 +19,31 @@
 
 ## บันทึก
 
+### 2026-12-01: สร้าง `asset-rip`, งาน C (`pixel-diff --master-start/--from/--to/--checkpoint`) และ `reimpl/` ช่วง `boot-sprite-test`
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `ecb0c7a`
+**ทำอะไรไป**
+- ตกลงแนวทางกับเจ้าของงานสำหรับก้าวแรกของ `reimpl/`: ข้ามการจำลองหน้า RAM test ช่วง `0–409` ให้ `reimpl/mappy` เริ่มวาดช่วง `boot-sprite-test` ทันทีตั้งแต่เฟรม `0` (`t = 0`, ไม่ต้องมี delay รอเวลา), หมุนแผ่นภาพ `.png` ให้หัวตั้งตรงตามมุมมองผู้เล่น (`224×288`, `ROTATE_270`), ใช้เวลาจริงเป็นวินาที (`dt` ไม่ยึดติด FPS) และเก็บพิกัด/การขยับเป็นสัดส่วนสัมพัทธ์กับหน้าจอ (`0.0–1.0`) แทนการลอกพิกัดพิกเซลตายตัวรายเฟรม
+- สร้าง `tools/asset-rip.py` ถอด `sprites.png` (`1024×256` RGBA แนวตั้ง), `tiles.png` (`2048×512` RGBA แนวตั้ง), `palette.json`, `waveforms.wav` และลำดับขั้นแบบ relative 38 จังหวะของฉาก `boot-sprite-test` (`boot_sprite_test.tsv`, ไม่มี `START_DELAY`) ไว้นอก Git ใน `build/assets/` พร้อมตรวจยืนยันในตัวสคริปต์และบันทึก digest ลง `tests/masters/assets.sha256`
+- เพิ่มความสามารถงาน C (`--master-start`, `--from`, `--to`, `--checkpoint`) ใน `tools/pixel-diff.py`, `tools/lib/pixel_compare.py` และ `tools/lib/play.py` โดย `--master-start M` ผูกเฟรม `0` ของโปรแกรมเข้ากับเฟรม `M` ของ master (และเลื่อนเลขเฟรมปุ่มกดใน `--input` ลบด้วย `M`) ส่วนเฟรมนอกช่วง `--from..--to` อ่านตรวจ header โดยไม่เทียบพิกเซล
+- สร้าง `reimpl/` รุ่นแรกด้วย C++17 กับ SDL2 (`make reimpl` ได้ `reimpl/mappy`): แยกชั้นลอจิค `sprite_test_scene` (เริ่มวาดทันทีที่ `t = 0`, เดินเวลาด้วยวินาทีจริง `dt` และส่งคำสั่งวาดแบบสัดส่วน `0.0–1.0`) ออกจากตัววาด `SDL_Renderer` (`sdl_renderer`, `png_loader` รองรับทั้ง `SDL2_image` และ `libpng` fallback) รันได้ทั้งโหมดหน้าต่างย่อขยายได้ (รองรับ 60/120 Hz VSync หรือ `--fps`) และโหมด `--headless N --trace-av`
+- เพิ่มชุดทดสอบ `tests/check_range_and_assets.py` และอัปเดต `Makefile`, `.gitignore`, `README.md`, `docs/roadmap.md` และ `docs/master.md`
+**ตรวจแล้ว**
+- `make reimpl` คอมไพล์ผ่านโดยไม่มีคำเตือน (`-Wall -Wextra -Wpedantic`)
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master-start 410 --checkpoint boot-sprite-test` ตรงกับ master `idle` ครบทั้ง 337 เฟรม (`410–746`, `21,740,544` พิกเซล)
+- `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 tools/pixel-diff.py --live-mame --program reimpl/mappy --master-start 410 --checkpoint boot-sprite-test` ตรงกับ MAME สดครบทั้ง 337 เฟรม (ทั้งภาพและเสียง)
+- `python3 tests/check_range_and_assets.py` (ผ่านครบ 22 ข้อ), `python3 tests/check_rom_probe.py --with-mame` (ผ่าน 16 ข้อ), `python3 tests/check_scenarios.py` (ผ่าน 11 ข้อ) และ `python3 tests/check_master_av.py` (ผ่าน 19 กรณี)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- โหมดเปิดหน้าต่างกราฟิกจริงของ `./reimpl/mappy` ยังไม่ได้เปิดดูบนหน้าจอจริงใน session นี้เพราะรันในสภาพแวดล้อม sandbox ที่ไม่มี X11/Wayland (ตรวจผ่านโหมด `--headless` เต็มรูปแบบแล้ว เจ้าของงานลองรัน `./reimpl/mappy` บนเดสก์ท็อปดูได้ทันที)
+- `reimpl/` ตอนนี้รองรับเฉพาะฉาก `boot-sprite-test` (`410–746`) ยังไม่ได้ทำระบบวาด Tilemap และฉากถัดไป (`title` / `starring` / `howto`)
+- เครื่องนี้ยังไม่ได้ติดตั้งแพ็กเกจ `sdl2_image` และ `sdl2_mixer` (`reimpl/Makefile` ใช้ `libpng` โหลด PNG แทนชั่วคราวเมื่อไม่พบ `SDL2_image`)
+**ข้อควรรู้**
+- แผ่นภาพใน `build/assets/` (`sprites.png`, `tiles.png`) หมุนตั้งตรง 90° ตามเข็มนาฬิกาจากบัฟเฟอร์ดิบแล้ว ดังนั้นใน `reimpl/` พิกัดหน้าจอเป็นแนวตั้งปกติ `224×288` (`0.0–1.0`) แล้วหมุนกลับเป็น `288×224` เฉพาะตอนเขียนสตรีม `MPNF` ออก `--trace-av`
+- เมื่อขยายขนาด Sprite เป็นก้อน `2×1`, `1×2` หรือ `2×2` บนจอตั้ง ดัชนีช่องย่อยในแผ่น `sprites.png` ต้องสลับแกนคอลัมน์จากขวาไปซ้ายตามสูตรใน `SpriteTestScene::collect_draw_commands` เพื่อให้ตรงกับวงจรภาพหลังหมุนจอ
+**งานถัดไป** ขยาย `reimpl/` ให้รองรับการวาด Tilemap (`tiles.png`) และการเลื่อนฉาก เพื่อทำฉากถัดไปใน timeline ของ `idle` (`title` / `starring` โดยใช้ `--master-start 802`) หรือออกแบบ `state-diff` (งาน E) เมื่อเริ่มเข้าฉากลอจิคเกม
+
+— Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-01, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-01: สร้าง `rom-probe` และคลังความรู้ชุดแรก (`knowledge/`) จากฉาก `idle`
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `50a4c51` (หมายเหตุ: รายการก่อนหน้าที่อ้าง `4966e90` และบอกว่ายังไม่ได้ commit ถูก commit รวมไว้ใน `50a4c51` ก่อนเริ่มงานรอบนี้แล้ว)

@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """Compare raster and PCM from two cold-boot runs, frame by frame.
 
-Master mode (the default): the left side is the MAME master, run unmodified
-with tools/mame/trace.lua; the right side is Native run with --trace-av. Both
-write MPNF version 2 on the master's timeline, and the reader checks every
-header. --left-native puts a second Native --trace-av run on the left instead,
-to test the comparator where Native does not yet match MAME.
+Stored master (the default): the left side is a scenario recorded from the
+MAME master by tools/make_master.py (tests/masters/NAME.sha256 and the images
+in build/master/NAME); the right side is Native run with --trace-av. Only the
+raster is compared so far. Each Native frame's SHA-256 is checked against the
+recorded digest; on the first difference, the stored image locates the pixel,
+or the report gives both digests when the images have not been generated.
+
+Live MAME (--live-mame): MAME runs unmodified with tools/mame/trace.lua on the
+left, and raster and PCM are compared. Both sides write MPNF version 2 on the
+master's timeline, and the reader checks every header. --left-native puts a
+second Native --trace-av run on the left instead.
 
 Frame-state mode (--frame-state): two Native runs with --trace-frame-state,
 Native's regression check against its own recorded digests.
@@ -29,7 +35,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from av_trace import (RASTER_BYTES, RASTER_WIDTH, FrameStateTrace, MameTrace,
-                      NativeTrace, TraceError, sample_tick, vblank_tick)
+                      NativeTrace, TraceError, master_vblank_tick, sample_tick, vblank_tick)
+from master import STORE, Master, MasterError
 
 ROOT = Path(__file__).resolve().parents[1]
 MAME = ROOT / "third_party" / "mame" / "mappy"
@@ -102,6 +109,19 @@ def sample_difference(frame, left, right, tick=sample_tick):
     return SampleDifference(index, tick(frame, index), value(left), value(right))
 
 
+@dataclass(frozen=True)
+class DigestDifference:
+    """A stored-master frame differs, and its image is not on this machine."""
+    frame: int
+    left: str
+    right: str
+    scenario: str
+
+    def __str__(self):
+        return (f"Frame {self.frame}: raster SHA-256 left={self.left}, right={self.right} "
+                f"(no master image to locate the pixel; run tools/make_master.py {self.scenario})")
+
+
 @dataclass
 class Result:
     frames: int = 0
@@ -144,6 +164,37 @@ def compare(left, right):
     return result
 
 
+def compare_stored(master, right):
+    """Check each right raster against the stored master; stop at the first difference."""
+    result = Result()
+    video = hashlib.sha256()
+    for frame, raster, _ in right:
+        digest = hashlib.sha256(raster).hexdigest()
+        if digest != master.digest(frame):
+            stored = master.raster(frame)
+            result.difference = (
+                FrameDifference(frame, pixel_difference(frame, stored, raster, master_vblank_tick),
+                                None) if stored is not None
+                else DigestDifference(frame, master.digest(frame), digest, master.name))
+            return result
+        video.update(raster)
+        result.frames += 1
+        result.pixels += RASTER_BYTES // 4
+    right.finish()
+    result.video_sha256 = video.hexdigest()
+    return result
+
+
+def run_stored(scenario, native, assets, frames=None, store=STORE):
+    """Stored master on the left, Native --trace-av on the right, raster only."""
+    master = Master(scenario, store=store)
+    frames = master.frames if frames is None else frames
+    if frames > master.frames:
+        raise MasterError(f"Master {scenario} has {master.frames} frames, {frames} requested")
+    with NativeTrace(native, assets, frames) as right:
+        return compare_stored(master, right), master
+
+
 def run(left_executable, candidate, assets, frames):
     """Frame-state mode: two Native --trace-frame-state runs."""
     with FrameStateTrace(left_executable, assets, frames, "left Native") as left, \
@@ -166,31 +217,40 @@ def peak_rss_kib():
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--frames", type=int, default=7800,
-                        help="frames to request from cold boot (default: 7800)")
+    parser.add_argument("--frames", type=int,
+                        help="frames from cold boot (default: the master's, or 7800)")
     parser.add_argument("--assets", type=Path, default=ASSETS)
     parser.add_argument("--native", type=Path, default=NATIVE,
                         help="Native executable for the right side (default: build/mappy)")
     left = parser.add_mutually_exclusive_group()
-    left.add_argument("--mame", type=Path, default=MAME,
-                      help="MAME master for the left side (default: third_party/mame/mappy)")
+    left.add_argument("--master", default="idle",
+                      help="stored master scenario for the left side (default: idle)")
+    left.add_argument("--live-mame", type=Path, nargs="?", const=MAME, metavar="MAME",
+                      help="run MAME on the left instead (default: third_party/mame/mappy)")
     left.add_argument("--left-native", type=Path,
-                      help="Native executable for the left side instead of MAME, with --trace-av")
+                      help="Native executable for the left side, with --trace-av")
     left.add_argument("--frame-state", type=Path, metavar="LEFT",
                       help="frame-state mode: LEFT and --native both run with --trace-frame-state")
+    parser.add_argument("--store", type=Path, default=STORE,
+                        help="stored master images (default: build/master)")
     parser.add_argument("--rom-path", type=Path, default=ROOT,
-                        help="directory holding mappy.zip for MAME (default: project root)")
+                        help="directory holding mappy.zip for live MAME (default: project root)")
     args = parser.parse_args()
-    if args.frames < 1:
+    if args.frames is not None and args.frames < 1:
         parser.error("--frames must be positive")
+    stored = not (args.live_mame or args.left_native or args.frame_state)
+    frames = args.frames or 7800
 
     try:
         if args.frame_state:
-            result = run(args.frame_state, args.native, args.assets, args.frames)
+            result = run(args.frame_state, args.native, args.assets, frames)
+        elif not stored:
+            result = run_master(args.native, args.assets, frames, args.live_mame or MAME,
+                                args.rom_path, args.left_native)
         else:
-            result = run_master(args.native, args.assets, args.frames, args.mame, args.rom_path,
-                                args.left_native)
-    except (TraceError, OSError) as error:
+            result, master = run_stored(args.master, args.native, args.assets, args.frames,
+                                        args.store)
+    except (TraceError, MasterError, OSError) as error:
         print(error, file=sys.stderr)
         return 2
     except Exception as error:  # An uncaught exception would exit 1, the code for a difference.
@@ -199,10 +259,21 @@ def main():
     if result.difference:
         print(result.difference, file=sys.stderr)
         return 1
-    print(f"Matched {result.frames} frames: {result.pixels} pixels, {result.samples} samples, "
-          f"{result.nonzero_pcm_frames} frames with nonzero PCM")
-    print(f"raster SHA-256: {result.video_sha256}")
-    print(f"PCM SHA-256:    {result.pcm_sha256}")
+    if stored:
+        whole = result.frames == master.frames
+        print(f"Matched {result.frames} frames with master {master.name} ({master.digests.mame}): "
+              f"{result.pixels} pixels, raster only")
+        print(f"raster SHA-256: {result.video_sha256}"
+              + (" (the master's stream digest)" if whole else ""))
+        if whole and result.video_sha256 != master.digests.stream_sha256:
+            print(f"Stream digest differs from the master's {master.digests.stream_sha256}",
+                  file=sys.stderr)
+            return 2
+    else:
+        print(f"Matched {result.frames} frames: {result.pixels} pixels, {result.samples} samples, "
+              f"{result.nonzero_pcm_frames} frames with nonzero PCM")
+        print(f"raster SHA-256: {result.video_sha256}")
+        print(f"PCM SHA-256:    {result.pcm_sha256}")
     print(f"comparator peak RSS: {peak_rss_kib()} KiB")
     return 0
 

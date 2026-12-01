@@ -15,12 +15,16 @@ Task 1.1 against the master. MAME always runs unmodified.
    needed after moving to another MAME revision, before recording new digests.
 3. A trace that ends early, runs long, or whose script fails is reported as a
    TraceError, never as a normal run.
+4. compare_av.py --live-mame reports the same first difference for Native as
+   the stored master does (tests/check_master_av.py), so the stored digests and
+   the live run agree.
 
 Needs third_party/mame/mappy (make mame) and mappy.zip in the project root.
 """
 
 import argparse
 import hashlib
+import subprocess
 import sys
 from pathlib import Path
 
@@ -151,6 +155,16 @@ def expect_error(description, text, frames, **options):
     raise SystemExit(f"{description}: no error reported")
 
 
+def check_live_agrees_with_stored():
+    command = [sys.executable, str(ROOT / "tools" / "compare_av.py"), "--frames", "14"]
+    live = subprocess.run([*command, "--live-mame"], capture_output=True, text=True, timeout=300)
+    stored = subprocess.run(command, capture_output=True, text=True, timeout=300)
+    if (live.returncode, stored.returncode) != (1, 1) or live.stderr != stored.stderr:
+        raise SystemExit(f"live MAME: exit {live.returncode} {live.stderr.strip()!r}; "
+                         f"stored master: exit {stored.returncode} {stored.stderr.strip()!r}")
+    print(f"Live MAME and the stored master give the same report: {live.stderr.strip()}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -165,6 +179,7 @@ def main():
                  script_frames=10)
     expect_error("trace runs long", "MAME: data continues after frame 10", 11, script_frames=12)
     expect_error("script fails", "exit status 3", 5, script_frames=0)
+    check_live_agrees_with_stored()
 
 
 if __name__ == "__main__":

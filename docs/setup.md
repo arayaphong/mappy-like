@@ -1,0 +1,141 @@
+# Setup บน Linux จากเครื่องเปล่า
+
+ขั้นตอนนี้พาจากการ clone repository บนเครื่อง Linux ที่ยังไม่มีอะไร ไปจนเครื่องมือทุกตัวใช้งานได้และชุดทดสอบผ่าน ทดสอบบน Ubuntu 24.04 x86-64 (เครื่อง 4 CPU, RAM 15 GB) เมื่อ 2026-12-01 ระบบ Linux อื่นใช้ได้ถ้ามีแพ็กเกจเทียบเท่า
+
+ถ้าเครื่องทำตามนี้แล้วผลไม่ตรงกับที่เขียนไว้ ให้จดลงบันทึก handoff ([AGENTS.md](../AGENTS.md))
+
+## สิ่งที่ต้องมี
+
+| รายการ | รายละเอียด |
+| --- | --- |
+| ระบบ | Linux x86-64 รันแบบไม่มีจอได้ทั้งหมด ไม่ต้องใช้ X หรือ Wayland |
+| ดิสก์ | ว่างอย่างน้อย 3 GB: clone ของ MAME 212 MB, worktree กับ build ของ MAME 1.6 GB, ภาพของ master ราว 16 MB |
+| หน่วยความจำ | 4 GB ขึ้นไป ตอน build MAME ด้วยหลาย job ใช้มากที่สุด ถ้าหน่วยความจำไม่พอ ให้ลดจำนวน job |
+| เครือข่าย | ใช้ครั้งแรกเท่านั้น เพื่อ clone repository นี้และ MAME จาก `github.com` และติดตั้งแพ็กเกจ |
+| เวลา | ราว 15–20 นาทีบนเครื่อง 4 CPU ส่วนใหญ่เป็นการ build MAME |
+| ไฟล์เกม | `mappy.zip` ของ Mappy (US) ชุด 11 ไฟล์ ซึ่งคุณมีสิทธิ์ใช้ ไม่อยู่ใน Git และโปรเจกต์ไม่ดาวน์โหลดให้ |
+
+## 1. ติดตั้งแพ็กเกจ
+
+```bash
+sudo apt-get update
+sudo apt-get install -y git build-essential pkg-config python3 python3-pil python3-yaml \
+    libsdl2-dev libsdl2-ttf-dev libasound2-dev libxinerama-dev libxi-dev libxrandr-dev \
+    libgl-dev libfontconfig-dev
+```
+
+- กลุ่ม `lib...-dev` เป็นสิ่งที่ MAME ต้องใช้ตอน build (`mame0289` ใช้ SDL2)
+- `python3-pil` (Pillow) และ `python3-yaml` (PyYAML) ใช้ในเครื่องมือและชุดทดสอบ
+- ถ้าใช้ virtualenv แทนแพ็กเกจของระบบ ให้ติดตั้ง `pip install Pillow PyYAML`
+
+ตรวจผล:
+
+```bash
+pkg-config --modversion sdl2 SDL2_ttf alsa xinerama xi xrandr gl fontconfig   # ต้องได้ 8 บรรทัด ไม่มี error
+python3 --version                                                              # 3.10 ขึ้นไป (ทดสอบกับ 3.13)
+python3 -c "import PIL, yaml; print(PIL.__version__, yaml.__version__)"
+```
+
+บนเครื่องที่ทดสอบได้ SDL2 2.30.0, SDL2_ttf 2.22.0, alsa 1.2.11, xinerama 1.1.4, xi 1.8.1, xrandr 1.5.2, gl 1.2, fontconfig 2.15.0, g++ 13.3, GNU Make 4.3, Pillow 13.0 และ PyYAML 6.0
+
+## 2. Clone และเลือกสาขา
+
+```bash
+git clone https://github.com/arayaphong/mappy-like.git
+cd mappy-like
+git checkout reimpl
+```
+
+งานปัจจุบันอยู่บนสาขา `reimpl` ส่วนสาขา `native-cpp` เป็นงาน emulator เดิมที่เก็บไว้เป็นประวัติ ไม่ต้องใช้
+
+## 3. วางไฟล์เกม
+
+วาง `mappy.zip` ไว้ที่ root ของ repository (ระดับเดียวกับ `Makefile`) ไฟล์นี้อยู่ใน `.gitignore` แล้ว
+
+```bash
+unzip -l mappy.zip   # ต้องเห็น 11 ไฟล์: mp1-3.3m mp1-5.5b mp1-6.4c mp1-7.5k mp1_2.1c mp1_4.1k mp1_5.3b mp1_6.3m mp1_7.3n mpx_1.1b mpx_3.1d
+```
+
+จะตรวจ CRC ด้วย MAME ได้หลังขั้นที่ 4
+
+## 4. Build MAME (master)
+
+```bash
+make -j"$(nproc)" mame
+```
+
+- ครั้งแรกจะ clone MAME แบบ `--depth 1` ไปที่ `third_party/mame.git` สร้าง worktree ที่ `third_party/mame` ตาม revision ใน `third_party/mame.revision` (`mame0289`) แล้ว build เฉพาะไดรเวอร์ `mappy`
+- ทั้งสองโฟลเดอร์อยู่นอก Git
+- ถ้า worktree ไม่ได้อยู่ที่ commit ที่กำหนด คำสั่งจะหยุดพร้อมข้อความ `is not at mame0289 ...`
+- ใช้เวลาราว 10 นาทีบนเครื่อง 4 CPU ได้ไฟล์ `third_party/mame/mappy` ขนาดราว 70 MB
+- ถ้าหน่วยความจำไม่พอ ใช้ `make -j2 mame`
+
+ตรวจผล:
+
+```bash
+T=$(mktemp -d); third_party/mame/mappy -verifyroms mappy -rompath . -homepath $T
+```
+
+ต้องจบด้วย `1 romsets found, 1 were OK.` ส่วนบรรทัด `58xx.bin ... NOT FOUND - NO GOOD DUMP KNOWN` เป็นเรื่องปกติ ชิปตัวนี้ไม่เคยมีใคร dump ได้ MAME จึงไม่ต้องใช้ไฟล์นี้
+
+ทดสอบรันแบบไม่มีจอ:
+
+```bash
+T=$(mktemp -d)
+MAPPY_FRAMES=7800 timeout -s KILL 300 third_party/mame/mappy mappy -rompath . \
+    -video none -sound none -nothrottle -skip_gameinfo -noreadconfig \
+    -homepath $T -cfg_directory $T/cfg -nvram_directory $T/nvram \
+    -autoboot_script tools/mame/smoke.lua
+```
+
+ต้องได้ `smoke: 7800 frames, screen frame_number 7799, 288x224 pixels, time 128.699999999 s` และสถานะ 0 ในไม่กี่วินาที
+
+## 5. สร้างภาพของ master
+
+ใน Git มีแค่ digest ของ master ส่วนภาพทุกเฟรมต้องสร้างในเครื่อง:
+
+```bash
+python3 tools/master-record.py idle                      # ราว 1.5 นาทีครั้งแรก
+python3 tools/master-record.py --monkey-play coin-start  # ราว 30 วินาที
+```
+
+ทั้งสองคำสั่งต้องจบด้วย `Matches .../tests/masters/<ชื่อ>.sha256` ภาพอยู่ที่ `build/master/idle/` และ `build/master/coin-start/`
+
+**ห้ามใส่ `--update` ในขั้นนี้** ถ้าได้ `Differs from ...` (สถานะ 1) แปลว่า MAME หรือไฟล์เกมบนเครื่องนี้ให้ผลไม่ตรงกับที่บันทึกไว้ ให้ตรวจ revision ใน `third_party/mame.revision`, ผล `-verifyroms` และไฟล์ `mappy.zip` ก่อน การใช้ `--update` จะเขียนทับค่าอ้างอิงใน Git
+
+## 6. รันชุดทดสอบ
+
+| คำสั่ง | บรรทัดสุดท้ายที่ต้องได้ | เวลาโดยประมาณ |
+| --- | --- | ---: |
+| `python3 tests/check_scenarios.py` | `All scenario checks passed (without MAME).` | 5 วินาที |
+| `python3 tests/check_master_av.py` | `All 19 cases reported as expected against the stored master.` | 35 วินาที |
+| `python3 tests/check_mame_trace.py` | `Live MAME matches the stored master over frames 0-2152 (raster and PCM)` | 25 วินาที |
+| `python3 tests/check_scenarios.py --with-mame` | `All scenario checks passed.` | 2 นาที |
+
+ทุกชุดต้องจบด้วยสถานะ 0 (`echo $?`) ผ่านครบแปลว่าเครื่องพร้อมทำงานต่อ
+
+## 7. เครื่องมือที่ใช้บ่อย
+
+| คำสั่ง | ทำอะไร |
+| --- | --- |
+| `python3 tools/pixel-diff.py --program PROGRAM [--master NAME]` | เทียบภาพของโปรแกรมที่ทดสอบกับ master ที่บันทึกไว้ทีละเฟรม `PROGRAM` ต้องรับ `--headless N --trace-av --input FILE` (ดู `docs/master.md`) |
+| `python3 tools/master-record.py NAME` / `--monkey-play NAME` | สร้างหรือตรวจ master ของฉาก |
+| `python3 tools/timeline-sheet.py NAME` | สร้างตารางและภาพ timeline จาก `tests/masters/NAME.timeline.yaml` |
+| `python3 tools/master-replay.py --headless N --trace-av` | ตัวแทนโปรแกรมที่ทดสอบ ใช้ลองตัวเปรียบเทียบ |
+
+## ปัญหาที่พบบ่อย
+
+| อาการ | สาเหตุและวิธีแก้ |
+| --- | --- |
+| มีข้อความ `XDG_RUNTIME_DIR is invalid` หรือ `-video none doesn't make much sense` | เป็นคำเตือนของ MAME ตอนรันแบบไม่มีจอ ไม่กระทบผล |
+| `58xx.bin NOT FOUND` | ปกติ ดูขั้นที่ 4 |
+| MAME ค้างไม่จบเมื่อสั่งรันเองแบบมีหน้าต่าง | MAME ค้างที่หน้าคำเตือนก่อนโหลดสคริปต์ เครื่องมือของโปรเจกต์ใช้ `-video none` เสมอ ถ้าสั่งเองให้ใส่ `-video none` |
+| หน่วยความจำเต็มหรือ MAME ถูก kill (สถานะ -9) | ใน `mame0289` การเปิด sound hook ของ Lua รั่วราว 100 KB ต่อเฟรม `master-record` ปิดเสียงไว้แล้ว ปัญหานี้จะเกิดถ้ารันฉากยาวด้วย `pixel-diff --live-mame` หรือสคริปต์ที่เปิดเสียงเอง |
+| `No master digests ...` หรือ `No stored image for frame ...` | ยังไม่ได้ทำขั้นที่ 5 หรือทำในโฟลเดอร์อื่น |
+| `... changed since its master was recorded` | ไฟล์ฉาก `tests/masters/NAME.yaml` ถูกแก้หลังบันทึก master ให้ใช้ไฟล์จาก Git (`git checkout -- tests/masters/NAME.yaml`) หรือบันทึก master ใหม่โดยตั้งใจด้วย `--update` |
+| `make mame` ล้มตอน clone | ต้องเข้าถึง `github.com` ได้ ถ้าเครื่องอยู่หลัง proxy ให้ตั้งค่า proxy ของ git ก่อน |
+| ดิสก์เต็มระหว่าง build | ลบ `third_party/mame` กับ `third_party/mame.git` ทิ้ง เพิ่มพื้นที่ แล้ว build ใหม่ |
+
+## ยังไม่ต้องติดตั้ง
+
+SDL_image และ SDL_mixer (`libsdl2-image-dev`, `libsdl2-mixer-dev`) จะต้องใช้ตอนเริ่มเขียน `reimpl/` ในภายหลัง ตอนนี้ยังไม่มีโค้ดที่ใช้

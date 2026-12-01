@@ -245,13 +245,17 @@ void reset_to_start_frame(mappy::SceneSequence& sequence, int start_frame) {
     }
 }
 
-void update_window_title(SDL_Window* window, int start_frame, bool auto_loop) {
+void update_window_title(SDL_Window* window, int start_frame, bool auto_loop,
+                         bool show_fps, int fps) {
     std::string title = "Mappy (reimpl)";
     if (start_frame > kMasterStartFrame) {
         title += " @" + std::to_string(start_frame);
     }
     if (auto_loop) {
         title += " [LOOP]";
+    }
+    if (show_fps) {
+        title += " - " + std::to_string(fps) + " FPS";
     }
     SDL_SetWindowTitle(window, title.c_str());
 }
@@ -303,7 +307,7 @@ int run_windowed(const Options& opt, mappy::SceneSequence& sequence) {
             int displayed_fps = 0;
 
             reset_to_start_frame(sequence, opt.start_frame);
-            update_window_title(window, opt.start_frame, auto_loop);
+            update_window_title(window, opt.start_frame, auto_loop, show_fps, displayed_fps);
 
             mappy::FrameDrawList draw_list;
             const uint64_t perf_freq = SDL_GetPerformanceFrequency();
@@ -323,12 +327,13 @@ int run_windowed(const Options& opt, mappy::SceneSequence& sequence) {
                             reset_to_start_frame(sequence, opt.start_frame);
                         } else if (key == SDLK_a) {
                             auto_loop = !auto_loop;
-                            update_window_title(window, opt.start_frame, auto_loop);
+                            update_window_title(window, opt.start_frame, auto_loop, show_fps, displayed_fps);
                             if (auto_loop && sequence.is_finished()) {
                                 reset_to_start_frame(sequence, opt.start_frame);
                             }
                         } else if (key == SDLK_f) {
                             show_fps = !show_fps;
+                            update_window_title(window, opt.start_frame, auto_loop, show_fps, displayed_fps);
                         } else if (key == SDLK_n || key == SDLK_TAB) {
                             sequence.skip_to_next_scene();
                         }
@@ -347,6 +352,9 @@ int run_windowed(const Options& opt, mappy::SceneSequence& sequence) {
                         static_cast<double>(fps_frame_count) / fps_accum_sec));
                     fps_accum_sec = 0.0;
                     fps_frame_count = 0;
+                    if (show_fps) {
+                        update_window_title(window, opt.start_frame, auto_loop, show_fps, displayed_fps);
+                    }
                 }
 
                 int win_w = 0, win_h = 0;
@@ -354,12 +362,6 @@ int run_windowed(const Options& opt, mappy::SceneSequence& sequence) {
                 const SDL_Rect viewport = letterbox_viewport(win_w, win_h);
 
                 sequence.collect_draw_commands(draw_list);
-                if (show_fps) {
-                    const std::string fps_str = "FPS " + std::to_string(displayed_fps);
-                    const double col = std::max(0.0, 28.0 - static_cast<double>(fps_str.size()));
-                    draw_list.fg_texts.push_back(mappy::TextDrawCmd{
-                        fps_str, col / 28.0, 35.0 / 36.0, mappy::RgbColor{0, 255, 0}});
-                }
                 sdl_renderer.render_frame(viewport, draw_list);
 
                 sequence.advance(dt_sec);

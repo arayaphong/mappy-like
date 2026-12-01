@@ -19,6 +19,22 @@
 
 ## บันทึก
 
+### 2026-12-01: ย้ายตัวแสดง FPS (คีย์ `F`) ไปไว้บน title bar ของหน้าต่างแอปแทนการวาดด้วยฟอนต์เกม
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `3aae29d`
+**ทำอะไรไป**
+- แก้ `reimpl/src/main.cpp` ให้คีย์ `F` แสดง/ซ่อนตัวนับ FPS บนแถบชื่อหน้าต่าง (`SDL_SetWindowTitle`, เช่น `Mappy (reimpl) @2300 [LOOP] - 60 FPS`) แทนการแทรก `TextDrawCmd` ลงใน `FrameDrawList` ของตัวเกม
+**ตรวจแล้ว**
+- `make reimpl` คอมไพล์ผ่านไม่มีคำเตือน (`-Wall -Wextra -Wpedantic`)
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master-start 410 --from 1975 --to 2567` ผ่านครบ 593 เฟรม
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- โหมดหน้าต่างจริงยังไม่ได้เปิดดูบนหน้าจอใน sandbox
+**ข้อควรรู้**
+- `FrameDrawList` คงความบริสุทธิ์เป็นคำสั่งวาดของตัวเกมล้วน ไม่มี debug overlay ปะปน
+**งานถัดไป** คุยกับเจ้าของงานเพื่อวางแผน Step 3 ใน `HowtoScene`: `howto-microwave` (`2,568–3,450`)
+
+— Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-01, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-01: รวม `HowtoScene` และเพิ่มฉาก `howto-door` + `howto-gap-2` (`2,300–2,567`) พร้อมประตูธรรมดาและประตูพลัง
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `123fe95`

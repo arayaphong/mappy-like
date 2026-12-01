@@ -46,13 +46,13 @@ std::filesystem::path default_assets_dir(const char* argv0) {
     std::error_code ec;
     auto exe = std::filesystem::canonical(argv0, ec);
     if (!ec) {
-        // Expect binary at <root>/reimpl/mappy -> <root>/build/assets
+        // Expect binary at <root>/reimpl/mappy -> <root>/assets
         auto root = exe.parent_path().parent_path();
-        if (std::filesystem::exists(root / "build" / "assets")) {
-            return root / "build" / "assets";
+        if (std::filesystem::exists(root / "assets")) {
+            return root / "assets";
         }
     }
-    return std::filesystem::path("build") / "assets";
+    return std::filesystem::path("assets");
 }
 
 bool parse_args(int argc, char** argv, Options& opt, std::string& error) {

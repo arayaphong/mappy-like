@@ -1,4 +1,4 @@
-# SHA-256 digests of ROM-derived assets generated in build/assets/.
+# SHA-256 digests of active runtime assets generated in assets/.
 # Regenerate and verify with: python3 tools/asset-rip.py
 mame mame0289 f34f02505e32c1993c6a782b6814232cbfc74e36
 4b42072bac26bc97277638f1487bb89616fd69797b61c795c60d6979ba7302f3  boot_sprite_test.tsv

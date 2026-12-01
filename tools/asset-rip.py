@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """asset-rip: extract upright graphics, palette, waveforms and relative boot-sprite steps.
 
-    python3 tools/asset-rip.py              extract to build/assets and check digests
+    python3 tools/asset-rip.py              extract to assets/ and check digests
     python3 tools/asset-rip.py --update     extract and record digests in tests/masters/assets.sha256
 
-Active runtime assets stay outside Git in `build/assets/`:
+Active runtime assets for `reimpl/` are written to `assets/` (tracked in Git):
   mappy.png              320 x 16 RGBA full Mappy animation sheet (20 frames of 16x16)
   mappy_logo.png         176 x 48 RGBA full assembled MAPPY title logo (transparent background)
   namco_logo.png          56 x  8 RGBA full assembled red NAMCO mark (transparent background)
@@ -12,7 +12,7 @@ Active runtime assets stay outside Git in `build/assets/`:
   boot_sprite_test.tsv   relative timed steps (seconds) and relative screen deltas (0..1)
                          for the boot sprite-test stretch, verified bit-for-bit against master
 
-Unused raw hardware reference dumps are placed in `tmp/` at the project root:
+Unused raw hardware reference dumps stay outside Git in `tmp/` at the project root:
   sprites.png            2048 x 256 RGBA raw upright sprite reference (128 sprites x 16 palettes)
   tiles.png              2048 x 512 RGBA raw upright tile reference (256 tiles x 64 color groups)
   palette.json           32 master RGB colors and character/sprite color lookup tables
@@ -20,7 +20,7 @@ Unused raw hardware reference dumps are placed in `tmp/` at the project root:
 
 Sprites and tiles are rotated 90 degrees clockwise (ROTATE_270) from the raw
 288x224 arcade raster so Mappy stands upright on a standard 224x288 portrait
-screen. Only `tests/masters/assets.sha256` is stored in Git.
+screen. Digests are checked against `tests/masters/assets.sha256`.
 """
 
 import argparse
@@ -43,7 +43,7 @@ sys.path.insert(0, str(ROOT / "tools" / "lib"))
 from master import MASTERS, Master, MasterError, mame_revision  # noqa: E402
 
 MAME = ROOT / "third_party" / "mame" / "mappy"
-ASSETS_DIR = ROOT / "build" / "assets"
+ASSETS_DIR = ROOT / "assets"
 TMP_DIR = ROOT / "tmp"
 DIGESTS_PATH = MASTERS / "assets.sha256"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -798,7 +798,7 @@ def load_recorded_digests(path):
 
 def write_recorded_digests(path, mame_rev, digests):
     lines = [
-        "# SHA-256 digests of ROM-derived assets generated in build/assets/.\n",
+        "# SHA-256 digests of active runtime assets generated in assets/.\n",
         "# Regenerate and verify with: python3 tools/asset-rip.py\n",
         f"mame {mame_rev}\n",
     ]

@@ -19,6 +19,24 @@
 
 ## บันทึก
 
+### 2026-12-01: อัปเดตโครงสร้างโฟลเดอร์ให้ `reimpl/` และ `asset-rip` ใช้ `assets/` ที่รากโปรเจกต์ (เก็บใน Git)
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `fbb2aa0`
+**ทำอะไรไป**
+- เจ้าของงานย้าย assets ที่ใช้งานจริงจาก `build/assets/` ไปไว้ที่ `assets/` รากโปรเจกต์และอนุญาตให้เก็บใน Git (`fbb2aa0`)
+- อัปเดต `reimpl/src/main.cpp` (`default_assets_dir` ชี้ไปที่ `<root>/assets`), `reimpl/src/draw_commands.hpp`, `tools/asset-rip.py` (`ASSETS_DIR = ROOT / "assets"`), `tests/check_range_and_assets.py` และหัวไฟล์ `tests/masters/assets.sha256`
+- อัปเดตกติกาและเอกสารให้ตรงกันใน `AGENTS.md`, `docs/roadmap.md`, `docs/master.md` และ `README.md` (ระบุชัดว่า `assets/` เก็บใน Git ได้ ส่วนข้อมูลดิบจาก ROM ใน `build/` และ `tmp/` ยังอยู่นอก Git)
+**ตรวจแล้ว**
+- `make reimpl` คอมไพล์ผ่านโดยไม่มีคำเตือน (`-Wall -Wextra -Wpedantic`)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้ง 25 ข้อ (รวม `asset-rip` ตรวจ digest บน `assets/` และ `pixel-diff` เทียบ `410–1,016` ครบทั้ง 607 เฟรม)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ลำดับฉากปัจจุบันครอบคลุมถึงเฟรม `1,016` จบหน้า `title` รอคุยและทำฉาก `starring` (`1,017–1,974`) ถัดไป
+**ข้อควรรู้**
+- ไฟล์ที่ `reimpl/` ใช้งานจริงทั้งหมดเก็บใน `assets/` (เข้า Git) ส่วนไฟล์อ้างอิงดิบ (`sprites.png`, `tiles.png`, `palette.json`, `waveforms.wav`) อยู่นอก Git ใน `tmp/`
+**งานถัดไป** คุยกับเจ้าของงานเพื่อออกแบบฉาก `starring` (`1,017–1,974`)
+
+— Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-01, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-01: จัดระเบียบ `build/assets/` ให้เหลือเฉพาะไฟล์ที่ใช้งานจริง และย้ายไฟล์อ้างอิงดิบไปไว้ใน `tmp/`
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `51634aa`

@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 COMPARE = ROOT / "tools" / "pixel-diff.py"
 REPLAY = ROOT / "tools" / "master-replay.py"
 ASSET_RIP = ROOT / "tools" / "asset-rip.py"
-ASSETS_DIR = ROOT / "build" / "assets"
+ASSETS_DIR = ROOT / "assets"
 REIMPL_BIN = ROOT / "reimpl" / "mappy"
 
 failures = []
@@ -102,11 +102,11 @@ def check_assets():
     spr_img = Image.open(tmp_dir / "sprites.png")
     til_img = Image.open(tmp_dir / "tiles.png")
     check(mappy_img.size == (320, 16) and logo_img.size == (176, 48) and namco_img.size == (56, 8),
-          f"active sprites in build/assets/: mappy={mappy_img.size}, logo={logo_img.size}, namco={namco_img.size}")
+          f"active sprites in assets/: mappy={mappy_img.size}, logo={logo_img.size}, namco={namco_img.size}")
     check(spr_img.size == (2048, 256) and til_img.size == (2048, 512),
           f"raw reference sheets in tmp/: sprites={spr_img.size}, tiles={til_img.size}")
     check(not (ASSETS_DIR / "sprites.png").exists() and not (ASSETS_DIR / "tiles.png").exists(),
-          "unused raw sheets/palette are not cluttering build/assets/")
+          "unused raw sheets/palette are not cluttering assets/")
 
     ttf_bytes = (ASSETS_DIR / "mappy.ttf").read_bytes()
     check(len(ttf_bytes) > 1024 and ttf_bytes[:4] == b"\x00\x01\x00\x00",

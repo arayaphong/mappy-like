@@ -28,6 +28,11 @@ MAME is the master. It is built from a pinned release in `third_party/mame`
 recorded once per scenario and stored on the test machine. See the
 [roadmap](docs/roadmap.md) and the [MAME master](docs/master.md).
 
+## Working on this project
+
+People and AI tools continuing the work: read [AGENTS.md](AGENTS.md) and the latest entry in
+[docs/handoff.md](docs/handoff.md) first, and add a signed handoff entry before you stop.
+
 ## Tools and tests
 
 These need Python 3, the build dependencies of MAME (SDL2, SDL2_ttf, ALSA,

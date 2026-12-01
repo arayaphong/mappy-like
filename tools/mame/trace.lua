@@ -16,7 +16,7 @@
 -- screen:pixels() then returns the frame drawn at the previous VBlank. The
 -- raster of VBlank n is therefore read in the callback of VBlank n + 1. The
 -- screen stays live under -video none, and with frameskip 0 the swap happens
--- every frame; docs/mame-master-plan.md (M2) records the check against
+-- every frame; docs/master.md records the check against
 -- snapshots of the frame just drawn.
 --
 -- Audio: with sound.hook set, MAME hands the 15XX output stream to

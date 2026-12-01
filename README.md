@@ -23,9 +23,8 @@ works inside is free; only the output is compared.
 MAME is the master. It is built from a pinned release in `third_party/mame`
 (outside Git) with only the `mappy` driver and runs unmodified. Its frames are
 recorded once per scenario and stored on the test machine; the comparator then
-checks a program under test against them. The project's earlier C++ board
-emulator and player live on the `native-cpp` branch. See the
-[roadmap](docs/roadmap.md); the plan for `reimpl/` is still being written.
+checks a program under test against them. See the [roadmap](docs/roadmap.md) and
+the [MAME master](docs/master.md); the plan for `reimpl/` is still being written.
 
 ## Tools and tests
 

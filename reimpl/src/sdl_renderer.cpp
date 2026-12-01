@@ -165,6 +165,67 @@ void SdlRenderer::draw_images(const SDL_Rect& viewport, const std::vector<ImageD
     }
 }
 
+void SdlRenderer::draw_doors(const SDL_Rect& viewport,
+                             const std::vector<DoorDrawCmd>& cmds) {
+    if (cmds.empty()) {
+        return;
+    }
+    const CachedTexture* entry = get_or_load_image("door_normal");
+    if (!entry || !entry->tex) {
+        return;
+    }
+
+    struct PanelBox {
+        double x;
+        double w;
+    };
+    constexpr PanelBox kBoxes[4] = {
+        {3.0,  2.0},  // frame 0: closed door body
+        {4.0,  9.0},  // frame 1: swing 1
+        {4.0, 14.0},  // frame 2: swing 2
+        {5.0, 16.0},  // frame 3: open
+    };
+
+    for (const DoorDrawCmd& cmd : cmds) {
+        const double u = std::clamp(cmd.progress, 0.0, 3.0);
+        const int y0 = static_cast<int>(std::lround(cmd.rel_y * viewport.h));
+        const int y1 = static_cast<int>(std::lround((cmd.rel_y + 24.0 / kRefH) * viewport.h));
+
+        // Exact keyframe hits (0, 1, 2, 3): draw original arcade frame verbatim.
+        constexpr double kSnap = 1e-4;
+        bool snapped = false;
+        for (int kf = 0; kf <= 3; ++kf) {
+            if (std::abs(u - static_cast<double>(kf)) < kSnap) {
+                const int x0 = static_cast<int>(std::lround(cmd.rel_x * viewport.w));
+                const int x1 = static_cast<int>(std::lround((cmd.rel_x + 24.0 / kRefW) * viewport.w));
+                SDL_Rect src{kf * 24, 0, 24, 24};
+                SDL_Rect dst{x0, y0, x1 - x0, y1 - y0};
+                SDL_RenderCopy(renderer_, entry->tex, &src, &dst);
+                snapped = true;
+                break;
+            }
+        }
+        if (snapped) {
+            continue;
+        }
+
+        // Between keyframes [seg, seg+1]: smoothly stretch target panel from hinge.
+        const int seg = std::min(2, static_cast<int>(std::floor(u)));
+        const double t = u - static_cast<double>(seg);
+        const PanelBox& a = kBoxes[seg];
+        const PanelBox& b = kBoxes[seg + 1];
+        const double cur_x = a.x + (b.x - a.x) * t;
+        const double cur_w = a.w + (b.w - a.w) * t;
+
+        const int target_frame = seg + 1;
+        SDL_Rect src{target_frame * 24 + static_cast<int>(b.x), 0, static_cast<int>(b.w), 24};
+        const int x0 = static_cast<int>(std::lround((cmd.rel_x + cur_x / kRefW) * viewport.w));
+        const int x1 = static_cast<int>(std::lround((cmd.rel_x + (cur_x + cur_w) / kRefW) * viewport.w));
+        SDL_Rect dst{x0, y0, std::max(1, x1 - x0), y1 - y0};
+        SDL_RenderCopy(renderer_, entry->tex, &src, &dst);
+    }
+}
+
 void SdlRenderer::draw_trampolines(const SDL_Rect& viewport,
                                    const std::vector<TrampolineDrawCmd>& cmds) {
     // Verified procedural parabola parameters matching MAME 0/28 px across all states:
@@ -237,6 +298,7 @@ void SdlRenderer::render_frame(const SDL_Rect& viewport, const FrameDrawList& fr
     SDL_RenderSetClipRect(renderer_, &clip);
 
     draw_images(viewport, frame.bg_images);
+    draw_doors(viewport, frame.bg_doors);
     draw_trampolines(viewport, frame.bg_trampolines);
     draw_texts(viewport, frame.bg_texts);
     draw_images(viewport, frame.sprites);

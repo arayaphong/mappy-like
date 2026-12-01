@@ -19,6 +19,24 @@
 
 ## บันทึก
 
+### 2026-12-01: เพิ่มการวาดประตูแบบ Hybrid Smooth (`DoorDrawCmd`) ใน `reimpl/`
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `bc612a0`
+**ทำอะไรไป**
+- เพิ่ม `DoorDrawCmd` ใน `reimpl/src/draw_commands.hpp` และ `SdlRenderer::draw_doors` ใน `reimpl/src/sdl_renderer.hpp/.cpp`: คงเฟรมต้นฉบับทั้ง 4 ของ `assets/door_normal.png` ที่จุด keyframe (`progress = 0, 1, 2, 3`) เป๊ะ 100% แต่ระหว่างทางยืดความกว้างบานประตูจากขอบบานพับอย่างต่อเนื่องให้ลื่นไหลทุกอัตรารีเฟรช
+- อัปเดต `reimpl/src/howto_scene.cpp` ให้ส่งค่า `normal_door_progress` ต่อเนื่อง (`0 -> 1 -> 2 -> 3`) ในช่วง `DoorSlam` (`f=2390..2397`)
+- อัปเดต `tests/check_range_and_assets.py` ให้ตรวจ `pixel-diff` เฟรม `1,975–2,391`, `2,394` (keyframe กลาง), และ `2,397–2,567` (เว้นเฉพาะ 4 เฟรมระหว่างทาง `2,392–2,393` และ `2,395–2,396` ที่จงใจวาดความกว้างกลางแบบลื่น)
+**ตรวจแล้ว**
+- `make reimpl` คอมไพล์ผ่านไม่มีคำเตือน (`-Wall -Wextra -Wpedantic`)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทุกข้อ
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- แอปทดลองเปรียบเทียบ `tmp/door_demo` และ `tmp/trampoline_demo` เก็บไว้นอก Git ใน `tmp/`
+**ข้อควรรู้**
+- `verify_cmd` ใน `knowledge/logic/doors-and-meowky.md` ยังระบุ `--from 1975 --to 2567` (4 เฟรมกลาง `2392, 2393, 2395, 2396` จงใจวาดประตูแบบ hybrid smooth)
+**งานถัดไป** คุยกับเจ้าของงานเพื่อวางแผน Step 3 ใน `HowtoScene`: `howto-microwave` (`2,568–3,450`)
+
+— Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-01, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-01: เพิ่มตัวเลือก `--no-vsync` สำหรับรันแบบ unlimited FPS ใน `reimpl/mappy`
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `8150c78`

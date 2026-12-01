@@ -234,8 +234,8 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
     double meowky_uy = 240.0;
     int meowky_sp = 0;
 
-    int normal_door_frame = 0;  // 0=closed, 1=swing1, 2=swing2, 3=open
-    int power_door_frame = 0;   // 0=cream, 1=cyan, 2=red, 3=gold, 4=pink
+    double normal_door_progress = 0.0;  // continuous [0..3]: 0=closed, 1=swing1, 2=swing2, 3=open
+    int power_door_frame = 0;           // 0=cream, 1=cyan, 2=red, 3=gold, 4=pink
     if (scene_t_ + kEps >= kPowerDoorFlashStartSec) {
         const double flash_steps = (scene_t_ - kPowerDoorFlashStartSec) / (3.0 * kFrameSec);
         const int idx = (static_cast<int>(std::floor(flash_steps + 1e-6)) + 1) % 8;
@@ -360,12 +360,12 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
             show_meowky = true;
             meowky_ux = sample_scalar(kMeowkyKnockbackX, step);
             meowky_sp = 6;
-            if (k >= 7) {
-                normal_door_frame = 3;
-            } else if (k >= 4) {
-                normal_door_frame = 2;
-            } else if (k >= 1) {
-                normal_door_frame = 1;
+            if (step <= 0.0) {
+                normal_door_progress = 0.0;
+            } else if (step <= 1.0) {
+                normal_door_progress = step;
+            } else {
+                normal_door_progress = std::min(3.0, 1.0 + (step - 1.0) / 3.0);
             }
             title_text = "WHEN HIT BY DOOR";
             break;
@@ -375,7 +375,7 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
             show_meowky = true;
             meowky_ux = sample_scalar(kMeowkyKnockbackX, 11.0 + step);
             meowky_sp = 6;
-            normal_door_frame = 3;
+            normal_door_progress = 3.0;
             title_text = "WHEN HIT BY DOOR";
             score_num = "50";
             break;
@@ -387,19 +387,17 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
             show_meowky = true;
             meowky_ux = 124.0;
             meowky_sp = 6;
-            normal_door_frame = 3;
+            normal_door_progress = 3.0;
             break;
     }
 
     // Layer 1: dynamic doors on floor 1.
     {
-        ImageDrawCmd nd;
-        nd.image = "door_normal";
-        nd.frame_index = normal_door_frame;
-        nd.frame_w = 24;
+        DoorDrawCmd nd;
         nd.rel_x = (kNormalDoorWorldX - kScrollPx) / kRefW;
         nd.rel_y = kFloor1DoorUy / kRefH;
-        out.bg_images.push_back(std::move(nd));
+        nd.progress = normal_door_progress;
+        out.bg_doors.push_back(nd);
 
         ImageDrawCmd pd;
         pd.image = "door_power";

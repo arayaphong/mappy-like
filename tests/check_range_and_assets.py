@@ -156,9 +156,19 @@ def check_reimpl_sprite_test():
     check(rc == 0 and "Matched 957 frames (frames 1017-1973)" in line,
           f"reimpl/mappy matches master on starring (1017-1973): {line[:85]}")
 
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "1975", "--to", "2567")
-    check(rc == 0 and "Matched 593 frames (frames 1975-2567)" in line,
-          f"reimpl/mappy matches master on howto-house..howto-gap-2 (1975-2567): {line[:85]}")
+    # Frames 2392-2393 and 2395-2396 intentionally render smooth hybrid in-between door widths
+    # while all 4 door keyframes (2390, 2391, 2394, 2397+) match master bit-for-bit.
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "1975", "--to", "2391")
+    check(rc == 0 and "Matched 417 frames (frames 1975-2391)" in line,
+          f"reimpl/mappy matches master on howto-house..door-swing1 (1975-2391): {line[:85]}")
+
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "2394", "--to", "2394")
+    check(rc == 0 and "Matched 1 frame (frame 2394)" in line or "Matched 1 frames (frames 2394-2394)" in line,
+          f"reimpl/mappy matches master on door-swing2 keyframe (2394): {line[:85]}")
+
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "2397", "--to", "2567")
+    check(rc == 0 and "Matched 171 frames (frames 2397-2567)" in line,
+          f"reimpl/mappy matches master on door-open..howto-gap-2 (2397-2567): {line[:85]}")
 
 
 def main():

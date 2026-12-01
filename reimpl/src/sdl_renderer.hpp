@@ -55,6 +55,7 @@ private:
 
     void draw_texts(const SDL_Rect& viewport, const std::vector<TextDrawCmd>& cmds);
     void draw_images(const SDL_Rect& viewport, const std::vector<ImageDrawCmd>& cmds);
+    void draw_doors(const SDL_Rect& viewport, const std::vector<DoorDrawCmd>& cmds);
     void draw_trampolines(const SDL_Rect& viewport, const std::vector<TrampolineDrawCmd>& cmds);
     const CachedTexture* get_or_render_text(const TextDrawCmd& cmd);
     const CachedTexture* get_or_load_image(const std::string& name);

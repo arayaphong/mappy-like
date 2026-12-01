@@ -50,12 +50,22 @@ struct TrampolineDrawCmd {
     RgbColor color{};
 };
 
+// Hybrid smooth wooden door drawn in background layer using assets/door_normal.png:
+// hits the exact 4 arcade keyframes at progress = 0, 1, 2, 3 and smoothly interpolates
+// hinge x and panel width in between for silky-smooth high-FPS animation.
+struct DoorDrawCmd {
+    double rel_x = 0.0;     // 24x24 cell left edge as fraction of 224
+    double rel_y = 0.0;     // 24x24 cell top edge as fraction of 288
+    double progress = 0.0;  // continuous [0.0..3.0]: 0=closed, 1=swing1, 2=swing2, 3=open
+};
+
 // Layered draw list:
-//   1. background images, procedural trampolines & text
+//   1. background images, hybrid doors, procedural trampolines & text
 //   2. sprites & logos
 //   3. foreground high-priority images & text
 struct FrameDrawList {
     std::vector<ImageDrawCmd> bg_images;
+    std::vector<DoorDrawCmd> bg_doors;
     std::vector<TrampolineDrawCmd> bg_trampolines;
     std::vector<TextDrawCmd> bg_texts;
     std::vector<ImageDrawCmd> sprites;
@@ -64,6 +74,7 @@ struct FrameDrawList {
 
     void clear() {
         bg_images.clear();
+        bg_doors.clear();
         bg_trampolines.clear();
         bg_texts.clear();
         sprites.clear();

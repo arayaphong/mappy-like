@@ -2,4 +2,4 @@
 /third_party/mame/
 /third_party/mame.git/
 /mappy.zip
-/tools/__pycache__/
+__pycache__/

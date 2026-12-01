@@ -1,4 +1,4 @@
-#include "howto_trampoline_scene.hpp"
+#include "howto_scene.hpp"
 
 #include <algorithm>
 #include <array>
@@ -26,6 +26,16 @@ constexpr double kLogoUx = 25.0;
 constexpr double kLogoUy = 80.0;
 constexpr double kHouseRoofUy = 24.0;
 constexpr double kHouseBgUy = 64.0;
+
+constexpr double kNormalDoorWorldX = 80.0;
+constexpr double kPowerDoorWorldX = 176.0;
+constexpr double kFloor1DoorUy = 232.0;
+
+// Power door flashes starting at master frame 2301 (327 frames after 1974):
+// 24-frame period = 8 steps of 3 frames: [cyan, cyan, red, red, gold, pink, pink, gold]
+// starting at step 1 (remaining 3 frames of cyan).
+constexpr double kPowerDoorFlashStartSec = 327.0 * kFrameSec;
+constexpr std::array<int, 8> kPowerDoorColorCycle = {1, 1, 2, 2, 3, 4, 4, 3};
 
 struct TrampolineSpan {
     double world_x;
@@ -59,6 +69,12 @@ constexpr std::array<Vec2, 19> kBounceToFloorArc = {{
     {23, 233}, {24, 234}, {25, 234}, {26, 234}, {27, 235},
     {28, 236}, {28, 237}, {29, 238}, {29, 239},
 }};
+
+// Continuous knockback deceleration of Meowky when hit by normal door (f=2390..2404).
+constexpr std::array<double, 15> kMeowkyKnockbackX = {
+    86.0, 87.0, 94.0, 98.0, 102.0, 106.0, 110.0, 114.0,
+    116.0, 118.0, 120.0, 121.0, 122.0, 123.0, 124.0,
+};
 
 template <std::size_t N>
 Vec2 sample_curve(const std::array<Vec2, N>& pts, double step) {
@@ -107,29 +123,35 @@ void emit_hud(FrameDrawList& out) {
 
 }  // namespace
 
-double HowtoTrampolineScene::phase_duration(Phase p) {
+double HowtoScene::phase_duration(Phase p) {
     switch (p) {
-        case Phase::IntroHold:      return 63.0 * kFrameSec;  // f=1974..2036
-        case Phase::WalkLeft:       return 13.0 * kFrameSec;  // f=2037..2049
-        case Phase::HopOffLedge:    return 21.0 * kFrameSec;  // f=2050..2070
-        case Phase::ShaftDrop:      return 31.0 * kFrameSec;  // f=2071..2101
-        case Phase::TutorialPause:  return 47.0 * kFrameSec;  // f=2102..2148
-        case Phase::TrampolineDip:  return  4.0 * kFrameSec;  // f=2149..2152
-        case Phase::TrampolineRise: return  6.0 * kFrameSec;  // f=2153..2158
-        case Phase::BounceToFloor:  return 19.0 * kFrameSec;  // f=2159..2177
-        case Phase::LandedScore:    return 91.0 * kFrameSec;  // f=2178..2268
-        case Phase::PostGap:        return 31.0 * kFrameSec;  // f=2269..2299
+        case Phase::IntroHold:         return 63.0 * kFrameSec;  // f=1974..2036
+        case Phase::WalkLeft:          return 13.0 * kFrameSec;  // f=2037..2049
+        case Phase::HopOffLedge:       return 21.0 * kFrameSec;  // f=2050..2070
+        case Phase::ShaftDrop:         return 31.0 * kFrameSec;  // f=2071..2101
+        case Phase::TutorialPause:     return 47.0 * kFrameSec;  // f=2102..2148
+        case Phase::TrampolineDip:     return  4.0 * kFrameSec;  // f=2149..2152
+        case Phase::TrampolineRise:    return  6.0 * kFrameSec;  // f=2153..2158
+        case Phase::BounceToFloor:     return 19.0 * kFrameSec;  // f=2159..2177
+        case Phase::LandedScore:       return 91.0 * kFrameSec;  // f=2178..2268
+        case Phase::PostTrampolineGap: return 31.0 * kFrameSec;  // f=2269..2299
+        case Phase::DoorIntro:         return 32.0 * kFrameSec;  // f=2300..2331
+        case Phase::MeowkyApproach:    return 58.0 * kFrameSec;  // f=2332..2389
+        case Phase::DoorSlam:          return 11.0 * kFrameSec;  // f=2390..2400
+        case Phase::DoorScoreHold:     return 91.0 * kFrameSec;  // f=2401..2491
+        case Phase::PostDoorWalk:      return 76.0 * kFrameSec;  // f=2492..2567
     }
     return 0.0;
 }
 
-void HowtoTrampolineScene::reset() {
+void HowtoScene::reset() {
     phase_ = Phase::IntroHold;
     phase_t_ = 0.0;
+    scene_t_ = 0.0;
     finished_ = false;
 }
 
-double HowtoTrampolineScene::advance(double dt_sec) {
+double HowtoScene::advance(double dt_sec) {
     if (finished_ || dt_sec <= 0.0) {
         return dt_sec;
     }
@@ -140,33 +162,41 @@ double HowtoTrampolineScene::advance(double dt_sec) {
         const double need = dur - phase_t_;
         if (rem + kEps < need) {
             phase_t_ += rem;
+            scene_t_ += rem;
             rem = 0.0;
             break;
         }
         rem = std::max(0.0, rem - need);
+        scene_t_ += need;
         phase_t_ = 0.0;
         switch (phase_) {
-            case Phase::IntroHold:      phase_ = Phase::WalkLeft;       break;
-            case Phase::WalkLeft:       phase_ = Phase::HopOffLedge;    break;
-            case Phase::HopOffLedge:    phase_ = Phase::ShaftDrop;      break;
-            case Phase::ShaftDrop:      phase_ = Phase::TutorialPause;  break;
-            case Phase::TutorialPause:  phase_ = Phase::TrampolineDip;  break;
-            case Phase::TrampolineDip:  phase_ = Phase::TrampolineRise; break;
-            case Phase::TrampolineRise: phase_ = Phase::BounceToFloor;  break;
-            case Phase::BounceToFloor:  phase_ = Phase::LandedScore;    break;
-            case Phase::LandedScore:    phase_ = Phase::PostGap;        break;
-            case Phase::PostGap:        finished_ = true;               break;
+            case Phase::IntroHold:         phase_ = Phase::WalkLeft;          break;
+            case Phase::WalkLeft:          phase_ = Phase::HopOffLedge;       break;
+            case Phase::HopOffLedge:       phase_ = Phase::ShaftDrop;         break;
+            case Phase::ShaftDrop:         phase_ = Phase::TutorialPause;     break;
+            case Phase::TutorialPause:     phase_ = Phase::TrampolineDip;     break;
+            case Phase::TrampolineDip:     phase_ = Phase::TrampolineRise;    break;
+            case Phase::TrampolineRise:    phase_ = Phase::BounceToFloor;     break;
+            case Phase::BounceToFloor:     phase_ = Phase::LandedScore;       break;
+            case Phase::LandedScore:       phase_ = Phase::PostTrampolineGap; break;
+            case Phase::PostTrampolineGap: phase_ = Phase::DoorIntro;         break;
+            case Phase::DoorIntro:         phase_ = Phase::MeowkyApproach;    break;
+            case Phase::MeowkyApproach:    phase_ = Phase::DoorSlam;          break;
+            case Phase::DoorSlam:          phase_ = Phase::DoorScoreHold;     break;
+            case Phase::DoorScoreHold:     phase_ = Phase::PostDoorWalk;      break;
+            case Phase::PostDoorWalk:      finished_ = true;                  break;
         }
     }
     return rem;
 }
 
-void HowtoTrampolineScene::collect_draw_commands(FrameDrawList& out) const {
+void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
     out.clear();
 
     // Whole-layer house interior (bg, 1 draw call) and foreground roof (fg, 1 draw call)
     // at hardware scroll $1389 = $FF (1 px).
     constexpr double kScrollRelX = 1.0 / kRefW;
+    constexpr double kScrollPx = kScrollRelX * kRefW;
     {
         ImageDrawCmd bg;
         bg.image = "house_howto_bg";
@@ -181,17 +211,30 @@ void HowtoTrampolineScene::collect_draw_commands(FrameDrawList& out) const {
         out.fg_images.push_back(std::move(roof));
     }
 
-    // Evaluate Mappy's continuous state, trampoline dip/color, and tutorial text visibility.
+    // Evaluate Mappy, Meowky, doors, trampoline, and tutorial text state.
     bool show_mappy = false;
-    double mappy_ux = 0.0;
-    double mappy_uy = 0.0;
-    int mappy_sp = 0;
-    bool mappy_flip_h = false;
+    double mappy_ux = 30.0;
+    double mappy_uy = 240.0;
+    int mappy_sp = 1;
+    bool mappy_flip_h = true;
+
+    bool show_meowky = false;
+    double meowky_ux = 124.0;
+    double meowky_uy = 240.0;
+    int meowky_sp = 0;
+
+    int normal_door_frame = 0;  // 0=closed, 1=swing1, 2=swing2, 3=open
+    int power_door_frame = 0;   // 0=cream, 1=cyan, 2=red, 3=gold, 4=pink
+    if (scene_t_ + kEps >= kPowerDoorFlashStartSec) {
+        const double flash_steps = (scene_t_ - kPowerDoorFlashStartSec) / (3.0 * kFrameSec);
+        const int idx = (static_cast<int>(std::floor(flash_steps + 1e-6)) + 1) % 8;
+        power_door_frame = kPowerDoorColorCycle[static_cast<std::size_t>(idx)];
+    }
 
     double left_tramp_dip = 0.0;
     RgbColor left_tramp_color = kGreen;
-    bool show_jump_text = false;
-    bool show_score_text = false;
+    const char* title_text = nullptr;
+    const char* score_num = nullptr;
 
     const double step = phase_t_ / kFrameSec;
     const int k = static_cast<int>(std::floor(step + 1e-6));
@@ -205,6 +248,7 @@ void HowtoTrampolineScene::collect_draw_commands(FrameDrawList& out) const {
             mappy_ux = 40.0 - step;
             mappy_uy = 176.0;
             mappy_sp = (k == 2 || (k >= 7 && k <= 10)) ? 1 : 0;
+            mappy_flip_h = false;
             break;
 
         case Phase::HopOffLedge: {
@@ -213,6 +257,7 @@ void HowtoTrampolineScene::collect_draw_commands(FrameDrawList& out) const {
             mappy_ux = pos.x;
             mappy_uy = pos.y;
             mappy_sp = 7;
+            mappy_flip_h = false;
             break;
         }
 
@@ -221,6 +266,7 @@ void HowtoTrampolineScene::collect_draw_commands(FrameDrawList& out) const {
             mappy_ux = 12.0;
             mappy_uy = 178.0 + 2.0 * step;
             mappy_sp = (k == 0) ? 4 : (((k / 4) & 1) ? 4 : 5);
+            mappy_flip_h = false;
             break;
 
         case Phase::TutorialPause:
@@ -228,7 +274,8 @@ void HowtoTrampolineScene::collect_draw_commands(FrameDrawList& out) const {
             mappy_ux = 12.0;
             mappy_uy = 241.0;
             mappy_sp = 4;
-            show_jump_text = true;
+            mappy_flip_h = false;
+            title_text = "JUMP ON TRAMPOLINE";
             break;
 
         case Phase::TrampolineDip: {
@@ -238,8 +285,9 @@ void HowtoTrampolineScene::collect_draw_commands(FrameDrawList& out) const {
             mappy_ux = 12.0;
             mappy_uy = sample_scalar(kDipY, step);
             mappy_sp = 4;
+            mappy_flip_h = false;
             left_tramp_dip = sample_scalar(kDipLevel, step);
-            show_jump_text = true;
+            title_text = "JUMP ON TRAMPOLINE";
             break;
         }
 
@@ -256,7 +304,7 @@ void HowtoTrampolineScene::collect_draw_commands(FrameDrawList& out) const {
             if (k >= 5) {
                 left_tramp_color = kBlue;
             }
-            show_jump_text = true;
+            title_text = "JUMP ON TRAMPOLINE";
             break;
         }
 
@@ -268,34 +316,93 @@ void HowtoTrampolineScene::collect_draw_commands(FrameDrawList& out) const {
             mappy_sp = 7;
             mappy_flip_h = true;
             left_tramp_color = (k < 18) ? kBlue : kGreen;
-            show_jump_text = true;
+            title_text = "JUMP ON TRAMPOLINE";
             break;
         }
 
         case Phase::LandedScore:
             show_mappy = true;
-            mappy_ux = 30.0;
-            mappy_uy = 240.0;
             mappy_sp = (k == 0) ? 0 : 1;
-            mappy_flip_h = true;
-            show_jump_text = true;
-            show_score_text = true;
+            title_text = "JUMP ON TRAMPOLINE";
+            score_num = "10";
             break;
 
-        case Phase::PostGap:
+        case Phase::PostTrampolineGap:
             show_mappy = true;
-            mappy_ux = 30.0;
-            mappy_uy = 240.0;
-            mappy_sp = 1;
-            mappy_flip_h = true;
+            break;
+
+        case Phase::DoorIntro:
+            show_mappy = true;
+            title_text = "WHEN HIT BY DOOR";
+            break;
+
+        case Phase::MeowkyApproach:
+            show_mappy = true;
+            show_meowky = true;
+            meowky_ux = 143.0 - step;
+            meowky_sp = (k == 2) ? 1 : (k < 3 ? 0 : (((k - 3) / 4) & 1));
+            title_text = "WHEN HIT BY DOOR";
+            break;
+
+        case Phase::DoorSlam:
+            show_mappy = true;
+            show_meowky = true;
+            meowky_ux = sample_scalar(kMeowkyKnockbackX, step);
+            meowky_sp = 6;
+            if (k >= 7) {
+                normal_door_frame = 3;
+            } else if (k >= 4) {
+                normal_door_frame = 2;
+            } else if (k >= 1) {
+                normal_door_frame = 1;
+            }
+            title_text = "WHEN HIT BY DOOR";
+            break;
+
+        case Phase::DoorScoreHold:
+            show_mappy = true;
+            show_meowky = true;
+            meowky_ux = sample_scalar(kMeowkyKnockbackX, 11.0 + step);
+            meowky_sp = 6;
+            normal_door_frame = 3;
+            title_text = "WHEN HIT BY DOOR";
+            score_num = "50";
+            break;
+
+        case Phase::PostDoorWalk:
+            show_mappy = true;
+            mappy_ux = std::min(104.0, 30.0 + step);
+            mappy_sp = (k < 2) ? 1 : (((k - 2) / 4) & 1);
+            show_meowky = true;
+            meowky_ux = 124.0;
+            meowky_sp = 6;
+            normal_door_frame = 3;
             break;
     }
 
+    // Layer 1: dynamic doors on floor 1.
+    {
+        ImageDrawCmd nd;
+        nd.image = "door_normal";
+        nd.frame_index = normal_door_frame;
+        nd.frame_w = 24;
+        nd.rel_x = (kNormalDoorWorldX - kScrollPx) / kRefW;
+        nd.rel_y = kFloor1DoorUy / kRefH;
+        out.bg_images.push_back(std::move(nd));
+
+        ImageDrawCmd pd;
+        pd.image = "door_power";
+        pd.frame_index = power_door_frame;
+        pd.frame_w = 8;
+        pd.rel_x = (kPowerDoorWorldX - kScrollPx) / kRefW;
+        pd.rel_y = kFloor1DoorUy / kRefH;
+        out.bg_images.push_back(std::move(pd));
+    }
+
     // Layer 1: procedural parabola trampolines (only visible ones).
-    const double scroll_px = kScrollRelX * kRefW;
     for (std::size_t i = 0; i < kTrampolines.size(); ++i) {
         const TrampolineSpan& tr = kTrampolines[i];
-        const double sx = tr.world_x - scroll_px;
+        const double sx = tr.world_x - kScrollPx;
         if (sx + tr.width <= 0.0 || sx >= kRefW) {
             continue;
         }
@@ -309,16 +416,18 @@ void HowtoTrampolineScene::collect_draw_commands(FrameDrawList& out) const {
     }
 
     // Layer 1: tutorial texts inside the scrolled house playfield.
-    if (show_jump_text) {
-        TextDrawCmd cmd{"JUMP ON TRAMPOLINE", 5.0 / kCols - kScrollRelX, 19.0 / kRows, kWhite};
-        out.bg_texts.push_back(std::move(cmd));
+    if (title_text) {
+        out.bg_texts.push_back(TextDrawCmd{
+            title_text, 5.0 / kCols - kScrollRelX, 19.0 / kRows, kWhite});
     }
-    if (show_score_text) {
-        out.bg_texts.push_back(TextDrawCmd{"10", 10.0 / kCols - kScrollRelX, 21.0 / kRows, kYellow});
-        out.bg_texts.push_back(TextDrawCmd{"PTS.", 13.0 / kCols - kScrollRelX, 21.0 / kRows, kGreen});
+    if (score_num) {
+        out.bg_texts.push_back(TextDrawCmd{
+            score_num, 10.0 / kCols - kScrollRelX, 21.0 / kRows, kYellow});
+        out.bg_texts.push_back(TextDrawCmd{
+            "PTS.", 13.0 / kCols - kScrollRelX, 21.0 / kRows, kGreen});
     }
 
-    // Layer 2: MAPPY logo + Mappy sprite.
+    // Layer 2: MAPPY logo + Mappy + Meowky sprites.
     {
         ImageDrawCmd logo;
         logo.image = "mappy_logo";
@@ -335,6 +444,15 @@ void HowtoTrampolineScene::collect_draw_commands(FrameDrawList& out) const {
         mappy.rel_y = mappy_uy / kRefH;
         mappy.flip_h = mappy_flip_h;
         out.sprites.push_back(std::move(mappy));
+    }
+    if (show_meowky) {
+        ImageDrawCmd meowky;
+        meowky.image = "meowky";
+        meowky.frame_index = meowky_sp;
+        meowky.frame_w = 16;
+        meowky.rel_x = meowky_ux / kRefW;
+        meowky.rel_y = meowky_uy / kRefH;
+        out.sprites.push_back(std::move(meowky));
     }
 
     // Layer 3: top & bottom HUD.

@@ -10,8 +10,10 @@ Active runtime assets for `reimpl/` are written to `assets/` (tracked in Git):
   meowky.png             128 x 16 RGBA full Meowky animation sheet (8 frames of 16x16)
   mappy_logo.png         176 x 48 RGBA full assembled MAPPY title logo (opaque black curtain)
   namco_logo.png          56 x  8 RGBA full assembled red NAMCO mark (transparent background)
-  house_howto_bg.png     480 x 208 RGBA assembled howto house interior (no trampolines, uy 64..272)
+  house_howto_bg.png     480 x 208 RGBA assembled howto house interior (no doors/trampolines, uy 64..272)
   house_howto_roof.png   480 x  40 RGBA assembled howto house foreground roof (uy 24..64)
+  door_normal.png         96 x  24 RGBA normal wooden door (4 frames of 24x24: closed, swing1, swing2, open)
+  door_power.png          40 x  24 RGBA power/microwave door (5 frames of 8x24: cream, cyan, red, gold, pink)
   mappy.ttf              TrueType 8x8 pixel-outline font extracted from monochrome glyphs in mp1_5.3b
   boot_sprite_test.tsv   relative timed steps (seconds) and relative screen deltas (0..1)
                          for the boot sprite-test stretch, verified bit-for-bit against master
@@ -644,7 +646,9 @@ def build_howto_house_images(tiles, rgb_list, char_lut, vram):
             blk = 59 - col
             a = blk * 32 + r
             tid = vram[a]
-            if tid == 0x20 or tid == 0x78:
+            # Omit empty spaces, trampoline body ($78), and closed doors ($88,$8B,$8C,$8D)
+            # so trampolines and doors are rendered as dynamic objects.
+            if tid in (0x20, 0x78, 0x88, 0x8B, 0x8C, 0x8D):
                 continue
             attr = vram[a + 0x800]
             group = attr & 0x3F
@@ -675,6 +679,62 @@ def build_howto_house_images(tiles, rgb_list, char_lut, vram):
                     dst_buf[off:off + 4] = bytes((rc, gc, bc, 255))
 
     return (width, bg_h, bg_rgba), (width, roof_h, roof_rgba)
+
+
+def _blit_tile_rgba(dst_rgba, dst_w, dst_x, dst_y, tile_grid, group, rgb_list, char_lut):
+    for py in range(8):
+        row_off = (dst_y + py) * dst_w + dst_x
+        for px in range(8):
+            ind = char_lut[group * 4 + tile_grid[py][px]]
+            if ind == 31:
+                continue
+            rc, gc, bc = rgb_list[ind]
+            off = (row_off + px) * 4
+            dst_rgba[off:off + 4] = bytes((rc, gc, bc, 255))
+
+
+def build_door_normal_strip(tiles, rgb_list, char_lut):
+    """Assemble 96 x 24 RGBA normal wooden door strip (4 frames of 24x24):
+      0: closed   ($8C/$88/$8C group 0)
+      1: swing 1  ($9A/$9B     group 10)
+      2: swing 2  ($9A/$95/$99 group 10)
+      3: open     ($98/$95/$97 group 10)
+    """
+    frames_spec = (
+        (((0x8C, 0), None, None), ((0x88, 0), None, None), ((0x8C, 0), None, None)),
+        (((0x9A, 10), (0x9B, 10), None),) * 3,
+        (((0x9A, 10), (0x95, 10), (0x99, 0)),
+         ((0x9A, 10), (0x96, 10), (0x99, 0)),
+         ((0x9A, 10), (0x95, 10), (0x99, 0))),
+        (((0x98, 10), (0x95, 10), (0x97, 10)),
+         ((0x98, 10), (0x96, 10), (0x97, 10)),
+         ((0x98, 10), (0x95, 10), (0x97, 10))),
+    )
+    width, height = 4 * 24, 24
+    rgba = bytearray(width * height * 4)
+    for fi, rows in enumerate(frames_spec):
+        for r, cols in enumerate(rows):
+            for c, cell in enumerate(cols):
+                if cell is None:
+                    continue
+                tid, grp = cell
+                _blit_tile_rgba(rgba, width, fi * 24 + c * 8, r * 8,
+                                tiles[tid], grp, rgb_list, char_lut)
+    return width, height, rgba
+
+
+def build_door_power_strip(tiles, rgb_list, char_lut):
+    """Assemble 40 x 24 RGBA power/microwave door strip (5 frames of 8x24):
+      0: cream (group 0), 1: cyan (22), 2: red (16), 3: gold (18), 4: pink (19)
+    """
+    groups = (0, 22, 16, 18, 19)
+    row_tids = (0x8D, 0x8B, 0x8D)
+    width, height = len(groups) * 8, 24
+    rgba = bytearray(width * height * 4)
+    for fi, grp in enumerate(groups):
+        for r, tid in enumerate(row_tids):
+            _blit_tile_rgba(rgba, width, fi * 8, r * 8, tiles[tid], grp, rgb_list, char_lut)
+    return width, height, rgba
 
 
 def extract_boot_sprite_test(mame_bin, rom_dir, sprites_upright, argb_list, sprite_lut, masters_dir=MASTERS):
@@ -926,6 +986,12 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     write_rgba_png(out_dir / "house_howto_bg.png", bg_w, bg_h, bg_rgba)
     write_rgba_png(out_dir / "house_howto_roof.png", rf_w, rf_h, rf_rgba)
 
+    dn_w, dn_h, dn_rgba = build_door_normal_strip(tiles, rgb_list, char_lut)
+    write_rgba_png(out_dir / "door_normal.png", dn_w, dn_h, dn_rgba)
+
+    dp_w, dp_h, dp_rgba = build_door_power_strip(tiles, rgb_list, char_lut)
+    write_rgba_png(out_dir / "door_power.png", dp_w, dp_h, dp_rgba)
+
     # Unused raw reference dumps in tmp/:
     sw, sh, s_rgba = build_sprite_sheet(sprites, rgb_list, sprite_lut)
     write_rgba_png(tmp_dir / "sprites.png", sw, sh, s_rgba)
@@ -950,6 +1016,8 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "namco_logo.png",
         "house_howto_bg.png",
         "house_howto_roof.png",
+        "door_normal.png",
+        "door_power.png",
         "mappy.ttf",
         "boot_sprite_test.tsv",
     )

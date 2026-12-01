@@ -19,6 +19,29 @@
 
 ## บันทึก
 
+### 2026-12-01: รวม `HowtoScene` และเพิ่มฉาก `howto-door` + `howto-gap-2` (`2,300–2,567`) พร้อมประตูธรรมดาและประตูพลัง
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `123fe95`
+**ทำอะไรไป**
+- เพิ่มเอกสารคลังความรู้ `knowledge/logic/doors-and-meowky.md` (และลิงก์ใน `knowledge/README.md`) บันทึกจังหวะเหวี่ยงเปิดประตูธรรมดา 4 ขั้น (`3` เฟรม/ขั้น), วงรอบกะพริบสี 24 เฟรมของประตูพลัง, การเดินและแรงกระแทกของ Meowky และการเดินขวาของ Mappy ในช่วง `2,300–2,567`
+- อัปเดต `tools/asset-rip.py`:
+  - ตัดไทล์ประตู (`$88, $8B, $8C, $8D`) ออกจาก `assets/house_howto_bg.png` ให้เหลือโครงบ้านเปล่าๆ
+  - เพิ่ม `assets/door_normal.png` (`96×24` RGBA, 4 เฟรมเต็มบาน: ปิด / เหวี่ยง 1 / เหวี่ยง 2 / เปิดสุด) และ `assets/door_power.png` (`40×24` RGBA, 5 เฟรมสี: ครีม / ฟ้า / แดง / ทอง / ชมพู)
+  - อัปเดต `tests/masters/assets.sha256` (ครบ 11 ไฟล์ใน `assets/`)
+- รวม `HowtoTrampolineScene` เป็น `HowtoScene` เดียว (`reimpl/src/howto_scene.hpp/.cpp`, ลบ `howto_trampoline_scene.hpp/.cpp`) ครอบคลุมช่วง `1,974–2,567` ต่อเนื่อง: `howto-house` -> `howto-trampoline` -> `howto-gap-1` -> `howto-door` (ประตูพลังกะพริบ, Meowky เดินเข้าหาประตูธรรมดาแล้วถูกฟาดกระเด็นนอนมึนพร้อม `"WHEN HIT BY DOOR"` และ `"50 PTS."`) -> `howto-gap-2` (Mappy เดินขวาเข้าหาประตูเปิดเตรียมเลื่อนกล้องใน `howto-microwave`)
+- อัปเดต `reimpl/src/main.cpp`, `reimpl/Makefile`, `tests/check_range_and_assets.py`, `docs/roadmap.md`, `docs/master.md` และ `README.md`
+**ตรวจแล้ว**
+- `make reimpl` คอมไพล์ผ่านโดยไม่มีคำเตือน (`-Wall -Wextra -Wpedantic`)
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master-start 410 --from 1975 --to 2567` ตรงกับ master `idle` ครบ **593 เฟรม (`1,975–2,567`, `38,255,616` พิกเซล)**
+- `python3 tests/check_range_and_assets.py` (ผ่านครบ 26 ข้อ รวม `410–1,973` ครบ 1,564 เฟรม และ `1,975–2,567` ครบ 593 เฟรม), `python3 tests/check_scenarios.py` และ `python3 tests/check_rom_probe.py`
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ช่วงถัดไปใน `HowtoScene` คือ `howto-microwave` (`2,568–3,450`, เลื่อนกล้องแนวนอน คลื่นไมโครเวฟ และเก็บของได้คะแนน) และ `howto-copyright` (`3,451–3,631`) รอคุยกับเจ้าของงานก่อนลงมือ
+**ข้อควรรู้**
+- เจ้าของงานทดสอบดูเฉพาะฉาก `howto-door` แบบวนลูปได้ทันทีด้วย `./reimpl/mappy --start-frame 2300` แล้วกด `A` (วนลูป) หรือ `F` (แสดง FPS)
+**งานถัดไป** คุยกับเจ้าของงานเพื่อวางแผน Step 3 ใน `HowtoScene`: **`howto-microwave`** (`2,568–3,450`) — การเลื่อนกล้องแนวนอนตาม Mappy, คลื่นไมโครเวฟจากประตูพลัง, Goro + Meowky และการเก็บของ (TV/Radio/Painting/Computer/Safe)
+
+— Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-01, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-01: เพิ่มตัวเลือก `--start-frame` และคีย์ลัด `A` (วนลูป) / `F` (แสดง FPS) ใน `reimpl/mappy`
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `4008968`

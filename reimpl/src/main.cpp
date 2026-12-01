@@ -1,5 +1,5 @@
 #include "boot_self_test_scene.hpp"
-#include "howto_trampoline_scene.hpp"
+#include "howto_scene.hpp"
 #include "scene.hpp"
 #include "sdl_renderer.hpp"
 #include "sprite_test_scene.hpp"
@@ -410,7 +410,7 @@ int main(int argc, char** argv) {
     sequence.add_scene(std::make_unique<mappy::BootSelfTestScene>());
     sequence.add_scene(std::make_unique<mappy::TitleScene>());
     sequence.add_scene(std::make_unique<mappy::StarringScene>());
-    sequence.add_scene(std::make_unique<mappy::HowtoTrampolineScene>());
+    sequence.add_scene(std::make_unique<mappy::HowtoScene>());
 
     if (opt.headless) {
         return run_headless(opt, sequence);

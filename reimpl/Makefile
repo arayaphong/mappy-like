@@ -2,8 +2,8 @@ CXX      ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra -Wpedantic
 PKG_CFG  ?= pkg-config
 
-SDL_CFLAGS := $(shell $(PKG_CFG) --cflags sdl2)
-SDL_LIBS   := $(shell $(PKG_CFG) --libs sdl2)
+SDL_CFLAGS := $(shell $(PKG_CFG) --cflags sdl2 SDL2_ttf)
+SDL_LIBS   := $(shell $(PKG_CFG) --libs sdl2 SDL2_ttf)
 
 ifeq ($(shell $(PKG_CFG) --exists SDL2_image && echo yes),yes)
 IMG_CFLAGS := -DHAVE_SDL2_IMAGE=1 $(shell $(PKG_CFG) --cflags SDL2_image)
@@ -15,7 +15,7 @@ endif
 
 OBJ_DIR := ../build/reimpl
 TARGET  := mappy
-SRCS    := src/main.cpp src/sprite_test_scene.cpp src/sdl_renderer.cpp src/png_loader.cpp
+SRCS    := src/main.cpp src/sprite_test_scene.cpp src/boot_self_test_scene.cpp src/sdl_renderer.cpp src/png_loader.cpp
 OBJS    := $(patsubst src/%.cpp,$(OBJ_DIR)/%.o,$(SRCS))
 
 .PHONY: all clean

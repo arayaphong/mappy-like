@@ -1,5 +1,6 @@
 #include "sprite_test_scene.hpp"
 
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 
@@ -119,9 +120,9 @@ void SpriteTestScene::apply_step(std::size_t index) {
     }
 }
 
-void SpriteTestScene::advance(double dt_sec) {
+double SpriteTestScene::advance(double dt_sec) {
     if (dt_sec <= 0.0 || !active_ || finished_ || steps_.empty()) {
-        return;
+        return std::max(0.0, dt_sec);
     }
 
     elapsed_sec_ += dt_sec;
@@ -137,13 +138,13 @@ void SpriteTestScene::advance(double dt_sec) {
             active_ = false;
             finished_ = true;
             slots_.assign(num_slots_, SpriteSlotState{});
-            break;
+            return std::max(0.0, step_elapsed_sec_);
         }
     }
+    return 0.0;
 }
 
-void SpriteTestScene::collect_draw_commands(std::vector<SpriteDrawCmd>& out) const {
-    out.clear();
+void SpriteTestScene::collect_draw_commands(FrameDrawList& out) const {
     if (!active_) {
         return;
     }
@@ -167,7 +168,7 @@ void SpriteTestScene::collect_draw_commands(std::vector<SpriteDrawCmd>& out) con
                 cmd.rel_h = unit_h_;
                 cmd.flip_h = st.flip_h;
                 cmd.flip_v = st.flip_v;
-                out.push_back(cmd);
+                out.sprites.push_back(cmd);
             }
         }
     }

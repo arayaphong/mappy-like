@@ -19,6 +19,31 @@
 
 ## บันทึก
 
+### 2026-12-01: สร้างฟอนต์ `mappy.ttf` + `SDL2_ttf` และต่อฉาก `747–801` (`boot-self-test` ถึง `boot-header`)
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `5c0d7bd`
+**ทำอะไรไป**
+- ตกลงแนวทางกับเจ้าของงาน: แยกการวาดข้อความออกจากแผ่นภาพด้วยการสร้างไฟล์ฟอนต์ TrueType มาตรฐาน `mappy.ttf` โหลดผ่าน `SDL2_ttf` + FreeType ตามกลไกฟอนต์เดียวกับ OS และให้ `reimpl/mappy` เล่นฉากเรียงต่อกันไปเรื่อยๆ โดยเก็บช่วง `747–801` (`boot-self-test`, `boot-settings`, `boot-scroll`, `boot-header`) ต่อจาก `boot-sprite-test` (`410–746`)
+- เพิ่มตัวสร้างฟอนต์ `build_mappy_ttf` ใน `tools/asset-rip.py` ถอดตัวอักษรบิตแมป 1-bit (`8×8`) จาก ROM `mp1_5.3b` ออกเป็นเวกเตอร์กรอบสี่เหลี่ยมมาตรฐาน TrueType (`512 units/em`) บันทึกเป็น `build/assets/mappy.ttf` (แมปทั้ง Unicode มาตรฐาน `A–Z`, `0–9`, `.`, `/`, `!`, `?`, `-`, `=`, `©`, `×` และ Private Use Area `U+E000+tile`) พร้อมอัปเดต digest ใน `tests/masters/assets.sha256`
+- วางโครงลำดับฉากต่อเนื่องใน `reimpl/`: เพิ่ม `draw_commands.hpp` (แยกชั้นวาด `bg_tiles`, `bg_texts`, `sprites`, `fg_tiles`, `fg_texts`), `scene.hpp` (`Scene` + `SceneSequence` ที่ส่งต่อเศษเวลา `dt` ข้ามฉากแบบไม่สะสมความคลาด และกด `N` / `Tab` ข้ามฉากได้ในโหมดหน้าต่าง) และ `boot_self_test_scene.hpp/.cpp` (อ้างอิงพิกัดสัมพัทธ์บนตาราง `28×36` ช่อง)
+- อัปเกรด `sdl_renderer.hpp/.cpp` และ `reimpl/Makefile` ให้โหลดทั้ง `sprites.png`, `tiles.png` และ `mappy.ttf` ผ่าน `SDL2_ttf` (`TTF_RenderUTF8_Solid` พร้อม texture cache ตามคู่ข้อความและสี)
+- อัปเดตชุดทดสอบ `tests/check_range_and_assets.py` และเอกสาร `README.md`, `docs/roadmap.md`, `docs/master.md`
+**ตรวจแล้ว**
+- `python3 tools/asset-rip.py` สร้างและตรวจ digest ของ assets ทั้ง 6 ไฟล์ (รวม `mappy.ttf`) ตรงกับ `tests/masters/assets.sha256`
+- `make reimpl` คอมไพล์ผ่านโดยไม่มีคำเตือน (`-Wall -Wextra -Wpedantic`)
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master-start 410 --to 801` ตรงกับ master `idle` ครบทั้ง 392 เฟรมต่อเนื่อง (`410–801`, `25,288,704` พิกเซล)
+- `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python3 tools/pixel-diff.py --live-mame --program reimpl/mappy --master-start 410 --to 801` ตรงกับ MAME สดครบทั้ง 392 เฟรม (ทั้งภาพและเสียง)
+- `python3 tests/check_range_and_assets.py` (ผ่านครบ 24 ข้อ), `python3 tests/check_scenarios.py` (ผ่าน 11 ข้อ) และ `python3 tests/check_rom_probe.py` (ผ่าน 12 ข้อ)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- โหมดเปิดหน้าต่างกราฟิกจริงของ `./reimpl/mappy` ยังไม่ได้เปิดดูบนหน้าจอจริงใน session นี้เพราะรันในสภาพแวดล้อม sandbox ที่ไม่มี X11/Wayland (ตรวจผ่านโหมด `--headless` ครบทุกพิกเซลแล้ว กด `N`/`Tab` ข้ามไปดูช่วง `747–801` ทันที หรือกด `R` เริ่มใหม่ได้)
+- ลำดับฉากปัจจุบันครอบคลุมถึงเฟรม `801` (`boot-header`) ยังไม่ได้ต่อฉาก `title` (`802–1,016`) และฉากถัดไปในรอบโหมดสาธิต
+**ข้อควรรู้**
+- ใน `mappy.ttf` กำหนด `unitsPerEm = 512` (`64` หน่วยต่อ 1 พิกเซล) เมื่อเปิดด้วย `TTF_OpenFont(..., 8)` และตั้ง `TTF_SetFontHinting(..., TTF_HINTING_NONE)` จะได้บิตแมป `8×8` ต่อตัวอักษรตรงกับ ROM 100% และความกว้างของกล่องข้อความคำนวณจาก `hmtx` ของไฟล์ฟอนต์โดยตรง
+- บนบอร์ดจริง แถบคงที่บน-ล่าง (`row 0..1` และ `34..35`) วางที่ `col / 28.0` ส่วนพื้นที่กลาง (`row 2..33`) ขณะค่าเลื่อนฉากปกติ `$1389 = $FF` จะเยื้องซ้าย `1/8` ช่อง (`(col - 0.125) / 28.0`) ดังที่ใช้ใน `put_stage_text`
+**งานถัดไป** คุยกับเจ้าของงานเพื่อออกแบบและต่อฉาก `title` (`802–1,016`: `"NAMCO PRESENTS."`, โลโก้ `MAPPY` และข้อความลิขสิทธิ์/โลโก้แดง `NAMCO`) ต่อท้ายใน `SceneSequence`
+
+— Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-01, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-01: สร้าง `asset-rip`, งาน C (`pixel-diff --master-start/--from/--to/--checkpoint`) และ `reimpl/` ช่วง `boot-sprite-test`
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `ecb0c7a`

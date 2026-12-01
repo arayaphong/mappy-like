@@ -102,6 +102,10 @@ def check_assets():
     check(til_img.size == (2048, 512) and til_img.mode == "RGBA",
           f"tiles.png is 2048x512 RGBA (got {til_img.size} {til_img.mode})")
 
+    ttf_bytes = (ASSETS_DIR / "mappy.ttf").read_bytes()
+    check(len(ttf_bytes) > 1024 and ttf_bytes[:4] == b"\x00\x01\x00\x00",
+          f"mappy.ttf has TrueType SFNT magic 0x00010000 ({len(ttf_bytes)} bytes)")
+
     tsv = (ASSETS_DIR / "boot_sprite_test.tsv").read_text().splitlines()
     step_lines = [l for l in tsv if l.startswith("STEP ")]
     delta_lines = [l for l in tsv if l.startswith("DELTA ")]
@@ -117,13 +121,17 @@ def check_reimpl_sprite_test():
     if build.returncode != 0:
         return
 
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--checkpoint", "boot-sprite-test")
-    check(rc == 0 and "Matched 337 frames (frames 410-746)" in line,
-          f"reimpl/mappy (starting at 0) matches master on boot-sprite-test (410-746): {line[:85]}")
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--to", "801")
+    check(rc == 0 and "Matched 392 frames (frames 410-801)" in line,
+          f"reimpl/mappy matches master sequentially on 410-801 (sprites + mappy.ttf): {line[:85]}")
 
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--frames", "760", "--from", "500", "--to", "746")
-    check(rc == 0 and "Matched 247 frames (frames 500-746)" in line,
-          f"reimpl/mappy with --master-start 410 + sub-range 500-746 (and trailing frames): {line[:85]}")
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--checkpoint", "boot-header")
+    check(rc == 0 and "Matched 13 frames (frames 789-801)" in line,
+          f"reimpl/mappy matches master on boot-header (789-801) via SDL_ttf: {line[:85]}")
+
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--frames", "802", "--from", "500", "--to", "780")
+    check(rc == 0 and "Matched 281 frames (frames 500-780)" in line,
+          f"reimpl/mappy with --master-start 410 + sub-range 500-780: {line[:85]}")
 
 
 def main():

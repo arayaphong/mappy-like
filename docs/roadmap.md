@@ -36,7 +36,7 @@
 | **`master-record`** | รัน MAME แล้วบันทึกฉากเป็น master: ภาพ, digest และเสียง โหมดไม่กดปุ่มกำหนดช่วงเฟรมที่เก็บ (`from A to B`) และโหมด `--monkey-play` สั่งเล่นตามสคริปต์ YAML | เดิม, A, B | มีแล้ว (ภาพ, ทั้งสองโหมด) |
 | **`state-diff`** | ตัวเปรียบเทียบหลัก เทียบสถานะ (ตำแหน่ง การเคลื่อนที่ ค่าเกม เหตุการณ์เสียง) แบบยอมให้คลาดได้ | E | ยังไม่มี |
 | **`pixel-diff`** | ตัวช่วยวินิจฉัย เทียบภาพทุกพิกเซลและเสียงทุกตัวอย่าง รองรับ `--master-start`, `--from`, `--to` และ `--checkpoint` | เดิม, C | มีแล้ว |
-| **`asset-rip`** | ถอด sprite sheet, tile sheet (หมุนตั้งตรง), palette, waveform และลำดับขั้นแบบ relative จาก ROM ออกเป็น PNG/WAV/TSV | F | มีแล้ว (ภาพ, palette, waveform, sprite test) |
+| **`asset-rip`** | ถอด sprite sheet, tile sheet (หมุนตั้งตรง), ฟอนต์ `mappy.ttf`, palette, waveform และลำดับขั้นแบบ relative จาก ROM ออกเป็น PNG/TTF/WAV/TSV | F | มีแล้ว (ภาพ, ฟอนต์, palette, waveform, sprite test) |
 | **`sound-cut`** | ตัดเสียงประกอบและเพลงจากเสียงของ master เป็นไฟล์ WAV แยก | A, F | ยังไม่มี |
 | **`rom-probe`** | สั่ง debugger ของ MAME เพื่อศึกษาเกม คำสั่งย่อย `dasm` (ถอดคำสั่ง), `trace` (บันทึกคำสั่งที่รัน), `watch` (ใครอ่านหรือเขียน RAM ตำแหน่งนี้) และ `ram` (ถ่ายหรือเทียบค่า RAM ราย VBlank) | ช่วยหาข้อมูลของ D | มีแล้ว |
 | **`timeline-sheet`** | สร้างตาราง timeline (`docs/scenarios/NAME.md`) และภาพตัวอย่างของแต่ละช่วง (`docs/scenarios/NAME-timeline.png`) จากไฟล์ `tests/masters/NAME.timeline.yaml` ซึ่งระบุว่าช่วงเฟรมใดคือฉากอะไร | B, D | มีแล้ว (`idle`, `coin-start`) |
@@ -51,8 +51,8 @@
 | Master | `make mame` และ `tools/mame/trace.lua` ส่งภาพและเสียง 15XX ราย VBlank (รายละเอียดใน [MAME master](master.md)) | ฐานของทั้งสามผลงาน |
 | `master-record` | `tools/master-record.py` เก็บภาพไม่ซ้ำเป็น PNG นอก Git และ SHA-256 รายเฟรมใน `tests/masters/` มีสองโหมด (ไม่กดปุ่ม และ `--monkey-play`) และสองฉาก: `idle` (เฟรม 0–6,311 ไม่กดปุ่ม) กับ `coin-start` (3,000 เฟรม สั่งเล่นตามสคริปต์) | ใช้ดูภาพของ master ทีละเฟรม และเป็นแหล่ง assets |
 | `pixel-diff` | `tools/pixel-diff.py --program PROGRAM` เทียบ trace `MPNF` เวอร์ชัน 2 ทุกพิกเซล รองรับการผูกจุดเริ่ม `--master-start M` และเลือกช่วงเฟรม `--from A --to B` หรือ `--checkpoint NAME` (และทุกตัวอย่างเสียงเมื่อใช้ `--live-mame`) | ตัวช่วยวินิจฉัย ไม่ใช่เกณฑ์ผ่าน |
-| `asset-rip` | `tools/asset-rip.py` ถอด `sprites.png`, `tiles.png` (หมุนตั้งตรงตามจอ `224×288`), `palette.json`, `waveforms.wav` และลำดับขั้นแบบ relative ของฉาก `boot-sprite-test` ไว้นอก Git ใน `build/assets/` พร้อมตรวจ digest กับ `tests/masters/assets.sha256` | สร้าง assets ให้ `reimpl/` |
-| `reimpl/` | `make reimpl` สร้าง `reimpl/mappy` (C++17 + SDL2) แยกชั้นลอจิคเวลาจริง (`dt` วินาที, ไม่ยึดติด FPS) และพิกัดสัมพัทธ์ (`0.0–1.0`) ออกจาก `SDL_Renderer` เริ่มวาดฉาก `boot-sprite-test` ทันทีที่เฟรม `0` โดยไม่ต้องรอเวลา และตรงกับ master ช่วงเฟรม `410–746` ทุกพิกเซล (`--master-start 410`) | โครงเริ่มต้นของผลงานชิ้นที่ 2 |
+| `asset-rip` | `tools/asset-rip.py` ถอด `sprites.png`, `tiles.png` (หมุนตั้งตรงตามจอ `224×288`), ฟอนต์ `mappy.ttf` (TrueType), `palette.json`, `waveforms.wav` และลำดับขั้นแบบ relative ของฉาก `boot-sprite-test` ไว้นอก Git ใน `build/assets/` พร้อมตรวจ digest กับ `tests/masters/assets.sha256` | สร้าง assets ให้ `reimpl/` |
+| `reimpl/` | `make reimpl` สร้าง `reimpl/mappy` (C++17 + SDL2 + `SDL2_ttf`) แยกชั้นลอจิคเวลาจริง (`dt` วินาที, ไม่ยึดติด FPS) และพิกัดสัมพัทธ์ (`0.0–1.0`) ออกจาก `SDL_Renderer` เล่นฉากเรียงต่อเนื่องตั้งแต่ `boot-sprite-test` (`410–746`) ถึง `boot-header` (`747–801` วาดข้อความผ่านฟอนต์ `mappy.ttf`) ตรงกับ master ครบทุกพิกเซล (`--master-start 410 --to 801`) | โครงเริ่มต้นของผลงานชิ้นที่ 2 |
 | `rom-probe` | `tools/rom-probe.py` และ `tools/mame/probe.lua` ถอดคำสั่ง ติดตามโค้ด เฝ้าดูการอ่าน/เขียน และถ่ายค่า RAM ราย VBlank พร้อมตรวจภาพเทียบกับ master | เครื่องมือช่วยสร้างคลังความรู้ (งาน D) |
 | คลังความรู้ (`knowledge/`) | ชุดแรกจากซอร์ส MAME และฉาก `idle`: ฮาร์ดแวร์และ memory map, วงจรภาพ, ระบบเสียง, ลำดับการบูต, ระบบคิวงาน 26 ช่องกับโหมดสาธิต, ผัง Work RAM และวัตถุหลัก พร้อม `maps/ram.yaml` และ `maps/symbols.yaml` | ผลงานชิ้นที่ 1 และฐานตำแหน่ง RAM ของ `state-diff` |
 | ชุดทดสอบ | `tests/check_mame_trace.py`, `tests/check_master_av.py`, `tests/check_scenarios.py`, `tests/check_rom_probe.py`, `tests/check_range_and_assets.py` | ตรวจว่าเครื่องมือฝั่ง master, คลังความรู้, assets และ `reimpl/` ทำงานถูกต้อง |
@@ -63,7 +63,7 @@
 
 SDL2 (รุ่น 2.30 มีในเครื่องทดสอบแล้ว) ทำครบทั้งหน้าต่าง ภาพ เสียง และ input ใช้แบบเกมทั่วไป คือวาดจาก texture ด้วย renderer และเล่นเสียงจากไฟล์ ไม่วาดเฟรมบัฟเฟอร์หรือสร้าง waveform เอง input จากคีย์บอร์ดหรือจอยแปลงเป็นปุ่ม 11 ปุ่มชุดเดียวกับไฟล์ฉาก โหมด headless สำหรับการทดสอบรับปุ่มจากไฟล์และเขียน trace
 
-ภาษาคือ C++ (C++17 หรือใหม่กว่า) เพราะเรียก SDL2 ได้ตรงโดยไม่ผ่าน binding มีแหล่งศึกษามากที่สุด (เช่น Lazy Foo' Productions, SDL Wiki) และ g++ กับ SDL2 มีในเครื่องแล้ว ไลบรารีเสริมคือ SDL_image สำหรับโหลด PNG และ SDL_mixer สำหรับเล่น WAV และเพลงหลายช่องพร้อมกัน ลอจิคเกมแยกจากส่วนที่เรียก SDL เพื่อให้แปลงเป็น Lua ตอนพอร์ตไป Defold ได้ตรงไปตรงมา
+ภาษาคือ C++ (C++17 หรือใหม่กว่า) เพราะเรียก SDL2 ได้ตรงโดยไม่ผ่าน binding มีแหล่งศึกษามากที่สุด (เช่น Lazy Foo' Productions, SDL Wiki) และ g++ กับ SDL2 มีในเครื่องแล้ว ไลบรารีเสริมคือ `SDL2_ttf` สำหรับโหลดไฟล์ฟอนต์ `mappy.ttf` วาดข้อความ, `SDL_image` สำหรับโหลด PNG และ `SDL_mixer` สำหรับเล่น WAV และเพลงหลายช่องพร้อมกัน ลอจิคเกมแยกจากส่วนที่เรียก SDL เพื่อให้แปลงเป็น Lua ตอนพอร์ตไป Defold ได้ตรงไปตรงมา
 
 ### การใช้ข้อมูลในโปรแกรม ROM (ตกลง 2026-12-01)
 

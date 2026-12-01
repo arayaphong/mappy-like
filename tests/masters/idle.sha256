@@ -1,5 +1,5 @@
 # Raster SHA-256 of each frame from the MAME master (288 x 224 0xAARRGGBB,
-# little-endian, unrotated). Regenerate with: python3 tools/make_master.py idle
+# little-endian, unrotated). Regenerate with: python3 tools/master-record.py idle
 mame mame0289 f34f02505e32c1993c6a782b6814232cbfc74e36
 frames 7800
 stream cacafbe08955c51bbec008d748f9928145367e6ecdc6e268ddf6698a08ade298

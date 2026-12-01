@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate a stored MAME master: run MAME unmodified, keep every frame's raster.
 
-    python3 tools/make_master.py idle            generate, then check against Git
-    python3 tools/make_master.py idle --update   record new digests in Git
+    python3 tools/master-record.py idle            generate, then check against Git
+    python3 tools/master-record.py idle --update   record new digests in Git
 
 MAME runs once from cold boot with tools/mame/trace.lua for the scenario's
 frames (tests/masters/NAME.scenario). Each distinct raster is written once to
@@ -23,6 +23,8 @@ import hashlib
 import sys
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 
 from av_trace import MameTrace, TraceError
 from master import (MASTERS, ROOT, STORE, Digests, MasterError, load_digests, load_scenario,

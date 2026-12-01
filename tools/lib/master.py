@@ -11,7 +11,7 @@ The digest file holds the SHA-256 of every frame's raster (288 x 224
 0xAARRGGBB, little-endian, unrotated), written as ranges of consecutive frames
 with the same raster. That is enough to tell which frame differs without any
 image. The images come from the game's ROM, so they stay on the test machine;
-tools/make_master.py regenerates them from MAME and checks them against the
+tools/master-record.py regenerates them from MAME and checks them against the
 digests. A PNG is named by the SHA-256 of the raster it holds, and loading one
 checks that again.
 
@@ -25,14 +25,14 @@ import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 MASTERS = ROOT / "tests" / "masters"
 STORE = ROOT / "build" / "master"
 WIDTH, HEIGHT = 288, 224
 RASTER_BYTES = WIDTH * HEIGHT * 4
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 DIGEST_HEADER = ("# Raster SHA-256 of each frame from the MAME master (288 x 224 0xAARRGGBB,\n"
-                 "# little-endian, unrotated). Regenerate with: python3 tools/make_master.py {name}\n")
+                 "# little-endian, unrotated). Regenerate with: python3 tools/master-record.py {name}\n")
 
 
 class MasterError(Exception):
@@ -87,7 +87,7 @@ class Digests:
 def load_digests(name, directory=MASTERS):
     path = Path(directory) / f"{name}.sha256"
     if not path.exists():
-        raise MasterError(f"No master digests {path}; run tools/make_master.py {name}")
+        raise MasterError(f"No master digests {path}; run tools/master-record.py {name}")
     fields, per_frame = {}, []
     for number, line in enumerate(path.read_text().splitlines(), 1):
         words = line.split("#", 1)[0].split()
@@ -199,5 +199,5 @@ class Master:
         raster = read_png(path)
         if hashlib.sha256(raster).hexdigest() != self.digest(frame):
             raise MasterError(f"{path}: image does not match its digest; "
-                              f"run tools/make_master.py {self.name}")
+                              f"run tools/master-record.py {self.name}")
         return raster

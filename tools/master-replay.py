@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Stand-in program under test that replays a stored master as a --trace-av stream.
+"""master-replay: stand-in program under test that replays a stored master as a --trace-av stream.
 
-    master_replay.py --headless N --trace-av [--scenario NAME] [faults]
+    master-replay.py --headless N --trace-av [--scenario NAME] [faults]
 
 Writes MPNF version 2 records whose rasters are the stored master's images
 (build/master/NAME) and whose PCM is silent, so the comparator can be tested
@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "lib"))
 
 from av_trace import (TRACE_HEADER, TRACE_MAGIC, TRACE_SAMPLE_RATE, TRACE_SAMPLES,  # noqa: E402
                       TRACE_VERSION, master_sample_tick, master_vblank_tick)
@@ -65,7 +65,7 @@ def main():
         if master.digest(frame) != cached_digest:  # consecutive frames often repeat
             cached, cached_digest = master.raster(frame), master.digest(frame)
             if cached is None:
-                raise SystemExit(f"No stored image for frame {frame}; run tools/make_master.py")
+                raise SystemExit(f"No stored image for frame {frame}; run tools/master-record.py")
         raster = bytearray(cached)
         if args.flip_pixel and args.flip_pixel[0] == frame:
             raster[4 * (args.flip_pixel[2] * WIDTH + args.flip_pixel[1])] ^= 1

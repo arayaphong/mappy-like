@@ -15,8 +15,8 @@ Task 1.1 against the master. MAME always runs unmodified.
    needed after moving to another MAME revision, before recording new digests.
 3. A trace that ends early, runs long, or whose script fails is reported as a
    TraceError, never as a normal run.
-4. compare_av.py --live-mame finds no difference between live MAME and the
-   stored master (replayed by tests/master_replay.py) over the frames before
+4. pixel-diff.py --live-mame finds no difference between live MAME and the
+   stored master (replayed by tools/master-replay.py) over the frames before
    the first sound, so the stored images and a live run agree.
 
 Needs third_party/mame/mappy (make mame) and mappy.zip in the project root.
@@ -29,11 +29,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "lib"))
 
 from av_trace import (RASTER_BYTES, TRACE_SAMPLES, MameTrace, TraceError,  # noqa: E402
                       master_sample_tick)
-from compare_av import compare, peak_rss_kib  # noqa: E402
+from pixel_compare import compare, peak_rss_kib  # noqa: E402
 
 MAME = ROOT / "third_party" / "mame" / "mappy"
 FRAMES = 7800
@@ -162,9 +162,9 @@ def check_live_agrees_with_stored():
     the first 2,153 frames must match in raster and PCM.
     """
     frames = FIRST_SOUND[0]
-    run = subprocess.run([sys.executable, str(ROOT / "tools" / "compare_av.py"), "--live-mame",
+    run = subprocess.run([sys.executable, str(ROOT / "tools" / "pixel-diff.py"), "--live-mame",
                           "--frames", str(frames), "--program",
-                          str(ROOT / "tests" / "master_replay.py")],
+                          str(ROOT / "tools" / "master-replay.py")],
                          capture_output=True, text=True, timeout=600)
     if run.returncode != 0 or f"Matched {frames} frames" not in run.stdout:
         raise SystemExit(f"live MAME against the stored master: exit {run.returncode} "

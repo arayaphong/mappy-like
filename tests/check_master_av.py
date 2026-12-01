@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The comparator against the stored MAME master (raster only).
 
-The left side is the idle scenario recorded by tools/make_master.py:
+The left side is the idle scenario recorded by tools/master-record.py:
 tests/masters/idle.sha256 and the images in build/master/idle. MAME does not
-run here. The right side is tests/master_replay.py, which replays the master
+run here. The right side is tools/master-replay.py, which replays the master
 itself as a program under test, with one fault injected at a time. Expected
 pixel values are read from the stored images with Pillow, not with the
 comparator's own PNG reader.
@@ -13,7 +13,7 @@ must name the injected frame and nothing earlier, with exit 0 when everything
 matches, 1 for a fully read frame that differs (kept even if the process then
 fails), and 2 for a malformed, short or long stream or a failed process.
 
-Needs the stored images (python3 tools/make_master.py idle) and Pillow.
+Needs the stored images (python3 tools/master-record.py idle) and Pillow.
 """
 
 import subprocess
@@ -22,13 +22,13 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "lib"))
 
 from av_trace import RASTER_BYTES, TRACE_HEADER, master_vblank_tick  # noqa: E402
 from master import Master  # noqa: E402
 
-REPLAY = ROOT / "tests" / "master_replay.py"
-COMPARE = ROOT / "tools" / "compare_av.py"
+REPLAY = ROOT / "tools" / "master-replay.py"
+COMPARE = ROOT / "tools" / "pixel-diff.py"
 SHORT = 13
 HEADER = TRACE_HEADER.size
 MID_PIXEL = HEADER + 4 * 1000 + 2
@@ -92,7 +92,7 @@ def cases():
 
 
 def program(directory, index, arguments):
-    """compare_av.py takes a program, so pass the faults through a script."""
+    """pixel-diff.py takes a program, so pass the faults through a script."""
     script = Path(directory) / f"replay-{index}"
     quoted = " ".join(f"'{argument}'" for argument in arguments)
     script.write_text(f"#!/bin/sh\nexec '{sys.executable}' '{REPLAY}' \"$@\" {quoted}\n")

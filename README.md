@@ -37,9 +37,9 @@ game archive `mappy.zip` in the project root. Pillow is used by the tests.
 | Command | What it does |
 | --- | --- |
 | `make mame` | Clones and builds the pinned MAME master in `third_party/mame` |
-| `python3 tools/make_master.py idle` | Runs MAME once and stores every distinct frame in `build/master/idle` (outside Git), checked against `tests/masters/idle.sha256` |
-| `python3 tools/compare_av.py --program PROGRAM` | Runs `PROGRAM --headless N --trace-av` and compares its frames with the stored master (raster only); `--live-mame` compares raster and sound with a live MAME run |
-| `python3 tests/check_master_av.py` | The comparator against the stored master, with faults injected through `tests/master_replay.py` |
+| `python3 tools/master-record.py idle` | Runs MAME once and stores every distinct frame in `build/master/idle` (outside Git), checked against `tests/masters/idle.sha256` |
+| `python3 tools/pixel-diff.py --program PROGRAM` | Runs `PROGRAM --headless N --trace-av` and compares its frames with the stored master (raster only); `--live-mame` compares raster and sound with a live MAME run |
+| `python3 tests/check_master_av.py` | The comparator against the stored master, with faults injected through `tools/master-replay.py` |
 | `python3 tests/check_mame_trace.py` | A live MAME run gives the recorded raster and 15XX audio digests and agrees with the stored master |
 
 Images and sound taken from the game stay out of Git; only their SHA-256

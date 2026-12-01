@@ -15,16 +15,18 @@ use. It does not download game data.
 
 ## Approach
 
-The goal is a reimplementation of Mappy (US) in `reimpl/` that takes the same
-input and produces the same screen and sound as the original board, frame by
-frame, without running the original program or emulating its chips. How it
-works inside is free; only the output is compared.
+The goal is a reimplementation of Mappy (US) on a modern architecture that
+keeps the original's feel: the same motion, speeds, timing and game rules,
+written with high-level APIs (SDL2 first, a game engine such as Defold later)
+rather than by emulating the board. Alongside it the project builds a
+knowledge base of how the board and the game work, readable by people and by
+AI tools, and comparison tools that check the reimplementation against the
+original.
 
 MAME is the master. It is built from a pinned release in `third_party/mame`
-(outside Git) with only the `mappy` driver and runs unmodified. Its frames are
-recorded once per scenario and stored on the test machine; the comparator then
-checks a program under test against them. See the [roadmap](docs/roadmap.md) and
-the [MAME master](docs/master.md); the plan for `reimpl/` is still being written.
+(outside Git) with only the `mappy` driver and runs unmodified. Its output is
+recorded once per scenario and stored on the test machine. See the
+[roadmap](docs/roadmap.md) and the [MAME master](docs/master.md).
 
 ## Tools and tests
 

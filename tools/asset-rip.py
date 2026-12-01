@@ -8,8 +8,10 @@ Active runtime assets for `reimpl/` are written to `assets/` (tracked in Git):
   mappy.png              320 x 16 RGBA full Mappy animation sheet (20 frames of 16x16)
   goro.png               128 x 16 RGBA full Goro (boss cat) animation sheet (8 frames of 16x16)
   meowky.png             128 x 16 RGBA full Meowky animation sheet (8 frames of 16x16)
-  mappy_logo.png         176 x 48 RGBA full assembled MAPPY title logo (transparent background)
+  mappy_logo.png         176 x 48 RGBA full assembled MAPPY title logo (opaque black curtain)
   namco_logo.png          56 x  8 RGBA full assembled red NAMCO mark (transparent background)
+  house_tiles.png        N*8 x  8 RGBA distinct non-trampoline 8x8 house tile pieces (howto)
+  house_howto.map        60 x 32 house layout + procedural trampoline spans for howto scenes
   mappy.ttf              TrueType 8x8 pixel-outline font extracted from monochrome glyphs in mp1_5.3b
   boot_sprite_test.tsv   relative timed steps (seconds) and relative screen deltas (0..1)
                          for the boot sprite-test stretch, verified bit-for-bit against master
@@ -70,6 +72,7 @@ EXPECTED_ROMS = {
 
 BOOT_SPRITE_FIRST = 410
 BOOT_SPRITE_LAST = 746
+HOWTO_HOUSE_FRAME = 1975
 
 
 class AssetError(Exception):
@@ -616,9 +619,119 @@ def _render_upright_and_to_raw_raster(slot_states, sprites_upright, argb_list, s
     return arr.tobytes()
 
 
+def build_howto_house_assets(tiles, rgb_list, char_lut, vram):
+    """Build compact house_tiles.png (N*8 x 8 RGBA) and house_howto.map (60x32)
+    from MAME's playfield VRAM at idle frame 1975 ($0000..$077F tiles, $0800..$0F7F attrs).
+
+    Trampoline tiles ($78) are omitted from the static map and green trampoline anchor pixels
+    on $6C/$64 are stripped so all trampolines are rendered procedurally.
+    """
+    if len(vram) != 0x1000:
+        raise AssetError(f"Expected 4096 VRAM bytes for howto house, got {len(vram)}")
+
+    cols, rows = 60, 32
+    palette_map = {}   # (tile_id, group, strip_tramp_green) -> 1-based tile index
+    palette_list = []  # ordered list of (tile_id, group, strip_tramp_green)
+    grid_rows = []
+
+    for r in range(rows):
+        row_vals = []
+        for col in range(cols):
+            blk = 59 - col
+            a = blk * 32 + r
+            tid = vram[a]
+            attr = vram[a + 0x800]
+            group = attr & 0x3F
+            fg = (attr >> 6) & 1
+
+            # Omit empty spaces and trampoline body tiles ($78) from static map
+            if tid == 0x20 or tid == 0x78:
+                row_vals.append(0)
+                continue
+
+            strip_green = (tid in (0x6C, 0x64))
+            # Check if tile has any visible (non-transparent) pixels after optional stripping
+            g = tiles[tid]
+            has_visible = False
+            for py in range(8):
+                for px in range(8):
+                    ind = char_lut[group * 4 + g[py][px]]
+                    if ind == 31:
+                        continue
+                    if strip_green and rgb_list[ind] == (0, 255, 0):
+                        continue
+                    has_visible = True
+                    break
+                if has_visible:
+                    break
+            if not has_visible:
+                row_vals.append(0)
+                continue
+
+            key = (tid, group, strip_green)
+            idx = palette_map.get(key)
+            if idx is None:
+                idx = len(palette_list) + 1
+                palette_map[key] = idx
+                palette_list.append(key)
+            row_vals.append(-idx if fg else idx)
+        grid_rows.append(row_vals)
+
+    # Render compact single-row RGBA sheet (len(palette_list) * 8 x 8)
+    width = len(palette_list) * 8
+    height = 8
+    rgba = bytearray(width * height * 4)
+    for tile_idx, (tid, group, strip_green) in enumerate(palette_list):
+        g = tiles[tid]
+        for py in range(8):
+            for px in range(8):
+                ind = char_lut[group * 4 + g[py][px]]
+                if ind == 31:
+                    continue
+                r_c, g_c, b_c = rgb_list[ind]
+                if strip_green and (r_c, g_c, b_c) == (0, 255, 0):
+                    continue
+                off = (py * width + tile_idx * 8 + px) * 4
+                rgba[off:off + 4] = bytes((r_c, g_c, b_c, 255))
+
+    # Detect trampoline spans from $6C .. $78* .. $64 on row 30 (uy = 16 + 30*8 + 5 = 261)
+    trampolines = []
+    for r in range(rows):
+        col = 0
+        while col < cols:
+            blk = 59 - col
+            if vram[blk * 32 + r] == 0x6C:
+                end_col = col + 1
+                while end_col < cols and vram[(59 - end_col) * 32 + r] == 0x78:
+                    end_col += 1
+                if end_col < cols and vram[(59 - end_col) * 32 + r] == 0x64:
+                    # Anchor green starts at +6 px inside $6C and ends at +1 px inside $64 (2 + 24 + 2 = 28 px)
+                    tx = col * 8 + 6
+                    ty = 16 + r * 8 + 5
+                    tw = (end_col * 8 + 2) - tx
+                    trampolines.append((tx, ty, tw))
+                    col = end_col + 1
+                    continue
+            col += 1
+
+    map_lines = [
+        f"# Mappy howto house layout ({cols}x{rows} tiles, 8x8 each, screen rows 2..33).\n",
+        f"# Extracted from MAME ({mame_revision()}) idle frame {HOWTO_HOUSE_FRAME}.\n",
+        "# Values: 0 = empty, +N = bg tile N-1 in house_tiles.png, -N = fg tile N-1 (in front of sprites).\n",
+        f"size {cols} {rows}\n",
+    ]
+    for tx, ty, tw in trampolines:
+        map_lines.append(f"trampoline {tx} {ty} {tw}\n")
+    for r, row_vals in enumerate(grid_rows):
+        map_lines.append(f"row {r} " + " ".join(str(v) for v in row_vals) + "\n")
+
+    return (width, height, rgba), "".join(map_lines)
+
+
 def extract_boot_sprite_test(mame_bin, rom_dir, sprites_upright, argb_list, sprite_lut, masters_dir=MASTERS):
-    """Trace hardware sprite RAM for idle frames 410..746, encode as relative timed steps
-    with normalized [0..1] deltas, and verify playback matches all 337 master frames.
+    """Trace hardware sprite RAM for idle frames 410..746 AND playfield VRAM at frame 1975
+    in a single MAME run, encode boot sprites as relative timed steps with normalized [0..1]
+    deltas, and verify playback matches all 337 master frames.
     """
     if not Path(mame_bin).exists():
         raise AssetError(f"MAME executable not found: {mame_bin}; run `make mame`")
@@ -626,6 +739,7 @@ def extract_boot_sprite_test(mame_bin, rom_dir, sprites_upright, argb_list, spri
     with tempfile.TemporaryDirectory(prefix="asset-rip-") as tmp:
         tmp_path = Path(tmp)
         spr_bin = tmp_path / "spr.bin"
+        vram_bin = tmp_path / "vram_1975.bin"
         lua = tmp_path / "dump_boot_sprites.lua"
         lua.write_text(f"""
 local mem = manager.machine.devices[":maincpu"].spaces["program"]
@@ -642,7 +756,13 @@ sub = emu.add_machine_frame_notifier(function()
         for a = 0x2780, 0x27ff do bytes[#bytes + 1] = string.char(mem:read_u8(a)) end
         out:write(table.concat(bytes))
     end
-    if idx == {BOOT_SPRITE_LAST + 1} then
+    if idx == {HOWTO_HOUSE_FRAME} then
+        local vout, verr = io.open({str(vram_bin)!r}, "wb")
+        if not vout then io.stderr:write(tostring(verr)); os.exit(3) end
+        local vbytes = {{}}
+        for a = 0x0000, 0x0fff do vbytes[#vbytes + 1] = string.char(mem:read_u8(a)) end
+        vout:write(table.concat(vbytes))
+        vout:close()
         out:close()
         manager.machine:exit()
     end
@@ -666,6 +786,7 @@ end)
         if proc.returncode != 0:
             raise AssetError(f"MAME failed while tracing boot sprites: {proc.stderr.strip()}")
         raw = spr_bin.read_bytes()
+        vram_1975 = vram_bin.read_bytes()
 
     total_frames = BOOT_SPRITE_LAST - BOOT_SPRITE_FIRST + 1
     if len(raw) != total_frames * 384:
@@ -780,7 +901,7 @@ end)
             )
         step_elapsed += FRAME_SEC
 
-    return "".join(lines)
+    return "".join(lines), vram_1975
 
 
 def load_recorded_digests(path):
@@ -845,8 +966,14 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     ttf_tmp.write_bytes(build_mappy_ttf(tiles))
     ttf_tmp.replace(out_dir / "mappy.ttf")
 
-    boot_tsv = extract_boot_sprite_test(mame_bin, rom_dir, sprites, argb_list, sprite_lut, masters_dir)
+    boot_tsv, vram_1975 = extract_boot_sprite_test(
+        mame_bin, rom_dir, sprites, argb_list, sprite_lut, masters_dir
+    )
     (out_dir / "boot_sprite_test.tsv").write_text(boot_tsv)
+
+    (ht_w, ht_h, ht_rgba), house_map_txt = build_howto_house_assets(tiles, rgb_list, char_lut, vram_1975)
+    write_rgba_png(out_dir / "house_tiles.png", ht_w, ht_h, ht_rgba)
+    (out_dir / "house_howto.map").write_text(house_map_txt)
 
     # Unused raw reference dumps in tmp/:
     sw, sh, s_rgba = build_sprite_sheet(sprites, rgb_list, sprite_lut)
@@ -870,6 +997,8 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "meowky.png",
         "mappy_logo.png",
         "namco_logo.png",
+        "house_tiles.png",
+        "house_howto.map",
         "mappy.ttf",
         "boot_sprite_test.tsv",
     )

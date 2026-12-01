@@ -265,7 +265,7 @@ double StarringScene::advance(double dt_sec) {
             case Phase::SlideToHowtoPos:
                 if (advance_toward(logo_rel_y_, kLogoHowtoRelY, kLogoSpeedRelY, dt)) {
                     phase_ = Phase::HoldFinal;
-                    hold_rem_sec_ = 31 * kVBlankSec;
+                    hold_rem_sec_ = 32 * kVBlankSec;
                 }
                 break;
 

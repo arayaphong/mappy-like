@@ -40,12 +40,23 @@ struct TextDrawCmd {
     RgbColor color{};
 };
 
+// Procedural parabola trampoline drawn in background layer (no trampoline sprite PNG).
+// dip in [-1.0, +1.0]: 0 = flat, +1.0 = deepest downward stretch (+6 px), -2/3 = upward rebound (-4 px).
+struct TrampolineDrawCmd {
+    double rel_x = 0.0;  // left anchor edge as fraction of 224
+    double rel_y = 0.0;  // flat baseline top pixel as fraction of 288
+    double rel_w = 0.0;  // span width as fraction of 224 (e.g. 28.0 / 224.0)
+    double dip = 0.0;    // normalized deflection in [-1.0, +1.0]
+    RgbColor color{};
+};
+
 // Layered draw list:
-//   1. background images & text
+//   1. background images, procedural trampolines & text
 //   2. sprites & logos
 //   3. foreground high-priority images & text
 struct FrameDrawList {
     std::vector<ImageDrawCmd> bg_images;
+    std::vector<TrampolineDrawCmd> bg_trampolines;
     std::vector<TextDrawCmd> bg_texts;
     std::vector<ImageDrawCmd> sprites;
     std::vector<ImageDrawCmd> fg_images;
@@ -53,6 +64,7 @@ struct FrameDrawList {
 
     void clear() {
         bg_images.clear();
+        bg_trampolines.clear();
         bg_texts.clear();
         sprites.clear();
         fg_images.clear();

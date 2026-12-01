@@ -100,12 +100,19 @@ def check_assets():
     meowky_img = Image.open(ASSETS_DIR / "meowky.png")
     logo_img = Image.open(ASSETS_DIR / "mappy_logo.png")
     namco_img = Image.open(ASSETS_DIR / "namco_logo.png")
+    house_img = Image.open(ASSETS_DIR / "house_tiles.png")
     tmp_dir = ROOT / "tmp"
     spr_img = Image.open(tmp_dir / "sprites.png")
     til_img = Image.open(tmp_dir / "tiles.png")
     check(mappy_img.size == (320, 16) and goro_img.size == (128, 16) and meowky_img.size == (128, 16)
-          and logo_img.size == (176, 48) and namco_img.size == (56, 8),
-          f"active sprites in assets/: mappy={mappy_img.size}, goro={goro_img.size}, meowky={meowky_img.size}, logo={logo_img.size}, namco={namco_img.size}")
+          and logo_img.size == (176, 48) and namco_img.size == (56, 8)
+          and house_img.height == 8 and house_img.width > 0 and house_img.width % 8 == 0,
+          f"active sprites/tiles in assets/: mappy={mappy_img.size}, goro={goro_img.size}, meowky={meowky_img.size}, logo={logo_img.size}, namco={namco_img.size}, house_tiles={house_img.size}")
+    house_map = (ASSETS_DIR / "house_howto.map").read_text().splitlines()
+    tramp_lines = [l for l in house_map if l.startswith("trampoline ")]
+    row_lines = [l for l in house_map if l.startswith("row ")]
+    check(len(row_lines) == 32 and len(tramp_lines) == 2,
+          f"house_howto.map has 32 rows and 2 procedural trampolines (rows={len(row_lines)}, tramps={len(tramp_lines)})")
     check(spr_img.size == (2048, 256) and til_img.size == (2048, 512),
           f"raw reference sheets in tmp/: sprites={spr_img.size}, tiles={til_img.size}")
     check(not (ASSETS_DIR / "sprites.png").exists() and not (ASSETS_DIR / "tiles.png").exists(),
@@ -141,6 +148,10 @@ def check_reimpl_sprite_test():
     rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--frames", "1974", "--from", "1017", "--to", "1973")
     check(rc == 0 and "Matched 957 frames (frames 1017-1973)" in line,
           f"reimpl/mappy matches master on starring (1017-1973): {line[:85]}")
+
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "1975", "--to", "2299")
+    check(rc == 0 and "Matched 325 frames (frames 1975-2299)" in line,
+          f"reimpl/mappy matches master on howto-house/trampoline/gap-1 (1975-2299): {line[:85]}")
 
 
 def main():

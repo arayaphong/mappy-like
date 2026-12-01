@@ -19,6 +19,31 @@
 
 ## บันทึก
 
+### 2026-12-01: เพิ่มฉาก `howto-house` + `howto-trampoline` + `howto-gap-1` (`1,975–2,299`) พร้อมแทรมโพลีนแบบ procedural parabola
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `0fb25c3`
+**ทำอะไรไป**
+- เพิ่มเอกสารคลังความรู้ `knowledge/logic/mappy-movement-and-trampoline.md` (และสารบัญใน `knowledge/README.md`) บันทึกพิกัดโลกฉากบ้าน 3 ชั้น (ระยะห่างชั้น `32 px`), สถานะการเคลื่อนที่ของ Mappy (`$2000`), ความเร็วพื้นฐาน (`1 px/VBlank` แนวราบ, `2 px/VBlank` แนวดิ่ง) และสูตรเส้นโค้งพาราโบลาพร้อมลำดับเปลี่ยนสีของแทรมโพลีน (`green -> blue -> green`)
+- อัปเดต `tools/asset-rip.py` ให้ดึง VRAM ฉากบ้านที่เฟรม `1,975` ในการรัน MAME ครั้งเดียวกับ `boot_sprite_test` สร้างไฟล์ `assets/house_tiles.png` (`368×8` RGBA = 46 ชิ้นส่วนบ้านที่ไม่รวมแทรมโพลีน โดยตัดพิกเซลสีเขียวที่ปลายแทรมโพลีน `$6C`/`$64` ออก) และ `assets/house_howto.map` (ผังบ้าน `60×32` แยกชั้น `bg`/`fg` พร้อมพิกัดปล่องแทรมโพลีน 2 จุด) และอัปเดต `tests/masters/assets.sha256`
+- เพิ่ม `TrampolineDrawCmd` ใน `reimpl/src/draw_commands.hpp` และวาดเส้นโค้งพาราโบลาแบบ procedural ใน `reimpl/src/sdl_renderer.hpp/.cpp` (`dy(u) = round(sign * (y0 + d * (1 - u^2)))`, หนา 1 พิกเซลตรรกะ, รองรับทุกขนาดหน้าต่างและทุกสีโดยไม่ต้องมีรูปสไปรต์แทรมโพลีน)
+- สร้าง `reimpl/src/house_map.hpp/.cpp` และ `reimpl/src/howto_trampoline_scene.hpp/.cpp` ต่อท้าย `StarringScene` ใน `reimpl/src/main.cpp` (พร้อมแก้ `HoldFinal` ใน `reimpl/src/starring_scene.cpp` จาก 31 เป็น 32 เฟรมให้ส่งไม้ต่อที่เฟรม `1,974` พอดี): วาดบ้านเต็ม 3 ชั้นทันทีโดยไม่จำลองอาการหลังคาขาดครึ่งเฟรมของ 6809 ที่เฟรม `1,974`, Mappy เดินซ้าย-กระโดดโค้งลงปล่อง-ตกดิ่ง-พักแสดง `"JUMP ON TRAMPOLINE"`-กดและดีดขึ้นจากแทรมโพลีน-โค้งลงพื้นชั้น 1 พร้อม `"10 PTS."` และพัก `howto-gap-1`
+- อัปเดต `tests/check_range_and_assets.py`, `docs/roadmap.md`, `docs/master.md` และ `README.md`
+**ตรวจแล้ว**
+- `python3 tools/asset-rip.py` ตรงกับ `tests/masters/assets.sha256` ครบทั้ง 9 ไฟล์ใน `assets/`
+- `make reimpl` คอมไพล์ผ่านโดยไม่มีคำเตือน (`-Wall -Wextra -Wpedantic`)
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master-start 410 --to 1973` ตรงกับ master `idle` ครบ **1,564 เฟรม (`410–1,973`, `100,896,768` พิกเซล)**
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master-start 410 --from 1975 --to 2299` ตรงกับ master `idle` ครบ **325 เฟรม (`1,975–2,299`, `20,966,400` พิกเซล)**
+- `python3 tests/check_range_and_assets.py` (ผ่านครบ 27 ข้อ), `python3 tests/check_scenarios.py` (ผ่านครบ 11 ข้อ) และ `python3 tests/check_rom_probe.py` (ผ่านครบ 13 ข้อ รวมตรวจ frontmatter ของ `knowledge/logic/mappy-movement-and-trampoline.md`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- เฟรม `1,974` ของ master จงใจไม่เทียบพิกเซลเพราะเป็นอาการวาดหลังคาไม่ทัน VBlank ของ 6809 บนบอร์ดจริง
+- ฉากสาธิตย่อยถัดไปใน `howto-*` (`howto-door` `2,300–2,567`, `howto-microwave` `2,600–2,906` ฯลฯ) ยังไม่ได้เริ่ม รอคุยออกแบบกับเจ้าของงาน
+**ข้อควรรู้**
+- ใน `howto-trampoline` รีจิสเตอร์เลื่อนฉาก `$1389 = $FF` เท่ากับเลื่อนฉากไปทางซ้าย `1 px` (`kScrollRelX = 1.0 / 224.0`) ข้อความที่อยู่ในฉากบ้าน (`"JUMP ON TRAMPOLINE"`, `"10"`, `"PTS."`) จึงเลื่อนตาม `kScrollRelX` ด้วย ส่วน HUD บน-ล่างอยู่นิ่ง
+- แอปทดลองวาดแทรมโพลีนแบบโต้ตอบ `tmp/trampoline_demo` ยังคงเก็บไว้ใน `tmp/` (นอก Git)
+**งานถัดไป** คุยกับเจ้าของงานเพื่อวางแผน Step 2 ของฉาก `howto-*` (`howto-door`, เฟรม `2,300–2,567`) — ระบบประตูธรรมดา การเปิด-ปิดประตู และการเดินของแมว Meowky/Goro
+
+— Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-01, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-01: เพิ่ม `assets/goro.png`, `assets/meowky.png` และฉาก `starring` (`1,017–1,973`) แบบเคลื่อนที่ต่อเนื่อง
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `c7516b5`

@@ -80,6 +80,11 @@ public:
         }
     }
 
+    bool is_finished() const {
+        return scenes_.empty()
+            || (current_ + 1 >= scenes_.size() && scenes_[current_]->is_finished());
+    }
+
     std::size_t current_index() const { return current_; }
     std::size_t scene_count() const { return scenes_.size(); }
 

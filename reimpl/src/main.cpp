@@ -41,7 +41,8 @@ struct Options {
     uint64_t headless_frames = 0;
     bool trace_av = false;
     int window_scale = 3;
-    int fps_cap = 0;  // 0 = display VSync, >0 = explicit cap (e.g. 60, 120)
+    int fps_cap = 0;       // 0 = VSync (unless no_vsync), >0 = explicit cap (e.g. 60, 120)
+    bool no_vsync = false; // disable VSync (with fps_cap == 0 -> unlimited FPS)
     int start_frame = kMasterStartFrame;  // master `idle` frame to start at in windowed mode
     std::filesystem::path input_path;
     std::filesystem::path assets_dir;
@@ -101,6 +102,8 @@ bool parse_args(int argc, char** argv, Options& opt, std::string& error) {
             const char* v = need_val("--fps");
             if (!v) return false;
             opt.fps_cap = std::max(0, std::atoi(v));
+        } else if (arg == "--no-vsync") {
+            opt.no_vsync = true;
         } else if (arg == "--start-frame" || arg == "--from") {
             const char* v = need_val(arg.c_str());
             if (!v) return false;
@@ -280,7 +283,7 @@ int run_windowed(const Options& opt, mappy::SceneSequence& sequence) {
     }
 
     Uint32 render_flags = SDL_RENDERER_ACCELERATED;
-    if (opt.fps_cap == 0) {
+    if (opt.fps_cap == 0 && !opt.no_vsync) {
         render_flags |= SDL_RENDERER_PRESENTVSYNC;
     }
     SDL_Renderer* renderer = SDL_CreateRenderer(window, -1, render_flags);

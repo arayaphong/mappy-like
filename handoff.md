@@ -19,6 +19,22 @@
 
 ## บันทึก
 
+### 2026-12-01: เพิ่มตัวเลือก `--no-vsync` สำหรับรันแบบ unlimited FPS ใน `reimpl/mappy`
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `8150c78`
+**ทำอะไรไป**
+- เพิ่มแฟล็ก `--no-vsync` ใน `reimpl/src/main.cpp` เพื่อปิด `SDL_RENDERER_PRESENTVSYNC` (เมื่อไม่ระบุ `--fps` จะวิ่งแบบ unlimited FPS และแสดงค่า FPS จริงบน title bar)
+**ตรวจแล้ว**
+- `make reimpl` คอมไพล์ผ่านไม่มีคำเตือน (`-Wall -Wextra -Wpedantic`)
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master-start 410 --from 1975 --to 2567` ผ่านครบ 593 เฟรม
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- โหมดหน้าต่างจริงยังไม่ได้เปิดดูบนหน้าจอใน sandbox
+**ข้อควรรู้**
+- ลอจิคทุกฉากเดินด้วย `dt_sec` จริง ความเร็วตัวละครและเสียงจึงคงเดิมแม้รันแบบ `--no-vsync`
+**งานถัดไป** คุยกับเจ้าของงานเพื่อวางแผน Step 3 ใน `HowtoScene`: `howto-microwave` (`2,568–3,450`)
+
+— Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-01, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-01: เพิ่มเครื่องมือ `tools/sound-cut.py`, เสียง `assets/sfx_trampoline.wav` และระบบเสียง `SdlAudio` ใน `reimpl/`
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `4887278`

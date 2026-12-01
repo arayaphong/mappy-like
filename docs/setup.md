@@ -95,8 +95,8 @@ MAPPY_FRAMES=7800 timeout -s KILL 300 third_party/mame/mappy mappy -rompath . \
 ใน Git มีแค่ digest ของ master ส่วนภาพทุกเฟรมต้องสร้างในเครื่อง:
 
 ```bash
-python3 tools/master-record.py idle                      # ราว 1.5 นาทีครั้งแรก
-python3 tools/master-record.py --monkey-play coin-start  # ราว 30 วินาที
+python3 tools/master-record.py idle                      # ไม่ถึง 2 นาทีครั้งแรก ถ้ามีภาพอยู่แล้วราว 15 วินาที
+python3 tools/master-record.py --monkey-play coin-start  # ไม่ถึง 1 นาที
 ```
 
 ทั้งสองคำสั่งต้องจบด้วย `Matches .../tests/masters/<ชื่อ>.sha256` ภาพอยู่ที่ `build/master/idle/` และ `build/master/coin-start/`
@@ -107,10 +107,10 @@ python3 tools/master-record.py --monkey-play coin-start  # ราว 30 วิ�
 
 | คำสั่ง | บรรทัดสุดท้ายที่ต้องได้ | เวลาโดยประมาณ |
 | --- | --- | ---: |
-| `python3 tests/check_scenarios.py` | `All scenario checks passed (without MAME).` | 5 วินาที |
+| `python3 tests/check_scenarios.py` | `All scenario checks passed (without MAME).` | 10 วินาที |
 | `python3 tests/check_master_av.py` | `All 19 cases reported as expected against the stored master.` | 35 วินาที |
 | `python3 tests/check_mame_trace.py` | `Live MAME matches the stored master over frames 0-2152 (raster and PCM)` | 25 วินาที |
-| `python3 tests/check_scenarios.py --with-mame` | `All scenario checks passed.` | 2 นาที |
+| `python3 tests/check_scenarios.py --with-mame` | `All scenario checks passed.` | 1 นาที |
 
 ทุกชุดต้องจบด้วยสถานะ 0 (`echo $?`) ผ่านครบแปลว่าเครื่องพร้อมทำงานต่อ
 

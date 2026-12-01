@@ -40,19 +40,25 @@ segments:
      th: "NOW ON TO THE STORY / PLAYER 1 READY! พร้อมตัวละครเดินด้านล่าง"}
   - {id: play-1, from: 1134, to: 1576, show: 1420, part: game,
      title: "round 1",
-     th: "เริ่มเล่นรอบ 1 สคริปต์เดินขวา (1,194–1,253) กดเปิดประตู (1,254) เดินซ้าย (1,318–1,407) และเปิดประตู (1,408) จากนั้นไม่กดอะไร"}
-  - {id: caught-1, from: 1577, to: 1871, show: 1650, part: game,
+     th: "เริ่มเล่นรอบ 1 สคริปต์เดินขวา (1,194–1,253) กดเปิดประตู (1,254) เดินซ้าย (1,318–1,407) และเปิดประตู (1,408) จากนั้นไม่กดอะไร Mappy จึงยืนรอ แมวสีชมพูมาชนที่ชั้นล่างราวเฟรม 1,560"}
+  - {id: caught-1, from: 1577, to: 1678, show: 1640, part: game,
      title: "caught",
-     th: "Mappy น่าจะถูกแมวจับ: ภาพนิ่ง (1,577–1,678) แล้วตามด้วยฉากเสียชีวิต (ยังไม่ยืนยัน)"}
+     th: "Mappy ถูกแมวจับ ภาพหยุดนิ่ง 102 เฟรม (ราว 1.7 วินาที) แบบเดียวกับในโหมดสาธิต"}
+  - {id: death-1, from: 1679, to: 1871, show: 1750, part: game,
+     title: "death",
+     th: "ท่าตาย: แมวและของหายจากจอ เหลือ Mappy หมุน ไอคอนชีวิตลดจาก 2 เหลือ 1"}
   - {id: ready-2, from: 1872, to: 1996, show: 1900, part: game,
      title: "ready (life 2)",
      th: "จอดำ PLAYER 1 READY! ก่อนเล่นต่อด้วยชีวิตถัดไป"}
   - {id: play-2, from: 1997, to: 2319, show: 2100, part: game,
      title: "round 1 again",
      th: "เล่นรอบ 1 ต่อ ไม่มีการกดปุ่ม"}
-  - {id: caught-2, from: 2320, to: 2614, show: 2400, part: game,
+  - {id: caught-2, from: 2320, to: 2421, show: 2400, part: game,
      title: "caught",
-     th: "Mappy น่าจะถูกแมวจับอีกครั้ง ภาพนิ่ง (2,320–2,421) แล้วตามด้วยฉากเสียชีวิต (ยังไม่ยืนยัน)"}
+     th: "Mappy ถูกแมวจับอีกครั้ง ภาพหยุดนิ่ง 102 เฟรม"}
+  - {id: death-2, from: 2422, to: 2614, show: 2500, part: game,
+     title: "death",
+     th: "ท่าตาย ชีวิตลดอีกหนึ่ง"}
   - {id: ready-3, from: 2615, to: 2739, show: 2700, part: game,
      title: "ready (life 3)",
      th: "จอดำ PLAYER 1 READY! / ROUND 1"}

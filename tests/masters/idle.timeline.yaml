@@ -58,9 +58,18 @@ segments:
   - {id: howto-copyright, from: 3451, to: 3631, show: 3600, part: loop 1,
      title: "copyright",
      th: "ฉากบ้านพร้อม © 1983 NAMCO ALL RIGHTS RESERVED"}
-  - {id: demo-play, from: 3632, to: 5532, show: 4500, part: loop 1,
+  - {id: demo-play, from: 3632, to: 5265, show: 4500, part: loop 1,
      title: "demo play",
-     th: "ฉากเล่นสาธิต: ด่านเต็ม มีแมว ประตู ของที่เก็บ และขึ้น GAME OVER"}
+     th: "ฉากเล่นสาธิต: ด่านเต็ม มีแมว ประตู และของที่เก็บ ข้อความ GAME OVER ค้างกลางจอตลอดการสาธิต"}
+  - {id: demo-caught, from: 5266, to: 5366, show: 5300, part: loop 1,
+     title: "caught",
+     th: "Mappy ถูกแมวจับ ภาพหยุดนิ่ง 101 เฟรม (ราว 1.7 วินาที) จังหวะเดียวกับตอนเล่นจริง"}
+  - {id: demo-death, from: 5367, to: 5470, show: 5420, part: loop 1,
+     title: "death",
+     th: "ท่าตาย: แมวและของหายจากจอ เหลือ Mappy หมุนอยู่ตัวเดียว"}
+  - {id: demo-end, from: 5471, to: 5532, show: 5500, part: loop 1,
+     title: "demo end",
+     th: "Mappy นิ่งหลังท่าตาย การสาธิตจบเมื่อตายครั้งแรก"}
   - {id: top5-draw, from: 5533, to: 5758, show: 5650, part: loop 1,
      title: "TOP 5 drawing",
      th: "จอเกือบดำ แล้วค่อยๆ วาดตาราง TOP 5"}

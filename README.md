@@ -38,6 +38,8 @@ game archive `mappy.zip` in the project root. Pillow is used by the tests.
 | --- | --- |
 | `make mame` | Clones and builds the pinned MAME master in `third_party/mame` |
 | `python3 tools/master-record.py idle` | Runs MAME once and stores every distinct frame in `build/master/idle` (outside Git), checked against `tests/masters/idle.sha256` |
+| `python3 tools/master-record.py --monkey-play coin-start` | The same for a scripted scenario: the YAML steps press buttons when screen situations appear, and the buttons actually pressed are kept in `tests/masters/coin-start.inputs` |
+| `python3 tests/check_scenarios.py [--with-mame]` | Scenarios, situations and input timing |
 | `python3 tools/pixel-diff.py --program PROGRAM` | Runs `PROGRAM --headless N --trace-av` and compares its frames with the stored master (raster only); `--live-mame` compares raster and sound with a live MAME run |
 | `python3 tests/check_master_av.py` | The comparator against the stored master, with faults injected through `tools/master-replay.py` |
 | `python3 tests/check_mame_trace.py` | A live MAME run gives the recorded raster and 15XX audio digests and agrees with the stored master |

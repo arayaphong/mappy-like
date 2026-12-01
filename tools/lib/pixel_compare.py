@@ -5,12 +5,13 @@ See tools/pixel-diff.py for the modes, the report and the exit status.
 
 import hashlib
 import resource
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
 from av_trace import (RASTER_BYTES, RASTER_WIDTH, MameTrace, ReimplTrace, TraceError,
                       master_sample_tick, master_vblank_tick)
-from master import STORE, Master, MasterError
+from master import MASTERS, STORE, Master, MasterError
 
 ROOT = Path(__file__).resolve().parents[2]
 MAME = ROOT / "third_party" / "mame" / "mappy"
@@ -141,6 +142,8 @@ def compare_stored(master, right):
     result = Result()
     video = hashlib.sha256()
     for frame, raster, _ in right:
+        if frame < master.first:  # before the recording: read and header-checked only
+            continue
         digest = hashlib.sha256(raster).hexdigest()
         if digest != master.digest(frame):
             stored = master.raster(frame)
@@ -157,14 +160,27 @@ def compare_stored(master, right):
     return result
 
 
-def run_stored(scenario, program, frames=None, store=STORE):
-    """Stored master on the left, the program under test on the right, raster only."""
-    master = Master(scenario, store=store)
-    frames = master.frames if frames is None else frames
-    if frames > master.frames:
-        raise MasterError(f"Master {scenario} has {master.frames} frames, {frames} requested")
-    with ReimplTrace(program, frames) as right:
-        return compare_stored(master, right), master
+def run_stored(scenario, program, frames=None, store=STORE, directory=MASTERS):
+    """Stored master on the left, the program under test on the right, raster only.
+
+    The program runs from cold boot with the master's applied input events
+    (--input FILE) and frames before the recording are read but not compared.
+    The scenario file must still be the one the master was recorded from.
+    """
+    master = Master(scenario, directory, store)
+    path = master.directory / f"{scenario}.yaml"
+    if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != master.digests.scenario_sha256:
+        raise MasterError(f"{path} changed since its master was recorded; "
+                          f"run tools/master-record.py {scenario} --update")
+    frames = master.end if frames is None else frames
+    if not master.first < frames <= master.end:
+        raise MasterError(f"Master {scenario} records frames {master.first}-{master.end - 1}; "
+                          f"cannot compare {frames} frames from cold boot")
+    with tempfile.TemporaryDirectory(prefix="pixel-diff-") as directory:
+        inputs = Path(directory) / "inputs.txt"
+        inputs.write_text(master.inputs_text())
+        with ReimplTrace(program, frames, arguments=["--input", str(inputs)]) as right:
+            return compare_stored(master, right), master
 
 
 def run_live(program, frames, mame=MAME, rom_path=ROOT):

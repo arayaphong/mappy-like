@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """master-replay: stand-in program under test that replays a stored master as a --trace-av stream.
 
-    master-replay.py --headless N --trace-av [--scenario NAME] [faults]
+    master-replay.py --headless N --trace-av [--input FILE] [--scenario NAME] [faults]
 
 Writes MPNF version 2 records whose rasters are the stored master's images
 (build/master/NAME) and whose PCM is silent, so the comparator can be tested
-over the whole scenario before a reimplementation exists. Faults change one
+over the whole scenario before a reimplementation exists. --input is accepted
+and ignored: the master already contains the effect of its inputs. Frames
+before the master's first recorded frame are black. Faults change one
 frame or the stream:
 
   --flip-pixel FRAME:X:Y        flip the low bit of one pixel
@@ -46,6 +48,7 @@ def main():
     parser.add_argument("--headless", type=int, required=True)
     parser.add_argument("--trace-av", action="store_true", required=True)
     parser.add_argument("--scenario", default="idle")
+    parser.add_argument("--input")
     parser.add_argument("--flip-pixel", type=numbers(3))
     parser.add_argument("--swap-frames", type=int)
     parser.add_argument("--raster-tick-offset", type=numbers(2))
@@ -60,9 +63,13 @@ def main():
     silence = bytes(2 * TRACE_SAMPLES)
     cached, cached_digest = None, None
 
+    black = bytes([0, 0, 0, 0xFF]) * (WIDTH * 224)
+
     def record(frame):
         nonlocal cached, cached_digest
-        if master.digest(frame) != cached_digest:  # consecutive frames often repeat
+        if frame < master.first:
+            cached, cached_digest = black, None
+        elif master.digest(frame) != cached_digest:  # consecutive frames often repeat
             cached, cached_digest = master.raster(frame), master.digest(frame)
             if cached is None:
                 raise SystemExit(f"No stored image for frame {frame}; run tools/master-record.py")

@@ -1,28 +1,30 @@
 """Stored MAME master: per-frame raster digests in Git, images outside it.
 
-A scenario is a cold boot run for a number of frames with a set of inputs.
-For each scenario `NAME`:
+For each scenario `NAME` (see tools/lib/play.py):
 
-  tests/masters/NAME.scenario   what to run (in Git)
+  tests/masters/NAME.yaml       what to run (in Git)
   tests/masters/NAME.sha256     what the MAME master showed (in Git)
+  tests/masters/NAME.inputs     the button events that were applied (in Git;
+                                monkey-play scenarios only)
   build/master/NAME/HASH.png    each distinct raster as a lossless PNG (not in Git)
 
-The digest file holds the SHA-256 of every frame's raster (288 x 224
+The digest file holds the SHA-256 of every recorded frame's raster (288 x 224
 0xAARRGGBB, little-endian, unrotated), written as ranges of consecutive frames
-with the same raster. That is enough to tell which frame differs without any
-image. The images come from the game's ROM, so they stay on the test machine;
-tools/master-record.py regenerates them from MAME and checks them against the
-digests. A PNG is named by the SHA-256 of the raster it holds, and loading one
-checks that again.
-
-Scenario file: `frames N` and, later, input events. Lines starting with # are
-comments.
+with the same raster, with frame numbers counted from cold boot. Its header
+gives the MAME revision, the first recorded frame (`from`), the number of
+frames, the SHA-256 of all rasters in order (`stream`), of the scenario file
+(`scenario`) and of the applied input events (`inputs`). That is enough to tell
+which frame differs without any image, and to refuse a scenario or input that
+no longer matches the recording. The images come from the game's ROM, so they
+stay on the test machine; tools/master-record.py regenerates them from MAME
+and checks them against the digests. A PNG is named by the SHA-256 of the
+raster it holds, and loading one checks that again.
 """
 
 import hashlib
 import struct
 import zlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -40,48 +42,35 @@ class MasterError(Exception):
 
 
 @dataclass
-class Scenario:
-    name: str
-    frames: int
-    inputs: list = field(default_factory=list)
-
-
-def load_scenario(name, directory=MASTERS):
-    path = Path(directory) / f"{name}.scenario"
-    if not path.exists():
-        raise MasterError(f"No scenario {path}")
-    frames, inputs = None, []
-    for number, line in enumerate(path.read_text().splitlines(), 1):
-        words = line.split("#", 1)[0].split()
-        if not words:
-            continue
-        if words[0] == "frames" and len(words) == 2 and words[1].isdigit() and int(words[1]) > 0:
-            frames = int(words[1])
-        else:
-            inputs.append((number, line.strip()))
-    if frames is None:
-        raise MasterError(f"{path}: needs a line 'frames N'")
-    return Scenario(name, frames, inputs)
-
-
-@dataclass
 class Digests:
     name: str
     mame: str            # tag and commit of the MAME master
-    frames: int
-    stream_sha256: str   # SHA-256 of every raster in frame order
-    per_frame: list      # one hex digest per frame
+    first: int           # first recorded frame, counted from cold boot
+    stream_sha256: str   # SHA-256 of every recorded raster in frame order
+    per_frame: list      # one hex digest per recorded frame
+    scenario_sha256: str  # SHA-256 of tests/masters/NAME.yaml as recorded
+    inputs_sha256: str    # SHA-256 of the applied input events (see play.events_text)
+
+    @property
+    def end(self):
+        """One past the last recorded frame: the frames to run from cold boot."""
+        return self.first + len(self.per_frame)
 
     def write(self, directory=MASTERS):
         lines = [DIGEST_HEADER.format(name=self.name), f"mame {self.mame}\n",
-                 f"frames {self.frames}\n", f"stream {self.stream_sha256}\n"]
-        start = 0
-        for frame in range(1, self.frames + 1):
-            if frame == self.frames or self.per_frame[frame] != self.per_frame[start]:
-                span = f"{start}" if frame - 1 == start else f"{start}-{frame - 1}"
-                lines.append(f"{span} {self.per_frame[start]}\n")
-                start = frame
+                 f"from {self.first}\n", f"frames {len(self.per_frame)}\n",
+                 f"stream {self.stream_sha256}\n", f"scenario {self.scenario_sha256}\n",
+                 f"inputs {self.inputs_sha256}\n"]
+        count, start = len(self.per_frame), 0
+        for index in range(1, count + 1):
+            if index == count or self.per_frame[index] != self.per_frame[start]:
+                a, b = self.first + start, self.first + index - 1
+                lines.append(f"{a if a == b else f'{a}-{b}'} {self.per_frame[start]}\n")
+                start = index
         (Path(directory) / f"{self.name}.sha256").write_text("".join(lines))
+
+
+HEADER_FIELDS = ("mame", "from", "frames", "stream", "scenario", "inputs")
 
 
 def load_digests(name, directory=MASTERS):
@@ -93,23 +82,28 @@ def load_digests(name, directory=MASTERS):
         words = line.split("#", 1)[0].split()
         if not words:
             continue
-        if words[0] in ("mame", "frames", "stream"):
+        if words[0] in HEADER_FIELDS:
             fields[words[0]] = " ".join(words[1:])
             continue
-        first, _, last = words[0].partition("-")
+        if "from" not in fields:
+            raise MasterError(f"{path}:{number}: frame lines must follow the header")
+        a, _, b = words[0].partition("-")
         try:
-            first, last = int(first), int(last or first)
+            a, b = int(a), int(b or a)
         except ValueError:
             raise MasterError(f"{path}:{number}: cannot read {line!r}") from None
-        if first != len(per_frame) or last < first or len(words) != 2 or len(words[1]) != 64:
-            raise MasterError(f"{path}:{number}: expected frames from {len(per_frame)}: {line!r}")
-        per_frame.extend([words[1]] * (last - first + 1))
-    missing = {"mame", "frames", "stream"} - fields.keys()
+        expected = int(fields["from"]) + len(per_frame)
+        if a != expected or b < a or len(words) != 2 or len(words[1]) != 64:
+            raise MasterError(f"{path}:{number}: expected frames from {expected}: {line!r}")
+        per_frame.extend([words[1]] * (b - a + 1))
+    missing = set(HEADER_FIELDS) - fields.keys()
     if missing:
-        raise MasterError(f"{path}: missing {', '.join(sorted(missing))}")
+        raise MasterError(f"{path}: missing {', '.join(sorted(missing))}; "
+                          f"run tools/master-record.py {name} --update")
     if int(fields["frames"]) != len(per_frame):
         raise MasterError(f"{path}: lists {len(per_frame)} frames, header says {fields['frames']}")
-    return Digests(name, fields["mame"], len(per_frame), fields["stream"], per_frame)
+    return Digests(name, fields["mame"], int(fields["from"]), fields["stream"], per_frame,
+                   fields["scenario"], fields["inputs"])
 
 
 def mame_revision():
@@ -174,19 +168,44 @@ def read_png(path):
 
 
 class Master:
-    """A scenario's digests, and its images when they have been generated."""
+    """A scenario's digests, inputs, and images when they have been generated."""
 
     def __init__(self, name, directory=MASTERS, store=STORE):
         self.digests = load_digests(name, directory)
         self.name = name
+        self.directory = Path(directory)
         self.store = Path(store) / name
 
     @property
+    def first(self):
+        return self.digests.first
+
+    @property
+    def end(self):
+        return self.digests.end
+
+    @property
     def frames(self):
-        return self.digests.frames
+        """Frames to run from cold boot to cover the recording."""
+        return self.digests.end
 
     def digest(self, frame):
-        return self.digests.per_frame[frame]
+        if not self.first <= frame < self.end:
+            raise MasterError(f"Master {self.name} records frames {self.first}-{self.end - 1}, "
+                              f"not {frame}")
+        return self.digests.per_frame[frame - self.first]
+
+    def inputs_path(self):
+        return self.directory / f"{self.name}.inputs"
+
+    def inputs_text(self):
+        """The applied input events, checked against the digest file."""
+        path = self.inputs_path()
+        text = path.read_text() if path.exists() else ""
+        if hashlib.sha256(text.encode()).hexdigest() != self.digests.inputs_sha256:
+            raise MasterError(f"{path} does not match the inputs recorded with the master; "
+                              f"run tools/master-record.py {self.name}")
+        return text
 
     def image_path(self, frame):
         return self.store / f"{self.digest(frame)}.png"

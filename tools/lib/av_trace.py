@@ -69,17 +69,27 @@ class _ProcessTrace:
     raster_tick = staticmethod(master_vblank_tick)
     sample_tick = staticmethod(master_sample_tick)
 
+    audio = True  # False: records carry no PCM (0 Hz, 0 samples)
+
     def _buffers(self):
         self.raster = bytearray(RASTER_BYTES)
-        self.pcm = bytearray(2 * TRACE_SAMPLES)
+        self.pcm = bytearray(2 * TRACE_SAMPLES if self.audio else 0)
         self._header = bytearray(TRACE_HEADER.size)
 
+    first = 0  # frame number of the first record
+    open_ended = False  # the stream may end cleanly before `frames` (a ceiling then)
+
     def __iter__(self):
-        for frame in range(self.frames):
-            self._fill(self._header, frame, "header")
+        for frame in range(self.first, self.frames):
+            if self.open_ended and not self._fill(self._header, frame, "header", may_end=True):
+                self.frames = frame  # the producer stopped here
+                return
+            if not self.open_ended:
+                self._fill(self._header, frame, "header")
             self._check_header(frame)
             self._fill(self.raster, frame, "raster")
-            self._fill(self.pcm, frame, "PCM")
+            if self.pcm:
+                self._fill(self.pcm, frame, "PCM")
             yield frame, self.raster, self.pcm
 
     def _check_header(self, frame):
@@ -98,20 +108,24 @@ class _ProcessTrace:
         if audio_tick != master_sample_tick(frame, 0):
             raise TraceError(f"{where}: PCM sample 0 tick {audio_tick}, "
                              f"expected {master_sample_tick(frame, 0)}")
-        if (rate, samples) != (TRACE_SAMPLE_RATE, TRACE_SAMPLES):
+        expected = (TRACE_SAMPLE_RATE, TRACE_SAMPLES) if self.audio else (0, 0)
+        if (rate, samples) != expected:
             raise TraceError(f"{where}: {samples} samples at {rate} Hz, expected "
-                             f"{TRACE_SAMPLES} at {TRACE_SAMPLE_RATE} Hz")
+                             f"{expected[1]} at {expected[0]} Hz")
 
-    def _fill(self, buffer, frame, what):
+    def _fill(self, buffer, frame, what, may_end=False):
         view = memoryview(buffer)
         filled = 0
         while filled < len(buffer):
             count = self._stream.readinto(view[filled:])
+            if not count and may_end and filled == 0:
+                return False
             if not count:
                 raise TraceError(f"{self.name}: stream ended in {what} of frame {frame} "
                                  f"({filled} of {len(buffer)} bytes)"
                                  f"{self._status_note()}")
             filled += count
+        return True
 
     def finish(self):
         if self._stream.read(1):
@@ -178,16 +192,25 @@ class MameTrace(_ProcessTrace):
     settings: MAME writes cfg/mappy.cfg on exit even with -noreadconfig. MAME
     is stopped with SIGKILL, since it can ignore SIGTERM after a Lua error.
     `script_frames` overrides the frame count given to the script, to test
-    traces that end early or run long.
+    traces that end early or run long. `first` skips writing earlier frames
+    (MAPPY_FROM). `environment` passes the other MAPPY_* settings of
+    trace.lua (inputs, situations, plan, stop). With `open_ended`, `frames`
+    is a ceiling and the trace may end cleanly earlier, at a stop situation;
+    `frames` then becomes the number of frames actually produced.
     """
 
     SCRIPT = ROOT / "tools" / "mame" / "trace.lua"
     START_TIMEOUT = 60  # seconds for MAME to start and open the FIFO
 
     def __init__(self, executable, rom_path, frames, name="MAME", arguments=(),
-                 script_frames=None, script=None):
-        if frames < 1:
-            raise ValueError("frames must be positive")
+                 script_frames=None, script=None, first=0, environment=None,
+                 open_ended=False, audio=True):
+        if frames < 1 or not 0 <= first < frames:
+            raise ValueError("frames must be positive and first within them")
+        self.first = first
+        self.open_ended = open_ended
+        self.audio = audio
+        self.environment = dict(environment or {})
         self.name = name
         self.frames = frames
         self.executable = Path(executable).resolve()
@@ -222,7 +245,9 @@ class MameTrace(_ProcessTrace):
                         "-state_directory", str(directory / "sta"),
                         "-autoboot_script", str(self.script), *self.arguments]
         environment = dict(os.environ, MAPPY_FRAMES=str(self.script_frames),
-                           MAPPY_TRACE=str(fifo))
+                           MAPPY_TRACE=str(fifo), MAPPY_FROM=str(self.first),
+                           MAPPY_AUDIO="1" if self.audio else "0",
+                           **self.environment)
         # Opening for reading without O_NONBLOCK would wait forever if MAME never
         # opened the FIFO, so wait for data or for MAME to end.
         descriptor = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)

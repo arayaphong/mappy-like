@@ -31,6 +31,34 @@
 -- the script runs past the last VBlank until the sound update that completes
 -- the last frame. On any error the script prints a message and exits with
 -- status 3, so a failed or short trace is never mistaken for a normal run.
+--
+-- Optional, for recording scenarios (tools/lib/play.py writes these files):
+--   MAPPY_FROM        first frame to write; earlier frames run but are not written
+--   MAPPY_INPUT       fixed button events, one per line: FRAME BUTTON press|release
+--   MAPPY_SITUATIONS  screen detectors, one per line: NAME X Y W H FNV1A64-HEX
+--   MAPPY_PLAN        monkey-play instructions, one per line:
+--                       until [!]NAME LIMIT | down BUTTON | up BUTTON | wait N
+--                     (until !NAME waits until the situation is no longer seen)
+--   MAPPY_STOP        NAME COUNT: end the trace just before the COUNT-th time
+--                     situation NAME starts (MAPPY_FRAMES is then a ceiling)
+--   MAPPY_EVENTS_OUT  file that receives the button events that were applied
+--   MAPPY_AUDIO=0     record no sound: the header gives 0 Hz and 0 samples and
+--                     no PCM follows. In mame0289 every sound update handed to
+--                     Lua leaks its tables (about 100 KB of Lua memory per
+--                     frame, even when the callback ignores them), so long
+--                     recordings that need only pictures leave the hook off.
+--
+-- Buttons: an event for frame F means the game's input read in frame F (the
+-- I/O chip reads 50 us after VBlank F - 1) sees it. MAME copies a field's
+-- value into its port in the frame notifier that runs before this script's,
+-- so a value set in the callback of VBlank c reaches the port at VBlank c + 1:
+-- events for frame F are set in callback F - 2 (at start-up for F <= 1). The
+-- fields are set with field:set_value, as a player pressing the button.
+--
+-- Situations: a detector hashes a region of the raster (unrotated
+-- coordinates) with 64-bit FNV-1a. The raster read in callback c is the frame
+-- of VBlank c - 1, so a monkey-play step that waits for a situation acts in
+-- callback c and its events take effect from frame c + 2.
 
 local MAGIC, VERSION = "MPNF", 2
 local WIDTH, HEIGHT = 288, 224
@@ -60,6 +88,145 @@ if string.pack("=I4", 1) ~= string.pack("<I4", 1) then
     fail("big-endian hosts are not supported")  -- pixels() is in host byte order
 end
 local period = screen.refresh_attoseconds  -- 16,499,999,999,932,416 in mame0289
+local audio = os.getenv("MAPPY_AUDIO") ~= "0"
+local first = math.tointeger(tonumber(os.getenv("MAPPY_FROM") or "0"))
+if not first or first < 0 or first >= frames then fail("MAPPY_FROM must be in 0..MAPPY_FRAMES-1") end
+
+local BUTTONS = {
+    coin1 = {":COINS", "Coin 1"}, coin2 = {":COINS", "Coin 2"}, service1 = {":COINS", "Service 1"},
+    start1 = {":BUTTONS", "1 Player Start"}, start2 = {":BUTTONS", "2 Players Start"},
+    p1_left = {":P1", "P1 Left"}, p1_right = {":P1", "P1 Right"}, p1_button = {":BUTTONS", "P1 Button 1"},
+    p2_left = {":P2", "P2 Left"}, p2_right = {":P2", "P2 Right"}, p2_button = {":BUTTONS", "P2 Button 1"},
+}
+local fields = {}
+for name, where in pairs(BUTTONS) do
+    local port = machine.ioport.ports[where[1]]
+    local field = port and port.fields[where[2]]
+    if not field then fail("no input field " .. where[1] .. " " .. where[2]) end
+    fields[name] = field
+end
+
+local function lines(variable)
+    local name = os.getenv(variable)
+    if not name or name == "" then return nil end
+    local file, err = io.open(name, "r")
+    if not file then fail("cannot open " .. name .. ": " .. tostring(err)) end
+    local result = {}
+    for line in file:lines() do
+        line = line:gsub("#.*", "")
+        local words = {}
+        for word in line:gmatch("%S+") do words[#words + 1] = word end
+        if #words > 0 then result[#result + 1] = words end
+    end
+    file:close()
+    return result
+end
+
+local events_out = nil
+if os.getenv("MAPPY_EVENTS_OUT") and os.getenv("MAPPY_EVENTS_OUT") ~= "" then
+    local err
+    events_out, err = io.open(os.getenv("MAPPY_EVENTS_OUT"), "w")
+    if not events_out then fail("cannot open MAPPY_EVENTS_OUT: " .. tostring(err)) end
+end
+local held = {}
+
+-- Set a button now (callback `index`, or start-up when index is nil); it takes
+-- effect from frame index + 2.
+local function apply(button, down, index)
+    local field = fields[button]
+    if not field then fail("unknown button " .. tostring(button)) end
+    if (held[button] or false) == down then
+        fail(string.format("%s %s while already %s", button, down and "press" or "release",
+                           down and "pressed" or "released"))
+    end
+    held[button] = down
+    field:set_value(down and 1 or 0)
+    if events_out then
+        events_out:write(string.format("%d %s %s\n", index and index + 2 or 1, button,
+                                       down and "press" or "release"))
+    end
+end
+
+-- Fixed events: callback -> list of {button, down}
+local scheduled = {}
+for _, words in ipairs(lines("MAPPY_INPUT") or {}) do
+    local frame, button, action = math.tointeger(tonumber(words[1])), words[2], words[3]
+    if not frame or frame < 0 or not fields[button] or (action ~= "press" and action ~= "release") then
+        fail("bad input event: " .. table.concat(words, " "))
+    end
+    local at = frame >= 2 and frame - 2 or -1
+    scheduled[at] = scheduled[at] or {}
+    table.insert(scheduled[at], {button, action == "press"})
+end
+for _, event in ipairs(scheduled[-1] or {}) do apply(event[1], event[2], nil) end
+
+local detectors = {}
+for _, words in ipairs(lines("MAPPY_SITUATIONS") or {}) do
+    local x, y, w, h = tonumber(words[2]), tonumber(words[3]), tonumber(words[4]), tonumber(words[5])
+    if not h or x < 0 or y < 0 or x + w > WIDTH or y + h > HEIGHT then
+        fail("bad situation: " .. table.concat(words, " "))
+    end
+    detectors[words[1]] = {x = x, y = y, w = w, h = h, hash = words[6]:lower()}
+end
+
+local function fnv(pixels, d)
+    local hash = -3750763034362895579  -- 0xcbf29ce484222325
+    for row = d.y, d.y + d.h - 1 do
+        local start = 4 * (row * WIDTH + d.x) + 1
+        for i = start, start + 4 * d.w - 1 do
+            hash = (hash ~ pixels:byte(i)) * 1099511628211  -- 0x100000001b3, wraps at 64 bits
+        end
+    end
+    return string.format("%016x", hash)
+end
+
+local function seen(name, pixels)
+    local d = detectors[name]
+    if not d then fail("unknown situation " .. tostring(name)) end
+    return fnv(pixels, d) == d.hash
+end
+
+local plan = lines("MAPPY_PLAN") or {}  -- monkey-play instructions
+local step = 1  -- the next instruction to run
+local wait_left, waiting_since = nil, nil
+
+-- Run monkey-play instructions in callback `index`, seeing the raster of frame index - 1.
+local function play(index, pixels)
+    while step <= #plan do
+        local words = plan[step]
+        if words[1] == "down" or words[1] == "up" then
+            apply(words[2], words[1] == "down", index)
+            step = step + 1
+        elseif words[1] == "wait" then
+            wait_left = wait_left or math.tointeger(tonumber(words[2]))
+            if wait_left > 0 then wait_left = wait_left - 1; return end
+            wait_left = nil
+            step = step + 1
+        elseif words[1] == "until" then
+            waiting_since = waiting_since or index
+            local name, want = words[2], true
+            if name:sub(1, 1) == "!" then name, want = name:sub(2), false end
+            if pixels and seen(name, pixels) == want then
+                waiting_since = nil
+                step = step + 1
+            elseif index - waiting_since >= math.tointeger(tonumber(words[3])) then
+                fail(string.format("situation %s not seen within %s frames (step %d)", words[2], words[3], step))
+            else
+                return
+            end
+        else
+            fail("bad plan instruction: " .. table.concat(words, " "))
+        end
+    end
+end
+
+local stop_name, stop_count = nil, nil
+if os.getenv("MAPPY_STOP") and os.getenv("MAPPY_STOP") ~= "" then
+    stop_name, stop_count = os.getenv("MAPPY_STOP"):match("^(%S+)%s+(%d+)$")
+    stop_count = math.tointeger(tonumber(stop_count))
+    if not stop_name or not detectors[stop_name] or stop_count < 1 then fail("bad MAPPY_STOP") end
+end
+local stop_starts, stop_was = 0, false
 local out, open_error = io.open(path, "wb")
 if not out then fail("cannot open " .. path .. ": " .. tostring(open_error)) end
 
@@ -85,24 +252,38 @@ local callbacks = 0
 local done = false
 
 local function finish()
+    if plan and step <= #plan then
+        fail(string.format("the recording ended at frame %d while step %d (%s) had not run",
+                           frames - 1, step, table.concat(plan[step], " ")))
+    end
     done = true
+    if events_out then events_out:close() end
     local ok, err = out:close()
     if not ok then fail("close failed: " .. tostring(err)) end
     machine:exit()
 end
 
 local function flush()
-    while not done and rasters[next_frame] and received >= SAMPLES * (next_frame + 1) do
+    local function heard(frame) return not audio or received >= SAMPLES * (frame + 1) end
+    while not done and next_frame < first do  -- frames before MAPPY_FROM are not written
+        if not rasters[next_frame] or not heard(next_frame) then return end
+        rasters[next_frame], pcm[next_frame] = nil, nil
+        next_frame = next_frame + 1
+    end
+    while not done and rasters[next_frame] and heard(next_frame) do
         local frame = next_frame
         local header = string.pack("<c4I4I8I8I8I4I4", MAGIC, VERSION, frame,
                                    CLOCKS_PER_FRAME * (frame + 1), CLOCKS_PER_FRAME * frame,
-                                   SAMPLE_RATE, SAMPLES)
-        local ok, err = out:write(header, rasters[frame], string.pack(PCM_FORMAT, table.unpack(pcm[frame])))
+                                   audio and SAMPLE_RATE or 0, audio and SAMPLES or 0)
+        local sound = audio and string.pack(PCM_FORMAT, table.unpack(pcm[frame])) or ""
+        local ok, err = out:write(header, rasters[frame], sound)
         if not ok then fail("write failed at frame " .. frame .. ": " .. tostring(err)) end
         rasters[frame], pcm[frame] = nil, nil
         next_frame = frame + 1
         if next_frame == frames then finish() end
     end
+    -- A stop situation can lower `frames` after the last record was written.
+    if not done and next_frame >= frames then finish() end
 end
 
 -- Check that callback `index` falls exactly on VBlank `index`.
@@ -122,13 +303,29 @@ local function on_frame()
     local index = callbacks
     callbacks = callbacks + 1
     check_vblank(index)
+    local pixels = nil
     if index >= 1 and index <= frames then
-        local pixels, width, height = screen:pixels()
+        local width, height
+        pixels, width, height = screen:pixels()
         if width ~= WIDTH or height ~= HEIGHT or #pixels ~= WIDTH * HEIGHT * 4 then
             fail(string.format("frame %d: screen is %dx%d with %d bytes",
                                index - 1, width, height, #pixels))
         end
-        rasters[index - 1] = pixels
+        local frame = index - 1
+        if stop_name then
+            local now = seen(stop_name, pixels)
+            if now and not stop_was then
+                stop_starts = stop_starts + 1
+                if stop_starts == stop_count then frames = frame end  -- end just before it
+            end
+            stop_was = now
+        end
+        if frame < frames then rasters[frame] = pixels end
+    end
+    if frames == 0 then fail("stop situation seen at frame 0") end
+    if index < frames then
+        for _, event in ipairs(scheduled[index] or {}) do apply(event[1], event[2], index) end
+        play(index, pixels)
     end
     flush()
 end
@@ -146,7 +343,7 @@ local function on_sound(data)
     for i = 1, #samples do
         local index = received + i - 1
         local frame = index // SAMPLES
-        if frame < frames then
+        if frame < frames and frame >= next_frame then
             local value = math.tointeger(samples[i] * SCALE)
             if not value or value < -32768 or value > 32767 then
                 fail(string.format("sample %d is %.17g, not a 16-bit multiple of 1/%d",
@@ -174,6 +371,8 @@ local function guarded(callback)
     end
 end
 
-sound.hook = true
-emu.register_sound_update(guarded(on_sound))
+if audio then
+    sound.hook = true
+    emu.register_sound_update(guarded(on_sound))
+end
 subscription = emu.add_machine_frame_notifier(guarded(on_frame))

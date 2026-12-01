@@ -1,0 +1,20 @@
+# Screen situations for scenarios and monkey-play (tools/lib/play.py).
+# `screen` is a box (x, y, w, h) on the upright screen as the cabinet shows it,
+# 224 x 288, 8-pixel text rows. `fnv1a64` is the 64-bit FNV-1a hash of the same
+# region of the raster (unrotated, 0xAARRGGBB little-endian) while the situation
+# is on screen. `found` says where the hash was taken.
+title:
+  what: "NAMCO PRESENTS. at the top of the title screen (text row 5)"
+  screen: [56, 40, 116, 8]
+  fnv1a64: fa3a0c1824dd7f5a
+  found: "idle frame 900; on screen in frames 802-1016 and 6312-6526"
+credit:
+  what: "PUSH START BUTTON, shown once a coin is in (text row 11)"
+  screen: [44, 88, 135, 8]
+  fnv1a64: 35d65fb9f5f8fee5
+  found: "coin1 pressed at frame 900; frame 1000"
+ready:
+  what: "PLAYER 1 READY! before a game starts (text row 17)"
+  screen: [48, 136, 125, 8]
+  fnv1a64: e81987d516f85aa0
+  found: "coin1 at 900, start1 at 1000; frame 1100"

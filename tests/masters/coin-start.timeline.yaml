@@ -1,0 +1,61 @@
+# Timeline of the coin-start scenario (monkey-play). Frames 0-805 are the
+# same as idle. Button events are in coin-start.inputs; boundaries were found
+# from the stored master (situations and scene cuts) on 2026-12-01. Render with:
+#   python3 tools/timeline-sheet.py coin-start
+scenario: coin-start
+frames: 3000
+segments:
+  - {id: boot-ram-test, from: 0, to: 286, show: 150, part: boot,
+     title: "RAM test",
+     th: "จอเต็มไปด้วยลายตัวอักษรและสีสุ่ม เกมเขียนทับ video RAM เป็นช่วงๆ น่าจะเป็นการทดสอบ RAM"}
+  - {id: boot-black, from: 287, to: 409, show: 350, part: boot,
+     title: "black",
+     th: "จอดำทุกพิกเซล (0xFF000000)"}
+  - {id: boot-sprite-test, from: 410, to: 746, show: 500, part: boot,
+     title: "sprite test",
+     th: "sprite รูป Mappy จำนวนมากเคลื่อนเป็นแนวเฉียง น่าจะเป็นการทดสอบ sprite (ยังไม่ยืนยัน)"}
+  - {id: boot-self-test, from: 747, to: 778, show: 776, part: boot,
+     title: "self-test",
+     th: "หน้าทดสอบตัวเอง ขึ้นทีละบรรทัด: RAM OK (747), ROM OK (769), I/O OK (775)"}
+  - {id: boot-settings, from: 779, to: 781, show: 780, part: boot,
+     title: "settings",
+     th: "หน้าการตั้งค่าจาก DIP switch ค่าเริ่มต้น: 1 COIN 1 CREDIT, RANK A, MAPPY 3, SOUND 00, ATS ON, RND OFF, 1ST BONUS 20000 / 2ND 70000 PTS, UPRIGHT ขึ้นเพียง 3 เฟรม"}
+  - {id: boot-scroll, from: 782, to: 788, show: 785, part: boot,
+     title: "SCROLL 00",
+     th: "ข้อความอื่นถูกลบ เหลือ SCROLL 00"}
+  - {id: boot-header, from: 789, to: 801, show: 795, part: boot,
+     title: "score header",
+     th: "จอว่าง มีแถบคะแนนด้านบน (1UP, HIGH SCORE 20000) และ CREDIT 0 ด้านล่าง"}
+  - {id: title, from: 802, to: 805, show: 803, part: game,
+     title: "title",
+     th: "ไตเติล NAMCO PRESENTS. สคริปต์เห็นสถานการณ์ title ที่เฟรม 802 แล้วหยอดเหรียญ (coin1 กดที่เฟรม 805–808)"}
+  - {id: coin, from: 806, to: 866, show: 840, part: game,
+     title: "coin in",
+     th: "หลังหยอดเหรียญ ไตเติลหายและฉากบ้านเลื่อนเข้ามา CREDIT 1"}
+  - {id: credit, from: 867, to: 873, show: 870, part: game,
+     title: "PUSH START",
+     th: "PUSH START BUTTON / 1 PLAYER ONLY สคริปต์เห็นสถานการณ์ credit แล้วกด start1 (เฟรม 870–873)"}
+  - {id: ready, from: 874, to: 1133, show: 1000, part: game,
+     title: "ready",
+     th: "NOW ON TO THE STORY / PLAYER 1 READY! พร้อมตัวละครเดินด้านล่าง"}
+  - {id: play-1, from: 1134, to: 1576, show: 1420, part: game,
+     title: "round 1",
+     th: "เริ่มเล่นรอบ 1 สคริปต์เดินขวา (1,194–1,253) กดเปิดประตู (1,254) เดินซ้าย (1,318–1,407) และเปิดประตู (1,408) จากนั้นไม่กดอะไร"}
+  - {id: caught-1, from: 1577, to: 1871, show: 1650, part: game,
+     title: "caught",
+     th: "Mappy น่าจะถูกแมวจับ: ภาพนิ่ง (1,577–1,678) แล้วตามด้วยฉากเสียชีวิต (ยังไม่ยืนยัน)"}
+  - {id: ready-2, from: 1872, to: 1996, show: 1900, part: game,
+     title: "ready (life 2)",
+     th: "จอดำ PLAYER 1 READY! ก่อนเล่นต่อด้วยชีวิตถัดไป"}
+  - {id: play-2, from: 1997, to: 2319, show: 2100, part: game,
+     title: "round 1 again",
+     th: "เล่นรอบ 1 ต่อ ไม่มีการกดปุ่ม"}
+  - {id: caught-2, from: 2320, to: 2614, show: 2400, part: game,
+     title: "caught",
+     th: "Mappy น่าจะถูกแมวจับอีกครั้ง ภาพนิ่ง (2,320–2,421) แล้วตามด้วยฉากเสียชีวิต (ยังไม่ยืนยัน)"}
+  - {id: ready-3, from: 2615, to: 2739, show: 2700, part: game,
+     title: "ready (life 3)",
+     th: "จอดำ PLAYER 1 READY! / ROUND 1"}
+  - {id: play-3, from: 2740, to: 2999, show: 2999, part: game,
+     title: "round 1 again",
+     th: "เล่นรอบ 1 ต่อ ไม่มีการกดปุ่ม ฉากจบที่เฟรม 2,999"}

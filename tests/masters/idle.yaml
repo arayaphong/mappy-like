@@ -1,0 +1,6 @@
+# Cold boot with default DIP settings and every button released: the boot and
+# self-test, then one pass of the attract loop. Recording stops just before
+# NAMCO PRESENTS. appears for the second time (frame 6312).
+name: idle
+frames: 20000
+stop: {on: title, count: 2}

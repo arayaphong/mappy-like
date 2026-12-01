@@ -8,7 +8,7 @@ itself as a program under test, with one fault injected at a time. Expected
 pixel values are read from the stored images with Pillow, not with the
 comparator's own PNG reader.
 
-Short cases run 13 frames; whole-scenario cases run all 7,800. Every report
+Short cases run 13 frames; whole-scenario cases run all 6,312. Every report
 must name the injected frame and nothing earlier, with exit 0 when everything
 matches, 1 for a fully read frame that differs (kept even if the process then
 fails), and 2 for a malformed, short or long stream or a failed process.
@@ -52,16 +52,16 @@ def cases():
     master = Master("idle")
     # (description, frames, replay arguments, empty store, status, text in the first line)
     return (
-        ("unchanged, 13 frames", SHORT, [], False, 0, "Matched 13 frames with master idle"),
-        ("unchanged, whole scenario", None, [], False, 0, "Matched 7800 frames with master idle"),
+        ("unchanged, 13 frames", SHORT, [], False, 0, "Matched 13 frames (frames 0-12) with master idle"),
+        ("unchanged, whole scenario", None, [], False, 0, "Matched 6312 frames (frames 0-6311) with master idle"),
         ("first pixel of frame 0 flipped", SHORT, ["--flip-pixel", "0:0:0"], False, 1,
          flipped(0, 0, 0)),
         ("last pixel of frame 12 flipped", SHORT, ["--flip-pixel", "12:287:223"], False, 1,
          flipped(12, 287, 223)),
         ("pixel flipped in frame 5000", None, ["--flip-pixel", "5000:100:50"], False, 1,
          flipped(5000, 100, 50)),
-        ("last pixel of the last frame flipped", None, ["--flip-pixel", "7799:287:223"], False, 1,
-         flipped(7799, 287, 223)),
+        ("last pixel of the last frame flipped", None, ["--flip-pixel", "6311:287:223"], False, 1,
+         flipped(6311, 287, 223)),
         ("no images: the digests alone name the frame", None, ["--flip-pixel", "5000:100:50"],
          True, 1, f"Frame 5000: raster SHA-256 left={master.digest(5000)}, right="),
         ("frames 2 and 3 swapped", SHORT, ["--swap-frames", "2"], False, 2,
@@ -76,8 +76,8 @@ def cases():
          "reimpl: stream ended in raster of frame 6 (4002 of 258048 bytes)"),
         ("data ends in the middle of a PCM sample", SHORT, ["--cut", f"6:{MID_SAMPLE}"], False, 2,
          "reimpl: stream ended in PCM of frame 6 (201 of 6336 bytes)"),
-        ("last frame missing", None, ["--cut", "7799:0"], False, 2,
-         "reimpl: stream ended in header of frame 7799 (0 of 40 bytes)"),
+        ("last frame missing", None, ["--cut", "6311:0"], False, 2,
+         "reimpl: stream ended in header of frame 6311 (0 of 40 bytes)"),
         ("one extra frame", SHORT, ["--extra-frame"], False, 2,
          "reimpl: data continues after frame 12"),
         ("exit status 3 after every frame", SHORT, ["--exit", "3"], False, 2,
@@ -86,8 +86,8 @@ def cases():
          "reimpl: process exited with status -11"),
         ("difference, then a failing exit", SHORT, ["--flip-pixel", "2:0:0", "--exit", "3"], False,
          1, flipped(2, 0, 0)),
-        ("more frames than the master has", 7801, [], False, 2,
-         "Master idle has 7800 frames, 7801 requested"),
+        ("more frames than the master has", 6313, [], False, 2,
+         "Master idle records frames 0-6311; cannot compare 6313 frames from cold boot"),
     )
 
 

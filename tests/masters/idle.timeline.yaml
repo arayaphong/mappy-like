@@ -1,13 +1,14 @@
 # Timeline of the idle scenario: what the master shows from cold boot.
 # The attract loop starts at frame 802 (NAMCO PRESENTS.) and repeats every
-# 5,510 frames (loop 2 at 6,312), though not pixel for pixel.
+# 5,510 frames, though not pixel for pixel; the idle master stops just before
+# loop 2 starts at frame 6,312, so it holds the boot and one whole loop.
 # Each segment covers frames `from` to `to` inclusive; segments are contiguous
 # and cover every recorded frame. `show` is the frame drawn in the timeline
 # image. Boundaries were found from the stored master (digest changes, scene
 # cuts and text bands) on 2026-12-01. Render with:
 #   python3 tools/timeline-sheet.py idle
 scenario: idle
-frames: 7800
+frames: 6312
 segments:
   - {id: boot-ram-test, from: 0, to: 286, show: 150, part: boot,
      title: "RAM test",
@@ -69,12 +70,3 @@ segments:
   - {id: blank, from: 6235, to: 6311, show: 6300, part: loop 1,
      title: "blank",
      th: "จอว่าง เหลือแถบคะแนน"}
-  - {id: title-2, from: 6312, to: 6526, show: 6344, part: loop 2,
-     title: "title (loop 2)",
-     th: "ไตเติลรอบที่สอง เริ่ม 5,510 เฟรมหลังรอบแรก ภาพของโลโก้ (6,344) ต่างจากรอบแรก (834) 40 พิกเซลที่มุมจอ"}
-  - {id: starring-2, from: 6527, to: 7484, show: 7200, part: loop 2,
-     title: "starring (loop 2)",
-     th: "แนะนำตัวละครรอบที่สอง"}
-  - {id: howto-house-2, from: 7485, to: 7799, show: 7650, part: loop 2,
-     title: "how to play (loop 2)",
-     th: "สาธิตวิธีเล่นรอบที่สอง ฉาก idle จบที่เฟรม 7,799 ระหว่างช่วงนี้"}

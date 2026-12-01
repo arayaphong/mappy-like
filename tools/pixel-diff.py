@@ -6,8 +6,13 @@ not by exact pixels. This shows exactly where frames differ.
 
     python3 tools/pixel-diff.py --program PROGRAM [--master NAME] [--frames N]
 
-The right side is PROGRAM run as `PROGRAM --headless N --trace-av` from cold
-boot, writing MPNF version 2 records (tools/lib/av_trace.py).
+The right side is PROGRAM run as `PROGRAM --headless N --trace-av --input FILE`
+from cold boot, writing MPNF version 2 records (tools/lib/av_trace.py). FILE
+holds the button events the master applied, one per line `FRAME BUTTON
+press|release` (empty for a scenario without input); the program must apply
+each from the input read of that frame. Frames before the master's recording
+are read but not compared, and a scenario file changed since recording is
+refused.
 
 Stored master (the default): the left side is a scenario recorded from the
 MAME master by tools/master-record.py (tests/masters/NAME.sha256 and the images
@@ -37,7 +42,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 
 from av_trace import TraceError  # noqa: E402
-from master import STORE, MasterError  # noqa: E402
+from master import MASTERS, STORE, MasterError  # noqa: E402
 from pixel_compare import MAME, ROOT, peak_rss_kib, run_live, run_stored  # noqa: E402
 
 
@@ -53,6 +58,7 @@ def main():
                       help="stored master scenario for the left side (default: idle)")
     left.add_argument("--live-mame", type=Path, nargs="?", const=MAME, metavar="MAME",
                       help="run MAME on the left instead (default: third_party/mame/mappy)")
+    parser.add_argument("--masters", type=Path, default=MASTERS, help=argparse.SUPPRESS)
     parser.add_argument("--store", type=Path, default=STORE,
                         help="stored master images (default: build/master)")
     parser.add_argument("--rom-path", type=Path, default=ROOT,
@@ -64,7 +70,8 @@ def main():
 
     try:
         if stored:
-            result, master = run_stored(args.master, args.program, args.frames, args.store)
+            result, master = run_stored(args.master, args.program, args.frames, args.store,
+                                        args.masters)
         else:
             result = run_live(args.program, args.frames or 7800, args.live_mame, args.rom_path)
     except (TraceError, MasterError, OSError) as error:
@@ -77,8 +84,9 @@ def main():
         print(result.difference, file=sys.stderr)
         return 1
     if stored:
-        whole = result.frames == master.frames
-        print(f"Matched {result.frames} frames with master {master.name} ({master.digests.mame}): "
+        whole = result.frames == master.end - master.first
+        span = f"frames {master.first}-{master.first + result.frames - 1}"
+        print(f"Matched {result.frames} frames ({span}) with master {master.name} ({master.digests.mame}): "
               f"{result.pixels} pixels, raster only")
         print(f"raster SHA-256: {result.video_sha256}"
               + (" (the master's stream digest)" if whole else ""))

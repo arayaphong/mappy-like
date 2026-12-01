@@ -1,0 +1,246 @@
+# Machine-readable ROM symbol map of Mappy (US) for tools/rom-probe.py.
+
+symbols:
+  # --- Main CPU ($A000-$FFFF) ---
+  - address: "$A000"
+    cpu: maincpu
+    kind: code
+    name: game_init_and_scheduler
+    description: Initializes task table from $D020 and enters per-VBlank main loop
+  - address: "$A021"
+    cpu: maincpu
+    kind: code
+    name: main_vblank_loop
+    description: Waits for $1382 VBlank flag and dispatches all 26 tasks via $D020
+  - address: "$A098"
+    cpu: maincpu
+    kind: code
+    name: task0_cold_entry
+    description: Sets DP=$20, initializes HUD/TOP5, checks credits, starts attract loop
+  - address: "$A185"
+    cpu: maincpu
+    kind: code
+    name: attract_loop_start
+    description: Starts attract mode cycle (NAMCO PRESENTS., MAPPY logo, scroll to STARRING)
+  - address: "$A2AE"
+    cpu: maincpu
+    kind: code
+    name: attract_starring
+    description: STARRING character cast introduction sequence
+  - address: "$A496"
+    cpu: maincpu
+    kind: code
+    name: attract_howto_play
+    description: HOW TO PLAY sequence (trampoline, door, microwave demonstrations)
+  - address: "$A773"
+    cpu: maincpu
+    kind: code
+    name: attract_demo_play
+    description: Full Round 1 demo play driven by ROM input table at $A88E
+  - address: "$A846"
+    cpu: maincpu
+    kind: code
+    name: attract_demo_caught_death
+    description: 100-frame caught freeze and spinning death animation in demo play
+  - address: "$A88E"
+    cpu: maincpu
+    kind: data
+    name: demo_play_input_table
+    description: Pairs of (input_byte, duration_frames) terminated by $FF for demo play
+  - address: "$A8F7"
+    cpu: maincpu
+    kind: code
+    name: attract_top5_screen
+    description: TOP 5 high-score table scroll-in, line reveal, scroll-out, JMP $A185
+  - address: "$A96B"
+    cpu: maincpu
+    kind: code
+    name: sleep_frames_or_coin
+    description: Coroutine sleep for A frames in $13B2, aborting to $A994 if credits appear
+  - address: "$A994"
+    cpu: maincpu
+    kind: code
+    name: credit_push_start_screen
+    description: PUSH START BUTTON / bonus threshold screen when credits > 0
+  - address: "$AA7E"
+    cpu: maincpu
+    kind: code
+    name: start_game_entry
+    description: Task 0 target when 1P or 2P Start consumes credit ($1371 != 0)
+  - address: "$C000"
+    cpu: maincpu
+    kind: code
+    name: task1_demo_joy_override
+    description: Overrides player joystick byte with $1405 when $1440 != 0
+  - address: "$C013"
+    cpu: maincpu
+    kind: code
+    name: task2_demo_btn_override
+    description: Overrides player button byte with $1408 when $1441 != 0
+  - address: "$C029"
+    cpu: maincpu
+    kind: code
+    name: task3_player_input_latch
+    description: Copies active player lever/button into <$0D ($200D) and <$3D ($203D)
+  - address: "$C04B"
+    cpu: maincpu
+    kind: code
+    name: task4_mappy_update
+    description: Updates Mappy state, physics, viewport X sprite coordinate and tile
+  - address: "$C0EA"
+    cpu: maincpu
+    kind: code
+    name: task5_stage_clear_check
+    description: Checks completion condition and increments <$32 ($2032)
+  - address: "$C108"
+    cpu: maincpu
+    kind: code
+    name: task6_viewport_bounds
+    description: Computes visible world X bounds $13CC-$13CF from scroll $1389
+  - address: "$C123"
+    cpu: maincpu
+    kind: code
+    name: task7_hurry_coin_update
+    description: Updates special Gosenzo coin actor at $14C0
+  - address: "$C1E1"
+    cpu: maincpu
+    kind: code
+    name: task8_meowky_ai_and_hit
+    description: Iterates 10 Meowky slots at $2230 for AI decisions and Mappy collision
+  - address: "$C328"
+    cpu: maincpu
+    kind: code
+    name: task9_meowky_physics
+    description: Updates movement and shadow sprites of active Meowky cats
+  - address: "$C395"
+    cpu: maincpu
+    kind: code
+    name: task10_goro_ai_and_hit
+    description: Updates Goro ($2200) AI, hiding behind items, and Mappy collision
+  - address: "$C57B"
+    cpu: maincpu
+    kind: code
+    name: task11_goro_physics
+    description: Updates movement and shadow sprite of Goro ($2200)
+  - address: "$C638"
+    cpu: maincpu
+    kind: code
+    name: task13_doors_update
+    description: Updates door opening/closing and stunned cats from $20A0 table
+  - address: "$C6DB"
+    cpu: maincpu
+    kind: code
+    name: task14_microwave_flash
+    description: Cycles palette colors on microwave doors and target items
+  - address: "$C7E5"
+    cpu: maincpu
+    kind: code
+    name: task23_blink_1up_2up
+    description: Blinks 1UP / 2UP header every 16 frames using $13B0 bit 4
+  - address: "$C81A"
+    cpu: maincpu
+    kind: code
+    name: task16_microwave_beam_1
+    description: Updates primary microwave beam propagation and cat capture ($1280)
+  - address: "$CBBA"
+    cpu: maincpu
+    kind: code
+    name: task19_trampolines_update
+    description: Updates trampoline bounce states, colors and breaking ($2040)
+  - address: "$CF81"
+    cpu: maincpu
+    kind: code
+    name: task24_score_hud_draw
+    description: Renders player score and updates HIGH SCORE on top bar
+  - address: "$CFD0"
+    cpu: maincpu
+    kind: code
+    name: task25_floating_score_popup
+    description: Moves and renders floating point popup sprite ($1340)
+  - address: "$D020"
+    cpu: maincpu
+    kind: data
+    name: cooperative_task_table
+    description: 26 pairs of (init_pc, ram_slot_ptr) terminated by $0000
+  - address: "$D08A"
+    cpu: maincpu
+    kind: code
+    name: coroutine_yield
+    description: Saves caller return PC into active task slot [$177E] and returns to scheduler
+  - address: "$D093"
+    cpu: maincpu
+    kind: code
+    name: coroutine_sleep_uninterruptible
+    description: Sleeps A frames via $13B2 without checking for coins
+  - address: "$E068"
+    cpu: maincpu
+    kind: code
+    name: draw_round_flags
+    description: Draws round emblems into bottom status bar ($0782/$07A2 onward)
+  - address: "$E179"
+    cpu: maincpu
+    kind: code
+    name: build_mansion_floors
+    description: Renders mansion floor/roof tilemap structure for current round
+  - address: "$E1C9"
+    cpu: maincpu
+    kind: code
+    name: build_round_objects
+    description: Populates doors, items and layout for round <$31
+  - address: "$E278"
+    cpu: maincpu
+    kind: code
+    name: draw_all_doors
+    description: Renders all doors in $20A0 table into Video RAM
+  - address: "$E2CD"
+    cpu: maincpu
+    kind: code
+    name: draw_all_items
+    description: Renders all stolen goods in $20E0 table into Video RAM
+  - address: "$F35B"
+    cpu: maincpu
+    kind: code
+    name: clear_playfield_spaces
+    description: Fills scrolling tilemap $0000-$077F with space ($20)
+  - address: "$F3AA"
+    cpu: maincpu
+    kind: code
+    name: clear_shadow_sprites
+    description: Zeroes shadow sprite buffers $1100-$127F (hides all 64 sprites)
+  - address: "$F504"
+    cpu: maincpu
+    kind: code
+    name: reset_entry
+    description: Cold boot entry point (RAM/ROM/IO self-tests and DIP screen)
+  - address: "$F916"
+    cpu: maincpu
+    kind: code
+    name: service_test_mode_loop
+    description: Interactive Service Mode loop (sound test, switch test, DIP live preview)
+  - address: "$FD45"
+    cpu: maincpu
+    kind: code
+    name: lfsr_ram_test_block
+    description: 16-pass LFSR memory test over [X .. X+D)
+  - address: "$FF01"
+    cpu: maincpu
+    kind: code
+    name: main_vblank_irq
+    description: VBlank IRQ (I/O commands, scroll, sprite copy, timers, inputs, PRNG, sync flag)
+
+  # --- Sound CPU ($E000-$FFFF) ---
+  - address: "$E000"
+    cpu: sub
+    kind: code
+    name: sub_reset_entry
+    description: Verifies sound ROM checksum ($44), clears shared RAM, enables sound & IRQ
+  - address: "$E052"
+    cpu: sub
+    kind: code
+    name: sub_main_loop
+    description: Per-VBlank sound sequencer scanning $0040-$005E mailboxes
+  - address: "$E332"
+    cpu: sub
+    kind: code
+    name: sub_vblank_irq
+    description: Copies shadow registers $00C0-$00DF to Namco 15XX and sets $010A sync flag

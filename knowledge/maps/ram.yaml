@@ -1,0 +1,599 @@
+# Machine-readable RAM map of Mappy (US) for tools/rom-probe.py and future state-diff.
+# Every address is verified against MAME driver sources or ROM execution in scenario `idle`.
+
+entries:
+  # --- Video RAM ($0000-$0FFF) ---
+  - address: "$0000"
+    size: 1920
+    cpu: maincpu
+    name: vram_scroll_tiles
+    type: u8_array
+    confidence: verified
+    description: Scrolling playfield tile codes (32x60 tiles)
+  - address: "$0780"
+    size: 64
+    cpu: maincpu
+    name: vram_bottom_bar_tiles
+    type: u8_array
+    confidence: verified
+    description: Fixed bottom status bar tile codes (lives, round flags, credit)
+  - address: "$07C0"
+    size: 64
+    cpu: maincpu
+    name: vram_top_bar_tiles
+    type: u8_array
+    confidence: verified
+    description: Fixed top score bar tile codes (1UP, HIGH SCORE, 2UP)
+  - address: "$0800"
+    size: 1920
+    cpu: maincpu
+    name: vram_scroll_attrs
+    type: u8_array
+    confidence: verified
+    description: Scrolling playfield tile color (bits 0-5) and priority over sprites (bit 6)
+  - address: "$0F80"
+    size: 64
+    cpu: maincpu
+    name: vram_bottom_bar_attrs
+    type: u8_array
+    confidence: verified
+    description: Fixed bottom status bar tile attributes
+  - address: "$0FC0"
+    size: 64
+    cpu: maincpu
+    name: vram_top_bar_attrs
+    type: u8_array
+    confidence: verified
+    description: Fixed top score bar tile attributes
+
+  # --- Bookkeeping & Shadow Sprites ($1000-$12FF) ---
+  - address: "$100B"
+    size: 3
+    cpu: maincpu
+    name: play_seconds_bcd
+    type: bcd24
+    confidence: verified
+    description: Cumulative active play time in seconds (BCD)
+  - address: "$100E"
+    size: 3
+    cpu: maincpu
+    name: uptime_seconds_bcd
+    type: bcd24
+    confidence: verified
+    description: Cumulative power-on time in seconds (BCD)
+  - address: "$1014"
+    size: 1
+    cpu: maincpu
+    name: in_game_flag
+    type: u8
+    confidence: verified
+    description: Non-zero during an active player game (enables play_seconds_bcd)
+  - address: "$1015"
+    size: 1
+    cpu: maincpu
+    name: uptime_frame_div60
+    type: u8
+    confidence: verified
+    description: Counts 0..59 frames per second for uptime_seconds_bcd
+  - address: "$1016"
+    size: 1
+    cpu: maincpu
+    name: play_frame_div60
+    type: u8
+    confidence: verified
+    description: Counts 0..59 frames per second for play_seconds_bcd
+  - address: "$1100"
+    size: 128
+    cpu: maincpu
+    name: shadow_spriteram_1
+    type: u8_array
+    confidence: verified
+    description: Shadow sprite tile and color (copied to $1780 in VBlank IRQ)
+  - address: "$1180"
+    size: 128
+    cpu: maincpu
+    name: shadow_spriteram_2
+    type: u8_array
+    confidence: verified
+    description: Shadow sprite Y and X low byte (copied to $1F80 in VBlank IRQ)
+  - address: "$1200"
+    size: 128
+    cpu: maincpu
+    name: shadow_spriteram_3
+    type: u8_array
+    confidence: verified
+    description: Shadow sprite flip/size and X-MSB/disable (copied to $2780 in VBlank IRQ)
+  - address: "$1280"
+    size: 48
+    cpu: maincpu
+    name: microwave_wave_state
+    type: struct
+    confidence: partial
+    description: Active microwave beam state and 3 wave sub-slots
+
+  # --- Decoded DIP, Custom I/O Mirror & System State ($1360-$13EF) ---
+  - address: "$1360"
+    size: 1
+    cpu: maincpu
+    name: dip_cabinet
+    type: u8
+    confidence: verified
+    description: 0 = Upright, 1 = Cocktail
+  - address: "$1361"
+    size: 1
+    cpu: maincpu
+    name: dip_coin_a
+    type: u8
+    confidence: verified
+    description: Coin A index (0..7)
+  - address: "$1362"
+    size: 1
+    cpu: maincpu
+    name: dip_coin_b
+    type: u8
+    confidence: verified
+    description: Coin B index (0..3)
+  - address: "$1363"
+    size: 1
+    cpu: maincpu
+    name: dip_rank
+    type: u8
+    confidence: verified
+    description: Difficulty rank (0 = Rank A .. 7 = Rank H)
+  - address: "$1364"
+    size: 1
+    cpu: maincpu
+    name: dip_lives
+    type: u8
+    confidence: verified
+    description: Starting Mappy count (1, 2, 3, or 5)
+  - address: "$1365"
+    size: 1
+    cpu: maincpu
+    name: dip_bonus_index
+    type: u8
+    confidence: verified
+    description: Bonus life threshold table index
+  - address: "$1370"
+    size: 1
+    cpu: maincpu
+    name: io0_credit_added
+    type: u8
+    confidence: verified
+    description: Credits added on last frame from 58XX #0 ($4800)
+  - address: "$1371"
+    size: 1
+    cpu: maincpu
+    name: io0_start_credit_sub
+    type: u8
+    confidence: verified
+    description: Credits consumed by Start button (1 = 1P, 2 = 2P) from 58XX #0 ($4801)
+  - address: "$1372"
+    size: 1
+    cpu: maincpu
+    name: io0_credits_tens
+    type: u8
+    confidence: verified
+    description: Credit count tens digit (BCD) from 58XX #0 ($4802)
+  - address: "$1373"
+    size: 1
+    cpu: maincpu
+    name: io0_credits_ones
+    type: u8
+    confidence: verified
+    description: Credit count ones digit (BCD) from 58XX #0 ($4803)
+  - address: "$1374"
+    size: 1
+    cpu: maincpu
+    name: io0_p1_joy
+    type: u8
+    confidence: verified
+    description: P1 lever (bit 1 = right, bit 3 = left; overridden by task 1 in demo)
+  - address: "$1375"
+    size: 1
+    cpu: maincpu
+    name: io0_p1_buttons
+    type: u8
+    confidence: verified
+    description: P1 door button & 1P start (edge and level bits; overridden by task 2 in demo)
+  - address: "$1376"
+    size: 1
+    cpu: maincpu
+    name: io0_p2_joy
+    type: u8
+    confidence: verified
+    description: P2 lever (bit 1 = right, bit 3 = left)
+  - address: "$1377"
+    size: 1
+    cpu: maincpu
+    name: io0_p2_buttons
+    type: u8
+    confidence: verified
+    description: P2 door button & 2P start
+  - address: "$1378"
+    size: 8
+    cpu: maincpu
+    name: io1_dsw_nibbles
+    type: u8_array
+    confidence: verified
+    description: Raw DIP switch nibbles read from 58XX #1 ($4810-$4817)
+  - address: "$1381"
+    size: 1
+    cpu: maincpu
+    name: active_player
+    type: u8
+    confidence: verified
+    description: Current player index (0 = 1P, 1 = 2P)
+  - address: "$1382"
+    size: 1
+    cpu: maincpu
+    name: vblank_sync_flag
+    type: u8
+    confidence: verified
+    description: Set to 1 at end of VBlank IRQ ($FFCF), cleared by main loop ($A030)
+  - address: "$1383"
+    size: 1
+    cpu: maincpu
+    name: io0_mode_cmd
+    type: u8
+    confidence: verified
+    description: Mode command sent to 58XX #0 ($4808) each VBlank
+  - address: "$1384"
+    size: 1
+    cpu: maincpu
+    name: io1_mode_cmd
+    type: u8
+    confidence: verified
+    description: Mode command sent to 58XX #1 ($4818) each VBlank
+  - address: "$1389"
+    size: 1
+    cpu: maincpu
+    name: scroll_reg_shadow
+    type: u8
+    confidence: verified
+    description: Horizontal playfield scroll position written to $3800+(val<<3) in VBlank
+  - address: "$1393"
+    size: 1
+    cpu: maincpu
+    name: cocktail_flip_active
+    type: u8
+    confidence: verified
+    description: Non-zero when Cocktail cabinet and player 2 is active
+  - address: "$1399"
+    size: 2
+    cpu: maincpu
+    name: sleep_resume_pc
+    type: u16_be
+    confidence: verified
+    description: Saved coroutine return address during $A96B timed sleep
+  - address: "$13A2"
+    size: 1
+    cpu: maincpu
+    name: demo_input_timer
+    type: u8
+    confidence: verified
+    description: Frames remaining on current demo-play scripted input step
+  - address: "$13A3"
+    size: 2
+    cpu: maincpu
+    name: demo_input_ptr
+    type: u16_be
+    confidence: verified
+    description: Pointer into ROM demo input table ($A88E)
+  - address: "$13A5"
+    size: 1
+    cpu: maincpu
+    name: demo_sound_mute_dip
+    type: u8
+    confidence: verified
+    description: Copy of Demo Sounds DIP bit (0 = sound enabled, 2 = muted)
+  - address: "$13B0"
+    size: 1
+    cpu: maincpu
+    name: vblank_frame_counter
+    type: u8
+    confidence: verified
+    description: Incremented by 1 every VBlank ($FF64)
+  - address: "$13B1"
+    size: 7
+    cpu: maincpu
+    name: vblank_timers
+    type: u8_array
+    confidence: verified
+    description: 7 general countdown timers decremented every VBlank ($FF6C-$FF74)
+  - address: "$13B8"
+    size: 1
+    cpu: maincpu
+    name: vblank_slow_timer
+    type: u8
+    confidence: verified
+    description: Decremented every 256 VBlanks when $13B0 wraps to 0
+  - address: "$13CC"
+    size: 2
+    cpu: maincpu
+    name: view_x_min
+    type: u16_be
+    confidence: verified
+    description: Left world X boundary of visible viewport
+  - address: "$13CE"
+    size: 2
+    cpu: maincpu
+    name: view_x_max
+    type: u16_be
+    confidence: verified
+    description: Right world X boundary of visible viewport
+  - address: "$13E4"
+    size: 2
+    cpu: maincpu
+    name: prng_lfsr
+    type: u16_be
+    confidence: verified
+    description: 16-bit LFSR pseudo-random state shifted every VBlank ($FFAC-$FFC9)
+
+  # --- Cooperative Task Pointers, Enables & High Scores ($1400-$148F) ---
+  - address: "$1400"
+    size: 2
+    cpu: maincpu
+    name: task0_director_pc
+    type: u16_be
+    confidence: verified
+    description: Coroutine PC for Task 0 (master attract/game flow director)
+  - address: "$1402"
+    size: 1
+    cpu: maincpu
+    name: screen_mode_flags
+    type: u8
+    confidence: verified
+    description: Current screen mode flags ($00 attract, $20 credit/start, etc.)
+  - address: "$1405"
+    size: 1
+    cpu: maincpu
+    name: demo_joy_override
+    type: u8
+    confidence: verified
+    description: Simulated lever input ($02=right, $08=left) applied when $1440 != 0
+  - address: "$1408"
+    size: 1
+    cpu: maincpu
+    name: demo_btn_override
+    type: u8
+    confidence: verified
+    description: Simulated door button pulse ($01) applied when $1441 != 0
+  - address: "$1440"
+    size: 20
+    cpu: maincpu
+    name: task_enable_flags
+    type: u8_array
+    confidence: verified
+    description: Subsystem enable flags ($1440 demo joy, $1441 demo btn, $1442 Mappy, $1444 Meowky move, $1445 Goro move, $1446 trampolines, $1447 clear check, $1448 doors, $1449 door flash, $144A microwave, $144C 1UP blink, $144D score draw, $144E bonus balloons, $144F cat AI)
+  - address: "$1460"
+    size: 40
+    cpu: maincpu
+    name: high_score_table
+    type: struct_array
+    confidence: verified
+    description: TOP 5 high score entries (5 x 8 bytes, BCD score + 3 initials)
+
+  # --- Hardware Sprite RAM ($1780, $1F80, $2780) ---
+  - address: "$1780"
+    size: 128
+    cpu: maincpu
+    name: hw_spriteram_1
+    type: u8_array
+    confidence: verified
+    description: Hardware sprite tile code and palette index
+  - address: "$1F80"
+    size: 128
+    cpu: maincpu
+    name: hw_spriteram_2
+    type: u8_array
+    confidence: verified
+    description: Hardware sprite raw Y and raw X low byte
+  - address: "$2780"
+    size: 128
+    cpu: maincpu
+    name: hw_spriteram_3
+    type: u8_array
+    confidence: verified
+    description: Hardware sprite flip/size and X-MSB/disable
+
+  # --- Direct Page $20: Mappy, Stage State & Entities ($2000-$240F) ---
+  - address: "$2000"
+    size: 1
+    cpu: maincpu
+    name: mappy_state
+    type: u8
+    confidence: verified
+    description: Mappy action state ($00 idle, $01 walk, $06 trampoline bounce, $0B/$0C wave)
+  - address: "$2001"
+    size: 2
+    cpu: maincpu
+    name: mappy_x
+    type: u16_be
+    confidence: verified
+    description: Mappy world X position in pixels
+  - address: "$2003"
+    size: 1
+    cpu: maincpu
+    name: mappy_x_sub
+    type: u8
+    confidence: verified
+    description: Mappy sub-pixel X accumulator
+  - address: "$2004"
+    size: 1
+    cpu: maincpu
+    name: mappy_y
+    type: u8
+    confidence: verified
+    description: Mappy world Y position in pixels (floors at $40, $60, $80, $A0, $C0, $E0)
+  - address: "$2006"
+    size: 2
+    cpu: maincpu
+    name: mappy_speed
+    type: u16_be
+    confidence: verified
+    description: Mappy horizontal speed in 8.8 fixed-point
+  - address: "$200A"
+    size: 1
+    cpu: maincpu
+    name: mappy_sprite_tile
+    type: u8
+    confidence: verified
+    description: Current sprite tile code of Mappy
+  - address: "$200C"
+    size: 1
+    cpu: maincpu
+    name: mappy_sprite_flip
+    type: u8
+    confidence: verified
+    description: Current sprite flip/size byte of Mappy
+  - address: "$200D"
+    size: 1
+    cpu: maincpu
+    name: mappy_dir_input
+    type: u8
+    confidence: verified
+    description: Active directional input ($02 right, $08 left, $00 neutral)
+  - address: "$2030"
+    size: 1
+    cpu: maincpu
+    name: player_lives
+    type: u8
+    confidence: verified
+    description: Remaining Mappy lives for active player
+  - address: "$2031"
+    size: 1
+    cpu: maincpu
+    name: round_number
+    type: u8
+    confidence: verified
+    description: Zero-based round index (0 = Round 1)
+  - address: "$2032"
+    size: 1
+    cpu: maincpu
+    name: stage_clear_flag
+    type: u8
+    confidence: verified
+    description: Non-zero when all stolen goods are collected (or Rack Test triggered)
+  - address: "$2033"
+    size: 1
+    cpu: maincpu
+    name: mappy_caught_flag
+    type: u8
+    confidence: verified
+    description: Non-zero when Mappy collides fatally with Goro or Meowky
+  - address: "$2036"
+    size: 3
+    cpu: maincpu
+    name: player_score_bcd
+    type: bcd24
+    confidence: verified
+    description: Active player's BCD score bytes
+  - address: "$203D"
+    size: 1
+    cpu: maincpu
+    name: mappy_btn_input
+    type: u8
+    confidence: verified
+    description: Active door button input for current frame
+  - address: "$2040"
+    size: 91
+    cpu: maincpu
+    name: trampoline_table
+    type: struct_array
+    confidence: verified
+    description: Up to 10 trampolines x 9 bytes ($FF terminator)
+  - address: "$20A0"
+    size: 64
+    cpu: maincpu
+    name: door_table
+    type: struct_array
+    confidence: verified
+    description: Normal and microwave doors x 8 bytes ($FF terminator at +7)
+  - address: "$20E0"
+    size: 80
+    cpu: maincpu
+    name: item_table
+    type: struct_array
+    confidence: verified
+    description: Up to 10 stolen goods x 8 bytes ($FF terminator at +7)
+  - address: "$2200"
+    size: 48
+    cpu: maincpu
+    name: goro_object
+    type: struct
+    confidence: verified
+    description: Boss cat Goro (Nyamco) 48-byte actor struct (+0 state, +1..2 X, +4 Y, +13 dir)
+  - address: "$2230"
+    size: 480
+    cpu: maincpu
+    name: meowky_table
+    type: struct_array
+    confidence: verified
+    description: 10 Meowky cat slots x 48 ($30) bytes (+0 = $FE when inactive)
+
+  # --- Shared Sound RAM ($4000-$43FF on maincpu / $0000-$03FF on sub) ---
+  - address: "$4000"
+    size: 64
+    cpu: maincpu
+    name: namco_15xx_regs
+    type: u8_array
+    confidence: verified
+    description: Namco 15XX 8-voice hardware sound registers
+  - address: "$4040"
+    size: 23
+    cpu: maincpu
+    name: sound_req_mailboxes
+    type: u8_array
+    confidence: verified
+    description: 23 sound/music request flags (SOUND 00..16 in service mode)
+  - address: "$405E"
+    size: 1
+    cpu: maincpu
+    name: coin_sound_queue
+    type: u8
+    confidence: verified
+    description: Coin insertion sound counter written by maincpu VBlank IRQ
+  - address: "$410C"
+    size: 1
+    cpu: maincpu
+    name: attract_sound_mute
+    type: u8
+    confidence: verified
+    description: Non-zero mutes sound requests during attract mode when Demo Sounds DIP is Off
+
+  - address: "$0000"
+    size: 64
+    cpu: sub
+    name: namco_15xx_regs
+    type: u8_array
+    confidence: verified
+    description: Namco 15XX 8-voice hardware sound registers (sub view)
+  - address: "$0040"
+    size: 23
+    cpu: sub
+    name: sound_req_mailboxes
+    type: u8_array
+    confidence: verified
+    description: 23 sound/music request flags from maincpu
+  - address: "$00C0"
+    size: 32
+    cpu: sub
+    name: shadow_sound_regs
+    type: u8_array
+    confidence: verified
+    description: 8x4-byte voice shadow buffer copied to $0003..$003E in sub VBlank IRQ
+  - address: "$010A"
+    size: 1
+    cpu: sub
+    name: sub_vblank_flag
+    type: u8
+    confidence: verified
+    description: Set to 1 by sub VBlank IRQ ($E367)
+  - address: "$010C"
+    size: 1
+    cpu: sub
+    name: attract_sound_mute
+    type: u8
+    confidence: verified
+    description: Non-zero clears $0040-$005E every frame

@@ -26,7 +26,8 @@ original.
 MAME is the master. It is built from a pinned release in `third_party/mame`
 (outside Git) with only the `mappy` driver and runs unmodified. Its output is
 recorded once per scenario and stored on the test machine. See the
-[roadmap](docs/roadmap.md) and the [MAME master](docs/master.md).
+[roadmap](docs/roadmap.md), the [MAME master](docs/master.md), and the
+[knowledge base](knowledge/README.md).
 
 ## Working on this project
 
@@ -49,6 +50,8 @@ game archive `mappy.zip` in the project root. Pillow is used by the tests.
 | `python3 tools/pixel-diff.py --program PROGRAM` | Runs `PROGRAM --headless N --trace-av` and compares its frames with the stored master (raster only); `--live-mame` compares raster and sound with a live MAME run |
 | `python3 tests/check_master_av.py` | The comparator against the stored master, with faults injected through `tools/master-replay.py` |
 | `python3 tests/check_mame_trace.py` | A live MAME run gives the recorded raster and 15XX audio digests and agrees with the stored master |
+| `python3 tools/rom-probe.py {dasm,trace,watch,ram}` | Headless MAME debugger probe for ROM disassembly, execution traces, memory watches, and per-VBlank RAM diffs (raw output in `build/probe/`, outside Git) |
+| `python3 tests/check_rom_probe.py [--with-mame]` | Validates `rom-probe` and the `knowledge/` frontmatter and address maps |
 
 Images and sound taken from the game stay out of Git; only their SHA-256
 digests are recorded. See the [MAME hardware reference notice](third_party/MAME-NOTICE.md)

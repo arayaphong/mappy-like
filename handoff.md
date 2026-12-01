@@ -19,6 +19,31 @@
 
 ## บันทึก
 
+### 2026-12-01: แยกโฟลเดอร์ `build/assets/sprites/` แบบเต็มชิ้น (ชุด Mappy 20 เฟรม + โลโก้) และต่อฉาก `title` (`802–1,016`)
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `49ae6e9`
+**ทำอะไรไป**
+- แกะโครงสร้างโลโก้ใหญ่ `MAPPY` จากตาราง `$A275–$A2AD` ใน ROM: พบว่า Sprite ROM (`mp1_6.3m` + `mp1_7.3n` รวม `16 KB`) มีทั้งหมด `128` รูปร่าง (`0x00–0x7F`) โดยชิ้นส่วนโลโก้อยู่ที่ `0x64–0x7D` และใช้ทริคแพ็กบิตซ้อนสันนูน 3 มิติชั้นบนกับตัวอักษร `M` / `A` ชั้นล่างไว้ในช่องเดียวกันแล้วสลับ `Palette 4–7` บังบิตเป็นสีดำ (บันทึกเพิ่มลง `knowledge/video/tilemap-and-sprites.md`)
+- ตกลงกับเจ้าของงานให้แยกเก็บ Sprite แบบเต็มชิ้นตาม API สมัยใหม่ไว้ใน `build/assets/sprites/` ไม่ต้องต่อเศษจิ๊กซอว์ในโค้ดเกม: อัปเดต `tools/asset-rip.py` ถอด `sprites/mappy.png` (`320×16` RGBA รวมครบทั้ง 20 เฟรมแอนิเมชันของ Mappy), `sprites/mappy_logo.png` (`176×48` RGBA พื้นโปร่งใส), `sprites/namco_logo.png` (`56×8` RGBA พื้นโปร่งใส) และขยายแผ่นอ้างอิงดิบ `sprites.png` ให้ครบ 128 ช่อง (`2048×256`) พร้อมอัปเดต `tests/masters/assets.sha256`
+- ปรับ `draw_commands.hpp`, `sdl_renderer.hpp/.cpp` และ `sprite_test_scene.cpp` ให้โหลดและวาดจากไฟล์เต็มชิ้นใน `build/assets/sprites/*.png` ตามชื่อภาพโดยอัตโนมัติ (คำนวณขนาดธรรมชาติจาก PNG โดยไม่ต้องอ้างแผ่นดิบ `sprites.png`)
+- สร้าง `reimpl/src/title_scene.hpp/.cpp` ต่อท้ายใน `SceneSequence` ครอบคลุมช่วง `title` (`802–1,016`, 215 เฟรม: `"NAMCO PRESENTS."` → `mappy_logo` → ลิขสิทธิ์ `© 1983 NAMCO` + `namco_logo`)
+- อัปเดตชุดทดสอบ `tests/check_range_and_assets.py` และเอกสาร `README.md`, `docs/roadmap.md`, `docs/master.md`
+**ตรวจแล้ว**
+- `python3 tools/asset-rip.py` สร้างและตรวจ digest ของ assets ทั้ง 9 ไฟล์ตรงกับ `tests/masters/assets.sha256`
+- `make reimpl` คอมไพล์ผ่านโดยไม่มีคำเตือน (`-Wall -Wextra -Wpedantic`)
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master-start 410 --to 1016` ตรงกับ master `idle` ครบทั้ง 607 เฟรมต่อเนื่อง (`410–1,016`, `39,158,784` พิกเซล)
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master-start 410 --checkpoint title` ตรงกับ master เฉพาะช่วง `title` ครบทั้ง 215 เฟรม (`802–1,016`, `13,870,080` พิกเซล)
+- `python3 tests/check_range_and_assets.py` (ผ่านครบ 25 ข้อ), `python3 tests/check_scenarios.py` (ผ่าน 11 ข้อ) และ `python3 tests/check_rom_probe.py` (ผ่าน 12 ข้อ)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- โหมดเปิดหน้าต่างกราฟิกจริงของ `./reimpl/mappy` ยังไม่ได้เปิดดูบนหน้าจอจริงใน session นี้เพราะรันในสภาพแวดล้อม sandbox ที่ไม่มี X11/Wayland (กด `N`/`Tab` สองครั้งเพื่อกระโดดเข้าหน้า `title` ทันทีได้)
+- ลำดับฉากปัจจุบันครอบคลุมถึงเฟรม `1,016` จบหน้า `title` ยังไม่ได้ทำฉาก `starring` (`1,017–1,974`: เลื่อนกล้องเข้าหน้าแนะนำตัวละคร Mappy, Goro, Meowky)
+**ข้อควรรู้**
+- `sprites/mappy.png` เรียง 20 เฟรมแอนิเมชันขนาด `16×16` ต่อกันในแนวนอน: เฟรม `0–3` ยืน/เดิน, `4–6` กระโดดแทรมโพลีน, `7` เบรก/กลับตัว, `8–11` โดนคลื่น/ถูกจับ, `12–19` ท่าตายหมุนตัว 8 ทิศ
+- `ImageDrawCmd` ใน `draw_commands.hpp` ถ้าระบุ `rel_w`/`rel_h` เป็น `0` ตัว `SdlRenderer` จะคำนวณสัดส่วนจากขนาดพิกเซลจริงของไฟล์ PNG ใน `build/assets/sprites/` เทียบกับ `224×288` ให้อัตโนมัติ
+**งานถัดไป** คุยกับเจ้าของงานเพื่อออกแบบฉาก `starring` (`1,017–1,974`: การเลื่อนกล้องแนวนอนต่อเนื่องจากหน้า `title` เข้าหาคำว่า `"STARRING"` พร้อมเพิ่มชุดเอนิเมชันเต็มตัวของ Goro และ Meowky ลงใน `build/assets/sprites/`)
+
+— Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-01, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-01: สร้างฟอนต์ `mappy.ttf` + `SDL2_ttf` และต่อฉาก `747–801` (`boot-self-test` ถึง `boot-header`)
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `5c0d7bd`

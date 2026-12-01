@@ -5,8 +5,11 @@
     python3 tools/asset-rip.py --update     extract and record digests in tests/masters/assets.sha256
 
 All ROM-derived files stay outside Git in `build/assets/`:
-  sprites.png            1024 x 256 RGBA upright sprite sheet (64 sprites x 16 palettes, 16x16 each)
-  tiles.png              2048 x 512 RGBA upright tile sheet (256 tiles x 64 color groups, 8x8 each)
+  sprites/mappy.png      320 x 16 RGBA full Mappy animation sheet (20 frames of 16x16)
+  sprites/mappy_logo.png 176 x 48 RGBA full assembled MAPPY title logo (transparent background)
+  sprites/namco_logo.png  56 x  8 RGBA full assembled red NAMCO mark (transparent background)
+  sprites.png            2048 x 256 RGBA raw upright sprite reference (128 sprites x 16 palettes)
+  tiles.png              2048 x 512 RGBA raw upright tile reference (256 tiles x 64 color groups)
   mappy.ttf              TrueType 8x8 pixel-outline font extracted from monochrome glyphs in mp1_5.3b
   palette.json           32 master RGB colors and character/sprite color lookup tables
   waveforms.wav          8 x 32-step wavetable reference from sound PROM mp1-3.3m
@@ -134,7 +137,7 @@ def _rotate_cell_cw90(raw_grid, size):
 
 
 def decode_sprites_upright(rom_even, rom_odd):
-    """Decode 64 upright 16x16 4bpp sprites."""
+    """Decode all 128 upright 16x16 4bpp sprites from mp1_6.3m + mp1_7.3n."""
     interleaved = bytearray(0x4000)
     interleaved[0::2] = rom_even
     interleaved[1::2] = rom_odd
@@ -142,7 +145,7 @@ def decode_sprites_upright(rom_even, rom_odd):
     yoffs = [y * 16 for y in range(8)] + [512 + y * 16 for y in range(8)]
     planes = (0, 4, 8, 12)
     sprites = []
-    for idx in range(64):
+    for idx in range(128):
         base = idx * 1024
         raw_grid = []
         for y in range(16):
@@ -198,8 +201,8 @@ def write_rgba_png(path, width, height, rgba_bytes):
 
 
 def build_sprite_sheet(sprites, rgb_list, sprite_lut):
-    """1024 x 256 RGBA: 64 upright sprites across x 16 palettes down, 16x16 per cell."""
-    width, height = 64 * 16, 16 * 16
+    """2048 x 256 RGBA: 128 upright sprites across x 16 palettes down, 16x16 per cell."""
+    width, height = len(sprites) * 16, 16 * 16
     rgba = bytearray(width * height * 4)
     for pal in range(16):
         for sp_idx, grid in enumerate(sprites):
@@ -212,6 +215,114 @@ def build_sprite_sheet(sprites, rgb_list, sprite_lut):
                     r, g, b = rgb_list[ctab]
                     off = (dst_y * width + sp_idx * 16 + px) * 4
                     rgba[off:off + 4] = bytes((r, g, b, 255))
+    return width, height, rgba
+
+
+MAPPY_ANIM_SPRITES = (
+    # 0..3: stand / walk cycle
+    0x00, 0x01, 0x02, 0x03,
+    # 4..6: trampoline jump / squash
+    0x04, 0x05, 0x06,
+    # 7: skid / turn
+    0x07,
+    # 8..11: stunned / caught
+    0x18, 0x19, 0x1A, 0x1B,
+    # 12..19: death spin (8 directions)
+    0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x5E, 0x5F,
+)
+
+
+def build_mappy_anim_sheet(sprites, rgb_list, sprite_lut):
+    """320 x 16 RGBA: all 20 upright Mappy animation frames in palette 0."""
+    width, height = len(MAPPY_ANIM_SPRITES) * 16, 16
+    rgba = bytearray(width * height * 4)
+    for frame_idx, sp_idx in enumerate(MAPPY_ANIM_SPRITES):
+        grid = sprites[sp_idx]
+        for py in range(16):
+            for px in range(16):
+                ctab = sprite_lut[grid[py][px]]  # palette 0
+                if ctab == 15:
+                    continue
+                r, g, b = rgb_list[ctab]
+                off = (py * width + frame_idx * 16 + px) * 4
+                rgba[off:off + 4] = bytes((r, g, b, 255))
+    return width, height, rgba
+
+
+def build_mappy_logo(sprites, rgb_list, sprite_lut, rom_a000):
+    """Assemble the 176 x 48 RGBA MAPPY logo from the 11 sprite descriptors at $A275-$A2AD."""
+    width, height = 176, 48
+    origin_ux, origin_uy = 25, 64
+    rgba = bytearray(width * height * 4)
+    gfx_offs = ((0, 1), (2, 3))
+    off = 0x0275  # $A275 in mpx_3.1d
+    while True:
+        b0, b1 = rom_a000[off], rom_a000[off + 1]
+        off += 2
+        if b0 == 0 and b1 == 0:
+            break
+        b2, b3, b4 = rom_a000[off], rom_a000[off + 1], rom_a000[off + 2]
+        off += 3
+        sp = b0 & 0x7F
+        col = b1 & 0x0F
+        raw_sx = b3 - 40
+        raw_sy = 256 - b2 + 1
+        sizex = (b4 >> 2) & 1
+        sizey = (b4 >> 3) & 1
+        sp &= ~sizex
+        sp &= ~(sizey << 1)
+        raw_sy = ((raw_sy - 16 * sizey) & 0xFF) - 32
+        cols, rows = sizey + 1, sizex + 1
+        ux = SCREEN_W - 16 * cols - raw_sy
+        uy = raw_sx
+        for r in range(rows):
+            for c in range(cols):
+                by = (cols - 1) - c
+                bx = r
+                sub = (sp + gfx_offs[by][bx]) & 0x7F
+                grid = sprites[sub]
+                for py in range(16):
+                    dst_y = (uy - origin_uy) + r * 16 + py
+                    if not (0 <= dst_y < height):
+                        continue
+                    for px in range(16):
+                        dst_x = (ux - origin_ux) + c * 16 + px
+                        if not (0 <= dst_x < width):
+                            continue
+                        ctab = sprite_lut[col * 16 + grid[py][px]]
+                        if ctab == 15:
+                            continue
+                        # Palettes 4..7 use pen 0 (black) to mask packed bitplanes; leave
+                        # background pixels transparent while preserving logo colors.
+                        d_off = (dst_y * width + dst_x) * 4
+                        if ctab == 0:
+                            rgba[d_off:d_off + 4] = b"\x00\x00\x00\x00"
+                        else:
+                            rc, gc, bc = rgb_list[ctab]
+                            rgba[d_off:d_off + 4] = bytes((rc, gc, bc, 255))
+    return width, height, rgba
+
+
+def build_namco_logo(tiles, rgb_list, char_lut, rom_a000):
+    """Assemble the 56 x 8 RGBA red NAMCO logo from tiles $12..$18 at $A254-$A25A (group 3)."""
+    tile_ids = []
+    off = 0x0254  # $A254 in mpx_3.1d, '/' (0x2F) terminated
+    while rom_a000[off] != 0x2F:
+        tile_ids.append(rom_a000[off])
+        off += 1
+    width, height = len(tile_ids) * 8, 8
+    rgba = bytearray(width * height * 4)
+    group = 3  # red
+    for idx, tid in enumerate(tile_ids):
+        grid = tiles[tid]
+        for py in range(8):
+            for px in range(8):
+                ind = char_lut[group * 4 + grid[py][px]]
+                if ind == 31:
+                    continue
+                rc, gc, bc = rgb_list[ind]
+                d_off = (py * width + idx * 8 + px) * 4
+                rgba[d_off:d_off + 4] = bytes((rc, gc, bc, 255))
     return width, height, rgba
 
 
@@ -422,7 +533,7 @@ def _decode_slot_upright(s1, s2, s3, slot):
     """
     offs = slot * 2
     visible = ((~s3[offs + 1]) >> 1) & 1
-    raw_sp = s1[offs] & 0x3F
+    raw_sp = s1[offs] & 0x7F
     color = s1[offs + 1] & 0x0F
     raw_sx = s2[offs + 1] + 0x100 * (s3[offs + 1] & 1) - 40
     raw_sy = 256 - s2[offs] + 1
@@ -466,7 +577,7 @@ def _render_upright_and_to_raw_raster(slot_states, sprites_upright, argb_list, s
             for c in range(cols):
                 by = ((cols - 1) - c) ^ ((cols - 1) * fh)
                 bx = r ^ ((rows - 1) * fv)
-                sub_sp = (sp + gfx_offs[by][bx]) & 0x3F
+                sub_sp = (sp + gfx_offs[by][bx]) & 0x7F
                 grid = sprites_upright[sub_sp]
                 ox, oy = ux + 16 * c, uy + 16 * r
                 for py in range(16):
@@ -704,6 +815,18 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS):
     sprites = decode_sprites_upright(roms["mp1_6.3m"], roms["mp1_7.3n"])
     tiles = decode_tiles_upright(roms["mp1_5.3b"])
 
+    sprites_dir = out_dir / "sprites"
+    sprites_dir.mkdir(parents=True, exist_ok=True)
+
+    mw, mh, m_rgba = build_mappy_anim_sheet(sprites, rgb_list, sprite_lut)
+    write_rgba_png(sprites_dir / "mappy.png", mw, mh, m_rgba)
+
+    lw, lh, l_rgba = build_mappy_logo(sprites, rgb_list, sprite_lut, roms["mpx_3.1d"])
+    write_rgba_png(sprites_dir / "mappy_logo.png", lw, lh, l_rgba)
+
+    nw, nh, n_rgba = build_namco_logo(tiles, rgb_list, char_lut, roms["mpx_3.1d"])
+    write_rgba_png(sprites_dir / "namco_logo.png", nw, nh, n_rgba)
+
     sw, sh, s_rgba = build_sprite_sheet(sprites, rgb_list, sprite_lut)
     write_rgba_png(out_dir / "sprites.png", sw, sh, s_rgba)
 
@@ -726,7 +849,17 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS):
     boot_tsv = extract_boot_sprite_test(mame_bin, rom_dir, sprites, argb_list, sprite_lut, masters_dir)
     (out_dir / "boot_sprite_test.tsv").write_text(boot_tsv)
 
-    produced = ("sprites.png", "tiles.png", "mappy.ttf", "palette.json", "waveforms.wav", "boot_sprite_test.tsv")
+    produced = (
+        "sprites/mappy.png",
+        "sprites/mappy_logo.png",
+        "sprites/namco_logo.png",
+        "sprites.png",
+        "tiles.png",
+        "mappy.ttf",
+        "palette.json",
+        "waveforms.wav",
+        "boot_sprite_test.tsv",
+    )
     return {name: hashlib.sha256((out_dir / name).read_bytes()).hexdigest() for name in produced}
 
 

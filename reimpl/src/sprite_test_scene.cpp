@@ -159,16 +159,17 @@ void SpriteTestScene::collect_draw_commands(FrameDrawList& out) const {
                 const int bx = r ^ ((st.rows - 1) * (st.flip_v ? 1 : 0));
                 const int sub_sprite = (st.sprite + kGfxOffsets[by & 1][bx & 1]) & 0x3F;
 
-                SpriteDrawCmd cmd;
-                cmd.sprite = sub_sprite;
-                cmd.palette = st.color & 0x0F;
+                ImageDrawCmd cmd;
+                cmd.image = "mappy";
+                cmd.frame_index = sub_sprite;
+                cmd.frame_w = 16;
                 cmd.rel_x = st.rel_x + static_cast<double>(c) * unit_w_;
                 cmd.rel_y = st.rel_y + static_cast<double>(r) * unit_h_;
                 cmd.rel_w = unit_w_;
                 cmd.rel_h = unit_h_;
                 cmd.flip_h = st.flip_h;
                 cmd.flip_v = st.flip_v;
-                out.sprites.push_back(cmd);
+                out.sprites.push_back(std::move(cmd));
             }
         }
     }

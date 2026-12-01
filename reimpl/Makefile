@@ -15,7 +15,7 @@ endif
 
 OBJ_DIR := ../build/reimpl
 TARGET  := mappy
-SRCS    := src/main.cpp src/sprite_test_scene.cpp src/boot_self_test_scene.cpp src/sdl_renderer.cpp src/png_loader.cpp
+SRCS    := src/main.cpp src/sprite_test_scene.cpp src/boot_self_test_scene.cpp src/title_scene.cpp src/sdl_renderer.cpp src/png_loader.cpp
 OBJS    := $(patsubst src/%.cpp,$(OBJ_DIR)/%.o,$(SRCS))
 
 .PHONY: all clean

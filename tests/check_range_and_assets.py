@@ -97,10 +97,15 @@ def check_assets():
 
     spr_img = Image.open(ASSETS_DIR / "sprites.png")
     til_img = Image.open(ASSETS_DIR / "tiles.png")
-    check(spr_img.size == (1024, 256) and spr_img.mode == "RGBA",
-          f"sprites.png is 1024x256 RGBA (got {spr_img.size} {spr_img.mode})")
+    mappy_img = Image.open(ASSETS_DIR / "sprites" / "mappy.png")
+    logo_img = Image.open(ASSETS_DIR / "sprites" / "mappy_logo.png")
+    namco_img = Image.open(ASSETS_DIR / "sprites" / "namco_logo.png")
+    check(spr_img.size == (2048, 256) and spr_img.mode == "RGBA",
+          f"sprites.png is 2048x256 RGBA (128 sprites x 16 palettes, got {spr_img.size})")
     check(til_img.size == (2048, 512) and til_img.mode == "RGBA",
           f"tiles.png is 2048x512 RGBA (got {til_img.size} {til_img.mode})")
+    check(mappy_img.size == (320, 16) and logo_img.size == (176, 48) and namco_img.size == (56, 8),
+          f"full sprites in build/assets/sprites/: mappy={mappy_img.size}, logo={logo_img.size}, namco={namco_img.size}")
 
     ttf_bytes = (ASSETS_DIR / "mappy.ttf").read_bytes()
     check(len(ttf_bytes) > 1024 and ttf_bytes[:4] == b"\x00\x01\x00\x00",
@@ -121,17 +126,17 @@ def check_reimpl_sprite_test():
     if build.returncode != 0:
         return
 
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--to", "801")
-    check(rc == 0 and "Matched 392 frames (frames 410-801)" in line,
-          f"reimpl/mappy matches master sequentially on 410-801 (sprites + mappy.ttf): {line[:85]}")
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--to", "1016")
+    check(rc == 0 and "Matched 607 frames (frames 410-1016)" in line,
+          f"reimpl/mappy matches master sequentially on 410-1016 (boot -> title): {line[:85]}")
 
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--checkpoint", "boot-header")
-    check(rc == 0 and "Matched 13 frames (frames 789-801)" in line,
-          f"reimpl/mappy matches master on boot-header (789-801) via SDL_ttf: {line[:85]}")
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--checkpoint", "title")
+    check(rc == 0 and "Matched 215 frames (frames 802-1016)" in line,
+          f"reimpl/mappy matches master on title checkpoint (802-1016): {line[:85]}")
 
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--frames", "802", "--from", "500", "--to", "780")
-    check(rc == 0 and "Matched 281 frames (frames 500-780)" in line,
-          f"reimpl/mappy with --master-start 410 + sub-range 500-780: {line[:85]}")
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--frames", "1017", "--from", "747", "--to", "801")
+    check(rc == 0 and "Matched 55 frames (frames 747-801)" in line,
+          f"reimpl/mappy with --master-start 410 + sub-range 747-801: {line[:85]}")
 
 
 def main():

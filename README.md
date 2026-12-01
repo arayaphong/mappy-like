@@ -52,9 +52,9 @@ game archive `mappy.zip` in the project root. Pillow is used by the tests.
 | `python3 tests/check_mame_trace.py` | A live MAME run gives the recorded raster and 15XX audio digests and agrees with the stored master |
 | `python3 tools/rom-probe.py {dasm,trace,watch,ram}` | Headless MAME debugger probe for ROM disassembly, execution traces, memory watches, and per-VBlank RAM diffs (raw output in `build/probe/`, outside Git) |
 | `python3 tests/check_rom_probe.py [--with-mame]` | Validates `rom-probe` and the `knowledge/` frontmatter and address maps |
-| `python3 tools/asset-rip.py` | Extracts upright sprite/tile sheets, TrueType font (`mappy.ttf`), palette, waveforms, and relative boot-sprite steps into `build/assets/` (checked against `tests/masters/assets.sha256`) |
-| `make reimpl` | Builds `reimpl/mappy` (C++17 + SDL2 + `SDL2_ttf`; run `./reimpl/mappy` interactively or compare via `pixel-diff.py --program reimpl/mappy --master-start 410 --to 801`) |
-| `python3 tests/check_range_and_assets.py` | Tests `--master-start`/`--from`/`--to`/`--checkpoint`, `asset-rip`, and `reimpl/mappy` pixel parity on frames `410–801` |
+| `python3 tools/asset-rip.py` | Extracts full sprites (`build/assets/sprites/*.png`), raw sprite/tile sheets, TrueType font (`mappy.ttf`), palette, waveforms, and relative boot-sprite steps (checked against `tests/masters/assets.sha256`) |
+| `make reimpl` | Builds `reimpl/mappy` (C++17 + SDL2 + `SDL2_ttf`; run `./reimpl/mappy` interactively or compare via `pixel-diff.py --program reimpl/mappy --master-start 410 --to 1016`) |
+| `python3 tests/check_range_and_assets.py` | Tests `--master-start`/`--from`/`--to`/`--checkpoint`, `asset-rip`, and `reimpl/mappy` pixel parity on frames `410–1016` |
 
 Images and sound taken from the game stay out of Git; only their SHA-256
 digests are recorded. See the [MAME hardware reference notice](third_party/MAME-NOTICE.md)

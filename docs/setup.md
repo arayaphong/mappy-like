@@ -1,6 +1,6 @@
 # Setup บน Linux จากเครื่องเปล่า
 
-ขั้นตอนนี้พาจากการ clone repository บนเครื่อง Linux ที่ยังไม่มีอะไร ไปจนเครื่องมือทุกตัวใช้งานได้และชุดทดสอบผ่าน ทดสอบบน Ubuntu 24.04 x86-64 (เครื่อง 4 CPU, RAM 15 GB) เมื่อ 2026-12-01 ระบบ Linux อื่นใช้ได้ถ้ามีแพ็กเกจเทียบเท่า
+ขั้นตอนนี้พาจากการ clone repository บนเครื่อง Linux ที่ยังไม่มีอะไร ไปจนเครื่องมือทุกตัวใช้งานได้และชุดทดสอบผ่าน ทดสอบบน Ubuntu 24.04 x86-64 (เครื่อง 4 CPU, RAM 15 GB) และ CachyOS x86-64 (Arch-based, Python 3.14) เมื่อ 2026-12-01 บน CachyOS ตรวจ dependency, build MAME, ตรวจ ROM, สร้าง master และรันชุดทดสอบครบ แต่เครื่องมีแพ็กเกจบางส่วนอยู่แล้ว ไม่ใช่เครื่องเปล่า ส่วน Arch Linux โดยตรงยังไม่ได้ทดสอบ ระบบ Linux อื่นใช้ได้ถ้ามีแพ็กเกจเทียบเท่า
 
 ถ้าเครื่องทำตามนี้แล้วผลไม่ตรงกับที่เขียนไว้ ให้จดลงบันทึก handoff ([AGENTS.md](../AGENTS.md))
 
@@ -17,9 +17,13 @@
 
 ## 1. ติดตั้งแพ็กเกจ
 
+เลือกคำสั่งตาม distribution:
+
+### Ubuntu และ Debian-based
+
 ```bash
 sudo apt-get update
-sudo apt-get install -y git build-essential pkg-config python3 python3-pil python3-yaml \
+sudo apt-get install -y git build-essential pkg-config python3 python3-pil python3-yaml unzip \
     libsdl2-dev libsdl2-ttf-dev libasound2-dev libxinerama-dev libxi-dev libxrandr-dev \
     libgl-dev libfontconfig-dev
 ```
@@ -28,15 +32,33 @@ sudo apt-get install -y git build-essential pkg-config python3 python3-pil pytho
 - `python3-pil` (Pillow) และ `python3-yaml` (PyYAML) ใช้ในเครื่องมือและชุดทดสอบ
 - ถ้าใช้ virtualenv แทนแพ็กเกจของระบบ ให้ติดตั้ง `pip install Pillow PyYAML`
 
-ตรวจผล:
+### Arch Linux
+
+```bash
+sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml unzip \
+    sdl2 sdl2_ttf alsa-lib libxinerama libxi libxrandr mesa libglvnd fontconfig
+```
+
+`base-devel` มี `make` และ C++ compiler, `pkgconf` ให้คำสั่ง `pkg-config`, ส่วน `python-pillow` และ `python-yaml` คือ Pillow และ PyYAML สำหรับเครื่องมือและชุดทดสอบ
+
+บน CachyOS ซึ่งใช้ทดสอบคู่มือนี้ แพ็กเกจ SDL2 ชื่อ `sdl2-compat` (ทำหน้าที่แทน `sdl2`) ใช้คำสั่งนี้แทน:
+
+```bash
+sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml unzip \
+    sdl2-compat sdl2_ttf alsa-lib libxinerama libxi libxrandr mesa libglvnd fontconfig
+```
+
+### ตรวจ dependency
 
 ```bash
 pkg-config --modversion sdl2 SDL2_ttf alsa xinerama xi xrandr gl fontconfig   # ต้องได้ 8 บรรทัด ไม่มี error
-python3 --version                                                              # 3.10 ขึ้นไป (ทดสอบกับ 3.13)
+python3 --version                                                              # 3.10 ขึ้นไป (ทดสอบกับ 3.13 บน Ubuntu และ 3.14 บน CachyOS)
 python3 -c "import PIL, yaml; print(PIL.__version__, yaml.__version__)"
 ```
 
 บนเครื่องที่ทดสอบได้ SDL2 2.30.0, SDL2_ttf 2.22.0, alsa 1.2.11, xinerama 1.1.4, xi 1.8.1, xrandr 1.5.2, gl 1.2, fontconfig 2.15.0, g++ 13.3, GNU Make 4.3, Pillow 13.0 และ PyYAML 6.0
+
+บน CachyOS ที่ตรวจ dependency ได้ SDL2 2.32.74 (`sdl2-compat`), SDL2_ttf 2.24.0, alsa 1.2.16, xinerama 1.1.6, xi 1.8.4, xrandr 1.5.5, gl 1.2, fontconfig 2.18.4, g++ 16.2.1, GNU Make 4.4.1, Pillow 13.0 และ PyYAML 6.0.4
 
 ## 2. Clone และเลือกสาขา
 
@@ -66,6 +88,7 @@ make -j"$(nproc)" mame
 
 - ครั้งแรกจะ clone MAME แบบ `--depth 1` ไปที่ `third_party/mame.git` สร้าง worktree ที่ `third_party/mame` ตาม revision ใน `third_party/mame.revision` (`mame0289`) แล้ว build เฉพาะไดรเวอร์ `mappy`
 - ทั้งสองโฟลเดอร์อยู่นอก Git
+- คำสั่งสร้าง worktree ระบุ bare repository ด้วย `--git-dir` เพื่อให้ใช้ได้เมื่อ Git ตั้ง `safe.bareRepository=explicit`
 - ถ้า worktree ไม่ได้อยู่ที่ commit ที่กำหนด คำสั่งจะหยุดพร้อมข้อความ `is not at mame0289 ...`
 - ใช้เวลาราว 10 นาทีบนเครื่อง 4 CPU ได้ไฟล์ `third_party/mame/mappy` ขนาดราว 70 MB
 - ถ้าหน่วยความจำไม่พอ ใช้ `make -j2 mame`

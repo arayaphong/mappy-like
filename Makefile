@@ -17,4 +17,4 @@ mame: $(MAME_DIR)/makefile
 $(MAME_DIR)/makefile:
 	test -d $(MAME_GIT) || git clone --bare --depth 1 --branch $(MAME_TAG) \
 	    https://github.com/mamedev/mame.git $(MAME_GIT)
-	git -C $(MAME_GIT) worktree add ../mame $(MAME_TAG)
+	git --git-dir=$(MAME_GIT) worktree add $(MAME_DIR) $(MAME_TAG)

@@ -31,7 +31,7 @@ recorded once per scenario and stored on the test machine. See the
 ## Working on this project
 
 People and AI tools continuing the work: read [AGENTS.md](AGENTS.md) and the latest entry in
-[docs/handoff.md](docs/handoff.md) first, and add a signed handoff entry before you stop.
+[handoff.md](handoff.md) first, and add a signed handoff entry before you stop.
 On a fresh Linux machine, follow [docs/setup.md](docs/setup.md) to get every tool working.
 
 ## Tools and tests

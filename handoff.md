@@ -1,6 +1,6 @@
 # Handoff
 
-บันทึกส่งต่องานระหว่างคนและ AI ที่ทำงานในโปรเจกต์นี้ กติกาอยู่ใน [AGENTS.md](../AGENTS.md): อ่านก่อนเริ่มงาน และเพิ่มรายการใหม่ไว้บนสุดของส่วน "บันทึก" พร้อมลายเซ็นก่อนจบงานทุกครั้ง
+บันทึกส่งต่องานระหว่างคนและ AI ที่ทำงานในโปรเจกต์นี้ กติกาอยู่ใน [AGENTS.md](AGENTS.md): อ่านก่อนเริ่มงาน และเพิ่มรายการใหม่ไว้บนสุดของส่วน "บันทึก" พร้อมลายเซ็นก่อนจบงานทุกครั้ง
 
 ## แบบฟอร์ม
 
@@ -18,6 +18,28 @@
 ```
 
 ## บันทึก
+
+### 2026-12-01: ย้าย handoff ไปที่ root
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `4966e90`
+**ทำอะไรไป** ย้าย handoff จาก `docs/` ไปที่ root และปรับลิงก์กับคำอ้างอิงตำแหน่งไฟล์ใน README, AGENTS และ CLAUDE โดยรักษาบันทึกเดิม
+**ตรวจแล้ว** ตรวจตำแหน่งไฟล์และค้นคำอ้างอิงตำแหน่งเดิมใน repository
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ไม่ได้รันชุดทดสอบโปรแกรม เพราะแก้เฉพาะเอกสาร การ commit ก่อนหน้านี้ไม่ได้รับอนุญาต การแก้ไขจึงยังไม่ถูก commit
+**ข้อควรรู้** worktree มีการแก้ไข setup และ Makefile จากงานก่อนหน้าที่ยังไม่ได้ commit
+**งานถัดไป** D: คลังความรู้ (ข้อมูล) ตาม roadmap
+
+— ลายเซ็น: AI assistant using Copilot SDK in VS Code, ผ่านเครื่องมือใน VS Code, 2026-12-01
+
+### 2026-12-01: ทำตาม setup บน CachyOS และเพิ่มคำสั่ง Arch Linux
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `4966e90`
+**ทำอะไรไป** เพิ่มคำสั่งติดตั้งแพ็กเกจสำหรับ Arch Linux และ CachyOS ใน `docs/setup.md` พร้อมระบุว่า CachyOS ใช้ `sdl2-compat` แทนแพ็กเกจ `sdl2` เพิ่ม `unzip` ในชุด dependencies เพราะใช้ตรวจรายการ ROM และแก้ `Makefile` ให้ใช้ `git --git-dir` ตอนสร้าง MAME worktree เพื่อให้ทำงานได้เมื่อ Git ตั้ง `safe.bareRepository=explicit`
+**ตรวจแล้ว** บน CachyOS x86-64, Python 3.14: ติดตั้ง `python-pillow`, `python-yaml` และ `sdl2_ttf`; `pkg-config` พบครบ 8 โมดูลและ import Pillow/PyYAML ได้; `make -j4 mame` build revision `f34f02505e32c1993c6a782b6814232cbfc74e36` สำเร็จ และรันซ้ำได้ หลังเจ้าของงานเพิ่ม `mappy.zip` แล้ว `-verifyroms` ผ่าน, smoke test ได้ 7,800 เฟรมตามคู่มือ และ `master-record` ทั้ง `idle` และ `coin-start` ตรงกับ digest ที่บันทึกไว้; `python3 tests/check_scenarios.py`, `python3 tests/check_master_av.py` (19 กรณี), `python3 tests/check_mame_trace.py` และ `python3 tests/check_scenarios.py --with-mame` ผ่านทั้งหมด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ยังไม่ได้ทดสอบบน Arch Linux โดยตรงหรือบนเครื่องเปล่า เพราะ CachyOS เครื่องนี้มีบางแพ็กเกจติดตั้งอยู่แล้ว ก่อนมี ROM ได้ลอง `check_scenarios.py` แล้วไม่ผ่านเพราะยังไม่มีภาพ master แต่รันผ่านหลังสร้าง master แล้ว
+**ข้อควรรู้** CachyOS ที่ตรวจนี้มี `sdl2-compat` ซึ่งให้โมดูล pkg-config `sdl2`; ROM, ภาพ master และ MAME binary อยู่ในไฟล์ที่ Git ละเว้นตามที่กำหนด จำนวนภาพ `idle` ไม่ซ้ำจาก digest และการบันทึกครั้งนี้คือ 3,203 ภาพ แต่ `docs/master.md` ระบุ 3,202 ภาพ
+**งานถัดไป** D: คลังความรู้ (ข้อมูล) ตาม roadmap
+
+— ลายเซ็น: AI assistant using Copilot SDK in VS Code, ผ่านเครื่องมือใน VS Code, 2026-12-01
 
 ### 2026-12-01: เอกสาร setup สำหรับเครื่อง Linux ใหม่
 

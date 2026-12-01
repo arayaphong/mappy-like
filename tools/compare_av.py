@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Compare raster and PCM from two cold-boot runs, frame by frame.
+"""Compare a program under test (reimpl) with the MAME master, frame by frame.
+
+    python3 tools/compare_av.py --program PROGRAM [--master NAME] [--frames N]
+
+The right side is PROGRAM run as `PROGRAM --headless N --trace-av` from cold
+boot, writing MPNF version 2 records (tools/av_trace.py).
 
 Stored master (the default): the left side is a scenario recorded from the
 MAME master by tools/make_master.py (tests/masters/NAME.sha256 and the images
-in build/master/NAME); the right side is Native run with --trace-av. Only the
-raster is compared so far. Each Native frame's SHA-256 is checked against the
-recorded digest; on the first difference, the stored image locates the pixel,
-or the report gives both digests when the images have not been generated.
+in build/master/NAME). Only the raster is compared so far. Each frame's
+SHA-256 is checked against the recorded digest; on the first difference, the
+stored image locates the pixel, or the report gives both digests when the
+images have not been generated.
 
 Live MAME (--live-mame): MAME runs unmodified with tools/mame/trace.lua on the
-left, and raster and PCM are compared. Both sides write MPNF version 2 on the
-master's timeline, and the reader checks every header. --left-native puts a
-second Native --trace-av run on the left instead.
-
-Frame-state mode (--frame-state): two Native runs with --trace-frame-state,
-Native's regression check against its own recorded digests.
+left, and raster and PCM are compared.
 
 Frames are paired by arrival order and compared as exact integers. The SHA-256
 digests cover the raw little-endian raster and PCM bytes in frame order, so
@@ -34,14 +34,12 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from av_trace import (RASTER_BYTES, RASTER_WIDTH, FrameStateTrace, MameTrace,
-                      NativeTrace, TraceError, master_vblank_tick, sample_tick, vblank_tick)
+from av_trace import (RASTER_BYTES, RASTER_WIDTH, MameTrace, ReimplTrace, TraceError,
+                      master_sample_tick, master_vblank_tick)
 from master import STORE, Master, MasterError
 
 ROOT = Path(__file__).resolve().parents[1]
 MAME = ROOT / "third_party" / "mame" / "mappy"
-NATIVE = ROOT / "build" / "mappy"
-ASSETS = ROOT / "build" / "mappy.assets"
 SEARCH_CHUNK = 4096  # bytes; a multiple of the pixel and sample sizes
 
 
@@ -92,7 +90,7 @@ def first_difference(left, right, item_size):
     return None
 
 
-def pixel_difference(frame, left, right, tick=vblank_tick):
+def pixel_difference(frame, left, right, tick=master_vblank_tick):
     index = first_difference(left, right, 4)
     if index is None:
         return None
@@ -101,7 +99,7 @@ def pixel_difference(frame, left, right, tick=vblank_tick):
     return PixelDifference(x, y, tick(frame), value(left), value(right))
 
 
-def sample_difference(frame, left, right, tick=sample_tick):
+def sample_difference(frame, left, right, tick=master_sample_tick):
     index = first_difference(left, right, 2)
     if index is None:
         return None
@@ -185,28 +183,19 @@ def compare_stored(master, right):
     return result
 
 
-def run_stored(scenario, native, assets, frames=None, store=STORE):
-    """Stored master on the left, Native --trace-av on the right, raster only."""
+def run_stored(scenario, program, frames=None, store=STORE):
+    """Stored master on the left, the program under test on the right, raster only."""
     master = Master(scenario, store=store)
     frames = master.frames if frames is None else frames
     if frames > master.frames:
         raise MasterError(f"Master {scenario} has {master.frames} frames, {frames} requested")
-    with NativeTrace(native, assets, frames) as right:
+    with ReimplTrace(program, frames) as right:
         return compare_stored(master, right), master
 
 
-def run(left_executable, candidate, assets, frames):
-    """Frame-state mode: two Native --trace-frame-state runs."""
-    with FrameStateTrace(left_executable, assets, frames, "left Native") as left, \
-         FrameStateTrace(candidate, assets, frames, "right Native") as right:
-        return compare(left, right)
-
-
-def run_master(native, assets, frames, mame=MAME, rom_path=ROOT, left_native=None):
-    """Master mode: unmodified MAME (or `left_native`) on the left, Native --trace-av on the right."""
-    left_side = (NativeTrace(left_native, assets, frames, "left Native") if left_native
-                 else MameTrace(mame, rom_path, frames))
-    with left_side as left, NativeTrace(native, assets, frames) as right:
+def run_live(program, frames, mame=MAME, rom_path=ROOT):
+    """Unmodified MAME on the left, the program under test on the right, raster and PCM."""
+    with MameTrace(mame, rom_path, frames) as left, ReimplTrace(program, frames) as right:
         return compare(left, right)
 
 
@@ -217,20 +206,15 @@ def peak_rss_kib():
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--program", type=Path, required=True,
+                        help="program under test, run with --headless N --trace-av")
     parser.add_argument("--frames", type=int,
-                        help="frames from cold boot (default: the master's, or 7800)")
-    parser.add_argument("--assets", type=Path, default=ASSETS)
-    parser.add_argument("--native", type=Path, default=NATIVE,
-                        help="Native executable for the right side (default: build/mappy)")
+                        help="frames from cold boot (default: the master's, or 7800 live)")
     left = parser.add_mutually_exclusive_group()
     left.add_argument("--master", default="idle",
                       help="stored master scenario for the left side (default: idle)")
     left.add_argument("--live-mame", type=Path, nargs="?", const=MAME, metavar="MAME",
                       help="run MAME on the left instead (default: third_party/mame/mappy)")
-    left.add_argument("--left-native", type=Path,
-                      help="Native executable for the left side, with --trace-av")
-    left.add_argument("--frame-state", type=Path, metavar="LEFT",
-                      help="frame-state mode: LEFT and --native both run with --trace-frame-state")
     parser.add_argument("--store", type=Path, default=STORE,
                         help="stored master images (default: build/master)")
     parser.add_argument("--rom-path", type=Path, default=ROOT,
@@ -238,18 +222,13 @@ def main():
     args = parser.parse_args()
     if args.frames is not None and args.frames < 1:
         parser.error("--frames must be positive")
-    stored = not (args.live_mame or args.left_native or args.frame_state)
-    frames = args.frames or 7800
+    stored = args.live_mame is None
 
     try:
-        if args.frame_state:
-            result = run(args.frame_state, args.native, args.assets, frames)
-        elif not stored:
-            result = run_master(args.native, args.assets, frames, args.live_mame or MAME,
-                                args.rom_path, args.left_native)
+        if stored:
+            result, master = run_stored(args.master, args.program, args.frames, args.store)
         else:
-            result, master = run_stored(args.master, args.native, args.assets, args.frames,
-                                        args.store)
+            result = run_live(args.program, args.frames or 7800, args.live_mame, args.rom_path)
     except (TraceError, MasterError, OSError) as error:
         print(error, file=sys.stderr)
         return 2

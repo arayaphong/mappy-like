@@ -15,9 +15,9 @@ Task 1.1 against the master. MAME always runs unmodified.
    needed after moving to another MAME revision, before recording new digests.
 3. A trace that ends early, runs long, or whose script fails is reported as a
    TraceError, never as a normal run.
-4. compare_av.py --live-mame reports the same first difference for Native as
-   the stored master does (tests/check_master_av.py), so the stored digests and
-   the live run agree.
+4. compare_av.py --live-mame finds no difference between live MAME and the
+   stored master (replayed by tests/master_replay.py) over the frames before
+   the first sound, so the stored images and a live run agree.
 
 Needs third_party/mame/mappy (make mame) and mappy.zip in the project root.
 """
@@ -156,13 +156,20 @@ def expect_error(description, text, frames, **options):
 
 
 def check_live_agrees_with_stored():
-    command = [sys.executable, str(ROOT / "tools" / "compare_av.py"), "--frames", "14"]
-    live = subprocess.run([*command, "--live-mame"], capture_output=True, text=True, timeout=300)
-    stored = subprocess.run(command, capture_output=True, text=True, timeout=300)
-    if (live.returncode, stored.returncode) != (1, 1) or live.stderr != stored.stderr:
-        raise SystemExit(f"live MAME: exit {live.returncode} {live.stderr.strip()!r}; "
-                         f"stored master: exit {stored.returncode} {stored.stderr.strip()!r}")
-    print(f"Live MAME and the stored master give the same report: {live.stderr.strip()}")
+    """Live MAME against the stored master replayed as a program under test.
+
+    The replay carries silent PCM, and MAME stays silent until frame 2,153, so
+    the first 2,153 frames must match in raster and PCM.
+    """
+    frames = FIRST_SOUND[0]
+    run = subprocess.run([sys.executable, str(ROOT / "tools" / "compare_av.py"), "--live-mame",
+                          "--frames", str(frames), "--program",
+                          str(ROOT / "tests" / "master_replay.py")],
+                         capture_output=True, text=True, timeout=600)
+    if run.returncode != 0 or f"Matched {frames} frames" not in run.stdout:
+        raise SystemExit(f"live MAME against the stored master: exit {run.returncode} "
+                         f"{(run.stderr or run.stdout).strip()!r}")
+    print(f"Live MAME matches the stored master over frames 0-{frames - 1} (raster and PCM)")
 
 
 def main():

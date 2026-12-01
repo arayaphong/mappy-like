@@ -1,0 +1,80 @@
+# Timeline of the idle scenario: what the master shows from cold boot.
+# The attract loop starts at frame 802 (NAMCO PRESENTS.) and repeats every
+# 5,510 frames (loop 2 at 6,312), though not pixel for pixel.
+# Each segment covers frames `from` to `to` inclusive; segments are contiguous
+# and cover every recorded frame. `show` is the frame drawn in the timeline
+# image. Boundaries were found from the stored master (digest changes, scene
+# cuts and text bands) on 2026-12-01. Render with:
+#   python3 tools/timeline-sheet.py idle
+scenario: idle
+frames: 7800
+segments:
+  - {id: boot-ram-test, from: 0, to: 286, show: 150, part: boot,
+     title: "RAM test",
+     th: "จอเต็มไปด้วยลายตัวอักษรและสีสุ่ม เกมเขียนทับ video RAM เป็นช่วงๆ น่าจะเป็นการทดสอบ RAM"}
+  - {id: boot-black, from: 287, to: 409, show: 350, part: boot,
+     title: "black",
+     th: "จอดำทุกพิกเซล (0xFF000000)"}
+  - {id: boot-sprite-test, from: 410, to: 746, show: 500, part: boot,
+     title: "sprite test",
+     th: "sprite รูป Mappy จำนวนมากเคลื่อนเป็นแนวเฉียง น่าจะเป็นการทดสอบ sprite (ยังไม่ยืนยัน)"}
+  - {id: boot-self-test, from: 747, to: 778, show: 776, part: boot,
+     title: "self-test",
+     th: "หน้าทดสอบตัวเอง ขึ้นทีละบรรทัด: RAM OK (747), ROM OK (769), I/O OK (775)"}
+  - {id: boot-settings, from: 779, to: 781, show: 780, part: boot,
+     title: "settings",
+     th: "หน้าการตั้งค่าจาก DIP switch ค่าเริ่มต้น: 1 COIN 1 CREDIT, RANK A, MAPPY 3, SOUND 00, ATS ON, RND OFF, 1ST BONUS 20000 / 2ND 70000 PTS, UPRIGHT ขึ้นเพียง 3 เฟรม"}
+  - {id: boot-scroll, from: 782, to: 788, show: 785, part: boot,
+     title: "SCROLL 00",
+     th: "ข้อความอื่นถูกลบ เหลือ SCROLL 00"}
+  - {id: boot-header, from: 789, to: 801, show: 795, part: boot,
+     title: "score header",
+     th: "จอว่าง มีแถบคะแนนด้านบน (1UP, HIGH SCORE 20000) และ CREDIT 0 ด้านล่าง"}
+  - {id: title, from: 802, to: 1016, show: 1000, part: loop 1,
+     title: "title",
+     th: "ไตเติล: NAMCO PRESENTS. (เฟรม 802 เริ่มรอบของโหมดสาธิต) ตามด้วยโลโก้ MAPPY (834) และ © 1983 NAMCO"}
+  - {id: starring, from: 1017, to: 1974, show: 1800, part: loop 1,
+     title: "starring",
+     th: "แนะนำตัวละคร STARRING: MAPPY (Micro Police), GORO (Boss the Big Kit), MEOWKY (Naughty Folks)"}
+  - {id: howto-house, from: 1975, to: 2101, show: 1990, part: loop 1,
+     title: "how to play",
+     th: "สาธิตวิธีเล่น: ฉากบ้านพร้อมโลโก้ ยังไม่มีข้อความ"}
+  - {id: howto-trampoline, from: 2102, to: 2268, show: 2160, part: loop 1,
+     title: "trampoline",
+     th: "สาธิต JUMP ON TRAMPOLINE (10 PTS)"}
+  - {id: howto-gap-1, from: 2269, to: 2299, show: 2280, part: loop 1,
+     title: "how to play",
+     th: "ระหว่างหัวข้อสาธิต ไม่มีข้อความ"}
+  - {id: howto-door, from: 2300, to: 2491, show: 2400, part: loop 1,
+     title: "door",
+     th: "สาธิต WHEN HIT BY DOOR"}
+  - {id: howto-gap-2, from: 2492, to: 2567, show: 2520, part: loop 1,
+     title: "how to play",
+     th: "ระหว่างหัวข้อสาธิต ไม่มีข้อความ"}
+  - {id: howto-microwave, from: 2568, to: 3450, show: 2700, part: loop 1,
+     title: "microwave",
+     th: "สาธิต MICROWAVE และการเก็บของได้คะแนน"}
+  - {id: howto-copyright, from: 3451, to: 3631, show: 3600, part: loop 1,
+     title: "copyright",
+     th: "ฉากบ้านพร้อม © 1983 NAMCO ALL RIGHTS RESERVED"}
+  - {id: demo-play, from: 3632, to: 5532, show: 4500, part: loop 1,
+     title: "demo play",
+     th: "ฉากเล่นสาธิต: ด่านเต็ม มีแมว ประตู ของที่เก็บ และขึ้น GAME OVER"}
+  - {id: top5-draw, from: 5533, to: 5758, show: 5650, part: loop 1,
+     title: "TOP 5 drawing",
+     th: "จอเกือบดำ แล้วค่อยๆ วาดตาราง TOP 5"}
+  - {id: top5, from: 5759, to: 6234, show: 5759, part: loop 1,
+     title: "TOP 5",
+     th: "ตาราง TOP 5: BEH 20000, UHO 19870, HOY 17560, DAP 12130, PYA 10320"}
+  - {id: blank, from: 6235, to: 6311, show: 6300, part: loop 1,
+     title: "blank",
+     th: "จอว่าง เหลือแถบคะแนน"}
+  - {id: title-2, from: 6312, to: 6526, show: 6344, part: loop 2,
+     title: "title (loop 2)",
+     th: "ไตเติลรอบที่สอง เริ่ม 5,510 เฟรมหลังรอบแรก ภาพของโลโก้ (6,344) ต่างจากรอบแรก (834) 40 พิกเซลที่มุมจอ"}
+  - {id: starring-2, from: 6527, to: 7484, show: 7200, part: loop 2,
+     title: "starring (loop 2)",
+     th: "แนะนำตัวละครรอบที่สอง"}
+  - {id: howto-house-2, from: 7485, to: 7799, show: 7650, part: loop 2,
+     title: "how to play (loop 2)",
+     th: "สาธิตวิธีเล่นรอบที่สอง ฉาก idle จบที่เฟรม 7,799 ระหว่างช่วงนี้"}

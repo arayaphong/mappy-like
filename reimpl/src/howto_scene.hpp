@@ -21,6 +21,7 @@ public:
     double advance(double dt_sec) override;
     bool is_finished() const override { return finished_; }
     void collect_draw_commands(FrameDrawList& out) const override;
+    void drain_sfx(std::vector<std::string>& out) override;
 
 private:
     enum class Phase {
@@ -47,6 +48,7 @@ private:
     double phase_t_ = 0.0;
     double scene_t_ = 0.0;
     bool finished_ = false;
+    std::vector<std::string> pending_sfx_;
 };
 
 }  // namespace mappy

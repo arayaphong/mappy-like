@@ -149,6 +149,14 @@ void HowtoScene::reset() {
     phase_t_ = 0.0;
     scene_t_ = 0.0;
     finished_ = false;
+    pending_sfx_.clear();
+}
+
+void HowtoScene::drain_sfx(std::vector<std::string>& out) {
+    for (auto& name : pending_sfx_) {
+        out.push_back(std::move(name));
+    }
+    pending_sfx_.clear();
 }
 
 double HowtoScene::advance(double dt_sec) {
@@ -175,7 +183,10 @@ double HowtoScene::advance(double dt_sec) {
             case Phase::HopOffLedge:       phase_ = Phase::ShaftDrop;         break;
             case Phase::ShaftDrop:         phase_ = Phase::TutorialPause;     break;
             case Phase::TutorialPause:     phase_ = Phase::TrampolineDip;     break;
-            case Phase::TrampolineDip:     phase_ = Phase::TrampolineRise;    break;
+            case Phase::TrampolineDip:
+                phase_ = Phase::TrampolineRise;
+                pending_sfx_.push_back("sfx_trampoline");
+                break;
             case Phase::TrampolineRise:    phase_ = Phase::BounceToFloor;     break;
             case Phase::BounceToFloor:     phase_ = Phase::LandedScore;       break;
             case Phase::LandedScore:       phase_ = Phase::PostTrampolineGap; break;

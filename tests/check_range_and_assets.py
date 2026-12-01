@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 COMPARE = ROOT / "tools" / "pixel-diff.py"
 REPLAY = ROOT / "tools" / "master-replay.py"
 ASSET_RIP = ROOT / "tools" / "asset-rip.py"
+SOUND_CUT = ROOT / "tools" / "sound-cut.py"
 ASSETS_DIR = ROOT / "assets"
 REIMPL_BIN = ROOT / "reimpl" / "mappy"
 
@@ -127,6 +128,13 @@ def check_assets():
     has_abs_or_delay = any(l.startswith(("FRAME ", "START_DELAY")) for l in tsv)
     check(len(step_lines) == 38 and len(delta_lines) > 0 and not has_abs_or_delay,
           f"boot_sprite_test.tsv uses 38 relative STEPs and {len(delta_lines)} DELTAs (no START_DELAY or FRAME)")
+
+    sproc = subprocess.run([sys.executable, str(SOUND_CUT)], capture_output=True, text=True, timeout=120)
+    check(sproc.returncode == 0 and "Matches" in sproc.stdout,
+          f"sound-cut matches tests/masters/sounds.sha256 (exit {sproc.returncode})")
+    tramp_wav = ASSETS_DIR / "sfx_trampoline.wav"
+    check(tramp_wav.exists() and tramp_wav.read_bytes()[:4] == b"RIFF",
+          f"assets/sfx_trampoline.wav is valid RIFF WAV ({tramp_wav.stat().st_size} bytes)")
 
 
 def check_reimpl_sprite_test():

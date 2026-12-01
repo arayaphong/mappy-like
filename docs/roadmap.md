@@ -37,7 +37,7 @@
 | **`state-diff`** | ตัวเปรียบเทียบหลัก เทียบสถานะ (ตำแหน่ง การเคลื่อนที่ ค่าเกม เหตุการณ์เสียง) แบบยอมให้คลาดได้ | E | ยังไม่มี |
 | **`pixel-diff`** | ตัวช่วยวินิจฉัย เทียบภาพทุกพิกเซลและเสียงทุกตัวอย่าง รองรับ `--master-start`, `--from`, `--to` และ `--checkpoint` | เดิม, C | มีแล้ว |
 | **`asset-rip`** | ถอด sprite sheet, tile sheet (หมุนตั้งตรง), ฟอนต์ `mappy.ttf`, palette, waveform และลำดับขั้นแบบ relative จาก ROM ออกเป็น PNG/TTF/WAV/TSV | F | มีแล้ว (ภาพ, ฟอนต์, palette, waveform, sprite test) |
-| **`sound-cut`** | ตัดเสียงประกอบและเพลงจากเสียงของ master เป็นไฟล์ WAV แยก | A, F | ยังไม่มี |
+| **`sound-cut`** | ตัดเสียงประกอบและเพลงจากเสียงของ master เป็นไฟล์ WAV แยก (`assets/sfx_*.wav`, ตรวจ digest กับ `tests/masters/sounds.sha256`) | A, F | มีแล้ว (`sfx_trampoline.wav`) |
 | **`rom-probe`** | สั่ง debugger ของ MAME เพื่อศึกษาเกม คำสั่งย่อย `dasm` (ถอดคำสั่ง), `trace` (บันทึกคำสั่งที่รัน), `watch` (ใครอ่านหรือเขียน RAM ตำแหน่งนี้) และ `ram` (ถ่ายหรือเทียบค่า RAM ราย VBlank) | ช่วยหาข้อมูลของ D | มีแล้ว |
 | **`timeline-sheet`** | สร้างตาราง timeline (`docs/scenarios/NAME.md`) และภาพตัวอย่างของแต่ละช่วง (`docs/scenarios/NAME-timeline.png`) จากไฟล์ `tests/masters/NAME.timeline.yaml` ซึ่งระบุว่าช่วงเฟรมใดคือฉากอะไร | B, D | มีแล้ว (`idle`, `coin-start`) |
 | **`master-replay`** | โปรแกรมแทนที่ เล่นผลของ master กลับเป็น trace พร้อมแทรกความผิด ใช้ทดสอบตัวเปรียบเทียบ | เดิม | มีแล้ว |

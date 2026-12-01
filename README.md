@@ -53,6 +53,7 @@ game archive `mappy.zip` in the project root. Pillow is used by the tests.
 | `python3 tools/rom-probe.py {dasm,trace,watch,ram}` | Headless MAME debugger probe for ROM disassembly, execution traces, memory watches, and per-VBlank RAM diffs (raw output in `build/probe/`, outside Git) |
 | `python3 tests/check_rom_probe.py [--with-mame]` | Validates `rom-probe` and the `knowledge/` frontmatter and address maps |
 | `python3 tools/asset-rip.py` | Extracts active game assets into `assets/` (`mappy.png`, `goro.png`, `meowky.png`, `mappy_logo.png`, `namco_logo.png`, `house_howto_bg.png`, `house_howto_roof.png`, `door_normal.png`, `door_power.png`, `mappy.ttf`, `boot_sprite_test.tsv`, tracked in Git and checked against `tests/masters/assets.sha256`) and unused raw reference sheets into `tmp/` |
+| `python3 tools/sound-cut.py` | Cuts active SFX/BGM WAV clips from the MAME 15XX stream into `assets/` (`sfx_trampoline.wav`, checked against `tests/masters/sounds.sha256`) |
 | `make reimpl` | Builds `reimpl/mappy` (C++17 + SDL2 + `SDL2_ttf`; run `./reimpl/mappy [--start-frame N]` interactively or compare via `pixel-diff.py --program reimpl/mappy --master-start 410 --from 1975 --to 2567`) |
 | `python3 tests/check_range_and_assets.py` | Tests `--master-start`/`--from`/`--to`/`--checkpoint`, `asset-rip`, and `reimpl/mappy` pixel parity on frames `410–1973` and `1975–2567` |
 

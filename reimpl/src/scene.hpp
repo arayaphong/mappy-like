@@ -23,6 +23,7 @@ public:
 
     virtual bool is_finished() const = 0;
     virtual void collect_draw_commands(FrameDrawList& out) const = 0;
+    virtual void drain_sfx(std::vector<std::string>& out) { (void)out; }
 };
 
 class SceneSequence {
@@ -77,6 +78,12 @@ public:
         out.clear();
         if (current_ < scenes_.size()) {
             scenes_[current_]->collect_draw_commands(out);
+        }
+    }
+
+    void drain_sfx(std::vector<std::string>& out) {
+        for (auto& scene : scenes_) {
+            scene->drain_sfx(out);
         }
     }
 

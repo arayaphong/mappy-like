@@ -1,0 +1,4 @@
+# SHA-256 digests of active SFX/BGM WAV files generated in assets/.
+# Regenerate and verify with: python3 tools/sound-cut.py
+mame mame0289 f34f02505e32c1993c6a782b6814232cbfc74e36
+c83e89afd1790aa8d525a9fc924f049acb14e4bf2f9d48d82836d7e79eab5554  sfx_trampoline.wav

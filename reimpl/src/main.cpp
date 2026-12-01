@@ -1,6 +1,7 @@
 #include "boot_self_test_scene.hpp"
 #include "howto_scene.hpp"
 #include "scene.hpp"
+#include "sdl_audio.hpp"
 #include "sdl_renderer.hpp"
 #include "sprite_test_scene.hpp"
 #include "starring_scene.hpp"
@@ -243,6 +244,8 @@ void reset_to_start_frame(mappy::SceneSequence& sequence, int start_frame) {
     for (int i = 0; i < skip_frames; ++i) {
         sequence.advance(kMasterFrameSec);
     }
+    std::vector<std::string> skipped_sfx;
+    sequence.drain_sfx(skipped_sfx);
 }
 
 void update_window_title(SDL_Window* window, int start_frame, bool auto_loop, int fps) {
@@ -260,8 +263,8 @@ void update_window_title(SDL_Window* window, int start_frame, bool auto_loop, in
 }
 
 int run_windowed(const Options& opt, mappy::SceneSequence& sequence) {
-    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
-        std::cerr << "SDL_Init(SDL_INIT_VIDEO) failed: " << SDL_GetError() << "\n";
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) {
+        std::cerr << "SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) failed: " << SDL_GetError() << "\n";
         return 2;
     }
 
@@ -294,11 +297,17 @@ int run_windowed(const Options& opt, mappy::SceneSequence& sequence) {
     int exit_code = 0;
     {
         mappy::SdlRenderer sdl_renderer;
+        mappy::SdlAudio sdl_audio;
         std::string error;
         if (!sdl_renderer.init(renderer, opt.assets_dir, error)) {
             std::cerr << error << "\n";
             exit_code = 2;
         } else {
+            std::string audio_err;
+            if (!sdl_audio.init(opt.assets_dir, audio_err)) {
+                std::cerr << "mappy-reimpl: audio disabled (" << audio_err << ")\n";
+            }
+
             bool auto_loop = false;
             double fps_accum_sec = 0.0;
             int fps_frame_count = 0;
@@ -308,6 +317,7 @@ int run_windowed(const Options& opt, mappy::SceneSequence& sequence) {
             update_window_title(window, opt.start_frame, auto_loop, displayed_fps);
 
             mappy::FrameDrawList draw_list;
+            std::vector<std::string> sfx_queue;
             const uint64_t perf_freq = SDL_GetPerformanceFrequency();
             uint64_t last_counter = SDL_GetPerformanceCounter();
             bool running = true;
@@ -322,14 +332,17 @@ int run_windowed(const Options& opt, mappy::SceneSequence& sequence) {
                         if (key == SDLK_ESCAPE) {
                             running = false;
                         } else if (key == SDLK_r) {
+                            sdl_audio.stop_all();
                             reset_to_start_frame(sequence, opt.start_frame);
                         } else if (key == SDLK_a) {
                             auto_loop = !auto_loop;
                             update_window_title(window, opt.start_frame, auto_loop, displayed_fps);
                             if (auto_loop && sequence.is_finished()) {
+                                sdl_audio.stop_all();
                                 reset_to_start_frame(sequence, opt.start_frame);
                             }
                         } else if (key == SDLK_n || key == SDLK_TAB) {
+                            sdl_audio.stop_all();
                             sequence.skip_to_next_scene();
                         }
                     }
@@ -358,7 +371,13 @@ int run_windowed(const Options& opt, mappy::SceneSequence& sequence) {
                 sdl_renderer.render_frame(viewport, draw_list);
 
                 sequence.advance(dt_sec);
+                sfx_queue.clear();
+                sequence.drain_sfx(sfx_queue);
+                for (const std::string& sfx : sfx_queue) {
+                    sdl_audio.play(sfx);
+                }
                 if (auto_loop && sequence.is_finished()) {
+                    sdl_audio.stop_all();
                     reset_to_start_frame(sequence, opt.start_frame);
                 }
 

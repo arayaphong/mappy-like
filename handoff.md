@@ -19,6 +19,27 @@
 
 ## บันทึก
 
+### 2026-12-01: เพิ่มเครื่องมือ `tools/sound-cut.py`, เสียง `assets/sfx_trampoline.wav` และระบบเสียง `SdlAudio` ใน `reimpl/`
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `4887278`
+**ทำอะไรไป**
+- สแกนสัญญาณเสียง 15XX จาก MAME master ช่วง `2,140–2,569` พบว่าในช่วง `0–2,569` มีเสียงดังเพียงชุดเดียวคือเสียงเด้งแทรมโพลีนที่เฟรม `2,153–2,167` (`15` เฟรม = `0.2475 s`, peak `192/1024`) ส่วน `howto-door` (`2,300–2,567`) เงียบในโหมดสาธิต `idle`
+- สร้าง `tools/sound-cut.py` ตัดไฟล์ WAV 48 kHz 16-bit mono จากสัญญาณ Namco 15XX (`192 kHz` หาร 4 ตรงตัว, คูณ 32) ลง `assets/sfx_trampoline.wav` (`23,804` ไบต์) และบันทึก digest ใน `tests/masters/sounds.sha256`
+- สร้าง `reimpl/src/sdl_audio.hpp/.cpp` มิกซ์เสียง WAV หลายช่องด้วย SDL2 audio โดยตรง (ไม่ต้องพึ่ง `SDL2_mixer`), เพิ่ม `Scene::drain_sfx` ใน `reimpl/src/scene.hpp` และส่งสัญญาณ `"sfx_trampoline"` ใน `HowtoScene` ตรงจังหวะเปลี่ยนผ่าน `TrampolineDip -> TrampolineRise` (เฟรม `2,153`), พร้อมล้างคิวเสียงตอนข้ามเฟรมด้วย `--start-frame` และหยุดเสียงตอนกด `R` / `N` / `Tab`
+- อัปเดต `reimpl/src/main.cpp`, `reimpl/Makefile`, `tests/check_range_and_assets.py`, `docs/roadmap.md`, `docs/master.md` และ `README.md`
+**ตรวจแล้ว**
+- `python3 tools/sound-cut.py` ตรวจ `assets/sfx_trampoline.wav` ตรงกับ `tests/masters/sounds.sha256`
+- `make reimpl` คอมไพล์ผ่านโดยไม่มีคำเตือน (`-Wall -Wextra -Wpedantic`)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทุกข้อ (รวม `sound-cut`, `asset-rip`, `pixel-diff` เฟรม `410–1,973` และ `1,975–2,567`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- การฟังเสียงจริงผ่านลำโพงยังไม่ได้ทดสอบใน sandbox (เจ้าของงานรัน `./reimpl/mappy --start-frame 1975` เพื่อฟังเสียงเด้งแทรมโพลีนได้ทันที)
+- โหมด `--trace-av` ยังส่ง PCM เงียบอยู่ (จะเพิ่มการมิกซ์ PCM ลง `--trace-av` เมื่อทำเทียบเสียงเต็มระบบ)
+**ข้อควรรู้**
+- เมื่อทำ `howto-microwave` (`2,568–3,450`) ต่อ สามารถเพิ่มช่วงเฟรมเสียงใหม่ลงใน `IDLE_CLIPS` ของ `tools/sound-cut.py` แล้วเรียก `pending_sfx_.push_back(...)` ใน `HowtoScene` ได้ทันที
+**งานถัดไป** คุยกับเจ้าของงานเพื่อวางแผน Step 3 ใน `HowtoScene`: `howto-microwave` (`2,568–3,450`)
+
+— Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-01, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-01: แสดง FPS บน title bar ตลอดเวลาใน `reimpl/mappy` (ตัดคีย์ `F` ออก)
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `70b8e86`

@@ -47,6 +47,17 @@ public:
         }
     }
 
+    bool seek_scene(const std::string& scene_name) {
+        for (std::size_t i = 0; i < scenes_.size(); ++i) {
+            if (scenes_[i]->name() == scene_name) {
+                current_ = i;
+                scenes_[current_]->reset();
+                return true;
+            }
+        }
+        return false;
+    }
+
     void advance(double dt_sec) {
         if (dt_sec <= 0.0 || scenes_.empty()) {
             return;

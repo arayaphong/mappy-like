@@ -19,6 +19,35 @@
 
 ## บันทึก
 
+### 2026-12-02: เพิ่มฉาก `TOP 5` (`Top5Scene`) และตัวเลือก CLI `--scene` ปิดครบวงจร attract mode
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `890ad80`
+**ทำอะไรไป**
+- เพิ่มฉากตารางคะแนนสูงสุด `Top5Scene` (`reimpl/src/scenes/top5_scene.hpp`, `reimpl/src/scenes/top5_scene.cpp`) และต่อท้าย `DemoPlayScene` ใน `reimpl/src/app/attract_sequence.cpp` + `reimpl/Makefile` ด้วยสถาปัตยกรรม `dt_sec` ต่อเนื่องล้วน (ไม่มี VBlank tick accumulator หรือการอ้างอิง RAM/รีจิสเตอร์ 6809):
+  - ใช้โครงข้อมูล `HighScoreEntry` พร้อมรายการเริ่มต้น 5 อันดับ (`20000 BEH`, `19870 UHO`, `17560 HOY`, `12130 DAP`, `10320 PYA`)
+  - ประกอบตัวบ้านแคบขนาด `216 px` ด้วยหลังคาสีน้ำเงินขนาดกะทัดรัด `house/top5_roof.png` (`216x40`) คู่กับชิ้นส่วน `walls.png` (ครอบสูง `src_h = 192`), `beam.png`, `foundation.png` และ `foundation_caps.png` ที่เคลื่อนเลื่อนเข้า/ออกตามเวลาจริง และแสดง `── TOP 5 ──`, `SCORE RND NAME` รวมถึง HUD + `round_rose` ประจำ Round 1 ต่อเนื่องจนจบเฟรม `6,311`
+  - ทำลำดับไฮไลต์ทีละแถว (กะพริบเขียว/น้ำเงินแล้วเปลี่ยนเป็นเหลืองค้างทั้ง 5 แถว) ก่อนเลื่อนออกและวนกลับสู่ `TitleScene` เมื่อจบ attract loop
+- เพิ่มการดูด `house/top5_roof.png` และแมป glyph `U+2500` (`─` -> tile `0x7C`) ใน `tools/asset-rip.py` พร้อมอัปเดต `tests/masters/assets.sha256`
+- เพิ่ม `src_h` ใน `ImageDrawCmd` (`reimpl/src/core/draw_commands.hpp`) และรองรับการครอบความสูงใน `SdlRenderer::draw_images()` (`reimpl/src/platform/sdl_renderer.cpp`)
+- เพิ่ม `SceneSequence::seek_scene()` และแฟล็ก `--scene <name>` (`reimpl/src/core/scene.hpp`, `cli_options.{hpp,cpp}`, `headless_runner.cpp`, `main.cpp`) เพื่อกระโดดเข้าฉากที่ต้องการโดยตรงได้ทั้งโหมดหน้าต่างและ headless
+- เพิ่มการทดสอบอัตโนมัติใน `tests/check_range_and_assets.py`: ตรวจขนาด `house/top5_roof.png`, ตรวจ `Top5Scene` เทียบ `Master("idle")` `5535–6311` (`check_top5_scene`), ตรวจ `MAPPY_TEST_SUBSTEPS=1` (`0.37+0.41+0.22`) และตรวจการเปลี่ยนผ่านต่อเนื่อง `DemoPlayScene -> Top5Scene`
+- อัปเดตตารางคำสั่งและรายการ asset ใน `README.md`
+**ตรวจแล้ว**
+- `python3 tools/asset-rip.py --update` ออก `assets/house/top5_roof.png` (`543 B`), สร้าง `assets/fonts/mappy.ttf` ใหม่ และบันทึก `tests/masters/assets.sha256`
+- `make -C reimpl clean && make reimpl` ผ่าน exit 0, 0 warnings (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
+- `./reimpl/mappy --scene top5 --headless 10 --trace-av > /dev/null` exit 0 และ `--scene nonexistent` exit 2 ตามคาด
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้งหมดหลังแก้ไฟล์ครั้งสุดท้าย: รวม `Top5Scene matches Master(idle) 5535-6311 bit-for-bit (777/777, mismatch=None)`, `Top5Scene continuous variable dt substeps` ผ่านทุก milestone (`start/in/rest/blink/yellow/out/end=True`) และ `attract sequence transitions DemoPlayScene -> Top5Scene automatically (blank=True, settled=True)`
+- `python3 tests/check_scenarios.py` และ `python3 tests/check_rom_probe.py` ผ่านครบทุกข้อ (without MAME; รันหลังแก้โค้ด C++ ครั้งสุดท้าย ก่อนแก้เฉพาะ helper generator ใน `tests/check_range_and_assets.py`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- การเปิดหน้าต่าง GUI จริง (`./reimpl/mappy --scene top5` หรือเล่นครบวงจรแบบ windowed) บนเดสก์ท็อป (ตรวจแล้วเฉพาะ `--headless`)
+- โหมดหยอดเหรียญและเล่นจริง (`coin-start` / Round 1 gameplay เต็มรูปแบบ)
+**ข้อควรรู้**
+- ในข้อความ `── TOP 5 ──` ตัวขีดเส้นใช้ tile `0x7C` (ขีดอยู่แถวพิกเซลที่ 3) ต่างจากเครื่องหมาย `-` ปกติ (`0x85`, แถวพิกเซลที่ 4) จึงแมปไว้ที่ `U+2500` (`─`) ใน `mappy.ttf`
+- `assets/house/walls.png` มีความสูง `208 px` ซึ่งครอบคลุมส่วนฐานด้วย เวลาใช้ใน `Top5Scene` ต้องระบุ `src_h = 192` เพื่อไม่ให้ขอบล่างของกำแพงซ้อนทับรูลายตารางของ `foundation.png`
+**งานถัดไป** เปิดทดสอบหน้าต่าง GUI และเริ่มออกแบบ/สร้างโหมดผู้เล่นจริง (`coin-start` และลูปเกมหลัก)
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: Refactor เฟส 4 (จบชุด 4 เฟส) — ปรับ `world/` และ `DemoPlayScene` ให้ใช้ `dt_sec` ต่อเนื่องล้วน
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `7e555a6`

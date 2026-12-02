@@ -16,6 +16,7 @@ Active runtime assets for `reimpl/` are written to grouped folders in `assets/` 
   ui/round_rose.png            8 x 16 RGBA bottom-right Round 1 rose flag ($E068 tiles $21/$22)
   ui/game_over.png            32 x 16 RGBA fixed GAME OVER banner ($37/$35 pal 0)
   house/roof.png             480 x 40 RGBA full foreground mansion roof (shared across rounds)
+  house/top5_roof.png        216 x 40 RGBA compact blue TOP 5 mansion roof (ROM $D524/$D9FB, group 4)
   house/walls.png             16 x 208 RGBA outer left & right walls strip (2 frames of 8x208)
   house/beam.png              40 x  8 RGBA wood beam strip (5 frames of 8x8: left, mid, notch, right, power)
   house/foundation.png       384 x 16 RGBA tiled brick foundation strip (crop width to fit room)
@@ -459,6 +460,7 @@ def build_mappy_ttf(tiles):
         0x003F: 0x3F,  # '?'
         0x00A9: 0x40,  # '©'
         0x00D7: 0xAA,  # '×'
+        0x2500: 0x7C,  # '─' (TOP 5 horizontal rule bar, row 3)
     }
     for d in range(10):
         unicode_to_tile[0x0030 + d] = 0x30 + d
@@ -781,6 +783,33 @@ def _blit_tile_rgba(dst_rgba, dst_w, dst_x, dst_y, tile_grid, group, rgb_list, c
             rc, gc, bc = rgb_list[ind]
             off = (row_off + px) * 4
             dst_rgba[off:off + 4] = bytes((rc, gc, bc, 255))
+
+
+def build_top5_roof(tiles, rgb_list, char_lut, rom_c000):
+    """Assemble 216 x 40 RGBA compact blue TOP 5 mansion roof from ROM $D524/$D9FB (group 4)."""
+    map_off = 0xD524 - 0xC000
+    chunks_off = 0xD9FB - 0xC000
+    grid = [[0x20] * 60 for _ in range(6)]
+    pos = map_off
+    for r in range(6):
+        for grp in range(10):
+            idx = rom_c000[pos]
+            pos += 1
+            for k in range(6):
+                col = 59 - (grp * 6 + k)
+                grid[r][col] = rom_c000[chunks_off + idx * 6 + k]
+
+    c0, c1 = 30, 56
+    w = (c1 - c0 + 1) * 8  # 216
+    h = 5 * 8              # 40
+    rgba = bytearray(w * h * 4)
+    for r in range(1, 6):
+        for c in range(c0, c1 + 1):
+            tid = grid[r][c]
+            if tid == 0x20:
+                continue
+            _blit_tile_rgba(rgba, w, (c - c0) * 8, (r - 1) * 8, tiles[tid], 4, rgb_list, char_lut)
+    return w, h, bytes(rgba)
 
 
 def build_door_normal_strip(tiles, rgb_list, char_lut):
@@ -1252,6 +1281,9 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     for fname, (pw, ph, prgba) in house_parts.items():
         write_rgba_png(out_dir / fname, pw, ph, prgba)
 
+    t5_w, t5_h, t5_rgba = build_top5_roof(tiles, rgb_list, char_lut, roms["mp1_2.1c"])
+    write_rgba_png(out_dir / "house/top5_roof.png", t5_w, t5_h, t5_rgba)
+
     dn_w, dn_h, dn_rgba = build_door_normal_strip(tiles, rgb_list, char_lut)
     write_rgba_png(out_dir / "house/door_normal.png", dn_w, dn_h, dn_rgba)
 
@@ -1302,6 +1334,7 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "ui/round_rose.png",
         "ui/game_over.png",
         "house/roof.png",
+        "house/top5_roof.png",
         "house/walls.png",
         "house/beam.png",
         "house/foundation.png",

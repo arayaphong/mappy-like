@@ -71,6 +71,10 @@ bool parse_cli_options(int argc, char** argv, CliOptions& opt, std::string& erro
                 return false;
             }
             opt.start_frame = std::max(kMasterStartFrame, static_cast<int>(n));
+        } else if (arg == "--scene") {
+            const char* v = need_val("--scene");
+            if (!v) return false;
+            opt.start_scene = v;
         } else {
             error = "unknown argument: " + arg;
             return false;

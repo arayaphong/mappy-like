@@ -82,54 +82,62 @@ int run_headless(const CliOptions& opt, SceneSequence& sequence) {
             std::cerr << error << "\n";
             exit_code = 2;
         } else {
-            if (opt.start_frame > kMasterStartFrame) {
+            if (!opt.start_scene.empty()) {
+                if (!sequence.seek_scene(opt.start_scene)) {
+                    std::cerr << "mappy-reimpl: unknown scene: " << opt.start_scene << "\n";
+                    exit_code = 2;
+                }
+            } else if (opt.start_frame > kMasterStartFrame) {
                 seek_attract_frame(sequence, opt.start_frame);
             } else {
                 sequence.reset();
             }
-            const bool substep_test = (std::getenv("MAPPY_TEST_SUBSTEPS") != nullptr);
-            const SDL_Rect viewport{0, 0, kRefPortraitW, kRefPortraitH};
-            FrameDrawList draw_list;
-            std::vector<uint32_t> raw_raster(kRawRasterW * kRawRasterH, 0xFF000000u);
-            const std::vector<int16_t> silence_pcm(kTraceSamples, 0);
-            uint8_t header[40];
 
-            for (uint64_t frame = 0; frame < opt.headless_frames; ++frame) {
-                sequence.collect_draw_commands(draw_list);
-                sdl_renderer.render_frame(viewport, draw_list);
+            if (exit_code == 0) {
+                const bool substep_test = (std::getenv("MAPPY_TEST_SUBSTEPS") != nullptr);
+                const SDL_Rect viewport{0, 0, kRefPortraitW, kRefPortraitH};
+                FrameDrawList draw_list;
+                std::vector<uint32_t> raw_raster(kRawRasterW * kRawRasterH, 0xFF000000u);
+                const std::vector<int16_t> silence_pcm(kTraceSamples, 0);
+                uint8_t header[40];
 
-                if (SDL_MUSTLOCK(target)) {
-                    SDL_LockSurface(target);
+                for (uint64_t frame = 0; frame < opt.headless_frames; ++frame) {
+                    sequence.collect_draw_commands(draw_list);
+                    sdl_renderer.render_frame(viewport, draw_list);
+
+                    if (SDL_MUSTLOCK(target)) {
+                        SDL_LockSurface(target);
+                    }
+                    portrait_to_raw_raster(target, raw_raster);
+                    if (SDL_MUSTLOCK(target)) {
+                        SDL_UnlockSurface(target);
+                    }
+
+                    std::memcpy(header, "MPNF", 4);
+                    write_u32_le(header + 4, kTraceVersion);
+                    write_u64_le(header + 8, frame);
+                    write_u64_le(header + 16, kClocksPerFrame * (frame + 1));
+                    write_u64_le(header + 24, kClocksPerFrame * frame);
+                    write_u32_le(header + 32, kTraceSampleRate);
+                    write_u32_le(header + 36, kTraceSamples);
+
+                    if (std::fwrite(header, 1, sizeof(header), stdout) != sizeof(header)
+                        || std::fwrite(raw_raster.data(), sizeof(uint32_t), raw_raster.size(), stdout) != raw_raster.size()
+                        || std::fwrite(silence_pcm.data(), sizeof(int16_t), silence_pcm.size(), stdout) != silence_pcm.size()) {
+                        exit_code = 2;
+                        break;
+                    }
+
+                    if (substep_test) {
+                        sequence.advance(0.37 * kVBlankSec);
+                        sequence.advance(0.41 * kVBlankSec);
+                        sequence.advance(0.22 * kVBlankSec);
+                    } else {
+                        sequence.advance(kVBlankSec);
+                    }
                 }
-                portrait_to_raw_raster(target, raw_raster);
-                if (SDL_MUSTLOCK(target)) {
-                    SDL_UnlockSurface(target);
-                }
-
-                std::memcpy(header, "MPNF", 4);
-                write_u32_le(header + 4, kTraceVersion);
-                write_u64_le(header + 8, frame);
-                write_u64_le(header + 16, kClocksPerFrame * (frame + 1));
-                write_u64_le(header + 24, kClocksPerFrame * frame);
-                write_u32_le(header + 32, kTraceSampleRate);
-                write_u32_le(header + 36, kTraceSamples);
-
-                if (std::fwrite(header, 1, sizeof(header), stdout) != sizeof(header)
-                    || std::fwrite(raw_raster.data(), sizeof(uint32_t), raw_raster.size(), stdout) != raw_raster.size()
-                    || std::fwrite(silence_pcm.data(), sizeof(int16_t), silence_pcm.size(), stdout) != silence_pcm.size()) {
-                    exit_code = 2;
-                    break;
-                }
-
-                if (substep_test) {
-                    sequence.advance(0.37 * kVBlankSec);
-                    sequence.advance(0.41 * kVBlankSec);
-                    sequence.advance(0.22 * kVBlankSec);
-                } else {
-                    sequence.advance(kVBlankSec);
-                }
+                std::fflush(stdout);
             }
-            std::fflush(stdout);
         }
     }
 

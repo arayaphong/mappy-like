@@ -7,6 +7,7 @@
 #include "scenes/sprite_test_scene.hpp"
 #include "scenes/starring_scene.hpp"
 #include "scenes/title_scene.hpp"
+#include "scenes/top5_scene.hpp"
 
 #include <algorithm>
 #include <memory>
@@ -36,6 +37,7 @@ bool build_attract_sequence(const std::filesystem::path& assets_dir,
         return false;
     }
     sequence.add_scene(std::move(demo_play));
+    sequence.add_scene(std::make_unique<Top5Scene>());
     return true;
 }
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for Task C (--from/--to/--checkpoint in pixel-diff) and asset-rip outputs."""
 
+import hashlib
 import math
 import os
 import subprocess
@@ -109,6 +110,7 @@ def check_assets():
     rose_img = Image.open(ASSETS_DIR / "ui/round_rose.png")
     go_img = Image.open(ASSETS_DIR / "ui/game_over.png")
     roof_img = Image.open(ASSETS_DIR / "house/roof.png")
+    top5_roof_img = Image.open(ASSETS_DIR / "house/top5_roof.png")
     walls_img = Image.open(ASSETS_DIR / "house/walls.png")
     beam_img = Image.open(ASSETS_DIR / "house/beam.png")
     fnd_img = Image.open(ASSETS_DIR / "house/foundation.png")
@@ -126,7 +128,7 @@ def check_assets():
     check(mappy_img.size == (320, 16) and goro_img.size == (160, 16) and meowky_img.size == (176, 16)
           and logo_img.size == (176, 48) and namco_img.size == (56, 8)
           and rose_img.size == (8, 16) and go_img.size == (32, 16)
-          and roof_img.size == (480, 40) and walls_img.size == (16, 208)
+          and roof_img.size == (480, 40) and top5_roof_img.size == (216, 40) and walls_img.size == (16, 208)
           and beam_img.size == (40, 8) and fnd_img.size == (384, 16)
           and fcaps_img.size == (16, 16)
           and door_n_img.size == (96, 48) and door_p_img.size == (40, 48)
@@ -228,6 +230,7 @@ def check_reimpl_sprite_test():
           f"reimpl/mappy matches master on demo-play Round 1 & intro (3641-3767): {line[:85]}")
 
     check_demo_play_semantic()
+    check_top5_scene()
 
 
 def check_procedural_microwave_window():
@@ -529,6 +532,154 @@ def check_demo_play_semantic():
     )
     check(sub_ok,
           f"demo-play continuous variable dt substeps (0.37+0.41+0.22) preserve semantic milestones (tv2={sub_tv2_ok}, door9={sub_door9_ok}, sub_spin={sub_spin_start_mf}, freeze={sub_freeze_ok}, cleared={sub_cleared_ok}, collapse={sub_collapse_ok})")
+
+
+def _iter_reimpl_rasters(extra_args, total_frames, env=None):
+    """Stream raw MPNF rasters from reimpl/mappy with custom CLI flags."""
+    proc = subprocess.Popen(
+        [str(REIMPL_BIN), *extra_args, "--headless", str(total_frames), "--trace-av"],
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env,
+    )
+    rec = bytearray(TRACE_BYTES)
+    hdr_sz = TRACE_HEADER.size
+    completed = False
+    try:
+        for rf in range(total_frames):
+            view = memoryview(rec)
+            got = 0
+            while got < TRACE_BYTES:
+                n = proc.stdout.readinto(view[got:])
+                if not n:
+                    break
+                got += n
+            assert got == TRACE_BYTES, f"short trace at rf={rf} (args={extra_args})"
+            yield rf, bytes(rec[hdr_sz:hdr_sz + RASTER_BYTES])
+        completed = True
+    finally:
+        proc.stdout.close()
+        if completed:
+            rc = proc.wait(timeout=30)
+            assert rc == 0, f"reimpl/mappy exited {rc} for args={extra_args}"
+        else:
+            proc.terminate()
+            proc.wait(timeout=30)
+
+
+def check_top5_scene():
+    """Verify Top5Scene bit-for-bit vs Master(idle) 5535-6311, substeps, and DemoPlay -> Top5 transition."""
+    master = Master("idle")
+    total_frames = (6311 - 5535) + 1  # 777
+    first_mismatch = None
+    matched = 0
+
+    for rf, raster in _iter_reimpl_rasters(["--scene", "top5"], total_frames):
+        mf = 5535 + rf
+        digest = hashlib.sha256(raster).hexdigest()
+        if digest == master.digest(mf):
+            matched += 1
+        elif first_mismatch is None:
+            ref = master.raster(mf)
+            diff_pos = None
+            if ref is not None:
+                for ry in range(224):
+                    ux = 223 - ry
+                    base = ry * 288 * 4
+                    for uy in range(288):
+                        off = base + uy * 4
+                        if raster[off:off + 4] != ref[off:off + 4]:
+                            diff_pos = (ux, uy, tuple(raster[off:off + 3]), tuple(ref[off:off + 3]))
+                            break
+                    if diff_pos is not None:
+                        break
+            first_mismatch = (rf, mf, digest[:12], master.digest(mf)[:12], diff_pos)
+
+    check(matched == total_frames and first_mismatch is None,
+          f"Top5Scene matches Master(idle) 5535-6311 bit-for-bit ({matched}/{total_frames}, mismatch={first_mismatch})")
+
+    def has_rgb(buf, ux0, ux1, uy0, uy1, target_rgb, min_px=10):
+        tr, tg, tb = target_rgb
+        cnt = 0
+        for ux in range(ux0, ux1):
+            base = (223 - ux) * 288 * 4
+            for uy in range(uy0, uy1):
+                off = base + uy * 4
+                if buf[off + 2] == tr and buf[off + 1] == tg and buf[off] == tb:
+                    cnt += 1
+                    if cnt >= min_px:
+                        return True
+        return False
+
+    def playfield_empty(buf):
+        for ux in range(0, 224, 2):
+            base = (223 - ux) * 288 * 4
+            for uy in range(24, 272, 2):
+                off = base + uy * 4
+                if buf[off] or buf[off + 1] or buf[off + 2]:
+                    return False
+        return True
+
+    # Variable dt_sec substep regression (0.37 + 0.41 + 0.22):
+    sub_env = dict(os.environ, MAPPY_TEST_SUBSTEPS="1")
+    blank_start = False
+    scroll_in_seen = False
+    rest_roof_and_title = False
+    row1_green = False
+    row1_blue = False
+    all_rows_yellow = False
+    scroll_out_seen = False
+    blank_end_with_rose = False
+
+    for rf, raster in _iter_reimpl_rasters(["--scene", "top5"], total_frames, env=sub_env):
+        if rf == 0:
+            blank_start = playfield_empty(raster)
+        elif rf == 80:
+            scroll_in_seen = has_rgb(raster, 80, 224, 256, 272, (222, 151, 81), 10)
+        elif rf == 150:
+            rest_roof_and_title = (
+                has_rgb(raster, 20, 200, 32, 60, (33, 104, 255), 50)
+                and has_rgb(raster, 64, 160, 96, 104, (222, 0, 0), 20)
+            )
+        elif 158 <= rf <= 223:
+            if has_rgb(raster, 24, 192, 136, 144, (0, 255, 0), 20):
+                row1_green = True
+            if has_rgb(raster, 24, 192, 136, 144, (33, 104, 255), 20):
+                row1_blue = True
+        elif rf == 524:
+            all_rows_yellow = all(
+                has_rgb(raster, 24, 192, uy, uy + 8, (222, 222, 0), 20)
+                for uy in (136, 160, 184, 208, 232)
+            )
+        elif rf == 640:
+            scroll_out_seen = not playfield_empty(raster) and not has_rgb(raster, 5, 20, 100, 180, (255, 222, 174), 5)
+        elif rf == 776:
+            blank_end_with_rose = (
+                playfield_empty(raster)
+                and has_rgb(raster, 216, 224, 272, 288, (222, 0, 0), 10)
+            )
+
+    sub_top5_ok = (
+        blank_start and scroll_in_seen and rest_roof_and_title
+        and row1_green and row1_blue and all_rows_yellow
+        and scroll_out_seen and blank_end_with_rose
+    )
+    check(sub_top5_ok,
+          f"Top5Scene continuous variable dt substeps preserve milestones (start={blank_start}, in={scroll_in_seen}, rest={rest_roof_and_title}, blink={row1_green and row1_blue}, yellow={all_rows_yellow}, out={scroll_out_seen}, end={blank_end_with_rose})")
+
+    # Sequential attract transition DemoPlayScene -> Top5Scene:
+    transition_blank_seen = False
+    transition_top5_settled = False
+    for rf, raster in _iter_reimpl_rasters(["--start-frame", "3632"], 2000):
+        if rf > 1200 and not transition_blank_seen:
+            if playfield_empty(raster):
+                transition_blank_seen = True
+        elif transition_blank_seen and not transition_top5_settled:
+            if (has_rgb(raster, 20, 200, 32, 60, (33, 104, 255), 50)
+                    and has_rgb(raster, 64, 160, 96, 104, (222, 0, 0), 20)):
+                transition_top5_settled = True
+                break
+
+    check(transition_blank_seen and transition_top5_settled,
+          f"attract sequence transitions DemoPlayScene -> Top5Scene automatically (blank={transition_blank_seen}, settled={transition_top5_settled})")
 
 
 def main():

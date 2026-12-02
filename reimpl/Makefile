@@ -35,6 +35,7 @@ SRCS    := \
 	src/scenes/starring_scene.cpp \
 	src/scenes/howto_scene.cpp \
 	src/scenes/demo_play_scene.cpp \
+	src/scenes/top5_scene.cpp \
 	src/platform/png_loader.cpp \
 	src/platform/sdl_renderer.cpp \
 	src/platform/sdl_audio.cpp

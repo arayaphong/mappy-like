@@ -5,14 +5,17 @@
     python3 tools/asset-rip.py --update     extract and record digests in tests/masters/assets.sha256
 
 Active runtime assets for `reimpl/` are written to `assets/` (tracked in Git):
-  mappy.png              320 x 16 RGBA full Mappy animation sheet (20 frames of 16x16)
-  goro.png               128 x 16 RGBA full Goro (boss cat) animation sheet (8 frames of 16x16)
-  meowky.png             128 x 16 RGBA full Meowky animation sheet (8 frames of 16x16)
-  mappy_logo.png         176 x 48 RGBA full assembled MAPPY title logo (opaque black curtain)
-  namco_logo.png          56 x  8 RGBA full assembled red NAMCO mark (transparent background)
-  house_howto_bg.png     480 x 208 RGBA assembled howto house interior (no doors/trampolines, uy 64..272)
-  house_howto_roof.png   480 x  40 RGBA assembled howto house foreground roof (uy 24..64)
-  door_normal.png         96 x  24 RGBA normal wooden door (4 frames of 24x24: closed, swing1, swing2, open)
+  mappy.png                  320 x 16 RGBA full Mappy animation sheet (20 frames of 16x16)
+  goro.png                   128 x 16 RGBA full Goro (boss cat) animation sheet (8 frames of 16x16)
+  meowky.png                 128 x 16 RGBA full Meowky animation sheet (8 frames of 16x16)
+  mappy_logo.png             176 x 48 RGBA full assembled MAPPY title logo (opaque black curtain)
+  namco_logo.png              56 x  8 RGBA full assembled red NAMCO mark (transparent background)
+  house_roof.png             480 x 40 RGBA full foreground mansion roof (shared across rounds)
+  house_walls.png             16 x 208 RGBA outer left & right walls strip (2 frames of 8x208)
+  house_beam.png              40 x  8 RGBA wood beam strip (5 frames of 8x8: left, mid, notch, right, power)
+  house_foundation.png       384 x 16 RGBA tiled brick foundation strip (crop width to fit room)
+  house_foundation_caps.png   16 x 16 RGBA brick foundation endcaps (2 frames of 8x16: left, right)
+  door_normal.png             96 x 24 RGBA normal wooden door (4 frames of 24x24: closed, swing1, swing2, open)
   door_power.png          40 x  24 RGBA power/microwave door (5 frames of 8x24: cream, cyan, red, gold, pink)
   door_power_open.png     72 x  24 RGBA open cyan power door (3 frames of 24x24: swing1, swing2, open)
   items.png               80 x  16 RGBA 5 collectible items (Radio, TV, Computer, Painting, Safe; 16x16 each)
@@ -685,6 +688,57 @@ def build_howto_house_images(tiles, rgb_list, char_lut, vram):
     return (width, bg_h, bg_rgba), (width, roof_h, roof_rgba)
 
 
+def _copy_rgba_rect(src_rgba, src_w, sx, sy, w, h, dst_rgba, dst_w, dx, dy):
+    for row in range(h):
+        soff = ((sy + row) * src_w + sx) * 4
+        doff = ((dy + row) * dst_w + dx) * 4
+        dst_rgba[doff:doff + w * 4] = src_rgba[soff:soff + w * 4]
+
+
+def build_reusable_house_assets(tiles, rgb_list, char_lut, vram):
+    """Assemble the 5 reusable architectural house pieces from MAME VRAM 1975:
+      - house_roof.png            (480 x 40): foreground mansion roof
+      - house_walls.png           ( 16 x 208): left (wx=0..7) & right (wx=448..455) outer walls
+      - house_beam.png            ( 40 x 8): left cap, uniform mid, notch, right cap, power notch
+      - house_foundation.png      (384 x 16): 48-repeat tiled brick foundation body (8x16 unit)
+      - house_foundation_caps.png ( 16 x 16): left (wx=32..39) & right (wx=416..423) brick endcaps
+    """
+    (bg_w, bg_h, bg_rgba), (rf_w, rf_h, rf_rgba) = build_howto_house_images(
+        tiles, rgb_list, char_lut, vram
+    )
+
+    walls_w, walls_h = 16, bg_h  # 16 x 208
+    walls_rgba = bytearray(walls_w * walls_h * 4)
+    _copy_rgba_rect(bg_rgba, bg_w, 0, 0, 8, bg_h, walls_rgba, walls_w, 0, 0)
+    _copy_rgba_rect(bg_rgba, bg_w, 448, 0, 8, bg_h, walls_rgba, walls_w, 8, 0)
+
+    beam_w, beam_h = 40, 8
+    beam_rgba = bytearray(beam_w * beam_h * 4)
+    _copy_rgba_rect(bg_rgba, bg_w, 32, 192 - 64, 8, 8, beam_rgba, beam_w, 0, 0)
+    _copy_rgba_rect(bg_rgba, bg_w, 40, 192 - 64, 8, 8, beam_rgba, beam_w, 8, 0)
+    _copy_rgba_rect(bg_rgba, bg_w, 80, 192 - 64, 8, 8, beam_rgba, beam_w, 16, 0)
+    _copy_rgba_rect(bg_rgba, bg_w, 416, 192 - 64, 8, 8, beam_rgba, beam_w, 24, 0)
+    _copy_rgba_rect(bg_rgba, bg_w, 176, 224 - 64, 8, 8, beam_rgba, beam_w, 32, 0)
+
+    found_w, found_h = 384, 16  # 48 * 8 px repeating lattice brick
+    found_rgba = bytearray(found_w * found_h * 4)
+    for rep in range(48):
+        _copy_rgba_rect(bg_rgba, bg_w, 40, 256 - 64, 8, 16, found_rgba, found_w, rep * 8, 0)
+
+    fcaps_w, fcaps_h = 16, 16
+    fcaps_rgba = bytearray(fcaps_w * fcaps_h * 4)
+    _copy_rgba_rect(bg_rgba, bg_w, 32, 256 - 64, 8, 16, fcaps_rgba, fcaps_w, 0, 0)
+    _copy_rgba_rect(bg_rgba, bg_w, 416, 256 - 64, 8, 16, fcaps_rgba, fcaps_w, 8, 0)
+
+    return {
+        "house_roof.png": (rf_w, rf_h, rf_rgba),
+        "house_walls.png": (walls_w, walls_h, walls_rgba),
+        "house_beam.png": (beam_w, beam_h, beam_rgba),
+        "house_foundation.png": (found_w, found_h, found_rgba),
+        "house_foundation_caps.png": (fcaps_w, fcaps_h, fcaps_rgba),
+    }
+
+
 def _blit_tile_rgba(dst_rgba, dst_w, dst_x, dst_y, tile_grid, group, rgb_list, char_lut):
     for py in range(8):
         row_off = (dst_y + py) * dst_w + dst_x
@@ -1030,11 +1084,9 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     )
     (out_dir / "boot_sprite_test.tsv").write_text(boot_tsv)
 
-    (bg_w, bg_h, bg_rgba), (rf_w, rf_h, rf_rgba) = build_howto_house_images(
-        tiles, rgb_list, char_lut, vram_1975
-    )
-    write_rgba_png(out_dir / "house_howto_bg.png", bg_w, bg_h, bg_rgba)
-    write_rgba_png(out_dir / "house_howto_roof.png", rf_w, rf_h, rf_rgba)
+    house_parts = build_reusable_house_assets(tiles, rgb_list, char_lut, vram_1975)
+    for fname, (pw, ph, prgba) in house_parts.items():
+        write_rgba_png(out_dir / fname, pw, ph, prgba)
 
     dn_w, dn_h, dn_rgba = build_door_normal_strip(tiles, rgb_list, char_lut)
     write_rgba_png(out_dir / "door_normal.png", dn_w, dn_h, dn_rgba)
@@ -1076,8 +1128,11 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "meowky.png",
         "mappy_logo.png",
         "namco_logo.png",
-        "house_howto_bg.png",
-        "house_howto_roof.png",
+        "house_roof.png",
+        "house_walls.png",
+        "house_beam.png",
+        "house_foundation.png",
+        "house_foundation_caps.png",
         "door_normal.png",
         "door_power.png",
         "door_power_open.png",

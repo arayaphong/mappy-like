@@ -105,8 +105,11 @@ def check_assets():
     meowky_img = Image.open(ASSETS_DIR / "meowky.png")
     logo_img = Image.open(ASSETS_DIR / "mappy_logo.png")
     namco_img = Image.open(ASSETS_DIR / "namco_logo.png")
-    house_bg_img = Image.open(ASSETS_DIR / "house_howto_bg.png")
-    house_roof_img = Image.open(ASSETS_DIR / "house_howto_roof.png")
+    roof_img = Image.open(ASSETS_DIR / "house_roof.png")
+    walls_img = Image.open(ASSETS_DIR / "house_walls.png")
+    beam_img = Image.open(ASSETS_DIR / "house_beam.png")
+    fnd_img = Image.open(ASSETS_DIR / "house_foundation.png")
+    fcaps_img = Image.open(ASSETS_DIR / "house_foundation_caps.png")
     door_n_img = Image.open(ASSETS_DIR / "door_normal.png")
     door_p_img = Image.open(ASSETS_DIR / "door_power.png")
     door_po_img = Image.open(ASSETS_DIR / "door_power_open.png")
@@ -118,14 +121,18 @@ def check_assets():
     til_img = Image.open(tmp_dir / "tiles.png")
     check(mappy_img.size == (320, 16) and goro_img.size == (128, 16) and meowky_img.size == (128, 16)
           and logo_img.size == (176, 48) and namco_img.size == (56, 8)
-          and house_bg_img.size == (480, 208) and house_roof_img.size == (480, 40)
+          and roof_img.size == (480, 40) and walls_img.size == (16, 208)
+          and beam_img.size == (40, 8) and fnd_img.size == (384, 16)
+          and fcaps_img.size == (16, 16)
           and door_n_img.size == (96, 24) and door_p_img.size == (40, 24)
           and door_po_img.size == (72, 24)
           and items_img.size == (80, 16) and scores_img.size == (80, 16)
           and mult_img.size == (144, 16),
-          f"active sprites/layers in assets/: mappy={mappy_img.size}, house_bg={house_bg_img.size}, door_po={door_po_img.size}, items={items_img.size}, mult={mult_img.size}")
-    check(not (ASSETS_DIR / "microwave.png").exists(),
-          "procedural radiating vector microwave does not leave unused microwave.png in assets/")
+          f"active sprites/layers in assets/: mappy={mappy_img.size}, roof={roof_img.size}, walls={walls_img.size}, beam={beam_img.size}, fnd={fnd_img.size}, items={items_img.size}")
+    check(not (ASSETS_DIR / "microwave.png").exists()
+          and not (ASSETS_DIR / "house_howto_bg.png").exists()
+          and not (ASSETS_DIR / "house_howto_roof.png").exists(),
+          "procedural microwave & single-scene house_howto_* PNGs are not cluttering assets/")
     check(spr_img.size == (2048, 256) and til_img.size == (2048, 512),
           f"raw reference sheets in tmp/: sprites={spr_img.size}, tiles={til_img.size}")
     check(not (ASSETS_DIR / "sprites.png").exists() and not (ASSETS_DIR / "tiles.png").exists(),

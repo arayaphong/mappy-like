@@ -122,13 +122,62 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
 void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
     const double scroll_rel_x = camera_.scroll_rel_x();
 
-    // 1. Background mansion artwork + foreground roof (strict Z-order behind roof fascia).
-    if (!layout_.bg_image.empty()) {
-        ImageDrawCmd bg;
-        bg.image = layout_.bg_image;
-        bg.rel_x = -scroll_rel_x;
-        bg.rel_y = Camera::to_rel_y(layout_.bg_uy);
-        out.bg_images.push_back(std::move(bg));
+    auto emit_piece = [&](const std::string& image,
+                          int frame_idx,
+                          int frame_w,
+                          double wx,
+                          double uy,
+                          double draw_w) {
+        const double sx = camera_.world_to_screen_x(wx);
+        if (sx + draw_w <= 0.0 || sx >= kRefW) {
+            return;
+        }
+        ImageDrawCmd cmd;
+        cmd.image = image;
+        cmd.frame_index = frame_idx;
+        cmd.frame_w = frame_w;
+        cmd.rel_x = sx / kRefW;
+        cmd.rel_y = Camera::to_rel_y(uy);
+        cmd.rel_w = draw_w / kRefW;
+        out.bg_images.push_back(std::move(cmd));
+    };
+
+    // 1. Reusable outer walls, horizontal beams, brick foundations & foreground roof.
+    if (!layout_.walls_image.empty()) {
+        emit_piece(layout_.walls_image, 0, 8, layout_.left_wall_wx, layout_.walls_uy, 8.0);
+        emit_piece(layout_.walls_image, 1, 8, layout_.right_wall_wx, layout_.walls_uy, 8.0);
+    }
+    if (!layout_.beam_image.empty()) {
+        for (const BeamSpan& beam : layout_.beams) {
+            const double body_x0 = beam.x_left + (beam.has_left_cap ? 8.0 : 0.0);
+            const double body_x1 = beam.x_right - (beam.has_right_cap ? 8.0 : 0.0);
+            if (body_x1 > body_x0) {
+                emit_piece(layout_.beam_image, 1, 8, body_x0, beam.uy, body_x1 - body_x0);
+            }
+            if (beam.has_left_cap) {
+                emit_piece(layout_.beam_image, 0, 8, beam.x_left, beam.uy, 8.0);
+            }
+            if (beam.has_right_cap) {
+                emit_piece(layout_.beam_image, 3, 8, beam.x_right - 8.0, beam.uy, 8.0);
+            }
+            for (double nx : beam.notches) {
+                emit_piece(layout_.beam_image, 2, 8, nx, beam.uy, 8.0);
+            }
+            for (double px : beam.power_notches) {
+                emit_piece(layout_.beam_image, 4, 8, px, beam.uy, 8.0);
+            }
+        }
+    }
+    if (!layout_.foundation_image.empty() && !layout_.foundation_caps_image.empty()) {
+        for (const FoundationSpan& fnd : layout_.foundations) {
+            const double body_w = (fnd.x_right - 8.0) - (fnd.x_left + 8.0);
+            emit_piece(layout_.foundation_caps_image, 0, 8, fnd.x_left, fnd.uy, 8.0);
+            if (body_w > 0.0) {
+                const int crop_w = static_cast<int>(body_w);
+                emit_piece(layout_.foundation_image, 0, crop_w, fnd.x_left + 8.0, fnd.uy, body_w);
+            }
+            emit_piece(layout_.foundation_caps_image, 1, 8, fnd.x_right - 8.0, fnd.uy, 8.0);
+        }
     }
     if (!layout_.roof_image.empty()) {
         ImageDrawCmd roof;

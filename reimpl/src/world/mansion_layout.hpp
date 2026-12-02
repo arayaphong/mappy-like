@@ -7,7 +7,7 @@
 namespace mappy {
 
 struct FloorSegment {
-    int floor_index = 0;  // 0 = bottom (uy=240), 1 = middle (uy=208), 2 = upper (uy=176), ...
+    int floor_index = 0;  // 0 = bottom (uy=240), 1 = uy=208, 2 = uy=176, ...
     double uy = 240.0;
     double x_min = 29.0;
     double x_max = 412.0;
@@ -18,9 +18,25 @@ struct TrampolineShaftDef {
     double tramp_wx = 6.0;
     double tramp_uy = 261.0;
     double tramp_w = 28.0;
-    double actor_center_wx = 13.0;  // Mappy's world_x while falling/bouncing in this shaft
-    bool opens_right_from_floor = true;  // true if shaft is left of floors (bounce right onto floor)
+    double actor_center_wx = 13.0;       // Mappy's world_x while falling/bouncing in this shaft
+    bool opens_right_from_floor = true;  // true if shaft is left of floors
     double floor_ledge_wx = 28.0;        // world_x on floor where Mappy hops off / lands
+};
+
+struct BeamSpan {
+    double uy = 192.0;
+    double x_left = 32.0;
+    double x_right = 424.0;
+    bool has_left_cap = true;
+    bool has_right_cap = true;
+    std::vector<double> notches;        // world_x of normal 8x8 ceiling/floor notches (frame 2)
+    std::vector<double> power_notches;  // world_x of wide 8x8 power-door brackets (frame 4)
+};
+
+struct FoundationSpan {
+    double uy = 256.0;
+    double x_left = 32.0;
+    double x_right = 424.0;
 };
 
 struct DoorDef {
@@ -44,20 +60,33 @@ struct ItemDef {
 };
 
 struct MansionLayout {
-    std::string bg_image;
-    std::string roof_image;
-    double bg_uy = 64.0;
+    // Reusable architectural asset basenames in `assets/`:
+    std::string roof_image = "house_roof";
+    std::string walls_image = "house_walls";
+    std::string beam_image = "house_beam";
+    std::string foundation_image = "house_foundation";
+    std::string foundation_caps_image = "house_foundation_caps";
+
     double roof_uy = 24.0;
+    double walls_uy = 64.0;
+    double left_wall_wx = 0.0;
+    double right_wall_wx = 448.0;
     double world_width = 480.0;
     double max_scroll_px = 232.0;
+
+    std::vector<BeamSpan> beams;
+    std::vector<FoundationSpan> foundations;
     std::vector<FloorSegment> floors;
     std::vector<TrampolineShaftDef> shafts;
     std::vector<DoorDef> doors;
     std::vector<ItemDef> items;
 };
 
-// Build the 3-floor attract `howto` mansion layout (with 2 shafts, 2 doors, 10 items).
+// Build the 3-floor attract `howto` mansion layout (2 shafts, 2 doors, 10 items).
 MansionLayout make_howto_layout();
+
+// Build the 6-floor Round 1 / `demo-play` mansion layout using the same 5 reusable house assets.
+MansionLayout make_round1_layout();
 
 }  // namespace mappy
 

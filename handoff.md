@@ -19,6 +19,30 @@
 
 ## บันทึก
 
+### 2026-12-02: แยกโครงสร้างบ้านเป็น 5 แผ่นที่ใช้ซ้ำได้ทุกฉาก (`house_roof`, `house_walls`, `house_beam`, `house_foundation`, `house_foundation_caps`) และเพิ่ม `make_round1_layout()`
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `b2a4f5a`
+**ทำอะไรไป**
+- แทนที่ `assets/house_howto_bg.png` และ `assets/house_howto_roof.png` ใน `tools/asset-rip.py` (+ `tests/masters/assets.sha256`) ด้วยชิ้นส่วนขนาดใหญ่ที่ใช้ซ้ำได้ 5 แผ่น:
+  - `assets/house_roof.png` (`480×40`): หลังคาแดงทั้งผืน (ตรงกับ `demo-play` Round 1 ครบ 100%, 0 pixel diffs)
+  - `assets/house_walls.png` (`16×208`): ผนังข้างซ้าย-ขวาเต็มความสูง 2 เฟรม (`8×208` ต่อข้าง)
+  - `assets/house_beam.png` (`40×8`): 5 ชิ้นคานไม้ (`8×8` ต่อชิ้น: หัวซ้าย, เนื้อคานเรียบสำหรับยืดทั้งช่วงห้องใน 1 draw call, ติ่งค้ำปกติ, หัวขวา, ติ่งค้ำประตูพลัง)
+  - `assets/house_foundation.png` (`384×16`): แถบฐานอิฐซ้ำ 48 ช่วง (crop กว้างตามห้องใน 1 draw call)
+  - `assets/house_foundation_caps.png` (`16×16`): หัวขอบฐานอิฐซ้ำซ้าย-ขวา (`8×16` ต่อข้าง)
+- อัปเดต `reimpl/src/world/mansion_layout.hpp/.cpp` (`BeamSpan`, `FoundationSpan`, `make_howto_layout()`, และเพิ่ม `make_round1_layout()` โครง 6 ชั้นของ Round 1 / `demo-play`) และปรับ `MansionWorld::emit_draw()` ใน `reimpl/src/world/mansion_world.cpp` ให้วาดบ้านจาก 5 แผ่นนี้โดยคัดกรองเฉพาะชิ้นที่อยู่ในจอ
+- อัปเดต `tests/check_range_and_assets.py`, `README.md`, `docs/roadmap.md`, และ `docs/master.md`
+**ตรวจแล้ว**
+- `make reimpl` คอมไพล์ผ่านไม่มีคำเตือน (`NO_WARNINGS`)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้งหมด (รวม `asset-rip`, `sound-cut`, `410–1,973`, `1,975–2,391`, `2,394`, `2,397–2,607`, `2,610`, `2,613`, masked `2,614–2,724`, `2,725–3,631`)
+- `python3 tests/check_scenarios.py` ผ่านครบ 11/11 ข้อ และ `python3 tests/check_rom_probe.py` ผ่านครบ 17/17 ข้อ
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ภาพรวม `make_round1_layout()` ยังรอทดสอบเทียบเฟรมกับ `demo-play` (`3,632–5,532`) เมื่อสร้างประตู ไอเทม ตัวละคร และการเปิดช่องหลังคาในก้าวถัดไป
+**ข้อควรรู้**
+- ฐานอิฐ `house_foundation.png` มีคาบซ้ำทุก `8 px` และห้องทุกห้องใน `howto` / Round 1 มี `x_left % 8 == 0` ดังนั้น `frame_index = 0` กับ `frame_w = (x_right - x_left - 16)` วาดจบใน 1 draw call โดยคงลายอิฐตรงพิกเซล 100%
+**งานถัดไป** คุยกับเจ้าของงานเพื่อออกแบบรายละเอียด **`demo-play` (`3,632–5,532`)** (ประตู 10 บาน, ไอเทม 10 ชิ้น + ตำแหน่งตาย, อินพุต `$A88E`, และ AI ของ Meowky/Goro)
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: เปลี่ยนลำแสงไมโครเวฟเป็น Procedural Radiating Vector Wave (`MicrowaveDrawCmd`) และลบ `assets/microwave.png`
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `9a26626`

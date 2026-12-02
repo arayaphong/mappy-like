@@ -36,6 +36,7 @@ private:
 
     std::vector<ScriptStep> steps_;
     MansionWorld world_;
+    double tick_accum_sec_ = 0.0;
     double scene_frames_ = 0.0;
     bool finished_ = false;
     bool flash_started_ = false;

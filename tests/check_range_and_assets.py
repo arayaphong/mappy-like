@@ -2,6 +2,7 @@
 """Tests for Task C (--from/--to/--checkpoint in pixel-diff) and asset-rip outputs."""
 
 import math
+import os
 import subprocess
 import sys
 import tempfile
@@ -11,7 +12,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "lib"))
-from av_trace import ReimplTrace  # noqa: E402
+from av_trace import RASTER_BYTES, TRACE_BYTES, TRACE_HEADER, ReimplTrace  # noqa: E402
 from master import Master  # noqa: E402
 COMPARE = ROOT / "tools" / "pixel-diff.py"
 REPLAY = ROOT / "tools" / "master-replay.py"
@@ -451,6 +452,41 @@ def check_demo_play_mappy_phase2():
           f"demo-play shaft trampoline fatigue colors seen: blue={tramp_blue_seen}, yellow={tramp_yellow_seen}")
     check(wave_frames >= 100 and min_wave_px is not None and min_wave_px >= 20,
           f"demo-play 4620+ rightward procedural vector microwave renders >=20 wave pixels/frame (frames={wave_frames}, min_px={min_wave_px})")
+
+    # Regression check: variable/fractional dt_sec steps in windowed mode must accumulate exact VBlanks
+    # without desyncing discrete LFSR/Cat AI vs Master idle.
+    sub_env = dict(os.environ, MAPPY_TEST_SUBSTEPS="1")
+    proc = subprocess.Popen(
+        [str(REIMPL_BIN), "--headless", "1901", "--start-frame", "3632", "--trace-av"],
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=sub_env,
+    )
+    sub_targets = {}
+    rec = bytearray(TRACE_BYTES)
+    hdr_sz = TRACE_HEADER.size
+    for rf in range(1901):
+        view = memoryview(rec)
+        got = 0
+        while got < TRACE_BYTES:
+            n = proc.stdout.readinto(view[got:])
+            if not n:
+                break
+            got += n
+        assert got == TRACE_BYTES, f"short substep trace at rf={rf}"
+        if rf in (1633, 1734, 1900):
+            sub_targets[3632 + rf] = bytes(rec[hdr_sz:hdr_sz + RASTER_BYTES])
+    proc.stdout.close()
+    rc_sub = proc.wait(timeout=30)
+    sub_ok = (rc_sub == 0 and len(sub_targets) == 3)
+    if sub_ok:
+        for mf in (5265, 5366, 5532):
+            if band_matches(sub_targets[mf], master.raster(mf), 26, 40) is None:
+                sub_ok = False
+        # Mappy's final collapse box at 5532 must still match Master bit-for-bit under uneven dt substeps.
+        r5532 = sub_targets[5532]
+        m5532 = master.raster(5532)
+        if any(px(r5532, ux, uy) != px(m5532, ux, uy) for ux in range(104, 120) for uy in range(208, 224)):
+            sub_ok = False
+    check(sub_ok, "demo-play variable dt substep accumulator (0.37+0.41+0.22) preserves exact parity at 5265, 5366, 5532")
 
 
 def main():

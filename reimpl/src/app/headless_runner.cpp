@@ -1,5 +1,6 @@
 #include "app/headless_runner.hpp"
 
+#include "app/attract_sequence.hpp"
 #include "core/arcade_constants.hpp"
 #include "platform/sdl_renderer.hpp"
 
@@ -81,7 +82,12 @@ int run_headless(const CliOptions& opt, SceneSequence& sequence) {
             std::cerr << error << "\n";
             exit_code = 2;
         } else {
-            sequence.reset();
+            if (opt.start_frame > kMasterStartFrame) {
+                seek_attract_frame(sequence, opt.start_frame);
+            } else {
+                sequence.reset();
+            }
+            const bool substep_test = (std::getenv("MAPPY_TEST_SUBSTEPS") != nullptr);
             const SDL_Rect viewport{0, 0, kRefPortraitW, kRefPortraitH};
             FrameDrawList draw_list;
             std::vector<uint32_t> raw_raster(kRawRasterW * kRawRasterH, 0xFF000000u);
@@ -115,7 +121,13 @@ int run_headless(const CliOptions& opt, SceneSequence& sequence) {
                     break;
                 }
 
-                sequence.advance(kVBlankSec);
+                if (substep_test) {
+                    sequence.advance(0.37 * kVBlankSec);
+                    sequence.advance(0.41 * kVBlankSec);
+                    sequence.advance(0.22 * kVBlankSec);
+                } else {
+                    sequence.advance(kVBlankSec);
+                }
             }
             std::fflush(stdout);
         }

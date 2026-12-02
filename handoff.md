@@ -19,6 +19,31 @@
 
 ## บันทึก
 
+### 2026-12-02: แก้บั๊ก variable-`dt` ในโหมดหน้าต่าง (`arcade_tick_accum_` + `tick_accum_sec_`) ที่ทำให้ AI แมว/LFSR เพี้ยนจาก master
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `0f4f776`
+**ทำอะไรไป**
+- พบสาเหตุที่รัน `./reimpl/mappy --start-frame 3630` ในโหมดหน้าต่างแล้วตำแหน่งแมวและจังหวะโดนจับไม่ตรงกับ master (`idle` รอบแรก) ทั้งที่ชุดทดสอบ `--headless` ตรงกับ master:
+  - ในโหมดหน้าต่าง `SDL_GetPerformanceCounter()` ส่งค่าเวลาจริงที่ไม่ลงตัวกับ VBlank `16.5 ms` (เช่น `16.67 ms` บนจอ `60 Hz` = `1.0101` เฟรม หรือ `< 1` เฟรมบนจอ `120/144 Hz` / `--no-vsync`)
+  - เดิม `DemoPlayScene::advance()` แยกเศษ `dt` เป็นขั้นย่อย (`< 1.0` เฟรม) แล้วเรียก `MansionWorld::step()` แต่ภายใน `MansionWorld::step()` ส่วน `arcade_physics` (`lfsr_.step()`, `--vblank_timer_13b6_`, `CatActor`, `Trampoline::step_arcade_phase()`) เดินหน้าทีละ `1` VBlank เต็มทุกครั้งที่ถูกเรียก ทำให้ LFSR และแมววิ่งเร็วกว่าจริง `2×+` ตามรอบหน้าต่าง
+- แก้ไขระบบเวลาสะสมให้ตรงตามจังหวะ VBlank โดยไม่ผูกกับ FPS:
+  - `MansionWorld` (`mansion_world.hpp/.cpp`): เพิ่ม `arcade_tick_accum_` และ `step_one_arcade_vblank()` ให้ `arcade_physics` สะสม `dt_sec / kVBlankSec` แล้วรัน `step_one_arcade_vblank` เฉพาะเมื่อครบ `1` VBlank (`HowtoScene` แบบ `!arcade_physics` ยังใช้ `dt_frames` ต่อเนื่องเหมือนเดิม)
+  - `DemoPlayScene` (`demo_play_scene.hpp/.cpp`): เพิ่ม `tick_accum_sec_` สะสม `dt_sec` แล้วเดินฉากทีละ `kVBlankSec`
+  - `headless_runner.cpp` + `tests/check_range_and_assets.py`: รองรับ `--start-frame` และ `MAPPY_TEST_SUBSTEPS=1` (แบ่งเฟรมย่อย `0.37 + 0.41 + 0.22`) พร้อมทดสอบการคงความตรงที่เฟรม `5,265`, `5,366` และ `5,532`
+**ตรวจแล้ว**
+- `make -C reimpl clean && make reimpl` ผ่าน 0 warnings (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
+- `python3 tools/asset-rip.py` ตรงกับ `tests/masters/assets.sha256` (exit 0)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้งหมด รวมถึงเงื่อนไขใหม่ `demo-play variable dt substep accumulator (0.37+0.41+0.22) preserves exact parity at 5265, 5366, 5532`
+- `python3 tests/check_scenarios.py` ผ่านครบทุกข้อ (without MAME)
+- `python3 tests/check_rom_probe.py` ผ่านครบทุกข้อ (`14` ไฟล์ความรู้ + `ram.yaml` + `symbols.yaml`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ฉากตารางคะแนน `TOP 5` (`5,533–6,311`) หลังจบ `demo-play`
+**ข้อควรรู้**
+- ใน `Master("idle")` รอบแรก (`3,632–5,532`) จุดเกิดแมวและผลจาก LFSR (`$13E4–$13E5`) เป็นค่าตายตัวซ้ำเดิมทุกครั้งหลัง cold boot; แต่ถ้ารันปล่อยวนรอบที่ 2+ ใน MAME จริง แมวจะเดินต่างจากรอบแรกเพราะ LFSR ไม่ถูกรีเซ็ตระหว่างรอบสาธิต
+**งานถัดไป** ทำ `TOP 5` (`5,533–6,311`) หรือเข้าสู่โหมดหยอดเหรียญเล่นจริง (`coin-start`)
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: ทำ `demo-play` ช่วงที่ 4 (โดนจับ `demo-caught`, ท่าหมุน `demo-death`, จบช่วง `demo-end` `5,266–5,532` และเปิดวนลูปอัตโนมัติ)
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `93fc0c0`

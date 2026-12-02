@@ -62,6 +62,8 @@ public:
     void open_door(std::size_t door_index);
 
 private:
+    void step_one_arcade_vblank(const PlayerInput& input);
+
     MansionLayout layout_;
     Camera camera_;
     MappyActor mappy_;
@@ -73,6 +75,7 @@ private:
     HudState hud_;
     Lfsr16 lfsr_;
     std::uint8_t vblank_timer_13b6_ = 0xD4;
+    double arcade_tick_accum_ = 0.0;
     bool mappy_caught_ = false;
     bool mappy_only_sprites_ = false;
     bool frozen_ = false;

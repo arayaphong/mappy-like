@@ -72,6 +72,7 @@ void DemoPlayScene::reset() {
         }
     }
 
+    tick_accum_sec_ = 0.0;
     scene_frames_ = 0.0;
     finished_ = false;
     flash_started_ = false;
@@ -105,23 +106,9 @@ double DemoPlayScene::advance(double dt_sec) {
         return std::max(0.0, dt_sec);
     }
 
-    double rem_frames = dt_sec / kVBlankSec;
-    while (rem_frames > 1e-6 && !finished_) {
-        const double need = kMaxDemoFrames - scene_frames_;
-        double step = std::min(rem_frames, need);
-        const double next_int = std::floor(scene_frames_ + 1e-6) + 1.0;
-        if (scene_frames_ + step > next_int + 1e-6) {
-            step = next_int - scene_frames_;
-        }
-        if (play_started_ && !world_.is_mappy_caught() && script_idx_ < steps_.size()) {
-            const double script_rem = steps_[script_idx_].dur_frames - script_step_frames_;
-            if (script_rem > 1e-6 && script_rem < step) {
-                step = script_rem;
-            }
-        }
-        if (step <= 0.0) {
-            step = std::min(rem_frames, need);
-        }
+    tick_accum_sec_ += dt_sec;
+    while (tick_accum_sec_ + kTimeEpsilon >= kVBlankSec && !finished_) {
+        tick_accum_sec_ = std::max(0.0, tick_accum_sec_ - kVBlankSec);
 
         // Phase 4: Caught freeze (5266..5366), sprite-cleared death spin (5367..5471), hold (5472..5532).
         if (world_.is_mappy_caught()) {
@@ -129,12 +116,11 @@ double DemoPlayScene::advance(double dt_sec) {
                 caught_seq_started_ = true;
                 caught_frames_ = 0.0;
             } else {
-                caught_frames_ += step;
+                caught_frames_ += 1.0;
             }
             const int d = static_cast<int>(std::floor(caught_frames_ + 1e-6));
             if (d >= static_cast<int>(kCaughtSeqTotalFrames)) {
-                scene_frames_ += step;
-                rem_frames = std::max(0.0, rem_frames - step);
+                scene_frames_ += 1.0;
                 finished_ = true;
                 break;
             }
@@ -155,8 +141,7 @@ double DemoPlayScene::advance(double dt_sec) {
             } else {
                 world_.mappy().set_pose_override(11);  // $1B collapse hold (5472..5532)
             }
-            scene_frames_ += step;
-            rem_frames = std::max(0.0, rem_frames - step);
+            scene_frames_ += 1.0;
             continue;
         }
 
@@ -174,11 +159,11 @@ double DemoPlayScene::advance(double dt_sec) {
         }
 
         if (scene_frames_ + 1e-6 >= 9.0) {
-            world_.step(step * kVBlankSec, input);
+            world_.step(kVBlankSec, input);
         }
 
         if (play_started_ && script_idx_ < steps_.size()) {
-            script_step_frames_ += step;
+            script_step_frames_ += 1.0;
             while (script_idx_ < steps_.size()
                    && script_step_frames_ + 1e-6 >= steps_[script_idx_].dur_frames) {
                 script_step_frames_ -= steps_[script_idx_].dur_frames;
@@ -190,8 +175,7 @@ double DemoPlayScene::advance(double dt_sec) {
             }
         }
 
-        scene_frames_ += step;
-        rem_frames = std::max(0.0, rem_frames - step);
+        scene_frames_ += 1.0;
 
         if (!flash_started_ && scene_frames_ + 1e-6 >= 10.0) {
             flash_started_ = true;
@@ -223,7 +207,12 @@ double DemoPlayScene::advance(double dt_sec) {
         }
     }
 
-    return rem_frames * kVBlankSec;
+    if (finished_) {
+        const double leftover = tick_accum_sec_;
+        tick_accum_sec_ = 0.0;
+        return leftover;
+    }
+    return 0.0;
 }
 
 void DemoPlayScene::drain_sfx(std::vector<std::string>& out) {

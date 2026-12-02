@@ -287,8 +287,12 @@ void MappyActor::update(double dt_sec,
         }
 
         case State::TrampolineDip: {
+            const double prev_frames = state_sec_ / kVBlankSec;
             state_sec_ += dt_sec;
             const double frames = state_sec_ / kVBlankSec;
+            if (prev_frames < 2.0 - 1e-6 && frames + 1e-6 >= 2.0) {
+                trampolines[shaft_idx_].trigger_bounce_wave();
+            }
             const double dip_len = dip_from_floor0_
                                  ? static_cast<double>(kDeepDipY.size())
                                  : static_cast<double>(kShallowDipY.size());

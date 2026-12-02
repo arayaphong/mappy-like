@@ -98,6 +98,7 @@ private:
     void step_live_physics(double dt_sec, LiveUpdateContext& ctx);
     void begin_hop_off_ledge(const TrampolineShaftDef& sh, int dir);
     void begin_shaft_fall(double center_wx, double start_uy);
+    void begin_aimed_rise(int dir);
     int select_sprite_frame() const;
 
     Kind kind_ = Kind::Meowky;
@@ -143,6 +144,8 @@ private:
     int wall_rebound_dir_ = 1;
     double dip_start_uy_ = 240.0;
     double dip_duration_sec_ = 0.0;
+    bool aim_latch_done_ = false;
+    bool rise_exit_ready_ = false;
     double knock_origin_wx_ = 0.0;
     int knock_dir_ = -1;
 };

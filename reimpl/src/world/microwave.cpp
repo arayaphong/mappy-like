@@ -126,9 +126,11 @@ void MicrowaveBeam::start_score_popup(int swept_count,
     }
     const int idx = std::min(swept_count, static_cast<int>(kWaveScorePoints.size()) - 1);
     const int pts = kWaveScorePoints[static_cast<std::size_t>(idx)] * (goro_included ? 2 : 1);
-    hud.score_1up += pts;
-    if (hud.score_1up > hud.high_score) {
-        hud.high_score = hud.score_1up;
+    if (hud.score_enabled) {
+        hud.score_1up += pts;
+        if (hud.score_1up > hud.high_score) {
+            hud.high_score = hud.score_1up;
+        }
     }
 
     score_active_ = true;

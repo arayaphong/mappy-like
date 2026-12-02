@@ -19,6 +19,32 @@
 
 ## บันทึก
 
+### 2026-12-03: ปรับฟิสิกส์/AI ของ `CatActor`, แทรมโพลีน และเกต HUD คะแนนไมโครเวฟ ให้ฉาก `demo-play` กวาดทั้ง `Meowky #0` + `Goro` (`400×2`) และเดินตรงตาม Master จน Mappy ตาย (`spin_start=5363`)
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `e6bd527`
+**ทำอะไรไป**
+- แก้ `MicrowaveBeam::start_score_popup()` (`reimpl/src/world/microwave.cpp`) ให้บวก `hud.score_1up` / `hud.high_score` เฉพาะเมื่อ `hud.score_enabled == true` (เช่นเดียวกับ `ItemSystem::step`) เพื่อให้ HUD `1UP` ในฉาก `demo-play` คงค่า `00` ตาม Master แทนที่จะขึ้น `800`
+- ซิงค์ระยะจังหวะแทรมโพลีนสำหรับแมวที่ตามหลังในปล่องโดยไม่กระทบภาพ `HowtoScene` แบบ bit-for-bit:
+  - เพิ่ม `Trampoline::landing_dip_sec()` และตัวติดตาม `visual_override_` (`reimpl/src/world/trampoline.{hpp,cpp}`) และเรียก `trampolines[shaft_idx_].trigger_bounce_wave()` ที่จังหวะ `frames == 2.0` ใน `MappyActor::TrampolineDip` (`reimpl/src/world/mappy_actor.cpp`)
+- ปรับระบบ AI/ฟิสิกส์ต่อเนื่อง `dt_sec` ของ `CatActor` (`reimpl/src/world/cat_actor.{hpp,cpp}`):
+  - เพิ่ม `kCatLayoutOffsetX = 2.0` เพื่อจัดตำแหน่งพิกัด `wx` ของแมว (`ram_x + 1`) ให้สอดคล้องกับขอบชั้น ปล่อง ประตู การเช็กจับ Mappy และทิศ `ChaseMappy` / `RecoverFromCeiling` ของ `MansionLayout` (`ram_x - 1`)
+  - ปรับ `State::ShaftFall` ให้รับ `landing_dip_sec()`, ปรับการเข้า `ShaftFall` หลังจบ `HopOffLedge` / `CeilingBounce` / `WallRebound` ให้เริ่มต้นพร้อมก้าวความเร็วแนวตั้ง 1 VBlank, เพิ่มช่วงถือ `aim_latch_done_` 1 VBlank (`kVBlankSec`) ใน `State::AimedRise` พร้อมส่งต่อเศษเวลาต่อเนื่องไปยัง `rise_exit_ready_` -> `BounceToFloor` / `WallRebound`, และให้ `BounceToFloor` ลงพื้นเข้า `State::Idle` ก่อนเลือกทิศเดิน (ทำให้ `Meowky #0` เลี้ยวซ้ายกลับเข้าปล่อง 2 ที่ `f4300` ลงมาโดนคลื่นไมโครเวฟพร้อม `Goro`)
+  - ปรับ `hit_by_door()` (`LiveAi`) และ `State::Walk` ให้เคาะประตูและเช็กโดนบานประตูตีกลับในสเต็ปเดียวกัน (ใช้ `probe_wx` และช่วงซ้อนตามทิศ) รวมถึงย้ายการเช็ก `ctx.mappy_in_air` ใน `AiGoal::AvoidObstacleFloor` มาตรวจเฉพาะตอนเข้า `waiting_for_rise_` เพื่อไม่ให้ `Meowky #1` ยกเลิกเป้าหมายชั้น 4 เมื่อ Mappy กระโดดในปล่อง
+**ตรวจแล้ว**
+- `make -C reimpl clean && make reimpl` และ `make reimpl` ผ่าน exit 0, 0 warnings (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
+- ตรวจภาพเทียบเคียงกับ `Master("idle")` (`f4620, f4670, f4865, f5265` รวมถึง `f3940, f4265, f4340, f4420, f4710, f5025, f5367`):
+  - `Meowky #1` ขึ้นไปเปิดประตู 2 ชั้น 4 และลงมาเปิดประตู 6 ชั้น 1 แล้ววิ่งจากซ้ายมาจับ Mappy บนชั้น 1 ที่ `60 Hz` ด้วย `spin_start = 5363` (Master `5367`, ต่าง 4 เฟรม / ~0.067 วินาที)
+  - ทั้ง `Meowky #0` และ `Goro` โดนคลื่นไมโครเวฟกวาดพร้อมกันช่วง `f4670–f4710` แสดงป้าย `400×2` ที่ `f4865` โดย `1UP` ยังเป็น `00`
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้งหมดหลังแก้โค้ด C++ ครั้งสุดท้าย (exit 0: `boot -> starring -> howto (1975–3631)` และ `demo-intro (3641–3767)` ตรง bit-for-bit, `demo-play` 60 Hz `spin_start=5363` ผ่านทุก milestone, `MAPPY_TEST_SUBSTEPS=1` `sub_spin=5701` `freeze=True` ผ่านทุก milestone, `Top5Scene` `777/777` bit-for-bit, และรอยต่อ `DemoPlayScene -> Top5Scene` ผ่าน)
+- `python3 tests/check_scenarios.py` และ `python3 tests/check_rom_probe.py` ผ่านครบทุกข้อหลังแก้โค้ด C++ ครั้งสุดท้าย (without MAME)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- การเปิดหน้าต่าง GUI จริง (`./reimpl/mappy --scene demo-play`) บนเดสก์ท็อป (ตรวจแล้วเฉพาะ `--headless`)
+**ข้อควรรู้**
+- ใน `MAPPY_TEST_SUBSTEPS=1` (`0.37+0.41+0.22`) `sub_spin` อยู่ที่ `5701` (ยังคงผ่านเงื่อนไขช่วง `4750..5950` และครบทุก milestone ของ `demo-play`) ส่วนรันปกติ `60 Hz` ได้ `spin_start = 5363` ใกล้เคียง Master (`5367`) และตรวจพฤติกรรมในเฟรมสำคัญตรงกัน
+**งานถัดไป** เปิดทดสอบหน้าต่าง GUI และเริ่มออกแบบ/สร้างโหมดผู้เล่นจริง (`coin-start` / Round 1 gameplay)
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-03, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: แก้บั๊ก AI ของ `Goro` ที่หยุดแอบหลังของขณะหนีสิ่งกีดขวาง ทำให้กลับมาโดนคลื่นไมโครเวฟช่วง `f4670–f4750` ตาม Master
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `869977c`

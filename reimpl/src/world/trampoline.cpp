@@ -20,7 +20,7 @@ Trampoline::Trampoline(double wx, double uy, double width)
     : wx_(wx), uy_(uy), width_(width) {}
 
 void Trampoline::set_dip(double dip) {
-    bounce_wave_active_ = false;
+    visual_override_ = true;
     dip_ = std::clamp(dip, -1.0, 1.0);
 }
 
@@ -34,14 +34,39 @@ void Trampoline::reset_bounce() {
     bounce_count_ = 0;
     dip_ = 0.0;
     bounce_wave_active_ = false;
+    visual_override_ = false;
     bounce_wave_sec_ = 0.0;
 }
 
 void Trampoline::trigger_bounce_wave() {
     if (!bounce_wave_active_) {
         bounce_wave_active_ = true;
+        visual_override_ = false;
         bounce_wave_sec_ = 0.0;
     }
+}
+
+double Trampoline::landing_dip_sec() const {
+    if (!bounce_wave_active_) {
+        return 4.0 * kVBlankSec;
+    }
+    const double p = bounce_wave_sec_ / kVBlankSec;
+    if (p < 1.0) {
+        return 4.0 * kVBlankSec;
+    }
+    if (p < 3.0) {
+        return 3.0 * kVBlankSec;
+    }
+    if (p < 5.0) {
+        return 2.0 * kVBlankSec;
+    }
+    if (p < 7.0) {
+        return 1.0 * kVBlankSec;
+    }
+    if (p < 8.0) {
+        return 0.0;
+    }
+    return 4.0 * kVBlankSec;
 }
 
 void Trampoline::update(double dt_sec) {
@@ -52,13 +77,18 @@ void Trampoline::update(double dt_sec) {
     if (bounce_wave_sec_ + 1e-9 >= kDipWaveDurationSec) {
         bounce_wave_active_ = false;
         bounce_wave_sec_ = 0.0;
-        dip_ = 0.0;
+        if (!visual_override_) {
+            dip_ = 0.0;
+        }
+        visual_override_ = false;
         return;
     }
-    const double pos = (bounce_wave_sec_ / kDipWaveDurationSec) * static_cast<double>(kDipWave.size() - 1);
-    const std::size_t i0 = std::min<std::size_t>(kDipWave.size() - 2, static_cast<std::size_t>(std::floor(pos)));
-    const double frac = pos - static_cast<double>(i0);
-    dip_ = kDipWave[i0] + (kDipWave[i0 + 1] - kDipWave[i0]) * frac;
+    if (!visual_override_) {
+        const double pos = (bounce_wave_sec_ / kDipWaveDurationSec) * static_cast<double>(kDipWave.size() - 1);
+        const std::size_t i0 = std::min<std::size_t>(kDipWave.size() - 2, static_cast<std::size_t>(std::floor(pos)));
+        const double frac = pos - static_cast<double>(i0);
+        dip_ = kDipWave[i0] + (kDipWave[i0 + 1] - kDipWave[i0]) * frac;
+    }
 }
 
 RgbColor Trampoline::current_color() const {

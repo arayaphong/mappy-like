@@ -499,24 +499,24 @@ entries:
   - address: "$2040"
     size: 91
     cpu: maincpu
+    name: item_table
+    type: struct_array
+    confidence: verified
+    description: Up to 10 stolen goods x 9 bytes ($FF terminator at +90 / $209A; +1 item tile $20-$24, +5..6 world X, +7 world Y)
+  - address: "$20A0"
+    size: 64
+    cpu: maincpu
     name: trampoline_table
     type: struct_array
     confidence: verified
-    description: Up to 10 trampolines x 9 bytes ($FF terminator)
-  - address: "$20A0"
-    size: 64
+    description: Active trampolines x 8 bytes ($FF terminator at +7)
+  - address: "$20E0"
+    size: 80
     cpu: maincpu
     name: door_table
     type: struct_array
     confidence: verified
-    description: Normal and microwave doors x 8 bytes ($FF terminator at +7)
-  - address: "$20E0"
-    size: 80
-    cpu: maincpu
-    name: item_table
-    type: struct_array
-    confidence: verified
-    description: Up to 10 stolen goods x 8 bytes ($FF terminator at +7)
+    description: Normal and microwave doors x 8 bytes ($FF terminator at +7; +2..3 VRAM addr, +4 dir, +5 power id)
   - address: "$2200"
     size: 48
     cpu: maincpu

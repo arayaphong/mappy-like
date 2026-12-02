@@ -77,23 +77,42 @@ MansionLayout make_round1_layout() {
     layout.world_width = 480.0;
     layout.max_scroll_px = 232.0;
 
-    // Top ceiling with central-right attic entry opening (wx 216..240):
-    layout.beams.push_back({64.0, 8.0,   216.0, false, true,  {32.0, 80.0, 136.0, 168.0}, {}});
-    layout.beams.push_back({64.0, 240.0, 448.0, true,  false, {280.0, 312.0, 416.0}, {368.0}});
-
-    // Five upper/middle floors split across 3 room columns (left 32..144, mid 168..288, right 312..424):
-    for (double uy : {96.0, 128.0, 160.0, 192.0, 224.0}) {
-        layout.beams.push_back({uy, 32.0,  144.0, true, true, {80.0},  {}});
-        layout.beams.push_back({uy, 168.0, 288.0, true, true, {224.0}, {}});
-        layout.beams.push_back({uy, 312.0, 424.0, true, true, {368.0}, {}});
-    }
-
-    // Ground-floor brick foundations below the 3 room columns:
-    layout.foundations = {
-        {256.0, 32.0,  144.0},
-        {256.0, 168.0, 288.0},
-        {256.0, 312.0, 424.0},
+    // Top ceiling with central-right attic entry opening (wx 216..240) & verified power brackets:
+    layout.beams = {
+        {64.0,  8.0,   216.0, false, true,  {32.0, 80.0, 136.0, 168.0}, {}},
+        {64.0,  240.0, 448.0, true,  false, {280.0, 312.0, 416.0},       {368.0}},
+        {96.0,  32.0,  144.0, true,  true,  {},                          {80.0}},
+        {96.0,  168.0, 288.0, true,  true,  {224.0},                     {}},
+        {96.0,  312.0, 424.0, true,  true,  {368.0},                     {}},
+        {128.0, 32.0,  144.0, true,  true,  {80.0},                      {}},
+        {128.0, 168.0, 288.0, true,  true,  {224.0},                     {}},
+        {128.0, 312.0, 424.0, true,  true,  {368.0},                     {}},
+        {160.0, 32.0,  144.0, true,  true,  {80.0},                      {}},
+        {160.0, 168.0, 288.0, true,  true,  {224.0},                     {}},
+        {160.0, 312.0, 424.0, true,  true,  {368.0},                     {}},
+        {192.0, 32.0,  144.0, true,  true,  {80.0},                      {}},
+        {192.0, 168.0, 288.0, true,  true,  {224.0},                     {}},
+        {192.0, 312.0, 424.0, true,  true,  {},                          {368.0}},
+        {224.0, 32.0,  144.0, true,  true,  {},                          {80.0}},
+        {224.0, 168.0, 288.0, true,  true,  {224.0},                     {}},
+        {224.0, 312.0, 424.0, true,  true,  {368.0},                     {}},
     };
+
+    // Ground-floor brick foundations below the 3 room columns + right outer extension (wx 456..480):
+    layout.foundations = {
+        {256.0, 32.0,  144.0, true,  true},
+        {256.0, 168.0, 288.0, true,  true},
+        {256.0, 312.0, 424.0, true,  true},
+        {256.0, 456.0, 480.0, false, false},
+    };
+
+    // 18 walkable floor segments (6 levels x 3 room columns: left, middle, right):
+    for (int f = 0; f < 6; ++f) {
+        const double uy = 240.0 - static_cast<double>(f) * 32.0;
+        layout.floors.push_back({f, uy, 28.0,  140.0});
+        layout.floors.push_back({f, uy, 164.0, 284.0});
+        layout.floors.push_back({f, uy, 308.0, 412.0});
+    }
 
     // Four trampoline shafts (outer left/right + two interior shafts):
     layout.shafts = {
@@ -101,6 +120,34 @@ MansionLayout make_round1_layout() {
         {1, 142.0, 261.0, 28.0, 149.0, false, 140.0},
         {2, 286.0, 261.0, 28.0, 293.0, false, 284.0},
         {3, 422.0, 261.0, 28.0, 427.0, false, 412.0},
+    };
+
+    // Ten doors (24x24 swing bounding boxes, matching ROM door table $20E0..$212F):
+    layout.doors = {
+        {352.0, 72.0,  true,  false},
+        {80.0,  72.0,  false, true},
+        {224.0, 104.0, false, true},
+        {80.0,  104.0, true,  true},
+        {352.0, 136.0, false, false},
+        {208.0, 168.0, false, false},
+        {80.0,  168.0, false, true},
+        {352.0, 200.0, true,  false},
+        {208.0, 232.0, false, false},
+        {80.0,  232.0, true,  true},
+    };
+
+    // Ten stolen goods (5 pairs) in exact ROM item table ($2040..$209A) slot order:
+    layout.items = {
+        {0, 0, 385.0, 80.0,  397.0, 68.0,  5.0, 2.0, 0.0, 0},  // Radio #1
+        {0, 0, 193.0, 176.0, 205.0, 164.0, 5.0, 2.0, 0.0, 0},  // Radio #2
+        {1, 1, 246.0, 144.0, 258.0, 132.0, 5.0, 2.0, 0.0, 0},  // TV #1
+        {1, 1, 339.0, 240.0, 351.0, 228.0, 5.0, 2.0, 0.0, 0},  // TV #2
+        {2, 2, 65.0,  80.0,  77.0,  68.0,  5.0, 2.0, 0.0, 0},  // Computer #1
+        {2, 2, 257.0, 240.0, 269.0, 228.0, 5.0, 2.0, 0.0, 0},  // Computer #2
+        {3, 3, 182.0, 112.0, 194.0, 100.0, 5.0, 2.0, 0.0, 0},  // Painting #1
+        {3, 3, 49.0,  240.0, 61.0,  228.0, 5.0, 2.0, 0.0, 0},  // Painting #2
+        {4, 4, 390.0, 144.0, 402.0, 132.0, 5.0, 2.0, 0.0, 0},  // Safe #1
+        {4, 4, 49.0,  144.0, 61.0,  132.0, 5.0, 2.0, 0.0, 0},  // Safe #2
     };
 
     return layout;

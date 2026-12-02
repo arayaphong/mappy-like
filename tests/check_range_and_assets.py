@@ -105,6 +105,8 @@ def check_assets():
     meowky_img = Image.open(ASSETS_DIR / "sprites/meowky.png")
     logo_img = Image.open(ASSETS_DIR / "ui/mappy_logo.png")
     namco_img = Image.open(ASSETS_DIR / "ui/namco_logo.png")
+    rose_img = Image.open(ASSETS_DIR / "ui/round_rose.png")
+    go_img = Image.open(ASSETS_DIR / "ui/game_over.png")
     roof_img = Image.open(ASSETS_DIR / "house/roof.png")
     walls_img = Image.open(ASSETS_DIR / "house/walls.png")
     beam_img = Image.open(ASSETS_DIR / "house/beam.png")
@@ -121,11 +123,12 @@ def check_assets():
     til_img = Image.open(tmp_dir / "tiles.png")
     check(mappy_img.size == (320, 16) and goro_img.size == (128, 16) and meowky_img.size == (128, 16)
           and logo_img.size == (176, 48) and namco_img.size == (56, 8)
+          and rose_img.size == (8, 16) and go_img.size == (32, 16)
           and roof_img.size == (480, 40) and walls_img.size == (16, 208)
           and beam_img.size == (40, 8) and fnd_img.size == (384, 16)
           and fcaps_img.size == (16, 16)
-          and door_n_img.size == (96, 24) and door_p_img.size == (40, 24)
-          and door_po_img.size == (72, 24)
+          and door_n_img.size == (96, 48) and door_p_img.size == (40, 48)
+          and door_po_img.size == (72, 48)
           and items_img.size == (80, 16) and scores_img.size == (80, 16)
           and mult_img.size == (144, 16),
           f"active sprites/layers in assets/: mappy={mappy_img.size}, roof={roof_img.size}, walls={walls_img.size}, beam={beam_img.size}, fnd={fnd_img.size}, items={items_img.size}")
@@ -208,6 +211,14 @@ def check_reimpl_sprite_test():
     rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "2725", "--to", "3631")
     check(rc == 0 and "Matched 907 frames (frames 2725-3631)" in line,
           f"reimpl/mappy matches master on post-microwave..howto-copyright (2725-3631): {line[:85]}")
+
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "3632", "--to", "3639")
+    check(rc == 0 and "Matched 8 frames (frames 3632-3639)" in line,
+          f"reimpl/mappy matches master on demo-play transition clear (3632-3639): {line[:85]}")
+
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "3641", "--to", "3767")
+    check(rc == 0 and "Matched 127 frames (frames 3641-3767)" in line,
+          f"reimpl/mappy matches master on demo-play Round 1 & intro (3641-3767): {line[:85]}")
 
 
 def check_procedural_microwave_window():

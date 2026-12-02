@@ -19,6 +19,36 @@
 
 ## บันทึก
 
+### 2026-12-02: ทำ `demo-play` ช่วงที่ 1 (ผัง Round 1, ประตู 4 ทิศทาง, ดอกกุหลาบด่าน 1, `GAME OVER`, และช่วงเปิดฉาก `3,632–3,767`)
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `2d9ebb0`
+**ทำอะไรไป**
+- ขยาย `tools/asset-rip.py` (+ `tests/masters/assets.sha256`):
+  - เพิ่มแถวที่ 2 ใน `assets/house/door_normal.png` (`96×48`), `door_power.png` (`40×48`), และ `door_power_open.png` (`72×48`) สำหรับประตูอีกฝั่งตามตาราง ROM `$DEF1–$DF80` (เนื่องจากไม่ได้พลิกซ้าย-ขวาแบบกระจกตรงๆ)
+  - เพิ่ม `assets/ui/round_rose.png` (`8×16`, ดอกกุหลาบด่าน 1 จาก `mp1_5.3b` ไทล์ `$21/$22` กลุ่ม `$18`) และ `assets/ui/game_over.png` (`32×16`, สไปรต์ `$37/$35` พาเลต `0`)
+- ขยายตัวเรนเดอร์และระบบโลกใน `reimpl/src/`:
+  - `DoorDrawCmd` + `SdlRenderer::draw_doors()` รองรับประตูทั้ง 4 ทิศทาง (`opens_right` ทั้งแบบปิด คีย์เฟรม และ hybrid smooth)
+  - `Door` รองรับ `enable_flashing(enabled, initial_step)` และ `set_closed_color_idx()`
+  - `HudState` + `emit_hud()` รองรับ `round_number` เพื่อวาดดอกกุหลาบมุมล่างขวา
+  - `FoundationSpan` รองรับ `has_left_cap` / `has_right_cap` สำหรับส่วนต่อฐานอิฐขวาสุด (`456..480`)
+  - เติม `make_round1_layout()` ใน `reimpl/src/world/mansion_layout.cpp` ให้ครบ 100%: คาน 6 ชั้น + ติ่งค้ำ/power bracket, ฐานอิฐ 4 ช่วง, 18 ช่วงพื้น, 4 ปล่องแทรมโพลีน, ประตู 10 บาน และของสะสม 10 ชิ้น (5 คู่ตามลำดับช่องใน ROM)
+- สร้าง `DemoPlayScene` (`reimpl/src/scenes/demo_play_scene.hpp/.cpp`), ลงทะเบียนต่อจาก `HowtoScene` ใน `reimpl/src/app/attract_sequence.cpp` และเพิ่มใน `reimpl/Makefile` ครอบคลุมช่วง `3,632–3,767` (ล้างฉาก `3,632–3,640` → บ้าน Round 1 + ดอกกุหลาบ `3,641` → `GAME OVER` + กะพริบประตูพลัง `3,642` → แมว 4 ตัว `Goro`/`Meowky` `3,704` → `Mappy` เกิดและเปลี่ยนท่า `3,736–3,767`)
+- เพิ่มเอกสาร `knowledge/logic/round1-layout-and-demo-intro.md` + สารบัญใน `knowledge/README.md`, อัปเดต `README.md` และเพิ่มชุดทดสอบใน `tests/check_range_and_assets.py`
+- **แก้ข้อมูลบันทึก/แผนที่ RAM เก่าที่สลับกัน:** จากการตรวจ RAM จริงของ `idle` (`3,641`, `4,615`) พบว่าใน `knowledge/maps/ram.yaml` และบันทึก/เอกสารเดิมสลับชื่อ `$2040` กับ `$20A0`–`$20E0` อยู่ โดยความจริงคือ `$2040` (`91 B`) = `item_table` (`9 B × 10 + $FF`), `$20A0` (`64 B`) = `trampoline_table`, และ `$20E0` (`80 B`) = `door_table` — แก้ไขใน `knowledge/maps/ram.yaml` แล้ว
+**ตรวจแล้ว**
+- `make -C reimpl clean && make reimpl` ผ่าน 0 warnings (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้งหมด (รวม `3,632–3,639` ตรง master 8/8 เฟรม และ `3,641–3,767` ตรง master 127/127 เฟรม, รวมถึงช่วงเดิม `410–3,631` และ masked microwave ไม่ถดถอย)
+- `python3 tests/check_scenarios.py` ผ่าน 11/11 ข้อ
+- `python3 tests/check_rom_probe.py` ผ่านทั้งหมด (18 ข้อ: ตรวจอาร์กิวเมนต์ 4 ข้อ + frontmatter 12 ไฟล์ + `ram.yaml` + `symbols.yaml`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- `demo-play` ช่วงที่ 2–4 (`f=3,768–5,532`: สคริปต์ปุ่ม `$A88E`, ฟิสิกส์ปล่องกลาง 4 ปล่อง + สีแทรมโพลีน, AI แมว, ไมโครเวฟยิงขวา, และ `demo-caught`/`demo-death`/`demo-end`)
+- (หมายเหตุ: `knowledge/memory/ram-overview-and-objects.md` ย่อหน้า 3 ยังมีตารางเดิม `$2040`/`$20A0`/`$20E0` รออัปเดตให้ตรงกันในรอบถัดไปถ้าต้องการ)
+**ข้อควรรู้**
+- เฟรม `3,640` ใน master มี hardware mid-VBlank VRAM copy tear ครึ่งจอขณะวาดโครงบ้าน (`PC=$E1EF`) เช่นเดียวกับ `1,974` ใน `howto` จึงเทียบ `3,632–3,639` และ `3,641–3,767` แยกกัน
+**งานถัดไป** ทำ `demo-play` ช่วงที่ 2 (สคริปต์ `$A88E` + ฟิสิกส์ Mappy บน 4 ปล่องกลาง, การชนบานประตูที่ปิด, และสีความล้าแทรมโพลีน)
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: จัดระเบียบ `assets/` เป็น 6 โฟลเดอร์ย่อย (`audio/`, `data/`, `fonts/`, `house/`, `sprites/`, `ui/`)
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `27ab74b`

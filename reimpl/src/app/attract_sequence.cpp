@@ -2,6 +2,7 @@
 
 #include "core/arcade_constants.hpp"
 #include "scenes/boot_self_test_scene.hpp"
+#include "scenes/demo_play_scene.hpp"
 #include "scenes/howto_scene.hpp"
 #include "scenes/sprite_test_scene.hpp"
 #include "scenes/starring_scene.hpp"
@@ -28,6 +29,7 @@ bool build_attract_sequence(const std::filesystem::path& assets_dir,
     sequence.add_scene(std::make_unique<TitleScene>());
     sequence.add_scene(std::make_unique<StarringScene>());
     sequence.add_scene(std::make_unique<HowtoScene>());
+    sequence.add_scene(std::make_unique<DemoPlayScene>());
     return true;
 }
 

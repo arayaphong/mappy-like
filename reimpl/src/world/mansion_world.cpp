@@ -170,13 +170,19 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
     }
     if (!layout_.foundation_image.empty() && !layout_.foundation_caps_image.empty()) {
         for (const FoundationSpan& fnd : layout_.foundations) {
-            const double body_w = (fnd.x_right - 8.0) - (fnd.x_left + 8.0);
-            emit_piece(layout_.foundation_caps_image, 0, 8, fnd.x_left, fnd.uy, 8.0);
+            const double body_x0 = fnd.x_left + (fnd.has_left_cap ? 8.0 : 0.0);
+            const double body_x1 = fnd.x_right - (fnd.has_right_cap ? 8.0 : 0.0);
+            const double body_w = body_x1 - body_x0;
+            if (fnd.has_left_cap) {
+                emit_piece(layout_.foundation_caps_image, 0, 8, fnd.x_left, fnd.uy, 8.0);
+            }
             if (body_w > 0.0) {
                 const int crop_w = static_cast<int>(body_w);
-                emit_piece(layout_.foundation_image, 0, crop_w, fnd.x_left + 8.0, fnd.uy, body_w);
+                emit_piece(layout_.foundation_image, 0, crop_w, body_x0, fnd.uy, body_w);
             }
-            emit_piece(layout_.foundation_caps_image, 1, 8, fnd.x_right - 8.0, fnd.uy, 8.0);
+            if (fnd.has_right_cap) {
+                emit_piece(layout_.foundation_caps_image, 1, 8, fnd.x_right - 8.0, fnd.uy, 8.0);
+            }
         }
     }
     if (!layout_.roof_image.empty()) {

@@ -13,6 +13,7 @@ struct HudState {
     int score_1up = 0;
     int high_score = 20000;
     int credits = 0;
+    int round_number = 0;
     bool score_enabled = true;
 };
 

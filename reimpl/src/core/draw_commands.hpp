@@ -59,7 +59,8 @@ struct DoorDrawCmd {
     double rel_x = 0.0;        // 24x24 cell left edge as fraction of 224
     double rel_y = 0.0;        // 24x24 cell top edge as fraction of 288
     double progress = 0.0;     // continuous [0.0..3.0]: 0=closed, 1=swing1, 2=swing2, 3=open
-    bool is_power = false;     // false = normal door (right), true = power door (left)
+    bool is_power = false;     // false = normal door, true = power door
+    bool opens_right = true;   // true = hinges on left & opens right; false = hinges on right & opens left
     int closed_color_idx = 0;  // closed color frame index for power door (0..4)
 };
 

@@ -13,14 +13,16 @@ Active runtime assets for `reimpl/` are written to grouped folders in `assets/` 
   sprites/multipliers.png    144 x 16 RGBA multiplier badges x2, x3, x4 across 3 color palettes (9 frames of 16x16)
   ui/mappy_logo.png          176 x 48 RGBA full assembled MAPPY title logo (opaque black curtain)
   ui/namco_logo.png           56 x  8 RGBA full assembled red NAMCO mark (transparent background)
+  ui/round_rose.png            8 x 16 RGBA bottom-right Round 1 rose flag ($E068 tiles $21/$22)
+  ui/game_over.png            32 x 16 RGBA fixed GAME OVER banner ($37/$35 pal 0)
   house/roof.png             480 x 40 RGBA full foreground mansion roof (shared across rounds)
   house/walls.png             16 x 208 RGBA outer left & right walls strip (2 frames of 8x208)
   house/beam.png              40 x  8 RGBA wood beam strip (5 frames of 8x8: left, mid, notch, right, power)
   house/foundation.png       384 x 16 RGBA tiled brick foundation strip (crop width to fit room)
   house/foundation_caps.png   16 x 16 RGBA brick foundation endcaps (2 frames of 8x16: left, right)
-  house/door_normal.png       96 x 24 RGBA normal wooden door (4 frames of 24x24: closed, swing1, swing2, open)
-  house/door_power.png        40 x 24 RGBA power/microwave door (5 frames of 8x24: cream, cyan, red, gold, pink)
-  house/door_power_open.png   72 x 24 RGBA open cyan power door (3 frames of 24x24: swing1, swing2, open)
+  house/door_normal.png       96 x 48 RGBA normal wooden door (row 0 opens right, row 1 opens left)
+  house/door_power.png        40 x 48 RGBA power/microwave door (row 0 opens left, row 1 opens right)
+  house/door_power_open.png   72 x 48 RGBA open cyan power door (row 0 opens left, row 1 opens right)
   fonts/mappy.ttf            TrueType 8x8 pixel-outline font extracted from monochrome glyphs in mp1_5.3b
   data/boot_sprite_test.tsv  relative timed steps (seconds) and relative screen deltas (0..1)
                              for the boot sprite-test stretch, verified bit-for-bit against master
@@ -345,6 +347,32 @@ def build_namco_logo(tiles, rgb_list, char_lut, rom_a000):
                 rc, gc, bc = rgb_list[ind]
                 d_off = (py * width + idx * 8 + px) * 4
                 rgba[d_off:d_off + 4] = bytes((rc, gc, bc, 255))
+    return width, height, rgba
+
+
+def build_round_rose(tiles, rgb_list, char_lut):
+    """Assemble the 8 x 16 RGBA Round 1 rose flag (tiles $21/$22, group $18 = 24)."""
+    width, height = 8, 16
+    rgba = bytearray(width * height * 4)
+    for row_idx, tid in enumerate((0x21, 0x22)):
+        _blit_tile_rgba(rgba, width, 0, row_idx * 8, tiles[tid], 0x18, rgb_list, char_lut)
+    return width, height, rgba
+
+
+def build_game_over_sprite(sprites, rgb_list, sprite_lut):
+    """Assemble the 32 x 16 RGBA GAME OVER banner (sprites $37 left, $35 right, pal 0)."""
+    width, height = 32, 16
+    rgba = bytearray(width * height * 4)
+    for col_idx, sp_idx in enumerate((0x37, 0x35)):
+        grid = sprites[sp_idx]
+        for py in range(16):
+            for px in range(16):
+                ctab = sprite_lut[grid[py][px]]
+                if ctab == 15:
+                    continue
+                rc, gc, bc = rgb_list[ctab]
+                off = (py * width + col_idx * 16 + px) * 4
+                rgba[off:off + 4] = bytes((rc, gc, bc, 255))
     return width, height, rgba
 
 
@@ -754,70 +782,101 @@ def _blit_tile_rgba(dst_rgba, dst_w, dst_x, dst_y, tile_grid, group, rgb_list, c
 
 
 def build_door_normal_strip(tiles, rgb_list, char_lut):
-    """Assemble 96 x 24 RGBA normal wooden door strip (4 frames of 24x24):
-      0: closed   ($8C/$88/$8C group 0)
-      1: swing 1  ($9A/$9B     group 10)
-      2: swing 2  ($9A/$95/$99 group 10)
-      3: open     ($98/$95/$97 group 10)
+    """Assemble 96 x 48 RGBA normal wooden door strip (2 rows x 4 frames of 24x24):
+      Row 0 (opens_right=True, $DF15-$DF38):
+        0: closed ($8C/$88/$8C g0), 1: swing1 ($9A/$9B g10), 2: swing2 ($9A/$95-$96/$99),
+        3: open ($98/$95-$96/$97 g10)
+      Row 1 (opens_right=False, $DEF1-$DF14):
+        0: closed right post ($8C/$89/$8C g0), 1: swing1 ($94/$93 g10),
+        2: swing2 ($92/$8E-$8F/$93 g10), 3: open ($90/$8E-$8F/$91 g10)
     """
-    frames_spec = (
-        (((0x8C, 0), None, None), ((0x88, 0), None, None), ((0x8C, 0), None, None)),
-        (((0x9A, 10), (0x9B, 10), None),) * 3,
-        (((0x9A, 10), (0x95, 10), (0x99, 0)),
-         ((0x9A, 10), (0x96, 10), (0x99, 0)),
-         ((0x9A, 10), (0x95, 10), (0x99, 0))),
-        (((0x98, 10), (0x95, 10), (0x97, 10)),
-         ((0x98, 10), (0x96, 10), (0x97, 10)),
-         ((0x98, 10), (0x95, 10), (0x97, 10))),
+    rows_variants = (
+        (
+            (((0x8C, 0), None, None), ((0x88, 0), None, None), ((0x8C, 0), None, None)),
+            (((0x9A, 10), (0x9B, 10), None),) * 3,
+            (((0x9A, 10), (0x95, 10), (0x99, 0)),
+             ((0x9A, 10), (0x96, 10), (0x99, 0)),
+             ((0x9A, 10), (0x95, 10), (0x99, 0))),
+            (((0x98, 10), (0x95, 10), (0x97, 10)),
+             ((0x98, 10), (0x96, 10), (0x97, 10)),
+             ((0x98, 10), (0x95, 10), (0x97, 10))),
+        ),
+        (
+            ((None, None, (0x8C, 0)), (None, None, (0x89, 0)), (None, None, (0x8C, 0))),
+            ((None, (0x94, 10), (0x93, 10)),) * 3,
+            (((0x92, 10), (0x8E, 10), (0x93, 10)),
+             ((0x92, 10), (0x8F, 10), (0x93, 10)),
+             ((0x92, 10), (0x8E, 10), (0x93, 10))),
+            (((0x90, 10), (0x8E, 10), (0x91, 10)),
+             ((0x90, 10), (0x8F, 10), (0x91, 10)),
+             ((0x90, 10), (0x8E, 10), (0x91, 10))),
+        ),
     )
-    width, height = 4 * 24, 24
+    width, height = 4 * 24, 2 * 24
     rgba = bytearray(width * height * 4)
-    for fi, rows in enumerate(frames_spec):
-        for r, cols in enumerate(rows):
-            for c, cell in enumerate(cols):
-                if cell is None:
-                    continue
-                tid, grp = cell
-                _blit_tile_rgba(rgba, width, fi * 24 + c * 8, r * 8,
-                                tiles[tid], grp, rgb_list, char_lut)
+    for vi, frames_spec in enumerate(rows_variants):
+        y_off = vi * 24
+        for fi, rows in enumerate(frames_spec):
+            for r, cols in enumerate(rows):
+                for c, cell in enumerate(cols):
+                    if cell is None:
+                        continue
+                    tid, grp = cell
+                    _blit_tile_rgba(rgba, width, fi * 24 + c * 8, y_off + r * 8,
+                                    tiles[tid], grp, rgb_list, char_lut)
     return width, height, rgba
 
 
 def build_door_power_strip(tiles, rgb_list, char_lut):
-    """Assemble 40 x 24 RGBA power/microwave door strip (5 frames of 8x24):
-      0: cream (group 0), 1: cyan (22), 2: red (16), 3: gold (18), 4: pink (19)
+    """Assemble 40 x 48 RGBA power/microwave door strip (5 colors x 2 orientations of 8x24):
+      Colors: 0: cream (group 0), 1: cyan (22), 2: red (16), 3: gold (18), 4: pink (19)
+      Row 0: opens_right=False ($8D/$8B/$8D); Row 1: opens_right=True ($8D/$8A/$8D).
     """
     groups = (0, 22, 16, 18, 19)
-    row_tids = (0x8D, 0x8B, 0x8D)
-    width, height = len(groups) * 8, 24
+    variants = (
+        (0x8D, 0x8B, 0x8D),
+        (0x8D, 0x8A, 0x8D),
+    )
+    width, height = len(groups) * 8, len(variants) * 24
     rgba = bytearray(width * height * 4)
-    for fi, grp in enumerate(groups):
-        for r, tid in enumerate(row_tids):
-            _blit_tile_rgba(rgba, width, fi * 8, r * 8, tiles[tid], grp, rgb_list, char_lut)
+    for vi, row_tids in enumerate(variants):
+        y_off = vi * 24
+        for fi, grp in enumerate(groups):
+            for r, tid in enumerate(row_tids):
+                _blit_tile_rgba(rgba, width, fi * 8, y_off + r * 8,
+                                tiles[tid], grp, rgb_list, char_lut)
     return width, height, rgba
 
 
 def build_door_power_open_strip(tiles, rgb_list, char_lut):
-    """Assemble 72 x 24 RGBA open power door strip (3 frames of 24x24, opening left):
-      0: swing 1  (col 1=$9D g14, col 2=$9C g19)
-      1: swing 2  (col 0=$9F g14, col 1=$A6 g14, col 2=$9E g16)
-      2: open     (col 0=$A6 g14, col 1=$A6 g14, col 2=$A0 g14)
+    """Assemble 72 x 48 RGBA open power door strip (2 rows x 3 frames of 24x24):
+      Row 0 (opens_right=False, $DF39-$DF5C): swing1 ($9D/$9C), swing2 ($9F/$A6/$9E), open ($A6/$A6/$A0)
+      Row 1 (opens_right=True,  $DF5D-$DF80): swing1 ($A1/$A2), swing2 ($A3/$A6/$A4), open ($A5/$A6/$A6)
     """
-    frames_spec = (
-        (None, (0x9D, 14), (0x9C, 19)),
-        ((0x9F, 14), (0xA6, 14), (0x9E, 16)),
-        ((0xA6, 14), (0xA6, 14), (0xA0, 14)),
+    variants = (
+        (
+            (None, (0x9D, 14), (0x9C, 19)),
+            ((0x9F, 14), (0xA6, 14), (0x9E, 16)),
+            ((0xA6, 14), (0xA6, 14), (0xA0, 14)),
+        ),
+        (
+            ((0xA1, 19), (0xA2, 14), None),
+            ((0xA3, 16), (0xA6, 14), (0xA4, 14)),
+            ((0xA5, 14), (0xA6, 14), (0xA6, 14)),
+        ),
     )
-    width, height = 3 * 24, 24
+    width, height = 3 * 24, 2 * 24
     rgba = bytearray(width * height * 4)
-    for fi, cols in enumerate(frames_spec):
-        for r in range(3):
-            for c, cell in enumerate(cols):
-                if cell is None:
-                    continue
-                tid, grp = cell
-                _blit_tile_rgba(rgba, width, fi * 24 + c * 8, r * 8,
-                                tiles[tid], grp, rgb_list, char_lut)
+    for vi, frames_spec in enumerate(variants):
+        y_off = vi * 24
+        for fi, cols in enumerate(frames_spec):
+            for r in range(3):
+                for c, cell in enumerate(cols):
+                    if cell is None:
+                        continue
+                    tid, grp = cell
+                    _blit_tile_rgba(rgba, width, fi * 24 + c * 8, y_off + r * 8,
+                                    tiles[tid], grp, rgb_list, char_lut)
     return width, height, rgba
 
 
@@ -1077,6 +1136,12 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     nw, nh, n_rgba = build_namco_logo(tiles, rgb_list, char_lut, roms["mpx_3.1d"])
     write_rgba_png(out_dir / "ui/namco_logo.png", nw, nh, n_rgba)
 
+    rr_w, rr_h, rr_rgba = build_round_rose(tiles, rgb_list, char_lut)
+    write_rgba_png(out_dir / "ui/round_rose.png", rr_w, rr_h, rr_rgba)
+
+    go_w, go_h, go_rgba = build_game_over_sprite(sprites, rgb_list, sprite_lut)
+    write_rgba_png(out_dir / "ui/game_over.png", go_w, go_h, go_rgba)
+
     ttf_path = out_dir / "fonts/mappy.ttf"
     ttf_path.parent.mkdir(parents=True, exist_ok=True)
     ttf_tmp = ttf_path.with_suffix(".ttf.tmp")
@@ -1137,6 +1202,8 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "sprites/multipliers.png",
         "ui/mappy_logo.png",
         "ui/namco_logo.png",
+        "ui/round_rose.png",
+        "ui/game_over.png",
         "house/roof.png",
         "house/walls.png",
         "house/beam.png",

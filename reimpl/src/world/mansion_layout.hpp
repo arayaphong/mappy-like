@@ -37,6 +37,8 @@ struct FoundationSpan {
     double uy = 256.0;
     double x_left = 32.0;
     double x_right = 424.0;
+    bool has_left_cap = true;
+    bool has_right_cap = true;
 };
 
 struct DoorDef {

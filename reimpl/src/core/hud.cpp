@@ -45,6 +45,17 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
     }
 
     put_grid_text(out.fg_texts, 2, 35, colors::kYellow, "CREDIT " + std::to_string(hud.credits));
+
+    if (hud.round_number > 0) {
+        const int unit_roses = hud.round_number % 5;
+        for (int i = 0; i < unit_roses; ++i) {
+            ImageDrawCmd rose;
+            rose.image = "ui/round_rose";
+            rose.rel_x = (216.0 - static_cast<double>(i) * 8.0) / kRefW;
+            rose.rel_y = 272.0 / kRefH;
+            out.fg_images.push_back(std::move(rose));
+        }
+    }
 }
 
 }  // namespace mappy

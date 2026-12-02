@@ -12,7 +12,8 @@ class Door {
 public:
     Door(double wx, double uy, bool is_power, bool opens_right);
 
-    void enable_flashing(bool enabled);
+    void enable_flashing(bool enabled, int initial_step = 1);
+    void set_closed_color_idx(int idx) { closed_color_idx_ = idx; }
     void update_flash(double dt_frames);
 
     bool is_closed() const { return !opening_ && progress_ <= 0.0; }
@@ -49,6 +50,7 @@ private:
 
     bool flashing_ = false;
     double flash_frames_ = 0.0;
+    int flash_initial_step_ = 1;
     int closed_color_idx_ = 0;
 
     bool emitted_slam_ = false;

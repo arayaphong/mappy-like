@@ -17,11 +17,12 @@ constexpr std::array<int, 8> kPowerDoorColorCycle = {1, 1, 2, 2, 3, 4, 4, 3};
 Door::Door(double wx, double uy, bool is_power, bool opens_right)
     : wx_(wx), uy_(uy), is_power_(is_power), opens_right_(opens_right) {}
 
-void Door::enable_flashing(bool enabled) {
+void Door::enable_flashing(bool enabled, int initial_step) {
     if (enabled && !flashing_) {
         flashing_ = true;
         flash_frames_ = 0.0;
-        closed_color_idx_ = kPowerDoorColorCycle[1];
+        flash_initial_step_ = ((initial_step % 8) + 8) % 8;
+        closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>(flash_initial_step_)];
     } else if (!enabled) {
         flashing_ = false;
     }
@@ -32,7 +33,7 @@ void Door::update_flash(double dt_frames) {
         return;
     }
     flash_frames_ += dt_frames;
-    const int idx = (static_cast<int>(std::floor(flash_frames_ / 3.0 + 1e-6)) + 1) % 8;
+    const int idx = (static_cast<int>(std::floor(flash_frames_ / 3.0 + 1e-6)) + flash_initial_step_) % 8;
     closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>(idx)];
 }
 
@@ -91,6 +92,7 @@ void Door::emit_draw(FrameDrawList& out, const Camera& cam) const {
     cmd.rel_y = Camera::to_rel_y(uy_);
     cmd.progress = progress_;
     cmd.is_power = is_power_;
+    cmd.opens_right = opens_right_;
     cmd.closed_color_idx = closed_color_idx_;
     out.bg_doors.push_back(cmd);
 }

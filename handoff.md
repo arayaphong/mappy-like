@@ -19,6 +19,21 @@
 
 ## บันทึก
 
+### 2026-12-02: เพิ่มเอกสารคลังความรู้วิธีตัดและแปลงเสียง `knowledge/audio/sound-extraction.md`
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `2cd5975`
+**ทำอะไรไป**
+- สร้าง `knowledge/audio/sound-extraction.md` (และเพิ่มลิงก์ใน `knowledge/README.md`) บันทึกขั้นตอนการดึงสัญญาณ 15XX (`192 kHz`) จาก MAME ผ่าน `trace.lua`, การลดอัตรา 4:1 เป็น `48 kHz` 16-bit mono WAV (`×32`), ตารางคลิปเสียงที่ตัดใช้งานแล้ว (`sfx_trampoline.wav`, `sfx_microwave.wav`, `sfx_item.wav`) และสถาปัตยกรรมการเล่นเสียงแบบ `SdlAudio` + `drain_sfx()` ใน `reimpl/`
+**ตรวจแล้ว**
+- `python3 tests/check_rom_probe.py` ผ่านครบ 16 ข้อ (รวมตรวจ frontmatter ของ `knowledge/audio/sound-extraction.md`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- สารบัญรหัสเสียงทั้ง 23 ช่อง (`$4040–$4056`) ยังไม่ได้แกะครบ รอทำเมื่อเจ้าของงานต้องการหรือตอนขึ้นฉาก `demo-play`
+**ข้อควรรู้**
+- เมื่อเพิ่มคลิปเสียงใหม่ใน `tools/sound-cut.py` ให้รัน `python3 tools/sound-cut.py --update` และอัปเดตตารางใน `knowledge/audio/sound-extraction.md` ด้วย
+**งานถัดไป** คุยกับเจ้าของงานว่าจะแกะสารบัญเสียง 23 ช่องต่อ หรือขึ้นโครง Gameplay Engine (`demo-play` เฟรม `3,632–5,532`)
+
+— Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: เพิ่มการวาดแบบ Hybrid Smooth ให้ประตูพลังสีฟ้า (`DoorDrawCmd` รองรับทั้งประตูธรรมดาและประตูพลัง)
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `71ecf59`

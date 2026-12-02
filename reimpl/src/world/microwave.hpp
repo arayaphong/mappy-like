@@ -11,7 +11,7 @@ class MicrowaveBeam {
 public:
     void reset();
     void fire(double wx, double uy, int dir);
-    void update(double dt_frames);
+    void update(double dt_frames, double scroll_px);
 
     bool is_active() const { return active_; }
     int dir() const { return dir_; }

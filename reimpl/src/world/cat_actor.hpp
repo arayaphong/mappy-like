@@ -10,10 +10,11 @@ namespace mappy {
 class CatActor {
 public:
     enum class Kind { Meowky, Goro };
-    enum class State { Inactive, Walk, Knockback, Stunned, SweptByMicrowave };
+    enum class State { Inactive, Idle, Walk, Knockback, Stunned, SweptByMicrowave };
 
     void reset();
     void spawn(Kind kind, double wx, double uy, bool facing_right);
+    void spawn_idle(Kind kind, double wx, double uy, bool facing_right);
 
     void hit_by_door(int dir);
     void sweep_by_microwave(int dir);

@@ -19,6 +19,32 @@
 
 ## บันทึก
 
+### 2026-12-02: ทำ `demo-play` ช่วงที่ 2 (สคริปต์ปุ่ม `$A88E`, ฟิสิกส์ปล่องกลาง 4 ปล่อง, การชน/เปิดประตู, เก็บของ และไมโครเวฟยิงขวา `3,768–5,265`)
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `c8266f3`
+**ทำอะไรไป**
+- ขยาย `tools/asset-rip.py` (+ `tests/masters/assets.sha256`):
+  - เพิ่ม `extract_demo_play_inputs()` ถอดตารางสคริปต์ปุ่ม `$A88E–$A8F5` (ปิดท้ายด้วย `$FF` ที่ `$A8F6`) จาก `mpx_3.1d` เป็นไฟล์ `assets/data/demo_play_inputs.tsv` (`51` รายการ `STEP <dur_sec> <move_x> <action_door>` หลังรายการ `[0]` ที่ใช้ใน `3,767`, รวมพฤติกรรม `cmd & 1` ส่งพัลส์เปิดประตูโดยคงทิศเดินก่อนหน้าไว้)
+- ขยายโลกและฟิสิกส์ใน `reimpl/src/world/`:
+  - `TrampolineShaftDef` + `MansionLayout` (`arcade_physics`): รองรับปล่องกลางทั้งสองฝั่ง (`has_left_floors`/`left_ledge_wx`, `has_right_floors`/`right_ledge_wx`), ขอบเขต 18 ช่วงพื้นของ Round 1, และระยะเก็บของ `pickup_left_ext=6.0, pickup_right_ext=2.0`
+  - `Camera`: เพิ่ม `arcade_hysteresis` + `follow_step()` (`$E5FF`/`$E76C` ฮิสเทอรีซิสกล้อง 1 px ตามทิศเดิน) และ `mappy_screen_x()` (`wx < 104 -> wx + 1`, `104 <= wx < 336 -> 104`, `wx >= 336 -> wx - 232` ตาม `$C07F–$C0C4`)
+  - `MappyActor`: เพิ่ม `update_arcade()` สำหรับ 4 ปล่อง 6 ชั้น (`HopOffLedge` `$D0E6`, `ShaftFall` `$E82D`, `TrampolineDip` `$E924` + นับสีความล้า เขียว→น้ำเงิน→เหลือง→แดง ที่ `$C68C`, `TrampolineRise` พร้อมล็อกทิศออกข้าง `$EAA2–$EB44`, `CeilingBounce` `$EAE0`, `WallRebound` `$D139`, `BounceToFloor` `$D111`, การชนบานประตูที่ปิด) โดยคง `arcade_physics=false` ให้ `HowtoScene` เดิมทุกประการ
+  - `MansionWorld`, `Door`, `MicrowaveBeam`, `CatActor`: เพิ่มการเลือกเปิดประตูบานที่ใกล้สุดด้านหน้าบนจอ (`$EF03–$EFBA`), การยิงคลื่นไมโครเวฟไปทางขวาที่ `door.wx() + 1` จนพ้นขอบขวาจอ (`$C89B–$C90F`), และเพิ่ม `CatActor::State::Idle` ให้แมว Round 1 ยืนรอในฉากระหว่างช่วงที่ 2 ก่อนเพิ่ม AI ในช่วงที่ 3
+- เชื่อม `DemoPlayScene` (`reimpl/src/scenes/demo_play_scene.hpp/.cpp` + `attract_sequence.cpp`) ให้เล่นสคริปต์ตลอด `3,632–5,265`
+- เพิ่มชุดทดสอบใน `tests/check_range_and_assets.py`, เพิ่มเอกสาร `knowledge/logic/demo-play-script-and-shafts.md` + สารบัญ `knowledge/README.md`, แก้ตาราง `$2040`/`$20A0`/`$20E0` ที่สลับกันใน `knowledge/memory/ram-overview-and-objects.md` และอัปเดต `README.md`
+**ตรวจแล้ว**
+- `make -C reimpl clean && make reimpl` ผ่าน 0 warnings (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้งหมด: ช่วงเดิม `410–3,767` และ `masked microwave` ไม่ถดถอย + `demo-play` ช่วงที่ 2 `3,768–5,265` แถบหลังคา `uy=26..40` ตรงกับ master ครบ `1,498/1,498` เฟรม, พื้นชั้น 0 `3,768–3,835` ตรง `68/68` เฟรม, ป๊อปอัป `TV #2` (`3,837`) และ `TV #1 ×2` (`3,999`), ประตูพลัง `door[9]` เปิด (`4,620`), Mappy ฝั่งซ้าย `4,643–4,655` ตรง, แทรมโพลีนเปลี่ยนสี Blue/Yellow และคลื่นไมโครเวฟยิงขวา `4,620+` (`103` เฟรม, `min_px=35`)
+- `python3 tests/check_scenarios.py` ผ่านครบทุกข้อ (without MAME)
+- `python3 tests/check_rom_probe.py` ผ่านครบทุกข้อ (`13` ไฟล์ความรู้ + `ram.yaml` + `symbols.yaml`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- `demo-play` ช่วงที่ 3 (AI แมว `Meowky` `$C228` / `Goro` `$C3F3`, LFSR `$13E4`, คลื่นไมโครเวฟกวาดแมวหลายตัวพร้อมคะแนนลอย `400`/`400×2`) และช่วงที่ 4 (`demo-caught`/`demo-death`/`demo-end` `5,266–5,532`)
+**ข้อควรรู้**
+- ในโหมด `arcade_physics` (Round 1+) พิกัดจอฝั่งซ้ายของ Mappy เมื่อ `wx < 104` เป็น `wx + 1` (ตาม `$C0C0–$C0C2`: `raw_y = ram_x + 17`) และ `rise_aim_dir` จะล็อกทิศทันทีที่มีอินพุตซ้าย/ขวาในจังหวะเด้งขึ้นแม้สคริปต์จะปล่อยปุ่มกลับมาเป็น `0`
+**งานถัดไป** ทำ `demo-play` ช่วงที่ 3 (AI แมว + การเปิดประตูของแมว + คลื่นไมโครเวฟกวาดแมวพร้อมคะแนนลอย)
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: ทำ `demo-play` ช่วงที่ 1 (ผัง Round 1, ประตู 4 ทิศทาง, ดอกกุหลาบด่าน 1, `GAME OVER`, และช่วงเปิดฉาก `3,632–3,767`)
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `2d9ebb0`

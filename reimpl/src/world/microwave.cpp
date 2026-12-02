@@ -6,11 +6,6 @@
 
 namespace mappy {
 
-namespace {
-// Active for 111 frames (e.g. f=2614..2724 while sweeping 139 px off-screen left).
-constexpr double kMaxBeamFrames = 111.0;
-}  // namespace
-
 void MicrowaveBeam::reset() {
     active_ = false;
     start_wx_ = 0.0;
@@ -29,16 +24,17 @@ void MicrowaveBeam::fire(double wx, double uy, int dir) {
     age_frames_ = 0.0;
 }
 
-void MicrowaveBeam::update(double dt_frames) {
+void MicrowaveBeam::update(double dt_frames, double scroll_px) {
     if (!active_) {
         return;
     }
     age_frames_ += dt_frames;
-    if (age_frames_ + 1e-6 >= kMaxBeamFrames) {
-        active_ = false;
-        return;
-    }
     wx_ = start_wx_ + dir_ * (age_frames_ * 1.25);
+    // Deactivate once the 16 px beam sprite exits the visible 224 px camera window ($C89B-$C90F):
+    // for howto left sweep (start=160, scroll=37), exits at age 111 (wx+15.5 = 36.75 < 37.0).
+    if (wx_ + 15.5 < scroll_px || wx_ > scroll_px + kRefW) {
+        active_ = false;
+    }
 }
 
 bool MicrowaveBeam::hits_cat(double cat_wx, double cat_uy) const {

@@ -38,6 +38,11 @@ void CatActor::spawn(Kind kind, double wx, double uy, bool facing_right) {
     state_frames_ = 0.0;
 }
 
+void CatActor::spawn_idle(Kind kind, double wx, double uy, bool facing_right) {
+    spawn(kind, wx, uy, facing_right);
+    state_ = State::Idle;
+}
+
 void CatActor::hit_by_door(int dir) {
     if (state_ == State::Inactive || state_ == State::SweptByMicrowave) {
         return;
@@ -67,6 +72,7 @@ void CatActor::nudge_x(double dx) {
 void CatActor::update(double dt_frames) {
     switch (state_) {
         case State::Inactive:
+        case State::Idle:
         case State::Stunned:
             break;
 

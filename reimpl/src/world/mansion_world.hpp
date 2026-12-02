@@ -44,8 +44,9 @@ public:
     ItemSystem& items() { return items_; }
     HudState& hud() { return hud_; }
 
-    // Spawn a cat enemy and return its index in `cats()`.
+    // Spawn a cat enemy (walking or stationary idle) and return its index in `cats()`.
     std::size_t spawn_cat(CatActor::Kind kind, double wx, double uy, bool facing_right);
+    std::size_t spawn_cat_idle(CatActor::Kind kind, double wx, double uy, bool facing_right);
 
     // Trigger opening a specific closed door (both from PlayerInput::action_door or director).
     void open_door(std::size_t door_index);

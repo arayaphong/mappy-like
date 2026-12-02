@@ -4,17 +4,26 @@
 #include "core/scene.hpp"
 #include "world/mansion_world.hpp"
 
+#include <filesystem>
 #include <string>
 #include <vector>
 
 namespace mappy {
 
-// Attract-mode Round 1 `demo-play` scene (master idle frames 3632+):
-// currently implements Phase 1 (transition + full Round 1 mansion + 4x30 intro through 3767).
+// Attract-mode Round 1 `demo-play` scene (master idle frames 3632..5265):
+// Phase 1: transition + Round 1 layout + 4x30 intro (3632..3767).
+// Phase 2: ROM input script $A890..$A8F5 + 4-shaft Mappy physics, doors, items, microwave (3768..5265).
 class DemoPlayScene final : public Scene {
 public:
+    struct ScriptStep {
+        double dur_frames = 1.0;
+        int move_x = 0;
+        bool action_door = false;
+    };
+
     const char* name() const override { return "demo-play"; }
 
+    bool load(const std::filesystem::path& inputs_tsv, std::string& error);
     void reset() override;
     double advance(double dt_sec) override;
     bool is_finished() const override { return finished_; }
@@ -22,6 +31,9 @@ public:
     void drain_sfx(std::vector<std::string>& out) override;
 
 private:
+    PlayerInput current_script_input();
+
+    std::vector<ScriptStep> steps_;
     MansionWorld world_;
     double scene_frames_ = 0.0;
     bool finished_ = false;
@@ -30,6 +42,10 @@ private:
     bool cats_spawned_ = false;
     bool mappy_spawned_ = false;
     bool mappy_pose1_ = false;
+    bool play_started_ = false;
+    std::size_t script_idx_ = 0;
+    double script_step_frames_ = 0.0;
+    bool script_door_pulsed_ = false;
 };
 
 }  // namespace mappy

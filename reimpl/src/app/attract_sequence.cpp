@@ -29,7 +29,13 @@ bool build_attract_sequence(const std::filesystem::path& assets_dir,
     sequence.add_scene(std::make_unique<TitleScene>());
     sequence.add_scene(std::make_unique<StarringScene>());
     sequence.add_scene(std::make_unique<HowtoScene>());
-    sequence.add_scene(std::make_unique<DemoPlayScene>());
+
+    auto demo_play = std::make_unique<DemoPlayScene>();
+    if (!demo_play->load(assets_dir / "data" / "demo_play_inputs.tsv", error)) {
+        error += " (run `python3 tools/asset-rip.py` first)";
+        return false;
+    }
+    sequence.add_scene(std::move(demo_play));
     return true;
 }
 

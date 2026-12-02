@@ -26,6 +26,8 @@ Active runtime assets for `reimpl/` are written to grouped folders in `assets/` 
   fonts/mappy.ttf            TrueType 8x8 pixel-outline font extracted from monochrome glyphs in mp1_5.3b
   data/boot_sprite_test.tsv  relative timed steps (seconds) and relative screen deltas (0..1)
                              for the boot sprite-test stretch, verified bit-for-bit against master
+  data/demo_play_inputs.tsv relative timed input steps (seconds) for Round 1 demo-play
+                             extracted from mpx_3.1d table $A88E-$A8F5 (entries 1..51)
 
 Unused raw hardware reference dumps stay outside Git in `tmp/` at the project root:
   sprites.png            2048 x 256 RGBA raw upright sprite reference (128 sprites x 16 palettes)
@@ -1078,6 +1080,44 @@ end)
     return "".join(lines), vram_1975
 
 
+def extract_demo_play_inputs(rom_3_1d):
+    """Extract relative demo-play input steps from mpx_3.1d $A88E-$A8F5 (terminated by $FF at $A8F6).
+
+    Entry [0] ($A88E: 00 01) is consumed on the final intro frame (idle 3767).
+    Entries [1..N] ($A890-$A8F5) drive Round 1 demo-play from idle 3768 onward.
+    Per $A82F-$A83A: (cmd & 1) != 0 pulses door open ($1408) while preserving
+    previous move_x ($1405); otherwise bit 3 = LEFT (-1), bit 1 = RIGHT (+1).
+    Duration byte 0 means 256 frames.
+    """
+    base = 0x088E
+    end = 0x08F6
+    if len(rom_3_1d) <= end or rom_3_1d[end] != 0xFF:
+        raise AssetError("mpx_3.1d missing expected $FF terminator at $A8F6")
+
+    lines = [
+        "# Relative demo-play input steps extracted from mpx_3.1d $A890-$A8F5 (after intro step 0)\n",
+        "# Format: STEP\tdur_sec\tmove_x\taction_door\n",
+    ]
+    cur_move_x = 0
+    for idx, off in enumerate(range(base, end, 2)):
+        cmd = rom_3_1d[off]
+        dur = rom_3_1d[off + 1]
+        frames = 256 if dur == 0 else dur
+        action_door = 1 if (cmd & 0x01) else 0
+        if not action_door:
+            if cmd & 0x08:
+                cur_move_x = -1
+            elif cmd & 0x02:
+                cur_move_x = 1
+            else:
+                cur_move_x = 0
+        if idx == 0:
+            continue
+        dur_sec = frames * FRAME_SEC
+        lines.append(f"STEP\t{dur_sec:.9f}\t{cur_move_x}\t{action_door}\n")
+    return "".join(lines)
+
+
 def load_recorded_digests(path):
     if not Path(path).exists():
         raise AssetError(f"No recorded asset digests at {path}; run with --update")
@@ -1155,6 +1195,11 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     tsv_path.parent.mkdir(parents=True, exist_ok=True)
     tsv_path.write_text(boot_tsv)
 
+    demo_tsv = extract_demo_play_inputs(roms["mpx_3.1d"])
+    demo_tsv_path = out_dir / "data/demo_play_inputs.tsv"
+    demo_tsv_path.parent.mkdir(parents=True, exist_ok=True)
+    demo_tsv_path.write_text(demo_tsv)
+
     house_parts = build_reusable_house_assets(tiles, rgb_list, char_lut, vram_1975)
     for fname, (pw, ph, prgba) in house_parts.items():
         write_rgba_png(out_dir / fname, pw, ph, prgba)
@@ -1214,6 +1259,7 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "house/door_power_open.png",
         "fonts/mappy.ttf",
         "data/boot_sprite_test.tsv",
+        "data/demo_play_inputs.tsv",
     )
     return {name: hashlib.sha256((out_dir / name).read_bytes()).hexdigest() for name in produced}
 

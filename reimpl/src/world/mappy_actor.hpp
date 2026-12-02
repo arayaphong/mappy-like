@@ -4,6 +4,7 @@
 #include "core/draw_commands.hpp"
 #include "core/input.hpp"
 #include "world/camera.hpp"
+#include "world/door.hpp"
 #include "world/mansion_layout.hpp"
 #include "world/trampoline.hpp"
 
@@ -22,6 +23,8 @@ public:
         ShaftFall,
         TrampolineDip,
         TrampolineRise,
+        CeilingBounce,
+        WallRebound,
         BounceToFloor,
     };
 
@@ -31,6 +34,7 @@ public:
     void update(double dt_frames,
                 const PlayerInput& input,
                 const MansionLayout& layout,
+                const std::vector<Door>& doors,
                 std::vector<Trampoline>& trampolines,
                 std::vector<std::string>& sfx_out);
 
@@ -48,7 +52,7 @@ public:
     double uy() const { return uy_; }
     bool facing_right() const { return facing_right_; }
 
-    void emit_draw(FrameDrawList& out, const Camera& cam) const;
+    void emit_draw(FrameDrawList& out, const Camera& cam, bool arcade_physics = false) const;
 
 private:
     const TrampolineShaftDef* find_shaft_at_ledge(const MansionLayout& layout,
@@ -58,6 +62,13 @@ private:
                             const TrampolineShaftDef& shaft,
                             int dir,
                             double uy) const;
+    int find_floor_segment_at(const MansionLayout& layout, double wx, double uy) const;
+    void update_arcade(double dt_frames,
+                       const PlayerInput& input,
+                       const MansionLayout& layout,
+                       const std::vector<Door>& doors,
+                       std::vector<Trampoline>& trampolines,
+                       std::vector<std::string>& sfx_out);
 
     State state_ = State::Hidden;
     double wx_ = 0.0;
@@ -83,6 +94,19 @@ private:
     bool rise_exit_ready_ = false;
     bool rise_bounced_ = false;
     bool landing_reset_done_ = false;
+
+    // General multi-shaft arcade state:
+    double arc_origin_wx_ = 0.0;
+    double arc_origin_uy_ = 0.0;
+    int arc_dir_ = 1;
+    double fall_start_uy_ = 178.0;
+    double rise_start_uy_ = 247.0;
+    int rise_aim_dir_ = 0;
+    double dip_frames_ = 0.0;
+    bool dip_sfx_done_ = false;
+    double tramp_bounce_timer_ = -1.0;
+    double ceiling_base_uy_ = 64.0;
+    int sprite_sp_ = 1;
 };
 
 }  // namespace mappy

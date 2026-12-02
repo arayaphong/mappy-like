@@ -22,6 +22,8 @@ public:
     bool opens_right() const { return opens_right_; }
     double wx() const { return wx_; }
     double uy() const { return uy_; }
+    double hinge_wx() const { return opens_right_ ? wx_ : (wx_ + 16.0); }
+    double floor_uy() const { return uy_ + 8.0; }
 
     // Open the door if closed. Returns true if opening just began.
     bool open();

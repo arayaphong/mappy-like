@@ -7,16 +7,54 @@
 
 #include <algorithm>
 #include <cmath>
+#include <fstream>
+#include <sstream>
 
 namespace mappy {
 
 namespace {
 
-constexpr double kPhase1EndFrame = 136.0;  // master 3632..3767 (0..135)
+constexpr double kIntroEndFrame = 135.0;     // last frozen intro raster frame (3767)
+constexpr double kPhase2EndFrame = 1634.0;   // master 3632..5265 (1634 frames)
 constexpr double kGameOverUx = 97.0;
 constexpr double kGameOverUy = 171.0;
 
 }  // namespace
+
+bool DemoPlayScene::load(const std::filesystem::path& inputs_tsv, std::string& error) {
+    std::ifstream in(inputs_tsv);
+    if (!in) {
+        error = "Failed to open demo play script: " + inputs_tsv.string();
+        return false;
+    }
+
+    steps_.clear();
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.empty() || line[0] == '#') {
+            continue;
+        }
+        std::istringstream ss(line);
+        std::string tag;
+        double dur_sec = 0.0;
+        int move_x = 0;
+        int action_door = 0;
+        if (!(ss >> tag >> dur_sec >> move_x >> action_door) || tag != "STEP") {
+            error = "Malformed line in " + inputs_tsv.string() + ": " + line;
+            return false;
+        }
+        steps_.push_back(ScriptStep{
+            dur_sec / kVBlankSec,
+            move_x,
+            action_door != 0,
+        });
+    }
+    if (steps_.empty()) {
+        error = "No STEP entries loaded from " + inputs_tsv.string();
+        return false;
+    }
+    return true;
+}
 
 void DemoPlayScene::reset() {
     world_.load(make_round1_layout());
@@ -40,6 +78,23 @@ void DemoPlayScene::reset() {
     cats_spawned_ = false;
     mappy_spawned_ = false;
     mappy_pose1_ = false;
+    play_started_ = false;
+    script_idx_ = 0;
+    script_step_frames_ = 0.0;
+    script_door_pulsed_ = false;
+}
+
+PlayerInput DemoPlayScene::current_script_input() {
+    if (script_idx_ >= steps_.size()) {
+        return PlayerInput{0, false};
+    }
+    const ScriptStep& st = steps_[script_idx_];
+    bool door_pulse = false;
+    if (st.action_door && !script_door_pulsed_) {
+        script_door_pulsed_ = true;
+        door_pulse = true;
+    }
+    return PlayerInput{st.move_x, door_pulse};
 }
 
 double DemoPlayScene::advance(double dt_sec) {
@@ -49,18 +104,50 @@ double DemoPlayScene::advance(double dt_sec) {
 
     double rem_frames = dt_sec / kVBlankSec;
     while (rem_frames > 1e-6 && !finished_) {
-        const double need = kPhase1EndFrame - scene_frames_;
+        const double need = kPhase2EndFrame - scene_frames_;
         double step = std::min(rem_frames, need);
         const double next_int = std::floor(scene_frames_ + 1e-6) + 1.0;
         if (scene_frames_ + step > next_int + 1e-6) {
             step = next_int - scene_frames_;
         }
+        if (play_started_ && script_idx_ < steps_.size()) {
+            const double script_rem = steps_[script_idx_].dur_frames - script_step_frames_;
+            if (script_rem > 1e-6 && script_rem < step) {
+                step = script_rem;
+            }
+        }
         if (step <= 0.0) {
             step = std::min(rem_frames, need);
         }
 
+        if (!play_started_ && scene_frames_ + 1e-6 >= kIntroEndFrame) {
+            play_started_ = true;
+            world_.set_frozen(false);
+            world_.camera().unlock();
+            world_.mappy().clear_pose_override();
+            world_.mappy().set_walk_phase(5.0);
+        }
+
+        PlayerInput input{0, false};
+        if (play_started_) {
+            input = current_script_input();
+        }
+
         if (scene_frames_ + 1e-6 >= 9.0) {
-            world_.step(step * kVBlankSec, PlayerInput{0, false});
+            world_.step(step * kVBlankSec, input);
+        }
+
+        if (play_started_ && script_idx_ < steps_.size()) {
+            script_step_frames_ += step;
+            while (script_idx_ < steps_.size()
+                   && script_step_frames_ + 1e-6 >= steps_[script_idx_].dur_frames) {
+                script_step_frames_ -= steps_[script_idx_].dur_frames;
+                if (script_step_frames_ < 0.0) {
+                    script_step_frames_ = 0.0;
+                }
+                ++script_idx_;
+                script_door_pulsed_ = false;
+            }
         }
 
         scene_frames_ += step;
@@ -77,10 +164,10 @@ double DemoPlayScene::advance(double dt_sec) {
         }
         if (!cats_spawned_ && scene_frames_ + 1e-6 >= 72.0) {
             cats_spawned_ = true;
-            world_.spawn_cat(CatActor::Kind::Goro, 385.0, 80.0, false);
-            world_.spawn_cat(CatActor::Kind::Meowky, 385.0, 80.0, false);
-            world_.spawn_cat(CatActor::Kind::Meowky, 193.0, 176.0, false);
-            world_.spawn_cat(CatActor::Kind::Meowky, 246.0, 144.0, false);
+            world_.spawn_cat_idle(CatActor::Kind::Goro, 385.0, 80.0, false);
+            world_.spawn_cat_idle(CatActor::Kind::Meowky, 385.0, 80.0, false);
+            world_.spawn_cat_idle(CatActor::Kind::Meowky, 193.0, 176.0, false);
+            world_.spawn_cat_idle(CatActor::Kind::Meowky, 246.0, 144.0, false);
         }
         if (!mappy_spawned_ && scene_frames_ + 1e-6 >= 104.0) {
             mappy_spawned_ = true;
@@ -91,7 +178,7 @@ double DemoPlayScene::advance(double dt_sec) {
             mappy_pose1_ = true;
             world_.mappy().set_pose_override(1);
         }
-        if (scene_frames_ + 1e-6 >= kPhase1EndFrame) {
+        if (scene_frames_ + 1e-6 >= kPhase2EndFrame) {
             finished_ = true;
         }
     }

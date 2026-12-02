@@ -154,6 +154,11 @@ def check_assets():
     check(len(step_lines) == 38 and len(delta_lines) > 0 and not has_abs_or_delay,
           f"data/boot_sprite_test.tsv uses 38 relative STEPs and {len(delta_lines)} DELTAs (no START_DELAY or FRAME)")
 
+    demo_tsv = (ASSETS_DIR / "data/demo_play_inputs.tsv").read_text().splitlines()
+    demo_steps = [l for l in demo_tsv if l.startswith("STEP\t")]
+    check(len(demo_steps) == 51,
+          f"data/demo_play_inputs.tsv has 51 relative STEPs from ROM $A890-$A8F5 (got {len(demo_steps)})")
+
     sproc = subprocess.run([sys.executable, str(SOUND_CUT)], capture_output=True, text=True, timeout=120)
     check(sproc.returncode == 0 and "Matches" in sproc.stdout,
           f"sound-cut matches tests/masters/sounds.sha256 (exit {sproc.returncode})")
@@ -220,6 +225,8 @@ def check_reimpl_sprite_test():
     check(rc == 0 and "Matched 127 frames (frames 3641-3767)" in line,
           f"reimpl/mappy matches master on demo-play Round 1 & intro (3641-3767): {line[:85]}")
 
+    check_demo_play_mappy_phase2()
+
 
 def check_procedural_microwave_window():
     """Semantic + masked pixel check on 2614-2724 where procedural radiating vector microwave sweeps."""
@@ -282,6 +289,109 @@ def check_procedural_microwave_window():
           f"2614-2724 pixels outside beam box match master bit-for-bit ({checked_frames} frames, mismatch={outside_mismatch})")
     check(onscreen_wave_frames == 99 and min_wave_pixels is not None and min_wave_pixels >= 20,
           f"2614-2712 procedural vector microwave renders >=20 wave pixels/frame (frames={onscreen_wave_frames}, min_px={min_wave_pixels})")
+
+
+def check_demo_play_mappy_phase2():
+    """Verify demo-play Phase 2 (3768-5265): 1498-frame roof scroll parity, Floor 0 walk, popups,
+    trampoline fatigue colors, door[9] open, and rightward procedural vector microwave."""
+    master = Master("idle")
+    total_reimpl_frames = (5265 - 410) + 1  # 4856
+    roof_mismatch = None
+    floor0_mismatch = None
+    tv2_popup_ok = False
+    tv1_popup_ok = False
+    door9_open_ok = False
+    tramp_blue_seen = False
+    tramp_yellow_seen = False
+    wave_frames = 0
+    min_wave_px = None
+    left_zone_match = True
+
+    def band_matches(raster, ref, uy0, uy1):
+        row_stride = 288 * 4
+        c0, c1 = uy0 * 4, uy1 * 4
+        r_mv, m_mv = memoryview(raster), memoryview(ref)
+        for ry in range(224):
+            base = ry * row_stride
+            if r_mv[base + c0:base + c1] != m_mv[base + c0:base + c1]:
+                return None
+        return True
+
+    def px(buf, ux, uy):
+        off = ((223 - ux) * 288 + uy) * 4
+        return (buf[off + 2] << 16) | (buf[off + 1] << 8) | buf[off]
+
+    with ReimplTrace(REIMPL_BIN, total_reimpl_frames) as trace:
+        for rf, raster, _ in trace:
+            mf = 410 + rf
+            if mf < 3768:
+                continue
+            ref = master.raster(mf)
+            if roof_mismatch is None and band_matches(raster, ref, 26, 40) is None:
+                roof_mismatch = mf
+            if 3768 <= mf <= 3835 and floor0_mismatch is None:
+                if band_matches(raster, ref, 240, 256) is None:
+                    floor0_mismatch = mf
+            if mf == 3837:
+                tv2_popup_ok = sum(
+                    1 for ux in range(119, 135) for uy in range(228, 238) if px(raster, ux, uy) != 0
+                ) >= 30
+            if mf == 3999:
+                tv1_popup_ok = sum(
+                    1 for ux in range(113, 145) for uy in range(132, 142) if px(raster, ux, uy) != 0
+                ) >= 50
+            if mf == 4620:
+                door9_open_ok = sum(
+                    1 for ux in range(88, 103) for uy in range(232, 240) if px(raster, ux, uy) != 0
+                ) >= 50
+            if 4643 <= mf <= 4655:
+                # Left-edge Mappy screen X parity (ux=91..101 -> wx+1 when wx<104):
+                # after the rightward beam clears Mappy's box, verify 16x16 matches master cleanly.
+                ux_expected = 91 - (mf - 4641) if mf <= 4646 else (86 if mf <= 4648 else 86 + (mf - 4648))
+                for y in range(240, 256):
+                    for x in range(ux_expected, ux_expected + 16):
+                        rc = px(raster, x, y)
+                        if rc != 0 and rc != px(ref, x, y):
+                            left_zone_match = False
+                            break
+                    if not left_zone_match:
+                        break
+            if 3900 <= mf <= 4600:
+                for ux in range(0, 224, 2):
+                    for uy in range(258, 268):
+                        c = px(raster, ux, uy)
+                        r, g, b = (c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF
+                        if b > 180 and r < 80:
+                            tramp_blue_seen = True
+                        if r > 180 and g > 180 and b < 80:
+                            tramp_yellow_seen = True
+            if 4620 <= mf <= 4780:
+                beam_sx = 80.0 + (mf - 4620) * 1.25
+                if beam_sx + 16.0 <= 224.0:
+                    bx0 = max(0, math.floor(beam_sx))
+                    bx1 = min(224, math.ceil(beam_sx) + 16)
+                    wpx = 0
+                    for ux in range(bx0, bx1):
+                        base = (223 - ux) * 288 * 4
+                        for uy in range(224, 240):
+                            off = base + uy * 4
+                            if max(raster[off], raster[off + 1], raster[off + 2]) >= 120:
+                                wpx += 1
+                    wave_frames += 1
+                    if min_wave_px is None or wpx < min_wave_px:
+                        min_wave_px = wpx
+        trace.finish()
+
+    check(roof_mismatch is None,
+          f"demo-play 3768-5265 roof scroll strip (uy=26..40) matches master bit-for-bit (1498 frames, mismatch={roof_mismatch})")
+    check(floor0_mismatch is None,
+          f"demo-play 3768-3835 Floor 0 walk matches master bit-for-bit (68 frames, mismatch={floor0_mismatch})")
+    check(tv2_popup_ok and tv1_popup_ok and door9_open_ok and left_zone_match,
+          f"demo-play Phase 2 milestones: TV2@3837={tv2_popup_ok}, TV1@3999={tv1_popup_ok}, door9@4620={door9_open_ok}, left_zone@4641-4655={left_zone_match}")
+    check(tramp_blue_seen and tramp_yellow_seen,
+          f"demo-play shaft trampoline fatigue colors seen: blue={tramp_blue_seen}, yellow={tramp_yellow_seen}")
+    check(wave_frames >= 100 and min_wave_px is not None and min_wave_px >= 20,
+          f"demo-play 4620+ rightward procedural vector microwave renders >=20 wave pixels/frame (frames={wave_frames}, min_px={min_wave_px})")
 
 
 def main():

@@ -25,8 +25,7 @@ public:
     double wx() const { return wx_; }
     double uy() const { return uy_; }
 
-    bool hits_cat(double cat_wx, double cat_uy) const;
-    bool hits_cat_arcade(double cat_wx, double cat_uy, double scroll_px) const;
+    bool hits_cat(double cat_wx, double cat_uy, double scroll_px) const;
     void start_score_popup(int swept_count,
                            bool goro_included,
                            double scroll_px,

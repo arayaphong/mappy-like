@@ -103,28 +103,14 @@ MicrowaveBeam::StepResult MicrowaveBeam::update(double dt_frames, double scroll_
     return res;
 }
 
-bool MicrowaveBeam::hits_cat(double cat_wx, double cat_uy) const {
-    if (!active_) {
-        return false;
-    }
-    const double floor_uy = uy_ + 16.0;
-    return std::abs(cat_uy - floor_uy) < 8.0 && std::abs(wx_ - cat_wx) <= 13.0;
-}
-
-bool MicrowaveBeam::hits_cat_arcade(double cat_wx, double cat_uy, double scroll_px) const {
+bool MicrowaveBeam::hits_cat(double cat_wx, double cat_uy, double scroll_px) const {
     if (!active_) {
         return false;
     }
     if (wx_ + 17.0 < scroll_px || wx_ > scroll_px + kRefW) {
         return false;
     }
-    // $C8CC-$C8E1: (beam_y - cat_y + 0x1C) <= 0x28, and |beam_x - cat_x| <= 15
-    const double dy = uy_ - cat_uy;
-    const double y_check = dy + 28.0;
-    if (y_check < 0.0 || y_check > 40.0) {
-        return false;
-    }
-    return std::abs(wx_ - cat_wx) <= 15.0;
+    return cat_uy >= uy_ - 12.0 && cat_uy <= uy_ + 28.0 && std::abs(wx_ - cat_wx) <= 13.0;
 }
 
 void MicrowaveBeam::start_score_popup(int swept_count,

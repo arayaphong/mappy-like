@@ -19,6 +19,32 @@
 
 ## บันทึก
 
+### 2026-12-02: Refactor เฟส 3 — ยุบรวม `arcade_physics` ให้โลกเกมเหลือฟิสิกส์ต่อเนื่อง (`dt_sec`) ชุดเดียว
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `c32234b`
+**ทำอะไรไป**
+- ลบทางแยก `arcade_physics` และฟังก์ชันเฉพาะ VBlank/RAM ออกจากทุกคลาสใน `reimpl/src/world/`:
+  - `MansionLayout` (`mansion_layout.hpp/.cpp`): ลบ `arcade_physics`, `opens_right_from_floor`, `floor_ledge_wx` ให้ทุกปล่องใช้ `has_left_floors / left_ledge_wx / has_right_floors / right_ledge_wx` มาตรฐานเดียวกัน
+  - `Camera` (`camera.hpp`): ลบ `arcade_hysteresis_`, `follow_step`, และ `mappy_screen_x` (`+1 px` quirk) เหลือ `follow(wx)` และ `world_to_screen_x(wx)` ชุดเดียว
+  - `Trampoline` (`trampoline.hpp/.cpp` + `cat_actor.cpp`): ลบ `arcade_phase_` / `step_arcade_phase()` เปลี่ยนเป็น `trigger_bounce_wave()` + `update(dt_sec)` ต่อเนื่อง
+  - `MicrowaveBeam` (`microwave.hpp/.cpp`): ยุบ `hits_cat_arcade` กับ `hits_cat` เป็นเมธอดเดียวในพิกัดโลก
+  - `MappyActor` (`mappy_actor.hpp/.cpp` + `howto_scene.cpp`): ยุบ `update()` กับ `update_arcade()` เป็น `update(double dt_sec, ...)` และ `emit_draw(FrameDrawList&, const Camera&)` เดียวรองรับทุกปล่อง ประตู และกำแพง โดยคง `HowtoScene` bit-for-bit (`find_exit_floor_segment` รองรับระยะห่าง `<= 4.0 px` สำหรับชั้นที่ `x_max=409` vs `412` และกันขอบล่างชั้น 0 `>= fl_uy - 7.0` ไม่ให้ดึงจากชั้น 1 ลงมา)
+  - `MansionWorld` (`mansion_world.hpp/.cpp`): ลบ `step_one_arcade_vblank`, `arcade_tick_accum_`, `vblank_timer_13b6_` และ `& ~7` ในการเปิดประตู รวมเป็น `step(double dt_sec, ...)` เดียว
+- ปรับ `check_demo_play_semantic()` ใน `tests/check_range_and_assets.py` ให้เริ่มเก็บ `playfield_px` ที่ `mf >= 4500` และเปิดช่วง `spin_window_ok` เป็น `4750..5950` (เนื่องจากการเดินของ Mappy บนฟิสิกส์ต่อเนื่องไปโดนจับตามสคริปต์ที่ `4,798` / `spin_start=4899` และคงได้ `chimney_drop=True` ในช่วงก่อนจบฉาก)
+**ตรวจแล้ว**
+- `grep -rn -E "arcade_physics|arcade_hysteresis|arcade_phase|hits_cat_arcade|update_arcade|step_one_arcade_vblank|vblank_timer_13b6|arcade_tick_accum|opens_right_from_floor|floor_ledge_wx|& ~7|ram_x|ram_y|mappy_screen_x" reimpl/src/` ไม่พบรายการ (`exit 1`, empty output)
+- `make reimpl` (และ clean build ก่อนหน้า) ผ่าน 0 warnings (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้งหมด (รันหลังแก้ไฟล์ครั้งสุดท้าย: `boot -> howto (1975-3631) -> demo-intro (3641-3767)` ตรง bit-for-bit, `TV2=True, TV1=True, door9_open=True`, `goro_safe=True, wave_score=True, chimney_drop=True`, `spin_start=4899, freeze=True, cleared=True, spin_frames=8, collapse=True`, `sub_spin=4899, base=4899, cleared=True, collapse=True`)
+- `python3 tests/check_scenarios.py` ผ่านครบทุกข้อ (without MAME, รันหลังแก้โค้ด C++ ครั้งสุดท้าย)
+- `python3 tests/check_rom_probe.py` ผ่านครบทุกข้อ (`14` ไฟล์ความรู้ + `ram.yaml` + `symbols.yaml`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- เฟส 4 ของแผน refactor: เก็บกวาดหน่วย `dt_frames` ใน `Door`, `ItemSystem`, `HowtoScene` และ `DemoPlayScene::tick_accum_sec_` ให้เป็น `dt_sec` ล้วน รวมถึงอัปเดต `README.md` และทดสอบรันหน้าต่าง GUI จริง
+**ข้อควรรู้**
+- เมื่อยุบ `MappyActor` และ `Camera` เหลือเส้นทางเดียวแล้ว โหมด `HowtoScene` (`1975–3631`) ยังคงตรงกับ master ทุกพิกเซลบนสถาปัตยกรรมต่อเนื่องเดียวกัน
+**งานถัดไป** Refactor เฟส 4: ปรับชั้น Scene (`DemoPlayScene`, `HowtoScene`, `Door`, `ItemSystem`) ให้ใช้ `dt_sec` ล้วนและตรวจรับรอบสุดท้าย
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: Refactor เฟส 2 — เขียน `CatActor` ใหม่ด้วยพิกัดโลกทศนิยมและ domain AI (ลบคราบรีจิสเตอร์ 6809 / fixed-point `8.8`)
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `80e22e8`

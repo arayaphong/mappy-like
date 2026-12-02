@@ -10,7 +10,6 @@ namespace mappy {
 void MansionWorld::load(const MansionLayout& layout) {
     layout_ = layout;
     camera_.reset(layout_.max_scroll_px);
-    camera_.set_arcade_hysteresis(layout_.arcade_physics);
     mappy_.reset();
     cats_.clear();
     doors_.clear();
@@ -18,8 +17,6 @@ void MansionWorld::load(const MansionLayout& layout) {
     microwave_.reset();
     hud_ = HudState{};
     rng_.seed(0x4D415050u);
-    vblank_timer_13b6_ = 0xD4;
-    arcade_tick_accum_ = 0.0;
     mappy_caught_ = false;
     mappy_only_sprites_ = false;
     frozen_ = false;
@@ -87,32 +84,54 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         return;
     }
 
-    if (layout_.arcade_physics) {
-        arcade_tick_accum_ += dt_sec / kVBlankSec;
-        PlayerInput tick_input = input;
-        while (arcade_tick_accum_ + 1e-6 >= 1.0) {
-            arcade_tick_accum_ = std::max(0.0, arcade_tick_accum_ - 1.0);
-            step_one_arcade_vblank(tick_input);
-            tick_input.action_door = false;
-        }
-        return;
-    }
-
     const double dt_frames = dt_sec / kVBlankSec;
 
-    // Power door flashing cycles independently of physics pause once enabled.
-    for (Door& door : doors_) {
-        door.update_flash(dt_frames);
+    // Power door flashing cycles independently of intro pause, halting on catch.
+    if (!mappy_caught_) {
+        for (Door& door : doors_) {
+            door.update_flash(dt_frames);
+        }
     }
 
-    if (frozen_) {
+    if (frozen_ || mappy_caught_) {
         return;
     }
 
-    // Scripted HowtoScene (!arcade_physics):
-    const double prev_mappy_wx = mappy_.wx();
-    mappy_.update(dt_frames, input, layout_, doors_, trampolines_, pending_sfx_);
-    microwave_.update(dt_frames, camera_.scroll_px());
+    mappy_.update(dt_sec, input, layout_, doors_, trampolines_, pending_sfx_);
+    const MicrowaveBeam::StepResult mw_res = microwave_.update(dt_frames, camera_.scroll_px());
+
+    CatActor::LiveUpdateContext cat_ctx{
+        layout_,
+        doors_,
+        trampolines_,
+        items_.items(),
+        rng_,
+        mappy_.wx(),
+        mappy_.uy(),
+        !mappy_.is_on_floor(),
+        mappy_caught_,
+    };
+    auto update_cat = [&](CatActor& cat) {
+        if (cat.is_live_ai()) {
+            cat.update_live(dt_sec, cat_ctx);
+        } else {
+            cat.update_scripted(dt_sec);
+        }
+    };
+    for (CatActor& cat : cats_) {
+        if (!cat.is_goro()) {
+            update_cat(cat);
+        }
+    }
+    for (CatActor& cat : cats_) {
+        if (cat.is_goro()) {
+            update_cat(cat);
+        }
+    }
+
+    for (Trampoline& tr : trampolines_) {
+        tr.update(dt_sec);
+    }
 
     for (Door& door : doors_) {
         const Door::UpdateEvents ev = door.update(dt_frames);
@@ -127,89 +146,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     }
 
     if (input.action_door && mappy_.is_visible() && mappy_.is_on_floor()) {
-        for (std::size_t i = 0; i < doors_.size(); ++i) {
-            if (doors_[i].is_closed() && doors_[i].is_near_actor(mappy_.wx(), mappy_.uy())) {
-                open_door(i);
-                break;
-            }
-        }
-    }
-
-    for (CatActor& cat : cats_) {
-        cat.update_scripted(dt_sec);
-        if (cat.is_active() && !cat.is_swept() && microwave_.hits_cat(cat.wx(), cat.uy())) {
-            cat.sweep_by_microwave(microwave_.dir());
-        }
-    }
-
-    items_.step(dt_frames, mappy_.wx(), mappy_.uy(), mappy_.is_on_floor(), hud_, pending_sfx_);
-
-    if (mappy_.is_visible()) {
-        camera_.follow_step(prev_mappy_wx, mappy_.wx());
-    }
-}
-
-void MansionWorld::step_one_arcade_vblank(const PlayerInput& input) {
-    // Power door flashing cycles independently of intro freeze, but halts on catch ($A84B: JSR $BC3A).
-    if (!mappy_caught_) {
-        for (Door& door : doors_) {
-            door.update_flash(1.0);
-        }
-    }
-
-    if (frozen_) {
-        return;
-    }
-
-    --vblank_timer_13b6_;
-    if (mappy_caught_) {
-        return;
-    }
-
-    const double prev_mappy_wx = mappy_.wx();
-    mappy_.update(1.0, input, layout_, doors_, trampolines_, pending_sfx_);
-    const MicrowaveBeam::StepResult mw_res = microwave_.update(1.0, camera_.scroll_px());
-
-    CatActor::LiveUpdateContext cat_ctx{
-        layout_,
-        doors_,
-        trampolines_,
-        items_.items(),
-        rng_,
-        mappy_.wx(),
-        mappy_.uy(),
-        !mappy_.is_on_floor(),
-        mappy_caught_,
-    };
-    for (CatActor& cat : cats_) {
-        if (cat.is_live_ai() && !cat.is_goro()) {
-            cat.update_live(kVBlankSec, cat_ctx);
-        }
-    }
-    for (CatActor& cat : cats_) {
-        if (cat.is_live_ai() && cat.is_goro()) {
-            cat.update_live(kVBlankSec, cat_ctx);
-        }
-    }
-    for (Trampoline& tr : trampolines_) {
-        tr.step_arcade_phase();
-    }
-
-    for (Door& door : doors_) {
-        const Door::UpdateEvents ev = door.update(1.0);
-        if (ev.fire_microwave) {
-            const int wave_dir = door.opens_right() ? 1 : -1;
-            const double wave_wx = door.opens_right() ? (door.wx() + 1.0) : door.wx();
-            microwave_.fire(wave_wx, door.uy() - 8.0, wave_dir);
-        }
-        if (ev.microwave_sfx) {
-            pending_sfx_.emplace_back("sfx_microwave");
-        }
-    }
-
-    if (input.action_door && mappy_.is_visible() && mappy_.is_on_floor()) {
-        // Directional screen-bounded nearest closed door in front ($EF03-$EFBA).
-        const int ram_x = static_cast<int>(std::lround(mappy_.wx())) + 1;
+        // Open nearest closed door in front of Mappy within camera view on the current floor.
         const double scr = camera_.scroll_px();
         std::size_t best_idx = doors_.size();
         double best_hinge = 0.0;
@@ -218,23 +155,18 @@ void MansionWorld::step_one_arcade_vblank(const PlayerInput& input) {
                 continue;
             }
             const double h_wx = doors_[i].hinge_wx();
+            if (h_wx < scr - 8.0 || h_wx > scr + kRefW) {
+                continue;
+            }
             if (!mappy_.facing_right()) {
-                const double bound_hi = static_cast<double>((ram_x - 5) & ~7);
-                const double bound_lo = scr - 7.0;
-                if (h_wx <= bound_hi + 0.5 && h_wx >= bound_lo - 0.5) {
-                    if (best_idx == doors_.size() || h_wx > best_hinge) {
-                        best_idx = i;
-                        best_hinge = h_wx;
-                    }
+                if (h_wx <= mappy_.wx() + 4.0 && (best_idx == doors_.size() || h_wx > best_hinge)) {
+                    best_idx = i;
+                    best_hinge = h_wx;
                 }
             } else {
-                const double bound_lo = static_cast<double>((ram_x + 11) & ~7);
-                const double bound_hi = scr + 223.0;
-                if (h_wx >= bound_lo - 0.5 && h_wx <= bound_hi + 0.5) {
-                    if (best_idx == doors_.size() || h_wx < best_hinge) {
-                        best_idx = i;
-                        best_hinge = h_wx;
-                    }
+                if (h_wx >= mappy_.wx() + 10.0 && (best_idx == doors_.size() || h_wx < best_hinge)) {
+                    best_idx = i;
+                    best_hinge = h_wx;
                 }
             }
         }
@@ -244,8 +176,8 @@ void MansionWorld::step_one_arcade_vblank(const PlayerInput& input) {
     }
 
     for (CatActor& cat : cats_) {
-        if (cat.is_live_ai() && cat.is_active() && !cat.is_swept() &&
-            microwave_.hits_cat_arcade(cat.wx(), cat.uy(), camera_.scroll_px())) {
+        if (cat.is_active() && !cat.is_swept() &&
+            microwave_.hits_cat(cat.wx(), cat.uy(), camera_.scroll_px())) {
             cat.sweep_by_microwave(microwave_.dir());
         }
     }
@@ -254,27 +186,26 @@ void MansionWorld::step_one_arcade_vblank(const PlayerInput& input) {
         bool goro_swept = false;
         int slot_idx = 0;
         for (CatActor& cat : cats_) {
-            if (!cat.is_goro() && cat.is_wave_carried()) {
+            if (cat.is_live_ai() && !cat.is_goro() && cat.is_wave_carried()) {
                 ++swept_count;
                 cat.enter_chimney_wait(slot_idx++);
             }
         }
         for (CatActor& cat : cats_) {
-            if (cat.is_goro() && cat.is_wave_carried()) {
+            if (cat.is_live_ai() && cat.is_goro() && cat.is_wave_carried()) {
                 ++swept_count;
                 goro_swept = true;
                 cat.enter_chimney_wait(slot_idx++);
             }
         }
         if (swept_count > 0) {
-            vblank_timer_13b6_ = 0;
             microwave_.start_score_popup(swept_count, goro_swept, camera_.scroll_px(), hud_);
         }
     }
 
-    items_.step(1.0, mappy_.wx(), mappy_.uy(), mappy_.is_on_floor(), hud_, pending_sfx_);
+    items_.step(dt_frames, mappy_.wx(), mappy_.uy(), mappy_.is_on_floor(), hud_, pending_sfx_);
     if (mappy_.is_visible()) {
-        camera_.follow_step(prev_mappy_wx, mappy_.wx());
+        camera_.follow(mappy_.wx());
     }
 }
 
@@ -362,7 +293,7 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
 
     // 3. Playfield sprites: behind-item cats -> items/popups -> Mappy -> normal cats -> Microwave beam.
     if (mappy_only_sprites_) {
-        mappy_.emit_draw(out, camera_, layout_.arcade_physics);
+        mappy_.emit_draw(out, camera_);
     } else {
         for (const CatActor& cat : cats_) {
             if (cat.draws_behind_items()) {
@@ -370,7 +301,7 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
             }
         }
         items_.emit_draw(out, camera_);
-        mappy_.emit_draw(out, camera_, layout_.arcade_physics);
+        mappy_.emit_draw(out, camera_);
         for (const CatActor& cat : cats_) {
             if (!cat.draws_behind_items()) {
                 cat.emit_draw(out, camera_);

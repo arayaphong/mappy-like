@@ -19,8 +19,6 @@ struct TrampolineShaftDef {
     double tramp_uy = 261.0;
     double tramp_w = 28.0;
     double actor_center_wx = 13.0;       // Mappy's world_x while falling/bouncing in this shaft
-    bool opens_right_from_floor = true;  // used when !arcade_physics (howto)
-    double floor_ledge_wx = 28.0;        // used when !arcade_physics (howto)
     bool has_left_floors = false;        // shaft has walkable floors on its left (hop right in, exit left out)
     double left_ledge_wx = 0.0;          // left floor edge wx triggering HopOffLedge
     bool has_right_floors = false;       // shaft has walkable floors on its right (hop left in, exit right out)
@@ -79,7 +77,6 @@ struct MansionLayout {
     double right_wall_wx = 448.0;
     double world_width = 480.0;
     double max_scroll_px = 232.0;
-    bool arcade_physics = false;  // true for general multi-shaft arcade physics + camera hysteresis
 
     std::vector<BeamSpan> beams;
     std::vector<FoundationSpan> foundations;

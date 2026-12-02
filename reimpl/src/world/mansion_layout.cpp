@@ -15,7 +15,6 @@ MansionLayout make_howto_layout() {
     layout.right_wall_wx = 448.0;
     layout.world_width = 480.0;
     layout.max_scroll_px = 232.0;
-    layout.arcade_physics = false;
 
     // Modular beams (ceiling + 2 upper floors) & single full-width brick foundation:
     layout.beams = {
@@ -36,8 +35,8 @@ MansionLayout make_howto_layout() {
 
     // Left and right outer shafts with trampolines at uy = 261.
     layout.shafts = {
-        {0, 6.0,   261.0, 28.0, 13.0,  true,  28.0,  false, 0.0,   true,  26.0},
-        {1, 422.0, 261.0, 28.0, 427.0, false, 412.0, true,  412.0, false, 0.0},
+        {0, 6.0,   261.0, 28.0, 13.0,  false, 0.0,   true,  28.0},
+        {1, 422.0, 261.0, 28.0, 427.0, true,  412.0, false, 0.0},
     };
 
     // Floor 0 doors: normal wooden door (opens right) and power microwave door (opens left).
@@ -77,7 +76,6 @@ MansionLayout make_round1_layout() {
     layout.right_wall_wx = 448.0;
     layout.world_width = 480.0;
     layout.max_scroll_px = 232.0;
-    layout.arcade_physics = true;
 
     // Top ceiling with central-right attic entry opening (wx 216..240) & verified power brackets:
     layout.beams = {
@@ -118,10 +116,10 @@ MansionLayout make_round1_layout() {
 
     // Four trampoline shafts (outer left/right + two interior shafts):
     layout.shafts = {
-        {0, 6.0,   261.0, 28.0, 11.0,  true,  26.0,  false, 0.0,   true,  26.0},
-        {1, 142.0, 261.0, 28.0, 147.0, false, 132.0, true,  132.0, true,  162.0},
-        {2, 286.0, 261.0, 28.0, 291.0, false, 276.0, true,  276.0, true,  306.0},
-        {3, 422.0, 261.0, 28.0, 427.0, false, 412.0, true,  412.0, false, 0.0},
+        {0, 6.0,   261.0, 28.0, 11.0,  false, 0.0,   true,  26.0},
+        {1, 142.0, 261.0, 28.0, 147.0, true,  132.0, true,  162.0},
+        {2, 286.0, 261.0, 28.0, 291.0, true,  276.0, true,  306.0},
+        {3, 422.0, 261.0, 28.0, 427.0, true,  412.0, false, 0.0},
     };
 
     // Ten doors (24x24 swing bounding boxes, matching ROM door table $20E0..$212F):

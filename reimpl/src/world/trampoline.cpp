@@ -3,13 +3,24 @@
 #include "core/arcade_constants.hpp"
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 
 namespace mappy {
+
+namespace {
+constexpr std::array<double, 11> kDipWave = {
+    0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0, 2.0 / 3.0, 1.0 / 3.0,
+    0.0, -1.0 / 3.0, -2.0 / 3.0, -1.0 / 3.0, 0.0,
+};
+constexpr double kDipWaveDurationSec = 10.0 * kVBlankSec;
+}  // namespace
 
 Trampoline::Trampoline(double wx, double uy, double width)
     : wx_(wx), uy_(uy), width_(width) {}
 
 void Trampoline::set_dip(double dip) {
+    bounce_wave_active_ = false;
     dip_ = std::clamp(dip, -1.0, 1.0);
 }
 
@@ -22,30 +33,32 @@ void Trampoline::increment_bounce() {
 void Trampoline::reset_bounce() {
     bounce_count_ = 0;
     dip_ = 0.0;
-    arcade_phase_ = 0;
+    bounce_wave_active_ = false;
+    bounce_wave_sec_ = 0.0;
 }
 
-void Trampoline::trigger_cat_dip() {
-    if (arcade_phase_ == 0) {
-        arcade_phase_ = 1;
+void Trampoline::trigger_bounce_wave() {
+    if (!bounce_wave_active_) {
+        bounce_wave_active_ = true;
+        bounce_wave_sec_ = 0.0;
     }
 }
 
-void Trampoline::step_arcade_phase() {
-    if (arcade_phase_ <= 0) {
+void Trampoline::update(double dt_sec) {
+    if (!bounce_wave_active_ || dt_sec <= 0.0) {
         return;
     }
-    if (arcade_phase_ >= 10) {
-        arcade_phase_ = 0;
+    bounce_wave_sec_ += dt_sec;
+    if (bounce_wave_sec_ + 1e-9 >= kDipWaveDurationSec) {
+        bounce_wave_active_ = false;
+        bounce_wave_sec_ = 0.0;
         dip_ = 0.0;
         return;
     }
-    ++arcade_phase_;
-    constexpr double kDipByPhase[11] = {
-        0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0, 2.0 / 3.0, 1.0 / 3.0,
-        0.0, -1.0 / 3.0, -2.0 / 3.0, -1.0 / 3.0, 0.0,
-    };
-    dip_ = kDipByPhase[arcade_phase_];
+    const double pos = (bounce_wave_sec_ / kDipWaveDurationSec) * static_cast<double>(kDipWave.size() - 1);
+    const std::size_t i0 = std::min<std::size_t>(kDipWave.size() - 2, static_cast<std::size_t>(std::floor(pos)));
+    const double frac = pos - static_cast<double>(i0);
+    dip_ = kDipWave[i0] + (kDipWave[i0 + 1] - kDipWave[i0]) * frac;
 }
 
 RgbColor Trampoline::current_color() const {

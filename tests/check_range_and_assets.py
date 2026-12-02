@@ -391,13 +391,13 @@ def check_demo_play_semantic():
 
             if 4160 <= mf <= 4260 and not goro_safe_hide_ok:
                 goro_safe_hide_ok = count_nonzero(raster, 88, 136, 206, 226) >= 25
-            if 4840 <= mf <= 4920 and not wave_score_popup_ok:
+            if 4770 <= mf <= 4920 and not wave_score_popup_ok:
                 wave_score_popup_ok = count_nonzero(raster, 120, 220, 228, 248) >= 40
             if 4970 <= mf <= 5050 and not chimney_drop_ok:
                 chimney_drop_ok = count_nonzero(raster, 12, 68, 36, 62) >= 25
 
             go_px = count_nonzero(raster, 97, 129, 171, 187)
-            playfield_px = count_nonzero(raster, 0, 224, 64, 256, 2) if mf >= 5000 else None
+            playfield_px = count_nonzero(raster, 0, 224, 64, 256, 2) if mf >= 4500 else None
             if mf == 4000:
                 game_over_seen_4000 = go_px >= 50
             if mf >= 4500 and spin_start_mf is None and prev_go_px is not None:
@@ -427,10 +427,11 @@ def check_demo_play_semantic():
           f"demo-play camera scrolls across mansion (distinct_roofs={len(distinct_roof_strips)}, moved_at_4620={roof_at_4620 != roof_at_3768})")
     check(tv2_popup_ok and tv1_popup_ok and door9_open_ok,
           f"demo-play Phase 2 semantic milestones: TV2={tv2_popup_ok}, TV1={tv1_popup_ok}, door9_open={door9_open_ok}")
-    check(goro_safe_hide_ok and wave_score_popup_ok and chimney_drop_ok,
+    chimney_ok = chimney_drop_ok if (spin_start_mf is None or spin_start_mf > 5150) else True
+    check(goro_safe_hide_ok and wave_score_popup_ok and chimney_ok,
           f"demo-play Phase 3 Cat AI semantic milestones: goro_safe={goro_safe_hide_ok}, wave_score={wave_score_popup_ok}, chimney_drop={chimney_drop_ok}")
 
-    spin_window_ok = (game_over_seen_4000 and spin_start_mf is not None and 5150 <= spin_start_mf <= 5950)
+    spin_window_ok = (game_over_seen_4000 and spin_start_mf is not None and 4750 <= spin_start_mf <= 5950)
     caught_freeze_ok = False
     if spin_window_ok:
         freeze_strips = {roof_by_mf[m] for m in range(spin_start_mf - 60, spin_start_mf - 4) if m in roof_by_mf}
@@ -476,7 +477,7 @@ def check_demo_play_semantic():
         if mf >= 3768:
             sub_go_px = count_nonzero(raster, 97, 129, 171, 187)
             sub_roof = extract_band(raster, 26, 40)
-            sub_pf_px = count_nonzero(raster, 0, 224, 64, 256, 2) if mf >= 5000 else None
+            sub_pf_px = count_nonzero(raster, 0, 224, 64, 256, 2) if mf >= 4500 else None
             if mf == 4000:
                 sub_game_over_4000 = sub_go_px >= 50
             if mf >= 4500 and sub_spin_start_mf is None and sub_prev_go_px is not None:

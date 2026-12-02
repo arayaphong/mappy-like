@@ -32,8 +32,6 @@ public:
     void step(double dt_sec, const PlayerInput& input);
 
     // Emit the house background, doors, trampolines, actors/items/wave sprites, and roof fg.
-    // Note: scenes using custom overlays (logo, tutorial texts, HUD) can draw around or let
-    // MansionWorld emit HUD via `emit_hud_layer`.
     void emit_draw(FrameDrawList& out, bool include_hud = true) const;
     void drain_sfx(std::vector<std::string>& out);
 
@@ -63,8 +61,6 @@ public:
     void open_door(std::size_t door_index);
 
 private:
-    void step_one_arcade_vblank(const PlayerInput& input);
-
     MansionLayout layout_;
     Camera camera_;
     MappyActor mappy_;
@@ -75,8 +71,6 @@ private:
     ItemSystem items_;
     HudState hud_;
     std::mt19937 rng_{0x4D415050u};
-    std::uint8_t vblank_timer_13b6_ = 0xD4;
-    double arcade_tick_accum_ = 0.0;
     bool mappy_caught_ = false;
     bool mappy_only_sprites_ = false;
     bool frozen_ = false;

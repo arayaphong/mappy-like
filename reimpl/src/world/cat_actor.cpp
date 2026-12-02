@@ -637,7 +637,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
 
             if (uy_ >= kBottomFloorUy) {
                 if (shaft_idx_ < ctx.trampolines.size()) {
-                    ctx.trampolines[shaft_idx_].trigger_cat_dip();
+                    ctx.trampolines[shaft_idx_].trigger_bounce_wave();
                 }
                 dip_start_uy_ = kBottomFloorUy;
                 dip_duration_sec_ = 4.0 * kVBlankSec;

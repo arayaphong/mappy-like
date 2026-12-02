@@ -187,7 +187,7 @@ PlayerInput HowtoScene::current_input() const {
             return PlayerInput{(k < 13) ? -1 : 0, false};
 
         case Stage::LeftTrampBounce:
-            return PlayerInput{(k >= 9) ? +1 : 0, false};
+            return PlayerInput{(k >= 5) ? +1 : 0, false};
 
         case Stage::PostDoorWalk:
             return PlayerInput{(k < 74) ? +1 : 0, false};

@@ -8,12 +8,14 @@
 #include "world/mansion_layout.hpp"
 #include "world/trampoline.hpp"
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
 namespace mappy {
 
-// Player / hero actor with floor movement, shaft hopping, falling, trampoline bounce, and floor landing.
+// Player / hero actor with floor movement, door blocking, multi-shaft hopping,
+// trampoline dipping/bouncing, wall/ceiling rebounds, and floor landing.
 class MappyActor {
 public:
     enum class State {
@@ -31,7 +33,7 @@ public:
     void reset();
     void spawn(double wx, double uy, bool facing_right, int floor_index);
 
-    void update(double dt_frames,
+    void update(double dt_sec,
                 const PlayerInput& input,
                 const MansionLayout& layout,
                 const std::vector<Door>& doors,
@@ -52,23 +54,14 @@ public:
     double uy() const { return uy_; }
     bool facing_right() const { return facing_right_; }
 
-    void emit_draw(FrameDrawList& out, const Camera& cam, bool arcade_physics = false) const;
+    void emit_draw(FrameDrawList& out, const Camera& cam) const;
 
 private:
-    const TrampolineShaftDef* find_shaft_at_ledge(const MansionLayout& layout,
-                                                  double wx,
-                                                  int dir) const;
-    int find_floor_for_exit(const MansionLayout& layout,
-                            const TrampolineShaftDef& shaft,
-                            int dir,
-                            double uy) const;
+    int find_exit_floor_segment(const MansionLayout& layout,
+                                const TrampolineShaftDef& sh,
+                                int dir,
+                                double target_uy) const;
     int find_floor_segment_at(const MansionLayout& layout, double wx, double uy) const;
-    void update_arcade(double dt_frames,
-                       const PlayerInput& input,
-                       const MansionLayout& layout,
-                       const std::vector<Door>& doors,
-                       std::vector<Trampoline>& trampolines,
-                       std::vector<std::string>& sfx_out);
 
     State state_ = State::Hidden;
     double wx_ = 0.0;
@@ -76,37 +69,27 @@ private:
     bool facing_right_ = true;
     int floor_index_ = 0;
 
-    // Continuous walk / state timers (measured in 60 Hz arcade frames).
+    // Continuous walk & state animation clocks:
     double walk_frames_ = 0.0;
-    double state_frames_ = 0.0;
+    double state_sec_ = 0.0;
     bool moving_visual_ = false;
     int pose_override_ = -1;
 
     // Active shaft / bounce tracking:
     std::size_t shaft_idx_ = 0;
-    bool hop_right_ = false;
-    double origin_uy_ = 176.0;
+    double arc_origin_wx_ = 0.0;
+    double arc_origin_uy_ = 176.0;
+    int arc_dir_ = 1;
+    double fall_start_uy_ = 178.0;
     bool dip_from_floor0_ = false;
     int target_floor_idx_ = 0;
     double bounce_base_uy_ = 240.0;
-    double bounce_base_wx_ = 13.0;
-    double rise_stall_frames_ = 0.0;
+    int rise_aim_dir_ = 0;
+    double rise_stall_sec_ = 0.0;
     bool rise_exit_ready_ = false;
     bool rise_bounced_ = false;
     bool landing_reset_done_ = false;
-
-    // General multi-shaft arcade state:
-    double arc_origin_wx_ = 0.0;
-    double arc_origin_uy_ = 0.0;
-    int arc_dir_ = 1;
-    double fall_start_uy_ = 178.0;
-    double rise_start_uy_ = 247.0;
-    int rise_aim_dir_ = 0;
-    double dip_frames_ = 0.0;
-    bool dip_sfx_done_ = false;
-    double tramp_bounce_timer_ = -1.0;
     double ceiling_base_uy_ = 64.0;
-    int sprite_sp_ = 1;
 };
 
 }  // namespace mappy

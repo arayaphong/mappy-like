@@ -19,6 +19,30 @@
 
 ## บันทึก
 
+### 2026-12-02: ทำ `demo-play` ช่วงที่ 4 (โดนจับ `demo-caught`, ท่าหมุน `demo-death`, จบช่วง `demo-end` `5,266–5,532` และเปิดวนลูปอัตโนมัติ)
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `93fc0c0`
+**ทำอะไรไป**
+- แก้ปัญหาหน้าต่าง `./reimpl/mappy --start-frame 3630` ค้างหลัง `Mappy` โดน `Meowky #1` จับ:
+  - `MansionWorld` (`mansion_world.hpp/.cpp`): หยุดการกะพริบประตูพลังเมื่อ `mappy_caught_ == true` (ตาม `$A84B: JSR $BC3A`) และเพิ่ม `set_mappy_only_sprites(bool)` สำหรับล้างสไปรต์อื่นออกในเฟรม `5,367` (`$A853: JSR $F383`)
+  - `MappyActor` (`mappy_actor.cpp`): ไม่พลิกแนวนอน `flip_h` ให้ชุดสไปรต์หมุนตัว 8 ทิศ `sp >= 12` (`$58..$5F`)
+  - `DemoPlayScene` (`demo_play_scene.hpp/.cpp`): ต่อช่วงที่ 4 (`5,266–5,532`, `267` เฟรม) ครบทั้ง `demo-caught` (`5,266–5,366` ท่าตกใจ `$19` ค้าง `101` เฟรม), `demo-death` (`5,367` ล้างสไปรต์อื่น + `GAME OVER` แล้วหมุน 8 ทิศ `$58..$5F` + ค้าง `5,440` + กะพริบ `$1A`/`$1B`), และ `demo-end` (`5,472–5,532` ค้างท่า `$1B` `61` เฟรม)
+  - `main.cpp`: ตั้ง `auto_loop = true` เป็นค่าเริ่มต้นในโหมดหน้าต่าง (กด `A` เพื่อสลับเปิด/ปิด `[LOOP]`) โดยถ้าไม่ได้กำหนด `--start-frame > 410` จะวนกลับไปที่เฟรม `802` (`TitleScene`) ตาม `$A968: JMP $A185` และถ้ากำหนด `--start-frame 3630` จะวนกลับไปเริ่มที่เฟรม `3630` ต่อเนื่องไม่ค้าง
+- อัปเดต [tests/check_range_and_assets.py](tests/check_range_and_assets.py) ตรวจแถบหลังคา `3,768–5,532` (`1,765` เฟรม) และช่วงที่ 4 (`freeze`, `hold@5366`, `cleared@5367`, `spin_mismatch` ครบ `166` เฟรม `5,367–5,532`) รวมถึงอัปเดต [knowledge/logic/cat-ai-and-microwave-score.md](knowledge/logic/cat-ai-and-microwave-score.md), [knowledge/README.md](knowledge/README.md) และ [README.md](README.md)
+**ตรวจแล้ว**
+- `make -C reimpl clean && make reimpl` ผ่าน 0 warnings (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
+- `python3 tools/asset-rip.py` ตรงกับ `tests/masters/assets.sha256` (exit 0)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้งหมด: ไม่ถดถอยช่วง `410–3,767`, แถบหลังคา `3,768–5,532` ตรงกับ master ครบ `1,765/1,765` เฟรม (`mismatch=None`), ช่วงที่ 4 ผ่านครบ (`freeze=True, hold@5366=True, cleared@5367=True, spin_mismatch=None` ตรงกล่อง `16×16` ของ Mappy ครบ `166/166` เฟรม)
+- `python3 tests/check_scenarios.py` ผ่านครบทุกข้อ (without MAME)
+- `python3 tests/check_rom_probe.py` ผ่านครบทุกข้อ (`14` ไฟล์ความรู้ + `ram.yaml` + `symbols.yaml`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ฉากตารางคะแนน `TOP 5` (`5,533–6,311`: `top5-draw`, `top5`, `blank`) หลังจบ `demo-play` ตอนนี้หลัง `5,532` ตัวโปรแกรมจะวนลูปกลับไปจุดเริ่มที่ตั้งไว้
+**ข้อควรรู้**
+- ใน `5,266–5,366` ตำแหน่ง `Meowky #1` ของ `reimpl` เยื้องขวาจาก master `1 px` (`ux=103..113` เทียบ `102..112`) จึงตรวจความนิ่งตลอด `101` เฟรมของกล่อง Mappy พร้อมขอบขวา `ux=115..120` เทียบ master ส่วนช่วงหมุน `5,367–5,532` (หลังล้างแมวออก) ตรงกับ master ทุกพิกเซล `166/166` เฟรม
+**งานถัดไป** ทำฉาก `TOP 5` (`5,533–6,311`) เพื่อให้วงรอบโหมดสาธิต (`802–6,311`) ครบทุกฉากก่อนเข้าสู่โหมดเล่นจริง (`coin-start`)
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: ทำ `demo-play` ช่วงที่ 3 (AI แมว `Goro`/`Meowky` จริงใน Round 1, LFSR `$13E4`, ประตูแมว, แทรมโพลีนส่วนกลาง, ป๊อปอัป `400×2` และปล่องไฟ `3,768–5,265`)
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `e07e257`

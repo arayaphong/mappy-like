@@ -86,7 +86,10 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
                 std::cerr << "mappy-reimpl: audio disabled (" << audio_err << ")\n";
             }
 
-            bool auto_loop = false;
+            bool auto_loop = true;
+            const int loop_start_frame = (opt.start_frame > mappy::kMasterStartFrame)
+                                       ? opt.start_frame
+                                       : 802;  // $A968: JMP $A185 loops attract mode to TitleScene
             double fps_accum_sec = 0.0;
             int fps_frame_count = 0;
             int displayed_fps = 0;
@@ -117,7 +120,7 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
                             update_window_title(window, opt.start_frame, auto_loop, displayed_fps);
                             if (auto_loop && sequence.is_finished()) {
                                 sdl_audio.stop_all();
-                                mappy::seek_attract_frame(sequence, opt.start_frame);
+                                mappy::seek_attract_frame(sequence, loop_start_frame);
                             }
                         } else if (key == SDLK_n || key == SDLK_TAB) {
                             sdl_audio.stop_all();
@@ -157,7 +160,7 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
                 }
                 if (auto_loop && sequence.is_finished()) {
                     sdl_audio.stop_all();
-                    mappy::seek_attract_frame(sequence, opt.start_frame);
+                    mappy::seek_attract_frame(sequence, loop_start_frame);
                 }
 
                 if (opt.fps_cap > 0) {

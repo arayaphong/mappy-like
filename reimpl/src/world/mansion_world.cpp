@@ -19,6 +19,7 @@ void MansionWorld::load(const MansionLayout& layout) {
     lfsr_.reset(0x1865);
     vblank_timer_13b6_ = 0xD4;
     mappy_caught_ = false;
+    mappy_only_sprites_ = false;
     frozen_ = false;
     pending_sfx_.clear();
 
@@ -98,9 +99,11 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     }
     const double dt_frames = dt_sec / kVBlankSec;
 
-    // Power door flashing cycles independently of physics pause once enabled.
-    for (Door& door : doors_) {
-        door.update_flash(dt_frames);
+    // Power door flashing cycles independently of intro freeze, but halts on catch ($A84B: JSR $BC3A).
+    if (!mappy_caught_) {
+        for (Door& door : doors_) {
+            door.update_flash(dt_frames);
+        }
     }
 
     if (frozen_) {
@@ -358,19 +361,23 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
     }
 
     // 3. Playfield sprites: behind-item cats -> items/popups -> Mappy -> normal cats -> Microwave beam.
-    for (const CatActor& cat : cats_) {
-        if (cat.draws_behind_items()) {
-            cat.emit_draw(out, camera_);
+    if (mappy_only_sprites_) {
+        mappy_.emit_draw(out, camera_, layout_.arcade_physics);
+    } else {
+        for (const CatActor& cat : cats_) {
+            if (cat.draws_behind_items()) {
+                cat.emit_draw(out, camera_);
+            }
         }
-    }
-    items_.emit_draw(out, camera_);
-    mappy_.emit_draw(out, camera_, layout_.arcade_physics);
-    for (const CatActor& cat : cats_) {
-        if (!cat.draws_behind_items()) {
-            cat.emit_draw(out, camera_);
+        items_.emit_draw(out, camera_);
+        mappy_.emit_draw(out, camera_, layout_.arcade_physics);
+        for (const CatActor& cat : cats_) {
+            if (!cat.draws_behind_items()) {
+                cat.emit_draw(out, camera_);
+            }
         }
+        microwave_.emit_draw(out, camera_);
     }
-    microwave_.emit_draw(out, camera_);
 
     // 4. Persistent arcade HUD.
     if (include_hud) {

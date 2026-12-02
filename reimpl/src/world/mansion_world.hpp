@@ -56,6 +56,7 @@ public:
                                  std::uint8_t initial_dir);
 
     bool is_mappy_caught() const { return mappy_caught_; }
+    void set_mappy_only_sprites(bool only) { mappy_only_sprites_ = only; }
 
     // Trigger opening a specific closed door (both from PlayerInput::action_door or director).
     void open_door(std::size_t door_index);
@@ -73,6 +74,7 @@ private:
     Lfsr16 lfsr_;
     std::uint8_t vblank_timer_13b6_ = 0xD4;
     bool mappy_caught_ = false;
+    bool mappy_only_sprites_ = false;
     bool frozen_ = false;
     std::vector<std::string> pending_sfx_;
 };

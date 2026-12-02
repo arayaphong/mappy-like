@@ -293,11 +293,11 @@ def check_procedural_microwave_window():
 
 
 def check_demo_play_mappy_phase2():
-    """Verify demo-play Phases 2-3 (3768-5265): 1498-frame roof scroll parity, Floor 0 walk, popups,
+    """Verify demo-play Phases 2-4 (3768-5532): 1765-frame roof scroll parity, Floor 0 walk, popups,
     trampoline fatigue colors, door[9] open, rightward microwave, Goro Safe #1 hide, rainbow 400x2 score,
-    chimney respawn, and Floor 1 cat convergence."""
+    chimney respawn, Floor 1 convergence, caught pause (5266-5366), and death spin/hold (5367-5532)."""
     master = Master("idle")
-    total_reimpl_frames = (5265 - 410) + 1  # 4856
+    total_reimpl_frames = (5532 - 410) + 1  # 5123
     roof_mismatch = None
     floor0_mismatch = None
     tv2_popup_ok = False
@@ -312,6 +312,12 @@ def check_demo_play_mappy_phase2():
     wave_score_popup_ok = False
     chimney_drop_ok = False
     cat_convergence_ok = False
+    caught_box_5265 = None
+    caught_box_5266 = None
+    caught_freeze_ok = True
+    caught_hold_5366_ok = False
+    sprites_cleared_ok = False
+    death_spin_mismatch = None
 
     def band_matches(raster, ref, uy0, uy1):
         row_stride = 288 * 4
@@ -402,16 +408,45 @@ def check_demo_play_mappy_phase2():
                 cat_convergence_ok = sum(
                     1 for ux in range(132, 152) for uy in range(208, 224) if px(raster, ux, uy) != 0
                 ) >= 30
+                caught_box_5265 = [px(raster, ux, uy) for ux in range(104, 120) for uy in range(208, 224)]
+            if 5266 <= mf <= 5366:
+                box = [px(raster, ux, uy) for ux in range(104, 120) for uy in range(208, 224)]
+                if caught_box_5266 is None:
+                    caught_box_5266 = box
+                    # Verify Mappy switched to shocked pose (0x19) and non-overlapped right columns match master:
+                    if box == caught_box_5265 or [px(raster, ux, uy) for ux in range(115, 120) for uy in range(208, 224)] != [px(ref, ux, uy) for ux in range(115, 120) for uy in range(208, 224)]:
+                        caught_freeze_ok = False
+                elif box != caught_box_5266:
+                    caught_freeze_ok = False
+                if mf == 5366:
+                    caught_hold_5366_ok = (
+                        sum(1 for ux in range(97, 129) for uy in range(171, 187) if px(raster, ux, uy) != 0) >= 50
+                        and sum(1 for ux in range(132, 152) for uy in range(208, 224) if px(raster, ux, uy) != 0) >= 30
+                    )
+            if mf == 5367:
+                sprites_cleared_ok = sum(
+                    1 for ux in range(132, 152) for uy in range(208, 224) if px(raster, ux, uy) != 0
+                ) == 0
+            if 5367 <= mf <= 5532 and death_spin_mismatch is None:
+                for ux in range(104, 120):
+                    for uy in range(208, 224):
+                        if px(raster, ux, uy) != px(ref, ux, uy):
+                            death_spin_mismatch = mf
+                            break
+                    if death_spin_mismatch is not None:
+                        break
         trace.finish()
 
     check(roof_mismatch is None,
-          f"demo-play 3768-5265 roof scroll strip (uy=26..40) matches master bit-for-bit (1498 frames, mismatch={roof_mismatch})")
+          f"demo-play 3768-5532 roof scroll strip (uy=26..40) matches master bit-for-bit (1765 frames, mismatch={roof_mismatch})")
     check(floor0_mismatch is None,
           f"demo-play 3768-3835 Floor 0 walk matches master bit-for-bit (68 frames, mismatch={floor0_mismatch})")
     check(tv2_popup_ok and tv1_popup_ok and door9_open_ok and left_zone_match,
           f"demo-play Phase 2 milestones: TV2@3837={tv2_popup_ok}, TV1@3999={tv1_popup_ok}, door9@4620={door9_open_ok}, left_zone@4641-4655={left_zone_match}")
     check(goro_safe_hide_ok and wave_score_popup_ok and chimney_drop_ok and cat_convergence_ok,
           f"demo-play Phase 3 cat AI milestones: goro_safe@4200={goro_safe_hide_ok}, wave_score@4875={wave_score_popup_ok}, chimney@5000={chimney_drop_ok}, convergence@5265={cat_convergence_ok}")
+    check(caught_freeze_ok and caught_hold_5366_ok and sprites_cleared_ok and death_spin_mismatch is None,
+          f"demo-play Phase 4 caught & death spin (5266-5532): freeze={caught_freeze_ok}, hold@5366={caught_hold_5366_ok}, cleared@5367={sprites_cleared_ok}, spin_mismatch={death_spin_mismatch}")
     check(tramp_blue_seen and tramp_yellow_seen,
           f"demo-play shaft trampoline fatigue colors seen: blue={tramp_blue_seen}, yellow={tramp_yellow_seen}")
     check(wave_frames >= 100 and min_wave_px is not None and min_wave_px >= 20,

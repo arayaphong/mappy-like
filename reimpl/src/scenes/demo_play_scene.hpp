@@ -10,9 +10,10 @@
 
 namespace mappy {
 
-// Attract-mode Round 1 `demo-play` scene (master idle frames 3632..5265):
+// Attract-mode Round 1 `demo-play` scene (master idle frames 3632..5532):
 // Phase 1: transition + Round 1 layout + 4x30 intro (3632..3767).
-// Phase 2: ROM input script $A890..$A8F5 + 4-shaft Mappy physics, doors, items, microwave (3768..5265).
+// Phase 2-3: ROM input script $A890..$A8F5 + 4-shaft Mappy + live Cat AI (3768..5265).
+// Phase 4: demo-caught (5266..5366), demo-death spin (5367..5471), demo-end hold (5472..5532).
 class DemoPlayScene final : public Scene {
 public:
     struct ScriptStep {
@@ -46,6 +47,8 @@ private:
     std::size_t script_idx_ = 0;
     double script_step_frames_ = 0.0;
     bool script_door_pulsed_ = false;
+    bool caught_seq_started_ = false;
+    double caught_frames_ = 0.0;
 };
 
 }  // namespace mappy

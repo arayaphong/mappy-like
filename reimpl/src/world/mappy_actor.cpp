@@ -832,7 +832,7 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam, bool arcade_ph
     cmd.frame_w = 16;
     cmd.rel_x = sx / kRefW;
     cmd.rel_y = Camera::to_rel_y(uy_);
-    cmd.flip_h = facing_right_;
+    cmd.flip_h = (sp >= 12) ? false : facing_right_;
     out.sprites.push_back(std::move(cmd));
 }
 

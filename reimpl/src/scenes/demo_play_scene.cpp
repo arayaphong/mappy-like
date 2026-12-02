@@ -14,8 +14,9 @@ namespace mappy {
 
 namespace {
 
-constexpr double kIntroEndFrame = 135.0;     // last frozen intro raster frame (3767)
-constexpr double kPhase2EndFrame = 1634.0;   // master 3632..5265 (1634 frames)
+constexpr double kIntroEndFrame = 135.0;       // last frozen intro raster frame (3767)
+constexpr double kMaxDemoFrames = 2200.0;      // safety ceiling past master 5532 (1901 frames)
+constexpr double kCaughtSeqTotalFrames = 267.0; // master 5266..5532 (101 caught + 105 spin + 61 hold)
 constexpr double kGameOverUx = 97.0;
 constexpr double kGameOverUy = 171.0;
 
@@ -82,6 +83,8 @@ void DemoPlayScene::reset() {
     script_idx_ = 0;
     script_step_frames_ = 0.0;
     script_door_pulsed_ = false;
+    caught_seq_started_ = false;
+    caught_frames_ = 0.0;
 }
 
 PlayerInput DemoPlayScene::current_script_input() {
@@ -104,13 +107,13 @@ double DemoPlayScene::advance(double dt_sec) {
 
     double rem_frames = dt_sec / kVBlankSec;
     while (rem_frames > 1e-6 && !finished_) {
-        const double need = kPhase2EndFrame - scene_frames_;
+        const double need = kMaxDemoFrames - scene_frames_;
         double step = std::min(rem_frames, need);
         const double next_int = std::floor(scene_frames_ + 1e-6) + 1.0;
         if (scene_frames_ + step > next_int + 1e-6) {
             step = next_int - scene_frames_;
         }
-        if (play_started_ && script_idx_ < steps_.size()) {
+        if (play_started_ && !world_.is_mappy_caught() && script_idx_ < steps_.size()) {
             const double script_rem = steps_[script_idx_].dur_frames - script_step_frames_;
             if (script_rem > 1e-6 && script_rem < step) {
                 step = script_rem;
@@ -118,6 +121,43 @@ double DemoPlayScene::advance(double dt_sec) {
         }
         if (step <= 0.0) {
             step = std::min(rem_frames, need);
+        }
+
+        // Phase 4: Caught freeze (5266..5366), sprite-cleared death spin (5367..5471), hold (5472..5532).
+        if (world_.is_mappy_caught()) {
+            if (!caught_seq_started_) {
+                caught_seq_started_ = true;
+                caught_frames_ = 0.0;
+            } else {
+                caught_frames_ += step;
+            }
+            const int d = static_cast<int>(std::floor(caught_frames_ + 1e-6));
+            if (d >= static_cast<int>(kCaughtSeqTotalFrames)) {
+                scene_frames_ += step;
+                rem_frames = std::max(0.0, rem_frames - step);
+                finished_ = true;
+                break;
+            }
+            if (d <= 100) {
+                world_.mappy().set_pose_override(9);   // $19 caught freeze (5266..5366)
+            } else if (d == 101) {
+                show_game_over_ = false;
+                world_.set_mappy_only_sprites(true);   // $F383 clears non-Mappy sprites at 5367
+                world_.mappy().set_pose_override(9);
+            } else if (d <= 173) {
+                const int cnt = d - 101;               // cnt = 1..72 (5368..5439)
+                world_.mappy().set_pose_override(12 + ((cnt >> 1) & 7));
+            } else if (d == 174) {
+                world_.mappy().set_pose_override(16);  // $A86C hold 1 frame at 5440
+            } else if (d <= 205) {
+                const int cnt = d - 101;               // cnt = 74..104 (5441..5471)
+                world_.mappy().set_pose_override((cnt & 2) ? 10 : 11);
+            } else {
+                world_.mappy().set_pose_override(11);  // $1B collapse hold (5472..5532)
+            }
+            scene_frames_ += step;
+            rem_frames = std::max(0.0, rem_frames - step);
+            continue;
         }
 
         if (!play_started_ && scene_frames_ + 1e-6 >= kIntroEndFrame) {
@@ -178,7 +218,7 @@ double DemoPlayScene::advance(double dt_sec) {
             mappy_pose1_ = true;
             world_.mappy().set_pose_override(1);
         }
-        if (scene_frames_ + 1e-6 >= kPhase2EndFrame) {
+        if (scene_frames_ + 1e-6 >= kMaxDemoFrames) {
             finished_ = true;
         }
     }

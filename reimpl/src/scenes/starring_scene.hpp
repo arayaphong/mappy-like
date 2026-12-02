@@ -1,7 +1,7 @@
 #ifndef MAPPY_REIMPL_STARRING_SCENE_HPP
 #define MAPPY_REIMPL_STARRING_SCENE_HPP
 
-#include "scene.hpp"
+#include "core/scene.hpp"
 
 namespace mappy {
 

@@ -1,4 +1,6 @@
-#include "sprite_test_scene.hpp"
+#include "scenes/sprite_test_scene.hpp"
+
+#include "core/arcade_constants.hpp"
 
 #include <algorithm>
 #include <fstream>
@@ -7,7 +9,6 @@
 namespace mappy {
 
 namespace {
-constexpr double kTimeEpsilon = 1e-9;
 constexpr int kGfxOffsets[2][2] = {{0, 1}, {2, 3}};
 }  // namespace
 

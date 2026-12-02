@@ -1,5 +1,5 @@
-#ifndef MAPPY_REIMPL_DRAW_COMMANDS_HPP
-#define MAPPY_REIMPL_DRAW_COMMANDS_HPP
+#ifndef MAPPY_REIMPL_CORE_DRAW_COMMANDS_HPP
+#define MAPPY_REIMPL_CORE_DRAW_COMMANDS_HPP
 
 #include <cstdint>
 #include <string>
@@ -89,4 +89,4 @@ struct FrameDrawList {
 
 }  // namespace mappy
 
-#endif  // MAPPY_REIMPL_DRAW_COMMANDS_HPP
+#endif  // MAPPY_REIMPL_CORE_DRAW_COMMANDS_HPP

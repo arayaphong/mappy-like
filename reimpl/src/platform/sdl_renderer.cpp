@@ -1,6 +1,6 @@
-#include "sdl_renderer.hpp"
+#include "platform/sdl_renderer.hpp"
 
-#include "png_loader.hpp"
+#include "platform/png_loader.hpp"
 
 #include <algorithm>
 #include <cmath>

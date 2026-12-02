@@ -1,0 +1,61 @@
+#ifndef MAPPY_REIMPL_WORLD_DOOR_HPP
+#define MAPPY_REIMPL_WORLD_DOOR_HPP
+
+#include "core/draw_commands.hpp"
+#include "world/camera.hpp"
+
+namespace mappy {
+
+// Mansion door (normal wooden door or flashing power microwave door).
+// Uses continuous progress [0..3] for Hybrid Smooth rendering.
+class Door {
+public:
+    Door(double wx, double uy, bool is_power, bool opens_right);
+
+    void enable_flashing(bool enabled);
+    void update_flash(double dt_frames);
+
+    bool is_closed() const { return !opening_ && progress_ <= 0.0; }
+    bool is_open() const { return progress_ >= 3.0; }
+    bool is_power() const { return is_power_; }
+    bool opens_right() const { return opens_right_; }
+    double wx() const { return wx_; }
+    double uy() const { return uy_; }
+
+    // Open the door if closed. Returns true if opening just began.
+    bool open();
+
+    // Advance door swing animation.
+    // Outputs one-shot edge triggers on the frame they cross.
+    struct UpdateEvents {
+        bool slammed = false;         // normal door began swinging open
+        bool fire_microwave = false;  // power door spawned microwave wave
+        bool microwave_sfx = false;   // power door triggered sfx_microwave
+    };
+    UpdateEvents update(double dt_frames);
+
+    bool is_near_actor(double actor_wx, double actor_uy) const;
+    void emit_draw(FrameDrawList& out, const Camera& cam) const;
+
+private:
+    double wx_ = 0.0;
+    double uy_ = 232.0;
+    bool is_power_ = false;
+    bool opens_right_ = true;
+
+    bool opening_ = false;
+    double open_frames_ = 0.0;
+    double progress_ = 0.0;
+
+    bool flashing_ = false;
+    double flash_frames_ = 0.0;
+    int closed_color_idx_ = 0;
+
+    bool emitted_slam_ = false;
+    bool emitted_microwave_ = false;
+    bool emitted_microwave_sfx_ = false;
+};
+
+}  // namespace mappy
+
+#endif  // MAPPY_REIMPL_WORLD_DOOR_HPP

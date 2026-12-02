@@ -1,0 +1,38 @@
+#ifndef MAPPY_REIMPL_CORE_HUD_HPP
+#define MAPPY_REIMPL_CORE_HUD_HPP
+
+#include "core/arcade_constants.hpp"
+#include "core/draw_commands.hpp"
+
+#include <string>
+#include <vector>
+
+namespace mappy {
+
+struct HudState {
+    int score_1up = 0;
+    int high_score = 20000;
+    int credits = 0;
+    bool score_enabled = true;
+};
+
+// Place UTF-8 text on the upright 28x36 portrait character grid.
+void put_grid_text(std::vector<TextDrawCmd>& dst,
+                   int col,
+                   int row,
+                   RgbColor color,
+                   const std::string& text);
+
+// Place UTF-8 text shifted by the neutral arcade horizontal scroll offset (-1/8 cell).
+void put_stage_text(std::vector<TextDrawCmd>& dst,
+                    int col,
+                    int row,
+                    RgbColor color,
+                    const std::string& text);
+
+// Emit the persistent top ("1UP   HIGH SCORE" + values) and bottom ("CREDIT N") HUD.
+void emit_hud(FrameDrawList& out, const HudState& hud = HudState{});
+
+}  // namespace mappy
+
+#endif  // MAPPY_REIMPL_CORE_HUD_HPP

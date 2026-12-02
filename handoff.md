@@ -19,6 +19,30 @@
 
 ## บันทึก
 
+### 2026-12-02: Refactor โครงสร้าง `reimpl/src/` เป็นโมดูล `core/`, `world/`, `scenes/`, `app/`, `platform/` พร้อมฟิสิกส์กลาง `MansionWorld`
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `c812a88`
+**ทำอะไรไป**
+- แยกโครงสร้าง `reimpl/src/` ออกเป็น 5 โฟลเดอร์ย่อยและปรับ `reimpl/Makefile` (`-Isrc`, `@mkdir -p $(dir $@)`):
+  - `core/`: รวมค่าคงที่เกมตู้ (`arcade_constants.hpp`), คำสั่งวาด (`draw_commands.hpp`), ระบบ `HudState` + `emit_hud()` (`hud.hpp/.cpp`), อินพุตกลาง `PlayerInput` (`input.hpp`), และ `scene.hpp` ลดการซ้ำซ้อนใน `boot_self_test_scene`, `title_scene`, `starring_scene`, และ `howto_scene`
+  - `world/` (**แบบ B — มีฟิสิกส์พื้นฐานจริง**): สร้างโลกจำลองที่ใช้ร่วมกันได้ระหว่าง `howto`, `demo-play`, และโหมดเล่นจริง ได้แก่ `MansionLayout` (`make_howto_layout`), `Camera`, `Trampoline`, `Door`, `MicrowaveBeam`, `ItemSystem` (กฎกระพริบคู่ล่าสุด + คะแนน/ตัวคูณ), `MappyActor` (เดินบนพื้น, กระโดดลงปล่อง, ยุบ/เด้งแทรมโพลีนขึ้นชั้นที่เลือก), `CatActor` (Meowky/Goro, กระเด็นชนประตู, โดนคลื่นไมโครเวฟ) และ `MansionWorld` (`step(dt, input)` + Z-order `emit_draw()`)
+  - `scenes/`: ย้ายฉากทั้งหมดเข้า `scenes/` และเขียน `howto_scene.hpp/.cpp` ใหม่ให้เหลือเป็น Director ขับ `MansionWorld` ผ่าน `PlayerInput` และข้อความ tutorial (`821` บรรทัด -> `395` บรรทัด)
+  - `app/` + `main.cpp`: แยก `cli_options`, `attract_sequence`, และ `headless_runner` ออกจาก `main.cpp` (`436` บรรทัด -> `204` บรรทัด)
+  - `platform/`: ย้าย `png_loader`, `sdl_renderer`, และ `sdl_audio` เข้าด้วยกัน พร้อมอัปเดตพาธใน `knowledge/audio/sound-extraction.md`
+**ตรวจแล้ว**
+- `make -C reimpl clean && make reimpl` คอมไพล์ผ่านโดยไม่มีคำเตือน (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`, 0 warnings)
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master-start 410 --from 2613 --to 3631` ตรงกับ master `idle` ครบ `1,019` เฟรม (`65,737,728` พิกเซล)
+- `python3 tests/check_range_and_assets.py` ผ่านครบ `34/34` ข้อ (รวม `410–1,973`, `1,975–2,391`, `2,394`, `2,397–2,607`, `2,610`, `2,613–3,631`, `asset-rip`, `sound-cut`)
+- `python3 tests/check_scenarios.py` ผ่านครบ `11/11` ข้อ และ `python3 tests/check_rom_probe.py` ผ่านครบ `17/17` ข้อ
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- โหมดหน้าต่างจริง (`./reimpl/mappy --from 1975`) ยังไม่ได้เปิดดูซ้ำบนหน้าจอใน sandbox รอบนี้
+- ฉากถัดไป `demo-play` (`3,632–5,532`) และ AI ไล่ล่าของ `CatActor` / แผนที่บ้าน 6 ชั้น (`make_round1_layout`) รอออกแบบและสร้างต่อในงานถัดไป
+**ข้อควรรู้**
+- header ใน `reimpl/src/` ใช้พาธอ้างอิงจาก `reimpl/src/` ทั้งหมด (เช่น `#include "world/mansion_world.hpp"`, `#include "core/hud.hpp"`) และ `MansionWorld::step(dt, input)` ใช้ `PlayerInput { move_x, action_door }` เดียวกันสำหรับทุก controller
+**งานถัดไป** ออกแบบและสร้างฉาก **`demo-play` (`3,632–5,532`)** บน `MansionWorld` (เพิ่ม `make_round1_layout()`, ตารางอินพุต ROM `$A88E`, และ AI ของ `Meowky`/`Goro`)
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: เพิ่มสารบัญเสียงและเพลงทั้ง 23 ช่อง `knowledge/audio/sound-catalog.md`
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `72f4ca8`

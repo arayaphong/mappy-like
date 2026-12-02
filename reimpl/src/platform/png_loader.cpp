@@ -1,4 +1,4 @@
-#include "png_loader.hpp"
+#include "platform/png_loader.hpp"
 
 #ifdef HAVE_SDL2_IMAGE
 #include <SDL_image.h>

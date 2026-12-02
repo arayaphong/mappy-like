@@ -1,10 +1,11 @@
-#ifndef MAPPY_REIMPL_SCENE_HPP
-#define MAPPY_REIMPL_SCENE_HPP
+#ifndef MAPPY_REIMPL_CORE_SCENE_HPP
+#define MAPPY_REIMPL_CORE_SCENE_HPP
 
-#include "draw_commands.hpp"
+#include "core/draw_commands.hpp"
 
 #include <cstddef>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace mappy {
@@ -102,4 +103,4 @@ private:
 
 }  // namespace mappy
 
-#endif  // MAPPY_REIMPL_SCENE_HPP
+#endif  // MAPPY_REIMPL_CORE_SCENE_HPP

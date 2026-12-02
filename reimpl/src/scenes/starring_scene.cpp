@@ -1,4 +1,7 @@
-#include "starring_scene.hpp"
+#include "scenes/starring_scene.hpp"
+
+#include "core/arcade_constants.hpp"
+#include "core/hud.hpp"
 
 #include <algorithm>
 
@@ -6,14 +9,14 @@ namespace mappy {
 
 namespace {
 
-constexpr double kTimeEpsilon = 1e-9;
-constexpr double kVBlankSec = 0.0165;  // 25,344 / 1,536,000 s
-
-constexpr double kRefW = 224.0;
-constexpr double kRefH = 288.0;
-constexpr double kGridCols = 28.0;
-constexpr double kGridRows = 36.0;
-constexpr double kNeutralStageScrollCells = -0.125;
+using colors::kBlue;
+using colors::kCream;
+using colors::kGreen;
+using colors::kIceWhite;
+using colors::kOrange;
+using colors::kPink;
+using colors::kRed;
+using colors::kYellow;
 
 // Continuous motion speeds in normalized screen ratios per second:
 // 2 reference pixels per 0.0165 s VBlank (~121.21 ref px/s).
@@ -35,24 +38,6 @@ constexpr double kLogoOffBottomRelY = 282.0 / kRefH;
 constexpr double kLogoWrapTopRelY = -36.0 / kRefH;
 constexpr double kLogoCastHeaderRelY = 32.0 / kRefH;
 constexpr double kLogoHowtoRelY = 80.0 / kRefH;
-
-constexpr RgbColor kGreen{0x00, 0xFF, 0x00};     // group 0  (0xFF00FF00)
-constexpr RgbColor kBlue{0x21, 0x68, 0xFF};      // group 1  (0xFF2168FF)
-constexpr RgbColor kYellow{0xDE, 0xDE, 0x00};    // group 2  (0xFFDEDE00)
-constexpr RgbColor kRed{0xDE, 0x00, 0x00};       // group 3  (0xFFDE0000)
-constexpr RgbColor kIceWhite{0xDE, 0xDE, 0xFF};  // group 7  (0xFFDEDEFF)
-constexpr RgbColor kCream{0xFF, 0xDE, 0xAE};     // group 9  (0xFFFFDEAE)
-constexpr RgbColor kOrange{0xDE, 0x97, 0x00};    // group 11 (0xFFDE9700)
-constexpr RgbColor kPink{0xFF, 0x97, 0xFF};      // group 12 (0xFFFF97FF)
-
-void put_hud_text(FrameDrawList& out, int col, int row, RgbColor color, const char* text) {
-    out.fg_texts.push_back(TextDrawCmd{
-        text,
-        static_cast<double>(col) / kGridCols,
-        static_cast<double>(row) / kGridRows,
-        color,
-    });
-}
 
 void put_scrolled_text(std::vector<TextDrawCmd>& dst,
                        double base_rel_x,
@@ -282,9 +267,7 @@ double StarringScene::advance(double dt_sec) {
 
 void StarringScene::collect_draw_commands(FrameDrawList& out) const {
     // Persistent top & bottom HUD:
-    put_hud_text(out, 3, 0, kRed, "1UP   HIGH SCORE");
-    put_hud_text(out, 5, 1, kCream, "00     20000");
-    put_hud_text(out, 2, 35, kYellow, "CREDIT 0");
+    emit_hud(out);
 
     // During horizontal camera scroll, Title screen text & red NAMCO mark slide out left:
     if (phase_ == Phase::ScrollToStarring) {

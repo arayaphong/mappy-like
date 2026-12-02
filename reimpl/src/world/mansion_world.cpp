@@ -1,0 +1,170 @@
+#include "world/mansion_world.hpp"
+
+#include "core/arcade_constants.hpp"
+
+#include <cmath>
+
+namespace mappy {
+
+void MansionWorld::load(const MansionLayout& layout) {
+    layout_ = layout;
+    camera_.reset(layout_.max_scroll_px);
+    mappy_.reset();
+    cats_.clear();
+    doors_.clear();
+    trampolines_.clear();
+    microwave_.reset();
+    hud_ = HudState{};
+    frozen_ = false;
+    pending_sfx_.clear();
+
+    for (const DoorDef& d : layout_.doors) {
+        doors_.emplace_back(d.wx, d.uy, d.is_power, d.opens_right);
+    }
+    for (const TrampolineShaftDef& s : layout_.shafts) {
+        trampolines_.emplace_back(s.tramp_wx, s.tramp_uy, s.tramp_w);
+    }
+    items_.load(layout_.items);
+}
+
+std::size_t MansionWorld::spawn_cat(CatActor::Kind kind,
+                                    double wx,
+                                    double uy,
+                                    bool facing_right) {
+    CatActor cat;
+    cat.spawn(kind, wx, uy, facing_right);
+    cats_.push_back(cat);
+    return cats_.size() - 1;
+}
+
+void MansionWorld::open_door(std::size_t door_index) {
+    if (door_index >= doors_.size()) {
+        return;
+    }
+    Door& door = doors_[door_index];
+    if (!door.open()) {
+        return;
+    }
+    // Normal door slams immediately onto any nearby cat in the swing direction.
+    if (!door.is_power()) {
+        const int swing_dir = door.opens_right() ? 1 : -1;
+        for (CatActor& cat : cats_) {
+            if (!cat.is_active() || cat.is_swept()) {
+                continue;
+            }
+            const bool same_floor = std::abs(cat.uy() - (door.uy() + 8.0)) < 6.0;
+            const bool in_swing = (swing_dir > 0)
+                                ? (cat.wx() >= door.wx() - 4.0 && cat.wx() <= door.wx() + 24.0)
+                                : (cat.wx() <= door.wx() + 28.0 && cat.wx() >= door.wx() - 16.0);
+            if (same_floor && in_swing) {
+                cat.hit_by_door(swing_dir);
+            }
+        }
+    }
+}
+
+void MansionWorld::step(double dt_sec, const PlayerInput& input) {
+    if (dt_sec <= 0.0) {
+        return;
+    }
+    const double dt_frames = dt_sec / kVBlankSec;
+
+    // Power door flashing cycles independently of physics pause once enabled.
+    for (Door& door : doors_) {
+        door.update_flash(dt_frames);
+    }
+
+    if (frozen_) {
+        return;
+    }
+
+    // Advance actors, microwave, and doors (microwave updates before door triggers fire it;
+    // cats update before microwave collision checks so newly swept cats start at age 0).
+    mappy_.update(dt_frames, input, layout_, trampolines_, pending_sfx_);
+    microwave_.update(dt_frames);
+
+    for (Door& door : doors_) {
+        const Door::UpdateEvents ev = door.update(dt_frames);
+        if (ev.fire_microwave) {
+            const int wave_dir = door.opens_right() ? 1 : -1;
+            microwave_.fire(door.wx(), door.uy() - 8.0, wave_dir);
+        }
+        if (ev.microwave_sfx) {
+            pending_sfx_.emplace_back("sfx_microwave");
+        }
+    }
+
+    // Handle player door-open action after updating already-swinging doors so the trigger
+    // frame renders closed impact (progress 0) cleanly before swinging next frame.
+    if (input.action_door && mappy_.is_visible() && mappy_.is_on_floor()) {
+        for (std::size_t i = 0; i < doors_.size(); ++i) {
+            if (doors_[i].is_closed() && doors_[i].is_near_actor(mappy_.wx(), mappy_.uy())) {
+                open_door(i);
+                break;
+            }
+        }
+    }
+
+    for (CatActor& cat : cats_) {
+        cat.update(dt_frames);
+        if (cat.is_active() && !cat.is_swept() && microwave_.hits_cat(cat.wx(), cat.uy())) {
+            cat.sweep_by_microwave(microwave_.dir());
+        }
+    }
+
+    items_.step(dt_frames, mappy_.wx(), mappy_.uy(), mappy_.is_on_floor(), hud_, pending_sfx_);
+
+    if (mappy_.is_visible()) {
+        camera_.follow(mappy_.wx());
+    }
+}
+
+void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
+    const double scroll_rel_x = camera_.scroll_rel_x();
+
+    // 1. Background mansion artwork + foreground roof (strict Z-order behind roof fascia).
+    if (!layout_.bg_image.empty()) {
+        ImageDrawCmd bg;
+        bg.image = layout_.bg_image;
+        bg.rel_x = -scroll_rel_x;
+        bg.rel_y = Camera::to_rel_y(layout_.bg_uy);
+        out.bg_images.push_back(std::move(bg));
+    }
+    if (!layout_.roof_image.empty()) {
+        ImageDrawCmd roof;
+        roof.image = layout_.roof_image;
+        roof.rel_x = -scroll_rel_x;
+        roof.rel_y = Camera::to_rel_y(layout_.roof_uy);
+        out.fg_images.push_back(std::move(roof));
+    }
+
+    // 2. Doors & procedural trampolines in background layer.
+    for (const Door& door : doors_) {
+        door.emit_draw(out, camera_);
+    }
+    for (const Trampoline& tramp : trampolines_) {
+        tramp.emit_draw(out, camera_);
+    }
+
+    // 3. Playfield sprites: items/popups -> Mappy -> Cats -> Microwave beam.
+    items_.emit_draw(out, camera_);
+    mappy_.emit_draw(out, camera_);
+    for (const CatActor& cat : cats_) {
+        cat.emit_draw(out, camera_);
+    }
+    microwave_.emit_draw(out, camera_);
+
+    // 4. Persistent arcade HUD.
+    if (include_hud) {
+        emit_hud(out, hud_);
+    }
+}
+
+void MansionWorld::drain_sfx(std::vector<std::string>& out) {
+    for (std::string& name : pending_sfx_) {
+        out.push_back(std::move(name));
+    }
+    pending_sfx_.clear();
+}
+
+}  // namespace mappy

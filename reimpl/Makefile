@@ -15,7 +15,28 @@ endif
 
 OBJ_DIR := ../build/reimpl
 TARGET  := mappy
-SRCS    := src/main.cpp src/sprite_test_scene.cpp src/boot_self_test_scene.cpp src/title_scene.cpp src/starring_scene.cpp src/howto_scene.cpp src/sdl_renderer.cpp src/sdl_audio.cpp src/png_loader.cpp
+SRCS    := \
+	src/main.cpp \
+	src/core/hud.cpp \
+	src/world/mansion_layout.cpp \
+	src/world/trampoline.cpp \
+	src/world/door.cpp \
+	src/world/microwave.cpp \
+	src/world/cat_actor.cpp \
+	src/world/item_system.cpp \
+	src/world/mappy_actor.cpp \
+	src/world/mansion_world.cpp \
+	src/app/cli_options.cpp \
+	src/app/attract_sequence.cpp \
+	src/app/headless_runner.cpp \
+	src/scenes/sprite_test_scene.cpp \
+	src/scenes/boot_self_test_scene.cpp \
+	src/scenes/title_scene.cpp \
+	src/scenes/starring_scene.cpp \
+	src/scenes/howto_scene.cpp \
+	src/platform/png_loader.cpp \
+	src/platform/sdl_renderer.cpp \
+	src/platform/sdl_audio.cpp
 OBJS    := $(patsubst src/%.cpp,$(OBJ_DIR)/%.o,$(SRCS))
 DEPS    := $(OBJS:.o=.d)
 
@@ -27,8 +48,8 @@ $(TARGET): $(OBJS)
 	$(CXX) $(CXXFLAGS) -o $@ $(OBJS) $(SDL_LIBS) $(IMG_LIBS)
 
 $(OBJ_DIR)/%.o: src/%.cpp
-	@mkdir -p $(OBJ_DIR)
-	$(CXX) $(CXXFLAGS) -MMD -MP $(SDL_CFLAGS) $(IMG_CFLAGS) -c $< -o $@
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -Isrc -MMD -MP $(SDL_CFLAGS) $(IMG_CFLAGS) -c $< -o $@
 
 -include $(DEPS)
 

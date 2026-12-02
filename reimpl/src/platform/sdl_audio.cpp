@@ -1,4 +1,4 @@
-#include "sdl_audio.hpp"
+#include "platform/sdl_audio.hpp"
 
 #include <algorithm>
 #include <cstring>

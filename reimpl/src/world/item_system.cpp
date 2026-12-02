@@ -1,0 +1,162 @@
+#include "world/item_system.hpp"
+
+#include "core/arcade_constants.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+namespace mappy {
+
+namespace {
+constexpr double kScorePopupFrames = 121.0;
+constexpr double kMultiplierBadgeFrames = 120.0;
+}  // namespace
+
+void ItemSystem::load(const std::vector<ItemDef>& defs) {
+    items_.clear();
+    items_.reserve(defs.size());
+    for (const ItemDef& def : defs) {
+        Instance inst;
+        inst.def = def;
+        items_.push_back(inst);
+    }
+    visible_ = true;
+    active_blink_pair_ = -1;
+    completed_pairs_ = 0;
+}
+
+int ItemSystem::count_uncollected_in_pair(int pair_id) const {
+    int count = 0;
+    for (const Instance& inst : items_) {
+        if (!inst.collected && inst.def.pair_id == pair_id) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+void ItemSystem::step(double dt_frames,
+                      double mappy_wx,
+                      double mappy_uy,
+                      bool mappy_can_pickup,
+                      HudState& hud,
+                      std::vector<std::string>& sfx_out) {
+    // 1. Advance active blink and popup timers before resolving new pickups on this step.
+    for (Instance& inst : items_) {
+        if (!inst.collected) {
+            if (visible_ && active_blink_pair_ == inst.def.pair_id) {
+                inst.blink_frames += dt_frames;
+            }
+        } else {
+            inst.popup_frames += dt_frames;
+        }
+    }
+
+    if (!visible_ || !mappy_can_pickup) {
+        return;
+    }
+
+    // 2. Check Mappy pickup overlap in slot order.
+    for (Instance& inst : items_) {
+        if (inst.collected) {
+            continue;
+        }
+        const bool same_floor = std::abs(mappy_uy - inst.def.uy) < 4.0;
+        const bool in_x = (mappy_wx + 1e-6 >= inst.def.wx - inst.def.pickup_left_ext)
+                       && (mappy_wx - 1e-6 <= inst.def.wx + inst.def.pickup_right_ext);
+        if (!same_floor || !in_x) {
+            continue;
+        }
+
+        inst.collected = true;
+        inst.popup_frames = 0.0;
+
+        if (active_blink_pair_ == inst.def.pair_id) {
+            ++completed_pairs_;
+            inst.mult_badge = std::min(completed_pairs_ - 1, 2);
+            active_blink_pair_ = -1;
+        } else {
+            if (count_uncollected_in_pair(inst.def.pair_id) > 0) {
+                active_blink_pair_ = inst.def.pair_id;
+                for (Instance& other : items_) {
+                    if (!other.collected && other.def.pair_id == inst.def.pair_id) {
+                        other.blink_frames = 0.0;
+                    }
+                }
+            } else {
+                active_blink_pair_ = -1;
+            }
+        }
+
+        if (hud.score_enabled) {
+            const int base_pts = (inst.def.item_type + 1) * 100;
+            const int mult = (inst.mult_badge >= 0) ? (inst.mult_badge + 2) : 1;
+            hud.score_1up += base_pts * mult;
+            if (hud.score_1up > hud.high_score) {
+                hud.high_score = hud.score_1up;
+            }
+        }
+
+        sfx_out.emplace_back("sfx_item");
+    }
+}
+
+void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
+    if (!visible_) {
+        return;
+    }
+
+    for (const Instance& inst : items_) {
+        if (!inst.collected) {
+            if (active_blink_pair_ == inst.def.pair_id
+                && inst.blink_frames + 1e-6 >= inst.def.blink_delay_frames) {
+                const double phase = inst.blink_frames - inst.def.blink_delay_frames;
+                if (((static_cast<int>(std::floor(phase + 1e-6)) / 4) & 1) != 0) {
+                    continue;
+                }
+            }
+            const double sx = cam.world_to_screen_x(inst.def.wx);
+            if (sx + 16.0 > 0.0 && sx < kRefW) {
+                ImageDrawCmd cmd;
+                cmd.image = "items";
+                cmd.frame_index = inst.def.item_type;
+                cmd.frame_w = 16;
+                cmd.rel_x = sx / kRefW;
+                cmd.rel_y = Camera::to_rel_y(inst.def.uy);
+                out.sprites.push_back(std::move(cmd));
+            }
+            continue;
+        }
+
+        if (inst.popup_frames + 1e-6 < kScorePopupFrames) {
+            const double sx = cam.world_to_screen_x(inst.def.score_wx);
+            if (sx + 16.0 > 0.0 && sx < kRefW) {
+                ImageDrawCmd cmd;
+                cmd.image = "item_scores";
+                cmd.frame_index = inst.def.item_type;
+                cmd.frame_w = 16;
+                cmd.rel_x = sx / kRefW;
+                cmd.rel_y = Camera::to_rel_y(inst.def.score_uy);
+                out.sprites.push_back(std::move(cmd));
+            }
+
+            if (inst.mult_badge >= 0 && inst.popup_frames + 1e-6 < kMultiplierBadgeFrames) {
+                const double mx = cam.world_to_screen_x(inst.def.score_wx + 16.0);
+                if (mx + 16.0 > 0.0 && mx < kRefW) {
+                    const int tick = static_cast<int>(std::floor(inst.popup_frames + 1e-6))
+                                   + inst.def.mult_phase_frames;
+                    const int pal = (tick / 4) % 3;
+                    ImageDrawCmd mcmd;
+                    mcmd.image = "multipliers";
+                    mcmd.frame_index = inst.mult_badge * 3 + pal;
+                    mcmd.frame_w = 16;
+                    mcmd.rel_x = mx / kRefW;
+                    mcmd.rel_y = Camera::to_rel_y(inst.def.score_uy);
+                    out.sprites.push_back(std::move(mcmd));
+                }
+            }
+        }
+    }
+}
+
+}  // namespace mappy

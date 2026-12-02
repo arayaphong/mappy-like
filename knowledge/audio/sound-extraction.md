@@ -47,6 +47,6 @@ updated: 2026-12-02
 
 ## 4. การเล่นเสียงใน `reimpl/` (`SdlAudio`)
 
-- `reimpl/src/sdl_audio.hpp/.cpp` เปิดอุปกรณ์เสียงของ SDL2 โดยตรงที่ **`48,000 Hz`, `AUDIO_S16LSB`, mono** (บัฟเฟอร์ `512` ตัวอย่าง, ไม่ต้องพึ่ง `SDL2_mixer`)
+- `reimpl/src/platform/sdl_audio.hpp/.cpp` เปิดอุปกรณ์เสียงของ SDL2 โดยตรงที่ **`48,000 Hz`, `AUDIO_S16LSB`, mono** (บัฟเฟอร์ `512` ตัวอย่าง, ไม่ต้องพึ่ง `SDL2_mixer`)
 - โหลดไฟล์ `assets/<name>.wav` ด้วย `SDL_LoadWAV` แคชไว้ในหน่วยความจำ และมิกซ์หลายเสียงพร้อมกันใน audio callback ด้วย `SDL_MixAudioFormat`
 - ชั้นลอจิคฉาก (`Scene`) ไม่เรียก SDL โดยตรง แต่ส่งชื่อคลิปผ่านคิวเหตุการณ์ `drain_sfx()` ตอน `advance(dt_sec)` (และล้างคิวทิ้งเมื่อข้ามเฟรมด้วย `--start-frame` เพื่อไม่ให้เสียงที่ข้ามไปดังพร้อมกัน)

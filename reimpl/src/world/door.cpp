@@ -1,0 +1,98 @@
+#include "world/door.hpp"
+
+#include "core/arcade_constants.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+namespace mappy {
+
+namespace {
+// 24-frame period = 8 steps of 3 frames: [cyan, cyan, red, red, gold, pink, pink, gold]
+// starting at step 1 (remaining 3 frames of cyan).
+constexpr std::array<int, 8> kPowerDoorColorCycle = {1, 1, 2, 2, 3, 4, 4, 3};
+}  // namespace
+
+Door::Door(double wx, double uy, bool is_power, bool opens_right)
+    : wx_(wx), uy_(uy), is_power_(is_power), opens_right_(opens_right) {}
+
+void Door::enable_flashing(bool enabled) {
+    if (enabled && !flashing_) {
+        flashing_ = true;
+        flash_frames_ = 0.0;
+        closed_color_idx_ = kPowerDoorColorCycle[1];
+    } else if (!enabled) {
+        flashing_ = false;
+    }
+}
+
+void Door::update_flash(double dt_frames) {
+    if (!is_power_ || !flashing_) {
+        return;
+    }
+    flash_frames_ += dt_frames;
+    const int idx = (static_cast<int>(std::floor(flash_frames_ / 3.0 + 1e-6)) + 1) % 8;
+    closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>(idx)];
+}
+
+bool Door::open() {
+    if (opening_ || progress_ > 0.0) {
+        return false;
+    }
+    opening_ = true;
+    open_frames_ = 0.0;
+    return true;
+}
+
+Door::UpdateEvents Door::update(double dt_frames) {
+    UpdateEvents ev;
+    if (!opening_) {
+        return ev;
+    }
+
+    open_frames_ += dt_frames;
+    if (open_frames_ <= 0.0) {
+        progress_ = 0.0;
+    } else if (open_frames_ <= 1.0) {
+        progress_ = open_frames_;
+    } else {
+        progress_ = std::min(3.0, 1.0 + (open_frames_ - 1.0) / 3.0);
+    }
+
+    if (!is_power_ && !emitted_slam_ && open_frames_ + 1e-6 >= 1.0) {
+        emitted_slam_ = true;
+        ev.slammed = true;
+    }
+    if (is_power_ && !emitted_microwave_ && open_frames_ + 1e-6 >= 8.0) {
+        emitted_microwave_ = true;
+        ev.fire_microwave = true;
+    }
+    if (is_power_ && !emitted_microwave_sfx_ && open_frames_ + 1e-6 >= 10.0) {
+        emitted_microwave_sfx_ = true;
+        ev.microwave_sfx = true;
+    }
+
+    return ev;
+}
+
+bool Door::is_near_actor(double actor_wx, double actor_uy) const {
+    const double floor_uy = uy_ + 8.0;
+    return std::abs(actor_uy - floor_uy) < 6.0 && std::abs(actor_wx - wx_) <= 24.0;
+}
+
+void Door::emit_draw(FrameDrawList& out, const Camera& cam) const {
+    const double sx = cam.world_to_screen_x(wx_);
+    if (sx + 24.0 <= 0.0 || sx >= kRefW) {
+        return;
+    }
+    DoorDrawCmd cmd;
+    cmd.rel_x = sx / kRefW;
+    cmd.rel_y = Camera::to_rel_y(uy_);
+    cmd.progress = progress_;
+    cmd.is_power = is_power_;
+    cmd.closed_color_idx = closed_color_idx_;
+    out.bg_doors.push_back(cmd);
+}
+
+}  // namespace mappy

@@ -1,7 +1,7 @@
 #ifndef MAPPY_REIMPL_SDL_RENDERER_HPP
 #define MAPPY_REIMPL_SDL_RENDERER_HPP
 
-#include "draw_commands.hpp"
+#include "core/draw_commands.hpp"
 
 #include <SDL.h>
 #include <SDL_ttf.h>

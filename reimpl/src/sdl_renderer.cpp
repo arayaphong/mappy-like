@@ -170,59 +170,111 @@ void SdlRenderer::draw_doors(const SDL_Rect& viewport,
     if (cmds.empty()) {
         return;
     }
-    const CachedTexture* entry = get_or_load_image("door_normal");
-    if (!entry || !entry->tex) {
-        return;
-    }
 
     struct PanelBox {
         double x;
         double w;
     };
-    constexpr PanelBox kBoxes[4] = {
+    constexpr PanelBox kNormalBoxes[4] = {
         {3.0,  2.0},  // frame 0: closed door body
         {4.0,  9.0},  // frame 1: swing 1
         {4.0, 14.0},  // frame 2: swing 2
         {5.0, 16.0},  // frame 3: open
+    };
+    constexpr PanelBox kPowerBoxes[4] = {
+        {18.0,  4.0},  // closed door body (inside 24x24 cell at +16)
+        { 8.0, 13.0},  // power_open frame 0: swing 1
+        { 3.0, 17.0},  // power_open frame 1: swing 2
+        { 0.0, 18.0},  // power_open frame 2: open
     };
 
     for (const DoorDrawCmd& cmd : cmds) {
         const double u = std::clamp(cmd.progress, 0.0, 3.0);
         const int y0 = static_cast<int>(std::lround(cmd.rel_y * viewport.h));
         const int y1 = static_cast<int>(std::lround((cmd.rel_y + 24.0 / kRefH) * viewport.h));
-
-        // Exact keyframe hits (0, 1, 2, 3): draw original arcade frame verbatim.
         constexpr double kSnap = 1e-4;
-        bool snapped = false;
-        for (int kf = 0; kf <= 3; ++kf) {
-            if (std::abs(u - static_cast<double>(kf)) < kSnap) {
-                const int x0 = static_cast<int>(std::lround(cmd.rel_x * viewport.w));
-                const int x1 = static_cast<int>(std::lround((cmd.rel_x + 24.0 / kRefW) * viewport.w));
-                SDL_Rect src{kf * 24, 0, 24, 24};
-                SDL_Rect dst{x0, y0, x1 - x0, y1 - y0};
-                SDL_RenderCopy(renderer_, entry->tex, &src, &dst);
-                snapped = true;
-                break;
+
+        if (!cmd.is_power) {
+            const CachedTexture* entry = get_or_load_image("door_normal");
+            if (!entry || !entry->tex) {
+                continue;
             }
-        }
-        if (snapped) {
-            continue;
-        }
+            bool snapped = false;
+            for (int kf = 0; kf <= 3; ++kf) {
+                if (std::abs(u - static_cast<double>(kf)) < kSnap) {
+                    const int x0 = static_cast<int>(std::lround(cmd.rel_x * viewport.w));
+                    const int x1 = static_cast<int>(std::lround((cmd.rel_x + 24.0 / kRefW) * viewport.w));
+                    SDL_Rect src{kf * 24, 0, 24, 24};
+                    SDL_Rect dst{x0, y0, x1 - x0, y1 - y0};
+                    SDL_RenderCopy(renderer_, entry->tex, &src, &dst);
+                    snapped = true;
+                    break;
+                }
+            }
+            if (snapped) {
+                continue;
+            }
 
-        // Between keyframes [seg, seg+1]: smoothly stretch target panel from hinge.
-        const int seg = std::min(2, static_cast<int>(std::floor(u)));
-        const double t = u - static_cast<double>(seg);
-        const PanelBox& a = kBoxes[seg];
-        const PanelBox& b = kBoxes[seg + 1];
-        const double cur_x = a.x + (b.x - a.x) * t;
-        const double cur_w = a.w + (b.w - a.w) * t;
+            const int seg = std::min(2, static_cast<int>(std::floor(u)));
+            const double t = u - static_cast<double>(seg);
+            const PanelBox& a = kNormalBoxes[seg];
+            const PanelBox& b = kNormalBoxes[seg + 1];
+            const double cur_x = a.x + (b.x - a.x) * t;
+            const double cur_w = a.w + (b.w - a.w) * t;
 
-        const int target_frame = seg + 1;
-        SDL_Rect src{target_frame * 24 + static_cast<int>(b.x), 0, static_cast<int>(b.w), 24};
-        const int x0 = static_cast<int>(std::lround((cmd.rel_x + cur_x / kRefW) * viewport.w));
-        const int x1 = static_cast<int>(std::lround((cmd.rel_x + (cur_x + cur_w) / kRefW) * viewport.w));
-        SDL_Rect dst{x0, y0, std::max(1, x1 - x0), y1 - y0};
-        SDL_RenderCopy(renderer_, entry->tex, &src, &dst);
+            const int target_frame = seg + 1;
+            SDL_Rect src{target_frame * 24 + static_cast<int>(b.x), 0, static_cast<int>(b.w), 24};
+            const int x0 = static_cast<int>(std::lround((cmd.rel_x + cur_x / kRefW) * viewport.w));
+            const int x1 = static_cast<int>(std::lround((cmd.rel_x + (cur_x + cur_w) / kRefW) * viewport.w));
+            SDL_Rect dst{x0, y0, std::max(1, x1 - x0), y1 - y0};
+            SDL_RenderCopy(renderer_, entry->tex, &src, &dst);
+        } else {
+            if (u < kSnap) {
+                const CachedTexture* closed_tex = get_or_load_image("door_power");
+                if (!closed_tex || !closed_tex->tex) {
+                    continue;
+                }
+                const int x0 = static_cast<int>(std::lround((cmd.rel_x + 16.0 / kRefW) * viewport.w));
+                const int x1 = static_cast<int>(std::lround((cmd.rel_x + 24.0 / kRefW) * viewport.w));
+                SDL_Rect src{cmd.closed_color_idx * 8, 0, 8, 24};
+                SDL_Rect dst{x0, y0, x1 - x0, y1 - y0};
+                SDL_RenderCopy(renderer_, closed_tex->tex, &src, &dst);
+                continue;
+            }
+
+            const CachedTexture* open_tex = get_or_load_image("door_power_open");
+            if (!open_tex || !open_tex->tex) {
+                continue;
+            }
+            bool snapped = false;
+            for (int kf = 1; kf <= 3; ++kf) {
+                if (std::abs(u - static_cast<double>(kf)) < kSnap) {
+                    const int x0 = static_cast<int>(std::lround(cmd.rel_x * viewport.w));
+                    const int x1 = static_cast<int>(std::lround((cmd.rel_x + 24.0 / kRefW) * viewport.w));
+                    SDL_Rect src{(kf - 1) * 24, 0, 24, 24};
+                    SDL_Rect dst{x0, y0, x1 - x0, y1 - y0};
+                    SDL_RenderCopy(renderer_, open_tex->tex, &src, &dst);
+                    snapped = true;
+                    break;
+                }
+            }
+            if (snapped) {
+                continue;
+            }
+
+            const int seg = std::min(2, static_cast<int>(std::floor(u)));
+            const double t = u - static_cast<double>(seg);
+            const PanelBox& a = kPowerBoxes[seg];
+            const PanelBox& b = kPowerBoxes[seg + 1];
+            const double cur_x = a.x + (b.x - a.x) * t;
+            const double cur_w = a.w + (b.w - a.w) * t;
+
+            SDL_Rect src{seg * 24 + static_cast<int>(b.x), 0, static_cast<int>(b.w), 24};
+            const int x0 = static_cast<int>(std::lround((cmd.rel_x + cur_x / kRefW) * viewport.w));
+            const int x1 = static_cast<int>(std::lround((cmd.rel_x + (cur_x + cur_w) / kRefW) * viewport.w));
+            SDL_Rect dst{x0, y0, std::max(1, x1 - x0), y1 - y0};
+            SDL_RenderCopy(renderer_, open_tex->tex, &src, &dst);
+        }
     }
 }
 

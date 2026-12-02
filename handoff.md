@@ -19,6 +19,24 @@
 
 ## บันทึก
 
+### 2026-12-02: เพิ่มการวาดแบบ Hybrid Smooth ให้ประตูพลังสีฟ้า (`DoorDrawCmd` รองรับทั้งประตูธรรมดาและประตูพลัง)
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `71ecf59`
+**ทำอะไรไป**
+- ขยาย `DoorDrawCmd` ใน `reimpl/src/draw_commands.hpp` (`is_power`, `closed_color_idx`) และ `SdlRenderer::draw_doors` ใน `reimpl/src/sdl_renderer.cpp` ให้วาดประตูพลังสีฟ้าแบบ **Hybrid Smooth** เปิดจากขวาไปซ้ายด้วยหลักการเดียวกับประตูไม้: คง keyframe ต้นฉบับทั้ง 4 (`closed` จาก `door_power.png` + `swing1/swing2/open` จาก `door_power_open.png`) เป๊ะ 100% และยืดความกว้างบานประตูสีฟ้าอย่างต่อเนื่องระหว่างเฟรม
+- อัปเดต `reimpl/src/howto_scene.cpp` ให้ประตูพลังใช้ `DoorDrawCmd` (`power_door_progress` ต่อเนื่อง `0 -> 3`)
+- อัปเดต `tests/check_range_and_assets.py` ให้ตรวจ keyframe ของประตูพลัง (`2,397–2,607`, `2,610`, `2,613–3,631`, เว้น 4 เฟรมกลาง `2,608–2,609` และ `2,611–2,612` ที่จงใจวาดลื่น)
+**ตรวจแล้ว**
+- `make reimpl` คอมไพล์ผ่านไม่มีคำเตือน (`-Wall -Wextra -Wpedantic`)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้ง 34 ข้อ
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- โหมดหน้าต่างจริงยังไม่ได้เปิดดูบนหน้าจอใน sandbox
+**ข้อควรรู้**
+- ประตูทั้ง 2 ชนิดในเกม (ประตูไม้ธรรมดาและประตูพลังสีฟ้า) ใช้ `DoorDrawCmd` แบบ Hybrid Smooth เหมือนกันทั้งหมดแล้ว
+**งานถัดไป** คุยกับเจ้าของงานเพื่อวางแผนก้าวถัดไป: ขึ้นโครง **Gameplay Engine จริง** (`demo-play` เฟรม `3,632–5,532` และโหมดผู้เล่นบังคับเองใน `coin-start`)
+
+— Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: จบฉาก `HowtoScene` ครบชุด (`howto-microwave` + `howto-copyright`, เฟรม `2,568–3,631`) พร้อมเสียง SFX ครบ
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `230dd69`

@@ -29,8 +29,7 @@ constexpr double kHouseRoofUy = 24.0;
 constexpr double kHouseBgUy = 64.0;
 
 constexpr double kNormalDoorWorldX = 80.0;
-constexpr double kPowerDoorClosedWorldX = 176.0;
-constexpr double kPowerDoorOpenWorldX = 160.0;
+constexpr double kPowerDoorWorldX = 160.0;  // 24x24 cell (closed bar sits at +16 = wx 176)
 constexpr double kFloor1DoorUy = 232.0;
 
 // Power door flashes starting at master frame 2301 (327 frames after 1974):
@@ -298,7 +297,7 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
     int microwave_pal = 0;
 
     double normal_door_progress = 0.0;  // continuous [0..3]: 0=closed, 1=swing1, 2=swing2, 3=open
-    int power_door_open_frame = -1;     // -1 = closed (use door_power.png), 0..2 = door_power_open.png
+    double power_door_progress = 0.0;   // continuous [0..3]: 0=closed, 1=swing1, 2=swing2, 3=open
     int power_door_closed_frame = 0;    // 0=cream, 1=cyan, 2=red, 3=gold, 4=pink
     if (scene_t_ + kEps >= kPowerDoorFlashStartSec) {
         const double flash_steps = (scene_t_ - kPowerDoorFlashStartSec) / (3.0 * kFrameSec);
@@ -479,12 +478,12 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
             mappy_flip_h = (k < 1);
             normal_door_progress = 3.0;
 
-            if (k >= 7) {
-                power_door_open_frame = 2;
-            } else if (k >= 4) {
-                power_door_open_frame = 1;
-            } else if (k >= 1) {
-                power_door_open_frame = 0;
+            if (step <= 0.0) {
+                power_door_progress = 0.0;
+            } else if (step <= 1.0) {
+                power_door_progress = step;
+            } else {
+                power_door_progress = std::min(3.0, 1.0 + (step - 1.0) / 3.0);
             }
 
             // Microwave beam sweeps left at 1.25 px/frame from wx=160 on f=2614..2724 (k=8..118).
@@ -527,7 +526,7 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
             mappy_sp = walk_pose(k, 0);
             mappy_flip_h = true;
             normal_door_progress = 3.0;
-            power_door_open_frame = 2;
+            power_door_progress = 3.0;
             break;
 
         case Phase::RightHopOffLedge: {
@@ -539,7 +538,7 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
             mappy_flip_h = true;
             scroll_px = 232.0;
             normal_door_progress = 3.0;
-            power_door_open_frame = 2;
+            power_door_progress = 3.0;
             break;
         }
 
@@ -554,7 +553,7 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
             right_tramp_dip = sample_scalar(kDipLevel, step);
             scroll_px = 232.0;
             normal_door_progress = 3.0;
-            power_door_open_frame = 2;
+            power_door_progress = 3.0;
             break;
         }
 
@@ -585,7 +584,7 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
             }
             scroll_px = 232.0;
             normal_door_progress = 3.0;
-            power_door_open_frame = 2;
+            power_door_progress = 3.0;
             break;
         }
 
@@ -599,7 +598,7 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
             right_tramp_color = (k < 18) ? kBlue : kGreen;
             scroll_px = 232.0;
             normal_door_progress = 3.0;
-            power_door_open_frame = 2;
+            power_door_progress = 3.0;
             break;
         }
 
@@ -619,7 +618,7 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
                 mappy_sp = walk_pose(k, 6);
             }
             normal_door_progress = 3.0;
-            power_door_open_frame = 2;
+            power_door_progress = 3.0;
             break;
 
         case Phase::CopyrightHold:
@@ -630,7 +629,7 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
             mappy_flip_h = false;
             scroll_px = 99.0;
             normal_door_progress = 3.0;
-            power_door_open_frame = 2;
+            power_door_progress = 3.0;
             show_copyright = true;
             break;
     }
@@ -652,7 +651,7 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
         out.fg_images.push_back(std::move(roof));
     }
 
-    // Layer 1: dynamic doors on floor 1.
+    // Layer 1: dynamic hybrid-smooth doors on floor 1.
     {
         const double nd_sx = kNormalDoorWorldX - scroll_px;
         if (nd_sx + 24.0 > 0.0 && nd_sx < kRefW) {
@@ -660,31 +659,19 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
             nd.rel_x = nd_sx / kRefW;
             nd.rel_y = kFloor1DoorUy / kRefH;
             nd.progress = normal_door_progress;
+            nd.is_power = false;
             out.bg_doors.push_back(nd);
         }
 
-        if (power_door_open_frame < 0) {
-            const double pd_sx = kPowerDoorClosedWorldX - scroll_px;
-            if (pd_sx + 8.0 > 0.0 && pd_sx < kRefW) {
-                ImageDrawCmd pd;
-                pd.image = "door_power";
-                pd.frame_index = power_door_closed_frame;
-                pd.frame_w = 8;
-                pd.rel_x = pd_sx / kRefW;
-                pd.rel_y = kFloor1DoorUy / kRefH;
-                out.bg_images.push_back(std::move(pd));
-            }
-        } else {
-            const double pd_sx = kPowerDoorOpenWorldX - scroll_px;
-            if (pd_sx + 24.0 > 0.0 && pd_sx < kRefW) {
-                ImageDrawCmd pd;
-                pd.image = "door_power_open";
-                pd.frame_index = power_door_open_frame;
-                pd.frame_w = 24;
-                pd.rel_x = pd_sx / kRefW;
-                pd.rel_y = kFloor1DoorUy / kRefH;
-                out.bg_images.push_back(std::move(pd));
-            }
+        const double pd_sx = kPowerDoorWorldX - scroll_px;
+        if (pd_sx + 24.0 > 0.0 && pd_sx < kRefW) {
+            DoorDrawCmd pd;
+            pd.rel_x = pd_sx / kRefW;
+            pd.rel_y = kFloor1DoorUy / kRefH;
+            pd.progress = power_door_progress;
+            pd.is_power = true;
+            pd.closed_color_idx = power_door_closed_frame;
+            out.bg_doors.push_back(pd);
         }
     }
 

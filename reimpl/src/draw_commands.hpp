@@ -50,13 +50,17 @@ struct TrampolineDrawCmd {
     RgbColor color{};
 };
 
-// Hybrid smooth wooden door drawn in background layer using assets/door_normal.png:
-// hits the exact 4 arcade keyframes at progress = 0, 1, 2, 3 and smoothly interpolates
+// Hybrid smooth door drawn in background layer:
+// - Normal wooden door (`is_power = false`, `door_normal.png`, opens right)
+// - Power / microwave door (`is_power = true`, `door_power.png` + `door_power_open.png`, opens left)
+// Hits the exact 4 arcade keyframes at progress = 0, 1, 2, 3 and smoothly interpolates
 // hinge x and panel width in between for silky-smooth high-FPS animation.
 struct DoorDrawCmd {
-    double rel_x = 0.0;     // 24x24 cell left edge as fraction of 224
-    double rel_y = 0.0;     // 24x24 cell top edge as fraction of 288
-    double progress = 0.0;  // continuous [0.0..3.0]: 0=closed, 1=swing1, 2=swing2, 3=open
+    double rel_x = 0.0;        // 24x24 cell left edge as fraction of 224
+    double rel_y = 0.0;        // 24x24 cell top edge as fraction of 288
+    double progress = 0.0;     // continuous [0.0..3.0]: 0=closed, 1=swing1, 2=swing2, 3=open
+    bool is_power = false;     // false = normal door (right), true = power door (left)
+    int closed_color_idx = 0;  // closed color frame index for power door (0..4)
 };
 
 // Layered draw list:

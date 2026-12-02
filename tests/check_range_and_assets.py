@@ -175,9 +175,19 @@ def check_reimpl_sprite_test():
     check(rc == 0 and "Matched 1 frame (frame 2394)" in line or "Matched 1 frames (frames 2394-2394)" in line,
           f"reimpl/mappy matches master on door-swing2 keyframe (2394): {line[:85]}")
 
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "2397", "--to", "3631")
-    check(rc == 0 and "Matched 1235 frames (frames 2397-3631)" in line,
-          f"reimpl/mappy matches master on door-open..howto-copyright (2397-3631): {line[:85]}")
+    # Power door swing also uses hybrid smooth interpolation on frames 2608-2609 and 2611-2612,
+    # while all 4 keyframes (2606, 2607, 2610, 2613+) match master bit-for-bit.
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "2397", "--to", "2607")
+    check(rc == 0 and "Matched 211 frames (frames 2397-2607)" in line,
+          f"reimpl/mappy matches master on door-open..power-swing1 (2397-2607): {line[:85]}")
+
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "2610", "--to", "2610")
+    check(rc == 0 and ("Matched 1 frame (frame 2610)" in line or "Matched 1 frames (frames 2610-2610)" in line),
+          f"reimpl/mappy matches master on power-swing2 keyframe (2610): {line[:85]}")
+
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "2613", "--to", "3631")
+    check(rc == 0 and "Matched 1019 frames (frames 2613-3631)" in line,
+          f"reimpl/mappy matches master on power-open..howto-copyright (2613-3631): {line[:85]}")
 
 
 def main():

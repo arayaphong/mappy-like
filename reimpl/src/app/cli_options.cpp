@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <ostream>
 
 namespace mappy {
 
@@ -30,7 +31,10 @@ bool parse_cli_options(int argc, char** argv, CliOptions& opt, std::string& erro
             return argv[++i];
         };
 
-        if (arg == "--headless") {
+        if (arg == "-h" || arg == "--help") {
+            opt.show_help = true;
+            return true;
+        } else if (arg == "--headless") {
             const char* v = need_val("--headless");
             if (!v) return false;
             char* end = nullptr;
@@ -85,6 +89,31 @@ bool parse_cli_options(int argc, char** argv, CliOptions& opt, std::string& erro
         return false;
     }
     return true;
+}
+
+void print_cli_usage(std::ostream& out, const char* argv0) {
+    const char* prog = (argv0 != nullptr && argv0[0] != '\0') ? argv0 : "mappy";
+    out << "Usage: " << prog << " [options]\n\n"
+        << "Options:\n"
+        << "  -h, --help                   Show this help message and exit\n"
+        << "  --scene <name>               Start directly at a named scene\n"
+        << "  --start-frame <N>, --from <N>\n"
+        << "                               Start at master `idle` frame N (default: "
+        << kMasterStartFrame << ")\n"
+        << "  --scale <N>                  Window integer scale factor (default: 3, min: 1)\n"
+        << "  --fps <N>                    Explicit FPS cap in windowed mode (0 = VSync, default: 0)\n"
+        << "  --no-vsync                   Disable VSync (with --fps 0, runs uncapped)\n"
+        << "  --assets <dir>               Path to assets directory (default: auto-detected assets/)\n"
+        << "  --headless <N>               Run N frames offscreen (requires --trace-av)\n"
+        << "  --trace-av                   Write raw binary AV trace to stdout (used with --headless)\n"
+        << "  --input <path>               Input event script file (optional)\n\n"
+        << "Valid --scene names:\n"
+        << "  boot-sprite-test, boot-self-test, title, starring, howto, demo-play, top5\n\n"
+        << "Windowed controls:\n"
+        << "  Esc      Quit\n"
+        << "  R        Reset to starting scene/frame\n"
+        << "  A        Toggle auto-loop\n"
+        << "  N / Tab  Skip to next scene\n";
 }
 
 }  // namespace mappy

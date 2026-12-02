@@ -19,6 +19,25 @@
 
 ## บันทึก
 
+### 2026-12-03: เพิ่มตัวเลือก `-h` / `--help` ใน CLI ของ `./reimpl/mappy`
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `587ebaf`
+**ทำอะไรไป**
+- เพิ่ม `show_help` และ `print_cli_usage()` ใน [cli_options.hpp](reimpl/src/app/cli_options.hpp) / [cli_options.cpp](reimpl/src/app/cli_options.cpp) และจัดการใน [main.cpp](reimpl/src/main.cpp):
+  - รองรับ `-h` และ `--help` เพื่อพิมพ์วิธีใช้งาน แฟล็กทั้งหมด พร้อมค่าเริ่มต้น ชื่อฉากสำหรับ `--scene` และปุ่มควบคุมหน้าต่าง แล้วจบด้วยรหัส `0`
+  - เพิ่มคำแนะนำ `Try '... --help' for usage.` เมื่อส่ง argument ไม่ถูกต้อง (`exit 2`)
+**ตรวจแล้ว**
+- `make reimpl` ผ่าน `exit 0`, 0 warnings
+- `./reimpl/mappy --help` และ `./reimpl/mappy -h` ผ่าน `exit 0`; `./reimpl/mappy --unknown-flag` คืน `exit 2` พร้อมคำแนะนำ `--help`
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้งหมดหลังแก้โค้ดครั้งสุดท้าย (`exit 0`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ไม่มีการเปลี่ยนแปลงส่วน gameplay / GUI (`check_scenarios.py` และ `check_rom_probe.py` รันผ่านไว้ตั้งแต่ `587ebaf`)
+**ข้อควรรู้**
+- `-h` / `--help` คืนค่า `true` ทันทีตั้งแต่ใน `parse_cli_options()` จึงไม่ต้องส่ง `--trace-av` คู่กัน
+**งานถัดไป** ทดสอบหน้าต่าง GUI และเริ่มออกแบบ/สร้างโหมดผู้เล่นจริง (`coin-start` / Round 1 gameplay)
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-03, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-03: ปรับฟิสิกส์/AI ของ `CatActor`, แทรมโพลีน และเกต HUD คะแนนไมโครเวฟ ให้ฉาก `demo-play` กวาดทั้ง `Meowky #0` + `Goro` (`400×2`) และเดินตรงตาม Master จน Mappy ตาย (`spin_start=5363`)
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `e6bd527`

@@ -216,8 +216,13 @@ int main(int argc, char** argv) {
     mappy::CliOptions opt;
     std::string error;
     if (!mappy::parse_cli_options(argc, argv, opt, error)) {
-        std::cerr << "mappy-reimpl: " << error << "\n";
+        std::cerr << "mappy-reimpl: " << error << "\n"
+                  << "Try '" << argv[0] << " --help' for usage.\n";
         return 2;
+    }
+    if (opt.show_help) {
+        mappy::print_cli_usage(std::cout, argv[0]);
+        return 0;
     }
 
     mappy::SceneSequence sequence;

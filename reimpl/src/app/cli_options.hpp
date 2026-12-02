@@ -5,11 +5,13 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <iosfwd>
 #include <string>
 
 namespace mappy {
 
 struct CliOptions {
+    bool show_help = false;
     bool headless = false;
     uint64_t headless_frames = 0;
     bool trace_av = false;
@@ -24,6 +26,7 @@ struct CliOptions {
 
 std::filesystem::path default_assets_dir(const char* argv0);
 bool parse_cli_options(int argc, char** argv, CliOptions& opt, std::string& error);
+void print_cli_usage(std::ostream& out, const char* argv0);
 
 }  // namespace mappy
 

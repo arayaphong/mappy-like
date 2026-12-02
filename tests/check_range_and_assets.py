@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for Task C (--from/--to/--checkpoint in pixel-diff) and asset-rip outputs."""
 
+import math
 import subprocess
 import sys
 import tempfile
@@ -9,6 +10,9 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "lib"))
+from av_trace import ReimplTrace  # noqa: E402
+from master import Master  # noqa: E402
 COMPARE = ROOT / "tools" / "pixel-diff.py"
 REPLAY = ROOT / "tools" / "master-replay.py"
 ASSET_RIP = ROOT / "tools" / "asset-rip.py"
@@ -106,7 +110,6 @@ def check_assets():
     door_n_img = Image.open(ASSETS_DIR / "door_normal.png")
     door_p_img = Image.open(ASSETS_DIR / "door_power.png")
     door_po_img = Image.open(ASSETS_DIR / "door_power_open.png")
-    mw_img = Image.open(ASSETS_DIR / "microwave.png")
     items_img = Image.open(ASSETS_DIR / "items.png")
     scores_img = Image.open(ASSETS_DIR / "item_scores.png")
     mult_img = Image.open(ASSETS_DIR / "multipliers.png")
@@ -117,10 +120,12 @@ def check_assets():
           and logo_img.size == (176, 48) and namco_img.size == (56, 8)
           and house_bg_img.size == (480, 208) and house_roof_img.size == (480, 40)
           and door_n_img.size == (96, 24) and door_p_img.size == (40, 24)
-          and door_po_img.size == (72, 24) and mw_img.size == (48, 32)
+          and door_po_img.size == (72, 24)
           and items_img.size == (80, 16) and scores_img.size == (80, 16)
           and mult_img.size == (144, 16),
-          f"active sprites/layers in assets/: mappy={mappy_img.size}, house_bg={house_bg_img.size}, door_po={door_po_img.size}, mw={mw_img.size}, items={items_img.size}, mult={mult_img.size}")
+          f"active sprites/layers in assets/: mappy={mappy_img.size}, house_bg={house_bg_img.size}, door_po={door_po_img.size}, items={items_img.size}, mult={mult_img.size}")
+    check(not (ASSETS_DIR / "microwave.png").exists(),
+          "procedural radiating vector microwave does not leave unused microwave.png in assets/")
     check(spr_img.size == (2048, 256) and til_img.size == (2048, 512),
           f"raw reference sheets in tmp/: sprites={spr_img.size}, tiles={til_img.size}")
     check(not (ASSETS_DIR / "sprites.png").exists() and not (ASSETS_DIR / "tiles.png").exists(),
@@ -185,9 +190,78 @@ def check_reimpl_sprite_test():
     check(rc == 0 and ("Matched 1 frame (frame 2610)" in line or "Matched 1 frames (frames 2610-2610)" in line),
           f"reimpl/mappy matches master on power-swing2 keyframe (2610): {line[:85]}")
 
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "2613", "--to", "3631")
-    check(rc == 0 and "Matched 1019 frames (frames 2613-3631)" in line,
-          f"reimpl/mappy matches master on power-open..howto-copyright (2613-3631): {line[:85]}")
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "2613", "--to", "2613")
+    check(rc == 0 and ("Matched 1 frame (frame 2613)" in line or "Matched 1 frames (frames 2613-2613)" in line),
+          f"reimpl/mappy matches master on power-open keyframe (2613): {line[:85]}")
+
+    check_procedural_microwave_window()
+
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "2725", "--to", "3631")
+    check(rc == 0 and "Matched 907 frames (frames 2725-3631)" in line,
+          f"reimpl/mappy matches master on post-microwave..howto-copyright (2725-3631): {line[:85]}")
+
+
+def check_procedural_microwave_window():
+    """Semantic + masked pixel check on 2614-2724 where procedural radiating vector microwave sweeps."""
+    master = Master("idle")
+    total_reimpl_frames = (2724 - 410) + 1  # 2315
+    outside_mismatch = None
+    min_wave_pixels = None
+    checked_frames = 0
+    onscreen_wave_frames = 0
+
+    with ReimplTrace(REIMPL_BIN, total_reimpl_frames) as trace:
+        for rf, raster, _ in trace:
+            mf = 410 + rf
+            if mf < 2614:
+                continue
+            checked_frames += 1
+            age = mf - 2614
+            beam_sx = 160.0 - age * 1.25 - 37.0
+            ux0 = max(0, math.floor(beam_sx) - 2)
+            ux1 = min(224, math.ceil(beam_sx) + 18)
+
+            # Raw 288x224 raster maps upright (ux, uy) -> raw row ry = 223 - ux, col rx = uy.
+            ref = master.raster(mf)
+            if ref is not None and outside_mismatch is None:
+                row_stride = 288 * 4
+                c_start = 224 * 4
+                c_end = 256 * 4
+                r_mv = memoryview(raster)
+                m_mv = memoryview(ref)
+                for ry in range(224):
+                    ux = 223 - ry
+                    base = ry * row_stride
+                    if ux0 <= ux < ux1:
+                        if r_mv[base:base + c_start] != m_mv[base:base + c_start] or \
+                           r_mv[base + c_end:base + row_stride] != m_mv[base + c_end:base + row_stride]:
+                            outside_mismatch = (mf, ux)
+                            break
+                    else:
+                        if r_mv[base:base + row_stride] != m_mv[base:base + row_stride]:
+                            outside_mismatch = (mf, ux)
+                            break
+
+            if beam_sx >= 0.0 and beam_sx + 16.0 <= 224.0:
+                onscreen_wave_frames += 1
+                bx0 = max(0, math.floor(beam_sx))
+                bx1 = min(224, math.ceil(beam_sx) + 16)
+                wave_px = 0
+                for ux in range(bx0, bx1):
+                    ry = 223 - ux
+                    base = ry * 288 * 4
+                    for uy in range(224, 256):
+                        off = base + uy * 4
+                        if max(raster[off], raster[off + 1], raster[off + 2]) >= 120:
+                            wave_px += 1
+                if min_wave_pixels is None or wave_px < min_wave_pixels:
+                    min_wave_pixels = wave_px
+        trace.finish()
+
+    check(checked_frames == 111 and outside_mismatch is None,
+          f"2614-2724 pixels outside beam box match master bit-for-bit ({checked_frames} frames, mismatch={outside_mismatch})")
+    check(onscreen_wave_frames == 99 and min_wave_pixels is not None and min_wave_pixels >= 20,
+          f"2614-2712 procedural vector microwave renders >=20 wave pixels/frame (frames={onscreen_wave_frames}, min_px={min_wave_pixels})")
 
 
 def main():

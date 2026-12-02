@@ -19,6 +19,28 @@
 
 ## บันทึก
 
+### 2026-12-02: เปลี่ยนลำแสงไมโครเวฟเป็น Procedural Radiating Vector Wave (`MicrowaveDrawCmd`) และลบ `assets/microwave.png`
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `9a26626`
+**ทำอะไรไป**
+- เพิ่ม `MicrowaveDrawCmd` และ `FrameDrawList::sprite_microwaves` ใน `reimpl/src/core/draw_commands.hpp` พร้อมเมธอด `SdlRenderer::draw_microwaves()` ใน `reimpl/src/platform/sdl_renderer.hpp/.cpp` วาดคลื่นส่วนโค้งวงกลมแผ่ขยายด้วย `SDL_RenderGeometry` (`kInnerR = 6.5` .. `kOuterR = 23.0`, 3 สี `#2168FF` / `#00B851` / `#DE0000` ไล่สีและเฟดขอบเข้า-ออกต่อเนื่อง)
+- ปรับ `MicrowaveBeam` ใน `reimpl/src/world/microwave.cpp` ให้เคลื่อนที่ต่อเนื่อง `1.25 px/เฟรม` (ไม่ปัดเศษเป็นขั้น), ชน Meowky ที่เฟรม `2,631` ตรงกับต้นฉบับ และส่ง `MicrowaveDrawCmd` แทนสไปรต์ PNG
+- ลบ `assets/microwave.png` และ `build_microwave_strip()` ออกจาก `tools/asset-rip.py` พร้อมอัปเดต `tests/masters/assets.sha256`
+- เพิ่มการตรวจเชิงความหมาย + mask รอบกล่องลำแสงช่วง `2,614–2,724` ใน `tests/check_range_and_assets.py` (ตรวจว่าพิกเซลภายนอกกล่องลำแสงตรงกับ master `idle` 100% ทั้ง 111 เฟรม และมีพิกเซลลำแสงวาดจริง `>= 20` พิกเซลตลอด 99 เฟรมบนจอ `2,614–2,712`) พร้อมตรวจ `pixel-diff` ช่วง `2,613` และ `2,725–3,631` (`907` เฟรม)
+- อัปเดต `knowledge/logic/microwave-and-items.md`
+**ตรวจแล้ว**
+- `make -C reimpl clean && make reimpl` คอมไพล์ผ่านไม่มีคำเตือน (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้งหมด (รวม `2,614–2,724` outside-mask match 111 เฟรม, `min_px = 161`, และ `2,725–3,631` 907 เฟรม)
+- `python3 tests/check_scenarios.py` ผ่านครบ 11/11 ข้อ
+- `python3 tests/check_rom_probe.py` ผ่านครบ 17/17 ข้อ
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- หน้าต่างจริง `./reimpl/mappy --from 2568` รอให้เจ้าของงานทดลองเปิดดูความลื่นไหลของลำแสงแบบใหม่บนจอจริง
+**ข้อควรรู้**
+- โปรแกรมเปรียบเทียบแยก `tmp/microwave_demo.cpp` / `tmp/microwave_demo` อยู่นอก Git ใน `tmp/`
+**งานถัดไป** ออกแบบและสร้างฉาก **`demo-play` (`3,632–5,532`)** บน `MansionWorld` (`make_round1_layout()`, อินพุต `$A88E`, AI ของ Meowky/Goro)
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: Refactor โครงสร้าง `reimpl/src/` เป็นโมดูล `core/`, `world/`, `scenes/`, `app/`, `platform/` พร้อมฟิสิกส์กลาง `MansionWorld`
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `c812a88`

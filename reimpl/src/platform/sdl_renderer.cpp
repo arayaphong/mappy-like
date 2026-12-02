@@ -340,6 +340,144 @@ void SdlRenderer::draw_trampolines(const SDL_Rect& viewport,
     }
 }
 
+void SdlRenderer::draw_microwaves(const SDL_Rect& viewport, const std::vector<MicrowaveDrawCmd>& cmds) {
+    if (cmds.empty()) {
+        return;
+    }
+
+    constexpr double kPi = 3.14159265358979323846;
+    constexpr SDL_Color kWaveColors[3] = {
+        {0x21, 0x68, 0xFF, 255},  // Blue
+        {0x00, 0xB8, 0x51, 255},  // Green
+        {0xDE, 0x00, 0x00, 255},  // Red
+    };
+
+    auto sample_color = [&](double phase, uint8_t alpha) -> SDL_Color {
+        double p = std::fmod(phase, 3.0);
+        if (p < 0.0) {
+            p += 3.0;
+        }
+        const int i0 = static_cast<int>(std::floor(p)) % 3;
+        const int i1 = (i0 + 1) % 3;
+        const double t = p - std::floor(p);
+        const SDL_Color& a = kWaveColors[i0];
+        const SDL_Color& b = kWaveColors[i1];
+        return SDL_Color{
+            static_cast<uint8_t>(std::lround(a.r + (b.r - a.r) * t)),
+            static_cast<uint8_t>(std::lround(a.g + (b.g - a.g) * t)),
+            static_cast<uint8_t>(std::lround(a.b + (b.b - a.b) * t)),
+            alpha,
+        };
+    };
+
+    const double scale_x = static_cast<double>(viewport.w) / kRefW;
+    const double scale_y = static_cast<double>(viewport.h) / kRefH;
+
+    auto draw_arc_band = [&](double ox,
+                             double oy,
+                             bool dir_right,
+                             double radius_ref,
+                             double half_thick_ref,
+                             double half_angle_rad,
+                             SDL_Color col) {
+        if (col.a == 0 || radius_ref <= 0.5) {
+            return;
+        }
+        const double cx_ref = dir_right ? (16.0 - 22.0) : 22.0;
+        const double cy_ref = 17.5;
+        const double center_angle = dir_right ? 0.0 : kPi;
+
+        constexpr int kSegments = 32;
+        const double r_in = std::max(0.5, radius_ref - half_thick_ref);
+        const double r_out = radius_ref + half_thick_ref;
+        const double cx = ox + cx_ref * scale_x;
+        const double cy = oy + cy_ref * scale_y;
+
+        const double min_x = ox;
+        const double max_x = ox + 16.0 * scale_x;
+        const double min_y = oy + 2.0 * scale_y;
+        const double max_y = oy + 32.0 * scale_y;
+
+        std::vector<SDL_Vertex> verts;
+        std::vector<int> indices;
+        verts.reserve(static_cast<std::size_t>((kSegments + 1) * 2));
+        indices.reserve(static_cast<std::size_t>(kSegments * 6));
+
+        for (int s = 0; s <= kSegments; ++s) {
+            const double u = static_cast<double>(s) / static_cast<double>(kSegments);
+            const double ang = center_angle - half_angle_rad + 2.0 * half_angle_rad * u;
+            const double ca = std::cos(ang);
+            const double sa = std::sin(ang);
+
+            SDL_Vertex vi{};
+            vi.position = SDL_FPoint{
+                static_cast<float>(std::clamp(cx + r_in * scale_x * ca, min_x, max_x)),
+                static_cast<float>(std::clamp(cy + r_in * scale_y * sa, min_y, max_y)),
+            };
+            vi.color = col;
+            verts.push_back(vi);
+
+            SDL_Vertex vo{};
+            vo.position = SDL_FPoint{
+                static_cast<float>(std::clamp(cx + r_out * scale_x * ca, min_x, max_x)),
+                static_cast<float>(std::clamp(cy + r_out * scale_y * sa, min_y, max_y)),
+            };
+            vo.color = col;
+            verts.push_back(vo);
+        }
+
+        for (int s = 0; s < kSegments; ++s) {
+            const int i0 = s * 2;
+            const int i1 = i0 + 1;
+            const int i2 = i0 + 2;
+            const int i3 = i0 + 3;
+            indices.push_back(i0);
+            indices.push_back(i1);
+            indices.push_back(i2);
+            indices.push_back(i2);
+            indices.push_back(i1);
+            indices.push_back(i3);
+        }
+
+        SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_BLEND);
+        SDL_RenderGeometry(renderer_, nullptr, verts.data(), static_cast<int>(verts.size()),
+                           indices.data(), static_cast<int>(indices.size()));
+    };
+
+    for (const MicrowaveDrawCmd& cmd : cmds) {
+        const double ox = cmd.rel_x * viewport.w;
+        const double oy = cmd.rel_y * viewport.h;
+
+        constexpr double kInnerR = 6.5;
+        constexpr double kOuterR = 23.0;
+        constexpr double kSpacing = 2.0;
+
+        const double advance_px = cmd.age_frames * 0.5;
+        const double frac = std::fmod(advance_px, kSpacing);
+        const int base_emit = static_cast<int>(std::floor(advance_px / kSpacing + 1e-6));
+
+        for (int slot = 0; slot <= 9; ++slot) {
+            const double radius = kInnerR + frac + static_cast<double>(slot) * kSpacing;
+            if (radius > kOuterR) {
+                continue;
+            }
+            double alpha_f = 1.0;
+            if (radius < kInnerR + 2.0) {
+                alpha_f = (radius - kInnerR) / 2.0;
+            } else if (radius > kOuterR - 2.2) {
+                alpha_f = (kOuterR - radius) / 2.2;
+            }
+            const uint8_t alpha = static_cast<uint8_t>(std::lround(std::clamp(alpha_f, 0.0, 1.0) * 255.0));
+
+            const int ring_id = base_emit - slot + 1000;
+            const double col_phase = static_cast<double>(ring_id) + (cmd.age_frames / 12.0);
+            const SDL_Color col = sample_color(col_phase, alpha);
+            draw_arc_band(ox, oy, cmd.dir_right, radius, 0.46, 0.72, col);
+        }
+    }
+    SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_NONE);
+}
+
 void SdlRenderer::render_frame(const SDL_Rect& viewport, const FrameDrawList& frame) {
     SDL_RenderSetViewport(renderer_, nullptr);
     SDL_SetRenderDrawColor(renderer_, 0, 0, 0, 255);
@@ -354,6 +492,7 @@ void SdlRenderer::render_frame(const SDL_Rect& viewport, const FrameDrawList& fr
     draw_trampolines(viewport, frame.bg_trampolines);
     draw_texts(viewport, frame.bg_texts);
     draw_images(viewport, frame.sprites);
+    draw_microwaves(viewport, frame.sprite_microwaves);
     draw_images(viewport, frame.fg_images);
     draw_texts(viewport, frame.fg_texts);
 

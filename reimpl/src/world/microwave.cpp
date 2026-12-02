@@ -38,7 +38,7 @@ void MicrowaveBeam::update(double dt_frames) {
         active_ = false;
         return;
     }
-    wx_ = start_wx_ + dir_ * std::floor((age_frames_ * 5.0 + 3.0) / 4.0 + 1e-6);
+    wx_ = start_wx_ + dir_ * (age_frames_ * 1.25);
 }
 
 bool MicrowaveBeam::hits_cat(double cat_wx, double cat_uy) const {
@@ -46,7 +46,7 @@ bool MicrowaveBeam::hits_cat(double cat_wx, double cat_uy) const {
         return false;
     }
     const double floor_uy = uy_ + 16.0;
-    return std::abs(cat_uy - floor_uy) < 8.0 && std::abs(wx_ - cat_wx) <= 12.0;
+    return std::abs(cat_uy - floor_uy) < 8.0 && std::abs(wx_ - cat_wx) <= 13.0;
 }
 
 void MicrowaveBeam::emit_draw(FrameDrawList& out, const Camera& cam) const {
@@ -57,14 +57,12 @@ void MicrowaveBeam::emit_draw(FrameDrawList& out, const Camera& cam) const {
     if (sx + 16.0 <= 0.0 || sx >= kRefW) {
         return;
     }
-    const int pal = (static_cast<int>(std::floor(age_frames_ + 1e-6)) / 4) % 3;
-    ImageDrawCmd cmd;
-    cmd.image = "microwave";
-    cmd.frame_index = pal;
-    cmd.frame_w = 16;
+    MicrowaveDrawCmd cmd;
     cmd.rel_x = sx / kRefW;
     cmd.rel_y = Camera::to_rel_y(uy_);
-    out.sprites.push_back(std::move(cmd));
+    cmd.age_frames = age_frames_;
+    cmd.dir_right = (dir_ > 0);
+    out.sprite_microwaves.push_back(cmd);
 }
 
 }  // namespace mappy

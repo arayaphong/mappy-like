@@ -15,7 +15,6 @@ Active runtime assets for `reimpl/` are written to `assets/` (tracked in Git):
   door_normal.png         96 x  24 RGBA normal wooden door (4 frames of 24x24: closed, swing1, swing2, open)
   door_power.png          40 x  24 RGBA power/microwave door (5 frames of 8x24: cream, cyan, red, gold, pink)
   door_power_open.png     72 x  24 RGBA open cyan power door (3 frames of 24x24: swing1, swing2, open)
-  microwave.png           48 x  32 RGBA microwave beam wave (3 color-cycle frames of 16x32, pal 0..2)
   items.png               80 x  16 RGBA 5 collectible items (Radio, TV, Computer, Painting, Safe; 16x16 each)
   item_scores.png         80 x  16 RGBA 5 item score popups (100, 200, 300, 400, 500; 16x16 each)
   multipliers.png        144 x  16 RGBA multiplier badges x2, x3, x4 across 3 color palettes (9 frames of 16x16)
@@ -766,27 +765,6 @@ def build_door_power_open_strip(tiles, rgb_list, char_lut):
     return width, height, rgba
 
 
-def build_microwave_strip(sprites, rgb_list, sprite_lut):
-    """Assemble 48 x 32 RGBA microwave beam wave (3 color-cycle frames of 16x32, pal 0..2).
-    In Mappy hardware, sizex=1 stacks sprite $32 (top 16x16) over $33 (bottom 16x16).
-    """
-    width, height = 3 * 16, 32
-    rgba = bytearray(width * height * 4)
-    for pal in range(3):
-        for r, sp_idx in enumerate((0x32, 0x33)):
-            grid = sprites[sp_idx]
-            for py in range(16):
-                dst_y = r * 16 + py
-                for px in range(16):
-                    ctab = sprite_lut[pal * 16 + grid[py][px]]
-                    if ctab == 15:
-                        continue
-                    rc, gc, bc = rgb_list[ctab]
-                    off = (dst_y * width + pal * 16 + px) * 4
-                    rgba[off:off + 4] = bytes((rc, gc, bc, 255))
-    return width, height, rgba
-
-
 def build_multipliers_strip(sprites, rgb_list, sprite_lut):
     """Assemble 144 x 16 RGBA multiplier badges (x2=$2D, x3=$2E, x4=$2F) x 3 palettes (0..2).
     Frame index = badge_idx * 3 + pal (9 frames of 16x16).
@@ -1067,9 +1045,6 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     dpo_w, dpo_h, dpo_rgba = build_door_power_open_strip(tiles, rgb_list, char_lut)
     write_rgba_png(out_dir / "door_power_open.png", dpo_w, dpo_h, dpo_rgba)
 
-    mwave_w, mwave_h, mwave_rgba = build_microwave_strip(sprites, rgb_list, sprite_lut)
-    write_rgba_png(out_dir / "microwave.png", mwave_w, mwave_h, mwave_rgba)
-
     it_w, it_h, it_rgba = build_anim_strip(sprites, (0x20, 0x21, 0x22, 0x23, 0x24), rgb_list, sprite_lut)
     write_rgba_png(out_dir / "items.png", it_w, it_h, it_rgba)
 
@@ -1106,7 +1081,6 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "door_normal.png",
         "door_power.png",
         "door_power_open.png",
-        "microwave.png",
         "items.png",
         "item_scores.png",
         "multipliers.png",

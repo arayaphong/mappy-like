@@ -47,14 +47,14 @@ public:
     ItemSystem& items() { return items_; }
     HudState& hud() { return hud_; }
 
-    // Spawn a cat enemy (walking, stationary idle, or live Round 1 arcade AI) and return its index.
+    // Spawn a cat enemy (scripted HowtoScene or live domain AI) and return its index.
     std::size_t spawn_cat(CatActor::Kind kind, double wx, double uy, bool facing_right);
-    std::size_t spawn_cat_idle(CatActor::Kind kind, double wx, double uy, bool facing_right);
-    std::size_t spawn_cat_arcade(CatActor::Kind kind,
-                                 int meowky_idx,
-                                 int ram_x,
-                                 int ram_y,
-                                 std::uint8_t initial_dir);
+    std::size_t spawn_live_cat(CatActor::Kind kind,
+                               CatActor::AiRole role,
+                               double wx,
+                               double uy,
+                               int initial_hdir,
+                               int initial_vdir = 1);
 
     bool is_mappy_caught() const { return mappy_caught_; }
     void set_mappy_only_sprites(bool only) { mappy_only_sprites_ = only; }

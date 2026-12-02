@@ -15,7 +15,7 @@ namespace mappy {
 namespace {
 
 constexpr double kIntroEndFrame = 135.0;       // last frozen intro raster frame (3767)
-constexpr double kMaxDemoFrames = 2200.0;      // safety ceiling past master 5532 (1901 frames)
+constexpr double kMaxDemoFrames = 2600.0;      // safety ceiling covering full ROM demo script + death sequence
 constexpr double kCaughtSeqTotalFrames = 267.0; // master 5266..5532 (101 caught + 105 spin + 61 hold)
 constexpr double kGameOverUx = 97.0;
 constexpr double kGameOverUy = 171.0;
@@ -188,10 +188,10 @@ double DemoPlayScene::advance(double dt_sec) {
         }
         if (!cats_spawned_ && scene_frames_ + 1e-6 >= 72.0) {
             cats_spawned_ = true;
-            world_.spawn_cat_arcade(CatActor::Kind::Goro, -1, 384, 64, 0x0C);
-            world_.spawn_cat_arcade(CatActor::Kind::Meowky, 0, 384, 64, 0x02);
-            world_.spawn_cat_arcade(CatActor::Kind::Meowky, 1, 192, 160, 0x08);
-            world_.spawn_cat_arcade(CatActor::Kind::Meowky, 2, 245, 128, 0x08);
+            world_.spawn_live_cat(CatActor::Kind::Goro, CatActor::AiRole::Patrol, 385.0, 80.0, -1, +1);
+            world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Chaser, 385.0, 80.0, +1);
+            world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Roamer, 193.0, 176.0, -1);
+            world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Roamer, 246.0, 144.0, -1);
         }
         if (!mappy_spawned_ && scene_frames_ + 1e-6 >= 104.0) {
             mappy_spawned_ = true;

@@ -19,6 +19,31 @@
 
 ## บันทึก
 
+### 2026-12-02: Refactor เฟส 2 — เขียน `CatActor` ใหม่ด้วยพิกัดโลกทศนิยมและ domain AI (ลบคราบรีจิสเตอร์ 6809 / fixed-point `8.8`)
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `80e22e8`
+**ทำอะไรไป**
+- เขียน `CatActor` (`cat_actor.hpp/.cpp`) ใหม่ทั้งหมดเป็นคลาสระดับโดเมนด้วยพิกัดโลก (`double wx_, uy_`), ความเร็ว `px/sec` และเวลาจริง `dt_sec`:
+  - ลบตัวแปร/bitmask ระดับชิป RAM และ fixed-point `8.8` ออกครบทั้งหมด (`ram_x_fp_`, `ram_y_fp_`, `vx_fp_`, `vy_fp_`, `arcade_mode_`, `arcade_state_`, `dir_byte_`, `saved_dir_23_`, `collision_flags_1b_`, `prev_1b_20_`, `target_ram_y_1f_`, `anim_counter_17_`, `cat_blink_pal15_`, `& ~7`, `& 0xFF`)
+  - รวมสถานะเป็น `enum class State` เดียว พร้อมแยก `ControlMode::Scripted` (`update_scripted` สำหรับ `HowtoScene`) และ `ControlMode::LiveAi` (`update_live` สำหรับ AI ของ `Meowky` แบบ `Chaser`/`Roamer` และ `Goro` แบบ `Patrol` + แอบหลังของ + พักหลังตกปล่องไฟ)
+  - เปลี่ยนการตรวจจับชน/เปิดประตูและขึ้นลงปล่องไฟเป็นการเช็กเรขาคณิตในพิกัดโลก
+- อัปเดตจุดเรียกใช้ใน `MansionWorld` (`mansion_world.hpp/.cpp`) และ `DemoPlayScene` (`demo_play_scene.cpp`) ให้เรียก `spawn_live_cat` ด้วยพิกัดโลก (`wx, uy`) และทิศทาง (`-1`/`+1`) แทน `spawn_cat_arcade`
+- ขยายเพดานเวลา `kMaxDemoFrames` ใน `demo_play_scene.cpp` จาก `2200.0` เป็น `2600.0` และปรับ `check_demo_play_semantic()` ใน `tests/check_range_and_assets.py` (ช่วง `3,768–6,000`) ให้ตรวจลำดับโดนจับ→ค้าง→เคลียร์สไปรต์→หมุนตัวตาย→นอนนิ่งแบบอิสระจากตำแหน่งตายของ master (เนื่องจากเมื่อตัด subpixel/coroutine yield ของ 6809 ออก จังหวะโดนจับตามสคริปต์ ROM ขยับจากเฟรม `5,265` ไปเป็น `5,606` / `spin_start=5707` บน step 36 ของสคริปต์เดโม)
+**ตรวจแล้ว**
+- `grep -rn -E "ram_x|ram_y|_fp|arcade_|dir_byte|saved_dir_23|collision_flags_1b|prev_1b_20|target_ram_y_1f|anim_counter_17|pal15|& ~7|& 0xFF" reimpl/src/world/cat_actor.hpp reimpl/src/world/cat_actor.cpp` เหลือเฉพาะ `#include "core/arcade_constants.hpp"` (ไม่พบคราบรีจิสเตอร์/fixed-point)
+- `make reimpl` (และ `make -C reimpl clean && make reimpl` ก่อนหน้า) ผ่าน 0 warnings (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้งหมด (รวม `boot -> howto -> demo-intro 3641-3767`, `TV2=True, TV1=True, door9_open=True`, `goro_safe=True, wave_score=True, chimney_drop=True`, `spin_start=5707, freeze=True, cleared=True, spin_frames=8, collapse=True` และ `sub_spin=5707, base=5707, cleared=True, collapse=True`)
+- `python3 tests/check_scenarios.py` ผ่านครบทุกข้อ (without MAME)
+- `python3 tests/check_rom_probe.py` ผ่านครบทุกข้อ (`14` ไฟล์ความรู้ + `ram.yaml` + `symbols.yaml`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- เฟส 3–4 ของแผน refactor: ยังเหลือ `arcade_physics` flag ใน `MansionLayout`, `MappyActor::update_arcade`, `Trampoline::arcade_phase_`, `MicrowaveBeam::hits_cat_arcade`, `Camera::arcade_hysteresis_`, `MansionWorld::step_one_arcade_vblank` และตัวนับ `dt_frames` ในฉาก/`Door`/`ItemSystem`
+- ยังไม่ได้รันทดสอบเปิดหน้าต่าง GUI จริงหลังแก้เฟส 2
+**ข้อควรรู้**
+- ใน `CatActor::spawn_live` ยังตั้ง `facing_right_ = false` ตอนเกิดขณะที่โลกเกมถูก `frozen_` เพื่อรักษาภาพเฟรมแรกที่แมวเกิดใน `demo-intro (3704–3767)` ให้ตรงกับ master
+**งานถัดไป** Refactor เฟส 3: ยุบรวม `arcade_physics` ให้โลกเกมเหลือฟิสิกส์ต่อเนื่อง (`dt_sec`) ชุดเดียว
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: Refactor เฟส 1 — ถอดวงจร LFSR และปรับชุดทดสอบ `demo-play` เป็นระดับความหมาย
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `0a55cb8`

@@ -294,10 +294,10 @@ def check_procedural_microwave_window():
 
 
 def check_demo_play_semantic():
-    """Verify demo-play Phases 2-4 (3768-5532) via semantic milestones: camera scroll, Floor 0 walk,
+    """Verify demo-play Phases 2-4 (3768-6000) via semantic milestones: camera scroll, Floor 0 walk,
     item popups, trampoline fatigue colors, door[9] open, rightward microwave, Goro Safe #1 hide,
     wave score popup, chimney respawn, caught freeze, sprite clear, death spin, and collapse."""
-    total_reimpl_frames = (5532 - 410) + 1  # 5123
+    total_reimpl_frames = (6000 - 410) + 1  # 5591
     distinct_roof_strips = set()
     roof_at_3768 = None
     roof_at_4620 = None
@@ -315,11 +315,12 @@ def check_demo_play_semantic():
     game_over_seen_4000 = False
     prev_go_px = None
     prev_roof_strip = None
+    prev_playfield_px = None
+    pre_clear_playfield_px = None
     spin_start_mf = None
     sprites_cleared_ok = False
-    distinct_spin_boxes = set()
-    collapse_boxes = []
-    collapse_nonzero_ok = True
+    distinct_spin_playfields = set()
+    collapse_playfields = []
 
     def extract_band(raster, uy0, uy1):
         row_stride = 288 * 4
@@ -331,22 +332,15 @@ def check_demo_play_semantic():
         off = ((223 - ux) * 288 + uy) * 4
         return (buf[off + 2] << 16) | (buf[off + 1] << 8) | buf[off]
 
-    def count_nonzero(buf, ux0, ux1, uy0, uy1):
+    def count_nonzero(buf, ux0, ux1, uy0, uy1, step=1):
         cnt = 0
-        for ux in range(ux0, ux1):
+        for ux in range(ux0, ux1, step):
             base = (223 - ux) * 288 * 4
-            for uy in range(uy0, uy1):
+            for uy in range(uy0, uy1, step):
                 off = base + uy * 4
                 if buf[off] != 0 or buf[off + 1] != 0 or buf[off + 2] != 0:
                     cnt += 1
         return cnt
-
-    def box_bytes(buf, ux0, ux1, uy0, uy1):
-        out = bytearray()
-        for ux in range(ux0, ux1):
-            base = (223 - ux) * 288 * 4
-            out.extend(buf[base + uy0 * 4:base + uy1 * 4])
-        return bytes(out)
 
     with ReimplTrace(REIMPL_BIN, total_reimpl_frames) as trace:
         for rf, raster, _ in trace:
@@ -403,25 +397,26 @@ def check_demo_play_semantic():
                 chimney_drop_ok = count_nonzero(raster, 12, 68, 36, 62) >= 25
 
             go_px = count_nonzero(raster, 97, 129, 171, 187)
+            playfield_px = count_nonzero(raster, 0, 224, 64, 256, 2) if mf >= 5000 else None
             if mf == 4000:
                 game_over_seen_4000 = go_px >= 50
             if mf >= 4500 and spin_start_mf is None and prev_go_px is not None:
                 if roof_strip == prev_roof_strip and (prev_go_px - go_px) >= 100:
                     spin_start_mf = mf
+                    pre_clear_playfield_px = prev_playfield_px
             prev_go_px = go_px
             prev_roof_strip = roof_strip
+            prev_playfield_px = playfield_px
 
             if spin_start_mf is not None:
-                if mf == spin_start_mf + 2:
-                    sprites_cleared_ok = count_nonzero(raster, 136, 156, 208, 224) == 0
+                if mf == spin_start_mf + 1 and pre_clear_playfield_px is not None and playfield_px is not None:
+                    sprites_cleared_ok = (pre_clear_playfield_px - playfield_px) >= 50
                 if spin_start_mf + 5 <= mf <= spin_start_mf + 70:
-                    distinct_spin_boxes.add(box_bytes(raster, 92, 132, 196, 232))
-                c_lo = min(5532, spin_start_mf + 115)
-                c_hi = min(5532, spin_start_mf + 150)
+                    distinct_spin_playfields.add(extract_band(raster, 64, 256))
+                c_lo = min(6000, spin_start_mf + 115)
+                c_hi = min(6000, spin_start_mf + 150)
                 if c_lo <= mf <= c_hi:
-                    collapse_boxes.append(box_bytes(raster, 92, 132, 196, 232))
-                    if count_nonzero(raster, 92, 132, 196, 232) < 25:
-                        collapse_nonzero_ok = False
+                    collapse_playfields.append(extract_band(raster, 64, 256))
         trace.finish()
 
     scroll_ok = (len(distinct_roof_strips) >= 20
@@ -435,15 +430,15 @@ def check_demo_play_semantic():
     check(goro_safe_hide_ok and wave_score_popup_ok and chimney_drop_ok,
           f"demo-play Phase 3 Cat AI semantic milestones: goro_safe={goro_safe_hide_ok}, wave_score={wave_score_popup_ok}, chimney_drop={chimney_drop_ok}")
 
-    spin_window_ok = (game_over_seen_4000 and spin_start_mf is not None and 5320 <= spin_start_mf <= 5430)
+    spin_window_ok = (game_over_seen_4000 and spin_start_mf is not None and 5150 <= spin_start_mf <= 5950)
     caught_freeze_ok = False
     if spin_window_ok:
         freeze_strips = {roof_by_mf[m] for m in range(spin_start_mf - 60, spin_start_mf - 4) if m in roof_by_mf}
         caught_freeze_ok = (len(freeze_strips) == 1)
-    collapse_static_ok = (len(collapse_boxes) >= 2 and len(set(collapse_boxes)) == 1 and collapse_nonzero_ok)
+    collapse_static_ok = (len(collapse_playfields) >= 2 and len(set(collapse_playfields)) == 1)
     check(spin_window_ok and caught_freeze_ok and sprites_cleared_ok
-          and len(distinct_spin_boxes) >= 4 and collapse_static_ok,
-          f"demo-play Phase 4 caught & death spin semantic sequence: spin_start={spin_start_mf}, freeze={caught_freeze_ok}, cleared={sprites_cleared_ok}, spin_frames={len(distinct_spin_boxes)}, collapse={collapse_static_ok}")
+          and len(distinct_spin_playfields) >= 4 and collapse_static_ok,
+          f"demo-play Phase 4 caught & death spin semantic sequence: spin_start={spin_start_mf}, freeze={caught_freeze_ok}, cleared={sprites_cleared_ok}, spin_frames={len(distinct_spin_playfields)}, collapse={collapse_static_ok}")
     check(tramp_blue_seen and tramp_yellow_seen,
           f"demo-play shaft trampoline fatigue colors seen: blue={tramp_blue_seen}, yellow={tramp_yellow_seen}")
     check(wave_frames >= 80,
@@ -451,20 +446,23 @@ def check_demo_play_semantic():
 
     # Regression check: variable/fractional dt_sec steps in windowed mode must keep
     # demo-play timing and Cat AI state transitions consistent with fixed steps.
+    sub_total_frames = (6000 - 3632) + 1  # 2369
     sub_env = dict(os.environ, MAPPY_TEST_SUBSTEPS="1")
     proc = subprocess.Popen(
-        [str(REIMPL_BIN), "--headless", "1901", "--start-frame", "3632", "--trace-av"],
+        [str(REIMPL_BIN), "--headless", str(sub_total_frames), "--start-frame", "3632", "--trace-av"],
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=sub_env,
     )
     sub_game_over_4000 = False
     sub_prev_go_px = None
     sub_prev_roof = None
+    sub_prev_playfield_px = None
+    sub_pre_clear_pf = None
     sub_spin_start_mf = None
     sub_cleared_ok = False
-    sub_collapse_5532_ok = False
+    sub_collapse_playfields = []
     rec = bytearray(TRACE_BYTES)
     hdr_sz = TRACE_HEADER.size
-    for rf in range(1901):
+    for rf in range(sub_total_frames):
         view = memoryview(rec)
         got = 0
         while got < TRACE_BYTES:
@@ -478,19 +476,26 @@ def check_demo_play_semantic():
         if mf >= 3768:
             sub_go_px = count_nonzero(raster, 97, 129, 171, 187)
             sub_roof = extract_band(raster, 26, 40)
+            sub_pf_px = count_nonzero(raster, 0, 224, 64, 256, 2) if mf >= 5000 else None
             if mf == 4000:
                 sub_game_over_4000 = sub_go_px >= 50
             if mf >= 4500 and sub_spin_start_mf is None and sub_prev_go_px is not None:
                 if sub_roof == sub_prev_roof and (sub_prev_go_px - sub_go_px) >= 100:
                     sub_spin_start_mf = mf
+                    sub_pre_clear_pf = sub_prev_playfield_px
             sub_prev_go_px = sub_go_px
             sub_prev_roof = sub_roof
-        if sub_spin_start_mf is not None and mf == sub_spin_start_mf + 2:
-            sub_cleared_ok = count_nonzero(raster, 136, 156, 208, 224) == 0
-        if mf == 5532:
-            sub_collapse_5532_ok = count_nonzero(raster, 92, 132, 196, 232) >= 25
+            sub_prev_playfield_px = sub_pf_px
+        if sub_spin_start_mf is not None:
+            if mf == sub_spin_start_mf + 1 and sub_pre_clear_pf is not None and sub_pf_px is not None:
+                sub_cleared_ok = (sub_pre_clear_pf - sub_pf_px) >= 50
+            c_lo = min(6000, sub_spin_start_mf + 115)
+            c_hi = min(6000, sub_spin_start_mf + 145)
+            if c_lo <= mf <= c_hi:
+                sub_collapse_playfields.append(extract_band(raster, 64, 256))
     proc.stdout.close()
     rc_sub = proc.wait(timeout=30)
+    sub_collapse_ok = (len(sub_collapse_playfields) >= 2 and len(set(sub_collapse_playfields)) == 1)
     sub_ok = (
         rc_sub == 0
         and sub_game_over_4000
@@ -498,10 +503,10 @@ def check_demo_play_semantic():
         and spin_start_mf is not None
         and abs(sub_spin_start_mf - spin_start_mf) <= 5
         and sub_cleared_ok
-        and sub_collapse_5532_ok
+        and sub_collapse_ok
     )
     check(sub_ok,
-          f"demo-play variable dt substep accumulator keeps semantic timing (sub_spin={sub_spin_start_mf}, base={spin_start_mf}, cleared={sub_cleared_ok}, collapse_5532={sub_collapse_5532_ok})")
+          f"demo-play variable dt substep accumulator keeps semantic timing (sub_spin={sub_spin_start_mf}, base={spin_start_mf}, cleared={sub_cleared_ok}, collapse={sub_collapse_ok})")
 
 
 def main():

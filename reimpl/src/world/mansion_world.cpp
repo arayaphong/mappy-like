@@ -44,23 +44,14 @@ std::size_t MansionWorld::spawn_cat(CatActor::Kind kind,
     return cats_.size() - 1;
 }
 
-std::size_t MansionWorld::spawn_cat_idle(CatActor::Kind kind,
+std::size_t MansionWorld::spawn_live_cat(CatActor::Kind kind,
+                                         CatActor::AiRole role,
                                          double wx,
                                          double uy,
-                                         bool facing_right) {
+                                         int initial_hdir,
+                                         int initial_vdir) {
     CatActor cat;
-    cat.spawn_idle(kind, wx, uy, facing_right);
-    cats_.push_back(cat);
-    return cats_.size() - 1;
-}
-
-std::size_t MansionWorld::spawn_cat_arcade(CatActor::Kind kind,
-                                           int meowky_idx,
-                                           int ram_x,
-                                           int ram_y,
-                                           std::uint8_t initial_dir) {
-    CatActor cat;
-    cat.spawn_arcade(kind, meowky_idx, ram_x, ram_y, initial_dir);
+    cat.spawn_live(kind, role, wx, uy, initial_hdir, initial_vdir);
     cats_.push_back(cat);
     return cats_.size() - 1;
 }
@@ -85,11 +76,7 @@ void MansionWorld::open_door(std::size_t door_index) {
                                 ? (cat.wx() >= door.wx() - 4.0 && cat.wx() <= door.wx() + 24.0)
                                 : (cat.wx() <= door.wx() + 28.0 && cat.wx() >= door.wx() - 16.0);
             if (same_floor && in_swing) {
-                if (cat.is_arcade()) {
-                    cat.force_floor_knockback(swing_dir);
-                } else {
-                    cat.hit_by_door(swing_dir);
-                }
+                cat.hit_by_door(swing_dir);
             }
         }
     }
@@ -149,7 +136,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     }
 
     for (CatActor& cat : cats_) {
-        cat.update(dt_frames);
+        cat.update_scripted(dt_sec);
         if (cat.is_active() && !cat.is_swept() && microwave_.hits_cat(cat.wx(), cat.uy())) {
             cat.sweep_by_microwave(microwave_.dir());
         }
@@ -179,41 +166,33 @@ void MansionWorld::step_one_arcade_vblank(const PlayerInput& input) {
         return;
     }
 
-    // ROM $D020 order: Mappy updates first, then Meowky AI/physics -> Goro AI/physics -> Trampolines.
     const double prev_mappy_wx = mappy_.wx();
     mappy_.update(1.0, input, layout_, doors_, trampolines_, pending_sfx_);
     const MicrowaveBeam::StepResult mw_res = microwave_.update(1.0, camera_.scroll_px());
 
-    const int mappy_ram_x = static_cast<int>(std::lround(mappy_.wx())) + 1;
-    const int mappy_ram_y = static_cast<int>(std::lround(mappy_.uy())) - 16;
-    const bool mappy_in_air = !mappy_.is_on_floor();
-
+    CatActor::LiveUpdateContext cat_ctx{
+        layout_,
+        doors_,
+        trampolines_,
+        items_.items(),
+        rng_,
+        mappy_.wx(),
+        mappy_.uy(),
+        !mappy_.is_on_floor(),
+        mappy_caught_,
+    };
     for (CatActor& cat : cats_) {
-        if (cat.is_arcade() && !cat.is_goro()) {
-            cat.step_arcade_ai(rng_, mappy_ram_x, mappy_ram_y, mappy_in_air, items_.items(), mappy_caught_);
-        }
-    }
-    bool timer_consumed = false;
-    for (CatActor& cat : cats_) {
-        if (cat.is_arcade() && !cat.is_goro()) {
-            cat.step_arcade_physics(layout_, doors_, trampolines_, vblank_timer_13b6_, timer_consumed);
-        }
-    }
-    for (CatActor& cat : cats_) {
-        if (cat.is_arcade() && cat.is_goro()) {
-            cat.step_arcade_ai(rng_, mappy_ram_x, mappy_ram_y, mappy_in_air, items_.items(), mappy_caught_);
+        if (cat.is_live_ai() && !cat.is_goro()) {
+            cat.update_live(kVBlankSec, cat_ctx);
         }
     }
     for (CatActor& cat : cats_) {
-        if (cat.is_arcade() && cat.is_goro()) {
-            cat.step_arcade_physics(layout_, doors_, trampolines_, vblank_timer_13b6_, timer_consumed);
+        if (cat.is_live_ai() && cat.is_goro()) {
+            cat.update_live(kVBlankSec, cat_ctx);
         }
     }
     for (Trampoline& tr : trampolines_) {
         tr.step_arcade_phase();
-    }
-    if (timer_consumed) {
-        vblank_timer_13b6_ = 0;
     }
 
     for (Door& door : doors_) {
@@ -265,26 +244,26 @@ void MansionWorld::step_one_arcade_vblank(const PlayerInput& input) {
     }
 
     for (CatActor& cat : cats_) {
-        if (cat.is_arcade() && cat.is_active() && !cat.is_swept() &&
+        if (cat.is_live_ai() && cat.is_active() && !cat.is_swept() &&
             microwave_.hits_cat_arcade(cat.wx(), cat.uy(), camera_.scroll_px())) {
-            cat.start_wave_sweep(microwave_.dir());
+            cat.sweep_by_microwave(microwave_.dir());
         }
     }
     if (mw_res.beam_finished) {
         int swept_count = 0;
         bool goro_swept = false;
-        int slot_ticks = 4;  // $ED8C-$ED9A: first chimney-waiting cat gets 4 * 33 = 132 frames
+        int slot_idx = 0;
         for (CatActor& cat : cats_) {
             if (!cat.is_goro() && cat.is_wave_carried()) {
                 ++swept_count;
-                cat.enter_chimney_wait(slot_ticks++);
+                cat.enter_chimney_wait(slot_idx++);
             }
         }
         for (CatActor& cat : cats_) {
             if (cat.is_goro() && cat.is_wave_carried()) {
                 ++swept_count;
                 goro_swept = true;
-                cat.enter_chimney_wait(slot_ticks++);
+                cat.enter_chimney_wait(slot_idx++);
             }
         }
         if (swept_count > 0) {

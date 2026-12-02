@@ -8,60 +8,73 @@
 #include "world/mansion_layout.hpp"
 #include "world/trampoline.hpp"
 
-#include <cstdint>
+#include <cstddef>
 #include <random>
 #include <vector>
 
 namespace mappy {
 
 // Police-chasing cat enemy (Meowky or Boss Goro).
-// Supports both scripted HowtoScene playback (!arcade_mode_) and live Round 1 AI/physics.
+// Supports deterministic scripted playback (HowtoScene) and live domain AI/physics.
 class CatActor {
 public:
     enum class Kind { Meowky, Goro };
-    enum class State { Inactive, Idle, Walk, Knockback, Stunned, SweptByMicrowave };
+    enum class ControlMode { Scripted, LiveAi };
+    enum class AiRole { Chaser, Roamer, Patrol };
+    enum class State {
+        Inactive,
+        Idle,
+        Walk,
+        HopOffLedge,
+        ShaftFall,
+        TrampolineDip,
+        TrampolineRise,
+        AimedRise,
+        CeilingBounce,
+        WallRebound,
+        BounceToFloor,
+        DoorKnockback,
+        Stunned,
+        Blinking,
+        SweptByWave,
+        ChimneyWait,
+    };
+
+    struct LiveUpdateContext {
+        const MansionLayout& layout;
+        std::vector<Door>& doors;
+        std::vector<Trampoline>& trampolines;
+        const std::vector<ItemSystem::Instance>& items;
+        std::mt19937& rng;
+        double mappy_wx = 0.0;
+        double mappy_uy = 240.0;
+        bool mappy_in_air = false;
+        bool& mappy_caught_out;
+    };
 
     void reset();
     void spawn(Kind kind, double wx, double uy, bool facing_right);
-    void spawn_idle(Kind kind, double wx, double uy, bool facing_right);
+    void spawn_live(Kind kind,
+                    AiRole role,
+                    double wx,
+                    double uy,
+                    int initial_hdir,
+                    int initial_vdir = 1);
 
-    // Live arcade mode ($2200 Goro, $2230/$2260/$2290 Meowky #0..#2):
-    void spawn_arcade(Kind kind, int meowky_idx, int ram_x, int ram_y, std::uint8_t initial_dir);
-    void step_arcade_ai(std::mt19937& rng,
-                        int mappy_ram_x,
-                        int mappy_ram_y,
-                        bool mappy_in_air,
-                        const std::vector<ItemSystem::Instance>& items,
-                        bool& mappy_caught_out);
-    void step_arcade_physics(const MansionLayout& layout,
-                             std::vector<Door>& doors,
-                             std::vector<Trampoline>& trampolines,
-                             std::uint8_t& vblank_timer_13b6,
-                             bool& timer_13b6_consumed);
-    void start_wave_sweep(int wave_dir);
-    void enter_chimney_wait(int slot_ticks);
-    void force_floor_knockback(int dir);
+    void update_scripted(double dt_sec);
+    void update_live(double dt_sec, LiveUpdateContext& ctx);
 
     void hit_by_door(int dir);
     void sweep_by_microwave(int dir);
+    void enter_chimney_wait(int slot_index);
     void nudge_x(double dx);
-    void update(double dt_frames);
 
     bool is_active() const { return state_ != State::Inactive; }
-    bool is_arcade() const { return arcade_mode_; }
-    bool is_swept() const {
-        if (arcade_mode_) {
-            return arcade_state_ == 0x10 || arcade_state_ == 0x11 || arcade_state_ == 0x12;
-        }
-        return state_ == State::SweptByMicrowave;
-    }
-    bool is_wave_carried() const { return arcade_mode_ && (arcade_state_ == 0x10 || arcade_state_ == 0x11); }
-    bool draws_behind_items() const { return arcade_mode_ && behind_items_; }
+    bool is_live_ai() const { return control_mode_ == ControlMode::LiveAi; }
+    bool is_swept() const { return state_ == State::SweptByWave || state_ == State::ChimneyWait; }
+    bool is_wave_carried() const { return state_ == State::SweptByWave; }
+    bool draws_behind_items() const { return behind_items_; }
     bool is_goro() const { return kind_ == Kind::Goro; }
-    int ram_x() const { return ram_x_fp_ >> 8; }
-    int ram_y() const { return ram_y_fp_ >> 8; }
-    std::uint8_t arcade_state() const { return arcade_state_; }
-    std::uint8_t dir_byte() const { return dir_byte_; }
     State state() const { return state_; }
     double wx() const { return wx_; }
     double uy() const { return uy_; }
@@ -69,81 +82,69 @@ public:
     void emit_draw(FrameDrawList& out, const Camera& cam) const;
 
 private:
-    enum class AiMode {
-        MeowkyNormal,
-        MeowkyWaitRise,
-        MeowkyWaitTargetY,
-        MeowkyWaitCeilDip,
-        MeowkyWaitCeilRise,
-        MeowkyWaitCeilTarget,
-        GoroWalk,
-        GoroApproachItem,
-        GoroHiding,
-        GoroLeaveItem,
-        GoroWaitRise,
-        GoroChooseExit,
+    enum class AiGoal {
+        ChaseMappy,
+        AvoidObstacleFloor,
+        RecoverFromCeiling,
+        Patrol,
+        ApproachItem,
+        HidingBehindItem,
+        LeaveItem,
     };
 
-    void sync_world_pos();
-    void start_door_knockback(int dir);
+    void check_catch_mappy(const LiveUpdateContext& ctx) const;
+    void update_meowky_ai(const LiveUpdateContext& ctx);
+    void update_goro_ai(double dt_sec, const LiveUpdateContext& ctx);
+    void step_live_physics(double dt_sec, LiveUpdateContext& ctx);
+    void begin_hop_off_ledge(const TrampolineShaftDef& sh, int dir);
+    void begin_shaft_fall(double center_wx, double start_uy);
+    int select_sprite_frame() const;
 
     Kind kind_ = Kind::Meowky;
+    ControlMode control_mode_ = ControlMode::Scripted;
+    AiRole ai_role_ = AiRole::Chaser;
     State state_ = State::Inactive;
+
     double wx_ = 0.0;
     double uy_ = 240.0;
+    double walk_speed_px_per_sec_ = 0.0;
+    double shaft_speed_px_per_sec_ = 0.0;
     bool facing_right_ = false;
-    int dir_ = -1;
-    double state_frames_ = 0.0;
+    int move_dir_ = -1;
+    double state_sec_ = 0.0;
+    double anim_sec_ = 0.0;
+
+    // Scripted microwave sweep origin:
     double sweep_start_wx_ = 0.0;
 
-    // Live arcade fixed-point state & AI registers:
-    bool arcade_mode_ = false;
-    int meowky_idx_ = -1;
-    std::uint8_t arcade_state_ = 0;
-    int ram_x_fp_ = 0;
-    int ram_y_fp_ = 0;
-    int vx_fp_ = 224;
-    int vy_fp_ = 480;
-    std::uint8_t dir_byte_ = 0;
-    std::uint8_t saved_dir_23_ = 0;
-    std::uint8_t collision_flags_1b_ = 0;
-    std::uint8_t prev_1b_20_ = 0;
-    int target_ram_y_1f_ = 0;
-    int sp_ = 0;
-    std::uint8_t anim_counter_17_ = 0;
+    // Live AI state:
+    AiGoal ai_goal_ = AiGoal::ChaseMappy;
+    double obstacle_floor_uy_ = 240.0;
+    double target_floor_uy_ = 240.0;
+    int escape_dir_ = 1;
+    int patrol_hdir_ = -1;
+    int patrol_vdir_ = 1;
+    bool waiting_for_rise_ = false;
+    bool waiting_for_ceil_dip_ = false;
     bool behind_items_ = false;
-    bool cat_blink_pal15_ = false;
+    bool sitting_pose_ = false;
+    double hide_timer_sec_ = 0.0;
+    double chimney_rest_sec_ = 0.0;
+    double chimney_wait_sec_ = 0.0;
 
-    AiMode ai_mode_ = AiMode::MeowkyNormal;
-    int hide_timer_ = 0;
-    int sit_timer_ = 0;
-
+    // Shaft / arc / knockback motion state:
     int waiting_door_idx_ = -1;
     std::size_t shaft_idx_ = 0;
-    int arc_origin_ram_x_ = 0;
-    int arc_origin_ram_y_ = 0;
+    double arc_origin_wx_ = 0.0;
+    double arc_origin_uy_ = 0.0;
     int arc_dir_ = 1;
-    int arc_step_ = 0;
-    int dip_step_ = 0;
-    int dip_total_steps_ = 4;
-    bool dip_triggered_tramp_ = false;
-    bool dip_from_floor0_ = false;
-    int rise_aim_dir_ = 0;
-    bool rise_exit_ready_ = false;
-    int catch_floor_ram_y_ = 224;
-    int ceil_base_ram_y_ = 0;
+    double catch_floor_uy_ = 240.0;
+    double ceil_base_uy_ = 80.0;
     int wall_rebound_dir_ = 1;
-    enum class SubPhase { None, AimedRise, CeilingBounce, WallRebound, BounceToFloor };
-    SubPhase sub_phase_ = SubPhase::None;
-
+    double dip_start_uy_ = 240.0;
+    double dip_duration_sec_ = 0.0;
+    double knock_origin_wx_ = 0.0;
     int knock_dir_ = -1;
-    int knock_origin_ram_x_ = 0;
-    int knock_step_ = 0;
-    int stun_timer_ = 0;
-    int blink_timer_ = 0;
-
-    int wave_dir_ = 1;
-    int chimney_ticks_ = 0;
 };
 
 }  // namespace mappy

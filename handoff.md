@@ -19,6 +19,32 @@
 
 ## บันทึก
 
+### 2026-12-02: Refactor เฟส 4 (จบชุด 4 เฟส) — ปรับ `world/` และ `DemoPlayScene` ให้ใช้ `dt_sec` ต่อเนื่องล้วน
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `7e555a6`
+**ทำอะไรไป**
+- มาตรฐานเวลาเดียว (`dt_sec`) ทั้งระบบ `reimpl/src/world/` และ `DemoPlayScene` (ปิดครบแผน refactor ทั้ง 4 เฟส):
+  - `Door` (`door.hpp/.cpp`), `MicrowaveBeam` (`microwave.hpp/.cpp`), `ItemSystem` (`item_system.hpp/.cpp`): เปลี่ยนเมธอดและตัวแปรเวลาภายในทั้งหมดจาก `dt_frames` / `_frames` เป็น `dt_sec` / `_sec` และความเร็ว `px/sec`
+  - `CatActor` (`cat_actor.cpp`), `MappyActor` (`mappy_actor.cpp`), `MansionWorld` (`mansion_world.cpp`): ลบตัวแปร `dt_frames` ออกทั้งหมด
+  - `DemoPlayScene` (`demo_play_scene.hpp/.cpp`): ลบ `tick_accum_sec_` (ตัวสะสม VBlank) ออก เปลี่ยนตัวจับเวลาฉาก สคริปต์อินพุต และลำดับโดนจับ→หมุนตัวตายเป็น `dt_sec` ต่อเนื่องล้วนพร้อมตัวแยกขอบเขต milestone (`apply_intro_milestones()`, `update_caught_pose()`)
+- ปรับการทดสอบ `MAPPY_TEST_SUBSTEPS=1` (`0.37+0.41+0.22`) ใน `tests/check_range_and_assets.py` จากเดิมที่บังคับเทียบเฟรม `abs(sub_spin - spin_start) <= 5` (อิงtick accumulator เก่า) เป็นการตรวจว่าทุก milestone หลักทำงานตรงจังหวะภายใต้ `dt_sec` ไม่สม่ำเสมอ (`tv2=True`, `door9=True`, `spin` ในช่วง `4750..5950`, `freeze=True`, `cleared=True`, `collapse=True`)
+- อัปเดตคำอธิบาย `check_range_and_assets.py` ใน `README.md`
+**ตรวจแล้ว**
+- `grep -rn -E "dt_frames|tick_accum_sec|lfsr|arcade_physics|vblank_timer" reimpl/src/world/ reimpl/src/scenes/demo_play_scene.hpp reimpl/src/scenes/demo_play_scene.cpp` ไม่พบรายการ (`exit 1`, empty output)
+- `make -C reimpl clean && make reimpl` ผ่าน 0 warnings (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
+- `python3 tests/check_scenarios.py` ผ่านครบทุกข้อ (without MAME, รันหลังแก้โค้ด C++ ครั้งสุดท้าย)
+- `python3 tests/check_rom_probe.py` ผ่านครบทุกข้อ (`14` ไฟล์ความรู้ + `ram.yaml` + `symbols.yaml`)
+- `./reimpl/mappy --headless 60 --start-frame 3630 --trace-av > /dev/null` exit 0
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้งหมด (รันหลังแก้ไฟล์ครั้งสุดท้าย: `boot -> howto (1975-3631) -> demo-intro (3641-3767)` ตรง bit-for-bit, `demo-play` ผ่านทุก milestone ที่ `spin_start=4898`, และ `MAPPY_TEST_SUBSTEPS=1` ผ่านทุก milestone ที่ `sub_spin=5697`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- การเปิดหน้าต่าง GUI จริง (`./reimpl/mappy --start-frame 3630`) บนเดสก์ท็อปหลัง refactor ครบ 4 เฟส (ตรวจแล้วเฉพาะ `--headless` และ `MAPPY_TEST_SUBSTEPS=1`)
+- งานฟีเจอร์ถัดไป: ฉากตารางคะแนน `TOP 5` (`5,533–6,311`) และโหมดหยอดเหรียญเล่นจริง (`coin-start`)
+**ข้อควรรู้**
+- ขณะนี้ทั้ง `reimpl/src/world/` และ `DemoPlayScene` ไม่มีวงจร LFSR, รีจิสเตอร์ 6809, fixed-point `8.8`, flag `arcade_physics` หรือ VBlank tick accumulator หลงเหลืออยู่แล้ว (ใน `MappyActor` ยังมีค่าคงที่รูปทรงโค้งอ้างอิงเฟรม 60 Hz ภายในคลาสเพื่อคงความแม่นยำของ `HowtoScene` bit-for-bit)
+**งานถัดไป** ตรวจเปิดหน้าต่าง GUI ของ `./reimpl/mappy` แล้วเริ่มทำฉาก `TOP 5` (`5,533–6,311`) หรือโหมดเล่นจริง (`coin-start`)
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: Refactor เฟส 3 — ยุบรวม `arcade_physics` ให้โลกเกมเหลือฟิสิกส์ต่อเนื่อง (`dt_sec`) ชุดเดียว
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `c32234b`

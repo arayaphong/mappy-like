@@ -175,7 +175,7 @@ void MappyActor::update(double dt_sec,
     if (state_ == State::Hidden || dt_sec <= 0.0) {
         return;
     }
-    const double dt_frames = dt_sec / kVBlankSec;
+    const double step_frames = dt_sec / kVBlankSec;
 
     switch (state_) {
         case State::Hidden:
@@ -188,9 +188,9 @@ void MappyActor::update(double dt_sec,
             }
             facing_right_ = (input.move_x > 0);
             moving_visual_ = true;
-            walk_frames_ += dt_frames;
+            walk_frames_ += step_frames;
 
-            double next_wx = wx_ + input.move_x * dt_frames;
+            double next_wx = wx_ + input.move_x * step_frames;
 
             // Closed-door horizontal blocking on the current floor.
             for (const Door& d : doors) {

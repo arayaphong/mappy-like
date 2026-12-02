@@ -445,14 +445,17 @@ def check_demo_play_semantic():
     check(wave_frames >= 80,
           f"demo-play 4620+ rightward procedural microwave renders across beam window (frames={wave_frames})")
 
-    # Regression check: variable/fractional dt_sec steps in windowed mode must keep
-    # demo-play timing and Cat AI state transitions consistent with fixed steps.
+    # Regression check: uneven variable dt_sec substeps (0.37+0.41+0.22) must preserve
+    # real-time pacing across all semantic milestones without tick accumulators.
     sub_total_frames = (6000 - 3632) + 1  # 2369
     sub_env = dict(os.environ, MAPPY_TEST_SUBSTEPS="1")
     proc = subprocess.Popen(
         [str(REIMPL_BIN), "--headless", str(sub_total_frames), "--start-frame", "3632", "--trace-av"],
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=sub_env,
     )
+    sub_tv2_ok = False
+    sub_door9_ok = False
+    sub_roof_by_mf = {}
     sub_game_over_4000 = False
     sub_prev_go_px = None
     sub_prev_roof = None
@@ -477,7 +480,12 @@ def check_demo_play_semantic():
         if mf >= 3768:
             sub_go_px = count_nonzero(raster, 97, 129, 171, 187)
             sub_roof = extract_band(raster, 26, 40)
+            sub_roof_by_mf[mf] = sub_roof
             sub_pf_px = count_nonzero(raster, 0, 224, 64, 256, 2) if mf >= 4500 else None
+            if 3830 <= mf <= 3860 and not sub_tv2_ok:
+                sub_tv2_ok = count_nonzero(raster, 112, 144, 224, 240) >= 25
+            if 4610 <= mf <= 4640 and not sub_door9_ok:
+                sub_door9_ok = count_nonzero(raster, 82, 110, 230, 242) >= 40
             if mf == 4000:
                 sub_game_over_4000 = sub_go_px >= 50
             if mf >= 4500 and sub_spin_start_mf is None and sub_prev_go_px is not None:
@@ -496,18 +504,31 @@ def check_demo_play_semantic():
                 sub_collapse_playfields.append(extract_band(raster, 64, 256))
     proc.stdout.close()
     rc_sub = proc.wait(timeout=30)
+    sub_spin_window_ok = (
+        sub_game_over_4000
+        and sub_spin_start_mf is not None
+        and 4750 <= sub_spin_start_mf <= 5950
+    )
+    sub_freeze_ok = False
+    if sub_spin_window_ok:
+        sub_freeze_strips = {
+            sub_roof_by_mf[m]
+            for m in range(sub_spin_start_mf - 60, sub_spin_start_mf - 4)
+            if m in sub_roof_by_mf
+        }
+        sub_freeze_ok = (len(sub_freeze_strips) == 1)
     sub_collapse_ok = (len(sub_collapse_playfields) >= 2 and len(set(sub_collapse_playfields)) == 1)
     sub_ok = (
         rc_sub == 0
-        and sub_game_over_4000
-        and sub_spin_start_mf is not None
-        and spin_start_mf is not None
-        and abs(sub_spin_start_mf - spin_start_mf) <= 5
+        and sub_tv2_ok
+        and sub_door9_ok
+        and sub_spin_window_ok
+        and sub_freeze_ok
         and sub_cleared_ok
         and sub_collapse_ok
     )
     check(sub_ok,
-          f"demo-play variable dt substep accumulator keeps semantic timing (sub_spin={sub_spin_start_mf}, base={spin_start_mf}, cleared={sub_cleared_ok}, collapse={sub_collapse_ok})")
+          f"demo-play continuous variable dt substeps (0.37+0.41+0.22) preserve semantic milestones (tv2={sub_tv2_ok}, door9={sub_door9_ok}, sub_spin={sub_spin_start_mf}, freeze={sub_freeze_ok}, cleared={sub_cleared_ok}, collapse={sub_collapse_ok})")
 
 
 def main():

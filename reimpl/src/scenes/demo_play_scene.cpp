@@ -14,9 +14,14 @@ namespace mappy {
 
 namespace {
 
-constexpr double kIntroEndFrame = 135.0;       // last frozen intro raster frame (3767)
-constexpr double kMaxDemoFrames = 2600.0;      // safety ceiling covering full ROM demo script + death sequence
-constexpr double kCaughtSeqTotalFrames = 267.0; // master 5266..5532 (101 caught + 105 spin + 61 hold)
+constexpr double kShowHouseSec = 9.0 * kVBlankSec;
+constexpr double kFlashStartSec = 10.0 * kVBlankSec;
+constexpr double kCatsSpawnSec = 72.0 * kVBlankSec;
+constexpr double kMappySpawnSec = 104.0 * kVBlankSec;
+constexpr double kMappyPose1Sec = 105.0 * kVBlankSec;
+constexpr double kIntroEndSec = 135.0 * kVBlankSec;
+constexpr double kMaxDemoSec = 2600.0 * kVBlankSec;
+constexpr double kCaughtSeqTotalSec = 267.0 * kVBlankSec;
 constexpr double kGameOverUx = 97.0;
 constexpr double kGameOverUy = 171.0;
 
@@ -45,7 +50,7 @@ bool DemoPlayScene::load(const std::filesystem::path& inputs_tsv, std::string& e
             return false;
         }
         steps_.push_back(ScriptStep{
-            dur_sec / kVBlankSec,
+            dur_sec,
             move_x,
             action_door != 0,
         });
@@ -72,8 +77,7 @@ void DemoPlayScene::reset() {
         }
     }
 
-    tick_accum_sec_ = 0.0;
-    scene_frames_ = 0.0;
+    scene_sec_ = 0.0;
     finished_ = false;
     flash_started_ = false;
     show_game_over_ = false;
@@ -82,10 +86,10 @@ void DemoPlayScene::reset() {
     mappy_pose1_ = false;
     play_started_ = false;
     script_idx_ = 0;
-    script_step_frames_ = 0.0;
+    script_step_sec_ = 0.0;
     script_door_pulsed_ = false;
     caught_seq_started_ = false;
-    caught_frames_ = 0.0;
+    caught_sec_ = 0.0;
 }
 
 PlayerInput DemoPlayScene::current_script_input() {
@@ -101,51 +105,82 @@ PlayerInput DemoPlayScene::current_script_input() {
     return PlayerInput{st.move_x, door_pulse};
 }
 
+void DemoPlayScene::apply_intro_milestones() {
+    if (!flash_started_ && scene_sec_ + kTimeEpsilon >= kFlashStartSec) {
+        flash_started_ = true;
+        show_game_over_ = true;
+        for (Door& door : world_.doors()) {
+            if (door.is_power()) {
+                door.enable_flashing(true, 0);
+            }
+        }
+    }
+    if (!cats_spawned_ && scene_sec_ + kTimeEpsilon >= kCatsSpawnSec) {
+        cats_spawned_ = true;
+        world_.spawn_live_cat(CatActor::Kind::Goro, CatActor::AiRole::Patrol, 385.0, 80.0, -1, +1);
+        world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Chaser, 385.0, 80.0, +1);
+        world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Roamer, 193.0, 176.0, -1);
+        world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Roamer, 246.0, 144.0, -1);
+    }
+    if (!mappy_spawned_ && scene_sec_ + kTimeEpsilon >= kMappySpawnSec) {
+        mappy_spawned_ = true;
+        world_.mappy().spawn(411.0, 240.0, false, 0);
+        world_.mappy().set_pose_override(0);
+    }
+    if (!mappy_pose1_ && scene_sec_ + kTimeEpsilon >= kMappyPose1Sec) {
+        mappy_pose1_ = true;
+        world_.mappy().set_pose_override(1);
+    }
+}
+
+void DemoPlayScene::update_caught_pose() {
+    const int d = static_cast<int>(std::floor(caught_sec_ / kVBlankSec + 1e-6));
+    if (d <= 100) {
+        world_.mappy().set_pose_override(9);
+        return;
+    }
+    show_game_over_ = false;
+    world_.set_mappy_only_sprites(true);
+    if (d == 101) {
+        world_.mappy().set_pose_override(9);
+    } else if (d <= 173) {
+        const int cnt = d - 101;
+        world_.mappy().set_pose_override(12 + ((cnt >> 1) & 7));
+    } else if (d == 174) {
+        world_.mappy().set_pose_override(16);
+    } else if (d <= 205) {
+        const int cnt = d - 101;
+        world_.mappy().set_pose_override((cnt & 2) ? 10 : 11);
+    } else {
+        world_.mappy().set_pose_override(11);
+    }
+}
+
 double DemoPlayScene::advance(double dt_sec) {
     if (finished_ || dt_sec <= 0.0) {
         return std::max(0.0, dt_sec);
     }
 
-    tick_accum_sec_ += dt_sec;
-    while (tick_accum_sec_ + kTimeEpsilon >= kVBlankSec && !finished_) {
-        tick_accum_sec_ = std::max(0.0, tick_accum_sec_ - kVBlankSec);
-
-        // Phase 4: Caught freeze (5266..5366), sprite-cleared death spin (5367..5471), hold (5472..5532).
+    double remaining = dt_sec;
+    while (remaining > kTimeEpsilon && !finished_) {
         if (world_.is_mappy_caught()) {
-            if (!caught_seq_started_) {
-                caught_seq_started_ = true;
-                caught_frames_ = 0.0;
-            } else {
-                caught_frames_ += 1.0;
-            }
-            const int d = static_cast<int>(std::floor(caught_frames_ + 1e-6));
-            if (d >= static_cast<int>(kCaughtSeqTotalFrames)) {
-                scene_frames_ += 1.0;
+            const double step = std::min(remaining, std::max(0.0, kCaughtSeqTotalSec - caught_sec_));
+            if (step <= kTimeEpsilon) {
                 finished_ = true;
                 break;
             }
-            if (d <= 100) {
-                world_.mappy().set_pose_override(9);   // $19 caught freeze (5266..5366)
-            } else if (d == 101) {
-                show_game_over_ = false;
-                world_.set_mappy_only_sprites(true);   // $F383 clears non-Mappy sprites at 5367
-                world_.mappy().set_pose_override(9);
-            } else if (d <= 173) {
-                const int cnt = d - 101;               // cnt = 1..72 (5368..5439)
-                world_.mappy().set_pose_override(12 + ((cnt >> 1) & 7));
-            } else if (d == 174) {
-                world_.mappy().set_pose_override(16);  // $A86C hold 1 frame at 5440
-            } else if (d <= 205) {
-                const int cnt = d - 101;               // cnt = 74..104 (5441..5471)
-                world_.mappy().set_pose_override((cnt & 2) ? 10 : 11);
-            } else {
-                world_.mappy().set_pose_override(11);  // $1B collapse hold (5472..5532)
+            caught_sec_ += step;
+            scene_sec_ += step;
+            remaining -= step;
+            if (caught_sec_ + kTimeEpsilon >= kCaughtSeqTotalSec) {
+                finished_ = true;
+                break;
             }
-            scene_frames_ += 1.0;
+            update_caught_pose();
             continue;
         }
 
-        if (!play_started_ && scene_frames_ + 1e-6 >= kIntroEndFrame) {
+        if (!play_started_ && scene_sec_ + kTimeEpsilon >= kIntroEndSec) {
             play_started_ = true;
             world_.set_frozen(false);
             world_.camera().unlock();
@@ -153,66 +188,67 @@ double DemoPlayScene::advance(double dt_sec) {
             world_.mappy().set_walk_phase(5.0);
         }
 
-        PlayerInput input{0, false};
-        if (play_started_) {
-            input = current_script_input();
-        }
-
-        if (scene_frames_ + 1e-6 >= 9.0) {
-            world_.step(kVBlankSec, input);
-        }
-
-        if (play_started_ && script_idx_ < steps_.size()) {
-            script_step_frames_ += 1.0;
-            while (script_idx_ < steps_.size()
-                   && script_step_frames_ + 1e-6 >= steps_[script_idx_].dur_frames) {
-                script_step_frames_ -= steps_[script_idx_].dur_frames;
-                if (script_step_frames_ < 0.0) {
-                    script_step_frames_ = 0.0;
+        double step_dt = std::min(remaining, std::max(0.0, kMaxDemoSec - scene_sec_));
+        if (!play_started_) {
+            const double intro_boundaries[] = {
+                kShowHouseSec,
+                kFlashStartSec,
+                kCatsSpawnSec,
+                kMappySpawnSec,
+                kMappyPose1Sec,
+                kIntroEndSec,
+            };
+            for (double b : intro_boundaries) {
+                if (scene_sec_ + kTimeEpsilon < b) {
+                    step_dt = std::min(step_dt, b - scene_sec_);
+                    break;
                 }
+            }
+        } else if (script_idx_ < steps_.size()) {
+            const double to_script_end = steps_[script_idx_].dur_sec - script_step_sec_;
+            if (to_script_end > kTimeEpsilon) {
+                step_dt = std::min(step_dt, to_script_end);
+            }
+        }
+
+        if (step_dt <= kTimeEpsilon) {
+            if (scene_sec_ + kTimeEpsilon >= kMaxDemoSec) {
+                finished_ = true;
+            }
+            break;
+        }
+
+        const PlayerInput input = play_started_ ? current_script_input() : PlayerInput{0, false};
+        if (scene_sec_ + kTimeEpsilon >= kShowHouseSec) {
+            world_.step(step_dt, input);
+        }
+        if (world_.is_mappy_caught() && !caught_seq_started_) {
+            caught_seq_started_ = true;
+            caught_sec_ = 0.0;
+            world_.mappy().set_pose_override(9);
+        }
+
+        scene_sec_ += step_dt;
+        remaining -= step_dt;
+
+        if (play_started_ && !world_.is_mappy_caught() && script_idx_ < steps_.size()) {
+            script_step_sec_ += step_dt;
+            while (script_idx_ < steps_.size()
+                   && script_step_sec_ + kTimeEpsilon >= steps_[script_idx_].dur_sec) {
+                script_step_sec_ = std::max(0.0, script_step_sec_ - steps_[script_idx_].dur_sec);
                 ++script_idx_;
                 script_door_pulsed_ = false;
             }
         }
 
-        scene_frames_ += 1.0;
+        apply_intro_milestones();
 
-        if (!flash_started_ && scene_frames_ + 1e-6 >= 10.0) {
-            flash_started_ = true;
-            show_game_over_ = true;
-            for (Door& door : world_.doors()) {
-                if (door.is_power()) {
-                    door.enable_flashing(true, 0);
-                }
-            }
-        }
-        if (!cats_spawned_ && scene_frames_ + 1e-6 >= 72.0) {
-            cats_spawned_ = true;
-            world_.spawn_live_cat(CatActor::Kind::Goro, CatActor::AiRole::Patrol, 385.0, 80.0, -1, +1);
-            world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Chaser, 385.0, 80.0, +1);
-            world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Roamer, 193.0, 176.0, -1);
-            world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Roamer, 246.0, 144.0, -1);
-        }
-        if (!mappy_spawned_ && scene_frames_ + 1e-6 >= 104.0) {
-            mappy_spawned_ = true;
-            world_.mappy().spawn(411.0, 240.0, false, 0);
-            world_.mappy().set_pose_override(0);
-        }
-        if (!mappy_pose1_ && scene_frames_ + 1e-6 >= 105.0) {
-            mappy_pose1_ = true;
-            world_.mappy().set_pose_override(1);
-        }
-        if (scene_frames_ + 1e-6 >= kMaxDemoFrames) {
+        if (!world_.is_mappy_caught() && scene_sec_ + kTimeEpsilon >= kMaxDemoSec) {
             finished_ = true;
         }
     }
 
-    if (finished_) {
-        const double leftover = tick_accum_sec_;
-        tick_accum_sec_ = 0.0;
-        return leftover;
-    }
-    return 0.0;
+    return finished_ ? std::max(0.0, remaining) : 0.0;
 }
 
 void DemoPlayScene::drain_sfx(std::vector<std::string>& out) {
@@ -222,7 +258,7 @@ void DemoPlayScene::drain_sfx(std::vector<std::string>& out) {
 void DemoPlayScene::collect_draw_commands(FrameDrawList& out) const {
     out.clear();
 
-    const int k = static_cast<int>(std::floor(scene_frames_ + 1e-6));
+    const int k = static_cast<int>(std::floor(scene_sec_ / kVBlankSec + 1e-6));
     if (k == 0) {
         // Master f=3632: cleared tilemap leaves logo + Mappy pose 3 for 1 VBlank over HUD.
         ImageDrawCmd logo;

@@ -8,8 +8,8 @@
 namespace mappy {
 
 namespace {
-constexpr double kScorePopupFrames = 121.0;
-constexpr double kMultiplierBadgeFrames = 120.0;
+constexpr double kScorePopupSec = 121.0 * kVBlankSec;
+constexpr double kMultiplierBadgeSec = 120.0 * kVBlankSec;
 }  // namespace
 
 void ItemSystem::load(const std::vector<ItemDef>& defs) {
@@ -35,20 +35,23 @@ int ItemSystem::count_uncollected_in_pair(int pair_id) const {
     return count;
 }
 
-void ItemSystem::step(double dt_frames,
+void ItemSystem::step(double dt_sec,
                       double mappy_wx,
                       double mappy_uy,
                       bool mappy_can_pickup,
                       HudState& hud,
                       std::vector<std::string>& sfx_out) {
+    if (dt_sec <= 0.0) {
+        return;
+    }
     // 1. Advance active blink and popup timers before resolving new pickups on this step.
     for (Instance& inst : items_) {
         if (!inst.collected) {
             if (visible_ && active_blink_pair_ == inst.def.pair_id) {
-                inst.blink_frames += dt_frames;
+                inst.blink_sec += dt_sec;
             }
         } else {
-            inst.popup_frames += dt_frames;
+            inst.popup_sec += dt_sec;
         }
     }
 
@@ -69,7 +72,7 @@ void ItemSystem::step(double dt_frames,
         }
 
         inst.collected = true;
-        inst.popup_frames = 0.0;
+        inst.popup_sec = 0.0;
 
         if (active_blink_pair_ == inst.def.pair_id) {
             ++completed_pairs_;
@@ -80,7 +83,7 @@ void ItemSystem::step(double dt_frames,
                 active_blink_pair_ = inst.def.pair_id;
                 for (Instance& other : items_) {
                     if (!other.collected && other.def.pair_id == inst.def.pair_id) {
-                        other.blink_frames = 0.0;
+                        other.blink_sec = 0.0;
                     }
                 }
             } else {
@@ -108,9 +111,10 @@ void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
 
     for (const Instance& inst : items_) {
         if (!inst.collected) {
+            const double blink_frames = inst.blink_sec / kVBlankSec;
             if (active_blink_pair_ == inst.def.pair_id
-                && inst.blink_frames + 1e-6 >= inst.def.blink_delay_frames) {
-                const double phase = inst.blink_frames - inst.def.blink_delay_frames;
+                && blink_frames + 1e-6 >= inst.def.blink_delay_frames) {
+                const double phase = blink_frames - inst.def.blink_delay_frames;
                 if (((static_cast<int>(std::floor(phase + 1e-6)) / 4) & 1) != 0) {
                     continue;
                 }
@@ -128,7 +132,7 @@ void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
             continue;
         }
 
-        if (inst.popup_frames + 1e-6 < kScorePopupFrames) {
+        if (inst.popup_sec + kTimeEpsilon < kScorePopupSec) {
             const double sx = cam.world_to_screen_x(inst.def.score_wx);
             if (sx + 16.0 > 0.0 && sx < kRefW) {
                 ImageDrawCmd cmd;
@@ -140,10 +144,10 @@ void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
                 out.sprites.push_back(std::move(cmd));
             }
 
-            if (inst.mult_badge >= 0 && inst.popup_frames + 1e-6 < kMultiplierBadgeFrames) {
+            if (inst.mult_badge >= 0 && inst.popup_sec + kTimeEpsilon < kMultiplierBadgeSec) {
                 const double mx = cam.world_to_screen_x(inst.def.score_wx + 16.0);
                 if (mx + 16.0 > 0.0 && mx < kRefW) {
-                    const int tick = static_cast<int>(std::floor(inst.popup_frames + 1e-6))
+                    const int tick = static_cast<int>(std::floor(inst.popup_sec / kVBlankSec + 1e-6))
                                    + inst.def.mult_phase_frames;
                     const int pal = (tick / 4) % 3;
                     ImageDrawCmd mcmd;

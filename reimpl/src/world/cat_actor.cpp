@@ -304,7 +304,6 @@ void CatActor::update_scripted(double dt_sec) {
     if (control_mode_ != ControlMode::Scripted || dt_sec <= 0.0) {
         return;
     }
-    const double dt_frames = dt_sec / kVBlankSec;
     switch (state_) {
         case State::Walk:
             state_sec_ += dt_sec;
@@ -340,7 +339,6 @@ void CatActor::update_scripted(double dt_sec) {
         }
 
         default:
-            (void)dt_frames;
             break;
     }
 }

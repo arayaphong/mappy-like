@@ -55,7 +55,7 @@ game archive `mappy.zip` in the project root. Pillow is used by the tests.
 | `python3 tools/asset-rip.py` | Extracts active game assets into grouped folders under `assets/` (`sprites/{mappy,goro,meowky,items,item_scores,multipliers,wave_scores}.png`, `ui/{mappy_logo,namco_logo,round_rose,game_over}.png`, `house/{roof,walls,beam,foundation,foundation_caps,door_normal,door_power,door_power_open}.png`, `fonts/mappy.ttf`, `data/{boot_sprite_test,demo_play_inputs}.tsv`, checked against `tests/masters/assets.sha256`) and unused raw reference sheets into `tmp/` |
 | `python3 tools/sound-cut.py` | Cuts active SFX/BGM WAV clips from the MAME 15XX stream into `assets/audio/` (`sfx_trampoline.wav`, `sfx_microwave.wav`, `sfx_item.wav`, checked against `tests/masters/sounds.sha256`) |
 | `make reimpl` | Builds `reimpl/mappy` (C++17 + SDL2 + `SDL2_ttf`; run `./reimpl/mappy [--start-frame N] [--no-vsync]` interactively or compare via `pixel-diff.py --program reimpl/mappy --master-start 410 --from 3641 --to 3767`) |
-| `python3 tests/check_range_and_assets.py` | Tests `--master-start`/`--from`/`--to`/`--checkpoint`, `asset-rip`, `sound-cut`, and `reimpl/mappy` parity through `demo-play` Phases 2–4 (frame `5532`, including live Cat AI and caught/death spin) |
+| `python3 tests/check_range_and_assets.py` | Tests `--master-start`/`--from`/`--to`/`--checkpoint`, `asset-rip`, `sound-cut`, and `reimpl/mappy` (`boot -> demo-intro` bit-for-bit + semantic milestones for live `demo-play` Phases 2–4 and variable-`dt` substeps) |
 
 Images and sound taken from the game stay out of Git; only their SHA-256
 digests are recorded. See the [MAME hardware reference notice](third_party/MAME-NOTICE.md)

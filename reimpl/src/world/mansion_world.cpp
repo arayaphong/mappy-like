@@ -84,12 +84,10 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         return;
     }
 
-    const double dt_frames = dt_sec / kVBlankSec;
-
     // Power door flashing cycles independently of intro pause, halting on catch.
     if (!mappy_caught_) {
         for (Door& door : doors_) {
-            door.update_flash(dt_frames);
+            door.update_flash(dt_sec);
         }
     }
 
@@ -98,7 +96,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     }
 
     mappy_.update(dt_sec, input, layout_, doors_, trampolines_, pending_sfx_);
-    const MicrowaveBeam::StepResult mw_res = microwave_.update(dt_frames, camera_.scroll_px());
+    const MicrowaveBeam::StepResult mw_res = microwave_.update(dt_sec, camera_.scroll_px());
 
     CatActor::LiveUpdateContext cat_ctx{
         layout_,
@@ -134,7 +132,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     }
 
     for (Door& door : doors_) {
-        const Door::UpdateEvents ev = door.update(dt_frames);
+        const Door::UpdateEvents ev = door.update(dt_sec);
         if (ev.fire_microwave) {
             const int wave_dir = door.opens_right() ? 1 : -1;
             const double wave_wx = door.opens_right() ? (door.wx() + 1.0) : door.wx();
@@ -203,7 +201,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         }
     }
 
-    items_.step(dt_frames, mappy_.wx(), mappy_.uy(), mappy_.is_on_floor(), hud_, pending_sfx_);
+    items_.step(dt_sec, mappy_.wx(), mappy_.uy(), mappy_.is_on_floor(), hud_, pending_sfx_);
     if (mappy_.is_visible()) {
         camera_.follow(mappy_.wx());
     }

@@ -20,7 +20,7 @@ Door::Door(double wx, double uy, bool is_power, bool opens_right)
 void Door::enable_flashing(bool enabled, int initial_step) {
     if (enabled && !flashing_) {
         flashing_ = true;
-        flash_frames_ = 0.0;
+        flash_sec_ = 0.0;
         flash_initial_step_ = ((initial_step % 8) + 8) % 8;
         closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>(flash_initial_step_)];
     } else if (!enabled) {
@@ -28,12 +28,13 @@ void Door::enable_flashing(bool enabled, int initial_step) {
     }
 }
 
-void Door::update_flash(double dt_frames) {
-    if (!is_power_ || !flashing_) {
+void Door::update_flash(double dt_sec) {
+    if (!is_power_ || !flashing_ || dt_sec <= 0.0) {
         return;
     }
-    flash_frames_ += dt_frames;
-    const int idx = (static_cast<int>(std::floor(flash_frames_ / 3.0 + 1e-6)) + flash_initial_step_) % 8;
+    flash_sec_ += dt_sec;
+    const double flash_frames = flash_sec_ / kVBlankSec;
+    const int idx = (static_cast<int>(std::floor(flash_frames / 3.0 + 1e-6)) + flash_initial_step_) % 8;
     closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>(idx)];
 }
 
@@ -42,34 +43,35 @@ bool Door::open() {
         return false;
     }
     opening_ = true;
-    open_frames_ = 0.0;
+    open_sec_ = 0.0;
     return true;
 }
 
-Door::UpdateEvents Door::update(double dt_frames) {
+Door::UpdateEvents Door::update(double dt_sec) {
     UpdateEvents ev;
-    if (!opening_) {
+    if (!opening_ || dt_sec <= 0.0) {
         return ev;
     }
 
-    open_frames_ += dt_frames;
-    if (open_frames_ <= 0.0) {
+    open_sec_ += dt_sec;
+    const double open_frames = open_sec_ / kVBlankSec;
+    if (open_frames <= 0.0) {
         progress_ = 0.0;
-    } else if (open_frames_ <= 1.0) {
-        progress_ = open_frames_;
+    } else if (open_frames <= 1.0) {
+        progress_ = open_frames;
     } else {
-        progress_ = std::min(3.0, 1.0 + (open_frames_ - 1.0) / 3.0);
+        progress_ = std::min(3.0, 1.0 + (open_frames - 1.0) / 3.0);
     }
 
-    if (!is_power_ && !emitted_slam_ && open_frames_ + 1e-6 >= 1.0) {
+    if (!is_power_ && !emitted_slam_ && open_frames + 1e-6 >= 1.0) {
         emitted_slam_ = true;
         ev.slammed = true;
     }
-    if (is_power_ && !emitted_microwave_ && open_frames_ + 1e-6 >= 8.0) {
+    if (is_power_ && !emitted_microwave_ && open_frames + 1e-6 >= 8.0) {
         emitted_microwave_ = true;
         ev.fire_microwave = true;
     }
-    if (is_power_ && !emitted_microwave_sfx_ && open_frames_ + 1e-6 >= 10.0) {
+    if (is_power_ && !emitted_microwave_sfx_ && open_frames + 1e-6 >= 10.0) {
         emitted_microwave_sfx_ = true;
         ev.microwave_sfx = true;
     }

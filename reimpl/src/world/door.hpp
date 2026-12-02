@@ -14,7 +14,7 @@ public:
 
     void enable_flashing(bool enabled, int initial_step = 1);
     void set_closed_color_idx(int idx) { closed_color_idx_ = idx; }
-    void update_flash(double dt_frames);
+    void update_flash(double dt_sec);
 
     bool is_closed() const { return !opening_ && progress_ <= 0.0; }
     bool is_opening() const { return opening_ && progress_ < 3.0; }
@@ -36,7 +36,7 @@ public:
         bool fire_microwave = false;  // power door spawned microwave wave
         bool microwave_sfx = false;   // power door triggered sfx_microwave
     };
-    UpdateEvents update(double dt_frames);
+    UpdateEvents update(double dt_sec);
 
     bool is_near_actor(double actor_wx, double actor_uy) const;
     void emit_draw(FrameDrawList& out, const Camera& cam) const;
@@ -48,11 +48,11 @@ private:
     bool opens_right_ = true;
 
     bool opening_ = false;
-    double open_frames_ = 0.0;
+    double open_sec_ = 0.0;
     double progress_ = 0.0;
 
     bool flashing_ = false;
-    double flash_frames_ = 0.0;
+    double flash_sec_ = 0.0;
     int flash_initial_step_ = 1;
     int closed_color_idx_ = 0;
 

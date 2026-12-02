@@ -10,14 +10,14 @@
 
 namespace mappy {
 
-// Attract-mode Round 1 `demo-play` scene (master idle frames 3632..5532):
-// Phase 1: transition + Round 1 layout + 4x30 intro (3632..3767).
-// Phase 2-3: ROM input script $A890..$A8F5 + 4-shaft Mappy + live Cat AI (3768..5265).
-// Phase 4: demo-caught (5266..5366), demo-death spin (5367..5471), demo-end hold (5472..5532).
+// Attract-mode Round 1 `demo-play` scene:
+// 1. Round 1 transition + 4x30 frozen intro.
+// 2. ROM input script ($A890..$A8F5) with live 4-shaft MansionWorld and Cat AI.
+// 3. Caught freeze, sprite-cleared death spin, and collapse hold.
 class DemoPlayScene final : public Scene {
 public:
     struct ScriptStep {
-        double dur_frames = 1.0;
+        double dur_sec = 0.0;
         int move_x = 0;
         bool action_door = false;
     };
@@ -33,11 +33,12 @@ public:
 
 private:
     PlayerInput current_script_input();
+    void apply_intro_milestones();
+    void update_caught_pose();
 
     std::vector<ScriptStep> steps_;
     MansionWorld world_;
-    double tick_accum_sec_ = 0.0;
-    double scene_frames_ = 0.0;
+    double scene_sec_ = 0.0;
     bool finished_ = false;
     bool flash_started_ = false;
     bool show_game_over_ = false;
@@ -46,10 +47,10 @@ private:
     bool mappy_pose1_ = false;
     bool play_started_ = false;
     std::size_t script_idx_ = 0;
-    double script_step_frames_ = 0.0;
+    double script_step_sec_ = 0.0;
     bool script_door_pulsed_ = false;
     bool caught_seq_started_ = false;
-    double caught_frames_ = 0.0;
+    double caught_sec_ = 0.0;
 };
 
 }  // namespace mappy

@@ -17,7 +17,7 @@ public:
 
     void reset();
     void fire(double wx, double uy, int dir);
-    StepResult update(double dt_frames, double scroll_px);
+    StepResult update(double dt_sec, double scroll_px);
 
     bool is_active() const { return active_; }
     bool is_score_active() const { return score_active_; }
@@ -39,7 +39,7 @@ private:
     double wx_ = 0.0;
     double uy_ = 224.0;
     int dir_ = -1;
-    double age_frames_ = 0.0;
+    double age_sec_ = 0.0;
 
     bool score_active_ = false;
     int score_dir_ = -1;
@@ -47,7 +47,7 @@ private:
     bool score_has_goro_ = false;
     double score_wx_ = 0.0;
     double score_uy_ = 230.0;
-    double score_age_frames_ = 0.0;
+    double score_age_sec_ = 0.0;
     double score_scroll_px_ = 0.0;
     bool score_slot1_active_ = false;
     bool score_slot2_active_ = false;

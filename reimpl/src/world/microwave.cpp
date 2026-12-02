@@ -12,7 +12,8 @@ namespace {
 constexpr std::array<int, 10> kWaveScorePoints = {
     0, 200, 400, 800, 1200, 1600, 2000, 3000, 4000, 5000,
 };
-constexpr double kScoreSpeedPxPerFrame = 3.0;
+constexpr double kBeamSpeedPxPerSec = 1.25 / kVBlankSec;
+constexpr double kScoreSpeedPxPerSec = 3.0 / kVBlankSec;
 }  // namespace
 
 void MicrowaveBeam::reset() {
@@ -21,7 +22,7 @@ void MicrowaveBeam::reset() {
     wx_ = 0.0;
     uy_ = 224.0;
     dir_ = -1;
-    age_frames_ = 0.0;
+    age_sec_ = 0.0;
 
     score_active_ = false;
     score_dir_ = -1;
@@ -29,7 +30,7 @@ void MicrowaveBeam::reset() {
     score_has_goro_ = false;
     score_wx_ = 0.0;
     score_uy_ = 230.0;
-    score_age_frames_ = 0.0;
+    score_age_sec_ = 0.0;
     score_scroll_px_ = 0.0;
     score_slot1_active_ = false;
     score_slot2_active_ = false;
@@ -41,16 +42,19 @@ void MicrowaveBeam::fire(double wx, double uy, int dir) {
     wx_ = wx;
     uy_ = uy;
     dir_ = (dir >= 0) ? 1 : -1;
-    age_frames_ = 0.0;
+    age_sec_ = 0.0;
 }
 
-MicrowaveBeam::StepResult MicrowaveBeam::update(double dt_frames, double scroll_px) {
+MicrowaveBeam::StepResult MicrowaveBeam::update(double dt_sec, double scroll_px) {
     StepResult res;
+    if (dt_sec <= 0.0) {
+        return res;
+    }
     if (active_) {
-        age_frames_ += dt_frames;
-        wx_ = start_wx_ + dir_ * (age_frames_ * 1.25);
-        // Deactivate once the 16 px beam sprite exits the visible 224 px camera window ($C89B-$C90F):
-        // for howto left sweep (start=160, scroll=37), exits at age 111 (wx+15.5 = 36.75 < 37.0).
+        age_sec_ += dt_sec;
+        wx_ = start_wx_ + dir_ * (age_sec_ * kBeamSpeedPxPerSec);
+        // Deactivate once the 16 px beam sprite exits the visible 224 px camera window:
+        // for howto left sweep (start=160, scroll=37), exits at age 111 frames (wx+15.5 = 36.75 < 37.0).
         if (wx_ + 15.5 < scroll_px || wx_ > scroll_px + kRefW) {
             active_ = false;
             res.beam_finished = true;
@@ -59,8 +63,8 @@ MicrowaveBeam::StepResult MicrowaveBeam::update(double dt_frames, double scroll_
 
     if (score_active_) {
         score_scroll_px_ = scroll_px;
-        score_age_frames_ += dt_frames;
-        score_wx_ += score_dir_ * kScoreSpeedPxPerFrame * dt_frames;
+        score_age_sec_ += dt_sec;
+        score_wx_ += score_dir_ * kScoreSpeedPxPerSec * dt_sec;
 
         if (score_dir_ < 0) {
             const double right_edge = scroll_px + kRefW;
@@ -131,14 +135,14 @@ void MicrowaveBeam::start_score_popup(int swept_count,
     score_dir_ = (dir_ >= 0) ? -1 : 1;
     score_count_idx_ = idx;
     score_has_goro_ = goro_included;
-    score_uy_ = uy_ + 6.0;  // uy=224 -> 230.0 ($C904 ADDA #$06)
-    score_age_frames_ = 0.0;
+    score_uy_ = uy_ + 6.0;
+    score_age_sec_ = 0.0;
     score_scroll_px_ = scroll_px;
     score_slot1_active_ = false;
     score_slot2_active_ = false;
     // Initial lead tile spawns just inside the exited screen edge and takes its first -3/+3 step.
-    score_wx_ = (score_dir_ < 0) ? (scroll_px + kRefW - 4.0 - kScoreSpeedPxPerFrame)
-                                 : (scroll_px - 4.0 + kScoreSpeedPxPerFrame);
+    score_wx_ = (score_dir_ < 0) ? (scroll_px + kRefW - 7.0)
+                                 : (scroll_px - 1.0);
 }
 
 void MicrowaveBeam::emit_draw(FrameDrawList& out, const Camera& cam) const {
@@ -148,14 +152,14 @@ void MicrowaveBeam::emit_draw(FrameDrawList& out, const Camera& cam) const {
             MicrowaveDrawCmd cmd;
             cmd.rel_x = sx / kRefW;
             cmd.rel_y = Camera::to_rel_y(uy_);
-            cmd.age_frames = age_frames_;
+            cmd.age_frames = age_sec_ / kVBlankSec;
             cmd.dir_right = (dir_ > 0);
             out.sprite_microwaves.push_back(cmd);
         }
     }
 
     if (score_active_) {
-        const int age_int = static_cast<int>(std::floor(score_age_frames_ + 1e-6));
+        const int age_int = static_cast<int>(std::floor(score_age_sec_ / kVBlankSec + 1e-6));
         const int pal = (age_int / 4) % 3;
         auto emit_tile = [&](int sprite_slot, double tile_wx) {
             const double sx = cam.world_to_screen_x(tile_wx);

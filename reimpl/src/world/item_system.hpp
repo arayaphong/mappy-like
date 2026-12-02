@@ -18,8 +18,8 @@ public:
     struct Instance {
         ItemDef def;
         bool collected = false;
-        double blink_frames = 0.0;
-        double popup_frames = 0.0;
+        double blink_sec = 0.0;
+        double popup_sec = 0.0;
         int mult_badge = -1;  // -1 = none, 0 = x2, 1 = x3, 2 = x4
     };
 
@@ -28,7 +28,7 @@ public:
     bool is_visible() const { return visible_; }
     const std::vector<Instance>& items() const { return items_; }
 
-    void step(double dt_frames,
+    void step(double dt_sec,
               double mappy_wx,
               double mappy_uy,
               bool mappy_can_pickup,

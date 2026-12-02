@@ -14,6 +14,11 @@ Active runtime assets for `reimpl/` are written to `assets/` (tracked in Git):
   house_howto_roof.png   480 x  40 RGBA assembled howto house foreground roof (uy 24..64)
   door_normal.png         96 x  24 RGBA normal wooden door (4 frames of 24x24: closed, swing1, swing2, open)
   door_power.png          40 x  24 RGBA power/microwave door (5 frames of 8x24: cream, cyan, red, gold, pink)
+  door_power_open.png     72 x  24 RGBA open cyan power door (3 frames of 24x24: swing1, swing2, open)
+  microwave.png           48 x  32 RGBA microwave beam wave (3 color-cycle frames of 16x32, pal 0..2)
+  items.png               80 x  16 RGBA 5 collectible items (Radio, TV, Computer, Painting, Safe; 16x16 each)
+  item_scores.png         80 x  16 RGBA 5 item score popups (100, 200, 300, 400, 500; 16x16 each)
+  multipliers.png        144 x  16 RGBA multiplier badges x2, x3, x4 across 3 color palettes (9 frames of 16x16)
   mappy.ttf              TrueType 8x8 pixel-outline font extracted from monochrome glyphs in mp1_5.3b
   boot_sprite_test.tsv   relative timed steps (seconds) and relative screen deltas (0..1)
                          for the boot sprite-test stretch, verified bit-for-bit against master
@@ -737,6 +742,73 @@ def build_door_power_strip(tiles, rgb_list, char_lut):
     return width, height, rgba
 
 
+def build_door_power_open_strip(tiles, rgb_list, char_lut):
+    """Assemble 72 x 24 RGBA open power door strip (3 frames of 24x24, opening left):
+      0: swing 1  (col 1=$9D g14, col 2=$9C g19)
+      1: swing 2  (col 0=$9F g14, col 1=$A6 g14, col 2=$9E g16)
+      2: open     (col 0=$A6 g14, col 1=$A6 g14, col 2=$A0 g14)
+    """
+    frames_spec = (
+        (None, (0x9D, 14), (0x9C, 19)),
+        ((0x9F, 14), (0xA6, 14), (0x9E, 16)),
+        ((0xA6, 14), (0xA6, 14), (0xA0, 14)),
+    )
+    width, height = 3 * 24, 24
+    rgba = bytearray(width * height * 4)
+    for fi, cols in enumerate(frames_spec):
+        for r in range(3):
+            for c, cell in enumerate(cols):
+                if cell is None:
+                    continue
+                tid, grp = cell
+                _blit_tile_rgba(rgba, width, fi * 24 + c * 8, r * 8,
+                                tiles[tid], grp, rgb_list, char_lut)
+    return width, height, rgba
+
+
+def build_microwave_strip(sprites, rgb_list, sprite_lut):
+    """Assemble 48 x 32 RGBA microwave beam wave (3 color-cycle frames of 16x32, pal 0..2).
+    In Mappy hardware, sizex=1 stacks sprite $32 (top 16x16) over $33 (bottom 16x16).
+    """
+    width, height = 3 * 16, 32
+    rgba = bytearray(width * height * 4)
+    for pal in range(3):
+        for r, sp_idx in enumerate((0x32, 0x33)):
+            grid = sprites[sp_idx]
+            for py in range(16):
+                dst_y = r * 16 + py
+                for px in range(16):
+                    ctab = sprite_lut[pal * 16 + grid[py][px]]
+                    if ctab == 15:
+                        continue
+                    rc, gc, bc = rgb_list[ctab]
+                    off = (dst_y * width + pal * 16 + px) * 4
+                    rgba[off:off + 4] = bytes((rc, gc, bc, 255))
+    return width, height, rgba
+
+
+def build_multipliers_strip(sprites, rgb_list, sprite_lut):
+    """Assemble 144 x 16 RGBA multiplier badges (x2=$2D, x3=$2E, x4=$2F) x 3 palettes (0..2).
+    Frame index = badge_idx * 3 + pal (9 frames of 16x16).
+    """
+    badges = (0x2D, 0x2E, 0x2F)
+    width, height = len(badges) * 3 * 16, 16
+    rgba = bytearray(width * height * 4)
+    for bi, sp_idx in enumerate(badges):
+        grid = sprites[sp_idx]
+        for pal in range(3):
+            fi = bi * 3 + pal
+            for py in range(16):
+                for px in range(16):
+                    ctab = sprite_lut[pal * 16 + grid[py][px]]
+                    if ctab == 15:
+                        continue
+                    rc, gc, bc = rgb_list[ctab]
+                    off = (py * width + fi * 16 + px) * 4
+                    rgba[off:off + 4] = bytes((rc, gc, bc, 255))
+    return width, height, rgba
+
+
 def extract_boot_sprite_test(mame_bin, rom_dir, sprites_upright, argb_list, sprite_lut, masters_dir=MASTERS):
     """Trace hardware sprite RAM for idle frames 410..746 AND playfield VRAM at frame 1975
     in a single MAME run, encode boot sprites as relative timed steps with normalized [0..1]
@@ -992,6 +1064,21 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     dp_w, dp_h, dp_rgba = build_door_power_strip(tiles, rgb_list, char_lut)
     write_rgba_png(out_dir / "door_power.png", dp_w, dp_h, dp_rgba)
 
+    dpo_w, dpo_h, dpo_rgba = build_door_power_open_strip(tiles, rgb_list, char_lut)
+    write_rgba_png(out_dir / "door_power_open.png", dpo_w, dpo_h, dpo_rgba)
+
+    mwave_w, mwave_h, mwave_rgba = build_microwave_strip(sprites, rgb_list, sprite_lut)
+    write_rgba_png(out_dir / "microwave.png", mwave_w, mwave_h, mwave_rgba)
+
+    it_w, it_h, it_rgba = build_anim_strip(sprites, (0x20, 0x21, 0x22, 0x23, 0x24), rgb_list, sprite_lut)
+    write_rgba_png(out_dir / "items.png", it_w, it_h, it_rgba)
+
+    sc_w, sc_h, sc_rgba = build_anim_strip(sprites, (0x28, 0x29, 0x2A, 0x2B, 0x2C), rgb_list, sprite_lut)
+    write_rgba_png(out_dir / "item_scores.png", sc_w, sc_h, sc_rgba)
+
+    mul_w, mul_h, mul_rgba = build_multipliers_strip(sprites, rgb_list, sprite_lut)
+    write_rgba_png(out_dir / "multipliers.png", mul_w, mul_h, mul_rgba)
+
     # Unused raw reference dumps in tmp/:
     sw, sh, s_rgba = build_sprite_sheet(sprites, rgb_list, sprite_lut)
     write_rgba_png(tmp_dir / "sprites.png", sw, sh, s_rgba)
@@ -1018,6 +1105,11 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "house_howto_roof.png",
         "door_normal.png",
         "door_power.png",
+        "door_power_open.png",
+        "microwave.png",
+        "items.png",
+        "item_scores.png",
+        "multipliers.png",
         "mappy.ttf",
         "boot_sprite_test.tsv",
     )

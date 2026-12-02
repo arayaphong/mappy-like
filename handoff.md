@@ -19,6 +19,29 @@
 
 ## บันทึก
 
+### 2026-12-02: จบฉาก `HowtoScene` ครบชุด (`howto-microwave` + `howto-copyright`, เฟรม `2,568–3,631`) พร้อมเสียง SFX ครบ
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `230dd69`
+**ทำอะไรไป**
+- เพิ่มเอกสารคลังความรู้ `knowledge/logic/microwave-and-items.md` (และลิงก์ใน `knowledge/README.md`) บันทึกสูตรกล้องติดตาม `scroll_px = clamp(mappy_wx - 104, 1, 232)`, การเปิดประตูพลังและคลื่นไมโครเวฟ (`1.25 px/เฟรม`), ของสะสม 5 คู่พร้อมกติกากะพริบคู่ล่าสุดและตัวคูณ `×2/×3/×4`, แทรมโพลีนปล่องขวา และข้อความลิขสิทธิ์ปิดท้าย
+- อัปเดต `tools/asset-rip.py` เพิ่มภาพชิ้นเต็ม 5 ไฟล์ลง `assets/` (เก็บใน Git) และอัปเดต `tests/masters/assets.sha256`:
+  - `door_power_open.png` (`72×24`, 3 เฟรมประตูพลังสีฟ้าเปิดซ้าย), `microwave.png` (`48×32`, 3 พาเลตสีรุ้ง), `items.png` (`80×16`, ของสะสม 5 ชนิด), `item_scores.png` (`80×16`, ป้ายคะแนน `100–500`), `multipliers.png` (`144×16`, ป้ายตัวคูณ `×2/×3/×4` × 3 พาเลต)
+- อัปเดต `tools/sound-cut.py` ตัดเสียงจริงเพิ่ม 2 ไฟล์ลง `assets/` (`sfx_microwave.wav`, `sfx_item.wav`) และอัปเดต `tests/masters/sounds.sha256`
+- ขยาย `reimpl/src/howto_scene.hpp/.cpp` จนจบ `HowtoScene` ทั้งหมด (`1,974–3,631`): กล้องติดตาม Mappy, ประตูพลังเปิด + คลื่นไมโครเวฟพัด Meowky ออกจากฉาก (`"MICROWAVE"` / `"MYSTERY SCORE"`), เก็บของ 10 ชิ้น (5 คู่) พร้อมกติกากะพริบคู่ล่าสุด + ป้ายคะแนนและตัวคูณ `×2/×3/×4`, เด้งแทรมโพลีนปล่องขวาแบบ procedural parabola ขึ้นชั้น 2, ข้อความลิขสิทธิ์ `"© 1983 NAMCO"` / `"ALL RIGHTS RESERVED"` + `namco_logo.png` และยิงเสียง `sfx_trampoline` / `sfx_microwave` / `sfx_item` ครบทุกจังหวะ
+- อัปเดต `tests/check_range_and_assets.py`, `docs/roadmap.md`, `docs/master.md` และ `README.md`
+**ตรวจแล้ว**
+- `make reimpl` คอมไพล์ผ่านโดยไม่มีคำเตือน (`-Wall -Wextra -Wpedantic`)
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master-start 410 --from 2397 --to 3631` ตรงกับ master `idle` ครบ **1,235 เฟรม (`2,397–3,631`, `79,672,320` พิกเซล)**
+- `python3 tests/check_range_and_assets.py` (ผ่านครบ 32 ข้อ รวม `asset-rip`, `sound-cut`, `410–1,973`, `1,975–2,391`, `2,394`, `2,397–3,631`), `python3 tests/check_scenarios.py` และ `python3 tests/check_rom_probe.py`
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ฉากถัดไปในโหมดสาธิต `idle` คือ **`demo-play`** (`3,632–5,532`: ด่านเล่นเต็มรูปแบบ มีแมว Goro + Meowky ไล่จับ, ประตูหลายบาน, ของสะสม และท่าตาย) และ **`top5`** (`5,533–6,311`) รอคุยออกแบบกับเจ้าของงานก่อนลงมือ
+**ข้อควรรู้**
+- เจ้าของงานลองเปิดดูช่วง `howto-microwave` พร้อมเสียงได้ทันทีด้วย `./reimpl/mappy --start-frame 2568` (กด `A` เพื่อวนลูป, หรือเพิ่ม `--no-vsync` ดูการทำงานแบบ unlimited FPS)
+- ไฟล์วิเคราะห์ชั่วคราว (`tmp/howto_micro_preview.png`, `tmp/howto_micro_trace.txt`, `tmp/vram_2900.bin`) อยู่นอก Git ใน `tmp/`
+**งานถัดไป** คุยกับเจ้าของงานเพื่อวางแผนก้าวถัดไป: ขึ้นโครง **Gameplay Engine จริง** (ใช้ได้ทั้ง `demo-play` เฟรม `3,632–5,532` และโหมดผู้เล่นบังคับเองใน `coin-start`)
+
+— Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-01: เพิ่มการวาดประตูแบบ Hybrid Smooth (`DoorDrawCmd`) ใน `reimpl/`
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `bc612a0`

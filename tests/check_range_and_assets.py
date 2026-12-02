@@ -105,14 +105,22 @@ def check_assets():
     house_roof_img = Image.open(ASSETS_DIR / "house_howto_roof.png")
     door_n_img = Image.open(ASSETS_DIR / "door_normal.png")
     door_p_img = Image.open(ASSETS_DIR / "door_power.png")
+    door_po_img = Image.open(ASSETS_DIR / "door_power_open.png")
+    mw_img = Image.open(ASSETS_DIR / "microwave.png")
+    items_img = Image.open(ASSETS_DIR / "items.png")
+    scores_img = Image.open(ASSETS_DIR / "item_scores.png")
+    mult_img = Image.open(ASSETS_DIR / "multipliers.png")
     tmp_dir = ROOT / "tmp"
     spr_img = Image.open(tmp_dir / "sprites.png")
     til_img = Image.open(tmp_dir / "tiles.png")
     check(mappy_img.size == (320, 16) and goro_img.size == (128, 16) and meowky_img.size == (128, 16)
           and logo_img.size == (176, 48) and namco_img.size == (56, 8)
           and house_bg_img.size == (480, 208) and house_roof_img.size == (480, 40)
-          and door_n_img.size == (96, 24) and door_p_img.size == (40, 24),
-          f"active sprites/layers in assets/: mappy={mappy_img.size}, goro={goro_img.size}, meowky={meowky_img.size}, logo={logo_img.size}, namco={namco_img.size}, house_bg={house_bg_img.size}, house_roof={house_roof_img.size}, door_normal={door_n_img.size}, door_power={door_p_img.size}")
+          and door_n_img.size == (96, 24) and door_p_img.size == (40, 24)
+          and door_po_img.size == (72, 24) and mw_img.size == (48, 32)
+          and items_img.size == (80, 16) and scores_img.size == (80, 16)
+          and mult_img.size == (144, 16),
+          f"active sprites/layers in assets/: mappy={mappy_img.size}, house_bg={house_bg_img.size}, door_po={door_po_img.size}, mw={mw_img.size}, items={items_img.size}, mult={mult_img.size}")
     check(spr_img.size == (2048, 256) and til_img.size == (2048, 512),
           f"raw reference sheets in tmp/: sprites={spr_img.size}, tiles={til_img.size}")
     check(not (ASSETS_DIR / "sprites.png").exists() and not (ASSETS_DIR / "tiles.png").exists(),
@@ -132,9 +140,10 @@ def check_assets():
     sproc = subprocess.run([sys.executable, str(SOUND_CUT)], capture_output=True, text=True, timeout=120)
     check(sproc.returncode == 0 and "Matches" in sproc.stdout,
           f"sound-cut matches tests/masters/sounds.sha256 (exit {sproc.returncode})")
-    tramp_wav = ASSETS_DIR / "sfx_trampoline.wav"
-    check(tramp_wav.exists() and tramp_wav.read_bytes()[:4] == b"RIFF",
-          f"assets/sfx_trampoline.wav is valid RIFF WAV ({tramp_wav.stat().st_size} bytes)")
+    for wav_name in ("sfx_trampoline.wav", "sfx_microwave.wav", "sfx_item.wav"):
+        wav_path = ASSETS_DIR / wav_name
+        check(wav_path.exists() and wav_path.read_bytes()[:4] == b"RIFF",
+              f"assets/{wav_name} is valid RIFF WAV ({wav_path.stat().st_size} bytes)")
 
 
 def check_reimpl_sprite_test():
@@ -166,9 +175,9 @@ def check_reimpl_sprite_test():
     check(rc == 0 and "Matched 1 frame (frame 2394)" in line or "Matched 1 frames (frames 2394-2394)" in line,
           f"reimpl/mappy matches master on door-swing2 keyframe (2394): {line[:85]}")
 
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "2397", "--to", "2567")
-    check(rc == 0 and "Matched 171 frames (frames 2397-2567)" in line,
-          f"reimpl/mappy matches master on door-open..howto-gap-2 (2397-2567): {line[:85]}")
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "2397", "--to", "3631")
+    check(rc == 0 and "Matched 1235 frames (frames 2397-3631)" in line,
+          f"reimpl/mappy matches master on door-open..howto-copyright (2397-3631): {line[:85]}")
 
 
 def main():

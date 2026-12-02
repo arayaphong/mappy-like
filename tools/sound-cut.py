@@ -40,6 +40,8 @@ PCM_SCALE = 32  # 15XX range [-1024..1024] -> [-32768..32768]
 # (output filename, first frame inclusive, last frame inclusive)
 IDLE_CLIPS = (
     ("sfx_trampoline.wav", 2153, 2167),
+    ("sfx_microwave.wav", 2616, 2729),
+    ("sfx_item.wav", 2920, 2936),
 )
 
 

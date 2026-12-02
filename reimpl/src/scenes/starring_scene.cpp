@@ -279,7 +279,7 @@ void StarringScene::collect_draw_commands(FrameDrawList& out) const {
                           scroll_rel_x_, kIceWhite, "ALL RIGHTS RESERVED");
 
         ImageDrawCmd namco;
-        namco.image = "namco_logo";
+        namco.image = "ui/namco_logo";
         namco.rel_x = (11.0 + kNeutralStageScrollCells) / kGridCols - scroll_rel_x_;
         namco.rel_y = 30.0 / kGridRows;
         out.bg_images.push_back(std::move(namco));
@@ -318,19 +318,19 @@ void StarringScene::collect_draw_commands(FrameDrawList& out) const {
     // Cast character sprites (slots 13, 14, 15 — drawn behind MAPPY logo slots 41..51):
     if (show_cast_sprites_) {
         if (revealed_ >= 1) {
-            put_cast_sprite(out, "mappy", 7, 104, 92);
+            put_cast_sprite(out, "sprites/mappy", 7, 104, 92);
         }
         if (revealed_ >= 3) {
-            put_cast_sprite(out, "goro", 7, 105, 154);
+            put_cast_sprite(out, "sprites/goro", 7, 105, 154);
         }
         if (revealed_ >= 5) {
-            put_cast_sprite(out, "meowky", 7, 103, 218);
+            put_cast_sprite(out, "sprites/meowky", 7, 103, 218);
         }
     }
 
     // Full assembled MAPPY logo (curtain sliding vertically):
     ImageDrawCmd logo;
-    logo.image = "mappy_logo";
+    logo.image = "ui/mappy_logo";
     logo.rel_x = kLogoRelX;
     logo.rel_y = logo_rel_y_;
     out.sprites.push_back(std::move(logo));

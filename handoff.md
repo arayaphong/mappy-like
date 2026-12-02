@@ -19,6 +19,31 @@
 
 ## บันทึก
 
+### 2026-12-02: จัดระเบียบ `assets/` เป็น 6 โฟลเดอร์ย่อย (`audio/`, `data/`, `fonts/`, `house/`, `sprites/`, `ui/`)
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `27ab74b`
+**ทำอะไรไป**
+- จัดกลุ่มไฟล์ทั้งหมดใน `assets/` เป็น 6 โฟลเดอร์ย่อย:
+  - `assets/audio/`: `sfx_trampoline.wav`, `sfx_microwave.wav`, `sfx_item.wav`
+  - `assets/data/`: `boot_sprite_test.tsv`
+  - `assets/fonts/`: `mappy.ttf`
+  - `assets/house/`: `roof.png`, `walls.png`, `beam.png`, `foundation.png`, `foundation_caps.png`, `door_normal.png`, `door_power.png`, `door_power_open.png`
+  - `assets/sprites/`: `mappy.png`, `goro.png`, `meowky.png`, `items.png`, `item_scores.png`, `multipliers.png`
+  - `assets/ui/`: `mappy_logo.png`, `namco_logo.png`
+- อัปเดต `tools/asset-rip.py`, `tools/sound-cut.py`, `tests/masters/assets.sha256`, และ `tests/masters/sounds.sha256` ให้สร้างและตรวจ digest ตามพาธใหม่
+- อัปเดตพาธโหลด asset ใน `reimpl/src/` (`platform/`, `app/`, `world/`, `scenes/`) รวมถึง `tests/check_range_and_assets.py`, `README.md`, `docs/roadmap.md`, `docs/master.md`, และ `knowledge/audio/sound-extraction.md`
+**ตรวจแล้ว**
+- `make -C reimpl clean && make reimpl` ผ่าน 0 warnings (`NO_WARNINGS`)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้งหมด (รวมตรวจว่าไม่มีไฟล์แบนค้างอยู่บน `assets/` และเช็ก `pixel-diff` + masked microwave ครบทุกช่วงเดิม)
+- `python3 tests/check_scenarios.py` ผ่าน 11/11 ข้อ และ `python3 tests/check_rom_probe.py` ผ่าน 17/17 ข้อ
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- งาน `demo-play` (`3,632–5,532`) รอเริ่มแกะรายละเอียดจาก MAME master และ ROM
+**ข้อควรรู้**
+- คำสั่งวาด `ImageDrawCmd.image` อ้างพาธสัมพัทธ์ใต้ `assets/` โดยตัด `.png` (เช่น `"sprites/mappy"`, `"house/roof"`, `"ui/mappy_logo"`) ส่วนเสียงใน `SdlAudio` อ้างจาก `assets/audio/<name>.wav` และฟอนต์จาก `assets/fonts/mappy.ttf`
+**งานถัดไป** แกะรายละเอียดและเริ่มสร้าง **`demo-play` (`3,632–5,532`)** บน `MansionWorld`
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: แยกโครงสร้างบ้านเป็น 5 แผ่นที่ใช้ซ้ำได้ทุกฉาก (`house_roof`, `house_walls`, `house_beam`, `house_foundation`, `house_foundation_caps`) และเพิ่ม `make_round1_layout()`
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `b2a4f5a`

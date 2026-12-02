@@ -121,7 +121,7 @@ void CatActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     }
 
     ImageDrawCmd cmd;
-    cmd.image = (kind_ == Kind::Goro) ? "goro" : "meowky";
+    cmd.image = (kind_ == Kind::Goro) ? "sprites/goro" : "sprites/meowky";
     cmd.frame_index = sp;
     cmd.frame_w = 16;
     cmd.rel_x = sx / kRefW;

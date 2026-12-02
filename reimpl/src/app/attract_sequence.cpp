@@ -18,7 +18,7 @@ bool build_attract_sequence(const std::filesystem::path& assets_dir,
                             SceneSequence& sequence,
                             std::string& error) {
     auto sprite_test = std::make_unique<SpriteTestScene>();
-    if (!sprite_test->load(assets_dir / "boot_sprite_test.tsv", error)) {
+    if (!sprite_test->load(assets_dir / "data" / "boot_sprite_test.tsv", error)) {
         error += " (run `python3 tools/asset-rip.py` first)";
         return false;
     }

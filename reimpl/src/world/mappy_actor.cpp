@@ -421,7 +421,7 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     }
 
     ImageDrawCmd cmd;
-    cmd.image = "mappy";
+    cmd.image = "sprites/mappy";
     cmd.frame_index = sp;
     cmd.frame_w = 16;
     cmd.rel_x = sx / kRefW;

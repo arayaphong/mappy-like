@@ -161,7 +161,7 @@ void SpriteTestScene::collect_draw_commands(FrameDrawList& out) const {
                 const int sub_sprite = (st.sprite + kGfxOffsets[by & 1][bx & 1]) & 0x3F;
 
                 ImageDrawCmd cmd;
-                cmd.image = "mappy";
+                cmd.image = "sprites/mappy";
                 cmd.frame_index = sub_sprite;
                 cmd.frame_w = 16;
                 cmd.rel_x = st.rel_x + static_cast<double>(c) * unit_w_;

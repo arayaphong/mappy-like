@@ -4,26 +4,26 @@
     python3 tools/asset-rip.py              extract to assets/ and check digests
     python3 tools/asset-rip.py --update     extract and record digests in tests/masters/assets.sha256
 
-Active runtime assets for `reimpl/` are written to `assets/` (tracked in Git):
-  mappy.png                  320 x 16 RGBA full Mappy animation sheet (20 frames of 16x16)
-  goro.png                   128 x 16 RGBA full Goro (boss cat) animation sheet (8 frames of 16x16)
-  meowky.png                 128 x 16 RGBA full Meowky animation sheet (8 frames of 16x16)
-  mappy_logo.png             176 x 48 RGBA full assembled MAPPY title logo (opaque black curtain)
-  namco_logo.png              56 x  8 RGBA full assembled red NAMCO mark (transparent background)
-  house_roof.png             480 x 40 RGBA full foreground mansion roof (shared across rounds)
-  house_walls.png             16 x 208 RGBA outer left & right walls strip (2 frames of 8x208)
-  house_beam.png              40 x  8 RGBA wood beam strip (5 frames of 8x8: left, mid, notch, right, power)
-  house_foundation.png       384 x 16 RGBA tiled brick foundation strip (crop width to fit room)
-  house_foundation_caps.png   16 x 16 RGBA brick foundation endcaps (2 frames of 8x16: left, right)
-  door_normal.png             96 x 24 RGBA normal wooden door (4 frames of 24x24: closed, swing1, swing2, open)
-  door_power.png          40 x  24 RGBA power/microwave door (5 frames of 8x24: cream, cyan, red, gold, pink)
-  door_power_open.png     72 x  24 RGBA open cyan power door (3 frames of 24x24: swing1, swing2, open)
-  items.png               80 x  16 RGBA 5 collectible items (Radio, TV, Computer, Painting, Safe; 16x16 each)
-  item_scores.png         80 x  16 RGBA 5 item score popups (100, 200, 300, 400, 500; 16x16 each)
-  multipliers.png        144 x  16 RGBA multiplier badges x2, x3, x4 across 3 color palettes (9 frames of 16x16)
-  mappy.ttf              TrueType 8x8 pixel-outline font extracted from monochrome glyphs in mp1_5.3b
-  boot_sprite_test.tsv   relative timed steps (seconds) and relative screen deltas (0..1)
-                         for the boot sprite-test stretch, verified bit-for-bit against master
+Active runtime assets for `reimpl/` are written to grouped folders in `assets/` (tracked in Git):
+  sprites/mappy.png          320 x 16 RGBA full Mappy animation sheet (20 frames of 16x16)
+  sprites/goro.png           128 x 16 RGBA full Goro (boss cat) animation sheet (8 frames of 16x16)
+  sprites/meowky.png         128 x 16 RGBA full Meowky animation sheet (8 frames of 16x16)
+  sprites/items.png           80 x 16 RGBA 5 collectible items (Radio, TV, Computer, Painting, Safe; 16x16 each)
+  sprites/item_scores.png     80 x 16 RGBA 5 item score popups (100, 200, 300, 400, 500; 16x16 each)
+  sprites/multipliers.png    144 x 16 RGBA multiplier badges x2, x3, x4 across 3 color palettes (9 frames of 16x16)
+  ui/mappy_logo.png          176 x 48 RGBA full assembled MAPPY title logo (opaque black curtain)
+  ui/namco_logo.png           56 x  8 RGBA full assembled red NAMCO mark (transparent background)
+  house/roof.png             480 x 40 RGBA full foreground mansion roof (shared across rounds)
+  house/walls.png             16 x 208 RGBA outer left & right walls strip (2 frames of 8x208)
+  house/beam.png              40 x  8 RGBA wood beam strip (5 frames of 8x8: left, mid, notch, right, power)
+  house/foundation.png       384 x 16 RGBA tiled brick foundation strip (crop width to fit room)
+  house/foundation_caps.png   16 x 16 RGBA brick foundation endcaps (2 frames of 8x16: left, right)
+  house/door_normal.png       96 x 24 RGBA normal wooden door (4 frames of 24x24: closed, swing1, swing2, open)
+  house/door_power.png        40 x 24 RGBA power/microwave door (5 frames of 8x24: cream, cyan, red, gold, pink)
+  house/door_power_open.png   72 x 24 RGBA open cyan power door (3 frames of 24x24: swing1, swing2, open)
+  fonts/mappy.ttf            TrueType 8x8 pixel-outline font extracted from monochrome glyphs in mp1_5.3b
+  data/boot_sprite_test.tsv  relative timed steps (seconds) and relative screen deltas (0..1)
+                             for the boot sprite-test stretch, verified bit-for-bit against master
 
 Unused raw hardware reference dumps stay outside Git in `tmp/` at the project root:
   sprites.png            2048 x 256 RGBA raw upright sprite reference (128 sprites x 16 palettes)
@@ -212,7 +212,9 @@ def write_rgba_png(path, width, height, rgba_bytes):
 
     ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
     png = PNG_SIGNATURE + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b"")
-    tmp = Path(path).with_suffix(".tmp")
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
     tmp.write_bytes(png)
     tmp.replace(path)
 
@@ -731,11 +733,11 @@ def build_reusable_house_assets(tiles, rgb_list, char_lut, vram):
     _copy_rgba_rect(bg_rgba, bg_w, 416, 256 - 64, 8, 16, fcaps_rgba, fcaps_w, 8, 0)
 
     return {
-        "house_roof.png": (rf_w, rf_h, rf_rgba),
-        "house_walls.png": (walls_w, walls_h, walls_rgba),
-        "house_beam.png": (beam_w, beam_h, beam_rgba),
-        "house_foundation.png": (found_w, found_h, found_rgba),
-        "house_foundation_caps.png": (fcaps_w, fcaps_h, fcaps_rgba),
+        "house/roof.png": (rf_w, rf_h, rf_rgba),
+        "house/walls.png": (walls_w, walls_h, walls_rgba),
+        "house/beam.png": (beam_w, beam_h, beam_rgba),
+        "house/foundation.png": (found_w, found_h, found_rgba),
+        "house/foundation_caps.png": (fcaps_w, fcaps_h, fcaps_rgba),
     }
 
 
@@ -1059,52 +1061,56 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     sprites = decode_sprites_upright(roms["mp1_6.3m"], roms["mp1_7.3n"])
     tiles = decode_tiles_upright(roms["mp1_5.3b"])
 
-    # Active runtime assets in assets/:
+    # Active runtime assets in grouped subdirectories of assets/:
     mw, mh, m_rgba = build_anim_strip(sprites, MAPPY_ANIM_SPRITES, rgb_list, sprite_lut)
-    write_rgba_png(out_dir / "mappy.png", mw, mh, m_rgba)
+    write_rgba_png(out_dir / "sprites/mappy.png", mw, mh, m_rgba)
 
     gw, gh, g_rgba = build_anim_strip(sprites, GORO_ANIM_SPRITES, rgb_list, sprite_lut)
-    write_rgba_png(out_dir / "goro.png", gw, gh, g_rgba)
+    write_rgba_png(out_dir / "sprites/goro.png", gw, gh, g_rgba)
 
     kw, kh, k_rgba = build_anim_strip(sprites, MEOWKY_ANIM_SPRITES, rgb_list, sprite_lut)
-    write_rgba_png(out_dir / "meowky.png", kw, kh, k_rgba)
+    write_rgba_png(out_dir / "sprites/meowky.png", kw, kh, k_rgba)
 
     lw, lh, l_rgba = build_mappy_logo(sprites, rgb_list, sprite_lut, roms["mpx_3.1d"])
-    write_rgba_png(out_dir / "mappy_logo.png", lw, lh, l_rgba)
+    write_rgba_png(out_dir / "ui/mappy_logo.png", lw, lh, l_rgba)
 
     nw, nh, n_rgba = build_namco_logo(tiles, rgb_list, char_lut, roms["mpx_3.1d"])
-    write_rgba_png(out_dir / "namco_logo.png", nw, nh, n_rgba)
+    write_rgba_png(out_dir / "ui/namco_logo.png", nw, nh, n_rgba)
 
-    ttf_tmp = out_dir / "mappy.ttf.tmp"
+    ttf_path = out_dir / "fonts/mappy.ttf"
+    ttf_path.parent.mkdir(parents=True, exist_ok=True)
+    ttf_tmp = ttf_path.with_suffix(".ttf.tmp")
     ttf_tmp.write_bytes(build_mappy_ttf(tiles))
-    ttf_tmp.replace(out_dir / "mappy.ttf")
+    ttf_tmp.replace(ttf_path)
 
     boot_tsv, vram_1975 = extract_boot_sprite_test(
         mame_bin, rom_dir, sprites, argb_list, sprite_lut, masters_dir
     )
-    (out_dir / "boot_sprite_test.tsv").write_text(boot_tsv)
+    tsv_path = out_dir / "data/boot_sprite_test.tsv"
+    tsv_path.parent.mkdir(parents=True, exist_ok=True)
+    tsv_path.write_text(boot_tsv)
 
     house_parts = build_reusable_house_assets(tiles, rgb_list, char_lut, vram_1975)
     for fname, (pw, ph, prgba) in house_parts.items():
         write_rgba_png(out_dir / fname, pw, ph, prgba)
 
     dn_w, dn_h, dn_rgba = build_door_normal_strip(tiles, rgb_list, char_lut)
-    write_rgba_png(out_dir / "door_normal.png", dn_w, dn_h, dn_rgba)
+    write_rgba_png(out_dir / "house/door_normal.png", dn_w, dn_h, dn_rgba)
 
     dp_w, dp_h, dp_rgba = build_door_power_strip(tiles, rgb_list, char_lut)
-    write_rgba_png(out_dir / "door_power.png", dp_w, dp_h, dp_rgba)
+    write_rgba_png(out_dir / "house/door_power.png", dp_w, dp_h, dp_rgba)
 
     dpo_w, dpo_h, dpo_rgba = build_door_power_open_strip(tiles, rgb_list, char_lut)
-    write_rgba_png(out_dir / "door_power_open.png", dpo_w, dpo_h, dpo_rgba)
+    write_rgba_png(out_dir / "house/door_power_open.png", dpo_w, dpo_h, dpo_rgba)
 
     it_w, it_h, it_rgba = build_anim_strip(sprites, (0x20, 0x21, 0x22, 0x23, 0x24), rgb_list, sprite_lut)
-    write_rgba_png(out_dir / "items.png", it_w, it_h, it_rgba)
+    write_rgba_png(out_dir / "sprites/items.png", it_w, it_h, it_rgba)
 
     sc_w, sc_h, sc_rgba = build_anim_strip(sprites, (0x28, 0x29, 0x2A, 0x2B, 0x2C), rgb_list, sprite_lut)
-    write_rgba_png(out_dir / "item_scores.png", sc_w, sc_h, sc_rgba)
+    write_rgba_png(out_dir / "sprites/item_scores.png", sc_w, sc_h, sc_rgba)
 
     mul_w, mul_h, mul_rgba = build_multipliers_strip(sprites, rgb_list, sprite_lut)
-    write_rgba_png(out_dir / "multipliers.png", mul_w, mul_h, mul_rgba)
+    write_rgba_png(out_dir / "sprites/multipliers.png", mul_w, mul_h, mul_rgba)
 
     # Unused raw reference dumps in tmp/:
     sw, sh, s_rgba = build_sprite_sheet(sprites, rgb_list, sprite_lut)
@@ -1123,24 +1129,24 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     write_waveforms_wav(tmp_dir / "waveforms.wav", roms["mp1-3.3m"])
 
     produced = (
-        "mappy.png",
-        "goro.png",
-        "meowky.png",
-        "mappy_logo.png",
-        "namco_logo.png",
-        "house_roof.png",
-        "house_walls.png",
-        "house_beam.png",
-        "house_foundation.png",
-        "house_foundation_caps.png",
-        "door_normal.png",
-        "door_power.png",
-        "door_power_open.png",
-        "items.png",
-        "item_scores.png",
-        "multipliers.png",
-        "mappy.ttf",
-        "boot_sprite_test.tsv",
+        "sprites/mappy.png",
+        "sprites/goro.png",
+        "sprites/meowky.png",
+        "sprites/items.png",
+        "sprites/item_scores.png",
+        "sprites/multipliers.png",
+        "ui/mappy_logo.png",
+        "ui/namco_logo.png",
+        "house/roof.png",
+        "house/walls.png",
+        "house/beam.png",
+        "house/foundation.png",
+        "house/foundation_caps.png",
+        "house/door_normal.png",
+        "house/door_power.png",
+        "house/door_power_open.png",
+        "fonts/mappy.ttf",
+        "data/boot_sprite_test.tsv",
     )
     return {name: hashlib.sha256((out_dir / name).read_bytes()).hexdigest() for name in produced}
 

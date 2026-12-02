@@ -118,7 +118,7 @@ void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
             const double sx = cam.world_to_screen_x(inst.def.wx);
             if (sx + 16.0 > 0.0 && sx < kRefW) {
                 ImageDrawCmd cmd;
-                cmd.image = "items";
+                cmd.image = "sprites/items";
                 cmd.frame_index = inst.def.item_type;
                 cmd.frame_w = 16;
                 cmd.rel_x = sx / kRefW;
@@ -132,7 +132,7 @@ void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
             const double sx = cam.world_to_screen_x(inst.def.score_wx);
             if (sx + 16.0 > 0.0 && sx < kRefW) {
                 ImageDrawCmd cmd;
-                cmd.image = "item_scores";
+                cmd.image = "sprites/item_scores";
                 cmd.frame_index = inst.def.item_type;
                 cmd.frame_w = 16;
                 cmd.rel_x = sx / kRefW;
@@ -147,7 +147,7 @@ void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
                                    + inst.def.mult_phase_frames;
                     const int pal = (tick / 4) % 3;
                     ImageDrawCmd mcmd;
-                    mcmd.image = "multipliers";
+                    mcmd.image = "sprites/multipliers";
                     mcmd.frame_index = inst.mult_badge * 3 + pal;
                     mcmd.frame_w = 16;
                     mcmd.rel_x = mx / kRefW;

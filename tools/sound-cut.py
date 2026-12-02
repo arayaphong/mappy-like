@@ -37,11 +37,11 @@ DST_RATE = SRC_RATE // DECIMATE  # 48,000 Hz
 PCM_SCALE = 32  # 15XX range [-1024..1024] -> [-32768..32768]
 
 # Active SFX/BGM clips extracted from MAME master `idle`:
-# (output filename, first frame inclusive, last frame inclusive)
+# (output path relative to assets/, first frame inclusive, last frame inclusive)
 IDLE_CLIPS = (
-    ("sfx_trampoline.wav", 2153, 2167),
-    ("sfx_microwave.wav", 2616, 2729),
-    ("sfx_item.wav", 2920, 2936),
+    ("audio/sfx_trampoline.wav", 2153, 2167),
+    ("audio/sfx_microwave.wav", 2616, 2729),
+    ("audio/sfx_item.wav", 2920, 2936),
 )
 
 
@@ -163,6 +163,7 @@ def cut_all(rom_dir, out_dir, mame_bin):
                 raise SoundCutError(f"Missing audio frame {f} for {name}")
             merged.extend(audio[f])
         out_path = out_dir / name
+        out_path.parent.mkdir(parents=True, exist_ok=True)
         downsample_and_write_wav(out_path, merged)
         digests[name] = hashlib.sha256(out_path.read_bytes()).hexdigest()
     return digests

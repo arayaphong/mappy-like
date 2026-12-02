@@ -51,7 +51,7 @@ void emit_tutorial_text(FrameDrawList& out,
         out.bg_texts.push_back(TextDrawCmd{
             "ALL RIGHTS RESERVED", 17.0 / kGridCols - sx_rel, 20.0 / kGridRows, colors::kIceWhite});
         ImageDrawCmd namco;
-        namco.image = "namco_logo";
+        namco.image = "ui/namco_logo";
         namco.rel_x = 23.0 / kGridCols - sx_rel;
         namco.rel_y = 22.0 / kGridRows;
         out.bg_images.push_back(std::move(namco));
@@ -329,7 +329,7 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
     // Persistent MAPPY logo above the house playfield:
     {
         ImageDrawCmd logo;
-        logo.image = "mappy_logo";
+        logo.image = "ui/mappy_logo";
         logo.rel_x = kLogoUx / kRefW;
         logo.rel_y = kLogoUy / kRefH;
         out.sprites.push_back(std::move(logo));

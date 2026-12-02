@@ -100,22 +100,22 @@ def check_assets():
     check(proc.returncode == 0 and "Matches" in proc.stdout,
           f"asset-rip matches tests/masters/assets.sha256 (exit {proc.returncode})")
 
-    mappy_img = Image.open(ASSETS_DIR / "mappy.png")
-    goro_img = Image.open(ASSETS_DIR / "goro.png")
-    meowky_img = Image.open(ASSETS_DIR / "meowky.png")
-    logo_img = Image.open(ASSETS_DIR / "mappy_logo.png")
-    namco_img = Image.open(ASSETS_DIR / "namco_logo.png")
-    roof_img = Image.open(ASSETS_DIR / "house_roof.png")
-    walls_img = Image.open(ASSETS_DIR / "house_walls.png")
-    beam_img = Image.open(ASSETS_DIR / "house_beam.png")
-    fnd_img = Image.open(ASSETS_DIR / "house_foundation.png")
-    fcaps_img = Image.open(ASSETS_DIR / "house_foundation_caps.png")
-    door_n_img = Image.open(ASSETS_DIR / "door_normal.png")
-    door_p_img = Image.open(ASSETS_DIR / "door_power.png")
-    door_po_img = Image.open(ASSETS_DIR / "door_power_open.png")
-    items_img = Image.open(ASSETS_DIR / "items.png")
-    scores_img = Image.open(ASSETS_DIR / "item_scores.png")
-    mult_img = Image.open(ASSETS_DIR / "multipliers.png")
+    mappy_img = Image.open(ASSETS_DIR / "sprites/mappy.png")
+    goro_img = Image.open(ASSETS_DIR / "sprites/goro.png")
+    meowky_img = Image.open(ASSETS_DIR / "sprites/meowky.png")
+    logo_img = Image.open(ASSETS_DIR / "ui/mappy_logo.png")
+    namco_img = Image.open(ASSETS_DIR / "ui/namco_logo.png")
+    roof_img = Image.open(ASSETS_DIR / "house/roof.png")
+    walls_img = Image.open(ASSETS_DIR / "house/walls.png")
+    beam_img = Image.open(ASSETS_DIR / "house/beam.png")
+    fnd_img = Image.open(ASSETS_DIR / "house/foundation.png")
+    fcaps_img = Image.open(ASSETS_DIR / "house/foundation_caps.png")
+    door_n_img = Image.open(ASSETS_DIR / "house/door_normal.png")
+    door_p_img = Image.open(ASSETS_DIR / "house/door_power.png")
+    door_po_img = Image.open(ASSETS_DIR / "house/door_power_open.png")
+    items_img = Image.open(ASSETS_DIR / "sprites/items.png")
+    scores_img = Image.open(ASSETS_DIR / "sprites/item_scores.png")
+    mult_img = Image.open(ASSETS_DIR / "sprites/multipliers.png")
     tmp_dir = ROOT / "tmp"
     spr_img = Image.open(tmp_dir / "sprites.png")
     til_img = Image.open(tmp_dir / "tiles.png")
@@ -129,30 +129,32 @@ def check_assets():
           and items_img.size == (80, 16) and scores_img.size == (80, 16)
           and mult_img.size == (144, 16),
           f"active sprites/layers in assets/: mappy={mappy_img.size}, roof={roof_img.size}, walls={walls_img.size}, beam={beam_img.size}, fnd={fnd_img.size}, items={items_img.size}")
-    check(not (ASSETS_DIR / "microwave.png").exists()
-          and not (ASSETS_DIR / "house_howto_bg.png").exists()
-          and not (ASSETS_DIR / "house_howto_roof.png").exists(),
-          "procedural microwave & single-scene house_howto_* PNGs are not cluttering assets/")
+    flat_leftovers = [p.name for p in ASSETS_DIR.iterdir() if p.is_file()]
+    check(not flat_leftovers,
+          f"assets/ files are grouped into subdirectories without flat leftovers ({flat_leftovers})")
+    check(not (ASSETS_DIR / "house/microwave.png").exists()
+          and not (ASSETS_DIR / "house/house_howto_bg.png").exists(),
+          "procedural microwave & single-scene house_howto_* PNGs are not generated")
     check(spr_img.size == (2048, 256) and til_img.size == (2048, 512),
           f"raw reference sheets in tmp/: sprites={spr_img.size}, tiles={til_img.size}")
     check(not (ASSETS_DIR / "sprites.png").exists() and not (ASSETS_DIR / "tiles.png").exists(),
           "unused raw sheets/palette are not cluttering assets/")
 
-    ttf_bytes = (ASSETS_DIR / "mappy.ttf").read_bytes()
+    ttf_bytes = (ASSETS_DIR / "fonts/mappy.ttf").read_bytes()
     check(len(ttf_bytes) > 1024 and ttf_bytes[:4] == b"\x00\x01\x00\x00",
-          f"mappy.ttf has TrueType SFNT magic 0x00010000 ({len(ttf_bytes)} bytes)")
+          f"fonts/mappy.ttf has TrueType SFNT magic 0x00010000 ({len(ttf_bytes)} bytes)")
 
-    tsv = (ASSETS_DIR / "boot_sprite_test.tsv").read_text().splitlines()
+    tsv = (ASSETS_DIR / "data/boot_sprite_test.tsv").read_text().splitlines()
     step_lines = [l for l in tsv if l.startswith("STEP ")]
     delta_lines = [l for l in tsv if l.startswith("DELTA ")]
     has_abs_or_delay = any(l.startswith(("FRAME ", "START_DELAY")) for l in tsv)
     check(len(step_lines) == 38 and len(delta_lines) > 0 and not has_abs_or_delay,
-          f"boot_sprite_test.tsv uses 38 relative STEPs and {len(delta_lines)} DELTAs (no START_DELAY or FRAME)")
+          f"data/boot_sprite_test.tsv uses 38 relative STEPs and {len(delta_lines)} DELTAs (no START_DELAY or FRAME)")
 
     sproc = subprocess.run([sys.executable, str(SOUND_CUT)], capture_output=True, text=True, timeout=120)
     check(sproc.returncode == 0 and "Matches" in sproc.stdout,
           f"sound-cut matches tests/masters/sounds.sha256 (exit {sproc.returncode})")
-    for wav_name in ("sfx_trampoline.wav", "sfx_microwave.wav", "sfx_item.wav"):
+    for wav_name in ("audio/sfx_trampoline.wav", "audio/sfx_microwave.wav", "audio/sfx_item.wav"):
         wav_path = ASSETS_DIR / wav_name
         check(wav_path.exists() and wav_path.read_bytes()[:4] == b"RIFF",
               f"assets/{wav_name} is valid RIFF WAV ({wav_path.stat().st_size} bytes)")

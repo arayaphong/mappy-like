@@ -41,7 +41,7 @@ bool SdlRenderer::init(SDL_Renderer* renderer,
         return false;
     }
 
-    const auto font_ttf = assets_dir_ / "mappy.ttf";
+    const auto font_ttf = assets_dir_ / "fonts" / "mappy.ttf";
     font_ = TTF_OpenFont(font_ttf.c_str(), kBaseFontPt);
     if (!font_) {
         error = font_ttf.string() + ": TTF_OpenFont failed: " + TTF_GetError();
@@ -195,7 +195,7 @@ void SdlRenderer::draw_doors(const SDL_Rect& viewport,
         constexpr double kSnap = 1e-4;
 
         if (!cmd.is_power) {
-            const CachedTexture* entry = get_or_load_image("door_normal");
+            const CachedTexture* entry = get_or_load_image("house/door_normal");
             if (!entry || !entry->tex) {
                 continue;
             }
@@ -230,7 +230,7 @@ void SdlRenderer::draw_doors(const SDL_Rect& viewport,
             SDL_RenderCopy(renderer_, entry->tex, &src, &dst);
         } else {
             if (u < kSnap) {
-                const CachedTexture* closed_tex = get_or_load_image("door_power");
+                const CachedTexture* closed_tex = get_or_load_image("house/door_power");
                 if (!closed_tex || !closed_tex->tex) {
                     continue;
                 }
@@ -242,7 +242,7 @@ void SdlRenderer::draw_doors(const SDL_Rect& viewport,
                 continue;
             }
 
-            const CachedTexture* open_tex = get_or_load_image("door_power_open");
+            const CachedTexture* open_tex = get_or_load_image("house/door_power_open");
             if (!open_tex || !open_tex->tex) {
                 continue;
             }

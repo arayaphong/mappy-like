@@ -13,7 +13,7 @@
 namespace mappy {
 
 // Lightweight multi-voice WAV mixer built directly on SDL2 audio (no SDL_mixer required).
-// Plays 48 kHz mono 16-bit PCM clips from `assets/<name>.wav`.
+// Plays 48 kHz mono 16-bit PCM clips from `assets/audio/<name>.wav`.
 class SdlAudio {
 public:
     SdlAudio() = default;

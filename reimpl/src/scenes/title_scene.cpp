@@ -54,22 +54,22 @@ void TitleScene::collect_draw_commands(FrameDrawList& out) const {
     // Step 1 (802+): "NAMCO PRESENTS."
     put_stage_text(out.bg_texts, 7, 5, kIceWhite, "NAMCO PRESENTS.");
 
-    // Step 2 (834+): Full assembled MAPPY logo (176x48 RGBA in sprites/mappy_logo.png)
+    // Step 2 (834+): Full assembled MAPPY logo (176x48 RGBA in ui/mappy_logo.png)
     if (phase_ >= 1) {
         ImageDrawCmd logo;
-        logo.image = "mappy_logo";
+        logo.image = "ui/mappy_logo";
         logo.rel_x = (3.0 + 0.125) / kGridCols;
         logo.rel_y = 8.0 / kGridRows;
         out.sprites.push_back(std::move(logo));
     }
 
-    // Step 3 (894+): Copyright lines + full assembled red NAMCO mark (sprites/namco_logo.png)
+    // Step 3 (894+): Copyright lines + full assembled red NAMCO mark (ui/namco_logo.png)
     if (phase_ >= 2) {
         put_stage_text(out.bg_texts, 8, 24, kIceWhite, "\xC2\xA9 1983 NAMCO");
         put_stage_text(out.bg_texts, 5, 26, kIceWhite, "ALL RIGHTS RESERVED");
 
         ImageDrawCmd namco;
-        namco.image = "namco_logo";
+        namco.image = "ui/namco_logo";
         namco.rel_x = (11.0 + kNeutralStageScrollCells) / kGridCols;
         namco.rel_y = 30.0 / kGridRows;
         out.sprites.push_back(std::move(namco));

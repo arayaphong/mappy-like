@@ -42,7 +42,7 @@ const SdlAudio::SoundClip* SdlAudio::get_or_load(const std::string& name) {
         return it->second.pcm.empty() ? nullptr : &it->second;
     }
 
-    const auto wav_path = assets_dir_ / (name + ".wav");
+    const auto wav_path = assets_dir_ / "audio" / (name + ".wav");
     SDL_AudioSpec wav_spec{};
     Uint8* wav_buf = nullptr;
     Uint32 wav_len = 0;

@@ -4,11 +4,11 @@ namespace mappy {
 
 MansionLayout make_howto_layout() {
     MansionLayout layout;
-    layout.roof_image = "house_roof";
-    layout.walls_image = "house_walls";
-    layout.beam_image = "house_beam";
-    layout.foundation_image = "house_foundation";
-    layout.foundation_caps_image = "house_foundation_caps";
+    layout.roof_image = "house/roof";
+    layout.walls_image = "house/walls";
+    layout.beam_image = "house/beam";
+    layout.foundation_image = "house/foundation";
+    layout.foundation_caps_image = "house/foundation_caps";
     layout.roof_uy = 24.0;
     layout.walls_uy = 64.0;
     layout.left_wall_wx = 0.0;
@@ -65,11 +65,11 @@ MansionLayout make_howto_layout() {
 
 MansionLayout make_round1_layout() {
     MansionLayout layout;
-    layout.roof_image = "house_roof";
-    layout.walls_image = "house_walls";
-    layout.beam_image = "house_beam";
-    layout.foundation_image = "house_foundation";
-    layout.foundation_caps_image = "house_foundation_caps";
+    layout.roof_image = "house/roof";
+    layout.walls_image = "house/walls";
+    layout.beam_image = "house/beam";
+    layout.foundation_image = "house/foundation";
+    layout.foundation_caps_image = "house/foundation_caps";
     layout.roof_uy = 24.0;
     layout.walls_uy = 64.0;
     layout.left_wall_wx = 0.0;

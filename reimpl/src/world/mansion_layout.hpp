@@ -61,11 +61,11 @@ struct ItemDef {
 
 struct MansionLayout {
     // Reusable architectural asset basenames in `assets/`:
-    std::string roof_image = "house_roof";
-    std::string walls_image = "house_walls";
-    std::string beam_image = "house_beam";
-    std::string foundation_image = "house_foundation";
-    std::string foundation_caps_image = "house_foundation_caps";
+    std::string roof_image = "house/roof";
+    std::string walls_image = "house/walls";
+    std::string beam_image = "house/beam";
+    std::string foundation_image = "house/foundation";
+    std::string foundation_caps_image = "house/foundation_caps";
 
     double roof_uy = 24.0;
     double walls_uy = 64.0;

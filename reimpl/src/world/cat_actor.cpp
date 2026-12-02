@@ -257,6 +257,7 @@ void CatActor::hit_by_door(int dir) {
     if (kind_ == Kind::Goro) {
         patrol_hdir_ = knock_dir_;
         waiting_for_rise_ = true;
+        ai_goal_ = AiGoal::Patrol;
     } else {
         ai_goal_ = AiGoal::AvoidObstacleFloor;
         waiting_for_rise_ = true;
@@ -457,7 +458,7 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
         case AiGoal::Patrol:
             if (state_ == State::Idle || state_ == State::Walk) {
                 double item_wx = 0.0;
-                if (scan_goro_items(wx_, uy_, ctx.items, item_wx) == 1) {
+                if (!waiting_for_rise_ && scan_goro_items(wx_, uy_, ctx.items, item_wx) == 1) {
                     behind_items_ = true;
                     ai_goal_ = AiGoal::ApproachItem;
                     break;
@@ -487,7 +488,11 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
 
         case AiGoal::ApproachItem: {
             double item_wx = 0.0;
-            if (scan_goro_items(wx_, uy_, ctx.items, item_wx) == 2) {
+            const int scan = scan_goro_items(wx_, uy_, ctx.items, item_wx);
+            if (waiting_for_rise_ || scan == 0) {
+                behind_items_ = false;
+                ai_goal_ = AiGoal::Patrol;
+            } else if (scan == 2) {
                 wx_ = item_wx;
                 move_dir_ = 0;
                 state_ = State::Idle;
@@ -668,6 +673,9 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                     target_floor_uy_ = kTopFloorUy;
                     patrol_vdir_ = 1;
                     waiting_for_rise_ = true;
+                    ai_goal_ = AiGoal::Patrol;
+                    behind_items_ = false;
+                    sitting_pose_ = false;
                 } else {
                     ai_goal_ = AiGoal::RecoverFromCeiling;
                 }
@@ -700,6 +708,9 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                             patrol_hdir_ = -arc_dir_;
                             waiting_for_rise_ = true;
                             target_floor_uy_ = fl_uy;
+                            ai_goal_ = AiGoal::Patrol;
+                            behind_items_ = false;
+                            sitting_pose_ = false;
                         } else {
                             ai_goal_ = AiGoal::AvoidObstacleFloor;
                             waiting_for_rise_ = true;
@@ -719,6 +730,9 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                     target_floor_uy_ = kTopFloorUy;
                     patrol_vdir_ = 1;
                     waiting_for_rise_ = true;
+                    ai_goal_ = AiGoal::Patrol;
+                    behind_items_ = false;
+                    sitting_pose_ = false;
                 } else {
                     ai_goal_ = AiGoal::RecoverFromCeiling;
                 }
@@ -817,6 +831,9 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                         if (kind_ == Kind::Goro) {
                             patrol_hdir_ = move_dir_;
                             waiting_for_rise_ = true;
+                            ai_goal_ = AiGoal::Patrol;
+                            behind_items_ = false;
+                            sitting_pose_ = false;
                         } else {
                             ai_goal_ = AiGoal::AvoidObstacleFloor;
                             waiting_for_rise_ = true;

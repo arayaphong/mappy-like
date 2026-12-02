@@ -19,6 +19,27 @@
 
 ## บันทึก
 
+### 2026-12-02: แก้บั๊ก AI ของ `Goro` ที่หยุดแอบหลังของขณะหนีสิ่งกีดขวาง ทำให้กลับมาโดนคลื่นไมโครเวฟช่วง `f4670–f4750` ตาม Master
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `869977c`
+**ทำอะไรไป**
+- แก้บั๊ก `CatActor` (`reimpl/src/world/cat_actor.cpp`) ที่ทำให้ `Goro` ช้ากว่า Master ~120 เฟรมตั้งแต่ต้นฉาก `demo-play` และพลาดคลื่นไมโครเวฟที่ `f4620`:
+  - เมื่อ `Goro` ชนสิ่งกีดขวาง/เข้าโหมดรีบลงปล่องเปลี่ยนชั้น (`waiting_for_rise_ = true` จากประตูพลังปิด, `hit_by_door()`, `WallRebound`, `CeilingBounce`) ให้รีเซ็ต `ai_goal_ = AiGoal::Patrol`, `behind_items_ = false`, `sitting_pose_ = false` และห้ามสแกนเข้า `AiGoal::ApproachItem` ขณะ `waiting_for_rise_ == true` (รวมถึงให้ `ApproachItem` ยกเลิกกลับเป็น `Patrol` ทันทีถ้า `waiting_for_rise_` หรือเดินพ้นระยะไอเทม)
+  - ผลคือที่ `f3775–f3790` หลังชนประตูพลังชั้น 5 `Goro` เดินผ่านวิทยุลงปล่องขวาเหมือน Master (`$C3E8 -> $C4E9`) แทนที่จะหยุดแอบฟรี 120 เฟรม และมาลงปล่องกลางช่วง `f4670–f4750` โดนคลื่นไมโครเวฟกวาดไปตามจังหวะ Master
+- ปรับหน้าต่างเทสต์รอยต่อ `DemoPlayScene -> Top5Scene` ใน `tests/check_range_and_assets.py` (`check_top5_scene()`) จาก `2000` เป็น `2800` เฟรม เนื่องจากเมื่อ `Goro` โดนกวาดบีมแล้วกลับมาเกิดใหม่ จังหวะจับ Mappy จะยืดไปจบที่ `spin_start=5704` (จบฉากราวเฟรม `5870` หรือ `2238` เฟรมนับจาก `3632`)
+**ตรวจแล้ว**
+- ตรวจภาพเทียบเคียงกับ `Master("idle")` (`f3790, f4180, f4630, f4670, f4710, f4750, f4830`) ยืนยันว่า `Goro` ไม่แอบหลังวิทยุชั้น 5 และโดนคลื่นไมโครเวฟกวาดไปจริงที่ `f4670–f4750`
+- `make reimpl` ผ่าน 0 warnings (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้งหมดหลังแก้ไฟล์ครั้งสุดท้าย (`exit 0`, `boot -> demo-intro` bit-for-bit, `demo-play` `spin_start=5704` / `MAPPY_TEST_SUBSTEPS=1` `sub_spin=5362` ผ่านทุก milestone, `Top5Scene` `777/777` bit-for-bit, และรอยต่อ `DemoPlayScene -> Top5Scene` ผ่าน)
+- `python3 tests/check_scenarios.py` และ `python3 tests/check_rom_probe.py` ผ่านครบทุกข้อ (without MAME; รันหลังแก้โค้ด C++ ครั้งสุดท้าย ก่อนขยายกรอบเทสต์ใน `tests/check_range_and_assets.py`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- การเปิดหน้าต่าง GUI จริง (`./reimpl/mappy --start-frame 3630`) บนเดสก์ท็อป (ตรวจแล้วเฉพาะโหมด `--headless`)
+**ข้อควรรู้**
+- เมื่อ `Goro` เดินหนีสิ่งกีดขวางใน Master ช่วง `f3775–f3790` สไปรต์ของ Master ยังวาดหลังไอเทมเล็กน้อยขณะเดินผ่านเฉยๆ ส่วนใน `reimpl` รีเซ็ต `behind_items_ = false` ให้ชัดเพื่อไม่ให้ค้างหลังของเวลาไม่มีการแอบ ซึ่งไม่กระทบเส้นทางและจังหวะ AI
+**งานถัดไป** เปิดทดสอบหน้าต่าง GUI และเริ่มออกแบบ/สร้างโหมดผู้เล่นจริง (`coin-start` / Round 1 gameplay)
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: เพิ่มฉาก `TOP 5` (`Top5Scene`) และตัวเลือก CLI `--scene` ปิดครบวงจร attract mode
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `890ad80`

@@ -668,7 +668,7 @@ def check_top5_scene():
     # Sequential attract transition DemoPlayScene -> Top5Scene:
     transition_blank_seen = False
     transition_top5_settled = False
-    for rf, raster in _iter_reimpl_rasters(["--start-frame", "3632"], 2000):
+    for rf, raster in _iter_reimpl_rasters(["--start-frame", "3632"], 2800):
         if rf > 1200 and not transition_blank_seen:
             if playfield_empty(raster):
                 transition_blank_seen = True

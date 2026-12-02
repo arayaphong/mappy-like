@@ -16,6 +16,11 @@ public:
     void increment_bounce();
     void reset_bounce();
 
+    // Shared 11-frame trampoline dip/rebound phase ($20A0+1) for arcade Cat physics ($E948).
+    int arcade_phase() const { return arcade_phase_; }
+    void trigger_cat_dip();
+    void step_arcade_phase();
+
     bool is_broken() const { return bounce_count_ >= 4; }
     int bounce_count() const { return bounce_count_; }
     double wx() const { return wx_; }
@@ -32,6 +37,7 @@ private:
     double width_ = 28.0;
     double dip_ = 0.0;
     int bounce_count_ = 0;
+    int arcade_phase_ = 0;
 };
 
 }  // namespace mappy

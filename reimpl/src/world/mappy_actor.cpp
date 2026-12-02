@@ -578,7 +578,12 @@ void MappyActor::update_arcade(double dt_frames,
         }
 
         case State::TrampolineDip: {
+            const double prev_frames = state_frames_;
             state_frames_ += dt_frames;
+            if (prev_frames < 2.0 - 1e-6 && state_frames_ + 1e-6 >= 2.0) {
+                // Step 2 of Mappy's 4-step dip ($E9B8): start shared trampoline dip wave for trailing cats.
+                trampolines[shaft_idx_].trigger_cat_dip();
+            }
             // Dip runs 4 frames (k=0..3: y = 245,247,249,251 or 241,243,245,247; dip = 0,1/3,2/3,1).
             if (state_frames_ + 1e-6 >= 4.0) {
                 state_ = State::TrampolineRise;

@@ -164,10 +164,10 @@ double DemoPlayScene::advance(double dt_sec) {
         }
         if (!cats_spawned_ && scene_frames_ + 1e-6 >= 72.0) {
             cats_spawned_ = true;
-            world_.spawn_cat_idle(CatActor::Kind::Goro, 385.0, 80.0, false);
-            world_.spawn_cat_idle(CatActor::Kind::Meowky, 385.0, 80.0, false);
-            world_.spawn_cat_idle(CatActor::Kind::Meowky, 193.0, 176.0, false);
-            world_.spawn_cat_idle(CatActor::Kind::Meowky, 246.0, 144.0, false);
+            world_.spawn_cat_arcade(CatActor::Kind::Goro, -1, 384, 64, 0x0C);
+            world_.spawn_cat_arcade(CatActor::Kind::Meowky, 0, 384, 64, 0x02);
+            world_.spawn_cat_arcade(CatActor::Kind::Meowky, 1, 192, 160, 0x08);
+            world_.spawn_cat_arcade(CatActor::Kind::Meowky, 2, 245, 128, 0x08);
         }
         if (!mappy_spawned_ && scene_frames_ + 1e-6 >= 104.0) {
             mappy_spawned_ = true;

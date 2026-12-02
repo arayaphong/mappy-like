@@ -22,6 +22,30 @@ void Trampoline::increment_bounce() {
 void Trampoline::reset_bounce() {
     bounce_count_ = 0;
     dip_ = 0.0;
+    arcade_phase_ = 0;
+}
+
+void Trampoline::trigger_cat_dip() {
+    if (arcade_phase_ == 0) {
+        arcade_phase_ = 1;
+    }
+}
+
+void Trampoline::step_arcade_phase() {
+    if (arcade_phase_ <= 0) {
+        return;
+    }
+    if (arcade_phase_ >= 10) {
+        arcade_phase_ = 0;
+        dip_ = 0.0;
+        return;
+    }
+    ++arcade_phase_;
+    constexpr double kDipByPhase[11] = {
+        0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0, 2.0 / 3.0, 1.0 / 3.0,
+        0.0, -1.0 / 3.0, -2.0 / 3.0, -1.0 / 3.0, 0.0,
+    };
+    dip_ = kDipByPhase[arcade_phase_];
 }
 
 RgbColor Trampoline::current_color() const {

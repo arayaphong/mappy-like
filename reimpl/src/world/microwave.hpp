@@ -2,23 +2,36 @@
 #define MAPPY_REIMPL_WORLD_MICROWAVE_HPP
 
 #include "core/draw_commands.hpp"
+#include "core/hud.hpp"
 #include "world/camera.hpp"
 
 namespace mappy {
 
-// Rainbow microwave beam fired from an opened power door (1.25 px/frame, 3 cycling palettes).
+// Rainbow microwave beam fired from an opened power door (1.25 px/frame, 3 cycling palettes)
+// plus its floating wave-sweep score popup.
 class MicrowaveBeam {
 public:
+    struct StepResult {
+        bool beam_finished = false;
+    };
+
     void reset();
     void fire(double wx, double uy, int dir);
-    void update(double dt_frames, double scroll_px);
+    StepResult update(double dt_frames, double scroll_px);
 
     bool is_active() const { return active_; }
+    bool is_score_active() const { return score_active_; }
     int dir() const { return dir_; }
     double wx() const { return wx_; }
     double uy() const { return uy_; }
 
     bool hits_cat(double cat_wx, double cat_uy) const;
+    bool hits_cat_arcade(double cat_wx, double cat_uy, double scroll_px) const;
+    void start_score_popup(int swept_count,
+                           bool goro_included,
+                           double scroll_px,
+                           HudState& hud);
+
     void emit_draw(FrameDrawList& out, const Camera& cam) const;
 
 private:
@@ -28,6 +41,17 @@ private:
     double uy_ = 224.0;
     int dir_ = -1;
     double age_frames_ = 0.0;
+
+    bool score_active_ = false;
+    int score_dir_ = -1;
+    int score_count_idx_ = 1;
+    bool score_has_goro_ = false;
+    double score_wx_ = 0.0;
+    double score_uy_ = 230.0;
+    double score_age_frames_ = 0.0;
+    double score_scroll_px_ = 0.0;
+    bool score_slot1_active_ = false;
+    bool score_slot2_active_ = false;
 };
 
 }  // namespace mappy

@@ -15,9 +15,18 @@ namespace mappy {
 // 121-frame score popups, 120-frame x2/x3/x4 multiplier badges, and item SFX.
 class ItemSystem {
 public:
+    struct Instance {
+        ItemDef def;
+        bool collected = false;
+        double blink_frames = 0.0;
+        double popup_frames = 0.0;
+        int mult_badge = -1;  // -1 = none, 0 = x2, 1 = x3, 2 = x4
+    };
+
     void load(const std::vector<ItemDef>& defs);
     void set_visible(bool visible) { visible_ = visible; }
     bool is_visible() const { return visible_; }
+    const std::vector<Instance>& items() const { return items_; }
 
     void step(double dt_frames,
               double mappy_wx,
@@ -29,14 +38,6 @@ public:
     void emit_draw(FrameDrawList& out, const Camera& cam) const;
 
 private:
-    struct Instance {
-        ItemDef def;
-        bool collected = false;
-        double blink_frames = 0.0;
-        double popup_frames = 0.0;
-        int mult_badge = -1;  // -1 = none, 0 = x2, 1 = x3, 2 = x4
-    };
-
     int count_uncollected_in_pair(int pair_id) const;
 
     std::vector<Instance> items_;

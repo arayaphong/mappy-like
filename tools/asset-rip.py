@@ -1147,6 +1147,54 @@ def write_recorded_digests(path, mame_rev, digests):
     Path(path).write_text("".join(lines))
 
 
+def concat_strips_16(strips):
+    total_w = sum(w for w, _, _ in strips)
+    out = bytearray(total_w * 16 * 4)
+    x_off = 0
+    for w, h, rgba in strips:
+        assert h == 16
+        row_bytes = w * 4
+        for y in range(16):
+            dst = (y * total_w + x_off) * 4
+            src = y * row_bytes
+            out[dst:dst + row_bytes] = rgba[src:src + row_bytes]
+        x_off += w
+    return total_w, 16, bytes(out)
+
+
+def build_goro_strip(sprites, rgb_list, sprite_lut):
+    # 0..7: standard walk/jump/stunned (pal 0)
+    # 8: front sit / hiding behind item (0x27, pal 0)
+    # 9: wave-swept blink (0x0E, pal 15)
+    return concat_strips_16([
+        build_anim_strip(sprites, GORO_ANIM_SPRITES, rgb_list, sprite_lut, palette=0),
+        build_anim_strip(sprites, (0x27,), rgb_list, sprite_lut, palette=0),
+        build_anim_strip(sprites, (0x0E,), rgb_list, sprite_lut, palette=15),
+    ])
+
+
+def build_meowky_strip(sprites, rgb_list, sprite_lut):
+    # 0..7: standard walk/jump/stunned (pal 0)
+    # 8: pancake / door-crushed (0x7B, pal 0)
+    # 9: wave-swept blink (0x16, pal 15)
+    # 10: pancake blink (0x7B, pal 15)
+    return concat_strips_16([
+        build_anim_strip(sprites, MEOWKY_ANIM_SPRITES, rgb_list, sprite_lut, palette=0),
+        build_anim_strip(sprites, (0x7B,), rgb_list, sprite_lut, palette=0),
+        build_anim_strip(sprites, (0x16,), rgb_list, sprite_lut, palette=15),
+        build_anim_strip(sprites, (0x7B,), rgb_list, sprite_lut, palette=15),
+    ])
+
+
+def build_wave_scores_strip(sprites, rgb_list, sprite_lut):
+    # 0x40..0x4B (00, 2, 4, 8, 12, 16, 20, 30, 40, 50, 60, x2) x palettes 0..2 = 36 frames
+    strips = []
+    for sid in range(0x40, 0x4C):
+        for pal in (0, 1, 2):
+            strips.append(build_anim_strip(sprites, (sid,), rgb_list, sprite_lut, palette=pal))
+    return concat_strips_16(strips)
+
+
 def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     roms = read_romset(Path(rom_dir) / "mappy.zip")
     out_dir = Path(out_dir)
@@ -1164,10 +1212,10 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     mw, mh, m_rgba = build_anim_strip(sprites, MAPPY_ANIM_SPRITES, rgb_list, sprite_lut)
     write_rgba_png(out_dir / "sprites/mappy.png", mw, mh, m_rgba)
 
-    gw, gh, g_rgba = build_anim_strip(sprites, GORO_ANIM_SPRITES, rgb_list, sprite_lut)
+    gw, gh, g_rgba = build_goro_strip(sprites, rgb_list, sprite_lut)
     write_rgba_png(out_dir / "sprites/goro.png", gw, gh, g_rgba)
 
-    kw, kh, k_rgba = build_anim_strip(sprites, MEOWKY_ANIM_SPRITES, rgb_list, sprite_lut)
+    kw, kh, k_rgba = build_meowky_strip(sprites, rgb_list, sprite_lut)
     write_rgba_png(out_dir / "sprites/meowky.png", kw, kh, k_rgba)
 
     lw, lh, l_rgba = build_mappy_logo(sprites, rgb_list, sprite_lut, roms["mpx_3.1d"])
@@ -1222,6 +1270,9 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     mul_w, mul_h, mul_rgba = build_multipliers_strip(sprites, rgb_list, sprite_lut)
     write_rgba_png(out_dir / "sprites/multipliers.png", mul_w, mul_h, mul_rgba)
 
+    ws_w, ws_h, ws_rgba = build_wave_scores_strip(sprites, rgb_list, sprite_lut)
+    write_rgba_png(out_dir / "sprites/wave_scores.png", ws_w, ws_h, ws_rgba)
+
     # Unused raw reference dumps in tmp/:
     sw, sh, s_rgba = build_sprite_sheet(sprites, rgb_list, sprite_lut)
     write_rgba_png(tmp_dir / "sprites.png", sw, sh, s_rgba)
@@ -1245,6 +1296,7 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "sprites/items.png",
         "sprites/item_scores.png",
         "sprites/multipliers.png",
+        "sprites/wave_scores.png",
         "ui/mappy_logo.png",
         "ui/namco_logo.png",
         "ui/round_rose.png",

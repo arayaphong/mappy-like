@@ -118,10 +118,11 @@ def check_assets():
     items_img = Image.open(ASSETS_DIR / "sprites/items.png")
     scores_img = Image.open(ASSETS_DIR / "sprites/item_scores.png")
     mult_img = Image.open(ASSETS_DIR / "sprites/multipliers.png")
+    wave_scores_img = Image.open(ASSETS_DIR / "sprites/wave_scores.png")
     tmp_dir = ROOT / "tmp"
     spr_img = Image.open(tmp_dir / "sprites.png")
     til_img = Image.open(tmp_dir / "tiles.png")
-    check(mappy_img.size == (320, 16) and goro_img.size == (128, 16) and meowky_img.size == (128, 16)
+    check(mappy_img.size == (320, 16) and goro_img.size == (160, 16) and meowky_img.size == (176, 16)
           and logo_img.size == (176, 48) and namco_img.size == (56, 8)
           and rose_img.size == (8, 16) and go_img.size == (32, 16)
           and roof_img.size == (480, 40) and walls_img.size == (16, 208)
@@ -130,8 +131,8 @@ def check_assets():
           and door_n_img.size == (96, 48) and door_p_img.size == (40, 48)
           and door_po_img.size == (72, 48)
           and items_img.size == (80, 16) and scores_img.size == (80, 16)
-          and mult_img.size == (144, 16),
-          f"active sprites/layers in assets/: mappy={mappy_img.size}, roof={roof_img.size}, walls={walls_img.size}, beam={beam_img.size}, fnd={fnd_img.size}, items={items_img.size}")
+          and mult_img.size == (144, 16) and wave_scores_img.size == (576, 16),
+          f"active sprites/layers in assets/: mappy={mappy_img.size}, goro={goro_img.size}, meowky={meowky_img.size}, wave_scores={wave_scores_img.size}, roof={roof_img.size}, items={items_img.size}")
     flat_leftovers = [p.name for p in ASSETS_DIR.iterdir() if p.is_file()]
     check(not flat_leftovers,
           f"assets/ files are grouped into subdirectories without flat leftovers ({flat_leftovers})")
@@ -292,8 +293,9 @@ def check_procedural_microwave_window():
 
 
 def check_demo_play_mappy_phase2():
-    """Verify demo-play Phase 2 (3768-5265): 1498-frame roof scroll parity, Floor 0 walk, popups,
-    trampoline fatigue colors, door[9] open, and rightward procedural vector microwave."""
+    """Verify demo-play Phases 2-3 (3768-5265): 1498-frame roof scroll parity, Floor 0 walk, popups,
+    trampoline fatigue colors, door[9] open, rightward microwave, Goro Safe #1 hide, rainbow 400x2 score,
+    chimney respawn, and Floor 1 cat convergence."""
     master = Master("idle")
     total_reimpl_frames = (5265 - 410) + 1  # 4856
     roof_mismatch = None
@@ -306,6 +308,10 @@ def check_demo_play_mappy_phase2():
     wave_frames = 0
     min_wave_px = None
     left_zone_match = True
+    goro_safe_hide_ok = False
+    wave_score_popup_ok = False
+    chimney_drop_ok = False
+    cat_convergence_ok = False
 
     def band_matches(raster, ref, uy0, uy1):
         row_stride = 288 * 4
@@ -380,6 +386,22 @@ def check_demo_play_mappy_phase2():
                     wave_frames += 1
                     if min_wave_px is None or wpx < min_wave_px:
                         min_wave_px = wpx
+            if mf == 4200:
+                goro_safe_hide_ok = sum(
+                    1 for ux in range(95, 130) for uy in range(208, 224) if px(raster, ux, uy) != 0
+                ) >= 25
+            if mf == 4875:
+                wave_score_popup_ok = sum(
+                    1 for ux in range(140, 210) for uy in range(230, 246) if px(raster, ux, uy) != 0
+                ) >= 40
+            if mf == 5000:
+                chimney_drop_ok = sum(
+                    1 for ux in range(20, 56) for uy in range(40, 56) if px(raster, ux, uy) != 0
+                ) >= 25
+            if mf == 5265:
+                cat_convergence_ok = sum(
+                    1 for ux in range(132, 152) for uy in range(208, 224) if px(raster, ux, uy) != 0
+                ) >= 30
         trace.finish()
 
     check(roof_mismatch is None,
@@ -388,6 +410,8 @@ def check_demo_play_mappy_phase2():
           f"demo-play 3768-3835 Floor 0 walk matches master bit-for-bit (68 frames, mismatch={floor0_mismatch})")
     check(tv2_popup_ok and tv1_popup_ok and door9_open_ok and left_zone_match,
           f"demo-play Phase 2 milestones: TV2@3837={tv2_popup_ok}, TV1@3999={tv1_popup_ok}, door9@4620={door9_open_ok}, left_zone@4641-4655={left_zone_match}")
+    check(goro_safe_hide_ok and wave_score_popup_ok and chimney_drop_ok and cat_convergence_ok,
+          f"demo-play Phase 3 cat AI milestones: goro_safe@4200={goro_safe_hide_ok}, wave_score@4875={wave_score_popup_ok}, chimney@5000={chimney_drop_ok}, convergence@5265={cat_convergence_ok}")
     check(tramp_blue_seen and tramp_yellow_seen,
           f"demo-play shaft trampoline fatigue colors seen: blue={tramp_blue_seen}, yellow={tramp_yellow_seen}")
     check(wave_frames >= 100 and min_wave_px is not None and min_wave_px >= 20,

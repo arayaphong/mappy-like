@@ -19,6 +19,33 @@
 
 ## บันทึก
 
+### 2026-12-02: ทำ `demo-play` ช่วงที่ 3 (AI แมว `Goro`/`Meowky` จริงใน Round 1, LFSR `$13E4`, ประตูแมว, แทรมโพลีนส่วนกลาง, ป๊อปอัป `400×2` และปล่องไฟ `3,768–5,265`)
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `e07e257`
+**ทำอะไรไป**
+- ขยาย `tools/asset-rip.py` (+ `tests/masters/assets.sha256`):
+  - ขยาย `assets/sprites/goro.png` (`160×16`, `10` เฟรม: เพิ่มท่าซ่อน/นั่ง `0x27` พาเลต `0` และ `0x0E` พาเลต `15`) และ `assets/sprites/meowky.png` (`176×16`, `11` เฟรม: เพิ่มท่ามึน `0x7B` พาเลต `0/15` และ `0x16` พาเลต `15`)
+  - เพิ่ม `assets/sprites/wave_scores.png` (`576×16`, 36 เฟรม: ป๊อปอัปคะแนนกวาดด้วยคลื่น `$40–$4B` × พาเลตสีรุ้ง `0–2`)
+- เพิ่มและเชื่อมระบบ AI และฟิสิกส์แมวใน `reimpl/src/`:
+  - สร้าง `reimpl/src/core/lfsr.hpp` (`Lfsr16` XNOR 16 บิตแบบ `maincpu` `$FFAC–$FFC9`, seed `0x1865` -> `0x30CB`, `(b15 ^ b8) ^ 1`)
+  - `CatActor` (`cat_actor.hpp/.cpp`): เพิ่ม `spawn_arcade()`, `step_arcade_ai()` (`$C1E1–$C57A` รวม `$C2B9` ยกเลิกเป้าหมายชั้นเมื่อ Mappy ลอยอยู่ และ `Goro` ซ่อนหลัง Safe #1 ท่า `0x27` 120 เฟรม + บั๊ก `DEC <$25` 256 เฟรมหลังตกปล่องไฟ), `step_arcade_physics()` (`$E4DE–$F194` เลขทศนิยม 8.8, การเปิด/กระเด็นมึนหน้าประตู `$EFD5/$E712/$EC5D` 180+45 เฟรม, การกลับตัวหน้าประตูพลังที่ปิด `$E5D3/$E739`, ตารางยุบตัวแทรมโพลีน `$E950`, และ `WallRebound`/`CeilingBounce`)
+  - `Trampoline`, `Door`, `ItemSystem`, `MicrowaveBeam`: เพิ่ม `arcade_phase_` ส่วนกลาง `11` เฟรม/รอบ, `Door::is_opening()`, `hits_cat_arcade()`, และป๊อปอัป `400×2` ลอย `-3.0 px/frame` ที่ `uy=230` (`wave_scores.png`)
+  - `MansionWorld`, `MappyActor`, `DemoPlayScene`: เชื่อมลำดับอัปเดตต่อ VBlank ตาม `$D020`, ตัวจับเวลาปล่องไฟ 33 เฟรม `$13B6` (`slot_ticks = 4, 5` ที่ `(220, 0)`), ลำดับวาดแมวหลังของสะสม และสลับไปใช้ `spawn_cat_arcade()` ใน `DemoPlayScene`
+- อัปเดต `tests/check_range_and_assets.py` (ตรวจขนาด `goro.png`/`meowky.png`/`wave_scores.png` และเงื่อนไขช่วงที่ 3: `goro_safe@4200`, `wave_score@4875`, `chimney@5000`, `convergence@5265`), เพิ่ม [knowledge/logic/cat-ai-and-microwave-score.md](knowledge/logic/cat-ai-and-microwave-score.md), อัปเดต [knowledge/README.md](knowledge/README.md) และ [README.md](README.md)
+**ตรวจแล้ว**
+- `make -C reimpl clean && make reimpl` ผ่าน 0 warnings (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
+- `python3 tools/asset-rip.py` ตรงกับ `tests/masters/assets.sha256` (exit 0)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้งหมด: ไม่ถดถอยช่วง `410–3,767`, แถบหลังคา `3,768–5,265` ตรงกับ master ครบ `1,498/1,498` เฟรม (`mismatch=None`), พื้นชั้น 0 `68/68` เฟรม, หมุดหมายช่วงที่ 2 ครบ และหมุดหมายช่วงที่ 3 ครบทุกจุด (`goro_safe@4200=True, wave_score@4875=True, chimney@5000=True, convergence@5265=True`)
+- `python3 tests/check_scenarios.py` ผ่านครบทุกข้อ (without MAME)
+- `python3 tests/check_rom_probe.py` ผ่านครบทุกข้อ (`14` ไฟล์ความรู้ + `ram.yaml` + `symbols.yaml`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- `demo-play` ช่วงที่ 4 (`5,266–5,532`: จับ Mappy, ท่าหมุนตก/สูญเสียชีวิต และจบช่วง `demo-play`)
+**ข้อควรรู้**
+- ใน `Meowky`/`Mappy` ที่ลงสู่แทรมโพลีน 6809 รักษาไบต์ทศนิยมต่ำ (`ram_x_fp_ & 0xFF`, `ram_y_fp_ & 0xFF`) ข้ามการปัด `HopOffLedge`/`TrampolineDip` และช่วงจบ `stun` (`0xB4`) + `blink` (`0x2D`) มีจังหวะค้าง 1 เฟรมที่ `$E4E5` (`$ED38 JMP $E4DE`) ก่อนกลับมาเดินบนพื้น
+**งานถัดไป** ทำ `demo-play` ช่วงที่ 4 (`5,266–5,532` จับ Mappy, ฉากเสียชีวิต และจบโหมดสาธิตวนรอบถัดไป)
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: ทำ `demo-play` ช่วงที่ 2 (สคริปต์ปุ่ม `$A88E`, ฟิสิกส์ปล่องกลาง 4 ปล่อง, การชน/เปิดประตู, เก็บของ และไมโครเวฟยิงขวา `3,768–5,265`)
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `c8266f3`

@@ -4,6 +4,7 @@
 #include "core/draw_commands.hpp"
 #include "core/hud.hpp"
 #include "core/input.hpp"
+#include "core/lfsr.hpp"
 #include "world/camera.hpp"
 #include "world/cat_actor.hpp"
 #include "world/door.hpp"
@@ -13,6 +14,7 @@
 #include "world/microwave.hpp"
 #include "world/trampoline.hpp"
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -44,9 +46,16 @@ public:
     ItemSystem& items() { return items_; }
     HudState& hud() { return hud_; }
 
-    // Spawn a cat enemy (walking or stationary idle) and return its index in `cats()`.
+    // Spawn a cat enemy (walking, stationary idle, or live Round 1 arcade AI) and return its index.
     std::size_t spawn_cat(CatActor::Kind kind, double wx, double uy, bool facing_right);
     std::size_t spawn_cat_idle(CatActor::Kind kind, double wx, double uy, bool facing_right);
+    std::size_t spawn_cat_arcade(CatActor::Kind kind,
+                                 int meowky_idx,
+                                 int ram_x,
+                                 int ram_y,
+                                 std::uint8_t initial_dir);
+
+    bool is_mappy_caught() const { return mappy_caught_; }
 
     // Trigger opening a specific closed door (both from PlayerInput::action_door or director).
     void open_door(std::size_t door_index);
@@ -61,6 +70,9 @@ private:
     MicrowaveBeam microwave_;
     ItemSystem items_;
     HudState hud_;
+    Lfsr16 lfsr_;
+    std::uint8_t vblank_timer_13b6_ = 0xD4;
+    bool mappy_caught_ = false;
     bool frozen_ = false;
     std::vector<std::string> pending_sfx_;
 };

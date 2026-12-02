@@ -17,6 +17,7 @@ public:
     void update_flash(double dt_frames);
 
     bool is_closed() const { return !opening_ && progress_ <= 0.0; }
+    bool is_opening() const { return opening_ && progress_ < 3.0; }
     bool is_open() const { return progress_ >= 3.0; }
     bool is_power() const { return is_power_; }
     bool opens_right() const { return opens_right_; }

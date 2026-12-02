@@ -9,6 +9,7 @@
 #include "world/trampoline.hpp"
 
 #include <cstdint>
+#include <random>
 #include <vector>
 
 namespace mappy {
@@ -26,7 +27,7 @@ public:
 
     // Live arcade mode ($2200 Goro, $2230/$2260/$2290 Meowky #0..#2):
     void spawn_arcade(Kind kind, int meowky_idx, int ram_x, int ram_y, std::uint8_t initial_dir);
-    void step_arcade_ai(std::uint8_t lfsr_hi,
+    void step_arcade_ai(std::mt19937& rng,
                         int mappy_ram_x,
                         int mappy_ram_y,
                         bool mappy_in_air,

@@ -17,7 +17,7 @@ void MansionWorld::load(const MansionLayout& layout) {
     trampolines_.clear();
     microwave_.reset();
     hud_ = HudState{};
-    lfsr_.reset(0x1865);
+    rng_.seed(0x4D415050u);
     vblank_timer_13b6_ = 0xD4;
     arcade_tick_accum_ = 0.0;
     mappy_caught_ = false;
@@ -174,7 +174,6 @@ void MansionWorld::step_one_arcade_vblank(const PlayerInput& input) {
         return;
     }
 
-    const std::uint8_t lfsr_hi = lfsr_.step();
     --vblank_timer_13b6_;
     if (mappy_caught_) {
         return;
@@ -191,7 +190,7 @@ void MansionWorld::step_one_arcade_vblank(const PlayerInput& input) {
 
     for (CatActor& cat : cats_) {
         if (cat.is_arcade() && !cat.is_goro()) {
-            cat.step_arcade_ai(lfsr_hi, mappy_ram_x, mappy_ram_y, mappy_in_air, items_.items(), mappy_caught_);
+            cat.step_arcade_ai(rng_, mappy_ram_x, mappy_ram_y, mappy_in_air, items_.items(), mappy_caught_);
         }
     }
     bool timer_consumed = false;
@@ -202,7 +201,7 @@ void MansionWorld::step_one_arcade_vblank(const PlayerInput& input) {
     }
     for (CatActor& cat : cats_) {
         if (cat.is_arcade() && cat.is_goro()) {
-            cat.step_arcade_ai(lfsr_hi, mappy_ram_x, mappy_ram_y, mappy_in_air, items_.items(), mappy_caught_);
+            cat.step_arcade_ai(rng_, mappy_ram_x, mappy_ram_y, mappy_in_air, items_.items(), mappy_caught_);
         }
     }
     for (CatActor& cat : cats_) {

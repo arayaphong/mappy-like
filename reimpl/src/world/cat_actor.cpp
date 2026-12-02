@@ -209,7 +209,7 @@ void CatActor::spawn_arcade(Kind kind,
     sync_world_pos();
 }
 
-void CatActor::step_arcade_ai(std::uint8_t lfsr_hi,
+void CatActor::step_arcade_ai(std::mt19937& rng,
                               int mappy_ram_x,
                               int mappy_ram_y,
                               bool mappy_in_air,
@@ -259,8 +259,7 @@ void CatActor::step_arcade_ai(std::uint8_t lfsr_hi,
                     if (meowky_idx_ == 0) {
                         dir_byte_ = (mappy_ram_x < ram_x()) ? 0x08 : 0x02;
                     } else if (dir_byte_ == 0) {
-                        const std::uint8_t mask = static_cast<std::uint8_t>(1u << meowky_idx_);
-                        dir_byte_ = (lfsr_hi & mask) ? 0x08 : 0x02;
+                        dir_byte_ = ((rng() & 1u) != 0u) ? 0x08 : 0x02;
                     }
                     return;
                 }

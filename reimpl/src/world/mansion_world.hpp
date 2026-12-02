@@ -4,7 +4,6 @@
 #include "core/draw_commands.hpp"
 #include "core/hud.hpp"
 #include "core/input.hpp"
-#include "core/lfsr.hpp"
 #include "world/camera.hpp"
 #include "world/cat_actor.hpp"
 #include "world/door.hpp"
@@ -15,6 +14,7 @@
 #include "world/trampoline.hpp"
 
 #include <cstdint>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -25,6 +25,7 @@ namespace mappy {
 class MansionWorld {
 public:
     void load(const MansionLayout& layout);
+    void seed_rng(std::uint32_t seed) { rng_.seed(seed); }
     void set_frozen(bool frozen) { frozen_ = frozen; }
     bool is_frozen() const { return frozen_; }
 
@@ -73,7 +74,7 @@ private:
     MicrowaveBeam microwave_;
     ItemSystem items_;
     HudState hud_;
-    Lfsr16 lfsr_;
+    std::mt19937 rng_{0x4D415050u};
     std::uint8_t vblank_timer_13b6_ = 0xD4;
     double arcade_tick_accum_ = 0.0;
     bool mappy_caught_ = false;

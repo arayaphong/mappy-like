@@ -19,6 +19,32 @@
 
 ## บันทึก
 
+### 2026-12-02: Refactor เฟส 1 — ถอดวงจร LFSR และปรับชุดทดสอบ `demo-play` เป็นระดับความหมาย
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `0a55cb8`
+**ทำอะไรไป**
+- ตัดการจำลองวงจรชิปฮาร์ดแวร์ 16-bit LFSR ออกจาก `reimpl/`:
+  - ลบ `reimpl/src/core/lfsr.hpp`
+  - เปลี่ยน `MansionWorld` (`mansion_world.hpp/.cpp`) จาก `Lfsr16 lfsr_` เป็น `std::mt19937 rng_{0x4D415050u}` พร้อม `seed_rng()`
+  - เปลี่ยน `CatActor::step_arcade_ai` (`cat_actor.hpp/.cpp`) ให้รับ `std::mt19937& rng` และสุ่มทิศเริ่มต้น (`(rng() & 1u) != 0u`) แทนการอ่านบิต `lfsr_hi` ของ `$13E4–$13E5`
+- ปรับชุดทดสอบช่วงไลฟ์เกมเพลย์ `demo-play` (`3,768–5,532`) ใน `tests/check_range_and_assets.py` จาก `check_demo_play_mappy_phase2()` (เดิมบังคับ pixel-exact `1,765` เฟรมบนแถบหลังคา) เป็น `check_demo_play_semantic()` เพื่อตรวจระดับความหมายตาม `docs/roadmap.md`:
+  - กล้องเลื่อนข้ามคฤหาสน์, เก็บ TV #2/#1 ขึ้นคะแนน, เปิด `door[9]`, ยิงคลื่นไมโครเวฟขวา, แทรมโพลีนเปลี่ยนสีฟ้า→เหลือง, Goro แอบหลัง Safe #1, ป๊อปอัปคะแนนคลื่น, แมวตกปล่องไฟ, ลำดับโดนจับค้าง → `GAME OVER` หาย (ตรวจจากแถบสไปรต์ลดลงขณะฉากค้าง) → เคลียร์สไปรต์ → หมุนตัวตายหลายเฟรม → นอนนิ่ง, และทดสอบ `MAPPY_TEST_SUBSTEPS=1` ในโหมดความหมายเดียวกัน
+  - คงการตรวจเทียบ master เดิมทั้งหมดตั้งแต่ `boot` ถึง `demo-intro` (`3,632–3,767`)
+**ตรวจแล้ว**
+- `grep -rn -i "lfsr" reimpl/ tests/` ไม่พบรายการอ้างอิง (`exit 1`, empty output)
+- `make -C reimpl clean && make reimpl` ผ่าน 0 warnings (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
+- `python3 tests/check_scenarios.py` ผ่านครบทุกข้อ (without MAME, รันหลังแก้โค้ด C++)
+- `python3 tests/check_rom_probe.py` ผ่านครบทุกข้อ (`14` ไฟล์ความรู้ + `ram.yaml` + `symbols.yaml`)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทั้งหมด (รันหลังแก้ไฟล์ครั้งสุดท้าย: `spin_start=5367, freeze=True, cleared=True, spin_frames=8, collapse=True`, `sub_spin=5367, base=5367, cleared=True, collapse_5532=True`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- โค้ดใน `CatActor`, `MappyActor`, `MansionWorld`, `Camera`, `Trampoline`, `MicrowaveBeam`, `DemoPlayScene` ยังมีคราบรีจิสเตอร์ RAM / fixed-point `8.8` / flag `arcade_physics` / VBlank accumulator ที่วางแผนจะล้างในเฟส 2–4
+- ยังไม่ได้รันทดสอบเปิดหน้าต่าง GUI จริงหลังแก้เฟส 1 (ผ่านแล้วใน `--headless` และ `MAPPY_TEST_SUBSTEPS=1`)
+**ข้อควรรู้**
+- ในกล่อง `ux=97..129, uy=171..187` ของ `GAME OVER` มีพิกเซลพื้นหลังคฤหาสน์ปนอยู่ (`144` px หลัง `GAME OVER` หายจาก `319` px) ชุดทดสอบจึงตรวจการลดลงของพิกเซล `>= 100` ขณะหลังคาค้างนิ่งแทนการตรวจ `< 10`
+**งานถัดไป** Refactor เฟส 2: ล้างคราบรีจิสเตอร์ 6809 และ fixed-point `8.8` ออกจาก `CatActor`
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-02, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-02: แก้บั๊ก variable-`dt` ในโหมดหน้าต่าง (`arcade_tick_accum_` + `tick_accum_sec_`) ที่ทำให้ AI แมว/LFSR เพี้ยนจาก master
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `0f4f776`

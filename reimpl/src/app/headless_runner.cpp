@@ -1,6 +1,6 @@
 #include "app/headless_runner.hpp"
 
-#include "app/attract_sequence.hpp"
+#include "app/input_script.hpp"
 #include "core/constants.hpp"
 #include "platform/sdl_renderer.hpp"
 
@@ -53,7 +53,14 @@ void portrait_to_raw_raster(const SDL_Surface* portrait, std::vector<uint32_t>& 
 
 }  // namespace
 
-int run_headless(const CliOptions& opt, SceneSequence& sequence) {
+int run_headless(const CliOptions& opt, GameSession& session) {
+    InputScript script;
+    std::string script_err;
+    if (!script.load(opt.input_path, script_err)) {
+        std::cerr << "mappy-reimpl: " << script_err << "\n";
+        return 2;
+    }
+
     setenv("SDL_VIDEODRIVER", "dummy", 0);
     setenv("SDL_AUDIODRIVER", "dummy", 0);
     if (SDL_Init(0) != 0) {
@@ -86,13 +93,14 @@ int run_headless(const CliOptions& opt, SceneSequence& sequence) {
             exit_code = 2;
         } else {
             if (!opt.start_scene.empty()) {
-                if (!sequence.seek_scene(opt.start_scene)) {
+                if (!session.seek_scene(opt.start_scene)) {
                     std::cerr << "mappy-reimpl: unknown scene: " << opt.start_scene << "\n";
                     exit_code = 2;
                 }
             } else {
-                sequence.reset();
+                session.reset();
             }
+            script.reset();
 
             if (exit_code == 0) {
                 const bool substep_test = (std::getenv("MAPPY_TEST_SUBSTEPS") != nullptr);
@@ -103,7 +111,7 @@ int run_headless(const CliOptions& opt, SceneSequence& sequence) {
                 uint8_t header[40];
 
                 for (uint64_t frame = 0; frame < opt.headless_frames; ++frame) {
-                    sequence.collect_draw_commands(draw_list);
+                    session.collect_draw_commands(draw_list);
                     sdl_renderer.render_frame(viewport, draw_list);
 
                     if (SDL_MUSTLOCK(target)) {
@@ -129,12 +137,13 @@ int run_headless(const CliOptions& opt, SceneSequence& sequence) {
                         break;
                     }
 
+                    const ControlStepEvents ev = script.step_events(frame);
                     if (substep_test) {
-                        sequence.advance(0.37 * kSimStepSec);
-                        sequence.advance(0.41 * kSimStepSec);
-                        sequence.advance(0.22 * kSimStepSec);
+                        session.step(0.37 * kSimStepSec, ev);
+                        session.step(0.41 * kSimStepSec, ControlStepEvents{});
+                        session.step(0.22 * kSimStepSec, ControlStepEvents{});
                     } else {
-                        sequence.advance(kSimStepSec);
+                        session.step(kSimStepSec, ev);
                     }
                 }
                 std::fflush(stdout);

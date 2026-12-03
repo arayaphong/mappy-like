@@ -1,0 +1,52 @@
+#ifndef MAPPY_REIMPL_CORE_CONTROL_EVENTS_HPP
+#define MAPPY_REIMPL_CORE_CONTROL_EVENTS_HPP
+
+#include "core/input.hpp"
+
+namespace mappy {
+
+// Held logical switch states across coin, start, and player controls.
+struct ControlState {
+    bool coin1 = false;
+    bool coin2 = false;
+    bool service1 = false;
+    bool start1 = false;
+    bool start2 = false;
+    bool p1_left = false;
+    bool p1_right = false;
+    bool p1_button = false;
+};
+
+// Per-step control summary combining edge triggers and held movement input.
+struct ControlStepEvents {
+    int coins_inserted = 0;
+    bool start1_pressed = false;
+    bool start2_pressed = false;
+    PlayerInput p1_input{};
+};
+
+inline ControlStepEvents compute_step_events(const ControlState& prev, const ControlState& curr) {
+    ControlStepEvents ev;
+    if (!prev.coin1 && curr.coin1) {
+        ++ev.coins_inserted;
+    }
+    if (!prev.coin2 && curr.coin2) {
+        ++ev.coins_inserted;
+    }
+    if (!prev.service1 && curr.service1) {
+        ++ev.coins_inserted;
+    }
+    ev.start1_pressed = (!prev.start1 && curr.start1);
+    ev.start2_pressed = (!prev.start2 && curr.start2);
+    if (curr.p1_left && !curr.p1_right) {
+        ev.p1_input.move_x = -1;
+    } else if (curr.p1_right && !curr.p1_left) {
+        ev.p1_input.move_x = 1;
+    }
+    ev.p1_input.action_door = (!prev.p1_button && curr.p1_button);
+    return ev;
+}
+
+}  // namespace mappy
+
+#endif  // MAPPY_REIMPL_CORE_CONTROL_EVENTS_HPP

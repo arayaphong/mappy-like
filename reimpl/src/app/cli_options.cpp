@@ -95,12 +95,17 @@ void print_cli_usage(std::ostream& out, const char* argv0) {
         << "  --trace-av                   Write raw binary AV trace to stdout (used with --headless)\n"
         << "  --input <path>               Input event script file (optional)\n\n"
         << "Valid --scene names:\n"
-        << "  boot-sprite-test, boot-self-test, title, starring, howto, demo-play, top5\n\n"
+        << "  boot-sprite-test, boot-self-test, title, starring, howto, demo-play, top5,\n"
+        << "  credit, story-intro\n\n"
         << "Windowed controls:\n"
-        << "  Esc      Quit\n"
-        << "  R        Reset to starting scene\n"
-        << "  A        Toggle auto-loop\n"
-        << "  N / Tab  Skip to next scene\n";
+        << "  5 / C              Insert coin\n"
+        << "  1 / Enter          1 Player Start\n"
+        << "  Left / Right / A / D   Move Mappy\n"
+        << "  Space / Z / LCtrl  Open door\n"
+        << "  R                  Reset to starting scene\n"
+        << "  L                  Toggle auto-loop\n"
+        << "  N / Tab            Skip to next scene\n"
+        << "  Esc                Quit\n";
 }
 
 }  // namespace mappy

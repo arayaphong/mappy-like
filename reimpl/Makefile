@@ -28,6 +28,8 @@ SRCS    := \
 	src/world/mansion_world.cpp \
 	src/app/cli_options.cpp \
 	src/app/attract_sequence.cpp \
+	src/app/input_script.cpp \
+	src/app/game_session.cpp \
 	src/app/headless_runner.cpp \
 	src/scenes/sprite_test_scene.cpp \
 	src/scenes/boot_self_test_scene.cpp \
@@ -36,6 +38,8 @@ SRCS    := \
 	src/scenes/howto_scene.cpp \
 	src/scenes/demo_play_scene.cpp \
 	src/scenes/top5_scene.cpp \
+	src/scenes/credit_scene.cpp \
+	src/scenes/story_intro_scene.cpp \
 	src/platform/png_loader.cpp \
 	src/platform/sdl_renderer.cpp \
 	src/platform/sdl_audio.cpp

@@ -1,8 +1,8 @@
-#include "app/attract_sequence.hpp"
 #include "app/cli_options.hpp"
+#include "app/game_session.hpp"
 #include "app/headless_runner.hpp"
 #include "core/constants.hpp"
-#include "core/scene.hpp"
+#include "core/control_events.hpp"
 #include "platform/sdl_audio.hpp"
 #include "platform/sdl_renderer.hpp"
 
@@ -43,7 +43,39 @@ void update_window_title(SDL_Window* window,
     SDL_SetWindowTitle(window, title.c_str());
 }
 
-int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
+void update_control_key(SDL_Keycode key, bool down, mappy::ControlState& st) {
+    switch (key) {
+        case SDLK_5:
+        case SDLK_c:
+            st.coin1 = down;
+            break;
+        case SDLK_1:
+        case SDLK_RETURN:
+        case SDLK_KP_ENTER:
+            st.start1 = down;
+            break;
+        case SDLK_2:
+            st.start2 = down;
+            break;
+        case SDLK_LEFT:
+        case SDLK_a:
+            st.p1_left = down;
+            break;
+        case SDLK_RIGHT:
+        case SDLK_d:
+            st.p1_right = down;
+            break;
+        case SDLK_SPACE:
+        case SDLK_z:
+        case SDLK_LCTRL:
+            st.p1_button = down;
+            break;
+        default:
+            break;
+    }
+}
+
+int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) {
         std::cerr << "SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) failed: " << SDL_GetError() << "\n";
         return 2;
@@ -96,9 +128,9 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
 
             auto reset_to_start = [&]() -> bool {
                 if (!opt.start_scene.empty()) {
-                    return sequence.seek_scene(opt.start_scene);
+                    return session.seek_scene(opt.start_scene);
                 }
-                sequence.reset();
+                session.reset();
                 return true;
             };
 
@@ -110,6 +142,8 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
 
                 mappy::FrameDrawList draw_list;
                 std::vector<std::string> sfx_queue;
+                mappy::ControlState curr_keys;
+                mappy::ControlState prev_keys;
                 const uint64_t perf_freq = SDL_GetPerformanceFrequency();
                 uint64_t last_counter = SDL_GetPerformanceCounter();
                 double sim_accum_sec = 0.0;
@@ -120,34 +154,40 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
                     while (SDL_PollEvent(&ev)) {
                         if (ev.type == SDL_QUIT) {
                             running = false;
-                        } else if (ev.type == SDL_KEYDOWN) {
+                        } else if (ev.type == SDL_KEYDOWN && ev.key.repeat == 0) {
                             const SDL_Keycode key = ev.key.keysym.sym;
                             if (key == SDLK_ESCAPE) {
                                 running = false;
                             } else if (key == SDLK_r) {
                                 sdl_audio.stop_all();
                                 reset_to_start();
+                                curr_keys = mappy::ControlState{};
+                                prev_keys = mappy::ControlState{};
                                 sim_accum_sec = 0.0;
                                 last_counter = SDL_GetPerformanceCounter();
-                            } else if (key == SDLK_a) {
+                            } else if (key == SDLK_l) {
                                 auto_loop = !auto_loop;
                                 update_window_title(window, opt.start_scene, auto_loop, displayed_fps);
-                                if (auto_loop && sequence.is_finished()) {
+                                if (auto_loop && session.is_attract_cycle_finished()) {
                                     sdl_audio.stop_all();
                                     if (!opt.start_scene.empty()) {
                                         reset_to_start();
                                     } else {
-                                        sequence.seek_scene("title");
+                                        session.seek_scene("title");
                                     }
                                     sim_accum_sec = 0.0;
                                     last_counter = SDL_GetPerformanceCounter();
                                 }
                             } else if (key == SDLK_n || key == SDLK_TAB) {
                                 sdl_audio.stop_all();
-                                sequence.skip_to_next_scene();
+                                session.skip_to_next_scene();
                                 sim_accum_sec = 0.0;
                                 last_counter = SDL_GetPerformanceCounter();
+                            } else {
+                                update_control_key(key, true, curr_keys);
                             }
+                        } else if (ev.type == SDL_KEYUP) {
+                            update_control_key(ev.key.keysym.sym, false, curr_keys);
                         }
                     }
 
@@ -170,19 +210,25 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
                     sim_accum_sec += dt_sec;
                     while (sim_accum_sec >= mappy::kSimStepSec) {
                         sim_accum_sec -= mappy::kSimStepSec;
-                        sequence.advance(mappy::kSimStepSec);
+                        const bool prev_attract = session.in_attract_mode();
+                        const mappy::ControlStepEvents step_ev = mappy::compute_step_events(prev_keys, curr_keys);
+                        prev_keys = curr_keys;
+                        session.step(mappy::kSimStepSec, step_ev);
+                        if (prev_attract && !session.in_attract_mode()) {
+                            sdl_audio.stop_all();
+                        }
                         sfx_queue.clear();
-                        sequence.drain_sfx(sfx_queue);
+                        session.drain_sfx(sfx_queue);
                         for (const std::string& sfx : sfx_queue) {
                             sdl_audio.play(sfx);
                         }
-                        if (sequence.is_finished()) {
+                        if (session.is_attract_cycle_finished()) {
                             if (auto_loop) {
                                 sdl_audio.stop_all();
                                 if (!opt.start_scene.empty()) {
                                     reset_to_start();
                                 } else {
-                                    sequence.seek_scene("title");
+                                    session.seek_scene("title");
                                 }
                             }
                             sim_accum_sec = 0.0;
@@ -195,7 +241,7 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
                     SDL_GetRendererOutputSize(renderer, &win_w, &win_h);
                     const SDL_Rect viewport = letterbox_viewport(win_w, win_h);
 
-                    sequence.collect_draw_commands(draw_list);
+                    session.collect_draw_commands(draw_list);
                     sdl_renderer.render_frame(viewport, draw_list);
 
                     if (opt.fps_cap > 0) {
@@ -235,14 +281,14 @@ int main(int argc, char** argv) {
         return 0;
     }
 
-    mappy::SceneSequence sequence;
-    if (!mappy::build_attract_sequence(opt.assets_dir, sequence, error)) {
+    mappy::GameSession session;
+    if (!session.init(opt.assets_dir, error)) {
         std::cerr << "mappy-reimpl: " << error << "\n";
         return 2;
     }
 
     if (opt.headless) {
-        return mappy::run_headless(opt, sequence);
+        return mappy::run_headless(opt, session);
     }
-    return run_windowed(opt, sequence);
+    return run_windowed(opt, session);
 }

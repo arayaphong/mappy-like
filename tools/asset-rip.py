@@ -14,9 +14,11 @@ Active runtime assets for `reimpl/` are written to grouped folders in `assets/` 
   ui/mappy_logo.png          176 x 48 RGBA full assembled MAPPY title logo (opaque black curtain)
   ui/namco_logo.png           56 x  8 RGBA full assembled red NAMCO mark (transparent background)
   ui/round_rose.png            8 x 16 RGBA bottom-right Round 1 rose flag ($E068 tiles $21/$22)
+  ui/life_badge.png           16 x 16 RGBA bottom-left MP reserve life shield ($D0AB tiles $FC..$FF)
   ui/game_over.png            32 x 16 RGBA fixed GAME OVER banner ($37/$35 pal 0)
   house/roof.png             480 x 40 RGBA full foreground mansion roof (shared across rounds)
   house/top5_roof.png        216 x 40 RGBA compact blue TOP 5 mansion roof (ROM $D524/$D9FB, group 4)
+  house/credit_roof.png      216 x 40 RGBA compact red PUSH START mansion roof (ROM $D524/$D9FB, group 5)
   house/walls.png             16 x 208 RGBA outer left & right walls strip (2 frames of 8x208)
   house/beam.png              40 x  8 RGBA wood beam strip (5 frames of 8x8: left, mid, notch, right, power)
   house/foundation.png       384 x 16 RGBA tiled brick foundation strip (crop width to fit room)
@@ -771,8 +773,8 @@ def _blit_tile_rgba(dst_rgba, dst_w, dst_x, dst_y, tile_grid, group, rgb_list, c
             dst_rgba[off:off + 4] = bytes((rc, gc, bc, 255))
 
 
-def build_top5_roof(tiles, rgb_list, char_lut, rom_c000):
-    """Assemble 216 x 40 RGBA compact blue TOP 5 mansion roof from ROM $D524/$D9FB (group 4)."""
+def build_top5_roof(tiles, rgb_list, char_lut, rom_c000, group=4):
+    """Assemble 216 x 40 RGBA compact mansion roof from ROM $D524/$D9FB (group 4=blue TOP 5, 5=red PUSH START)."""
     map_off = 0xD524 - 0xC000
     chunks_off = 0xD9FB - 0xC000
     grid = [[0x20] * 60 for _ in range(6)]
@@ -794,8 +796,18 @@ def build_top5_roof(tiles, rgb_list, char_lut, rom_c000):
             tid = grid[r][c]
             if tid == 0x20:
                 continue
-            _blit_tile_rgba(rgba, w, (c - c0) * 8, (r - 1) * 8, tiles[tid], 4, rgb_list, char_lut)
+            _blit_tile_rgba(rgba, w, (c - c0) * 8, (r - 1) * 8, tiles[tid], group, rgb_list, char_lut)
     return w, h, bytes(rgba)
+
+
+def build_life_badge(tiles, rgb_list, char_lut):
+    """Assemble 16 x 16 RGBA reserve life shield badge ($D0AB tiles $FC..$FF, group 15)."""
+    layout = ((0xFC, 0xFD), (0xFE, 0xFF))
+    rgba = bytearray(16 * 16 * 4)
+    for r in range(2):
+        for c in range(2):
+            _blit_tile_rgba(rgba, 16, c * 8, r * 8, tiles[layout[r][c]], 15, rgb_list, char_lut)
+    return 16, 16, bytes(rgba)
 
 
 def build_door_normal_strip(tiles, rgb_list, char_lut):
@@ -1225,6 +1237,9 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     rr_w, rr_h, rr_rgba = build_round_rose(tiles, rgb_list, char_lut)
     write_rgba_png(out_dir / "ui/round_rose.png", rr_w, rr_h, rr_rgba)
 
+    lb_w, lb_h, lb_rgba = build_life_badge(tiles, rgb_list, char_lut)
+    write_rgba_png(out_dir / "ui/life_badge.png", lb_w, lb_h, lb_rgba)
+
     go_w, go_h, go_rgba = build_game_over_sprite(sprites, rgb_list, sprite_lut)
     write_rgba_png(out_dir / "ui/game_over.png", go_w, go_h, go_rgba)
 
@@ -1250,8 +1265,11 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     for fname, (pw, ph, prgba) in house_parts.items():
         write_rgba_png(out_dir / fname, pw, ph, prgba)
 
-    t5_w, t5_h, t5_rgba = build_top5_roof(tiles, rgb_list, char_lut, roms["mp1_2.1c"])
+    t5_w, t5_h, t5_rgba = build_top5_roof(tiles, rgb_list, char_lut, roms["mp1_2.1c"], group=4)
     write_rgba_png(out_dir / "house/top5_roof.png", t5_w, t5_h, t5_rgba)
+
+    cr_w, cr_h, cr_rgba = build_top5_roof(tiles, rgb_list, char_lut, roms["mp1_2.1c"], group=5)
+    write_rgba_png(out_dir / "house/credit_roof.png", cr_w, cr_h, cr_rgba)
 
     dn_w, dn_h, dn_rgba = build_door_normal_strip(tiles, rgb_list, char_lut)
     write_rgba_png(out_dir / "house/door_normal.png", dn_w, dn_h, dn_rgba)
@@ -1301,9 +1319,11 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "ui/mappy_logo.png",
         "ui/namco_logo.png",
         "ui/round_rose.png",
+        "ui/life_badge.png",
         "ui/game_over.png",
         "house/roof.png",
         "house/top5_roof.png",
+        "house/credit_roof.png",
         "house/walls.png",
         "house/beam.png",
         "house/foundation.png",

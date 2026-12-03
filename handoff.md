@@ -19,6 +19,35 @@
 
 ## บันทึก
 
+### 2026-12-03: เริ่มระบบหยอดเหรียญ + เล่นจริงตาม `coin-start` เฟส 1 — `CreditScene`, `StoryIntroScene`, `InputScript`, และควบคุมคีย์บอร์ด (`410–1,132` ตรง bit-for-bit 723/723)
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `bfe4565`
+**ทำอะไรไป**
+- **คลังความรู้:** เพิ่ม [coin-credit-and-story-intro.md](knowledge/flow/coin-credit-and-story-intro.md) และลงสารบัญใน [knowledge/README.md](knowledge/README.md) สรุปจังหวะขัดจังหวะเมื่อหยอดเหรียญ (`$A985/$A994`), หน้าจอ `PUSH START BUTTON` (`$E10D`, กลุ่มสี `5`), ไอคอนโล่ชีวิต `$D0AB`, และคัตซีน `NOW ON TO THE STORY` (`$B748–$B861`)
+- **Assets และเสียง:**
+  - [asset-rip.py](tools/asset-rip.py): เพิ่ม `house/credit_roof.png` (`216×40`, กลุ่มสี `5`) และ `ui/life_badge.png` (`16×16` โล่ `MP` กลุ่มสี `15`) พร้อมอัปเดต [assets.sha256](tests/masters/assets.sha256)
+  - [sound-cut.py](tools/sound-cut.py): รองรับ `MAPPY_INPUT` ตัด `audio/sfx_coin.wav` (`coin-start` `807–831`) และ `audio/bgm_story_intro.wav` (`coin-start` `876–1,132`) พร้อมอัปเดต [sounds.sha256](tests/masters/sounds.sha256)
+- **ระบบอินพุต, HUD และคอร์ใน `reimpl/`:**
+  - เพิ่ม [control_events.hpp](reimpl/src/core/control_events.hpp), [input_script.{hpp,cpp}](reimpl/src/app/input_script.hpp), [game_session.{hpp,cpp}](reimpl/src/app/game_session.hpp)
+  - เพิ่มฟิลด์ `reserve_lives`, `show_lives`, `show_1up_label` ใน [hud.{hpp,cpp}](reimpl/src/core/hud.hpp) วาดโล่ชีวิต `"MP"` มุมล่างซ้ายแทน `CREDIT N` เมื่อเริ่มเกม
+  - เพิ่ม [credit_scene.{hpp,cpp}](reimpl/src/scenes/credit_scene.hpp) (`credit`) และ [story_intro_scene.{hpp,cpp}](reimpl/src/scenes/story_intro_scene.hpp) (`story-intro`)
+  - เชื่อม `GameSession`, `--input` (ทั้ง headless และ `MAPPY_TEST_SUBSTEPS`), และการกดปุ่มคีย์บอร์ดในหน้าต่าง GUI (`5/C` หยอดเหรียญ, `1/Enter` Start 1P, ลูกศร/`A`/`D` เดิน, `Space/Z/LCtrl` ประตู, `L` auto-loop) ใน [main.cpp](reimpl/src/main.cpp), [headless_runner.{hpp,cpp}](reimpl/src/app/headless_runner.cpp), [cli_options.cpp](reimpl/src/app/cli_options.cpp), [Makefile](reimpl/Makefile), [README.md](README.md)
+- **ชุดทดสอบ:** เพิ่ม `check_coin_start_phase1()` และตรวจ assets ใหม่ใน [check_range_and_assets.py](tests/check_range_and_assets.py)
+**ตรวจแล้ว**
+- `make -C reimpl clean && make reimpl` ผ่าน `exit 0`, 0 warnings
+- `python3 tools/pixel-diff.py --master coin-start --program reimpl/mappy --master-start 410 --to 1132` ตรง bit-for-bit ครบ **723/723 เฟรม (`410–1,132`)**
+- `python3 tests/check_range_and_assets.py`, `python3 tests/check_scenarios.py`, `python3 tests/check_rom_probe.py` ผ่านครบทุกข้อ (`exit 0`, รวมถึง `check_reimpl_clean_source` บนไฟล์ C++ ทั้ง 59 ไฟล์ และ `MAPPY_TEST_SUBSTEPS` ของ `coin-start` เฟส 1)
+- smoke test `./reimpl/mappy --help` และรันหน้าต่าง `--scene credit` ผ่าน `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy` (`exit 0`, stderr ว่าง)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- **เฟส 2 ของ `coin-start`:** คัตซีนเข้าด่าน Round 1 ทางกำแพงขวา (`1,133–1,404`) + `PlayScene` เล่นจริงบน `MansionWorld` (`1,405+`, เดิน/เปิดประตู/ไมโครเวฟ/AI แมว/คะแนน `1UP`+`HIGH SCORE`) + ตัดเสียง `bgm_round_start` (`1,168–1,217`) และ `bgm_main` (`1,407+`)
+- **เฟส 3 ของ `coin-start`:** ระบบเสียชีวิต & วน `PLAYER 1  READY! / ROUND 1` (`1,577–2,999`), โบนัสชีวิต (`20,000` / `70,000`), `Round Clear` ข้ามด่าน, และ `GAME OVER`
+**ข้อควรรู้**
+- ตอนนี้เมื่อจบ `StoryIntroScene` (`1,132`) ตัว `GameSession` ยังส่งต่อเข้า `demo-play` เป็นชั่วคราว จนกว่าจะสร้าง `PlayScene` ในเฟส 2
+- ปุ่มสลับ auto-loop ใน GUI เปลี่ยนจาก `A` เป็น `L` แล้ว เพื่อคืนปุ่ม `A`/`D` ให้ใช้ควบคุมเดินซ้าย-ขวา
+**งานถัดไป** `coin-start` เฟส 2: แกะคัตซีนเปิดด่าน `1,133–1,404`, ตัดเสียง BGM ด่าน 1, และสร้าง `PlayScene` เล่นจริง
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-03, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-03: เก็บกวาดหลังม่าน `reimpl/` เฟส 4 — กวาดคอมเมนต์/ชื่ออ้างฮาร์ดแวร์ทั้งหมดและเพิ่ม automated source guard
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `139126a`

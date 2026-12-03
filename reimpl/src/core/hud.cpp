@@ -31,7 +31,11 @@ void put_stage_text(std::vector<TextDrawCmd>& dst,
 }
 
 void emit_hud(FrameDrawList& out, const HudState& hud) {
-    put_grid_text(out.fg_texts, 3, 0, colors::kRed, "1UP   HIGH SCORE");
+    if (hud.show_1up_label) {
+        put_grid_text(out.fg_texts, 3, 0, colors::kRed, "1UP   HIGH SCORE");
+    } else {
+        put_grid_text(out.fg_texts, 9, 0, colors::kRed, "HIGH SCORE");
+    }
 
     if (hud.score_1up == 0 && hud.high_score == 20000) {
         put_grid_text(out.fg_texts, 5, 1, colors::kCream, "00     20000");
@@ -44,7 +48,18 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
         put_grid_text(out.fg_texts, hi_col, 1, colors::kCream, hi);
     }
 
-    put_grid_text(out.fg_texts, 2, 35, colors::kYellow, "CREDIT " + std::to_string(hud.credits));
+    if (hud.show_lives) {
+        const int badge_count = std::clamp(hud.reserve_lives, 0, 5);
+        for (int i = 0; i < badge_count; ++i) {
+            ImageDrawCmd badge;
+            badge.image = "ui/life_badge";
+            badge.rel_x = (static_cast<double>(i) * 16.0) / kRefW;
+            badge.rel_y = 272.0 / kRefH;
+            out.fg_images.push_back(std::move(badge));
+        }
+    } else {
+        put_grid_text(out.fg_texts, 2, 35, colors::kYellow, "CREDIT " + std::to_string(hud.credits));
+    }
 
     if (hud.round_number > 0) {
         const int unit_roses = hud.round_number % 5;

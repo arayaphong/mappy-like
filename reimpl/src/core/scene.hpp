@@ -106,6 +106,9 @@ public:
 
     std::size_t current_index() const { return current_; }
     std::size_t scene_count() const { return scenes_.size(); }
+    const char* current_scene_name() const {
+        return (current_ < scenes_.size()) ? scenes_[current_]->name() : "";
+    }
 
 private:
     std::vector<std::unique_ptr<Scene>> scenes_;

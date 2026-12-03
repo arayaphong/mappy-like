@@ -44,12 +44,18 @@ IDLE_CLIPS = (
     ("audio/sfx_item.wav", 2920, 2936),
 )
 
+# Active SFX/BGM clips extracted from MAME master `coin-start` (with coin-start.inputs):
+COIN_START_CLIPS = (
+    ("audio/sfx_coin.wav", 807, 831),
+    ("audio/bgm_story_intro.wav", 876, 1132),
+)
+
 
 class SoundCutError(Exception):
     """Raised when MAME audio capture or digest check fails."""
 
 
-def capture_idle_audio(mame_bin, rom_dir, first_frame, last_frame):
+def capture_scenario_audio(mame_bin, rom_dir, first_frame, last_frame, inputs_path=None):
     """Return dict[frame -> list[int]] of raw 192 kHz 15XX samples for first..last."""
     if not Path(mame_bin).exists():
         raise SoundCutError(f"MAME executable not found: {mame_bin}; run `make mame`")
@@ -62,6 +68,8 @@ def capture_idle_audio(mame_bin, rom_dir, first_frame, last_frame):
         env["MAPPY_FROM"] = str(first_frame)
         env["MAPPY_FRAMES"] = str(last_frame + 1)
         env["MAPPY_TRACE"] = str(trace_bin)
+        if inputs_path is not None:
+            env["MAPPY_INPUT"] = str(Path(inputs_path).resolve())
 
         proc = subprocess.run(
             [str(Path(mame_bin).resolve()), "mappy",
@@ -151,21 +159,26 @@ def write_recorded_digests(path, mame_rev, digests):
 def cut_all(rom_dir, out_dir, mame_bin):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    first_frame = min(c[1] for c in IDLE_CLIPS)
-    last_frame = max(c[2] for c in IDLE_CLIPS)
-    audio = capture_idle_audio(mame_bin, rom_dir, first_frame, last_frame)
-
     digests = {}
-    for name, f0, f1 in IDLE_CLIPS:
-        merged = []
-        for f in range(f0, f1 + 1):
-            if f not in audio:
-                raise SoundCutError(f"Missing audio frame {f} for {name}")
-            merged.extend(audio[f])
-        out_path = out_dir / name
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        downsample_and_write_wav(out_path, merged)
-        digests[name] = hashlib.sha256(out_path.read_bytes()).hexdigest()
+
+    for clips, inputs_path in (
+        (IDLE_CLIPS, None),
+        (COIN_START_CLIPS, MASTERS / "coin-start.inputs"),
+    ):
+        first_frame = min(c[1] for c in clips)
+        last_frame = max(c[2] for c in clips)
+        audio = capture_scenario_audio(mame_bin, rom_dir, first_frame, last_frame, inputs_path)
+        for name, f0, f1 in clips:
+            merged = []
+            for f in range(f0, f1 + 1):
+                if f not in audio:
+                    raise SoundCutError(f"Missing audio frame {f} for {name}")
+                merged.extend(audio[f])
+            out_path = out_dir / name
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            downsample_and_write_wav(out_path, merged)
+            digests[name] = hashlib.sha256(out_path.read_bytes()).hexdigest()
+
     return digests
 
 

@@ -167,10 +167,21 @@ def check_assets():
     check(len(demo_steps) == 51,
           f"data/demo_play_inputs.tsv has 51 relative STEPs from ROM $A890-$A8F5 (got {len(demo_steps)})")
 
+    credit_roof = Image.open(ASSETS_DIR / "house/credit_roof.png")
+    life_badge = Image.open(ASSETS_DIR / "ui/life_badge.png")
+    check(credit_roof.size == (216, 40) and life_badge.size == (16, 16),
+          f"coin-start UI/house assets: credit_roof={credit_roof.size}, life_badge={life_badge.size}")
+
     sproc = subprocess.run([sys.executable, str(SOUND_CUT)], capture_output=True, text=True, timeout=120)
     check(sproc.returncode == 0 and "Matches" in sproc.stdout,
           f"sound-cut matches tests/masters/sounds.sha256 (exit {sproc.returncode})")
-    for wav_name in ("audio/sfx_trampoline.wav", "audio/sfx_microwave.wav", "audio/sfx_item.wav"):
+    for wav_name in (
+        "audio/sfx_trampoline.wav",
+        "audio/sfx_microwave.wav",
+        "audio/sfx_item.wav",
+        "audio/sfx_coin.wav",
+        "audio/bgm_story_intro.wav",
+    ):
         wav_path = ASSETS_DIR / wav_name
         check(wav_path.exists() and wav_path.read_bytes()[:4] == b"RIFF",
               f"assets/{wav_name} is valid RIFF WAV ({wav_path.stat().st_size} bytes)")
@@ -686,6 +697,82 @@ def check_top5_scene():
           f"attract sequence transitions DemoPlayScene -> Top5Scene automatically (blank={transition_blank_seen}, settled={transition_top5_settled})")
 
 
+def check_coin_start_phase1():
+    """Verify coin insert, CreditScene (PUSH START), and StoryIntroScene vs Master(coin-start) 410-1132."""
+    rc, line = run_diff(REIMPL_BIN, "--master", "coin-start", "--master-start", "410", "--to", "1132")
+    check(rc == 0 and "Matched 723 frames (frames 410-1132) with master coin-start" in line,
+          f"reimpl/mappy matches Master(coin-start) 410-1132 bit-for-bit (723/723): {line[:85]}")
+
+    with tempfile.TemporaryDirectory(prefix="coin-substeps-") as tmp_dir:
+        inp = Path(tmp_dir) / "coin.inputs"
+        inp.write_text("5 coin1 press\n9 coin1 release\n75 start1 press\n79 start1 release\n")
+        sub_env = dict(os.environ, MAPPY_TEST_SUBSTEPS="1")
+
+        def has_rgb(raster, x0, x1, y0, y1, rgb, min_cnt=1):
+            cnt = 0
+            r_t, g_t, b_t = rgb
+            for ux in range(x0, x1):
+                ry = 223 - ux
+                base = ry * 288 * 4
+                for uy in range(y0, y1):
+                    off = base + uy * 4
+                    if (raster[off + 2], raster[off + 1], raster[off]) == (r_t, g_t, b_t):
+                        cnt += 1
+                        if cnt >= min_cnt:
+                            return True
+            return False
+
+        def playfield_empty(raster):
+            for ry in range(224):
+                base = ry * 288 * 4
+                for uy in range(24, 272):
+                    off = base + uy * 4
+                    if raster[off] or raster[off + 1] or raster[off + 2]:
+                        return False
+            return True
+
+        coin_blank = False
+        credit_roof_settled = False
+        push_start_green = False
+        life_badges_shown = False
+        rose_shown = False
+        story_yellow = False
+        walkers_seen = False
+        story_end_blank = False
+
+        for rf, raster in _iter_reimpl_rasters(
+            ["--scene", "title", "--input", str(inp)], 345, env=sub_env
+        ):
+            if 6 <= rf <= 8 and playfield_empty(raster):
+                coin_blank = True
+            elif rf == 70:
+                credit_roof_settled = has_rgb(raster, 30, 190, 24, 60, (222, 0, 0), 50)
+                push_start_green = has_rgb(raster, 40, 185, 88, 96, (0, 255, 0), 20)
+            elif 77 <= rf <= 82:
+                if has_rgb(raster, 0, 32, 272, 288, (33, 104, 255), 10):
+                    life_badges_shown = True
+                if has_rgb(raster, 216, 224, 272, 288, (222, 0, 0), 10):
+                    rose_shown = True
+            elif 83 <= rf <= 335:
+                if has_rgb(raster, 30, 190, 104, 112, (222, 222, 0), 20):
+                    story_yellow = True
+                if rf == 90 and has_rgb(raster, 150, 210, 240, 256, (151, 151, 174), 10):
+                    walkers_seen = True
+            elif rf >= 337 and playfield_empty(raster):
+                story_end_blank = True
+
+        sub_ok = (
+            coin_blank and credit_roof_settled and push_start_green
+            and life_badges_shown and rose_shown and story_yellow
+            and walkers_seen and story_end_blank
+        )
+        check(sub_ok,
+              f"coin-start Phase 1 variable dt substeps preserve milestones "
+              f"(blank={coin_blank}, roof={credit_roof_settled}, push={push_start_green}, "
+              f"lives={life_badges_shown}, rose={rose_shown}, story={story_yellow}, "
+              f"walkers={walkers_seen}, end={story_end_blank})")
+
+
 def check_reimpl_clean_source():
     """Guard against hardware/MAME/VBlank/frame-counter terminology leaking back into reimpl/src/."""
     reimpl_src = ROOT / "reimpl" / "src"
@@ -739,6 +826,7 @@ def main():
     check_frame_ranges()
     check_assets()
     check_reimpl_sprite_test()
+    check_coin_start_phase1()
     if failures:
         print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)
         return 1

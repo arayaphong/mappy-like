@@ -167,6 +167,8 @@ void CatActor::reset() {
     uy_ = kBottomFloorUy;
     walk_speed_px_per_sec_ = kScriptedWalkSpeedPxPerSec;
     shaft_speed_px_per_sec_ = kMeowkyShaftSpeedPxPerSec;
+    stun_duration_sec_ = kStunDurationSec;
+    goro_hide_duration_sec_ = kGoroItemHideSec;
     facing_right_ = false;
     move_dir_ = -1;
     state_sec_ = 0.0;
@@ -236,6 +238,17 @@ void CatActor::spawn_live(Kind kind,
     patrol_vdir_ = (initial_vdir >= 0) ? 1 : -1;
     target_floor_uy_ = uy;
     ai_goal_ = (kind == Kind::Goro) ? AiGoal::Patrol : AiGoal::ChaseMappy;
+}
+
+void CatActor::configure_tuning(double walk_px_per_sec, double shaft_px_per_sec, double stun_hide_sec) {
+    walk_speed_px_per_sec_ = walk_px_per_sec;
+    shaft_speed_px_per_sec_ = shaft_px_per_sec;
+    stun_duration_sec_ = stun_hide_sec;
+    goro_hide_duration_sec_ = std::min(kGoroItemHideSec, stun_hide_sec);
+}
+
+void CatActor::boost_walk_speed(double add_px_per_sec) {
+    walk_speed_px_per_sec_ += add_px_per_sec;
 }
 
 void CatActor::hit_by_door(int dir) {
@@ -457,7 +470,9 @@ void CatActor::update_meowky_ai(const LiveUpdateContext& ctx) {
 }
 
 void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
-    if (uy_ < kTopFloorUy + 2.0 && state_ == State::Walk) {
+    const double highest_floor_uy =
+        kBottomFloorUy - static_cast<double>(ctx.layout.num_floor_levels - 1) * kFloorSpacing;
+    if (uy_ < highest_floor_uy + 2.0 && state_ == State::Walk) {
         patrol_vdir_ = 1;
     } else if (uy_ > kBottomFloorUy - 2.0 && state_ == State::Walk) {
         patrol_vdir_ = -1;
@@ -486,7 +501,7 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
                 double goal_uy = target_floor_uy_;
                 if (waiting_for_rise_) {
                     goal_uy = std::clamp(target_floor_uy_ + patrol_vdir_ * kFloorSpacing,
-                                         kTopFloorUy,
+                                         highest_floor_uy,
                                          kBottomFloorUy);
                 }
                 if (uy_ <= goal_uy) {
@@ -510,7 +525,7 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
                 state_ = State::Idle;
                 sitting_pose_ = true;
                 facing_right_ = false;
-                hide_timer_sec_ = kGoroItemHideSec;
+                hide_timer_sec_ = goro_hide_duration_sec_;
                 ai_goal_ = AiGoal::HidingBehindItem;
             }
             check_catch_mappy(ctx);
@@ -587,7 +602,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
 
         case State::Stunned:
             state_sec_ += dt_sec;
-            if (state_sec_ + 1e-9 >= kStunDurationSec) {
+            if (state_sec_ + 1e-9 >= stun_duration_sec_) {
                 state_ = State::Blinking;
                 state_sec_ = 0.0;
             }
@@ -683,16 +698,19 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             break;
         }
 
-        case State::TrampolineRise:
+        case State::TrampolineRise: {
             uy_ -= shaft_speed_px_per_sec_ * dt_sec;
             anim_sec_ += dt_sec;
-            if (uy_ <= kCeilingTriggerUy) {
+            const double ceil_trig = (shaft_idx_ < ctx.layout.shafts.size())
+                ? (ctx.layout.shafts[shaft_idx_].ceiling_bounce_uy - 0.5)
+                : kCeilingTriggerUy;
+            if (uy_ <= ceil_trig) {
                 ceil_base_uy_ = uy_;
                 state_ = State::CeilingBounce;
                 state_sec_ = 0.0;
                 waiting_for_ceil_dip_ = true;
                 if (kind_ == Kind::Goro) {
-                    target_floor_uy_ = kTopFloorUy;
+                    target_floor_uy_ = kBottomFloorUy - static_cast<double>(ctx.layout.num_floor_levels - 1) * kFloorSpacing;
                     patrol_vdir_ = 1;
                     waiting_for_rise_ = true;
                     ai_goal_ = AiGoal::Patrol;
@@ -703,6 +721,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 }
             }
             break;
+        }
 
         case State::AimedRise: {
             const TrampolineShaftDef& sh = ctx.layout.shafts[shaft_idx_];
@@ -752,8 +771,8 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             const double prev_uy = uy_;
             uy_ -= shaft_speed_px_per_sec_ * move_dt;
 
-            // Check landing catch window on floors 0..5 before hitting ceiling.
-            for (int f = 0; f < 6; ++f) {
+            // Check landing catch window on floors 0..num_floor_levels-1 before hitting ceiling.
+            for (int f = 0; f < ctx.layout.num_floor_levels; ++f) {
                 const double fl_uy = kBottomFloorUy - static_cast<double>(f) * kFloorSpacing;
                 const double win_top = fl_uy - 4.0;
                 const double win_bot = fl_uy - 0.5;
@@ -768,13 +787,14 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 }
             }
 
-            if (uy_ <= kCeilingTriggerUy) {
+            const double aim_ceil_trig = sh.ceiling_bounce_uy - 0.5;
+            if (uy_ <= aim_ceil_trig) {
                 ceil_base_uy_ = uy_;
                 state_ = State::CeilingBounce;
                 state_sec_ = 0.0;
                 waiting_for_ceil_dip_ = true;
                 if (kind_ == Kind::Goro) {
-                    target_floor_uy_ = kTopFloorUy;
+                    target_floor_uy_ = kBottomFloorUy - static_cast<double>(ctx.layout.num_floor_levels - 1) * kFloorSpacing;
                     patrol_vdir_ = 1;
                     waiting_for_rise_ = true;
                     ai_goal_ = AiGoal::Patrol;

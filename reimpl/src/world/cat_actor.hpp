@@ -60,6 +60,8 @@ public:
                     double uy,
                     int initial_hdir,
                     int initial_vdir = 1);
+    void configure_tuning(double walk_px_per_sec, double shaft_px_per_sec, double stun_hide_sec);
+    void boost_walk_speed(double add_px_per_sec);
 
     void update_scripted(double dt_sec);
     void update_live(double dt_sec, LiveUpdateContext& ctx);
@@ -110,6 +112,8 @@ private:
     double uy_ = 240.0;
     double walk_speed_px_per_sec_ = 0.0;
     double shaft_speed_px_per_sec_ = 0.0;
+    double stun_duration_sec_ = 0.0;
+    double goro_hide_duration_sec_ = 0.0;
     bool facing_right_ = false;
     int move_dir_ = -1;
     double state_sec_ = 0.0;

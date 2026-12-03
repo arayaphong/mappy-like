@@ -18,6 +18,7 @@ namespace mappy {
 class GameSession {
 public:
     bool init(const std::filesystem::path& assets_dir, std::string& error);
+    void set_start_round(int round_number);
     void reset();
     bool seek_scene(const std::string& scene_name);
     void skip_to_next_scene();
@@ -44,6 +45,7 @@ private:
     StoryIntroScene story_intro_scene_;
     PlayScene play_scene_;
     Mode mode_ = Mode::Attract;
+    int start_round_ = 1;
     int credits_ = 0;
     int high_score_ = 20000;
     std::vector<std::string> pending_sfx_;

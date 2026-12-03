@@ -32,6 +32,7 @@ public:
 
     void reset();
     void spawn(double wx, double uy, bool facing_right, int floor_index);
+    void set_speeds(double walk_px_per_sec, double shaft_px_per_sec);
 
     void update(double dt_sec,
                 const PlayerInput& input,
@@ -97,6 +98,8 @@ private:
     bool landing_reset_done_ = false;
     bool entry_ledge_enabled_ = false;
     double ceiling_base_uy_ = 64.0;
+    double walk_speed_px_per_sec_ = 0.0;
+    double shaft_speed_px_per_sec_ = 0.0;
 };
 
 }  // namespace mappy

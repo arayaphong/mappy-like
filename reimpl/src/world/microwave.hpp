@@ -16,6 +16,7 @@ public:
     };
 
     void reset();
+    void set_speed(double px_per_sec) { speed_px_per_sec_ = px_per_sec; }
     void fire(double wx, double uy, int dir);
     StepResult update(double dt_sec, double scroll_px);
 
@@ -39,6 +40,7 @@ private:
     double wx_ = 0.0;
     double uy_ = 224.0;
     int dir_ = -1;
+    double speed_px_per_sec_ = 0.0;
     double age_sec_ = 0.0;
 
     bool score_active_ = false;

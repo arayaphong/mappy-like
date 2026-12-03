@@ -28,6 +28,8 @@ public:
 
     // Open the door if closed. Returns true if opening just began.
     bool open();
+    // Open the door visually without triggering microwave wave/SFX.
+    bool open_without_beam();
 
     // Advance door swing animation.
     // Outputs one-shot edge triggers on the step they cross.

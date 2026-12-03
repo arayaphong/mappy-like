@@ -50,6 +50,15 @@ bool Door::open() {
     return true;
 }
 
+bool Door::open_without_beam() {
+    if (!open()) {
+        return false;
+    }
+    emitted_microwave_ = true;
+    emitted_microwave_sfx_ = true;
+    return true;
+}
+
 Door::UpdateEvents Door::update(double dt_sec) {
     UpdateEvents ev;
     if (!opening_ || dt_sec <= 0.0) {

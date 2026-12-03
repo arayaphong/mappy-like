@@ -364,6 +364,55 @@ def build_round_rose(tiles, rgb_list, char_lut):
     return width, height, rgba
 
 
+def build_round_five(tiles, rgb_list, char_lut):
+    """Assemble the 16 x 16 RGBA Round 5 emblem ($E0C3: tiles $23..$26, group $19 = 25)."""
+    width, height = 16, 16
+    rgba = bytearray(width * height * 4)
+    layout = ((0x23, 0x24), (0x25, 0x26))
+    for r in range(2):
+        for c in range(2):
+            _blit_tile_rgba(rgba, width, c * 8, r * 8, tiles[layout[r][c]], 0x19, rgb_list, char_lut)
+    return width, height, rgba
+
+
+def build_round_ten(tiles, rgb_list, char_lut):
+    """Assemble the 16 x 16 RGBA Round 10 emblem ($E092: tiles $27..$2A, group $1A = 26)."""
+    width, height = 16, 16
+    rgba = bytearray(width * height * 4)
+    layout = ((0x27, 0x28), (0x29, 0x2A))
+    for r in range(2):
+        for c in range(2):
+            _blit_tile_rgba(rgba, width, c * 8, r * 8, tiles[layout[r][c]], 0x1A, rgb_list, char_lut)
+    return width, height, rgba
+
+
+def build_hurry_strip(sprites, rgb_list, sprite_lut):
+    """Assemble 96 x 16 RGBA HURRY banner strip (3 cycling palettes 0..2 of 32 x 16).
+    Each 32 x 16 frame puts sprite $36 ('HU') on the left and sprite $34 ('RRY') on the right.
+    """
+    palettes = (0, 1, 2)
+    width, height = len(palettes) * 32, 16
+    rgba = bytearray(width * height * 4)
+    for fi, pal in enumerate(palettes):
+        for cell_idx, sp_idx in enumerate((0x36, 0x34)):
+            grid = sprites[sp_idx]
+            x_base = fi * 32 + cell_idx * 16
+            for py in range(16):
+                for px in range(16):
+                    ctab = sprite_lut[pal * 16 + grid[py][px]]
+                    if ctab == 15:
+                        continue
+                    rc, gc, bc = rgb_list[ctab]
+                    off = (py * width + x_base + px) * 4
+                    rgba[off:off + 4] = bytes((rc, gc, bc, 255))
+    return width, height, rgba
+
+
+def build_gosenzo_strip(sprites, rgb_list, sprite_lut):
+    """Assemble 128 x 16 RGBA Gosenzo Coin strip (8 frames $38..$3F in palette 0)."""
+    return build_anim_strip(sprites, tuple(range(0x38, 0x40)), rgb_list, sprite_lut, palette=0)
+
+
 def build_game_over_sprite(sprites, rgb_list, sprite_lut):
     """Assemble the 32 x 16 RGBA GAME OVER banner (sprites $37 left, $35 right, pal 0)."""
     width, height = 32, 16
@@ -797,6 +846,32 @@ def build_top5_roof(tiles, rgb_list, char_lut, rom_c000, group=4):
             if tid == 0x20:
                 continue
             _blit_tile_rgba(rgba, w, (c - c0) * 8, (r - 1) * 8, tiles[tid], group, rgb_list, char_lut)
+    return w, h, bytes(rgba)
+
+
+def build_full_roof(tiles, rgb_list, char_lut, rom_c000, map_addr, group):
+    """Assemble 480 x 40 RGBA full-width mansion roof from ROM $D51C/$D9FB."""
+    map_off = map_addr - 0xC000
+    chunks_off = 0xD9FB - 0xC000
+    grid = [[0x20] * 60 for _ in range(6)]
+    pos = map_off
+    for r in range(6):
+        for grp in range(10):
+            idx = rom_c000[pos]
+            pos += 1
+            for k in range(6):
+                col = 59 - (grp * 6 + k)
+                grid[r][col] = rom_c000[chunks_off + idx * 6 + k]
+
+    w = 60 * 8  # 480
+    h = 5 * 8   # 40
+    rgba = bytearray(w * h * 4)
+    for r in range(1, 6):
+        for c in range(60):
+            tid = grid[r][c]
+            if tid == 0x20:
+                continue
+            _blit_tile_rgba(rgba, w, c * 8, (r - 1) * 8, tiles[tid], group, rgb_list, char_lut)
     return w, h, bytes(rgba)
 
 
@@ -1237,6 +1312,15 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     rr_w, rr_h, rr_rgba = build_round_rose(tiles, rgb_list, char_lut)
     write_rgba_png(out_dir / "ui/round_rose.png", rr_w, rr_h, rr_rgba)
 
+    rf_w, rf_h, rf_rgba = build_round_five(tiles, rgb_list, char_lut)
+    write_rgba_png(out_dir / "ui/round_five.png", rf_w, rf_h, rf_rgba)
+
+    rt_w, rt_h, rt_rgba = build_round_ten(tiles, rgb_list, char_lut)
+    write_rgba_png(out_dir / "ui/round_ten.png", rt_w, rt_h, rt_rgba)
+
+    hr_w, hr_h, hr_rgba = build_hurry_strip(sprites, rgb_list, sprite_lut)
+    write_rgba_png(out_dir / "ui/hurry.png", hr_w, hr_h, hr_rgba)
+
     lb_w, lb_h, lb_rgba = build_life_badge(tiles, rgb_list, char_lut)
     write_rgba_png(out_dir / "ui/life_badge.png", lb_w, lb_h, lb_rgba)
 
@@ -1270,6 +1354,19 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
 
     cr_w, cr_h, cr_rgba = build_top5_roof(tiles, rgb_list, char_lut, roms["mp1_2.1c"], group=5)
     write_rgba_png(out_dir / "house/credit_roof.png", cr_w, cr_h, cr_rgba)
+
+    for rname, maddr, grp in (
+        ("house/roof_green.png", 0xD560, 6),
+        ("house/roof_blue.png", 0xD560, 4),
+        ("house/roof_attic_blue.png", 0xD5D8, 4),
+        ("house/roof_attic_red.png", 0xD5D8, 5),
+        ("house/roof_attic_green.png", 0xD5D8, 6),
+    ):
+        rw, rh, r_rgba = build_full_roof(tiles, rgb_list, char_lut, roms["mp1_2.1c"], maddr, grp)
+        write_rgba_png(out_dir / rname, rw, rh, r_rgba)
+
+    gs_w, gs_h, gs_rgba = build_gosenzo_strip(sprites, rgb_list, sprite_lut)
+    write_rgba_png(out_dir / "sprites/gosenzo.png", gs_w, gs_h, gs_rgba)
 
     dn_w, dn_h, dn_rgba = build_door_normal_strip(tiles, rgb_list, char_lut)
     write_rgba_png(out_dir / "house/door_normal.png", dn_w, dn_h, dn_rgba)
@@ -1312,6 +1409,7 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "sprites/mappy.png",
         "sprites/goro.png",
         "sprites/meowky.png",
+        "sprites/gosenzo.png",
         "sprites/items.png",
         "sprites/item_scores.png",
         "sprites/multipliers.png",
@@ -1319,9 +1417,17 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "ui/mappy_logo.png",
         "ui/namco_logo.png",
         "ui/round_rose.png",
+        "ui/round_five.png",
+        "ui/round_ten.png",
+        "ui/hurry.png",
         "ui/life_badge.png",
         "ui/game_over.png",
         "house/roof.png",
+        "house/roof_green.png",
+        "house/roof_blue.png",
+        "house/roof_attic_blue.png",
+        "house/roof_attic_red.png",
+        "house/roof_attic_green.png",
         "house/top5_roof.png",
         "house/credit_roof.png",
         "house/walls.png",

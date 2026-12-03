@@ -23,8 +23,10 @@ SRCS    := \
 	src/world/door.cpp \
 	src/world/microwave.cpp \
 	src/world/cat_actor.cpp \
+	src/world/gosenzo_actor.cpp \
 	src/world/item_system.cpp \
 	src/world/mappy_actor.cpp \
+	src/world/round_difficulty.cpp \
 	src/world/mansion_world.cpp \
 	src/app/cli_options.cpp \
 	src/app/attract_sequence.cpp \

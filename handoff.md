@@ -19,6 +19,36 @@
 
 ## บันทึก
 
+### 2026-12-03: เพิ่มระบบเร่งเวลา Hurry-Up, เหรียญ Gosenzo, ความยากและฉาก Round 2+ (รวมห้องใต้หลังคา และ `--round N`)
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `ab903a5`
+**ทำอะไรไป**
+- **คลังความรู้:** เพิ่ม [hurry-up-gosenzo-and-rounds.md](knowledge/logic/hurry-up-gosenzo-and-rounds.md) และลงสารบัญใน [knowledge/README.md](knowledge/README.md) สรุปตารางความยาก 32 ช่อง (`$D303`/`$D173`), นาฬิกา `$13B8` (`4.224 s`/หน่วย), Hurry-Up ช่วงที่ 1 (ป้าย `HURRY` 3 สี + เสริม Meowky 3 ตัวลงปล่องไฟ + เร่งความเร็ว + เพลง `$40E2=3`), Hurry-Up ช่วงที่ 2 (เหรียญ Gosenzo จับกลางอากาศ/ผ่านประตู/ตกบ่อวาร์ป), รูปแบบหลังคา/ประตู/ห้องใต้หลังคา (`Floor 6`) ของ Round 2+, และธง Round 5/10 บน HUD
+- **Assets และเสียง:**
+  - [asset-rip.py](tools/asset-rip.py) และ [assets.sha256](tests/masters/assets.sha256): ตัดภาพเพิ่ม 9 ไฟล์ ได้แก่ `ui/hurry.png` (`96×16` 3 สี เหลือง/ส้ม/เขียว), `sprites/gosenzo.png` (`128×16` 8 เฟรม), `ui/round_five.png` (`16×16` ลูกโป่งน้ำเงิน), `ui/round_ten.png` (`16×16` คฤหาสน์เล็ก), `house/roof_green.png`, `house/roof_blue.png`, และ `house/roof_attic_{blue,red,green}.png` (`480×40` หน้าต่างโค้งโปร่ง)
+  - [trace.lua](tools/mame/trace.lua), [sound-cut.py](tools/sound-cut.py), [sounds.sha256](tests/masters/sounds.sha256): ขยาย `MAPPY_SOUND_TRIGGER` ให้รองรับคำสั่งคั่นด้วย `,` และตัดเสียงเพิ่มอีก 3 ไฟล์ (`sfx_hurry.wav`, `sfx_gosenzo.wav`, และ `bgm_main_hurry.wav` ช่วงลูป `1,728` เฟรม `1.333×`) รวม 15 ไฟล์ใน `assets/audio/`
+- **Hurry-Up, Gosenzo Coin และ Round 2+ ใน `reimpl/`:**
+  - [hud.cpp](reimpl/src/core/hud.cpp): เรียงธง `Round 10` (`ui/round_ten`), `Round 5` (`ui/round_five`), และดอกกุหลาบ (`ui/round_rose`) จากขวาไปซ้ายมุมขวาล่าง (`uy = 272`)
+  - [round_difficulty.{hpp,cpp}](reimpl/src/world/round_difficulty.hpp): เพิ่มความเร็ว `Mappy` / `MicrowaveBeam` / `Goro` / `Meowky` / `Gosenzo`, เวลาสลบ/ซ่อน, จำนวน Meowky เริ่มต้น `3..7` ตัว และตัวนับเวลา `hurry1` / `hurry2` ของ Round `1..24+` พร้อมตัวปรับค่าใน [mappy_actor.{hpp,cpp}](reimpl/src/world/mappy_actor.hpp), [microwave.{hpp,cpp}](reimpl/src/world/microwave.hpp), และ [cat_actor.{hpp,cpp}](reimpl/src/world/cat_actor.hpp)
+  - [mansion_layout.{hpp,cpp}](reimpl/src/world/mansion_layout.hpp): เพิ่ม `make_round_layout(int)` (Round 2 หลังคาเขียว+ประตูชุดใหม่, Round 3+ สลับหลังคาห้องใต้หลังคาโปร่ง `Floor 6` `uy = 48.0` กับหลังคาสีน้ำเงิน/แดง/เขียว พร้อมเพดานปล่องนอก `44.0`) โดยคง `make_round1_layout()` เหมือนเดิม 100%
+  - [gosenzo_actor.{hpp,cpp}](reimpl/src/world/gosenzo_actor.hpp), [door.{hpp,cpp}](reimpl/src/world/door.hpp), [mansion_world.{hpp,cpp}](reimpl/src/world/mansion_world.hpp), [play_scene.{hpp,cpp}](reimpl/src/scenes/play_scene.hpp): สร้าง `GosenzoActor` ลงปล่องไฟ ไล่ล่าตรงทั้งพื้นและปล่อง จับ Mappy ได้แม้กลางอากาศ ผลักเปิดประตูผ่านได้โดยไม่ปล่อยคลื่นไมโครเวฟ (`open_without_beam`), หมุนชะงัก `60` ขั้นเมื่อโดนประตูกระแทก, ไม่พังแทรมโพลีน และวาร์ปกลับปล่องไฟเมื่อตกบ่อขาด พร้อมป้าย `HURRY` กลางจอ + Meowky 3 ตัว + เพลง `bgm_main_hurry`
+  - [cli_options.{hpp,cpp}](reimpl/src/app/cli_options.hpp), [game_session.{hpp,cpp}](reimpl/src/app/game_session.hpp), [main.cpp](reimpl/src/main.cpp), [Makefile](reimpl/Makefile), [README.md](README.md): เพิ่มแฟล็ก `--round <1..99>` เพื่อเริ่มเล่นหรือทดสอบที่ด่านใดก็ได้ทันที
+- **ชุดทดสอบ:** อัปเดต [check_range_and_assets.py](tests/check_range_and_assets.py) ให้ตรวจภาพ/เสียงใหม่ทั้งหมด และเพิ่ม `check_hurry_gosenzo_and_rounds()` ทดสอบ `--round 2` (หลังคาเขียว+กุหลาบ 2 ดอก), `--round 16` (หลังคาห้องใต้หลังคาแดง+ธง `10+5+1`+เดินบน `Floor 6`), และ `--round 14` (ป้าย `HURRY` 3 สี -> เหรียญ `Gosenzo` -> จับกลางอากาศ -> `READY!`) ทั้งโหมดปกติและ `MAPPY_TEST_SUBSTEPS=1`
+**ตรวจแล้ว**
+- `python3 tools/asset-rip.py` และ `python3 tools/sound-cut.py` ตรงตาม SHA-256 เดิม + รายการใหม่ทั้งหมด (`exit 0`)
+- `make -C reimpl clean && make reimpl` ผ่าน (`exit 0`, 0 warnings)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทุกข้อ (`exit 0`, รวม `check_reimpl_clean_source()` บนไฟล์ C++ ทั้ง 65 ไฟล์ ปราศจากศัพท์ฮาร์ดแวร์, `idle` และ `coin-start` bit-for-bit, และ `Hurry-Up / Gosenzo / Round 2+` ทั้งโหมดปกติและ `MAPPY_TEST_SUBSTEPS=1`)
+- `python3 tests/check_scenarios.py` และ `python3 tests/check_rom_probe.py` ผ่านครบ (`exit 0`)
+- `./reimpl/mappy --help` ผ่าน (`exit 0`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- Bonus Round (ด่านโบนัสลูกโป่งทุก 3 รอบ — ยังข้ามช่องโบนัสในตารางความยากไปด่านปกติถัดไปอยู่), หน้าจอ High Score Name Entry, โหมดเล่น 2 คนสลับ (`2P`), และการทดสอบเล่นจริงบนหน้าต่าง X11/Wayland พร้อมเสียงลำโพงผู้ใช้ (ยังรันเฉพาะโหมดออฟสกรีน)
+**ข้อควรรู้**
+- ใช้ `./reimpl/mappy --scene play --round N` เพื่อเข้าเล่นด่าน `N` ได้โดยตรง (เช่น `--round 2` ด่านหลังคาเขียว, `--round 3` ด่านห้องใต้หลังคา `Floor 6`, `--round 14` ทดสอบ `Hurry-Up` เร็วภายใน ~17 วินาที)
+- ใน ROM ต้นฉบับ `tier 44` (เทียบเท่า `Round 16`) มีค่า `hurry2 = 160` ซึ่งรอนานผิดปกติ จึงปรับ `Round 16` ให้ `hurry2 = 10` (`42.24 s`) สอดคล้องกับ `tier` ข้างเคียง (บันทึกเหตุผลไว้ใน [hurry-up-gosenzo-and-rounds.md](knowledge/logic/hurry-up-gosenzo-and-rounds.md))
+**งานถัดไป** Bonus Round (ด่านลูกโป่ง + เพลง โบนัส `$404C`) และ High Score Name Entry / ขัดเกลาฟีดแบ็กจากการเล่นจริง
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-03, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-03: เฟส 2–3 ของ `coin-start` เสร็จสมบูรณ์ — สร้าง `PlayScene` เล่นจริงแทนโหมดเดโมชั่วคราว, เสียง BGM/SFX ครบ 12 ไฟล์, เกิดใหม่หลายชีวิต, ผ่านด่าน และ Game Over
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `9a64e70`

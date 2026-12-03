@@ -298,6 +298,7 @@ int main(int argc, char** argv) {
         std::cerr << "mappy-reimpl: " << error << "\n";
         return 2;
     }
+    session.set_start_round(opt.start_round);
 
     if (opt.headless) {
         return mappy::run_headless(opt, session);

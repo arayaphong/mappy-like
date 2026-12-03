@@ -69,6 +69,16 @@ bool parse_cli_options(int argc, char** argv, CliOptions& opt, std::string& erro
             const char* v = need_val("--scene");
             if (!v) return false;
             opt.start_scene = v;
+        } else if (arg == "--round") {
+            const char* v = need_val("--round");
+            if (!v) return false;
+            char* end = nullptr;
+            long r = std::strtol(v, &end, 10);
+            if (*end != '\0' || r < 1 || r > 99) {
+                error = "--round requires an integer in 1..99";
+                return false;
+            }
+            opt.start_round = static_cast<int>(r);
         } else {
             error = "unknown argument: " + arg;
             return false;
@@ -87,6 +97,7 @@ void print_cli_usage(std::ostream& out, const char* argv0) {
         << "Options:\n"
         << "  -h, --help                   Show this help message and exit\n"
         << "  --scene <name>               Start directly at a named scene\n"
+        << "  --round <N>                  Starting round in playable mode (1..99, default: 1)\n"
         << "  --scale <N>                  Window integer scale factor (default: 3, min: 1)\n"
         << "  --fps <N>                    Explicit FPS cap in windowed mode (0 = VSync, default: 0)\n"
         << "  --no-vsync                   Disable VSync (with --fps 0, runs uncapped)\n"

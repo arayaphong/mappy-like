@@ -4,6 +4,7 @@
 #include "core/input.hpp"
 #include "core/scene.hpp"
 #include "world/mansion_world.hpp"
+#include "world/round_difficulty.hpp"
 
 #include <cstddef>
 #include <string>
@@ -12,10 +13,12 @@
 namespace mappy {
 
 // Interactive playable Round 1+ gameplay scene supporting initial right-wall entry,
-// live player control, scoring, bonus lives, multi-life respawn, round clear, and game over.
+// live player control, scoring, bonus lives, multi-life respawn, Hurry-Up & Gosenzo,
+// round progression, round clear, and game over.
 class PlayScene : public Scene {
 public:
-    void start_new_game(int credits, int high_score);
+    void start_new_game(int credits, int high_score, int start_round = 1);
+    void set_start_round(int round_number);
     void reset() override;
 
     void set_player_controls(const PlayerInput& raw_input, bool door_pressed_edge);
@@ -53,17 +56,25 @@ private:
     };
 
     void setup_round_layout(int round_number, int score_1up, int high_score, int credits, int reserve_lives);
-    void spawn_round1_cats();
+    void spawn_round_cats();
     void enter_active_play();
+    void stop_all_bgm();
     void update_caught_pose();
 
     MansionWorld world_;
+    RoundDifficulty difficulty_ = make_round_difficulty(1);
     Phase phase_ = Phase::FirstRoundEntry;
     EntryStage entry_stage_ = EntryStage::Black;
+    int start_round_ = 1;
 
     double phase_sec_ = 0.0;
     double play_elapsed_sec_ = 0.0;
     double pan_scroll_px_ = 256.0;
+    int hurry_stage_ = 0;  // 0=waiting Hurry#1, 1=HURRY banner pause, 2=waiting Gosenzo, 3=Gosenzo active
+    double hurry_timer_sec_ = 0.0;
+    double hurry_banner_wx_ = 0.0;
+    double hurry_banner_uy_ = 120.0;
+    double hurry_banner_sec_ = 0.0;
     bool show_question_mark_ = false;
     bool is_respawn_ = false;
     bool respawn_actors_spawned_ = false;

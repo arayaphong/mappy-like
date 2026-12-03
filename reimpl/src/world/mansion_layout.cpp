@@ -2,6 +2,11 @@
 
 #include "core/constants.hpp"
 
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <vector>
+
 namespace mappy {
 
 MansionLayout make_howto_layout() {
@@ -152,6 +157,151 @@ MansionLayout make_round1_layout() {
         {4, 4, 49.0,  144.0, 61.0,  132.0, 6.0, 2.0, 0.0, 0.0},  // Safe #2
     };
 
+    return layout;
+}
+
+namespace {
+
+bool contains_wx(const std::vector<double>& xs, double wx) {
+    for (double x : xs) {
+        if (std::abs(x - wx) < 0.5) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void remove_wx(std::vector<double>& xs, double wx) {
+    xs.erase(
+        std::remove_if(xs.begin(), xs.end(), [&](double x) { return std::abs(x - wx) < 0.5; }),
+        xs.end());
+}
+
+void rebuild_beam_notches(MansionLayout& layout) {
+    for (BeamSpan& b : layout.beams) {
+        b.notches.clear();
+        b.power_notches.clear();
+    }
+    for (const DoorDef& d : layout.doors) {
+        const double hinge_wx = d.opens_right ? d.wx : (d.wx + 16.0);
+        const double ceil_uy = d.uy - 8.0;
+        const double floor_uy = d.uy + 24.0;
+        for (BeamSpan& b : layout.beams) {
+            if (hinge_wx < b.x_left + 8.0 || hinge_wx >= b.x_right - 8.0) {
+                continue;
+            }
+            if (std::abs(b.uy - ceil_uy) < 0.5) {
+                if (d.is_power) {
+                    remove_wx(b.notches, hinge_wx);
+                    if (!contains_wx(b.power_notches, hinge_wx)) {
+                        b.power_notches.push_back(hinge_wx);
+                    }
+                } else if (!contains_wx(b.power_notches, hinge_wx)
+                           && !contains_wx(b.notches, hinge_wx)) {
+                    b.notches.push_back(hinge_wx);
+                }
+            } else if (std::abs(b.uy - floor_uy) < 0.5) {
+                if (!contains_wx(b.power_notches, hinge_wx)
+                    && !contains_wx(b.notches, hinge_wx)) {
+                    b.notches.push_back(hinge_wx);
+                }
+            }
+        }
+    }
+}
+
+}  // namespace
+
+MansionLayout make_round_layout(int round_number) {
+    if (round_number <= 1) {
+        return make_round1_layout();
+    }
+
+    MansionLayout layout = make_round1_layout();
+
+    const std::vector<DoorDef> doors_round2 = {
+        {352.0, 72.0,  true,  false},
+        {32.0,  72.0,  false, true},
+        {264.0, 104.0, false, false},
+        {208.0, 136.0, false, false},
+        {80.0,  136.0, true,  true},
+        {312.0, 168.0, false, true},
+        {80.0,  168.0, false, true},
+        {352.0, 232.0, true,  false},
+        {224.0, 232.0, false, true},
+        {80.0,  232.0, true,  true},
+    };
+    const std::vector<DoorDef> doors_attic_a = {
+        {352.0, 72.0,  false, false},
+        {80.0,  72.0,  true,  true},
+        {360.0, 104.0, true,  false},
+        {32.0,  104.0, false, true},
+        {360.0, 200.0, true,  false},
+        {352.0, 232.0, false, false},
+        {80.0,  232.0, true,  true},
+    };
+    const std::vector<DoorDef> doors_attic_b = {
+        {352.0, 72.0,  false, false},
+        {80.0,  72.0,  false, true},
+        {208.0, 104.0, true,  false},
+        {352.0, 136.0, false, false},
+        {264.0, 136.0, false, false},
+        {80.0,  136.0, false, true},
+        {224.0, 168.0, true,  true},
+        {312.0, 200.0, false, true},
+        {32.0,  200.0, false, true},
+        {352.0, 232.0, true,  false},
+        {80.0,  232.0, true,  true},
+    };
+
+    if (round_number == 2) {
+        layout.roof_image = "house/roof_green";
+        layout.doors = doors_round2;
+        rebuild_beam_notches(layout);
+        return layout;
+    }
+
+    const int cycle_idx = round_number - 3;
+    const bool has_attic = (cycle_idx % 6) < 3;
+    const int color_idx = cycle_idx % 3;
+
+    if (has_attic) {
+        static constexpr std::array<const char*, 3> kAtticRoofs = {
+            "house/roof_attic_blue",
+            "house/roof_attic_red",
+            "house/roof_attic_green",
+        };
+        layout.roof_image = kAtticRoofs[static_cast<std::size_t>(color_idx)];
+        layout.beams[0] = {64.0, 32.0, 216.0, true, true, {}, {}};
+        layout.beams[1] = {64.0, 240.0, 424.0, true, true, {}, {}};
+        layout.floors.push_back({6, 48.0, 26.0, 412.0});
+        layout.num_floor_levels = 7;
+        layout.shafts[0].ceiling_bounce_uy = 44.0;
+        layout.shafts[3].ceiling_bounce_uy = 44.0;
+    } else {
+        static constexpr std::array<const char*, 3> kClassicRoofs = {
+            "house/roof_blue",
+            "house/roof",
+            "house/roof_green",
+        };
+        layout.roof_image = kClassicRoofs[static_cast<std::size_t>(color_idx)];
+    }
+
+    switch (cycle_idx % 4) {
+        case 0:
+            layout.doors = doors_attic_a;
+            break;
+        case 1:
+            layout.doors = doors_attic_b;
+            break;
+        case 2:
+            layout.doors = doors_round2;
+            break;
+        default:
+            break;
+    }
+
+    rebuild_beam_notches(layout);
     return layout;
 }
 

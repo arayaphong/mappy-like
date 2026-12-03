@@ -132,10 +132,21 @@ void MappyActor::reset() {
     landing_reset_done_ = false;
     entry_ledge_enabled_ = false;
     ceiling_base_uy_ = 64.0;
+    walk_speed_px_per_sec_ = kWalkSpeedPxPerSec;
+    shaft_speed_px_per_sec_ = kShaftSpeedPxPerSec;
+}
+
+void MappyActor::set_speeds(double walk_px_per_sec, double shaft_px_per_sec) {
+    walk_speed_px_per_sec_ = walk_px_per_sec;
+    shaft_speed_px_per_sec_ = shaft_px_per_sec;
 }
 
 void MappyActor::spawn(double wx, double uy, bool facing_right, int floor_index) {
+    const double saved_walk = (walk_speed_px_per_sec_ > 0.0) ? walk_speed_px_per_sec_ : kWalkSpeedPxPerSec;
+    const double saved_shaft = (shaft_speed_px_per_sec_ > 0.0) ? shaft_speed_px_per_sec_ : kShaftSpeedPxPerSec;
     reset();
+    walk_speed_px_per_sec_ = saved_walk;
+    shaft_speed_px_per_sec_ = saved_shaft;
     state_ = State::OnFloor;
     wx_ = wx;
     uy_ = uy;
@@ -206,7 +217,7 @@ void MappyActor::update(double dt_sec,
             moving_visual_ = true;
             walk_sec_ += dt_sec;
 
-            double next_wx = wx_ + input.move_x * kWalkSpeedPxPerSec * dt_sec;
+            double next_wx = wx_ + input.move_x * walk_speed_px_per_sec_ * dt_sec;
 
             // Closed-door horizontal blocking on the current floor.
             for (const Door& d : doors) {
@@ -297,7 +308,7 @@ void MappyActor::update(double dt_sec,
 
         case State::ShaftFall: {
             state_sec_ += dt_sec;
-            const double next_uy = fall_start_uy_ + kShaftSpeedPxPerSec * state_sec_;
+            const double next_uy = fall_start_uy_ + shaft_speed_px_per_sec_ * state_sec_;
             const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
             const double contact_uy = sh.tramp_uy - 21.0;  // 240.0 when trampoline is at 261.0
             if (next_uy + 1e-6 >= contact_uy) {
@@ -366,9 +377,9 @@ void MappyActor::update(double dt_sec,
                 }
 
                 const double base_uy = dip_from_floor0_ ? 249.0 : 247.0;
-                const double candidate_uy = base_uy - kShaftSpeedPxPerSec * state_sec_;
+                const double candidate_uy = base_uy - shaft_speed_px_per_sec_ * state_sec_;
 
-                if (candidate_uy <= 76.0 + 1e-6) {
+                if (candidate_uy <= sh.ceiling_bounce_uy + 1e-6) {
                     state_ = State::CeilingBounce;
                     state_sec_ = 0.0;
                     ceiling_base_uy_ = uy_;
@@ -377,7 +388,7 @@ void MappyActor::update(double dt_sec,
                 }
 
                 if (rise_aim_dir_ != 0) {
-                    for (int f = 0; f < 6; ++f) {
+                    for (int f = 0; f < layout.num_floor_levels; ++f) {
                         const double fl_uy = 240.0 - static_cast<double>(f) * 32.0;
                         const int fl_idx = find_exit_floor_segment(layout, sh, rise_aim_dir_, fl_uy);
                         if (f == 0) {

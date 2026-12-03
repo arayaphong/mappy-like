@@ -169,8 +169,24 @@ def check_assets():
 
     credit_roof = Image.open(ASSETS_DIR / "house/credit_roof.png")
     life_badge = Image.open(ASSETS_DIR / "ui/life_badge.png")
+    hurry_img = Image.open(ASSETS_DIR / "ui/hurry.png")
+    gosenzo_img = Image.open(ASSETS_DIR / "sprites/gosenzo.png")
+    r5_img = Image.open(ASSETS_DIR / "ui/round_five.png")
+    r10_img = Image.open(ASSETS_DIR / "ui/round_ten.png")
+    roof_green = Image.open(ASSETS_DIR / "house/roof_green.png")
+    roof_blue = Image.open(ASSETS_DIR / "house/roof_blue.png")
+    attic_b = Image.open(ASSETS_DIR / "house/roof_attic_blue.png")
+    attic_r = Image.open(ASSETS_DIR / "house/roof_attic_red.png")
+    attic_g = Image.open(ASSETS_DIR / "house/roof_attic_green.png")
     check(credit_roof.size == (216, 40) and life_badge.size == (16, 16),
           f"coin-start UI/house assets: credit_roof={credit_roof.size}, life_badge={life_badge.size}")
+    check(hurry_img.size == (96, 16) and gosenzo_img.size == (128, 16)
+          and r5_img.size == (16, 16) and r10_img.size == (16, 16)
+          and roof_green.size == (480, 40) and roof_blue.size == (480, 40)
+          and attic_b.size == (480, 40) and attic_r.size == (480, 40)
+          and attic_g.size == (480, 40),
+          f"Hurry-Up / Gosenzo / Round 2+ assets: hurry={hurry_img.size}, gosenzo={gosenzo_img.size}, "
+          f"flags=({r5_img.size}, {r10_img.size}), roofs=({roof_green.size}, {attic_b.size})")
 
     sproc = subprocess.run([sys.executable, str(SOUND_CUT)], capture_output=True, text=True, timeout=120)
     check(sproc.returncode == 0 and "Matches" in sproc.stdout,
@@ -183,10 +199,13 @@ def check_assets():
         "audio/bgm_story_intro.wav",
         "audio/bgm_round_start.wav",
         "audio/bgm_main.wav",
+        "audio/bgm_main_hurry.wav",
         "audio/bgm_round_clear.wav",
         "audio/bgm_game_over.wav",
         "audio/sfx_death.wav",
         "audio/sfx_extra_life.wav",
+        "audio/sfx_hurry.wav",
+        "audio/sfx_gosenzo.wav",
         "audio/sfx_door.wav",
     ):
         wav_path = ASSETS_DIR / wav_name
@@ -942,6 +961,94 @@ def check_play_scene_and_coin_start_gameplay():
                   f"(tv2={tv2_popup_seen}, door_closed={door8_closed}, door_open={door8_opened})")
 
 
+def check_hurry_gosenzo_and_rounds():
+    """Verify Round 2 green roof, Round 16 attic walkthrough & 5/10 HUD flags,
+    and Round 14 Hurry-Up banner + Gosenzo Coin mid-air catch in normal & substep modes."""
+    def count_rgb(raster, x0, x1, y0, y1, rgb):
+        cnt = 0
+        rt, gt, bt = rgb
+        for ux in range(x0, x1):
+            base = (223 - ux) * 288 * 4
+            for uy in range(y0, y1):
+                off = base + uy * 4
+                if (raster[off + 2], raster[off + 1], raster[off]) == (rt, gt, bt):
+                    cnt += 1
+        return cnt
+
+    # 1. Round 2: Green roof + two Round 1 roses on HUD.
+    r2_roof_green = False
+    r2_roses_ok = False
+    for rf, raster in _iter_reimpl_rasters(["--scene", "play", "--round", "2"], 300):
+        if rf == 260:
+            r2_roof_green = count_rgb(raster, 20, 200, 26, 58, (0, 255, 0)) >= 100
+            r2_roses_ok = (
+                count_rgb(raster, 216, 224, 272, 288, (222, 0, 0)) >= 8
+                and count_rgb(raster, 208, 216, 272, 288, (222, 0, 0)) >= 8
+            )
+    check(r2_roof_green and r2_roses_ok,
+          f"--scene play --round 2 renders green roof and 2 HUD roses (roof={r2_roof_green}, roses={r2_roses_ok})")
+
+    with tempfile.TemporaryDirectory(prefix="hurry-round-check-") as tmp_dir:
+        tmp_path = Path(tmp_dir)
+
+        # 2. Round 16: Attic Red roof, 10+5+1 HUD flags, and Mappy walking Attic Floor 6 behind windows.
+        attic_inp = tmp_path / "attic.inputs"
+        attic_inp.write_text("256 p1_right press\n268 p1_right release\n372 p1_left press\n452 p1_left release\n")
+        r16_attic_roof = False
+        r16_hud_flags = False
+        r16_attic_walk = 0
+        for rf, raster in _iter_reimpl_rasters(
+            ["--scene", "play", "--round", "16", "--input", str(attic_inp)], 460
+        ):
+            if rf == 260:
+                r16_attic_roof = count_rgb(raster, 20, 200, 26, 58, (222, 0, 0)) >= 50
+                r16_hud_flags = (
+                    count_rgb(raster, 208, 224, 272, 288, (33, 104, 255)) >= 10
+                    and count_rgb(raster, 192, 208, 272, 288, (33, 104, 255)) >= 10
+                    and count_rgb(raster, 184, 192, 272, 288, (222, 0, 0)) >= 8
+                )
+            if 370 <= rf <= 455 and count_rgb(raster, 0, 224, 48, 64, (222, 222, 255)) >= 8:
+                r16_attic_walk += 1
+        check(r16_attic_roof and r16_hud_flags and r16_attic_walk >= 15,
+              f"--scene play --round 16 renders Attic Red roof, 10+5+1 HUD flags, and Attic Floor 6 walk "
+              f"(roof={r16_attic_roof}, flags={r16_hud_flags}, attic_frames={r16_attic_walk})")
+
+        # 3. Round 14: Hurry-Up #1 ('HURRY' banner 3 colors) & Hurry-Up #2 (Gosenzo Coin mid-air catch),
+        # verified in both standard 1x stepping and MAPPY_TEST_SUBSTEPS=1 variable substeps.
+        stay_inp = tmp_path / "round14_stay.inputs"
+        stay_inp.write_text("265 p1_right press\n275 p1_right release\n")
+        for label, extra_env in (("normal", None), ("substeps", dict(os.environ, MAPPY_TEST_SUBSTEPS="1"))):
+            h_yellow = False
+            h_orange = False
+            h_green = False
+            base_emerald = None
+            gosenzo_seen = False
+            caught_ready = False
+            for rf, raster in _iter_reimpl_rasters(
+                ["--scene", "play", "--round", "14", "--input", str(stay_inp)], 4600, env=extra_env
+            ):
+                if 1240 <= rf <= 1460:
+                    if count_rgb(raster, 0, 224, 30, 250, (222, 222, 0)) >= 20:
+                        h_yellow = True
+                    if count_rgb(raster, 0, 224, 30, 250, (222, 151, 0)) >= 20:
+                        h_orange = True
+                    if count_rgb(raster, 0, 224, 30, 250, (0, 184, 81)) >= 20:
+                        h_green = True
+                if rf == 3800:
+                    base_emerald = count_rgb(raster, 0, 224, 64, 256, (0, 184, 81))
+                elif 3940 <= rf <= 4250 and base_emerald is not None and not gosenzo_seen:
+                    if count_rgb(raster, 0, 224, 64, 256, (0, 184, 81)) >= base_emerald + 25:
+                        gosenzo_seen = True
+                elif rf >= 4300 and not caught_ready:
+                    if count_rgb(raster, 40, 185, 126, 138, (0, 255, 0)) >= 20:
+                        caught_ready = True
+
+            ok = h_yellow and h_orange and h_green and gosenzo_seen and caught_ready
+            check(ok,
+                  f"--scene play --round 14 ({label}) triggers 3-color HURRY banner, Gosenzo Coin, and catch "
+                  f"(y={h_yellow}, o={h_orange}, g={h_green}, gosenzo={gosenzo_seen}, ready={caught_ready})")
+
+
 def check_reimpl_clean_source():
     """Guard against hardware/MAME/VBlank/frame-counter terminology leaking back into reimpl/src/."""
     reimpl_src = ROOT / "reimpl" / "src"
@@ -997,6 +1104,7 @@ def main():
     check_reimpl_sprite_test()
     check_coin_start_phase1()
     check_play_scene_and_coin_start_gameplay()
+    check_hurry_gosenzo_and_rounds()
     if failures:
         print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)
         return 1

@@ -38,13 +38,21 @@ constexpr double kClearFanfareSec = 100.0 * kSimStepSec;
 constexpr double kClearTotalSec = 249.0 * kSimStepSec;
 
 constexpr double kGameOverTotalSec = 421.0 * kSimStepSec;
+constexpr double kHurrySfxDurationSec = 121.0 * kSimStepSec;
+constexpr double kHurryBannerSpeedPxPerSec = 2.0 / kSimStepSec;
+constexpr double kHurryBannerAnimStepSec = 4.0 * kSimStepSec;
 
 constexpr std::array<int, 2> kBonusScoreThresholds = {20000, 70000};
 
 }  // namespace
 
-void PlayScene::start_new_game(int credits, int high_score) {
-    setup_round_layout(1, 0, high_score, credits, 2);
+void PlayScene::set_start_round(int round_number) {
+    start_round_ = std::clamp(round_number, 1, 99);
+}
+
+void PlayScene::start_new_game(int credits, int high_score, int start_round) {
+    set_start_round(start_round);
+    setup_round_layout(start_round_, 0, high_score, credits, 2);
     next_bonus_idx_ = 0;
     phase_ = Phase::FirstRoundEntry;
     entry_stage_ = EntryStage::Black;
@@ -63,7 +71,7 @@ void PlayScene::start_new_game(int credits, int high_score) {
 }
 
 void PlayScene::reset() {
-    start_new_game(0, 20000);
+    start_new_game(0, 20000, start_round_);
 }
 
 void PlayScene::setup_round_layout(int round_number,
@@ -71,7 +79,15 @@ void PlayScene::setup_round_layout(int round_number,
                                    int high_score,
                                    int credits,
                                    int reserve_lives) {
-    world_.load(make_round1_layout());
+    world_.load(make_round_layout(round_number));
+    difficulty_ = make_round_difficulty(round_number);
+    world_.apply_difficulty(difficulty_);
+    hurry_stage_ = 0;
+    hurry_timer_sec_ = difficulty_.hurry_first_sec;
+    hurry_banner_wx_ = 0.0;
+    hurry_banner_uy_ = 120.0;
+    hurry_banner_sec_ = 0.0;
+
     world_.set_frozen(true);
     world_.camera().lock_unclamped(256.0);
     world_.set_entry_doorway_open(true);
@@ -93,11 +109,19 @@ void PlayScene::setup_round_layout(int round_number,
     hud.score_enabled = true;
 }
 
-void PlayScene::spawn_round1_cats() {
+void PlayScene::spawn_round_cats() {
     world_.spawn_live_cat(CatActor::Kind::Goro, CatActor::AiRole::Patrol, 385.0, 80.0, -1, +1);
-    world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Chaser, 385.0, 80.0, +1);
-    world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Roamer, 193.0, 176.0, -1);
-    world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Roamer, 246.0, 144.0, -1);
+    const int n = std::clamp(difficulty_.initial_meowky_count, 1, 7);
+    for (int i = 0; i < n; ++i) {
+        const MeowkySpawnSpec& sp = difficulty_.meowky_spawns[static_cast<std::size_t>(i)];
+        const CatActor::AiRole role = (i == 0) ? CatActor::AiRole::Chaser : CatActor::AiRole::Roamer;
+        world_.spawn_live_cat(CatActor::Kind::Meowky, role, sp.wx, sp.uy, sp.initial_hdir);
+    }
+}
+
+void PlayScene::stop_all_bgm() {
+    world_.queue_sfx("stop:bgm_main");
+    world_.queue_sfx("stop:bgm_main_hurry");
 }
 
 void PlayScene::set_player_controls(const PlayerInput& raw_input, bool door_pressed_edge) {
@@ -120,6 +144,10 @@ void PlayScene::enter_active_play() {
     phase_ = Phase::ActivePlay;
     phase_sec_ = 0.0;
     play_elapsed_sec_ = 0.0;
+    hurry_stage_ = 0;
+    hurry_timer_sec_ = difficulty_.hurry_first_sec;
+    hurry_banner_wx_ = 0.0;
+    hurry_banner_sec_ = 0.0;
     door_pulse_pending_ = false;
     world_.set_frozen(false);
     world_.set_entry_doorway_open(false);
@@ -268,7 +296,7 @@ double PlayScene::advance(double dt_sec) {
                         if (phase_sec_ + kTimeEpsilon >= kTrampolineResetDelaySec) {
                             show_question_mark_ = false;
                             world_.mappy().set_facing_right(false);
-                            spawn_round1_cats();
+                            spawn_round_cats();
                             entry_stage_ = EntryStage::PrePlayPause;
                             phase_sec_ = 0.0;
                         }
@@ -333,7 +361,7 @@ double PlayScene::advance(double dt_sec) {
                     respawn_actors_spawned_ = true;
                     world_.mappy().spawn(383.0, 240.0, false, 0);
                     world_.mappy().set_pose_override(1);
-                    spawn_round1_cats();
+                    spawn_round_cats();
                 }
                 if (phase_sec_ + kTimeEpsilon >= kRespawnPrePlayTotalSec) {
                     enter_active_play();
@@ -342,13 +370,49 @@ double PlayScene::advance(double dt_sec) {
             }
 
             case Phase::ActivePlay: {
+                if (hurry_stage_ == 1) {
+                    door_pulse_pending_ = false;
+                    const double scr = world_.camera().scroll_px();
+                    const double time_to_exit =
+                        std::max(0.0, ((hurry_banner_wx_ + 32.0) - scr) / kHurryBannerSpeedPxPerSec);
+                    const double time_to_min =
+                        std::max(0.0, kHurrySfxDurationSec - hurry_banner_sec_);
+                    const double until_done = std::max(time_to_exit, time_to_min);
+                    if (until_done <= kTimeEpsilon) {
+                        world_.set_frozen(false);
+                        world_.spawn_hurry_reinforcements();
+                        world_.queue_sfx("loop:bgm_main_hurry");
+                        hurry_stage_ = 2;
+                        hurry_timer_sec_ = difficulty_.hurry_second_sec;
+                        break;
+                    }
+                    const double step_dt = std::min(remaining, until_done);
+                    hurry_banner_sec_ += step_dt;
+                    hurry_banner_wx_ -= kHurryBannerSpeedPxPerSec * step_dt;
+                    remaining -= step_dt;
+
+                    const double rem_exit =
+                        std::max(0.0, ((hurry_banner_wx_ + 32.0) - scr) / kHurryBannerSpeedPxPerSec);
+                    if (rem_exit <= kTimeEpsilon && hurry_banner_sec_ + kTimeEpsilon >= kHurrySfxDurationSec) {
+                        world_.set_frozen(false);
+                        world_.spawn_hurry_reinforcements();
+                        world_.queue_sfx("loop:bgm_main_hurry");
+                        hurry_stage_ = 2;
+                        hurry_timer_sec_ = difficulty_.hurry_second_sec;
+                    }
+                    break;
+                }
+
                 const bool blink_on =
                     (static_cast<int>(std::floor(play_elapsed_sec_ / kBlink1UpIntervalSec + 1e-6)) & 1) != 0;
                 world_.hud().show_1up_label = blink_on;
 
                 const double next_blink =
                     (std::floor(play_elapsed_sec_ / kBlink1UpIntervalSec + 1e-6) + 1.0) * kBlink1UpIntervalSec;
-                const double step_dt = std::min(remaining, std::max(kSimStepSec * 0.1, next_blink - play_elapsed_sec_));
+                double step_dt = std::min(remaining, std::max(kSimStepSec * 0.1, next_blink - play_elapsed_sec_));
+                if ((hurry_stage_ == 0 || hurry_stage_ == 2) && hurry_timer_sec_ > kTimeEpsilon) {
+                    step_dt = std::min(step_dt, hurry_timer_sec_);
+                }
                 const bool fire_door = door_pulse_pending_;
                 door_pulse_pending_ = false;
 
@@ -365,20 +429,37 @@ double PlayScene::advance(double dt_sec) {
                 }
 
                 if (world_.is_mappy_caught()) {
-                    world_.queue_sfx("stop:bgm_main");
+                    stop_all_bgm();
                     hud.show_1up_label = true;
                     phase_ = Phase::CaughtAndDeath;
                     phase_sec_ = 0.0;
                     death_sfx_played_ = false;
                     world_.mappy().set_pose_override(9);
                 } else if (world_.items().all_collected()) {
-                    world_.queue_sfx("stop:bgm_main");
+                    stop_all_bgm();
                     hud.show_1up_label = true;
                     world_.set_frozen(true);
                     phase_ = Phase::RoundClear;
                     phase_sec_ = 0.0;
                     clear_cats_hidden_ = false;
                     clear_fanfare_played_ = false;
+                } else if (hurry_stage_ == 0 || hurry_stage_ == 2) {
+                    hurry_timer_sec_ -= step_dt;
+                    if (hurry_timer_sec_ <= kTimeEpsilon) {
+                        if (hurry_stage_ == 0) {
+                            hurry_stage_ = 1;
+                            hurry_banner_sec_ = 0.0;
+                            hurry_banner_wx_ = world_.camera().scroll_px() + kRefW - 4.0;
+                            hurry_banner_uy_ = std::clamp(world_.mappy().uy() - 10.0, 32.0, 248.0);
+                            world_.set_frozen(true);
+                            world_.queue_sfx("stop:bgm_main");
+                            world_.queue_sfx("sfx_hurry");
+                        } else {
+                            hurry_stage_ = 3;
+                            world_.queue_sfx("sfx_gosenzo");
+                            world_.spawn_gosenzo();
+                        }
+                    }
                 }
                 break;
             }
@@ -493,6 +574,19 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
     }
 
     world_.emit_draw(out, true);
+    if (phase_ == Phase::ActivePlay && hurry_stage_ == 1) {
+        const double sx = world_.camera().world_to_screen_x(hurry_banner_wx_);
+        if (sx + 32.0 > 0.0 && sx < kRefW) {
+            ImageDrawCmd hurry;
+            hurry.image = "ui/hurry";
+            hurry.frame_index =
+                static_cast<int>(std::floor(hurry_banner_sec_ / kHurryBannerAnimStepSec + 1e-6)) % 3;
+            hurry.frame_w = 32;
+            hurry.rel_x = sx / kRefW;
+            hurry.rel_y = Camera::to_rel_y(hurry_banner_uy_);
+            out.sprites.push_back(std::move(hurry));
+        }
+    }
     if (show_question_mark_) {
         put_grid_text(out.fg_texts, 25, 30, colors::kCream, "?");
     }

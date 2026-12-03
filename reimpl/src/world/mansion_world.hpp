@@ -7,10 +7,12 @@
 #include "world/camera.hpp"
 #include "world/cat_actor.hpp"
 #include "world/door.hpp"
+#include "world/gosenzo_actor.hpp"
 #include "world/item_system.hpp"
 #include "world/mansion_layout.hpp"
 #include "world/mappy_actor.hpp"
 #include "world/microwave.hpp"
+#include "world/round_difficulty.hpp"
 #include "world/trampoline.hpp"
 
 #include <cstdint>
@@ -26,6 +28,7 @@ class MansionWorld {
 public:
     void load(const MansionLayout& layout);
     void reset_for_respawn();
+    void apply_difficulty(const RoundDifficulty& difficulty);
     void seed_rng(std::uint32_t seed) { rng_.seed(seed); }
     void set_frozen(bool frozen) { frozen_ = frozen; }
     bool is_frozen() const { return frozen_; }
@@ -43,6 +46,7 @@ public:
     MappyActor& mappy() { return mappy_; }
     const MappyActor& mappy() const { return mappy_; }
     std::vector<CatActor>& cats() { return cats_; }
+    const GosenzoActor& gosenzo() const { return gosenzo_; }
     std::vector<Door>& doors() { return doors_; }
     ItemSystem& items() { return items_; }
     HudState& hud() { return hud_; }
@@ -64,15 +68,19 @@ public:
         mappy_.set_entry_ledge_enabled(open);
     }
     void reset_trampolines();
+    void spawn_hurry_reinforcements();
+    void spawn_gosenzo();
 
     // Trigger opening a specific closed door (both from PlayerInput::action_door or director).
     void open_door(std::size_t door_index);
 
 private:
     MansionLayout layout_;
+    RoundDifficulty difficulty_ = make_round_difficulty(1);
     Camera camera_;
     MappyActor mappy_;
     std::vector<CatActor> cats_;
+    GosenzoActor gosenzo_;
     std::vector<Door> doors_;
     std::vector<Trampoline> trampolines_;
     MicrowaveBeam microwave_;

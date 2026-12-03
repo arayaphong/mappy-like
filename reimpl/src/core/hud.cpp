@@ -62,11 +62,33 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
     }
 
     if (hud.round_number > 0) {
+        double right_x = 224.0;
+        const int tens = hud.round_number / 10;
+        for (int i = 0; i < tens; ++i) {
+            right_x -= 16.0;
+            if (right_x < 0.0) {
+                break;
+            }
+            ImageDrawCmd ten;
+            ten.image = "ui/round_ten";
+            ten.rel_x = right_x / kRefW;
+            ten.rel_y = 272.0 / kRefH;
+            out.fg_images.push_back(std::move(ten));
+        }
+        if ((hud.round_number % 10) >= 5 && right_x >= 16.0) {
+            right_x -= 16.0;
+            ImageDrawCmd five;
+            five.image = "ui/round_five";
+            five.rel_x = right_x / kRefW;
+            five.rel_y = 272.0 / kRefH;
+            out.fg_images.push_back(std::move(five));
+        }
         const int unit_roses = hud.round_number % 5;
-        for (int i = 0; i < unit_roses; ++i) {
+        for (int i = 0; i < unit_roses && right_x >= 8.0; ++i) {
+            right_x -= 8.0;
             ImageDrawCmd rose;
             rose.image = "ui/round_rose";
-            rose.rel_x = (216.0 - static_cast<double>(i) * 8.0) / kRefW;
+            rose.rel_x = right_x / kRefW;
             rose.rel_y = 272.0 / kRefH;
             out.fg_images.push_back(std::move(rose));
         }

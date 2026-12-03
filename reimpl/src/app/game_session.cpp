@@ -15,12 +15,18 @@ bool GameSession::init(const std::filesystem::path& assets_dir, std::string& err
     return true;
 }
 
+void GameSession::set_start_round(int round_number) {
+    start_round_ = std::clamp(round_number, 1, 99);
+    play_scene_.set_start_round(start_round_);
+}
+
 void GameSession::reset() {
     mode_ = Mode::Attract;
     credits_ = 0;
     attract_.reset();
     credit_scene_.reset();
     story_intro_scene_.reset();
+    play_scene_.set_start_round(start_round_);
     play_scene_.reset();
     pending_sfx_.clear();
 }
@@ -43,7 +49,7 @@ bool GameSession::seek_scene(const std::string& scene_name) {
     }
     if (scene_name == "play") {
         mode_ = Mode::Play;
-        play_scene_.start_new_game(credits_, high_score_);
+        play_scene_.start_new_game(credits_, high_score_, start_round_);
         return true;
     }
     mode_ = Mode::Attract;
@@ -65,11 +71,12 @@ void GameSession::skip_to_next_scene() {
 
         case Mode::StoryIntro:
             mode_ = Mode::Play;
-            play_scene_.start_new_game(credits_, high_score_);
+            play_scene_.start_new_game(credits_, high_score_, start_round_);
             break;
 
         case Mode::Play:
             pending_sfx_.emplace_back("stop:bgm_main");
+            pending_sfx_.emplace_back("stop:bgm_main_hurry");
             high_score_ = std::max(high_score_, play_scene_.high_score());
             credits_ = play_scene_.credits();
             mode_ = Mode::Attract;
@@ -124,7 +131,7 @@ void GameSession::step(double dt_sec, const ControlStepEvents& ev) {
             }
             const double rem = story_intro_scene_.advance(dt_sec);
             if (story_intro_scene_.is_finished()) {
-                play_scene_.start_new_game(credits_, high_score_);
+                play_scene_.start_new_game(credits_, high_score_, start_round_);
                 mode_ = Mode::Play;
                 if (rem > 1e-12) {
                     play_scene_.advance(rem);

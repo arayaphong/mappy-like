@@ -22,6 +22,7 @@ void MicrowaveBeam::reset() {
     wx_ = 0.0;
     uy_ = 224.0;
     dir_ = -1;
+    speed_px_per_sec_ = kBeamSpeedPxPerSec;
     age_sec_ = 0.0;
 
     score_active_ = false;
@@ -51,8 +52,9 @@ MicrowaveBeam::StepResult MicrowaveBeam::update(double dt_sec, double scroll_px)
         return res;
     }
     if (active_) {
+        const double v = (speed_px_per_sec_ > 0.0) ? speed_px_per_sec_ : kBeamSpeedPxPerSec;
         age_sec_ += dt_sec;
-        wx_ = start_wx_ + dir_ * (age_sec_ * kBeamSpeedPxPerSec);
+        wx_ = start_wx_ + dir_ * (age_sec_ * v);
         // Deactivate once the 16 px beam sprite exits the visible 224 px camera window.
         if (wx_ + 15.5 < scroll_px || wx_ > scroll_px + kRefW) {
             active_ = false;

@@ -53,12 +53,15 @@ COIN_START_CLIPS = (
 )
 
 # Isolated BGM/SFX clips triggered cleanly during coin-inserted wait (no attract mute):
-# (output path relative to assets/, mailbox addr hex, first frame inclusive, last frame inclusive)
+# (output path relative to assets/, mailbox addr hex or trigger spec, first frame inclusive, last frame inclusive)
 MAILBOX_CLIPS = (
     ("audio/bgm_main.wav", "4042", 852, 3155),
+    ("audio/bgm_main_hurry.wav", "850:40E2:03,850:4042:01", 852, 2579),
     ("audio/bgm_round_clear.wav", "4045", 852, 956),
     ("audio/bgm_game_over.wav", "4043", 852, 1272),
     ("audio/sfx_extra_life.wav", "4044", 852, 964),
+    ("audio/sfx_hurry.wav", "850:4049:01", 852, 972),
+    ("audio/sfx_gosenzo.wav", "850:404F:01", 852, 1014),
     ("audio/sfx_door.wav", "4052", 852, 866),
 )
 
@@ -197,9 +200,10 @@ def cut_all(rom_dir, out_dir, mame_bin):
     with tempfile.TemporaryDirectory(prefix="sound-cut-coin-") as coin_tmp:
         coin_inp = Path(coin_tmp) / "coin_idle.inputs"
         coin_inp.write_text("805 coin1 press\n809 coin1 release\n")
-        for name, addr_hex, f0, f1 in MAILBOX_CLIPS:
+        for name, trigger_spec, f0, f1 in MAILBOX_CLIPS:
+            trigger = trigger_spec if ":" in trigger_spec else f"850:{trigger_spec}:01"
             audio = capture_scenario_audio(
-                mame_bin, rom_dir, f0, f1, coin_inp, sound_trigger=f"850:{addr_hex}:01"
+                mame_bin, rom_dir, f0, f1, coin_inp, sound_trigger=trigger
             )
             merged = []
             for f in range(f0, f1 + 1):

@@ -23,6 +23,7 @@ struct TrampolineShaftDef {
     double left_ledge_wx = 0.0;          // left floor edge wx triggering HopOffLedge
     bool has_right_floors = false;       // shaft has walkable floors on its right (hop left in, exit right out)
     double right_ledge_wx = 0.0;         // right floor edge wx triggering HopOffLedge
+    double ceiling_bounce_uy = 76.0;     // top rebound height in this shaft (44.0 when open into attic)
 };
 
 struct BeamSpan {
@@ -77,6 +78,7 @@ struct MansionLayout {
     double right_wall_wx = 448.0;
     double world_width = 480.0;
     double max_scroll_px = 232.0;
+    int num_floor_levels = 6;
 
     std::vector<BeamSpan> beams;
     std::vector<FoundationSpan> foundations;
@@ -91,6 +93,9 @@ MansionLayout make_howto_layout();
 
 // Build the 6-floor Round 1 / `demo-play` mansion layout using the same 5 reusable house assets.
 MansionLayout make_round1_layout();
+
+// Build the Round N playable mansion layout (roof palette, door layout, and optional attic floor).
+MansionLayout make_round_layout(int round_number);
 
 }  // namespace mappy
 

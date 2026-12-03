@@ -9,9 +9,11 @@ namespace mappy {
 
 void MansionWorld::load(const MansionLayout& layout) {
     layout_ = layout;
+    difficulty_ = make_round_difficulty(1);
     camera_.reset(layout_.max_scroll_px);
     mappy_.reset();
     cats_.clear();
+    gosenzo_.reset();
     doors_.clear();
     trampolines_.clear();
     microwave_.reset();
@@ -36,9 +38,11 @@ void MansionWorld::reset_for_respawn() {
     camera_.reset(layout_.max_scroll_px);
     mappy_.reset();
     cats_.clear();
+    gosenzo_.reset();
     doors_.clear();
     trampolines_.clear();
     microwave_.reset();
+    apply_difficulty(difficulty_);
     mappy_caught_ = false;
     mappy_only_sprites_ = false;
     entry_doorway_open_ = false;
@@ -55,10 +59,44 @@ void MansionWorld::reset_for_respawn() {
     items_.set_visible(true);
 }
 
+void MansionWorld::apply_difficulty(const RoundDifficulty& difficulty) {
+    difficulty_ = difficulty;
+    mappy_.set_speeds(difficulty_.mappy_walk_speed_px_per_sec,
+                      difficulty_.mappy_shaft_speed_px_per_sec);
+    microwave_.set_speed(difficulty_.microwave_speed_px_per_sec);
+}
+
 void MansionWorld::reset_trampolines() {
     for (Trampoline& tr : trampolines_) {
         tr.reset_bounce();
     }
+}
+
+void MansionWorld::spawn_hurry_reinforcements() {
+    for (CatActor& cat : cats_) {
+        if (!cat.is_goro()) {
+            cat.boost_walk_speed(difficulty_.meowky_hurry_boost_px_per_sec);
+        }
+    }
+    const double boosted_walk =
+        difficulty_.meowky_walk_speed_px_per_sec + difficulty_.meowky_hurry_boost_px_per_sec;
+    for (int slot = 0; slot < 3; ++slot) {
+        const CatActor::AiRole role = (slot == 2) ? CatActor::AiRole::Chaser : CatActor::AiRole::Roamer;
+        CatActor cat;
+        cat.spawn_live(CatActor::Kind::Meowky, role, 221.0, 16.0, -1, +1);
+        cat.configure_tuning(boosted_walk,
+                             difficulty_.meowky_shaft_speed_px_per_sec,
+                             difficulty_.stun_and_hide_sec);
+        cat.enter_chimney_wait(slot);
+        cats_.push_back(cat);
+    }
+}
+
+void MansionWorld::spawn_gosenzo() {
+    gosenzo_.spawn(220.0,
+                   16.0,
+                   difficulty_.gosenzo_walk_speed_px_per_sec,
+                   difficulty_.gosenzo_shaft_speed_px_per_sec);
 }
 
 std::size_t MansionWorld::spawn_cat(CatActor::Kind kind,
@@ -79,6 +117,15 @@ std::size_t MansionWorld::spawn_live_cat(CatActor::Kind kind,
                                          int initial_vdir) {
     CatActor cat;
     cat.spawn_live(kind, role, wx, uy, initial_hdir, initial_vdir);
+    if (kind == CatActor::Kind::Goro) {
+        cat.configure_tuning(difficulty_.goro_walk_speed_px_per_sec,
+                             difficulty_.goro_shaft_speed_px_per_sec,
+                             difficulty_.stun_and_hide_sec);
+    } else {
+        cat.configure_tuning(difficulty_.meowky_walk_speed_px_per_sec,
+                             difficulty_.meowky_shaft_speed_px_per_sec,
+                             difficulty_.stun_and_hide_sec);
+    }
     cats_.push_back(cat);
     return cats_.size() - 1;
 }
@@ -107,6 +154,15 @@ void MansionWorld::open_door(std::size_t door_index) {
                                 : (cat.wx() <= door.wx() + 28.0 && cat.wx() >= door.wx() - 16.0);
             if (same_floor && in_swing) {
                 cat.hit_by_door(swing_dir);
+            }
+        }
+        if (gosenzo_.is_active()) {
+            const bool same_floor = std::abs(gosenzo_.uy() - (door.uy() + 8.0)) < 6.0;
+            const bool in_swing = (swing_dir > 0)
+                                ? (gosenzo_.wx() >= door.wx() - 4.0 && gosenzo_.wx() <= door.wx() + 24.0)
+                                : (gosenzo_.wx() <= door.wx() + 28.0 && gosenzo_.wx() >= door.wx() - 16.0);
+            if (same_floor && in_swing) {
+                gosenzo_.on_door_slammed();
             }
         }
     }
@@ -159,6 +215,14 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
             update_cat(cat);
         }
     }
+    gosenzo_.update(dt_sec,
+                    layout_,
+                    doors_,
+                    trampolines_,
+                    mappy_.wx(),
+                    mappy_.uy(),
+                    !mappy_.is_on_floor(),
+                    mappy_caught_);
 
     for (Trampoline& tr : trampolines_) {
         tr.update(dt_sec);
@@ -352,6 +416,7 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
                 cat.emit_draw(out, camera_);
             }
         }
+        gosenzo_.emit_draw(out, camera_);
         microwave_.emit_draw(out, camera_);
     }
 

@@ -131,14 +131,17 @@ if os.getenv("MAPPY_EVENTS_OUT") and os.getenv("MAPPY_EVENTS_OUT") ~= "" then
 end
 local held = {}
 
-local trig_frame, trig_addr, trig_val = nil, nil, nil
+local sound_triggers = {}
 if os.getenv("MAPPY_SOUND_TRIGGER") and os.getenv("MAPPY_SOUND_TRIGGER") ~= "" then
-    local f_s, a_s, v_s = os.getenv("MAPPY_SOUND_TRIGGER"):match("^(%d+):([%da-fA-F]+):([%da-fA-F]+)$")
-    trig_frame = math.tointeger(tonumber(f_s))
-    trig_addr = math.tointeger(tonumber(a_s, 16))
-    trig_val = math.tointeger(tonumber(v_s, 16))
-    if not trig_frame or not trig_addr or not trig_val then
-        fail("bad MAPPY_SOUND_TRIGGER (expected FRAME:ADDR_HEX:VAL_HEX)")
+    for item in os.getenv("MAPPY_SOUND_TRIGGER"):gmatch("[^,]+") do
+        local f_s, a_s, v_s = item:match("^%s*(%d+):([%da-fA-F]+):([%da-fA-F]+)%s*$")
+        local tf = math.tointeger(tonumber(f_s))
+        local ta = math.tointeger(tonumber(a_s, 16))
+        local tv = math.tointeger(tonumber(v_s, 16))
+        if not tf or not ta or not tv then
+            fail("bad MAPPY_SOUND_TRIGGER (expected comma-separated FRAME:ADDR_HEX:VAL_HEX)")
+        end
+        sound_triggers[#sound_triggers + 1] = {frame = tf, addr = ta, val = tv}
     end
 end
 
@@ -337,10 +340,12 @@ local function on_frame()
     if frames == 0 then fail("stop situation seen at frame 0") end
     if index < frames then
         for _, event in ipairs(scheduled[index] or {}) do apply(event[1], event[2], index) end
-        if trig_frame and index == trig_frame then
-            local cpu = machine.devices[":maincpu"]
-            if not cpu then fail("no :maincpu for MAPPY_SOUND_TRIGGER") end
-            cpu.spaces["program"]:write_u8(trig_addr, trig_val)
+        for _, trig in ipairs(sound_triggers) do
+            if index == trig.frame then
+                local cpu = machine.devices[":maincpu"]
+                if not cpu then fail("no :maincpu for MAPPY_SOUND_TRIGGER") end
+                cpu.spaces["program"]:write_u8(trig.addr, trig.val)
+            end
         end
         play(index, pixels)
     end

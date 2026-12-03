@@ -139,9 +139,11 @@ int run_headless(const CliOptions& opt, GameSession& session) {
 
                     const ControlStepEvents ev = script.step_events(frame);
                     if (substep_test) {
+                        ControlStepEvents hold_ev;
+                        hold_ev.p1_input.move_x = ev.p1_input.move_x;
                         session.step(0.37 * kSimStepSec, ev);
-                        session.step(0.41 * kSimStepSec, ControlStepEvents{});
-                        session.step(0.22 * kSimStepSec, ControlStepEvents{});
+                        session.step(0.41 * kSimStepSec, hold_ev);
+                        session.step(0.22 * kSimStepSec, hold_ev);
                     } else {
                         session.step(kSimStepSec, ev);
                     }

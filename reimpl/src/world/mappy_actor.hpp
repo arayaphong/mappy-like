@@ -46,6 +46,12 @@ public:
     void set_walk_phase_sec(double phase_sec) { walk_sec_ = phase_sec; }
     void set_moving_visual(bool moving) { moving_visual_ = moving; }
     void nudge_x(double dx) { wx_ += dx; }
+    void set_position(double wx, double uy) {
+        wx_ = wx;
+        uy_ = uy;
+    }
+    void set_facing_right(bool right) { facing_right_ = right; }
+    void set_entry_ledge_enabled(bool enabled) { entry_ledge_enabled_ = enabled; }
 
     State state() const { return state_; }
     bool is_visible() const { return state_ != State::Hidden; }
@@ -89,6 +95,7 @@ private:
     bool rise_exit_ready_ = false;
     bool rise_bounced_ = false;
     bool landing_reset_done_ = false;
+    bool entry_ledge_enabled_ = false;
     double ceiling_base_uy_ = 64.0;
 };
 

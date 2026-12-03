@@ -26,6 +26,8 @@ public:
     void load(const std::vector<ItemDef>& defs);
     void set_visible(bool visible) { visible_ = visible; }
     bool is_visible() const { return visible_; }
+    bool all_collected() const;
+    void clear_popups_for_respawn();
     const std::vector<Instance>& items() const { return items_; }
 
     void step(double dt_sec,

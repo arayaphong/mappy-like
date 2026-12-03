@@ -1,0 +1,82 @@
+#ifndef MAPPY_REIMPL_SCENES_PLAY_SCENE_HPP
+#define MAPPY_REIMPL_SCENES_PLAY_SCENE_HPP
+
+#include "core/input.hpp"
+#include "core/scene.hpp"
+#include "world/mansion_world.hpp"
+
+#include <cstddef>
+#include <string>
+#include <vector>
+
+namespace mappy {
+
+// Interactive playable Round 1+ gameplay scene supporting initial right-wall entry,
+// live player control, scoring, bonus lives, multi-life respawn, round clear, and game over.
+class PlayScene : public Scene {
+public:
+    void start_new_game(int credits, int high_score);
+    void reset() override;
+
+    void set_player_controls(const PlayerInput& raw_input, bool door_pressed_edge);
+    void add_coins(int count);
+
+    int credits() const { return world_.hud().credits; }
+    int high_score() const { return world_.hud().high_score; }
+
+    double advance(double dt_sec) override;
+    void collect_draw_commands(FrameDrawList& out) const override;
+    void drain_sfx(std::vector<std::string>& out) override;
+    bool is_finished() const override { return finished_; }
+    const char* name() const override { return "play"; }
+
+private:
+    enum class Phase {
+        FirstRoundEntry,
+        RespawnReady,
+        RespawnPrePlay,
+        ActivePlay,
+        CaughtAndDeath,
+        RoundClear,
+        GameOver,
+    };
+
+    enum class EntryStage {
+        Black,
+        WaitOutside,
+        WalkAndBounce,
+        PanCamera,
+        QuestionDelay,
+        DoorFlashDelay,
+        TrampolineResetDelay,
+        PrePlayPause,
+    };
+
+    void setup_round_layout(int round_number, int score_1up, int high_score, int credits, int reserve_lives);
+    void spawn_round1_cats();
+    void enter_active_play();
+    void update_caught_pose();
+
+    MansionWorld world_;
+    Phase phase_ = Phase::FirstRoundEntry;
+    EntryStage entry_stage_ = EntryStage::Black;
+
+    double phase_sec_ = 0.0;
+    double play_elapsed_sec_ = 0.0;
+    double pan_scroll_px_ = 256.0;
+    bool show_question_mark_ = false;
+    bool is_respawn_ = false;
+    bool respawn_actors_spawned_ = false;
+    bool death_sfx_played_ = false;
+    bool clear_cats_hidden_ = false;
+    bool clear_fanfare_played_ = false;
+    bool finished_ = false;
+
+    int live_move_x_ = 0;
+    bool door_pulse_pending_ = false;
+    std::size_t next_bonus_idx_ = 0;
+};
+
+}  // namespace mappy
+
+#endif  // MAPPY_REIMPL_SCENES_PLAY_SCENE_HPP

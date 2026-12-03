@@ -1,0 +1,501 @@
+#include "scenes/play_scene.hpp"
+
+#include "core/constants.hpp"
+#include "core/hud.hpp"
+#include "world/mansion_layout.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+namespace mappy {
+
+namespace {
+
+constexpr double kBlackIntroSec = 1.0 * kSimStepSec;
+constexpr double kWaitOutsideSec = 33.0 * kSimStepSec;
+constexpr double kWalkLeftInputSec = 50.0 * kSimStepSec;
+constexpr double kQuestionDelaySec = 20.0 * kSimStepSec;
+constexpr double kDoorFlashDelaySec = 30.0 * kSimStepSec;
+constexpr double kTrampolineResetDelaySec = 30.0 * kSimStepSec;
+constexpr double kPrePlayPauseSec = 60.0 * kSimStepSec;
+
+constexpr double kReadyBlankSec = 2.0 * kSimStepSec;
+constexpr double kReadyOnlySec = 63.0 * kSimStepSec;
+constexpr double kReadyTotalSec = 124.0 * kSimStepSec;
+constexpr double kRoundOnlySec = 62.0 * kSimStepSec;
+
+constexpr double kRespawnSpawnSec = 66.0 * kSimStepSec;
+constexpr double kRespawnPrePlayTotalSec = 127.0 * kSimStepSec;
+
+constexpr double kBlink1UpIntervalSec = 16.0 * kSimStepSec;
+
+constexpr double kDeathFreezeSec = 101.0 * kSimStepSec;
+constexpr double kDeathTotalSec = 294.0 * kSimStepSec;
+
+constexpr double kClearHideCatsSec = 90.0 * kSimStepSec;
+constexpr double kClearFanfareSec = 100.0 * kSimStepSec;
+constexpr double kClearTotalSec = 249.0 * kSimStepSec;
+
+constexpr double kGameOverTotalSec = 421.0 * kSimStepSec;
+
+constexpr std::array<int, 2> kBonusScoreThresholds = {20000, 70000};
+
+}  // namespace
+
+void PlayScene::start_new_game(int credits, int high_score) {
+    setup_round_layout(1, 0, high_score, credits, 2);
+    next_bonus_idx_ = 0;
+    phase_ = Phase::FirstRoundEntry;
+    entry_stage_ = EntryStage::Black;
+    phase_sec_ = 0.0;
+    play_elapsed_sec_ = 0.0;
+    pan_scroll_px_ = 256.0;
+    show_question_mark_ = false;
+    is_respawn_ = false;
+    respawn_actors_spawned_ = false;
+    death_sfx_played_ = false;
+    clear_cats_hidden_ = false;
+    clear_fanfare_played_ = false;
+    finished_ = false;
+    live_move_x_ = 0;
+    door_pulse_pending_ = false;
+}
+
+void PlayScene::reset() {
+    start_new_game(0, 20000);
+}
+
+void PlayScene::setup_round_layout(int round_number,
+                                   int score_1up,
+                                   int high_score,
+                                   int credits,
+                                   int reserve_lives) {
+    world_.load(make_round1_layout());
+    world_.set_frozen(true);
+    world_.camera().lock_unclamped(256.0);
+    world_.set_entry_doorway_open(true);
+    world_.items().set_visible(true);
+    for (Door& door : world_.doors()) {
+        if (door.is_power()) {
+            door.set_closed_color_idx(3);
+        }
+    }
+
+    HudState& hud = world_.hud();
+    hud.score_1up = score_1up;
+    hud.high_score = std::max(high_score, score_1up);
+    hud.credits = std::clamp(credits, 0, 99);
+    hud.round_number = round_number;
+    hud.reserve_lives = reserve_lives;
+    hud.show_lives = true;
+    hud.show_1up_label = true;
+    hud.score_enabled = true;
+}
+
+void PlayScene::spawn_round1_cats() {
+    world_.spawn_live_cat(CatActor::Kind::Goro, CatActor::AiRole::Patrol, 385.0, 80.0, -1, +1);
+    world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Chaser, 385.0, 80.0, +1);
+    world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Roamer, 193.0, 176.0, -1);
+    world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Roamer, 246.0, 144.0, -1);
+}
+
+void PlayScene::set_player_controls(const PlayerInput& raw_input, bool door_pressed_edge) {
+    live_move_x_ = raw_input.move_x;
+    if (door_pressed_edge) {
+        door_pulse_pending_ = true;
+    }
+}
+
+void PlayScene::add_coins(int count) {
+    if (count <= 0) {
+        return;
+    }
+    HudState& hud = world_.hud();
+    hud.credits = std::clamp(hud.credits + count, 0, 99);
+    world_.queue_sfx("sfx_coin");
+}
+
+void PlayScene::enter_active_play() {
+    phase_ = Phase::ActivePlay;
+    phase_sec_ = 0.0;
+    play_elapsed_sec_ = 0.0;
+    door_pulse_pending_ = false;
+    world_.set_frozen(false);
+    world_.set_entry_doorway_open(false);
+    world_.camera().unlock();
+    world_.mappy().clear_pose_override();
+    world_.mappy().set_walk_phase_sec(0.0);
+    world_.hud().show_1up_label = false;
+    world_.queue_sfx("loop:bgm_main");
+}
+
+void PlayScene::update_caught_pose() {
+    const int d = static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6));
+    if (d <= 100) {
+        world_.mappy().set_pose_override(9);
+        return;
+    }
+    world_.set_mappy_only_sprites(true);
+    if (d == 101) {
+        world_.mappy().set_pose_override(9);
+    } else if (d <= 173) {
+        const int cnt = d - 101;
+        world_.mappy().set_pose_override(12 + ((cnt >> 1) & 7));
+    } else if (d == 174) {
+        world_.mappy().set_pose_override(16);
+    } else if (d <= 205) {
+        const int cnt = d - 101;
+        world_.mappy().set_pose_override((cnt & 2) ? 10 : 11);
+    } else {
+        world_.mappy().set_pose_override(11);
+    }
+}
+
+double PlayScene::advance(double dt_sec) {
+    if (finished_ || dt_sec <= 0.0) {
+        return std::max(0.0, dt_sec);
+    }
+
+    double remaining = dt_sec;
+    while (remaining > kTimeEpsilon && !finished_) {
+        switch (phase_) {
+            case Phase::FirstRoundEntry: {
+                switch (entry_stage_) {
+                    case EntryStage::Black: {
+                        const double step_dt = std::min(remaining, std::max(0.0, kBlackIntroSec - phase_sec_));
+                        phase_sec_ += step_dt;
+                        remaining -= step_dt;
+                        if (phase_sec_ + kTimeEpsilon >= kBlackIntroSec) {
+                            entry_stage_ = EntryStage::WaitOutside;
+                            phase_sec_ = 0.0;
+                        }
+                        break;
+                    }
+
+                    case EntryStage::WaitOutside: {
+                        const double step_dt = std::min(remaining, std::max(0.0, kWaitOutsideSec - phase_sec_));
+                        phase_sec_ += step_dt;
+                        remaining -= step_dt;
+                        if (phase_sec_ + kTimeEpsilon >= kWaitOutsideSec) {
+                            world_.mappy().spawn(454.0, 240.0, false, 0);
+                            world_.mappy().set_walk_phase_sec(0.0);
+                            world_.set_frozen(false);
+                            world_.queue_sfx("bgm_round_start");
+                            entry_stage_ = EntryStage::WalkAndBounce;
+                            phase_sec_ = 0.0;
+                        }
+                        break;
+                    }
+
+                    case EntryStage::WalkAndBounce: {
+                        double step_dt = remaining;
+                        if (phase_sec_ + kTimeEpsilon < kWalkLeftInputSec) {
+                            step_dt = std::min(step_dt, kWalkLeftInputSec - phase_sec_);
+                        }
+                        const PlayerInput walk_in{
+                            (phase_sec_ + kTimeEpsilon < kWalkLeftInputSec) ? -1 : 0,
+                            false,
+                        };
+                        world_.step(step_dt, walk_in);
+                        world_.camera().lock_unclamped(256.0);
+                        phase_sec_ += step_dt;
+                        remaining -= step_dt;
+
+                        if (phase_sec_ >= 40.0 * kSimStepSec && world_.mappy().is_on_floor()) {
+                            world_.mappy().set_position(410.0, 240.0);
+                            world_.mappy().set_moving_visual(false);
+                            world_.set_frozen(true);
+                            world_.set_entry_doorway_open(false);
+                            pan_scroll_px_ = 256.0;
+                            entry_stage_ = EntryStage::PanCamera;
+                            phase_sec_ = 0.0;
+                        }
+                        break;
+                    }
+
+                    case EntryStage::PanCamera: {
+                        const double to_target = std::max(0.0, (pan_scroll_px_ - 232.0) * kSimStepSec);
+                        const double step_dt = std::min(remaining, to_target);
+                        pan_scroll_px_ = std::max(232.0, pan_scroll_px_ - (1.0 / kSimStepSec) * step_dt);
+                        world_.camera().lock_unclamped(pan_scroll_px_);
+                        phase_sec_ += step_dt;
+                        remaining -= step_dt;
+                        if (pan_scroll_px_ <= 232.0 + 1e-6) {
+                            world_.camera().lock_at(232.0);
+                            world_.mappy().set_facing_right(true);
+                            show_question_mark_ = true;
+                            entry_stage_ = EntryStage::QuestionDelay;
+                            phase_sec_ = 0.0;
+                        }
+                        break;
+                    }
+
+                    case EntryStage::QuestionDelay: {
+                        const double step_dt = std::min(remaining, std::max(0.0, kQuestionDelaySec - phase_sec_));
+                        phase_sec_ += step_dt;
+                        remaining -= step_dt;
+                        if (phase_sec_ + kTimeEpsilon >= kQuestionDelaySec) {
+                            for (Door& door : world_.doors()) {
+                                if (door.is_power()) {
+                                    door.enable_flashing(true, 0);
+                                }
+                            }
+                            entry_stage_ = EntryStage::DoorFlashDelay;
+                            phase_sec_ = 0.0;
+                        }
+                        break;
+                    }
+
+                    case EntryStage::DoorFlashDelay: {
+                        const double step_dt = std::min(remaining, std::max(0.0, kDoorFlashDelaySec - phase_sec_));
+                        world_.step(step_dt, PlayerInput{0, false});
+                        phase_sec_ += step_dt;
+                        remaining -= step_dt;
+                        if (phase_sec_ + kTimeEpsilon >= kDoorFlashDelaySec) {
+                            world_.reset_trampolines();
+                            entry_stage_ = EntryStage::TrampolineResetDelay;
+                            phase_sec_ = 0.0;
+                        }
+                        break;
+                    }
+
+                    case EntryStage::TrampolineResetDelay: {
+                        const double step_dt = std::min(remaining, std::max(0.0, kTrampolineResetDelaySec - phase_sec_));
+                        world_.step(step_dt, PlayerInput{0, false});
+                        phase_sec_ += step_dt;
+                        remaining -= step_dt;
+                        if (phase_sec_ + kTimeEpsilon >= kTrampolineResetDelaySec) {
+                            show_question_mark_ = false;
+                            world_.mappy().set_facing_right(false);
+                            spawn_round1_cats();
+                            entry_stage_ = EntryStage::PrePlayPause;
+                            phase_sec_ = 0.0;
+                        }
+                        break;
+                    }
+
+                    case EntryStage::PrePlayPause: {
+                        const double step_dt = std::min(remaining, std::max(0.0, kPrePlayPauseSec - phase_sec_));
+                        world_.step(step_dt, PlayerInput{0, false});
+                        phase_sec_ += step_dt;
+                        remaining -= step_dt;
+                        if (phase_sec_ + kTimeEpsilon >= kPrePlayPauseSec) {
+                            enter_active_play();
+                        }
+                        break;
+                    }
+                }
+                break;
+            }
+
+            case Phase::RespawnReady: {
+                const double target_sec = is_respawn_ ? kReadyTotalSec : kRoundOnlySec;
+                const double step_dt = std::min(remaining, std::max(0.0, target_sec - phase_sec_));
+                phase_sec_ += step_dt;
+                remaining -= step_dt;
+                if (phase_sec_ + kTimeEpsilon >= target_sec) {
+                    if (is_respawn_) {
+                        world_.reset_for_respawn();
+                        world_.set_frozen(true);
+                        world_.camera().lock_at(232.0);
+                        for (Door& door : world_.doors()) {
+                            if (door.is_power()) {
+                                door.enable_flashing(true, 1);
+                            }
+                        }
+                        phase_ = Phase::RespawnPrePlay;
+                        phase_sec_ = 0.0;
+                        respawn_actors_spawned_ = false;
+                    } else {
+                        const HudState& h = world_.hud();
+                        setup_round_layout(h.round_number, h.score_1up, h.high_score, h.credits, h.reserve_lives);
+                        phase_ = Phase::FirstRoundEntry;
+                        entry_stage_ = EntryStage::WaitOutside;
+                        phase_sec_ = 0.0;
+                        pan_scroll_px_ = 256.0;
+                        show_question_mark_ = false;
+                    }
+                }
+                break;
+            }
+
+            case Phase::RespawnPrePlay: {
+                double step_dt = std::min(remaining, std::max(0.0, kRespawnPrePlayTotalSec - phase_sec_));
+                if (!respawn_actors_spawned_ && phase_sec_ + kTimeEpsilon < kRespawnSpawnSec) {
+                    step_dt = std::min(step_dt, kRespawnSpawnSec - phase_sec_);
+                }
+                world_.step(step_dt, PlayerInput{0, false});
+                phase_sec_ += step_dt;
+                remaining -= step_dt;
+
+                if (!respawn_actors_spawned_ && phase_sec_ + kTimeEpsilon >= kRespawnSpawnSec) {
+                    respawn_actors_spawned_ = true;
+                    world_.mappy().spawn(383.0, 240.0, false, 0);
+                    world_.mappy().set_pose_override(1);
+                    spawn_round1_cats();
+                }
+                if (phase_sec_ + kTimeEpsilon >= kRespawnPrePlayTotalSec) {
+                    enter_active_play();
+                }
+                break;
+            }
+
+            case Phase::ActivePlay: {
+                const bool blink_on =
+                    (static_cast<int>(std::floor(play_elapsed_sec_ / kBlink1UpIntervalSec + 1e-6)) & 1) != 0;
+                world_.hud().show_1up_label = blink_on;
+
+                const double next_blink =
+                    (std::floor(play_elapsed_sec_ / kBlink1UpIntervalSec + 1e-6) + 1.0) * kBlink1UpIntervalSec;
+                const double step_dt = std::min(remaining, std::max(kSimStepSec * 0.1, next_blink - play_elapsed_sec_));
+                const bool fire_door = door_pulse_pending_;
+                door_pulse_pending_ = false;
+
+                world_.step(step_dt, PlayerInput{live_move_x_, fire_door});
+                play_elapsed_sec_ += step_dt;
+                remaining -= step_dt;
+
+                HudState& hud = world_.hud();
+                while (next_bonus_idx_ < kBonusScoreThresholds.size()
+                       && hud.score_1up >= kBonusScoreThresholds[next_bonus_idx_]) {
+                    ++hud.reserve_lives;
+                    ++next_bonus_idx_;
+                    world_.queue_sfx("sfx_extra_life");
+                }
+
+                if (world_.is_mappy_caught()) {
+                    world_.queue_sfx("stop:bgm_main");
+                    hud.show_1up_label = true;
+                    phase_ = Phase::CaughtAndDeath;
+                    phase_sec_ = 0.0;
+                    death_sfx_played_ = false;
+                    world_.mappy().set_pose_override(9);
+                } else if (world_.items().all_collected()) {
+                    world_.queue_sfx("stop:bgm_main");
+                    hud.show_1up_label = true;
+                    world_.set_frozen(true);
+                    phase_ = Phase::RoundClear;
+                    phase_sec_ = 0.0;
+                    clear_cats_hidden_ = false;
+                    clear_fanfare_played_ = false;
+                }
+                break;
+            }
+
+            case Phase::CaughtAndDeath: {
+                double step_dt = std::min(remaining, std::max(0.0, kDeathTotalSec - phase_sec_));
+                if (!death_sfx_played_ && phase_sec_ + kTimeEpsilon < kDeathFreezeSec) {
+                    step_dt = std::min(step_dt, kDeathFreezeSec - phase_sec_);
+                }
+                phase_sec_ += step_dt;
+                remaining -= step_dt;
+
+                if (!death_sfx_played_ && phase_sec_ + kTimeEpsilon >= kDeathFreezeSec) {
+                    death_sfx_played_ = true;
+                    world_.set_mappy_only_sprites(true);
+                    world_.queue_sfx("sfx_death");
+                }
+                update_caught_pose();
+
+                if (phase_sec_ + kTimeEpsilon >= kDeathTotalSec) {
+                    HudState& hud = world_.hud();
+                    if (hud.reserve_lives > 0) {
+                        --hud.reserve_lives;
+                        is_respawn_ = true;
+                        phase_ = Phase::RespawnReady;
+                        phase_sec_ = 0.0;
+                    } else {
+                        phase_ = Phase::GameOver;
+                        phase_sec_ = 0.0;
+                        world_.queue_sfx("bgm_game_over");
+                    }
+                }
+                break;
+            }
+
+            case Phase::RoundClear: {
+                double step_dt = std::min(remaining, std::max(0.0, kClearTotalSec - phase_sec_));
+                if (!clear_cats_hidden_ && phase_sec_ + kTimeEpsilon < kClearHideCatsSec) {
+                    step_dt = std::min(step_dt, kClearHideCatsSec - phase_sec_);
+                } else if (!clear_fanfare_played_ && phase_sec_ + kTimeEpsilon < kClearFanfareSec) {
+                    step_dt = std::min(step_dt, kClearFanfareSec - phase_sec_);
+                }
+                phase_sec_ += step_dt;
+                remaining -= step_dt;
+
+                if (!clear_cats_hidden_ && phase_sec_ + kTimeEpsilon >= kClearHideCatsSec) {
+                    clear_cats_hidden_ = true;
+                    world_.set_mappy_only_sprites(true);
+                }
+                if (!clear_fanfare_played_ && phase_sec_ + kTimeEpsilon >= kClearFanfareSec) {
+                    clear_fanfare_played_ = true;
+                    world_.queue_sfx("bgm_round_clear");
+                }
+                if (phase_sec_ + kTimeEpsilon >= kClearTotalSec) {
+                    ++world_.hud().round_number;
+                    is_respawn_ = false;
+                    phase_ = Phase::RespawnReady;
+                    phase_sec_ = 0.0;
+                }
+                break;
+            }
+
+            case Phase::GameOver: {
+                const double step_dt = std::min(remaining, std::max(0.0, kGameOverTotalSec - phase_sec_));
+                phase_sec_ += step_dt;
+                remaining -= step_dt;
+                if (phase_sec_ + kTimeEpsilon >= kGameOverTotalSec) {
+                    finished_ = true;
+                }
+                break;
+            }
+        }
+    }
+
+    return finished_ ? std::max(0.0, remaining) : 0.0;
+}
+
+void PlayScene::drain_sfx(std::vector<std::string>& out) {
+    world_.drain_sfx(out);
+}
+
+void PlayScene::collect_draw_commands(FrameDrawList& out) const {
+    out.clear();
+
+    if (phase_ == Phase::FirstRoundEntry && entry_stage_ == EntryStage::Black) {
+        emit_hud(out, world_.hud());
+        return;
+    }
+
+    if (phase_ == Phase::RespawnReady) {
+        emit_hud(out, world_.hud());
+        if (is_respawn_) {
+            if (phase_sec_ + kTimeEpsilon >= kReadyBlankSec) {
+                put_stage_text(out.fg_texts, 6, 16, colors::kGreen, "PLAYER 1  READY!");
+            }
+            if (phase_sec_ + kTimeEpsilon >= kReadyOnlySec) {
+                put_stage_text(out.fg_texts, 10, 20, colors::kCream,
+                               "ROUND " + std::to_string(world_.hud().round_number));
+            }
+        } else {
+            put_stage_text(out.fg_texts, 10, 20, colors::kCream,
+                           "ROUND " + std::to_string(world_.hud().round_number));
+        }
+        return;
+    }
+
+    if (phase_ == Phase::GameOver) {
+        emit_hud(out, world_.hud());
+        put_stage_text(out.fg_texts, 10, 14, colors::kCream, "PLAYER 1");
+        put_stage_text(out.fg_texts, 9, 16, colors::kCream, "GAME OVER");
+        return;
+    }
+
+    world_.emit_draw(out, true);
+    if (show_question_mark_) {
+        put_grid_text(out.fg_texts, 25, 30, colors::kCream, "?");
+    }
+}
+
+}  // namespace mappy

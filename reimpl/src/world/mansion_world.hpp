@@ -25,6 +25,7 @@ namespace mappy {
 class MansionWorld {
 public:
     void load(const MansionLayout& layout);
+    void reset_for_respawn();
     void seed_rng(std::uint32_t seed) { rng_.seed(seed); }
     void set_frozen(bool frozen) { frozen_ = frozen; }
     bool is_frozen() const { return frozen_; }
@@ -34,6 +35,7 @@ public:
     // Emit the house background, doors, trampolines, actors/items/wave sprites, and roof fg.
     void emit_draw(FrameDrawList& out, bool include_hud = true) const;
     void drain_sfx(std::vector<std::string>& out);
+    void queue_sfx(const std::string& name) { pending_sfx_.push_back(name); }
 
     // World object accessors for scene directors / spawn setup:
     Camera& camera() { return camera_; }
@@ -44,6 +46,7 @@ public:
     std::vector<Door>& doors() { return doors_; }
     ItemSystem& items() { return items_; }
     HudState& hud() { return hud_; }
+    const HudState& hud() const { return hud_; }
 
     // Spawn a cat enemy (scripted HowtoScene or live domain AI) and return its index.
     std::size_t spawn_cat(CatActor::Kind kind, double wx, double uy, bool facing_right);
@@ -56,6 +59,11 @@ public:
 
     bool is_mappy_caught() const { return mappy_caught_; }
     void set_mappy_only_sprites(bool only) { mappy_only_sprites_ = only; }
+    void set_entry_doorway_open(bool open) {
+        entry_doorway_open_ = open;
+        mappy_.set_entry_ledge_enabled(open);
+    }
+    void reset_trampolines();
 
     // Trigger opening a specific closed door (both from PlayerInput::action_door or director).
     void open_door(std::size_t door_index);
@@ -73,6 +81,7 @@ private:
     std::mt19937 rng_{0x4D415050u};
     bool mappy_caught_ = false;
     bool mappy_only_sprites_ = false;
+    bool entry_doorway_open_ = false;
     bool frozen_ = false;
     std::vector<std::string> pending_sfx_;
 };

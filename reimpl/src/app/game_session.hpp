@@ -4,6 +4,7 @@
 #include "core/control_events.hpp"
 #include "core/scene.hpp"
 #include "scenes/credit_scene.hpp"
+#include "scenes/play_scene.hpp"
 #include "scenes/story_intro_scene.hpp"
 
 #include <filesystem>
@@ -33,6 +34,7 @@ private:
         Attract,
         Credit,
         StoryIntro,
+        Play,
     };
 
     bool can_interrupt_attract() const;
@@ -40,9 +42,11 @@ private:
     SceneSequence attract_;
     CreditScene credit_scene_;
     StoryIntroScene story_intro_scene_;
+    PlayScene play_scene_;
     Mode mode_ = Mode::Attract;
     int credits_ = 0;
     int high_score_ = 20000;
+    std::vector<std::string> pending_sfx_;
 };
 
 }  // namespace mappy

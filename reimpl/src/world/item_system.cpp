@@ -37,6 +37,26 @@ int ItemSystem::count_uncollected_in_pair(int pair_id) const {
     return count;
 }
 
+bool ItemSystem::all_collected() const {
+    if (items_.empty()) {
+        return false;
+    }
+    for (const Instance& inst : items_) {
+        if (!inst.collected) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void ItemSystem::clear_popups_for_respawn() {
+    for (Instance& inst : items_) {
+        if (inst.collected) {
+            inst.popup_sec = 999.0;
+        }
+    }
+}
+
 void ItemSystem::step(double dt_sec,
                       double mappy_wx,
                       double mappy_uy,

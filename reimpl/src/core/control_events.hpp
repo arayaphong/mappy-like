@@ -22,6 +22,7 @@ struct ControlStepEvents {
     int coins_inserted = 0;
     bool start1_pressed = false;
     bool start2_pressed = false;
+    bool p1_door_pressed = false;
     PlayerInput p1_input{};
 };
 
@@ -43,7 +44,8 @@ inline ControlStepEvents compute_step_events(const ControlState& prev, const Con
     } else if (curr.p1_right && !curr.p1_left) {
         ev.p1_input.move_x = 1;
     }
-    ev.p1_input.action_door = (!prev.p1_button && curr.p1_button);
+    ev.p1_door_pressed = (!prev.p1_button && curr.p1_button);
+    ev.p1_input.action_door = ev.p1_door_pressed;
     return ev;
 }
 

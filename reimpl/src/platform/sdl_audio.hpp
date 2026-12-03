@@ -27,6 +27,8 @@ public:
     bool init(const std::filesystem::path& assets_dir, std::string& error);
 
     void play(const std::string& name);
+    void play_loop(const std::string& name);
+    void stop(const std::string& name);
     void stop_all();
 
 private:
@@ -37,6 +39,8 @@ private:
     struct ActiveVoice {
         const SoundClip* clip = nullptr;
         std::size_t byte_pos = 0;
+        std::string name;
+        bool loop = false;
     };
 
     static void audio_callback(void* userdata, Uint8* stream, int len);

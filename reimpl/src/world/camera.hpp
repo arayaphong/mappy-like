@@ -24,6 +24,11 @@ public:
         scroll_px_ = std::clamp(scroll_px, 1.0, max_scroll_px_);
     }
 
+    void lock_unclamped(double scroll_px) {
+        locked_ = true;
+        scroll_px_ = scroll_px;
+    }
+
     void unlock() { locked_ = false; }
 
     void set_scroll(double scroll_px) {

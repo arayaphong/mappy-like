@@ -181,6 +181,13 @@ def check_assets():
         "audio/sfx_item.wav",
         "audio/sfx_coin.wav",
         "audio/bgm_story_intro.wav",
+        "audio/bgm_round_start.wav",
+        "audio/bgm_main.wav",
+        "audio/bgm_round_clear.wav",
+        "audio/bgm_game_over.wav",
+        "audio/sfx_death.wav",
+        "audio/sfx_extra_life.wav",
+        "audio/sfx_door.wav",
     ):
         wav_path = ASSETS_DIR / wav_name
         check(wav_path.exists() and wav_path.read_bytes()[:4] == b"RIFF",
@@ -773,6 +780,168 @@ def check_coin_start_phase1():
               f"walkers={walkers_seen}, end={story_end_blank})")
 
 
+def check_play_scene_and_coin_start_gameplay():
+    """Verify full coin-start gameplay loop (1133-2999), --scene play live control/scoring, and substeps."""
+    def has_rgb(raster, x0, x1, y0, y1, rgb, min_cnt=1):
+        cnt = 0
+        r_t, g_t, b_t = rgb
+        for ux in range(x0, x1):
+            ry = 223 - ux
+            base = ry * 288 * 4
+            for uy in range(y0, y1):
+                off = base + uy * 4
+                if (raster[off + 2], raster[off + 1], raster[off]) == (r_t, g_t, b_t):
+                    cnt += 1
+                    if cnt >= min_cnt:
+                        return True
+        return False
+
+    def any_nonzero(raster, x0, x1, y0, y1):
+        for ux in range(x0, x1):
+            ry = 223 - ux
+            base = ry * 288 * 4
+            for uy in range(y0, y1):
+                off = base + uy * 4
+                if raster[off] or raster[off + 1] or raster[off + 2]:
+                    return True
+        return False
+
+    def count_badges(raster):
+        return sum(1 for i in range(4) if has_rgb(raster, i * 16, (i + 1) * 16, 272, 288, (33, 104, 255), 10))
+
+    def playfield_empty(raster):
+        for ry in range(0, 224, 2):
+            base = ry * 288 * 4
+            for uy in range(24, 272, 2):
+                off = base + uy * 4
+                if raster[off] or raster[off + 1] or raster[off + 2]:
+                    return False
+        return True
+
+    def score_band(raster):
+        cols = []
+        for ux in range(16, 64):
+            ry = 223 - ux
+            cols.append(raster[ry * 288 * 4 + 8 * 4:ry * 288 * 4 + 16 * 4])
+        return b"".join(cols)
+
+    # Test A: Full coin-start.inputs flow across StoryIntro -> FirstRoundEntry -> Life 1 -> Death -> Life 2 -> Life 3.
+    shifted_lines = []
+    for raw in (ROOT / "tests" / "masters" / "coin-start.inputs").read_text().splitlines():
+        parts = raw.split("#", 1)[0].split()
+        if parts:
+            shifted_lines.append(f"{int(parts[0]) - 410} {parts[1]} {parts[2]}\n")
+
+    with tempfile.TemporaryDirectory(prefix="play-check-") as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        coin_inp = tmp_path / "coin_shifted.inputs"
+        coin_inp.write_text("".join(shifted_lines))
+
+        saw_1up_off = False
+        saw_1up_on = False
+        checks_a = {}
+        for rf, raster in _iter_reimpl_rasters(["--input", str(coin_inp)], 2590):
+            mf = 410 + rf
+            if 1395 <= mf <= 1435:
+                lbl = has_rgb(raster, 24, 48, 0, 8, (222, 0, 0), 10)
+                if lbl:
+                    saw_1up_on = True
+                else:
+                    saw_1up_off = True
+            if mf == 1133:
+                checks_a["entry_black"] = playfield_empty(raster) and count_badges(raster) == 2
+            elif mf == 1150:
+                checks_a["doorway_open"] = (
+                    has_rgb(raster, 10, 210, 24, 60, (222, 0, 0), 50)
+                    and not any_nonzero(raster, 192, 200, 234, 254)
+                )
+            elif mf == 1280:
+                checks_a["wall_closed_qm"] = (
+                    has_rgb(raster, 216, 224, 234, 254, (222, 151, 81), 10)
+                    and has_rgb(raster, 200, 208, 240, 248, (255, 222, 174), 4)
+                )
+            elif mf == 1885:
+                checks_a["ready1"] = (
+                    has_rgb(raster, 40, 185, 126, 138, (0, 255, 0), 20)
+                    and not has_rgb(raster, 70, 150, 158, 170, (255, 222, 174), 5)
+                    and count_badges(raster) == 1
+                )
+            elif mf == 1950:
+                checks_a["round1"] = (
+                    has_rgb(raster, 40, 185, 126, 138, (0, 255, 0), 20)
+                    and has_rgb(raster, 70, 150, 158, 170, (255, 222, 174), 15)
+                    and count_badges(raster) == 1
+                )
+            elif mf == 2135:
+                checks_a["life2_play"] = (
+                    has_rgb(raster, 10, 210, 24, 60, (222, 0, 0), 50)
+                    and count_badges(raster) == 1
+                )
+            elif mf == 2630:
+                checks_a["ready_life3"] = (
+                    has_rgb(raster, 40, 185, 126, 138, (0, 255, 0), 20)
+                    and count_badges(raster) == 0
+                )
+            elif mf == 2695:
+                checks_a["round_life3"] = (
+                    has_rgb(raster, 70, 150, 158, 170, (255, 222, 174), 15)
+                    and count_badges(raster) == 0
+                )
+            elif mf == 2880:
+                checks_a["life3_play"] = (
+                    has_rgb(raster, 10, 210, 24, 60, (222, 0, 0), 50)
+                    and count_badges(raster) == 0
+                )
+
+        checks_a["blink_1up"] = saw_1up_off and saw_1up_on
+        check(all(checks_a.values()) and len(checks_a) == 10,
+              f"coin-start full gameplay (1133-2999) preserves entry, 1UP blink, death & respawn: {checks_a}")
+
+        # Test B: --scene play interactive player walk left across Floor 0 -> collect TV #2 (+200) -> open door #8 under normal and substep mode.
+        def count_rgb(raster, x0, x1, y0, y1, rgb):
+            cnt = 0
+            r_t, g_t, b_t = rgb
+            for ux in range(x0, x1):
+                ry = 223 - ux
+                base = ry * 288 * 4
+                for uy in range(y0, y1):
+                    off = base + uy * 4
+                    if (raster[off + 2], raster[off + 1], raster[off]) == (r_t, g_t, b_t):
+                        cnt += 1
+            return cnt
+
+        play_inp = tmp_path / "play_live.inputs"
+        play_inp.write_text("275 p1_left press\n362 p1_left release\n365 p1_button press\n369 p1_button release\n")
+        for label, extra_env in (("normal", None), ("substeps", dict(os.environ, MAPPY_TEST_SUBSTEPS="1"))):
+            pre_score = None
+            post_score = None
+            tv2_popup_seen = False
+            door8_closed = False
+            door8_opened = False
+            for rf, raster in _iter_reimpl_rasters(
+                ["--scene", "play", "--input", str(play_inp)], 390, env=extra_env
+            ):
+                if rf == 270:
+                    pre_score = score_band(raster)
+                elif rf == 362:
+                    door8_closed = count_rgb(raster, 0, 40, 233, 255, (222, 151, 81)) <= 30
+                elif rf == 380:
+                    post_score = score_band(raster)
+                    tv2_popup_seen = (pre_score is not None and post_score != pre_score)
+                    door8_opened = count_rgb(raster, 0, 40, 233, 255, (222, 151, 81)) >= 80
+            live_ok = (
+                pre_score is not None
+                and post_score is not None
+                and post_score != pre_score
+                and tv2_popup_seen
+                and door8_closed
+                and door8_opened
+            )
+            check(live_ok,
+                  f"--scene play ({label}) accepts live move & door controls and updates score "
+                  f"(tv2={tv2_popup_seen}, door_closed={door8_closed}, door_open={door8_opened})")
+
+
 def check_reimpl_clean_source():
     """Guard against hardware/MAME/VBlank/frame-counter terminology leaking back into reimpl/src/."""
     reimpl_src = ROOT / "reimpl" / "src"
@@ -827,6 +996,7 @@ def main():
     check_assets()
     check_reimpl_sprite_test()
     check_coin_start_phase1()
+    check_play_scene_and_coin_start_gameplay()
     if failures:
         print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)
         return 1

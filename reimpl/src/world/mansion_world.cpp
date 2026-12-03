@@ -19,6 +19,7 @@ void MansionWorld::load(const MansionLayout& layout) {
     rng_.seed(0x4D415050u);
     mappy_caught_ = false;
     mappy_only_sprites_ = false;
+    entry_doorway_open_ = false;
     frozen_ = false;
     pending_sfx_.clear();
 
@@ -29,6 +30,35 @@ void MansionWorld::load(const MansionLayout& layout) {
         trampolines_.emplace_back(s.tramp_wx, s.tramp_uy, s.tramp_w);
     }
     items_.load(layout_.items);
+}
+
+void MansionWorld::reset_for_respawn() {
+    camera_.reset(layout_.max_scroll_px);
+    mappy_.reset();
+    cats_.clear();
+    doors_.clear();
+    trampolines_.clear();
+    microwave_.reset();
+    mappy_caught_ = false;
+    mappy_only_sprites_ = false;
+    entry_doorway_open_ = false;
+    frozen_ = false;
+    pending_sfx_.clear();
+
+    for (const DoorDef& d : layout_.doors) {
+        doors_.emplace_back(d.wx, d.uy, d.is_power, d.opens_right);
+    }
+    for (const TrampolineShaftDef& s : layout_.shafts) {
+        trampolines_.emplace_back(s.tramp_wx, s.tramp_uy, s.tramp_w);
+    }
+    items_.clear_popups_for_respawn();
+    items_.set_visible(true);
+}
+
+void MansionWorld::reset_trampolines() {
+    for (Trampoline& tr : trampolines_) {
+        tr.reset_bounce();
+    }
 }
 
 std::size_t MansionWorld::spawn_cat(CatActor::Kind kind,
@@ -63,6 +93,9 @@ void MansionWorld::open_door(std::size_t door_index) {
     }
     // Normal door slams immediately onto any nearby cat in the swing direction.
     if (!door.is_power()) {
+        if (hud_.score_enabled) {
+            pending_sfx_.emplace_back("sfx_door");
+        }
         const int swing_dir = door.opens_right() ? 1 : -1;
         for (CatActor& cat : cats_) {
             if (!cat.is_active() || cat.is_swept()) {
@@ -233,7 +266,21 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
     // 1. Reusable outer walls, horizontal beams, brick foundations & foreground roof.
     if (!layout_.walls_image.empty()) {
         emit_piece(layout_.walls_image, 0, 8, layout_.left_wall_wx, layout_.walls_uy, 8.0);
-        emit_piece(layout_.walls_image, 1, 8, layout_.right_wall_wx, layout_.walls_uy, 8.0);
+        const double rw_sx = camera_.world_to_screen_x(layout_.right_wall_wx);
+        if (rw_sx + 8.0 > 0.0 && rw_sx < kRefW) {
+            ImageDrawCmd rwall;
+            rwall.image = layout_.walls_image;
+            rwall.frame_index = 1;
+            rwall.frame_w = 8;
+            if (entry_doorway_open_) {
+                rwall.src_h = 168;
+                rwall.rel_h = 168.0 / kRefH;
+            }
+            rwall.rel_x = rw_sx / kRefW;
+            rwall.rel_y = Camera::to_rel_y(layout_.walls_uy);
+            rwall.rel_w = 8.0 / kRefW;
+            out.bg_images.push_back(std::move(rwall));
+        }
     }
     if (!layout_.beam_image.empty()) {
         for (const BeamSpan& beam : layout_.beams) {

@@ -43,6 +43,18 @@ void update_window_title(SDL_Window* window,
     SDL_SetWindowTitle(window, title.c_str());
 }
 
+void dispatch_audio_event(mappy::SdlAudio& audio, const std::string& cmd) {
+    if (cmd == "stop_all") {
+        audio.stop_all();
+    } else if (cmd.rfind("loop:", 0) == 0) {
+        audio.play_loop(cmd.substr(5));
+    } else if (cmd.rfind("stop:", 0) == 0) {
+        audio.stop(cmd.substr(5));
+    } else if (!cmd.empty()) {
+        audio.play(cmd);
+    }
+}
+
 void update_control_key(SDL_Keycode key, bool down, mappy::ControlState& st) {
     switch (key) {
         case SDLK_5:
@@ -220,7 +232,7 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                         sfx_queue.clear();
                         session.drain_sfx(sfx_queue);
                         for (const std::string& sfx : sfx_queue) {
-                            sdl_audio.play(sfx);
+                            dispatch_audio_event(sdl_audio, sfx);
                         }
                         if (session.is_attract_cycle_finished()) {
                             if (auto_loop) {

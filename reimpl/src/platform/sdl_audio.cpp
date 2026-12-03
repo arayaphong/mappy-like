@@ -94,7 +94,38 @@ void SdlAudio::play(const std::string& name) {
         return;
     }
     SDL_LockAudioDevice(device_);
-    voices_.push_back(ActiveVoice{clip, 0});
+    voices_.push_back(ActiveVoice{clip, 0, name, false});
+    SDL_UnlockAudioDevice(device_);
+}
+
+void SdlAudio::play_loop(const std::string& name) {
+    if (device_ == 0) {
+        return;
+    }
+    const SoundClip* clip = get_or_load(name);
+    if (!clip) {
+        return;
+    }
+    SDL_LockAudioDevice(device_);
+    for (const ActiveVoice& v : voices_) {
+        if (v.loop && v.name == name) {
+            SDL_UnlockAudioDevice(device_);
+            return;
+        }
+    }
+    voices_.push_back(ActiveVoice{clip, 0, name, true});
+    SDL_UnlockAudioDevice(device_);
+}
+
+void SdlAudio::stop(const std::string& name) {
+    if (device_ == 0) {
+        return;
+    }
+    SDL_LockAudioDevice(device_);
+    voices_.erase(
+        std::remove_if(voices_.begin(), voices_.end(),
+                       [&](const ActiveVoice& v) { return v.name == name; }),
+        voices_.end());
     SDL_UnlockAudioDevice(device_);
 }
 
@@ -120,7 +151,29 @@ void SdlAudio::mix_audio(Uint8* stream, int len) {
     std::size_t dst = 0;
     for (std::size_t i = 0; i < voices_.size(); ++i) {
         ActiveVoice v = voices_[i];
-        if (!v.clip || v.byte_pos >= v.clip->pcm.size()) {
+        if (!v.clip || v.clip->pcm.empty()) {
+            continue;
+        }
+        if (v.loop) {
+            std::size_t filled = 0;
+            while (filled < ulen) {
+                if (v.byte_pos >= v.clip->pcm.size()) {
+                    v.byte_pos = 0;
+                }
+                const std::size_t rem = v.clip->pcm.size() - v.byte_pos;
+                const std::size_t chunk = std::min(ulen - filled, rem);
+                SDL_MixAudioFormat(stream + filled, v.clip->pcm.data() + v.byte_pos, spec_.format,
+                                   static_cast<Uint32>(chunk), SDL_MIX_MAXVOLUME);
+                v.byte_pos += chunk;
+                filled += chunk;
+            }
+            if (v.byte_pos >= v.clip->pcm.size()) {
+                v.byte_pos = 0;
+            }
+            voices_[dst++] = std::move(v);
+            continue;
+        }
+        if (v.byte_pos >= v.clip->pcm.size()) {
             continue;
         }
         const std::size_t rem = v.clip->pcm.size() - v.byte_pos;
@@ -129,7 +182,7 @@ void SdlAudio::mix_audio(Uint8* stream, int len) {
                            static_cast<Uint32>(chunk), SDL_MIX_MAXVOLUME);
         v.byte_pos += chunk;
         if (v.byte_pos < v.clip->pcm.size()) {
-            voices_[dst++] = v;
+            voices_[dst++] = std::move(v);
         }
     }
     voices_.resize(dst);

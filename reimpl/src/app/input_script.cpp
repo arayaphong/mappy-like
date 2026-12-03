@@ -155,6 +155,7 @@ ControlStepEvents InputScript::step_events(uint64_t step_index) {
         acc.coins_inserted += delta.coins_inserted;
         acc.start1_pressed = acc.start1_pressed || delta.start1_pressed;
         acc.start2_pressed = acc.start2_pressed || delta.start2_pressed;
+        acc.p1_door_pressed = acc.p1_door_pressed || delta.p1_door_pressed;
         acc.p1_input.action_door = acc.p1_input.action_door || delta.p1_input.action_door;
     }
     if (held_.p1_left && !held_.p1_right) {

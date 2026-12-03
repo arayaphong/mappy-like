@@ -21,9 +21,12 @@ void GameSession::reset() {
     attract_.reset();
     credit_scene_.reset();
     story_intro_scene_.reset();
+    play_scene_.reset();
+    pending_sfx_.clear();
 }
 
 bool GameSession::seek_scene(const std::string& scene_name) {
+    pending_sfx_.clear();
     if (scene_name == "credit") {
         mode_ = Mode::Credit;
         credits_ = std::max(1, credits_);
@@ -36,6 +39,11 @@ bool GameSession::seek_scene(const std::string& scene_name) {
         mode_ = Mode::StoryIntro;
         story_intro_scene_.set_high_score(high_score_);
         story_intro_scene_.reset();
+        return true;
+    }
+    if (scene_name == "play") {
+        mode_ = Mode::Play;
+        play_scene_.start_new_game(credits_, high_score_);
         return true;
     }
     mode_ = Mode::Attract;
@@ -56,8 +64,16 @@ void GameSession::skip_to_next_scene() {
             break;
 
         case Mode::StoryIntro:
+            mode_ = Mode::Play;
+            play_scene_.start_new_game(credits_, high_score_);
+            break;
+
+        case Mode::Play:
+            pending_sfx_.emplace_back("stop:bgm_main");
+            high_score_ = std::max(high_score_, play_scene_.high_score());
+            credits_ = play_scene_.credits();
             mode_ = Mode::Attract;
-            attract_.seek_scene("title");
+            attract_.seek_scene("top5");
             break;
     }
 }
@@ -102,12 +118,46 @@ void GameSession::step(double dt_sec, const ControlStepEvents& ev) {
         }
 
         case Mode::StoryIntro: {
+            if (ev.coins_inserted > 0) {
+                credits_ = std::clamp(credits_ + ev.coins_inserted, 0, 99);
+                pending_sfx_.emplace_back("sfx_coin");
+            }
             const double rem = story_intro_scene_.advance(dt_sec);
             if (story_intro_scene_.is_finished()) {
-                mode_ = Mode::Attract;
-                attract_.seek_scene("demo-play");
+                play_scene_.start_new_game(credits_, high_score_);
+                mode_ = Mode::Play;
                 if (rem > 1e-12) {
-                    attract_.advance(rem);
+                    play_scene_.advance(rem);
+                }
+            }
+            break;
+        }
+
+        case Mode::Play: {
+            if (ev.coins_inserted > 0) {
+                play_scene_.add_coins(ev.coins_inserted);
+                credits_ = play_scene_.credits();
+            }
+            play_scene_.set_player_controls(ev.p1_input, ev.p1_door_pressed);
+            const double rem = play_scene_.advance(dt_sec);
+            high_score_ = std::max(high_score_, play_scene_.high_score());
+            credits_ = play_scene_.credits();
+            if (play_scene_.is_finished()) {
+                pending_sfx_.emplace_back("stop_all");
+                if (credits_ > 0) {
+                    credit_scene_.set_high_score(high_score_);
+                    credit_scene_.set_credits(credits_);
+                    credit_scene_.reset();
+                    mode_ = Mode::Credit;
+                    if (rem > 1e-12) {
+                        credit_scene_.advance(rem);
+                    }
+                } else {
+                    mode_ = Mode::Attract;
+                    attract_.seek_scene("top5");
+                    if (rem > 1e-12) {
+                        attract_.advance(rem);
+                    }
                 }
             }
             break;
@@ -128,6 +178,10 @@ void GameSession::collect_draw_commands(FrameDrawList& out) const {
         case Mode::StoryIntro:
             story_intro_scene_.collect_draw_commands(out);
             break;
+
+        case Mode::Play:
+            play_scene_.collect_draw_commands(out);
+            break;
     }
 }
 
@@ -135,6 +189,11 @@ void GameSession::drain_sfx(std::vector<std::string>& out) {
     attract_.drain_sfx(out);
     credit_scene_.drain_sfx(out);
     story_intro_scene_.drain_sfx(out);
+    play_scene_.drain_sfx(out);
+    for (std::string& sfx : pending_sfx_) {
+        out.push_back(std::move(sfx));
+    }
+    pending_sfx_.clear();
 }
 
 bool GameSession::is_attract_cycle_finished() const {

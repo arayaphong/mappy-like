@@ -48,6 +48,18 @@ IDLE_CLIPS = (
 COIN_START_CLIPS = (
     ("audio/sfx_coin.wav", 807, 831),
     ("audio/bgm_story_intro.wav", 876, 1132),
+    ("audio/bgm_round_start.wav", 1168, 1217),
+    ("audio/sfx_death.wav", 1680, 1792),
+)
+
+# Isolated BGM/SFX clips triggered cleanly during coin-inserted wait (no attract mute):
+# (output path relative to assets/, mailbox addr hex, first frame inclusive, last frame inclusive)
+MAILBOX_CLIPS = (
+    ("audio/bgm_main.wav", "4042", 852, 3155),
+    ("audio/bgm_round_clear.wav", "4045", 852, 956),
+    ("audio/bgm_game_over.wav", "4043", 852, 1272),
+    ("audio/sfx_extra_life.wav", "4044", 852, 964),
+    ("audio/sfx_door.wav", "4052", 852, 866),
 )
 
 
@@ -55,7 +67,8 @@ class SoundCutError(Exception):
     """Raised when MAME audio capture or digest check fails."""
 
 
-def capture_scenario_audio(mame_bin, rom_dir, first_frame, last_frame, inputs_path=None):
+def capture_scenario_audio(mame_bin, rom_dir, first_frame, last_frame, inputs_path=None,
+                           sound_trigger=None):
     """Return dict[frame -> list[int]] of raw 192 kHz 15XX samples for first..last."""
     if not Path(mame_bin).exists():
         raise SoundCutError(f"MAME executable not found: {mame_bin}; run `make mame`")
@@ -70,6 +83,8 @@ def capture_scenario_audio(mame_bin, rom_dir, first_frame, last_frame, inputs_pa
         env["MAPPY_TRACE"] = str(trace_bin)
         if inputs_path is not None:
             env["MAPPY_INPUT"] = str(Path(inputs_path).resolve())
+        if sound_trigger is not None:
+            env["MAPPY_SOUND_TRIGGER"] = sound_trigger
 
         proc = subprocess.run(
             [str(Path(mame_bin).resolve()), "mappy",
@@ -169,6 +184,23 @@ def cut_all(rom_dir, out_dir, mame_bin):
         last_frame = max(c[2] for c in clips)
         audio = capture_scenario_audio(mame_bin, rom_dir, first_frame, last_frame, inputs_path)
         for name, f0, f1 in clips:
+            merged = []
+            for f in range(f0, f1 + 1):
+                if f not in audio:
+                    raise SoundCutError(f"Missing audio frame {f} for {name}")
+                merged.extend(audio[f])
+            out_path = out_dir / name
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            downsample_and_write_wav(out_path, merged)
+            digests[name] = hashlib.sha256(out_path.read_bytes()).hexdigest()
+
+    with tempfile.TemporaryDirectory(prefix="sound-cut-coin-") as coin_tmp:
+        coin_inp = Path(coin_tmp) / "coin_idle.inputs"
+        coin_inp.write_text("805 coin1 press\n809 coin1 release\n")
+        for name, addr_hex, f0, f1 in MAILBOX_CLIPS:
+            audio = capture_scenario_audio(
+                mame_bin, rom_dir, f0, f1, coin_inp, sound_trigger=f"850:{addr_hex}:01"
+            )
             merged = []
             for f in range(f0, f1 + 1):
                 if f not in audio:

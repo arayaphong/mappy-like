@@ -130,6 +130,7 @@ void MappyActor::reset() {
     rise_exit_ready_ = false;
     rise_bounced_ = false;
     landing_reset_done_ = false;
+    entry_ledge_enabled_ = false;
     ceiling_base_uy_ = 64.0;
 }
 
@@ -218,6 +219,19 @@ void MappyActor::update(double dt_sec,
                 } else if (input.move_x > 0 && wx_ <= h_wx - 16.0 + 1e-6 && next_wx > h_wx - 16.0) {
                     next_wx = h_wx - 16.0;
                 }
+            }
+
+            // Entry doorway ledge hop off right outer foundation into rightmost shaft.
+            if (entry_ledge_enabled_ && input.move_x < 0 && std::abs(uy_ - 240.0) <= 2.0
+                && !layout.shafts.empty() && wx_ >= 441.0 - 1e-6 && next_wx <= 441.0 + 1e-6) {
+                shaft_idx_ = layout.shafts.size() - 1;
+                arc_origin_wx_ = 441.0;
+                arc_origin_uy_ = uy_;
+                arc_dir_ = -1;
+                wx_ = arc_origin_wx_;
+                state_ = State::HopOffLedge;
+                state_sec_ = 0.0;
+                return;
             }
 
             // General multi-shaft ledge hop trigger on either side of any floor column.

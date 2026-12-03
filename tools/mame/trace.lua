@@ -42,6 +42,7 @@
 --   MAPPY_STOP        NAME COUNT: end the trace just before the COUNT-th time
 --                     situation NAME starts (MAPPY_FRAMES is then a ceiling)
 --   MAPPY_EVENTS_OUT  file that receives the button events that were applied
+--   MAPPY_SOUND_TRIGGER FRAME:ADDR_HEX:VAL_HEX write byte to :maincpu memory at frame
 --   MAPPY_AUDIO=0     record no sound: the header gives 0 Hz and 0 samples and
 --                     no PCM follows. In mame0289 every sound update handed to
 --                     Lua leaks its tables (about 100 KB of Lua memory per
@@ -129,6 +130,17 @@ if os.getenv("MAPPY_EVENTS_OUT") and os.getenv("MAPPY_EVENTS_OUT") ~= "" then
     if not events_out then fail("cannot open MAPPY_EVENTS_OUT: " .. tostring(err)) end
 end
 local held = {}
+
+local trig_frame, trig_addr, trig_val = nil, nil, nil
+if os.getenv("MAPPY_SOUND_TRIGGER") and os.getenv("MAPPY_SOUND_TRIGGER") ~= "" then
+    local f_s, a_s, v_s = os.getenv("MAPPY_SOUND_TRIGGER"):match("^(%d+):([%da-fA-F]+):([%da-fA-F]+)$")
+    trig_frame = math.tointeger(tonumber(f_s))
+    trig_addr = math.tointeger(tonumber(a_s, 16))
+    trig_val = math.tointeger(tonumber(v_s, 16))
+    if not trig_frame or not trig_addr or not trig_val then
+        fail("bad MAPPY_SOUND_TRIGGER (expected FRAME:ADDR_HEX:VAL_HEX)")
+    end
+end
 
 -- Set a button now (callback `index`, or start-up when index is nil); it takes
 -- effect from frame index + 2.
@@ -325,6 +337,11 @@ local function on_frame()
     if frames == 0 then fail("stop situation seen at frame 0") end
     if index < frames then
         for _, event in ipairs(scheduled[index] or {}) do apply(event[1], event[2], index) end
+        if trig_frame and index == trig_frame then
+            local cpu = machine.devices[":maincpu"]
+            if not cpu then fail("no :maincpu for MAPPY_SOUND_TRIGGER") end
+            cpu.spaces["program"]:write_u8(trig_addr, trig_val)
+        end
         play(index, pixels)
     end
     flush()

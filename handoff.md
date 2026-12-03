@@ -19,6 +19,37 @@
 
 ## บันทึก
 
+### 2026-12-03: เฟส 2–3 ของ `coin-start` เสร็จสมบูรณ์ — สร้าง `PlayScene` เล่นจริงแทนโหมดเดโมชั่วคราว, เสียง BGM/SFX ครบ 12 ไฟล์, เกิดใหม่หลายชีวิต, ผ่านด่าน และ Game Over
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `9a64e70`
+**ทำอะไรไป**
+- **คลังความรู้:**
+  - แก้คำอธิบายช่องเสียง `$4043` (`Game Over`), `$4045` (`Round Clear`), `$404C` (`Bonus Round`) ใน [sound-catalog.md](knowledge/audio/sound-catalog.md) ให้ตรงตามที่ตรวจพบใน `maincpu.asm` และ `coin-start` เฟรม `3,358–3,778`
+  - เพิ่ม [round1-entry-and-play-loop.md](knowledge/logic/round1-entry-and-play-loop.md) และลงสารบัญใน [knowledge/README.md](knowledge/README.md) สรุปคัตซีนเปิดด่านทางกำแพงขวา (`1,133–1,404`), ลูปเล่นจริง, การกะพริบ `1UP` ทุก 16 ขั้น, โบนัสชีวิต (`20,000` / `70,000`), หน้าจอ `PLAYER 1  READY! / ROUND N` พร้อมการคงไอเทมข้ามชีวิต, ผ่านด่าน และ Game Over
+- **Audio & Looping Playback:**
+  - [trace.lua](tools/mame/trace.lua): เพิ่มตัวเลือก `MAPPY_SOUND_TRIGGER=FRAME:ADDR:VAL` เพื่อยิงสัญญาณเสียงเดี่ยวใน MAME
+  - [sound-cut.py](tools/sound-cut.py) และ [sounds.sha256](tests/masters/sounds.sha256): ตัดคลิปเสียงเพิ่มอีก 7 ไฟล์ (`bgm_round_start`, `bgm_main` ช่วงลูป `2,304` เฟรม, `bgm_round_clear`, `bgm_game_over`, `sfx_death`, `sfx_extra_life`, `sfx_door`) รวมเป็น 12 ไฟล์ใน `assets/audio/`
+  - [sdl_audio.{hpp,cpp}](reimpl/src/platform/sdl_audio.hpp), [main.cpp](reimpl/src/main.cpp): เพิ่ม `play_loop()` / `stop()` สำหรับวนเพลงฉากหลัก `bgm_main` แบบไร้รอยต่อ และคำสั่ง `loop:` / `stop:` / `stop_all` ในตัวเล่นหลัก
+- **โลกเกมและฉากเล่นจริง (`PlayScene`):**
+  - [item_system.{hpp,cpp}](reimpl/src/world/item_system.hpp), [camera.hpp](reimpl/src/world/camera.hpp), [mappy_actor.{hpp,cpp}](reimpl/src/world/mappy_actor.hpp), [mansion_world.{hpp,cpp}](reimpl/src/world/mansion_world.hpp): เพิ่ม `all_collected()`, `clear_popups_for_respawn()`, `lock_unclamped(256.0)`, ช่องประตูกำแพงขวาสำหรับคัตซีนเข้าด่าน, `reset_for_respawn()` (คงไอเทมที่เก็บแล้วข้ามชีวิต), `reset_trampolines()`, และเล่น `sfx_door` เมื่อเปิดประตูธรรมดาในโหมดเล่นจริง
+  - [play_scene.{hpp,cpp}](reimpl/src/scenes/play_scene.hpp): สร้าง `PlayScene` (`--scene play`) ครบทั้ง `FirstRoundEntry` (เดินเข้ากำแพงขวา-เด้งแทรมโพลีน-แพนกล้อง-เครื่องหมาย `?`-กะพริบประตูพลัง-ปล่อยแมว 4 ตัว), `ActivePlay` (บังคับ Mappy จริงด้วยคีย์บอร์ด/`--input`, กะพริบป้าย `1UP` ทุก 16 ขั้น, คิดคะแนน + High Score, ได้ชีวิตเพิ่มที่ 20k/70k), `CaughtAndDeath`, `RespawnReady` / `RespawnPrePlay` (`PLAYER 1  READY! / ROUND N`), `RoundClear` (ขึ้นด่านถัดไป), และ `GameOver`
+  - [control_events.hpp](reimpl/src/core/control_events.hpp), [game_session.{hpp,cpp}](reimpl/src/app/game_session.hpp), [cli_options.cpp](reimpl/src/app/cli_options.cpp), [Makefile](reimpl/Makefile), [README.md](README.md): เชื่อม `GameSession` จากจบ `StoryIntroScene` เข้าสู่ `PlayScene` จริง (แทน `demo-play` ชั่วคราว), หยอดเหรียญระหว่างเล่นเพิ่ม `CREDIT` ได้, จบ `GAME OVER` แล้วกลับสู่หน้า `Credit` (ถ้ามีเครดิต) หรือ `Top5Scene` พร้อมอัปเดต `high_score_`
+  - แก้บั๊ก 2 จุดที่พบจากชุดทดสอบ: [input_script.cpp](reimpl/src/app/input_script.cpp) ลืมส่งต่อ `p1_door_pressed` และ [headless_runner.cpp](reimpl/src/app/headless_runner.cpp) ไม่ส่งค่าค้าง `move_x` ข้าม substep ย่อยในโหมด `MAPPY_TEST_SUBSTEPS=1`
+- **ชุดทดสอบ:** อัปเดต [check_range_and_assets.py](tests/check_range_and_assets.py) ให้ตรวจ WAV ครบ 12 ไฟล์, ตรวจ flow `coin-start` เต็มช่วง `1,133–2,999` และตรวจ `--scene play` เดินเก็บของ-ทำคะแนน-เปิดประตูทั้งโหมดปกติและ `MAPPY_TEST_SUBSTEPS=1`
+**ตรวจแล้ว**
+- `python3 tools/sound-cut.py` ตรงตาม [sounds.sha256](tests/masters/sounds.sha256) ครบทั้ง 12 ไฟล์ (`exit 0`)
+- `make -C reimpl clean && make reimpl` ผ่าน (`exit 0`, 0 warnings)
+- `python3 tests/check_range_and_assets.py` ผ่านทุกข้อ (`exit 0`, รวม `check_reimpl_clean_source()` บนไฟล์ C++ ทั้ง 61 ไฟล์, `idle` bit-for-bit, `coin-start` `410–1,132` 723/723 bit-for-bit, `coin-start` `1,133–2,999`, และ `--scene play` ปกติ + substep)
+- `python3 tests/check_scenarios.py` และ `python3 tests/check_rom_probe.py` ผ่านครบ (`exit 0`)
+- smoke test `./reimpl/mappy --help` และรัน `--scene play --headless 30 --trace-av >/dev/null` (`SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy`) ผ่าน (`exit 0`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- Bonus Round (ด่านเก็บลูกโป่งทุก 3 รอบ), โครงสร้างฉากด่านหลังๆ (เช่น ด่านหลังคาเพิ่มประตู/ลูกเล่นเพิ่มเติม), หน้ากรอกชื่อ High Score Name Entry, โหมดเล่น 2 คนสลับ (`2P`), และการเปิดหน้าต่างโต้ตอบบนจอจริงกับเสียงจากลำโพงเครื่องผู้ใช้ (ที่ผ่านมายังรันบนสภาพแวดล้อมออฟสกรีน)
+**ข้อควรรู้**
+- ตอนจบ `StoryIntroScene` (`NOW ON TO THE STORY`) หรือรัน `./reimpl/mappy --scene play` เข้าเล่นได้ทันที ปุ่มบังคับคือ `Left`/`Right` หรือ `A`/`D` เพื่อเดิน/กระโดดปล่อง และ `Space`/`Z`/`LCtrl` เพื่อเปิดประตู
+**งานถัดไป** เพิ่ม Bonus Round (ด่านลูกโป่งทุก 3 ด่าน) / ความหลากหลายของด่านถัดๆ ไป หรือทดสอบเล่นจริงแบบโต้ตอบเพื่อปรับปรุงความลื่นไหลตามฟีดแบ็กผู้เล่น
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-03, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-03: เริ่มระบบหยอดเหรียญ + เล่นจริงตาม `coin-start` เฟส 1 — `CreditScene`, `StoryIntroScene`, `InputScript`, และควบคุมคีย์บอร์ด (`410–1,132` ตรง bit-for-bit 723/723)
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `bfe4565`

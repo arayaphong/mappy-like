@@ -153,10 +153,13 @@ def check_assets():
 
     tsv = (ASSETS_DIR / "data/boot_sprite_test.tsv").read_text().splitlines()
     step_lines = [l for l in tsv if l.startswith("STEP ")]
-    delta_lines = [l for l in tsv if l.startswith("DELTA ")]
-    has_abs_or_delay = any(l.startswith(("FRAME ", "START_DELAY")) for l in tsv)
-    check(len(step_lines) == 38 and len(delta_lines) > 0 and not has_abs_or_delay,
-          f"data/boot_sprite_test.tsv uses 38 relative STEPs and {len(delta_lines)} DELTAs (no START_DELAY or FRAME)")
+    sprite_lines = [l for l in tsv if l.startswith("SPRITE ")]
+    has_legacy_tags = any(
+        l.startswith(("FRAME ", "START_DELAY", "SLOTS ", "DELTA ", "UNIT_SIZE "))
+        for l in tsv
+    )
+    check(len(step_lines) == 38 and len(sprite_lines) > 0 and not has_legacy_tags,
+          f"data/boot_sprite_test.tsv uses 38 keyframe STEPs and {len(sprite_lines)} SPRITEs (no legacy slot/delta tags)")
 
     demo_tsv = (ASSETS_DIR / "data/demo_play_inputs.tsv").read_text().splitlines()
     demo_steps = [l for l in demo_tsv if l.startswith("STEP\t")]

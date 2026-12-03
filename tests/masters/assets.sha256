@@ -1,7 +1,7 @@
 # SHA-256 digests of active runtime assets generated in assets/.
 # Regenerate and verify with: python3 tools/asset-rip.py
 mame mame0289 f34f02505e32c1993c6a782b6814232cbfc74e36
-4b42072bac26bc97277638f1487bb89616fd69797b61c795c60d6979ba7302f3  data/boot_sprite_test.tsv
+a029a7426ddd1d73b616193661bbd837e000d961e802cf5894555bf9a09f14bc  data/boot_sprite_test.tsv
 6bd46d23de614e1293138447bcc600b6f62c802a486dc9ee1d53780397feb862  data/demo_play_inputs.tsv
 ee677261437fe9fea73e456a31fbd0936d10587c53bf89fe4c29bbefd78df794  fonts/mappy.ttf
 37f35b9820680accb397b4e862ec57f12f423adb7509942e5b7b1b3b128e8a72  house/beam.png

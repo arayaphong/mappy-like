@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""asset-rip: extract upright graphics, palette, waveforms and relative boot-sprite steps.
+"""asset-rip: extract upright graphics, palette, waveforms and keyframe boot-sprite steps.
 
     python3 tools/asset-rip.py              extract to assets/ and check digests
     python3 tools/asset-rip.py --update     extract and record digests in tests/masters/assets.sha256
@@ -25,7 +25,7 @@ Active runtime assets for `reimpl/` are written to grouped folders in `assets/` 
   house/door_power.png        40 x 48 RGBA power/microwave door (row 0 opens left, row 1 opens right)
   house/door_power_open.png   72 x 48 RGBA open cyan power door (row 0 opens left, row 1 opens right)
   fonts/mappy.ttf            TrueType 8x8 pixel-outline font extracted from monochrome glyphs in mp1_5.3b
-  data/boot_sprite_test.tsv  relative timed steps (seconds) and relative screen deltas (0..1)
+  data/boot_sprite_test.tsv  keyframe sprite placements (STEP hold_sec + SPRITE in [0..1] screen coords)
                              for the boot sprite-test stretch, verified bit-for-bit against master
   data/demo_play_inputs.tsv relative timed input steps (seconds) for Round 1 demo-play
                              extracted from mpx_3.1d table $A88E-$A8F5 (entries 1..51)
@@ -610,44 +610,30 @@ def _decode_slot_upright(s1, s2, s3, slot):
     return (ux, uy, visible, raw_sp, color, cols, rows, flip_h, flip_v)
 
 
-def _render_upright_and_to_raw_raster(slot_states, sprites_upright, argb_list, sprite_lut):
-    """Simulate rendering upright portrait 224x288 from normalized [0..1] states,
-    then rotate 90 deg CCW back to raw 288x224 MAME raster to verify exactness.
+def _render_keyframe_sprites_to_raw_raster(sprites, sprites_upright, argb_list, sprite_lut):
+    """Simulate rendering upright portrait 224x288 from normalized [0..1] keyframe sprites
+    (rel_x, rel_y, frame_index, flip_h, flip_v) with palette 0, then rotate 90 deg CCW back
+    to raw 288x224 MAME raster to verify exactness.
     """
-    gfx_offs = ((0, 1), (2, 3))
     portrait = [0xFF000000] * (SCREEN_W * SCREEN_H)
-    for st in slot_states:
-        if not st["visible"]:
-            continue
-        ux = round(st["rel_x"] * SCREEN_W)
-        uy = round(st["rel_y"] * SCREEN_H)
-        sp = st["sprite"]
-        col = st["color"]
-        cols = st["cols"]
-        rows = st["rows"]
-        fh = st["flip_h"]
-        fv = st["flip_v"]
-        for r in range(rows):
-            for c in range(cols):
-                by = ((cols - 1) - c) ^ ((cols - 1) * fh)
-                bx = r ^ ((rows - 1) * fv)
-                sub_sp = (sp + gfx_offs[by][bx]) & 0x7F
-                grid = sprites_upright[sub_sp]
-                ox, oy = ux + 16 * c, uy + 16 * r
-                for py in range(16):
-                    dst_y = oy + py
-                    if not (0 <= dst_y < SCREEN_H):
-                        continue
-                    src_y = (15 - py) if fv else py
-                    row_g = grid[src_y]
-                    for px in range(16):
-                        dst_x = ox + px
-                        if not (0 <= dst_x < SCREEN_W):
-                            continue
-                        src_x = (15 - px) if fh else px
-                        ctab = sprite_lut[col * 16 + row_g[src_x]]
-                        if ctab != 15:
-                            portrait[dst_y * SCREEN_W + dst_x] = argb_list[ctab]
+    for rel_x, rel_y, frame_index, fh, fv in sprites:
+        ox = round(rel_x * SCREEN_W)
+        oy = round(rel_y * SCREEN_H)
+        grid = sprites_upright[frame_index]
+        for py in range(16):
+            dst_y = oy + py
+            if not (0 <= dst_y < SCREEN_H):
+                continue
+            src_y = (15 - py) if fv else py
+            row_g = grid[src_y]
+            for px in range(16):
+                dst_x = ox + px
+                if not (0 <= dst_x < SCREEN_W):
+                    continue
+                src_x = (15 - px) if fh else px
+                ctab = sprite_lut[row_g[src_x]]
+                if ctab != 15:
+                    portrait[dst_y * SCREEN_W + dst_x] = argb_list[ctab]
 
     # Inverse of ROTATE_270: raw (rx, ry) corresponds to upright (ux = 223 - ry, uy = rx)
     raw_fb = [0] * (288 * 224)
@@ -997,111 +983,94 @@ end)
     if len(raw) != total_frames * 384:
         raise AssetError(f"Expected {total_frames * 384} sprite RAM bytes, got {len(raw)}")
 
-    # Group consecutive frames with identical 64-slot states into timed steps.
-    per_frame_states = []
+    # Unroll visible on-screen 16x16 sprites per frame in draw order and group consecutive
+    # identical frames into keyframe steps.
+    gfx_offs = ((0, 1), (2, 3))
+    per_frame_sprites = []
     for i in range(total_frames):
         chunk = raw[i * 384:(i + 1) * 384]
         s1, s2, s3 = chunk[0:128], chunk[128:256], chunk[256:384]
-        per_frame_states.append(tuple(_decode_slot_upright(s1, s2, s3, slot) for slot in range(64)))
+        frame_sprites = []
+        for slot in range(64):
+            ux, uy, vis, sp, col, cols, rows, fh, fv = _decode_slot_upright(s1, s2, s3, slot)
+            if not vis:
+                continue
+            for r in range(rows):
+                for c in range(cols):
+                    ox = ux + 16 * c
+                    oy = uy + 16 * r
+                    if ox + 16 <= 0 or ox >= SCREEN_W or oy + 16 <= 0 or oy >= SCREEN_H:
+                        continue
+                    by = ((cols - 1) - c) ^ ((cols - 1) * fh)
+                    bx = r ^ ((rows - 1) * fv)
+                    sub_sp = (sp + gfx_offs[by][bx]) & 0x7F
+                    if col != 0 or not (0 <= sub_sp < 20):
+                        raise AssetError(
+                            f"Unexpected boot sprite at idle frame {BOOT_SPRITE_FIRST + i}: "
+                            f"col={col}, sub_sp={sub_sp}"
+                        )
+                    frame_sprites.append((ox, oy, sub_sp, fh, fv))
+        per_frame_sprites.append(tuple(frame_sprites))
 
     runs = []
     start_idx = 0
     for i in range(1, total_frames + 1):
-        if i == total_frames or per_frame_states[i] != per_frame_states[start_idx]:
-            runs.append((per_frame_states[start_idx], i - start_idx))
+        if i == total_frames or per_frame_sprites[i] != per_frame_sprites[start_idx]:
+            runs.append((per_frame_sprites[start_idx], i - start_idx))
             start_idx = i
 
-    # Encode relative deltas (d_rel_x, d_rel_y) from the previous step's state.
-    prev_slots = [(0, 0, 0, 0, 0, 1, 1, 0, 0)] * 64
-    steps_data = []
     lines = [
-        f"# Relative sprite-test sequence traced from MAME ({mame_revision()}).\n",
+        f"# Boot sprite-parade keyframe animation extracted by asset-rip ({mame_revision()}).\n",
         "# Screen space: upright portrait [0..1] x [0..1] (reference 224 x 288 px).\n",
-        "# Time unit: real seconds (1 master VBlank = 0.0165 s).\n",
+        "# Time unit: real seconds (1 step = 0.0165 s).\n",
         "# Format:\n",
-        "#   UNIT_SIZE <cell_rel_w> <cell_rel_h>\n",
-        "#   SLOTS <count>\n",
-        "#   STEP <hold_seconds> <changed_slot_count>\n",
-        "#   DELTA <slot> <d_rel_x> <d_rel_y> <visible> <sprite> <color> <cols> <rows> <flip_h> <flip_v>\n",
-        f"UNIT_SIZE {16.0 / SCREEN_W:.12f} {16.0 / SCREEN_H:.12f}\n",
-        "SLOTS 64\n",
+        "#   STEP <hold_seconds> <sprite_count>\n",
+        "#   SPRITE <rel_x> <rel_y> <frame_index> <flip_h> <flip_v>\n",
     ]
 
-    for slots, frame_span in runs:
+    for sprites, frame_span in runs:
         hold_sec = frame_span * FRAME_SEC
-        deltas = []
-        for slot_idx in range(64):
-            cur = slots[slot_idx]
-            prv = prev_slots[slot_idx]
-            if cur != prv:
-                d_rx = (cur[0] - prv[0]) / SCREEN_W
-                d_ry = (cur[1] - prv[1]) / SCREEN_H
-                deltas.append((slot_idx, d_rx, d_ry, *cur[2:]))
-        prev_slots = list(slots)
-        steps_data.append((hold_sec, deltas))
-        lines.append(f"STEP {hold_sec:.9f} {len(deltas)}\n")
-        for slot_idx, d_rx, d_ry, vis, sp, col, cols, rows, fh, fv in deltas:
-            lines.append(
-                f"DELTA {slot_idx} {d_rx:+.12f} {d_ry:+.12f} "
-                f"{vis} {sp} {col} {cols} {rows} {fh} {fv}\n"
-            )
+        lines.append(f"STEP {hold_sec:.9f} {len(sprites)}\n")
+        for ox, oy, frame_idx, fh, fv in sprites:
+            rel_x = ox / SCREEN_W
+            rel_y = oy / SCREEN_H
+            lines.append(f"SPRITE {rel_x:+.12f} {rel_y:+.12f} {frame_idx} {fh} {fv}\n")
 
-    # Self-verify: play back the parsed float strings using cumulative `+=` and dt=0.0165s!
-    sim_slots = [
-        {"rel_x": 0.0, "rel_y": 0.0, "visible": 0, "sprite": 0, "color": 0,
-         "cols": 1, "rows": 1, "flip_h": 0, "flip_v": 0}
-        for _ in range(64)
-    ]
+    # Self-verify: play back the parsed keyframe STEP/SPRITE strings using dt=0.0165s.
     parsed_steps = []
     it = iter(lines)
     for ln in it:
         if ln.startswith("STEP "):
             _, hold_s, cnt_s = ln.split()
-            d_list = []
+            sp_list = []
             for _ in range(int(cnt_s)):
                 parts = next(it).split()
-                d_list.append((
-                    int(parts[1]), float(parts[2]), float(parts[3]),
-                    int(parts[4]), int(parts[5]), int(parts[6]),
-                    int(parts[7]), int(parts[8]), int(parts[9]), int(parts[10]),
+                sp_list.append((
+                    float(parts[1]), float(parts[2]),
+                    int(parts[3]), int(parts[4]), int(parts[5]),
                 ))
-            parsed_steps.append((float(hold_s), d_list))
-
-    def apply_deltas(d_list):
-        for s_i, drx, dry, vis, sp, col, cols, rows, fh, fv in d_list:
-            st = sim_slots[s_i]
-            st["rel_x"] += drx
-            st["rel_y"] += dry
-            st["visible"] = vis
-            st["sprite"] = sp
-            st["color"] = col
-            st["cols"] = cols
-            st["rows"] = rows
-            st["flip_h"] = fh
-            st["flip_v"] = fv
+            parsed_steps.append((float(hold_s), sp_list))
 
     step_idx = 0
     step_elapsed = 0.0
-    apply_deltas(parsed_steps[0][1])
-    cached_key = None
+    cached_step = -1
     cached_digest = None
     for i in range(total_frames):
         frame = BOOT_SPRITE_FIRST + i
         while step_idx < len(parsed_steps) and step_elapsed + 1e-9 >= parsed_steps[step_idx][0]:
             step_elapsed -= parsed_steps[step_idx][0]
             step_idx += 1
-            if step_idx < len(parsed_steps):
-                apply_deltas(parsed_steps[step_idx][1])
-        key = tuple((round(s["rel_x"] * SCREEN_W), round(s["rel_y"] * SCREEN_H),
-                     s["visible"], s["sprite"], s["color"], s["cols"], s["rows"],
-                     s["flip_h"], s["flip_v"]) for s in sim_slots)
-        if key != cached_key:
-            raw_bytes = _render_upright_and_to_raw_raster(sim_slots, sprites_upright, argb_list, sprite_lut)
+        if step_idx >= len(parsed_steps):
+            raise AssetError(f"Boot sprite keyframes ended early at idle frame {frame}")
+        if step_idx != cached_step:
+            raw_bytes = _render_keyframe_sprites_to_raw_raster(
+                parsed_steps[step_idx][1], sprites_upright, argb_list, sprite_lut
+            )
             cached_digest = hashlib.sha256(raw_bytes).hexdigest()
-            cached_key = key
+            cached_step = step_idx
         if cached_digest != master.digest(frame):
             raise AssetError(
-                f"Relative step playback mismatch at idle frame {frame}: "
+                f"Keyframe step playback mismatch at idle frame {frame}: "
                 f"got {cached_digest[:16]}…, expected {master.digest(frame)[:16]}…"
             )
         step_elapsed += FRAME_SEC

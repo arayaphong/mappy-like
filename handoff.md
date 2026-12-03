@@ -19,6 +19,32 @@
 
 ## บันทึก
 
+### 2026-12-03: เก็บกวาดหลังม่าน `reimpl/` เฟส 3 — คลี่เบื้องหลัง `SpriteTestScene` และ `boot_sprite_test.tsv` เป็นคีย์เฟรมสไปรต์สมัยใหม่ (ไร้ 64 ช่องฮาร์ดแวร์)
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `7b35706`
+**ทำอะไรไป**
+- [asset-rip.py](tools/asset-rip.py):
+  - แทนที่ `_render_upright_and_to_raw_raster()` ด้วย `_render_keyframe_sprites_to_raw_raster()` และปรับ `extract_boot_sprite_test()` ให้คลี่สไปรต์บนหน้าจอ (`ox, oy` อยู่ใน `[0..224) x [0..288)`) ตามลำดับการวาดจากเบื้องหลังจากนั้นจัดกลุ่มเฟรมที่เหมือนกันเป็น 38 ขั้นเวลา (`STEP <hold_sec> <sprite_count>`) พร้อมรายการ `SPRITE <rel_x> <rel_y> <frame_index> <flip_h> <flip_v>` (ลบ `UNIT_SIZE`, `SLOTS 64`, `DELTA`, `color`, และ offset ช่องฮาร์ดแวร์ออกจากไฟล์ข้อมูล runtime)
+  - อัปเดต self-verification ภายในให้ตรวจย้อนกลับจากคีย์เฟรม `STEP` / `SPRITE` ครบทั้ง 337 เฟรม (`410–746`) เทียบ `Master("idle")`
+- รัน `python3 tools/asset-rip.py --update` สร้าง [boot_sprite_test.tsv](assets/data/boot_sprite_test.tsv) (38 `STEP` / 1,796 `SPRITE`) และอัปเดต [assets.sha256](tests/masters/assets.sha256)
+- [sprite_test_scene.{hpp,cpp}](reimpl/src/scenes/sprite_test_scene.hpp):
+  - ลบ `SlotDelta`, `TimedStep`, `SpriteSlotState`, `num_slots_`, `apply_step()`, `kGfxOffsets`, `& 0x3F`, และฟิลด์ `color` ออกทั้งหมด
+  - เปลี่ยนเป็น `SpriteKeyframeItem` + `SpriteKeyframeStep` แล้วส่ง `ImageDrawCmd` (`sprites/mappy`, `frame_w = 16`) ตรงๆ ใน `collect_draw_commands()` โดยยังคง `name()` เป็น `"boot-sprite-test"` และภาพหน้าจอเหมือนต้นฉบับ 100%
+- [check_range_and_assets.py](tests/check_range_and_assets.py): อัปเดตตัวตรวจรูปแบบ `assets/data/boot_sprite_test.tsv` ให้บังคับ 38 `STEP` + `SPRITE` และห้ามมีแท็ก `SLOTS`/`DELTA`/`UNIT_SIZE`/`START_DELAY`/`FRAME`
+**ตรวจแล้ว**
+- `python3 tools/asset-rip.py --update` ผ่าน `exit 0` (self-verify ครบ 337 เฟรมของ `boot-sprite-test` ตรงกับ master)
+- `make -C reimpl clean && make reimpl` ผ่าน `exit 0`, 0 warnings (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master-start 410 --checkpoint boot-sprite-test` ตรง bit-for-bit ครบ 337/337 เฟรม (`410–746`)
+- `python3 tests/check_range_and_assets.py`, `python3 tests/check_scenarios.py`, `python3 tests/check_rom_probe.py` ผ่านครบทุกข้อ (`exit 0`, รวมถึงช่วงต่อเนื่อง `410–1973` ตรง bit-for-bit 1,564 เฟรม)
+- `grep -rn -E "SlotDelta|SpriteSlotState|kGfxOffsets|num_slots_" reimpl/src` ไม่พบรายการ (`exit 1`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- เฟส 4: กวาดคอมเมนต์อ้างอิง ROM/RAM/register/VBlank/tilemap/DIP-switch/เลขเฟรม MAME ภายใน `reimpl/src/` (ยกเว้น `headless_runner.*`) และเพิ่ม automated source guard check ใน `tests/check_range_and_assets.py`
+**ข้อควรรู้**
+- ปรับแค่เบื้องหลังการเก็บและวาดข้อมูลของ `SpriteTestScene` โดยยังคงฉากหน้าม่าน `"boot-sprite-test"` และการแสดงผล 337 เฟรมเหมือนเดิมทุกพิกเซลตามหลัก "หน้าม่านแสร้งเป็นตู้เกม หลังม่านเป็นโค้ดเกมสมัยใหม่ล้วน"
+**งานถัดไป** เฟส 4: กวาดคอมเมนต์ฮาร์ดแวร์ใน `reimpl/src/` และเพิ่ม automated guard check
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-03, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-03: เก็บกวาดหลังม่าน `reimpl/` เฟส 2 — แปลงตัวนับเฟรมที่ค้างใน `MicrowaveDrawCmd`, `ItemDef`, `Door`, `CatActor`, `MappyActor`, และ `HowtoScene` เป็นวินาที (`_sec`) และ `px/sec` ล้วน
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `5715ab8`

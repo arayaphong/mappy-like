@@ -1,0 +1,128 @@
+#ifndef MAPPY_REIMPL_SCENES_BONUS_ROUND_SCENE_HPP
+#define MAPPY_REIMPL_SCENES_BONUS_ROUND_SCENE_HPP
+
+#include "core/hud.hpp"
+#include "core/input.hpp"
+#include "core/scene.hpp"
+#include "world/camera.hpp"
+#include "world/trampoline.hpp"
+
+#include <cstddef>
+#include <string>
+#include <vector>
+
+namespace mappy {
+
+// Interactive Bonus Round scene (triggered on Rounds 3, 7, 11, 15, ...):
+// intro card -> trampoline-hopping obstacle course with 15 red balloons + 1 Goro balloon
+// -> Goro reveal -> staged EARNINGS tally and transition to the next round.
+class BonusRoundScene : public Scene {
+public:
+    void start_bonus(int round_number,
+                     int score_1up,
+                     int high_score,
+                     int credits,
+                     int reserve_lives,
+                     std::size_t next_bonus_life_idx);
+    void reset() override;
+
+    void set_player_controls(const PlayerInput& raw_input);
+    void add_coins(int count);
+
+    int score_1up() const { return hud_.score_1up; }
+    int high_score() const { return hud_.high_score; }
+    int credits() const { return hud_.credits; }
+    int reserve_lives() const { return hud_.reserve_lives; }
+    std::size_t next_bonus_life_idx() const { return next_bonus_life_idx_; }
+
+    double advance(double dt_sec) override;
+    void collect_draw_commands(FrameDrawList& out) const override;
+    void drain_sfx(std::vector<std::string>& out) override;
+    bool is_finished() const override { return finished_; }
+    const char* name() const override { return "bonus"; }
+
+private:
+    enum class Phase {
+        Intro,
+        PreStart,
+        Playing,
+        GoroReveal,
+        EndPause,
+        Tally,
+    };
+
+    enum class MappyState {
+        ShaftFall,
+        TrampolineDip,
+        TrampolineRise,
+        CeilingBounce,
+        LeapArc,
+        WallRebound,
+    };
+
+    struct Balloon {
+        double wx = 0.0;
+        double uy = 0.0;
+        bool is_goro = false;
+        bool popped = false;
+    };
+
+    void setup_course();
+    void step_mappy(double dt_sec);
+    void check_balloon_pops();
+    void update_camera();
+    void apply_tally_stage(int stage);
+    void award_points(int points);
+    int select_mappy_sprite() const;
+
+    Phase phase_ = Phase::Intro;
+    MappyState mappy_state_ = MappyState::ShaftFall;
+
+    Camera camera_;
+    HudState hud_;
+    std::size_t next_bonus_life_idx_ = 0;
+
+    std::vector<Trampoline> trampolines_;
+    std::vector<Balloon> balloons_;
+    std::vector<std::string> pending_sfx_;
+
+    int live_move_x_ = 0;
+    bool finished_ = false;
+
+    double phase_sec_ = 0.0;
+    double play_elapsed_sec_ = 0.0;
+    double play_remaining_sec_ = 0.0;
+
+    // Mappy state inside the 9-shaft obstacle course:
+    std::size_t shaft_idx_ = 8;
+    std::size_t active_tramp_idx_ = 0;
+    double mappy_wx_ = 412.0;
+    double mappy_uy_ = 96.0;
+    bool mappy_facing_right_ = false;
+    double state_sec_ = 0.0;
+    double dip_duration_sec_ = 0.0;
+    double dip_start_uy_ = 224.0;
+    double ceil_base_uy_ = 36.0;
+    double arc_origin_wx_ = 412.0;
+    double arc_origin_uy_ = 120.0;
+    int arc_dir_ = -1;
+    bool rebound_checked_ = false;
+
+    // Goro reveal when the boss balloon is popped:
+    double goro_wx_ = 28.0;
+    double goro_uy_ = 210.0;
+    double goro_reveal_sec_ = 0.0;
+    int goro_pops_remaining_ = 0;
+
+    // Tally summary:
+    int red_popped_ = 0;
+    bool goro_popped_ = false;
+    int goro_count_ = 0;
+    bool is_perfect_ = false;
+    int tally_stage_ = 0;
+    int total_bonus_pts_ = 0;
+};
+
+}  // namespace mappy
+
+#endif  // MAPPY_REIMPL_SCENES_BONUS_ROUND_SCENE_HPP

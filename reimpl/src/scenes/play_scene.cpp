@@ -52,10 +52,7 @@ void PlayScene::set_start_round(int round_number) {
 
 void PlayScene::start_new_game(int credits, int high_score, int start_round) {
     set_start_round(start_round);
-    setup_round_layout(start_round_, 0, high_score, credits, 2);
     next_bonus_idx_ = 0;
-    phase_ = Phase::FirstRoundEntry;
-    entry_stage_ = EntryStage::Black;
     phase_sec_ = 0.0;
     play_elapsed_sec_ = 0.0;
     pan_scroll_px_ = 256.0;
@@ -68,6 +65,17 @@ void PlayScene::start_new_game(int credits, int high_score, int start_round) {
     finished_ = false;
     live_move_x_ = 0;
     door_pulse_pending_ = false;
+
+    if (is_bonus_round(start_round_)) {
+        setup_round_layout(start_round_, 0, high_score, credits, 2);
+        phase_ = Phase::BonusRound;
+        bonus_scene_.start_bonus(start_round_, 0, high_score, credits, 2, next_bonus_idx_);
+        return;
+    }
+
+    setup_round_layout(start_round_, 0, high_score, credits, 2);
+    phase_ = Phase::FirstRoundEntry;
+    entry_stage_ = EntryStage::Black;
 }
 
 void PlayScene::reset() {
@@ -122,6 +130,9 @@ void PlayScene::spawn_round_cats() {
 void PlayScene::stop_all_bgm() {
     world_.queue_sfx("stop:bgm_main");
     world_.queue_sfx("stop:bgm_main_hurry");
+    world_.queue_sfx("stop:bgm_bonus_intro");
+    world_.queue_sfx("stop:bgm_bonus_play");
+    world_.queue_sfx("stop:bgm_bonus_end");
 }
 
 void PlayScene::set_player_controls(const PlayerInput& raw_input, bool door_pressed_edge) {
@@ -129,10 +140,17 @@ void PlayScene::set_player_controls(const PlayerInput& raw_input, bool door_pres
     if (door_pressed_edge) {
         door_pulse_pending_ = true;
     }
+    if (phase_ == Phase::BonusRound) {
+        bonus_scene_.set_player_controls(raw_input);
+    }
 }
 
 void PlayScene::add_coins(int count) {
     if (count <= 0) {
+        return;
+    }
+    if (phase_ == Phase::BonusRound) {
+        bonus_scene_.add_coins(count);
         return;
     }
     HudState& hud = world_.hud();
@@ -514,7 +532,38 @@ double PlayScene::advance(double dt_sec) {
                     world_.queue_sfx("bgm_round_clear");
                 }
                 if (phase_sec_ + kTimeEpsilon >= kClearTotalSec) {
-                    ++world_.hud().round_number;
+                    HudState& hud = world_.hud();
+                    ++hud.round_number;
+                    if (is_bonus_round(hud.round_number)) {
+                        phase_ = Phase::BonusRound;
+                        phase_sec_ = 0.0;
+                        bonus_scene_.start_bonus(hud.round_number,
+                                                 hud.score_1up,
+                                                 hud.high_score,
+                                                 hud.credits,
+                                                 hud.reserve_lives,
+                                                 next_bonus_idx_);
+                    } else {
+                        is_respawn_ = false;
+                        phase_ = Phase::RespawnReady;
+                        phase_sec_ = 0.0;
+                    }
+                }
+                break;
+            }
+
+            case Phase::BonusRound: {
+                bonus_scene_.set_player_controls(PlayerInput{live_move_x_, false});
+                const double rem = bonus_scene_.advance(remaining);
+                remaining = rem;
+                if (bonus_scene_.is_finished()) {
+                    HudState& hud = world_.hud();
+                    hud.score_1up = bonus_scene_.score_1up();
+                    hud.high_score = bonus_scene_.high_score();
+                    hud.credits = bonus_scene_.credits();
+                    hud.reserve_lives = bonus_scene_.reserve_lives();
+                    next_bonus_idx_ = bonus_scene_.next_bonus_life_idx();
+                    ++hud.round_number;
                     is_respawn_ = false;
                     phase_ = Phase::RespawnReady;
                     phase_sec_ = 0.0;
@@ -539,10 +588,16 @@ double PlayScene::advance(double dt_sec) {
 
 void PlayScene::drain_sfx(std::vector<std::string>& out) {
     world_.drain_sfx(out);
+    bonus_scene_.drain_sfx(out);
 }
 
 void PlayScene::collect_draw_commands(FrameDrawList& out) const {
     out.clear();
+
+    if (phase_ == Phase::BonusRound) {
+        bonus_scene_.collect_draw_commands(out);
+        return;
+    }
 
     if (phase_ == Phase::FirstRoundEntry && entry_stage_ == EntryStage::Black) {
         emit_hud(out, world_.hud());

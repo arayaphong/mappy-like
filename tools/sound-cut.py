@@ -59,9 +59,13 @@ MAILBOX_CLIPS = (
     ("audio/bgm_main_hurry.wav", "850:40E2:03,850:4042:01", 852, 2579),
     ("audio/bgm_round_clear.wav", "4045", 852, 956),
     ("audio/bgm_game_over.wav", "4043", 852, 1272),
+    ("audio/bgm_bonus_intro.wav", "850:404C:01", 852, 1020),
+    ("audio/bgm_bonus_play.wav", "850:404B:01", 852, 3067),
+    ("audio/bgm_bonus_end.wav", "850:4051:78", 852, 1419),
     ("audio/sfx_extra_life.wav", "4044", 852, 964),
     ("audio/sfx_hurry.wav", "850:4049:01", 852, 972),
     ("audio/sfx_gosenzo.wav", "850:404F:01", 852, 1014),
+    ("audio/sfx_bonus_goro.wav", "850:4050:01", 852, 878),
     ("audio/sfx_door.wav", "4052", 852, 866),
 )
 

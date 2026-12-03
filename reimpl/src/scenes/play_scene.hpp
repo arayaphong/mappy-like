@@ -3,6 +3,7 @@
 
 #include "core/input.hpp"
 #include "core/scene.hpp"
+#include "scenes/bonus_round_scene.hpp"
 #include "world/mansion_world.hpp"
 #include "world/round_difficulty.hpp"
 
@@ -24,8 +25,12 @@ public:
     void set_player_controls(const PlayerInput& raw_input, bool door_pressed_edge);
     void add_coins(int count);
 
-    int credits() const { return world_.hud().credits; }
-    int high_score() const { return world_.hud().high_score; }
+    int credits() const {
+        return (phase_ == Phase::BonusRound) ? bonus_scene_.credits() : world_.hud().credits;
+    }
+    int high_score() const {
+        return (phase_ == Phase::BonusRound) ? bonus_scene_.high_score() : world_.hud().high_score;
+    }
 
     double advance(double dt_sec) override;
     void collect_draw_commands(FrameDrawList& out) const override;
@@ -41,6 +46,7 @@ private:
         ActivePlay,
         CaughtAndDeath,
         RoundClear,
+        BonusRound,
         GameOver,
     };
 
@@ -62,6 +68,7 @@ private:
     void update_caught_pose();
 
     MansionWorld world_;
+    BonusRoundScene bonus_scene_;
     RoundDifficulty difficulty_ = make_round_difficulty(1);
     Phase phase_ = Phase::FirstRoundEntry;
     EntryStage entry_stage_ = EntryStage::Black;

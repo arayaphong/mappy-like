@@ -413,6 +413,38 @@ def build_gosenzo_strip(sprites, rgb_list, sprite_lut):
     return build_anim_strip(sprites, tuple(range(0x38, 0x40)), rgb_list, sprite_lut, palette=0)
 
 
+def build_balloon_red_strip(sprites, rgb_list, sprite_lut):
+    """Assemble 32 x 16 RGBA Bonus Round red balloon strip (2 bob frames $4C..$4D, palette 0)."""
+    return build_anim_strip(sprites, (0x4C, 0x4D), rgb_list, sprite_lut, palette=0)
+
+
+def build_music_note_sprite(sprites, rgb_list, sprite_lut):
+    """Assemble 16 x 16 RGBA Bonus Round music note icon (sprite $4E, palette 0)."""
+    return build_anim_strip(sprites, (0x4E,), rgb_list, sprite_lut, palette=0)
+
+
+def build_balloon_goro_strip(sprites, rgb_list, sprite_lut):
+    """Assemble 64 x 32 RGBA Bonus Round Goro Boss Balloon (2 frames of 32 x 32 from $50, $54, pal 0)."""
+    gfx_offs = ((0, 1), (2, 3))
+    width, height = 64, 32
+    rgba = bytearray(width * height * 4)
+    for fi, base_sp in enumerate((0x50, 0x54)):
+        for r in range(2):
+            for c in range(2):
+                by = 1 - c
+                bx = r
+                grid = sprites[base_sp + gfx_offs[by][bx]]
+                for py in range(16):
+                    for px in range(16):
+                        ctab = sprite_lut[grid[py][px]]
+                        if ctab == 15:
+                            continue
+                        rc, gc, bc = rgb_list[ctab]
+                        off = ((r * 16 + py) * width + fi * 32 + c * 16 + px) * 4
+                        rgba[off:off + 4] = bytes((rc, gc, bc, 255))
+    return width, height, bytes(rgba)
+
+
 def build_game_over_sprite(sprites, rgb_list, sprite_lut):
     """Assemble the 32 x 16 RGBA GAME OVER banner (sprites $37 left, $35 right, pal 0)."""
     width, height = 32, 16
@@ -873,6 +905,72 @@ def build_full_roof(tiles, rgb_list, char_lut, rom_c000, map_addr, group):
                 continue
             _blit_tile_rgba(rgba, w, c * 8, (r - 1) * 8, tiles[tid], group, rgb_list, char_lut)
     return w, h, bytes(rgba)
+
+
+def build_bonus_stage_bg(tiles, rgb_list, char_lut, rom_c000):
+    """Assemble 480 x 256 RGBA static Bonus Round obstacle course (uy 16..272) from ROM
+    $B13D-$B1EB, wall gaps $D9EA, and trampoline bracket posts $D897 (omitting body $78).
+    """
+    vram = [0x20] * 0x800
+    x = 0x007C
+    while x < 0x0780:
+        for _ in range(4):
+            vram[x] = 0x1E
+            x += 1
+        x += 1
+        vram[x] = 0x5B
+        x += 1
+        for _ in range(25):
+            vram[x] = 0x1D
+            x += 1
+        vram[x] = 0xAC
+        x += 1
+        for _ in range(4):
+            vram[x] = 0x5C
+            x += 1
+        x += 0x1C
+        for _ in range(4):
+            vram[x] = 0x1F
+            x += 1
+        if x < 0x0780:
+            x += 0x7C
+
+    vram[0x0081] = 0xA7
+    vram[0x0741] = 0xA8
+    x = 0x00A1
+    while x < 0x0740:
+        for _ in range(5):
+            vram[x] = 0x19
+            x += 0x20
+        x += 0x20
+
+    p = 0xD9EA - 0xC000
+    while rom_c000[p] != 0xFF:
+        b = rom_c000[p]
+        p += 1
+        u = (b >> 4) * 0xC0 + (b & 0x0F) * 4 + 0x0146
+        for k in range(5):
+            vram[u + k] = 0x20
+
+    p = 0xD897 - 0xC000
+    while rom_c000[p] != 0xFF:
+        u = (rom_c000[p + 1] << 8) | rom_c000[p + 2]
+        p += 3
+        vram[u + 0x1F] = 0xAC
+        vram[u - 0xA1] = 0xAC
+        vram[u + 0x20] = 0xA9
+        vram[u - 0xA0] = 0xA9
+
+    width, height = 480, 256
+    rgba = bytearray(width * height * 4)
+    for blk in range(60):
+        col = 59 - blk
+        for r in range(32):
+            tid = vram[blk * 32 + r]
+            if tid == 0x20:
+                continue
+            _blit_tile_rgba(rgba, width, col * 8, r * 8, tiles[tid], 0, rgb_list, char_lut)
+    return width, height, bytes(rgba)
 
 
 def build_life_badge(tiles, rgb_list, char_lut):
@@ -1368,6 +1466,18 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     gs_w, gs_h, gs_rgba = build_gosenzo_strip(sprites, rgb_list, sprite_lut)
     write_rgba_png(out_dir / "sprites/gosenzo.png", gs_w, gs_h, gs_rgba)
 
+    br_w, br_h, br_rgba = build_balloon_red_strip(sprites, rgb_list, sprite_lut)
+    write_rgba_png(out_dir / "sprites/balloon_red.png", br_w, br_h, br_rgba)
+
+    bg_w, bg_h, bg_rgba = build_balloon_goro_strip(sprites, rgb_list, sprite_lut)
+    write_rgba_png(out_dir / "sprites/balloon_goro.png", bg_w, bg_h, bg_rgba)
+
+    mn_w, mn_h, mn_rgba = build_music_note_sprite(sprites, rgb_list, sprite_lut)
+    write_rgba_png(out_dir / "ui/music_note.png", mn_w, mn_h, mn_rgba)
+
+    bs_w, bs_h, bs_rgba = build_bonus_stage_bg(tiles, rgb_list, char_lut, roms["mp1_2.1c"])
+    write_rgba_png(out_dir / "house/bonus_stage.png", bs_w, bs_h, bs_rgba)
+
     dn_w, dn_h, dn_rgba = build_door_normal_strip(tiles, rgb_list, char_lut)
     write_rgba_png(out_dir / "house/door_normal.png", dn_w, dn_h, dn_rgba)
 
@@ -1410,6 +1520,8 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "sprites/goro.png",
         "sprites/meowky.png",
         "sprites/gosenzo.png",
+        "sprites/balloon_red.png",
+        "sprites/balloon_goro.png",
         "sprites/items.png",
         "sprites/item_scores.png",
         "sprites/multipliers.png",
@@ -1420,8 +1532,10 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "ui/round_five.png",
         "ui/round_ten.png",
         "ui/hurry.png",
+        "ui/music_note.png",
         "ui/life_badge.png",
         "ui/game_over.png",
+        "house/bonus_stage.png",
         "house/roof.png",
         "house/roof_green.png",
         "house/roof_blue.png",

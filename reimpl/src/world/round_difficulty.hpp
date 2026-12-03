@@ -33,6 +33,11 @@ struct RoundDifficulty {
     std::array<MeowkySpawnSpec, 7> meowky_spawns{};
 };
 
+// Bonus Round helper cadence (Rounds 3, 7, 11, 15, ...).
+bool is_bonus_round(int round_number);
+int bonus_round_index(int round_number);
+int normal_round_ordinal(int round_number);
+
 // Return actor speeds, door-stun duration, Hurry-Up countdowns, and Meowky spawn counts
 // for playable rounds 1..24+ (higher rounds clamp to the top difficulty tier).
 RoundDifficulty make_round_difficulty(int round_number);

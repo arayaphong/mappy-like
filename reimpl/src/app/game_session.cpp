@@ -52,6 +52,12 @@ bool GameSession::seek_scene(const std::string& scene_name) {
         play_scene_.start_new_game(credits_, high_score_, start_round_);
         return true;
     }
+    if (scene_name == "bonus") {
+        mode_ = Mode::Play;
+        const int bonus_round = (start_round_ >= 3 && ((start_round_ - 3) % 4) == 0) ? start_round_ : 3;
+        play_scene_.start_new_game(credits_, high_score_, bonus_round);
+        return true;
+    }
     mode_ = Mode::Attract;
     credits_ = 0;
     return attract_.seek_scene(scene_name);
@@ -75,8 +81,7 @@ void GameSession::skip_to_next_scene() {
             break;
 
         case Mode::Play:
-            pending_sfx_.emplace_back("stop:bgm_main");
-            pending_sfx_.emplace_back("stop:bgm_main_hurry");
+            pending_sfx_.emplace_back("stop_all");
             high_score_ = std::max(high_score_, play_scene_.high_score());
             credits_ = play_scene_.credits();
             mode_ = Mode::Attract;

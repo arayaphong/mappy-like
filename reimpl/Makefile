@@ -42,6 +42,7 @@ SRCS    := \
 	src/scenes/top5_scene.cpp \
 	src/scenes/credit_scene.cpp \
 	src/scenes/story_intro_scene.cpp \
+	src/scenes/bonus_round_scene.cpp \
 	src/scenes/play_scene.cpp \
 	src/platform/png_loader.cpp \
 	src/platform/sdl_renderer.cpp \

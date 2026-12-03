@@ -178,6 +178,10 @@ def check_assets():
     attic_b = Image.open(ASSETS_DIR / "house/roof_attic_blue.png")
     attic_r = Image.open(ASSETS_DIR / "house/roof_attic_red.png")
     attic_g = Image.open(ASSETS_DIR / "house/roof_attic_green.png")
+    balloon_red = Image.open(ASSETS_DIR / "sprites/balloon_red.png")
+    balloon_goro = Image.open(ASSETS_DIR / "sprites/balloon_goro.png")
+    music_note = Image.open(ASSETS_DIR / "ui/music_note.png")
+    bonus_stage = Image.open(ASSETS_DIR / "house/bonus_stage.png")
     check(credit_roof.size == (216, 40) and life_badge.size == (16, 16),
           f"coin-start UI/house assets: credit_roof={credit_roof.size}, life_badge={life_badge.size}")
     check(hurry_img.size == (96, 16) and gosenzo_img.size == (128, 16)
@@ -187,6 +191,10 @@ def check_assets():
           and attic_g.size == (480, 40),
           f"Hurry-Up / Gosenzo / Round 2+ assets: hurry={hurry_img.size}, gosenzo={gosenzo_img.size}, "
           f"flags=({r5_img.size}, {r10_img.size}), roofs=({roof_green.size}, {attic_b.size})")
+    check(balloon_red.size == (32, 16) and balloon_goro.size == (64, 32)
+          and music_note.size == (16, 16) and bonus_stage.size == (480, 256),
+          f"Bonus Round assets: red={balloon_red.size}, goro={balloon_goro.size}, "
+          f"note={music_note.size}, stage={bonus_stage.size}")
 
     sproc = subprocess.run([sys.executable, str(SOUND_CUT)], capture_output=True, text=True, timeout=120)
     check(sproc.returncode == 0 and "Matches" in sproc.stdout,
@@ -202,10 +210,14 @@ def check_assets():
         "audio/bgm_main_hurry.wav",
         "audio/bgm_round_clear.wav",
         "audio/bgm_game_over.wav",
+        "audio/bgm_bonus_intro.wav",
+        "audio/bgm_bonus_play.wav",
+        "audio/bgm_bonus_end.wav",
         "audio/sfx_death.wav",
         "audio/sfx_extra_life.wav",
         "audio/sfx_hurry.wav",
         "audio/sfx_gosenzo.wav",
+        "audio/sfx_bonus_goro.wav",
         "audio/sfx_door.wav",
     ):
         wav_path = ASSETS_DIR / wav_name
@@ -962,8 +974,8 @@ def check_play_scene_and_coin_start_gameplay():
 
 
 def check_hurry_gosenzo_and_rounds():
-    """Verify Round 2 green roof, Round 16 attic walkthrough & 5/10 HUD flags,
-    and Round 14 Hurry-Up banner + Gosenzo Coin mid-air catch in normal & substep modes."""
+    """Verify Round 2 green roof, Round 5 Attic Red + Floor 6 walk, Round 16 5/10 HUD flags,
+    and Round 18 Hurry-Up banner + Gosenzo Coin mid-air catch in normal & substep modes."""
     def count_rgb(raster, x0, x1, y0, y1, rgb):
         cnt = 0
         rt, gt, bt = rgb
@@ -988,34 +1000,41 @@ def check_hurry_gosenzo_and_rounds():
     check(r2_roof_green and r2_roses_ok,
           f"--scene play --round 2 renders green roof and 2 HUD roses (roof={r2_roof_green}, roses={r2_roses_ok})")
 
+    # 2. Round 16: HUD Round 10 + Round 5 + Round 1 flags.
+    r16_hud_flags = False
+    for rf, raster in _iter_reimpl_rasters(["--scene", "play", "--round", "16"], 270):
+        if rf == 260:
+            r16_hud_flags = (
+                count_rgb(raster, 208, 224, 272, 288, (33, 104, 255)) >= 10
+                and count_rgb(raster, 192, 208, 272, 288, (33, 104, 255)) >= 10
+                and count_rgb(raster, 184, 192, 272, 288, (222, 0, 0)) >= 8
+            )
+    check(r16_hud_flags, f"--scene play --round 16 renders 10+5+1 HUD flags (flags={r16_hud_flags})")
+
     with tempfile.TemporaryDirectory(prefix="hurry-round-check-") as tmp_dir:
         tmp_path = Path(tmp_dir)
 
-        # 2. Round 16: Attic Red roof, 10+5+1 HUD flags, and Mappy walking Attic Floor 6 behind windows.
+        # 3. Round 5 (normal ordinal 4): Attic Red roof, Round 5 blue balloon flag, and Attic Floor 6 walk.
         attic_inp = tmp_path / "attic.inputs"
-        attic_inp.write_text("256 p1_right press\n268 p1_right release\n372 p1_left press\n452 p1_left release\n")
-        r16_attic_roof = False
-        r16_hud_flags = False
-        r16_attic_walk = 0
+        attic_inp.write_text("256 p1_right press\n268 p1_right release\n378 p1_left press\n490 p1_left release\n")
+        r5_attic_roof = False
+        r5_flag = False
+        r5_attic_walk = 0
         for rf, raster in _iter_reimpl_rasters(
-            ["--scene", "play", "--round", "16", "--input", str(attic_inp)], 460
+            ["--scene", "play", "--round", "5", "--input", str(attic_inp)], 520
         ):
             if rf == 260:
-                r16_attic_roof = count_rgb(raster, 20, 200, 26, 58, (222, 0, 0)) >= 50
-                r16_hud_flags = (
-                    count_rgb(raster, 208, 224, 272, 288, (33, 104, 255)) >= 10
-                    and count_rgb(raster, 192, 208, 272, 288, (33, 104, 255)) >= 10
-                    and count_rgb(raster, 184, 192, 272, 288, (222, 0, 0)) >= 8
-                )
-            if 370 <= rf <= 455 and count_rgb(raster, 0, 224, 48, 64, (222, 222, 255)) >= 8:
-                r16_attic_walk += 1
-        check(r16_attic_roof and r16_hud_flags and r16_attic_walk >= 15,
-              f"--scene play --round 16 renders Attic Red roof, 10+5+1 HUD flags, and Attic Floor 6 walk "
-              f"(roof={r16_attic_roof}, flags={r16_hud_flags}, attic_frames={r16_attic_walk})")
+                r5_attic_roof = count_rgb(raster, 20, 200, 26, 58, (222, 0, 0)) >= 50
+                r5_flag = count_rgb(raster, 208, 224, 272, 288, (33, 104, 255)) >= 10
+            if 375 <= rf <= 510 and count_rgb(raster, 0, 224, 48, 64, (222, 222, 255)) >= 8:
+                r5_attic_walk += 1
+        check(r5_attic_roof and r5_flag and r5_attic_walk >= 12,
+              f"--scene play --round 5 renders Attic Red roof, Round 5 flag, and Attic Floor 6 walk "
+              f"(roof={r5_attic_roof}, flag={r5_flag}, attic_frames={r5_attic_walk})")
 
-        # 3. Round 14: Hurry-Up #1 ('HURRY' banner 3 colors) & Hurry-Up #2 (Gosenzo Coin mid-air catch),
+        # 4. Round 18 (normal ordinal 14, h1=4, h2=10): Hurry-Up #1 + Gosenzo Coin mid-air catch,
         # verified in both standard 1x stepping and MAPPY_TEST_SUBSTEPS=1 variable substeps.
-        stay_inp = tmp_path / "round14_stay.inputs"
+        stay_inp = tmp_path / "round18_stay.inputs"
         stay_inp.write_text("265 p1_right press\n275 p1_right release\n")
         for label, extra_env in (("normal", None), ("substeps", dict(os.environ, MAPPY_TEST_SUBSTEPS="1"))):
             h_yellow = False
@@ -1025,7 +1044,7 @@ def check_hurry_gosenzo_and_rounds():
             gosenzo_seen = False
             caught_ready = False
             for rf, raster in _iter_reimpl_rasters(
-                ["--scene", "play", "--round", "14", "--input", str(stay_inp)], 4600, env=extra_env
+                ["--scene", "play", "--round", "18", "--input", str(stay_inp)], 4600, env=extra_env
             ):
                 if 1240 <= rf <= 1460:
                     if count_rgb(raster, 0, 224, 30, 250, (222, 222, 0)) >= 20:
@@ -1045,8 +1064,88 @@ def check_hurry_gosenzo_and_rounds():
 
             ok = h_yellow and h_orange and h_green and gosenzo_seen and caught_ready
             check(ok,
-                  f"--scene play --round 14 ({label}) triggers 3-color HURRY banner, Gosenzo Coin, and catch "
+                  f"--scene play --round 18 ({label}) triggers 3-color HURRY banner, Gosenzo Coin, and catch "
                   f"(y={h_yellow}, o={h_orange}, g={h_green}, gosenzo={gosenzo_seen}, ready={caught_ready})")
+
+
+def check_bonus_round():
+    """Verify --scene bonus (Round 3): intro card, 9-shaft obstacle course & balloons,
+    balloon score tally (EARNINGS), transition to Round 4 Attic Blue roof, and variable substeps."""
+    def count_rgb(raster, x0, x1, y0, y1, rgb):
+        cnt = 0
+        rt, gt, bt = rgb
+        for ux in range(x0, x1):
+            base = (223 - ux) * 288 * 4
+            for uy in range(y0, y1):
+                off = base + uy * 4
+                if (raster[off + 2], raster[off + 1], raster[off]) == (rt, gt, bt):
+                    cnt += 1
+        return cnt
+
+    def score_1up_band(raster):
+        cols = []
+        for ux in range(16, 64):
+            ry = 223 - ux
+            cols.append(raster[ry * 288 * 4 + 8 * 4:ry * 288 * 4 + 16 * 4])
+        return b"".join(cols)
+
+    with tempfile.TemporaryDirectory(prefix="bonus-check-") as tmp_dir:
+        inp = Path(tmp_dir) / "bonus_leap.inputs"
+        inp.write_text("315 p1_left press\n330 p1_left release\n")
+        for label, extra_env in (("normal", None), ("substeps", dict(os.environ, MAPPY_TEST_SUBSTEPS="1"))):
+            intro_ok = False
+            course_ok = False
+            pre_score = None
+            post_score = None
+            tally_ok = False
+            round4_ready = False
+            round4_attic_blue = False
+            round4_roses = False
+
+            for rf, raster in _iter_reimpl_rasters(
+                ["--scene", "bonus", "--input", str(inp)], 1600, env=extra_env
+            ):
+                if rf == 100:
+                    intro_ok = (
+                        count_rgb(raster, 50, 175, 110, 122, (0, 255, 0)) >= 15
+                        and count_rgb(raster, 50, 175, 132, 150, (222, 0, 0)) >= 15
+                        and count_rgb(raster, 40, 185, 156, 172, (222, 222, 0)) >= 20
+                    )
+                elif rf == 200:
+                    pre_score = score_1up_band(raster)
+                elif rf == 295:
+                    course_ok = (
+                        count_rgb(raster, 0, 224, 16, 256, (222, 151, 81)) >= 200
+                        and count_rgb(raster, 0, 224, 16, 240, (222, 0, 0)) >= 20
+                    )
+                elif rf == 1150:
+                    tally_ok = (
+                        count_rgb(raster, 0, 224, 24, 72, (222, 151, 81)) == 0
+                        and count_rgb(raster, 60, 170, 78, 90, (255, 222, 174)) >= 20
+                    )
+                elif rf == 1360:
+                    post_score = score_1up_band(raster)
+                elif rf == 1460:
+                    round4_ready = (
+                        count_rgb(raster, 0, 224, 24, 72, (222, 151, 81)) == 0
+                        and count_rgb(raster, 70, 160, 158, 170, (255, 222, 174)) >= 15
+                    )
+                elif rf == 1560:
+                    round4_attic_blue = count_rgb(raster, 20, 200, 26, 58, (33, 104, 255)) >= 50
+                    round4_roses = all(
+                        count_rgb(raster, 216 - i * 8, 224 - i * 8, 272, 288, (222, 0, 0)) >= 8
+                        for i in range(4)
+                    )
+
+            score_increased = (pre_score is not None and post_score is not None and post_score != pre_score)
+            all_ok = (
+                intro_ok and course_ok and tally_ok and score_increased
+                and round4_ready and round4_attic_blue and round4_roses
+            )
+            check(all_ok,
+                  f"--scene bonus ({label}) completes intro, course, EARNINGS tally (+score), and Round 4 "
+                  f"(intro={intro_ok}, course={course_ok}, tally={tally_ok}, score={score_increased}, "
+                  f"r4_ready={round4_ready}, r4_blue={round4_attic_blue}, r4_roses={round4_roses})")
 
 
 def check_reimpl_clean_source():
@@ -1105,6 +1204,7 @@ def main():
     check_coin_start_phase1()
     check_play_scene_and_coin_start_gameplay()
     check_hurry_gosenzo_and_rounds()
+    check_bonus_round()
     if failures:
         print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)
         return 1

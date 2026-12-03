@@ -107,7 +107,7 @@ void print_cli_usage(std::ostream& out, const char* argv0) {
         << "  --input <path>               Input event script file (optional)\n\n"
         << "Valid --scene names:\n"
         << "  boot-sprite-test, boot-self-test, title, starring, howto, demo-play, top5,\n"
-        << "  credit, story-intro, play\n\n"
+        << "  credit, story-intro, play, bonus\n\n"
         << "Windowed controls:\n"
         << "  5 / C              Insert coin\n"
         << "  1 / Enter          1 Player Start\n"

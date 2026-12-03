@@ -62,9 +62,32 @@ double subpixel_speed_px_per_sec(int base_subpx, int add_subpx) {
 
 }  // namespace
 
+bool is_bonus_round(int round_number) {
+    return round_number >= 3 && ((round_number - 3) % 4) == 0;
+}
+
+int bonus_round_index(int round_number) {
+    if (!is_bonus_round(round_number)) {
+        return 0;
+    }
+    return (round_number - 3) / 4;
+}
+
+int normal_round_ordinal(int round_number) {
+    if (round_number <= 1) {
+        return 1;
+    }
+    int bonus_count = 0;
+    if (round_number >= 3) {
+        bonus_count = ((round_number - 3) / 4) + 1;
+    }
+    return std::max(1, round_number - bonus_count);
+}
+
 RoundDifficulty make_round_difficulty(int round_number) {
+    const int ord = normal_round_ordinal(round_number);
     const std::size_t idx = static_cast<std::size_t>(
-        std::clamp(round_number - 1, 0, static_cast<int>(kRoundTiers.size() - 1)));
+        std::clamp(ord - 1, 0, static_cast<int>(kRoundTiers.size() - 1)));
     const TierSpec& t = kRoundTiers[idx];
 
     RoundDifficulty d;

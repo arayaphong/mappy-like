@@ -1,6 +1,7 @@
 #include "world/mansion_layout.hpp"
 
 #include "core/constants.hpp"
+#include "world/round_difficulty.hpp"
 
 #include <algorithm>
 #include <array>
@@ -213,7 +214,8 @@ void rebuild_beam_notches(MansionLayout& layout) {
 }  // namespace
 
 MansionLayout make_round_layout(int round_number) {
-    if (round_number <= 1) {
+    const int ord = normal_round_ordinal(round_number);
+    if (ord <= 1) {
         return make_round1_layout();
     }
 
@@ -254,14 +256,14 @@ MansionLayout make_round_layout(int round_number) {
         {80.0,  232.0, true,  true},
     };
 
-    if (round_number == 2) {
+    if (ord == 2) {
         layout.roof_image = "house/roof_green";
         layout.doors = doors_round2;
         rebuild_beam_notches(layout);
         return layout;
     }
 
-    const int cycle_idx = round_number - 3;
+    const int cycle_idx = ord - 3;
     const bool has_attic = (cycle_idx % 6) < 3;
     const int color_idx = cycle_idx % 3;
 

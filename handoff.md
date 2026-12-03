@@ -19,6 +19,33 @@
 
 ## บันทึก
 
+### 2026-12-03: เพิ่ม Bonus Round (ด่านโบนัสลูกโป่ง Round 3, 7, 11, 15... และ `--scene bonus`) ครบทั้งภาพ เสียง และสรุปคะแนน
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `b24add6`
+**ทำอะไรไป**
+- **คลังความรู้:** เพิ่ม [bonus-round.md](knowledge/logic/bonus-round.md) และลงสารบัญใน [knowledge/README.md](knowledge/README.md) สรุปลำดับด่านโบนัส (`Round 3, 7, 11, 15...`), หน้าเปิด `STING BALLOONS BEFORE NOTE ENDS` (`$B050`), ผัง 9 ปล่อง แทรมโพลีน 12 อัน (`$D897`) และช่องเปิดกำแพง 16 ช่อง (`$D9EA`), เส้นโค้งกระโดด `$D156`/`$D169`, ลูกโป่ง 15+Goro (`$B6E9`/`$B702`/`$B71B`), การตกบ่อไม่เสียชีวิต และหน้าสรุป `EARNINGS` (`$B404–$B689`)
+- **Assets และเสียง:**
+  - [asset-rip.py](tools/asset-rip.py) และ [assets.sha256](tests/masters/assets.sha256): สกัดภาพเพิ่ม 4 ไฟล์ ได้แก่ [balloon_red.png](assets/sprites/balloon_red.png) (`32×16`), [balloon_goro.png](assets/sprites/balloon_goro.png) (`64×32` แประกอบจากสไปรต์ `$50/$54`), [music_note.png](assets/ui/music_note.png) (`16×16`), และ [bonus_stage.png](assets/house/bonus_stage.png) (`480×256` สนามคั่นกำแพงที่มีช่องเปิดโปร่งและแท่นยึดแทรมโพลีน 12 จุด)
+  - [sound-cut.py](tools/sound-cut.py) และ [sounds.sha256](tests/masters/sounds.sha256): ตัดเสียงเพิ่ม 4 ไฟล์ ได้แก่ `bgm_bonus_intro.wav` (`$404C`, `169` เฟรม), `bgm_bonus_play.wav` (`$404B`, `2,216` เฟรม), `sfx_bonus_goro.wav` (`$4050`, `27` เฟรม), และ `bgm_bonus_end.wav` (`$4051=78`, `568` เฟรม) รวม 19 ไฟล์ใน `assets/audio/`
+- **`BonusRoundScene` และการเชื่อมด่านใน `reimpl/`:**
+  - [bonus_round_scene.{hpp,cpp}](reimpl/src/scenes/bonus_round_scene.hpp): สร้างฉากโบนัสครบทั้ง `Intro` (`BONUS ROUND` กะพริบ 8 สี + ไอคอนลูกโป่ง/โน้ตเพลง), `PreStart`, `Playing` (เด้งแทรมโพลีน 12 อันกว้าง `40 px` เหมือนของจริง, กระโดดข้ามปล่องตามโค้ง 24 ขั้นผ่านช่องเปิดกำแพงหรือชนกำแพงสะท้อนกลับ, เจาะลูกโป่งแดง `200` คะแนน, เจาะลูกโป่ง `Goro` `2,000` คะแนน พร้อมแอนิเมชัน Goro ดีดขึ้นปล่องซ้าย, ตกบ่อด้านล่างจบช่วงเล่นทันทีโดยไม่เสียชีวิต), `GoroReveal`, และ `Tally` (`EARNINGS` นับลูกโป่งแดง/Goro/Perfect `5,000` -> `TOTAL` + ตรวจโบนัสชีวิต `20,000`/`70,000`)
+  - [round_difficulty.{hpp,cpp}](reimpl/src/world/round_difficulty.hpp) และ [mansion_layout.cpp](reimpl/src/world/mansion_layout.cpp): เพิ่ม `is_bonus_round()`, `bonus_round_index()`, `normal_round_ordinal()` จัดด่าน `3, 7, 11, 15, ...` เป็น `Bonus Round` และจัดตารางความยาก/ผังหลังคาของด่านปกติตามลำดับจริง (`Round 1`, `Round 2`, `Round 4`, `Round 5`, ...)
+  - [play_scene.{hpp,cpp}](reimpl/src/scenes/play_scene.hpp), [game_session.cpp](reimpl/src/app/game_session.cpp), [cli_options.cpp](reimpl/src/app/cli_options.cpp), [Makefile](reimpl/Makefile), [README.md](README.md): ต่อ `RoundClear` เข้า `BonusRound` อัตโนมัติที่ Round `3, 7, 11...` แล้วส่งคะแนน/ชีวิต/เครดิตต่อไปยังด่านถัดไป (`Round 4` ห้องใต้หลังคาสีน้ำเงิน ฯลฯ) และรองรับ `./reimpl/mappy --scene bonus` (หรือ `--scene play --round 3`)
+- **ชุดทดสอบ:** อัปเดต [check_range_and_assets.py](tests/check_range_and_assets.py) ตรวจภาพ/เสียงใหม่ทั้งหมด, ปรับด่านทดสอบตามลำดับด่านโบนัส (`Round 5` ห้องใต้หลังคาแดง, `Round 16` ธง `10+5+1`, `Round 18` `Hurry-Up/Gosenzo`), และเพิ่ม `check_bonus_round()` ตรวจ `--scene bonus` (ทั้งปกติและ `MAPPY_TEST_SUBSTEPS=1`) ตั้งแต่ Intro, สนาม 9 ปล่อง, ตาราง `EARNINGS` บวกคะแนนจริง จนข้ามเข้า **Round 4**
+**ตรวจแล้ว**
+- `python3 tools/asset-rip.py` และ `python3 tools/sound-cut.py` ตรงตาม SHA-256 ครบทุกไฟล์ (`exit 0`)
+- `make -C reimpl clean && make reimpl` ผ่าน (`exit 0`, 0 warnings)
+- `python3 tests/check_range_and_assets.py` ผ่านทุกข้อ (`exit 0`, C++ 67 ไฟล์ใน `reimpl/src/` ปลอดศัพท์ฮาร์ดแวร์, `idle` และ `coin-start` bit-for-bit, `Hurry-Up/Gosenzo/Round 2+`, และ `--scene bonus` ทั้งปกติและ `MAPPY_TEST_SUBSTEPS=1`)
+- `python3 tests/check_scenarios.py` และ `python3 tests/check_rom_probe.py` ผ่านครบ (`exit 0`)
+- `./reimpl/mappy --help` ผ่าน (`exit 0`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- หน้าจอใส่ชื่อทำเนียบคะแนน **High Score Name Entry** เมื่อจบเกมได้คะแนนติด Top 5, โหมดเล่น 2 คนสลับ (`2P`), และการเปิดเล่นโต้ตอบบนหน้าต่าง GUI พร้อมเสียงจริงจากลำโพงเครื่องผู้ใช้ (ยังรันเฉพาะโหมดออฟสกรีน)
+**ข้อควรรู้**
+- เข้าทดสอบ Bonus Round โดยตรงได้ด้วย `./reimpl/mappy --scene bonus` (หรือ `--scene play --round 3`) และเมื่อจบรอบโบนัสจะเข้าสู่ Round 4 (ห้องใต้หลังคาสีน้ำเงิน) อัตโนมัติ
+**งานถัดไป** High Score Name Entry (หน้ากรอกชื่อติด Top 5 พร้อมเพลง `$404D`/`$404E`), โหมด `2P`, หรือเล่นทดสอบจริงบนหน้าต่างเพื่อขัดเกลาความลื่นไหล
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-03, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-03: เพิ่มระบบเร่งเวลา Hurry-Up, เหรียญ Gosenzo, ความยากและฉาก Round 2+ (รวมห้องใต้หลังคา และ `--round N`)
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `ab903a5`

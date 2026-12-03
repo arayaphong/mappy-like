@@ -43,14 +43,14 @@ private:
         CopyrightHold,      // 3451..3631 (181f): NAMCO copyright & logo
     };
 
-    static int stage_duration_frames(Stage s);
+    static double stage_duration_sec(Stage s);
     void on_enter_stage(Stage s);
     PlayerInput current_input() const;
-    void advance_single_step(double step_frames);
+    void advance_step(double step_sec);
 
     MansionWorld world_;
     Stage stage_ = Stage::IntroHold;
-    double stage_frames_ = 0.0;
+    double stage_sec_ = 0.0;
     bool finished_ = false;
     bool power_flash_started_ = false;
     bool microwave_stepped_back_ = false;

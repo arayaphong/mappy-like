@@ -60,26 +60,26 @@ void emit_tutorial_text(FrameDrawList& out,
 
 }  // namespace
 
-int HowtoScene::stage_duration_frames(Stage s) {
+double HowtoScene::stage_duration_sec(Stage s) {
     switch (s) {
-        case Stage::IntroHold:          return 63;
-        case Stage::WalkToLeftShaft:    return 65;
-        case Stage::TrampolineTextHold: return 47;
-        case Stage::LeftTrampBounce:    return 29;
-        case Stage::LandScoreHold:      return 91;
-        case Stage::PostTrampGap:       return 31;
-        case Stage::DoorIntro:          return 32;
-        case Stage::MeowkyApproach:     return 58;
-        case Stage::DoorSlamHold:       return 102;
-        case Stage::PostDoorWalk:       return 76;
-        case Stage::WalkToPowerDoor:    return 38;
-        case Stage::MicrowaveDemo:      return 267;
-        case Stage::Floor1Collect:      return 271;
-        case Stage::RightShaftBounce:   return 70;
-        case Stage::Floor2Collect:      return 237;
-        case Stage::CopyrightHold:      return 181;
+        case Stage::IntroHold:          return 63.0 * kSimStepSec;
+        case Stage::WalkToLeftShaft:    return 65.0 * kSimStepSec;
+        case Stage::TrampolineTextHold: return 47.0 * kSimStepSec;
+        case Stage::LeftTrampBounce:    return 29.0 * kSimStepSec;
+        case Stage::LandScoreHold:      return 91.0 * kSimStepSec;
+        case Stage::PostTrampGap:       return 31.0 * kSimStepSec;
+        case Stage::DoorIntro:          return 32.0 * kSimStepSec;
+        case Stage::MeowkyApproach:     return 58.0 * kSimStepSec;
+        case Stage::DoorSlamHold:       return 102.0 * kSimStepSec;
+        case Stage::PostDoorWalk:       return 76.0 * kSimStepSec;
+        case Stage::WalkToPowerDoor:    return 38.0 * kSimStepSec;
+        case Stage::MicrowaveDemo:      return 267.0 * kSimStepSec;
+        case Stage::Floor1Collect:      return 271.0 * kSimStepSec;
+        case Stage::RightShaftBounce:   return 70.0 * kSimStepSec;
+        case Stage::Floor2Collect:      return 237.0 * kSimStepSec;
+        case Stage::CopyrightHold:      return 181.0 * kSimStepSec;
     }
-    return 0;
+    return 0.0;
 }
 
 void HowtoScene::reset() {
@@ -89,7 +89,7 @@ void HowtoScene::reset() {
     world_.camera().lock_at(1.0);
 
     stage_ = Stage::IntroHold;
-    stage_frames_ = 0.0;
+    stage_sec_ = 0.0;
     finished_ = false;
     power_flash_started_ = false;
     microwave_stepped_back_ = false;
@@ -106,7 +106,7 @@ void HowtoScene::on_enter_stage(Stage s) {
         case Stage::WalkToLeftShaft:
             world_.mappy().spawn(41.0, 176.0, false, 2);
             world_.mappy().set_moving_visual(true);
-            world_.mappy().set_walk_phase(5.0);
+            world_.mappy().set_walk_phase_sec(5.0 * kSimStepSec);
             world_.mappy().set_pose_override(0);
             break;
 
@@ -138,7 +138,7 @@ void HowtoScene::on_enter_stage(Stage s) {
             break;
 
         case Stage::PostDoorWalk:
-            world_.mappy().set_walk_phase(6.0);  // begins with 2 frames of sp=1 then sp=0
+            world_.mappy().set_walk_phase_sec(6.0 * kSimStepSec);  // begins with 2 steps of sp=1 then sp=0
             world_.mappy().set_pose_override(1);
             break;
 
@@ -146,9 +146,9 @@ void HowtoScene::on_enter_stage(Stage s) {
             world_.camera().unlock();
             world_.mappy().clear_pose_override();
             world_.mappy().set_moving_visual(true);
-            world_.mappy().nudge_x(1.0);  // align camera scroll handoff at f=2568 (105 -> 106)
+            world_.mappy().nudge_x(1.0);
             world_.camera().follow(world_.mappy().wx());
-            world_.mappy().set_walk_phase(2.0);
+            world_.mappy().set_walk_phase_sec(2.0 * kSimStepSec);
             if (meowky_idx_ < world_.cats().size()) {
                 world_.cats()[meowky_idx_].nudge_x(1.0);
             }
@@ -163,15 +163,15 @@ void HowtoScene::on_enter_stage(Stage s) {
             world_.mappy().spawn(142.0, 240.0, true, 0);
             world_.mappy().set_moving_visual(true);
             world_.camera().follow(142.0);
-            world_.mappy().set_walk_phase(0.0);
+            world_.mappy().set_walk_phase_sec(0.0);
             break;
 
         case Stage::RightShaftBounce:
             break;
 
         case Stage::Floor2Collect:
-            world_.mappy().set_pose_override(0);  // touchdown frame sp=0 at f=3214
-            world_.mappy().set_walk_phase(6.0);
+            world_.mappy().set_pose_override(0);
+            world_.mappy().set_walk_phase_sec(6.0 * kSimStepSec);
             break;
 
         case Stage::CopyrightHold:
@@ -181,105 +181,100 @@ void HowtoScene::on_enter_stage(Stage s) {
 }
 
 PlayerInput HowtoScene::current_input() const {
-    const int k = static_cast<int>(std::floor(stage_frames_ + 1e-6));
     switch (stage_) {
         case Stage::WalkToLeftShaft:
-            return PlayerInput{(k < 13) ? -1 : 0, false};
+            return PlayerInput{(stage_sec_ + kTimeEpsilon < 13.0 * kSimStepSec) ? -1 : 0, false};
 
         case Stage::LeftTrampBounce:
-            return PlayerInput{(k >= 5) ? +1 : 0, false};
+            return PlayerInput{(stage_sec_ + kTimeEpsilon >= 5.0 * kSimStepSec) ? +1 : 0, false};
 
         case Stage::PostDoorWalk:
-            return PlayerInput{(k < 74) ? +1 : 0, false};
+            return PlayerInput{(stage_sec_ + kTimeEpsilon < 74.0 * kSimStepSec) ? +1 : 0, false};
 
         case Stage::WalkToPowerDoor:
-            return PlayerInput{(k < 36) ? +1 : 0, false};
+            return PlayerInput{(stage_sec_ + kTimeEpsilon < 36.0 * kSimStepSec) ? +1 : 0, false};
 
         case Stage::Floor1Collect:
             return PlayerInput{+1, false};
 
         case Stage::RightShaftBounce:
-            // Hold neutral past Floor 0, press left at top of right-shaft bounce (f=3192+).
-            return PlayerInput{(k >= 48) ? -1 : 0, false};
+            // Hold neutral past Floor 0, press left at top of right-shaft bounce.
+            return PlayerInput{(stage_sec_ + kTimeEpsilon >= 48.0 * kSimStepSec) ? -1 : 0, false};
 
         case Stage::Floor2Collect:
-            return PlayerInput{(k < 206) ? -1 : 0, false};
+            return PlayerInput{(stage_sec_ + kTimeEpsilon < 206.0 * kSimStepSec) ? -1 : 0, false};
 
         default:
             return PlayerInput{0, false};
     }
 }
 
-void HowtoScene::advance_single_step(double step_frames) {
-    // Handle sub-stage hardware attract timings before stepping MansionWorld.
+void HowtoScene::advance_step(double step_sec) {
+    // Handle sub-stage tutorial timings before stepping MansionWorld.
+    const double next_sec = stage_sec_ + step_sec;
     if (stage_ == Stage::WalkToLeftShaft) {
-        const double next_f = stage_frames_ + step_frames;
-        if (next_f + 1e-6 >= 3.0) {
+        if (next_sec + kTimeEpsilon >= 3.0 * kSimStepSec) {
             world_.mappy().clear_pose_override();
-        } else if (next_f + 1e-6 >= 2.0) {
+        } else if (next_sec + kTimeEpsilon >= 2.0 * kSimStepSec) {
             world_.mappy().set_pose_override(1);
         }
     } else if (stage_ == Stage::TrampolineTextHold) {
-        if (stage_frames_ + step_frames + 1e-6 >= static_cast<double>(stage_duration_frames(stage_))) {
+        if (next_sec + kTimeEpsilon >= stage_duration_sec(stage_)) {
             world_.set_frozen(false);
         }
     } else if (stage_ == Stage::LandScoreHold) {
-        if (stage_frames_ + step_frames + 1e-6 >= 1.0) {
+        if (next_sec + kTimeEpsilon >= 1.0 * kSimStepSec) {
             world_.mappy().clear_pose_override();
         }
     } else if (stage_ == Stage::DoorIntro) {
-        if (!power_flash_started_ && stage_frames_ + step_frames + 1e-6 >= 1.0) {
+        if (!power_flash_started_ && next_sec + kTimeEpsilon >= 1.0 * kSimStepSec) {
             power_flash_started_ = true;
             world_.doors()[1].enable_flashing(true);
         }
     } else if (stage_ == Stage::PostDoorWalk) {
-        const double next_f = stage_frames_ + step_frames;
-        if (next_f + 1e-6 >= 75.0) {
+        if (next_sec + kTimeEpsilon >= 75.0 * kSimStepSec) {
             world_.mappy().set_pose_override(0);
-        } else if (next_f + 1e-6 >= 2.0) {
+        } else if (next_sec + kTimeEpsilon >= 2.0 * kSimStepSec) {
             world_.mappy().clear_pose_override();
         }
     } else if (stage_ == Stage::MicrowaveDemo) {
-        if (!microwave_stepped_back_ && stage_frames_ + step_frames + 1e-6 >= 1.0) {
+        if (!microwave_stepped_back_ && next_sec + kTimeEpsilon >= 1.0 * kSimStepSec) {
             microwave_stepped_back_ = true;
-            // Turn Mappy left 1 px back toward the open power door at f=2607:
+            // Turn Mappy left 1 px back toward the open power door.
             world_.mappy().spawn(141.0, 240.0, false, 0);
             world_.mappy().set_pose_override(1);
         }
-        // Items appear 246 frames into MicrowaveDemo (master f=2852):
-        if (!items_revealed_ && stage_frames_ + step_frames + 1e-6 >= 246.0) {
+        // Reveal collectible items mid-stage after microwave wave passes.
+        if (!items_revealed_ && next_sec + kTimeEpsilon >= 246.0 * kSimStepSec) {
             items_revealed_ = true;
             world_.items().set_visible(true);
         }
     } else if (stage_ == Stage::Floor1Collect) {
-        const double next_f = stage_frames_ + step_frames;
-        if (next_f + 1e-6 >= 195.0 && !floor1_pause_applied_) {
+        if (next_sec + kTimeEpsilon >= 195.0 * kSimStepSec && !floor1_pause_applied_) {
             floor1_pause_applied_ = true;
-            // One-frame hardware scroll stop hold at wx=336 without breaking walk_frames cadence.
+            // Brief stop hold at wx=336 without breaking walk animation cadence.
             world_.mappy().nudge_x(-1.0);
         }
     } else if (stage_ == Stage::Floor2Collect) {
-        const double next_f = stage_frames_ + step_frames;
-        if (next_f + 1e-6 >= 206.0) {
+        if (next_sec + kTimeEpsilon >= 206.0 * kSimStepSec) {
             world_.mappy().clear_pose_override();
-        } else if (next_f + 1e-6 >= 2.0) {
+        } else if (next_sec + kTimeEpsilon >= 2.0 * kSimStepSec) {
             world_.mappy().clear_pose_override();
-        } else if (next_f + 1e-6 >= 1.0) {
+        } else if (next_sec + kTimeEpsilon >= 1.0 * kSimStepSec) {
             world_.mappy().set_pose_override(1);
         }
     }
 
     const PlayerInput in = current_input();
-    world_.step(step_frames * kSimStepSec, in);
+    world_.step(step_sec, in);
 
-    // Keep power door closed-frame flash advancing right after it starts at f=2301.
-    if (stage_ == Stage::DoorIntro && power_flash_started_ && stage_frames_ < 1.0) {
-        // Subtract the 1 frame before f=2301 so cycle phase starts cleanly at 0 on f=2301.
+    // Keep power door closed-color flash aligned with start of DoorIntro phase.
+    if (stage_ == Stage::DoorIntro && power_flash_started_ && stage_sec_ + kTimeEpsilon < 1.0 * kSimStepSec) {
         world_.doors()[1].enable_flashing(false);
         world_.doors()[1].enable_flashing(true);
     }
 
-    stage_frames_ += step_frames;
+    stage_sec_ += step_sec;
 }
 
 double HowtoScene::advance(double dt_sec) {
@@ -287,26 +282,41 @@ double HowtoScene::advance(double dt_sec) {
         return std::max(0.0, dt_sec);
     }
 
-    double rem_frames = dt_sec / kSimStepSec;
-    while (rem_frames > 1e-6 && !finished_) {
-        const double dur = static_cast<double>(stage_duration_frames(stage_));
-        const double need = dur - stage_frames_;
+    constexpr double kMilestones[] = {
+        1.0 * kSimStepSec,
+        2.0 * kSimStepSec,
+        3.0 * kSimStepSec,
+        5.0 * kSimStepSec,
+        13.0 * kSimStepSec,
+        36.0 * kSimStepSec,
+        48.0 * kSimStepSec,
+        74.0 * kSimStepSec,
+        75.0 * kSimStepSec,
+        195.0 * kSimStepSec,
+        206.0 * kSimStepSec,
+        246.0 * kSimStepSec,
+    };
 
-        // Split steps cleanly across key sub-stage event frames (at most 1 frame when near an integer boundary).
-        double step = std::min(rem_frames, need);
-        const double next_int = std::floor(stage_frames_ + 1e-6) + 1.0;
-        if (stage_frames_ + step > next_int + 1e-6) {
-            step = next_int - stage_frames_;
+    double remaining = dt_sec;
+    while (remaining > kTimeEpsilon && !finished_) {
+        const double dur_sec = stage_duration_sec(stage_);
+        const double need_sec = std::max(0.0, dur_sec - stage_sec_);
+        double step_sec = std::min({remaining, need_sec, kSimStepSec});
+        for (double b : kMilestones) {
+            if (b > stage_sec_ + kTimeEpsilon) {
+                step_sec = std::min(step_sec, b - stage_sec_);
+                break;
+            }
         }
-        if (step <= 0.0) {
-            step = std::min(rem_frames, need);
+        if (step_sec <= kTimeEpsilon) {
+            break;
         }
 
-        advance_single_step(step);
-        rem_frames = std::max(0.0, rem_frames - step);
+        advance_step(step_sec);
+        remaining = std::max(0.0, remaining - step_sec);
 
-        if (stage_frames_ + 1e-6 >= dur) {
-            stage_frames_ = 0.0;
+        if (stage_sec_ + kTimeEpsilon >= dur_sec) {
+            stage_sec_ = 0.0;
             if (stage_ == Stage::CopyrightHold) {
                 finished_ = true;
                 break;
@@ -316,7 +326,7 @@ double HowtoScene::advance(double dt_sec) {
         }
     }
 
-    return rem_frames * kSimStepSec;
+    return finished_ ? remaining : 0.0;
 }
 
 void HowtoScene::drain_sfx(std::vector<std::string>& out) {
@@ -339,7 +349,6 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
     world_.emit_draw(out, true);
 
     // Tutorial & copyright overlays inside the scrolled playfield:
-    const int k = static_cast<int>(std::floor(stage_frames_ + 1e-6));
     const char* title_text = nullptr;
     int title_col = 5;
     const char* score_num = nullptr;
@@ -365,17 +374,18 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
 
         case Stage::DoorSlamHold:
             title_text = "WHEN HIT BY DOOR";
-            if (k >= 11) {
+            if (stage_sec_ + kTimeEpsilon >= 11.0 * kSimStepSec) {
                 score_num = "50";
             }
             break;
 
         case Stage::MicrowaveDemo:
-            if (k <= 213) {
+            if (stage_sec_ + kTimeEpsilon < 214.0 * kSimStepSec) {
                 title_text = "MICROWAVE";
                 title_col = 14;
             }
-            if (k >= 122 && k <= 213) {
+            if (stage_sec_ + kTimeEpsilon >= 122.0 * kSimStepSec
+                && stage_sec_ + kTimeEpsilon < 214.0 * kSimStepSec) {
                 green_sub = "MYSTERY SCORE";
             }
             break;

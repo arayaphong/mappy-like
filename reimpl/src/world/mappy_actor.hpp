@@ -43,7 +43,7 @@ public:
     // Director helpers for attract-mode precision:
     void set_pose_override(int sp);
     void clear_pose_override();
-    void set_walk_phase(double phase_frames) { walk_frames_ = phase_frames; }
+    void set_walk_phase_sec(double phase_sec) { walk_sec_ = phase_sec; }
     void set_moving_visual(bool moving) { moving_visual_ = moving; }
     void nudge_x(double dx) { wx_ += dx; }
 
@@ -70,7 +70,7 @@ private:
     int floor_index_ = 0;
 
     // Continuous walk & state animation clocks:
-    double walk_frames_ = 0.0;
+    double walk_sec_ = 0.0;
     double state_sec_ = 0.0;
     bool moving_visual_ = false;
     int pose_override_ = -1;

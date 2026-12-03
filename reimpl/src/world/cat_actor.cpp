@@ -84,8 +84,8 @@ constexpr double kCeilingTriggerUy = 75.5;
 constexpr double kCatLayoutOffsetX = 2.0;
 
 template <std::size_t N>
-double interpolate_1d(const std::array<double, N>& samples, double t_frames) {
-    const double clamped = std::clamp(t_frames, 0.0, static_cast<double>(N - 1));
+double interpolate_1d(const std::array<double, N>& samples, double sample_pos) {
+    const double clamped = std::clamp(sample_pos, 0.0, static_cast<double>(N - 1));
     const std::size_t i0 = static_cast<std::size_t>(std::floor(clamped));
     if (i0 + 1 >= N) {
         return samples.back();
@@ -95,8 +95,8 @@ double interpolate_1d(const std::array<double, N>& samples, double t_frames) {
 }
 
 template <std::size_t N>
-Vec2d interpolate_2d(const std::array<Vec2d, N>& samples, double t_frames) {
-    const double clamped = std::clamp(t_frames, 0.0, static_cast<double>(N - 1));
+Vec2d interpolate_2d(const std::array<Vec2d, N>& samples, double sample_pos) {
+    const double clamped = std::clamp(sample_pos, 0.0, static_cast<double>(N - 1));
     const std::size_t i0 = static_cast<std::size_t>(std::floor(clamped));
     if (i0 + 1 >= N) {
         return samples.back();
@@ -322,14 +322,14 @@ void CatActor::update_scripted(double dt_sec) {
 
         case State::DoorKnockback: {
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kSimStepSec;
-            const double max_idx = static_cast<double>(kScriptedKnockbackDx.size() - 1);
-            if (frames + 1e-6 >= max_idx) {
+            if (state_sec_ + kTimeEpsilon >= kKnockbackDurationSec) {
                 wx_ = knock_origin_wx_ + knock_dir_ * kScriptedKnockbackDx.back() + knock_dir_;
                 state_ = State::Stunned;
                 state_sec_ = 0.0;
             } else {
-                const double dx = interpolate_1d(kScriptedKnockbackDx, frames);
+                const double t = state_sec_ / kKnockbackDurationSec;
+                const double dx = interpolate_1d(
+                    kScriptedKnockbackDx, t * static_cast<double>(kScriptedKnockbackDx.size() - 1));
                 wx_ = knock_origin_wx_ + knock_dir_ * dx + knock_dir_;
             }
             break;
@@ -337,11 +337,10 @@ void CatActor::update_scripted(double dt_sec) {
 
         case State::SweptByWave: {
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kSimStepSec;
-            if (frames + 1e-6 >= 83.0) {
+            if (state_sec_ + kTimeEpsilon >= kScriptedSweepDurationSec) {
                 state_ = State::Inactive;
             } else {
-                const double step = std::floor((frames * 5.0) / 4.0 + 1e-6);
+                const double step = std::floor(state_sec_ * kWaveCarrySpeedPxPerSec + 1e-6);
                 wx_ = sweep_start_wx_ + move_dir_ * step;
             }
             break;

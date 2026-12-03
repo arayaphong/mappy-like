@@ -9,9 +9,13 @@
 namespace mappy {
 
 namespace {
-// 24-frame period = 8 steps of 3 frames: [cyan, cyan, red, red, gold, pink, pink, gold]
-// starting at step 1 (remaining 3 frames of cyan).
+// Power-door color cycle: 8 steps [cyan, cyan, red, red, gold, pink, pink, gold] advancing every kFlashStepSec.
 constexpr std::array<int, 8> kPowerDoorColorCycle = {1, 1, 2, 2, 3, 4, 4, 3};
+constexpr double kFlashStepSec = 3.0 * kSimStepSec;
+constexpr double kSwingLeadSec = 1.0 * kSimStepSec;
+constexpr double kSwingStepSec = 3.0 * kSimStepSec;
+constexpr double kMicrowaveFireSec = 8.0 * kSimStepSec;
+constexpr double kMicrowaveSfxSec = 10.0 * kSimStepSec;
 }  // namespace
 
 Door::Door(double wx, double uy, bool is_power, bool opens_right)
@@ -33,8 +37,7 @@ void Door::update_flash(double dt_sec) {
         return;
     }
     flash_sec_ += dt_sec;
-    const double flash_frames = flash_sec_ / kSimStepSec;
-    const int idx = (static_cast<int>(std::floor(flash_frames / 3.0 + 1e-6)) + flash_initial_step_) % 8;
+    const int idx = (static_cast<int>(std::floor(flash_sec_ / kFlashStepSec + 1e-6)) + flash_initial_step_) % 8;
     closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>(idx)];
 }
 
@@ -54,24 +57,23 @@ Door::UpdateEvents Door::update(double dt_sec) {
     }
 
     open_sec_ += dt_sec;
-    const double open_frames = open_sec_ / kSimStepSec;
-    if (open_frames <= 0.0) {
+    if (open_sec_ <= 0.0) {
         progress_ = 0.0;
-    } else if (open_frames <= 1.0) {
-        progress_ = open_frames;
+    } else if (open_sec_ <= kSwingLeadSec) {
+        progress_ = open_sec_ / kSwingLeadSec;
     } else {
-        progress_ = std::min(3.0, 1.0 + (open_frames - 1.0) / 3.0);
+        progress_ = std::min(3.0, 1.0 + (open_sec_ - kSwingLeadSec) / kSwingStepSec);
     }
 
-    if (!is_power_ && !emitted_slam_ && open_frames + 1e-6 >= 1.0) {
+    if (!is_power_ && !emitted_slam_ && open_sec_ + kTimeEpsilon >= kSwingLeadSec) {
         emitted_slam_ = true;
         ev.slammed = true;
     }
-    if (is_power_ && !emitted_microwave_ && open_frames + 1e-6 >= 8.0) {
+    if (is_power_ && !emitted_microwave_ && open_sec_ + kTimeEpsilon >= kMicrowaveFireSec) {
         emitted_microwave_ = true;
         ev.fire_microwave = true;
     }
-    if (is_power_ && !emitted_microwave_sfx_ && open_frames + 1e-6 >= 10.0) {
+    if (is_power_ && !emitted_microwave_sfx_ && open_sec_ + kTimeEpsilon >= kMicrowaveSfxSec) {
         emitted_microwave_sfx_ = true;
         ev.microwave_sfx = true;
     }

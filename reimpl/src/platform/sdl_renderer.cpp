@@ -1,5 +1,6 @@
 #include "platform/sdl_renderer.hpp"
 
+#include "core/constants.hpp"
 #include "platform/png_loader.hpp"
 
 #include <algorithm>
@@ -459,8 +460,10 @@ void SdlRenderer::draw_microwaves(const SDL_Rect& viewport, const std::vector<Mi
         constexpr double kInnerR = 6.5;
         constexpr double kOuterR = 23.0;
         constexpr double kSpacing = 2.0;
+        constexpr double kWaveRingExpandPxPerSec = 0.5 / kSimStepSec;
+        constexpr double kWaveColorCyclePerSec = 1.0 / (12.0 * kSimStepSec);
 
-        const double advance_px = cmd.age_frames * 0.5;
+        const double advance_px = cmd.age_sec * kWaveRingExpandPxPerSec;
         const double frac = std::fmod(advance_px, kSpacing);
         const int base_emit = static_cast<int>(std::floor(advance_px / kSpacing + 1e-6));
 
@@ -478,7 +481,7 @@ void SdlRenderer::draw_microwaves(const SDL_Rect& viewport, const std::vector<Mi
             const uint8_t alpha = static_cast<uint8_t>(std::lround(std::clamp(alpha_f, 0.0, 1.0) * 255.0));
 
             const int ring_id = base_emit - slot + 1000;
-            const double col_phase = static_cast<double>(ring_id) + (cmd.age_frames / 12.0);
+            const double col_phase = static_cast<double>(ring_id) + (cmd.age_sec * kWaveColorCyclePerSec);
             const SDL_Color col = sample_color(col_phase, alpha);
             draw_arc_band(ox, oy, cmd.dir_right, radius, 0.46, 0.72, col);
         }

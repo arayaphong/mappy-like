@@ -59,8 +59,8 @@ struct ItemDef {
     double score_uy = 0.0;
     double pickup_left_ext = 5.0;
     double pickup_right_ext = 2.0;
-    double blink_delay_frames = 0.0;
-    int mult_phase_frames = 0;
+    double blink_delay_sec = 0.0;
+    double mult_phase_sec = 0.0;
 };
 
 struct MansionLayout {

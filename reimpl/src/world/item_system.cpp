@@ -10,6 +10,8 @@ namespace mappy {
 namespace {
 constexpr double kScorePopupSec = 121.0 * kSimStepSec;
 constexpr double kMultiplierBadgeSec = 120.0 * kSimStepSec;
+constexpr double kBlinkToggleSec = 4.0 * kSimStepSec;
+constexpr double kMultColorStepSec = 4.0 * kSimStepSec;
 }  // namespace
 
 void ItemSystem::load(const std::vector<ItemDef>& defs) {
@@ -111,11 +113,10 @@ void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
 
     for (const Instance& inst : items_) {
         if (!inst.collected) {
-            const double blink_frames = inst.blink_sec / kSimStepSec;
             if (active_blink_pair_ == inst.def.pair_id
-                && blink_frames + 1e-6 >= inst.def.blink_delay_frames) {
-                const double phase = blink_frames - inst.def.blink_delay_frames;
-                if (((static_cast<int>(std::floor(phase + 1e-6)) / 4) & 1) != 0) {
+                && inst.blink_sec + kTimeEpsilon >= inst.def.blink_delay_sec) {
+                const double phase_sec = std::max(0.0, inst.blink_sec - inst.def.blink_delay_sec);
+                if ((static_cast<int>(std::floor(phase_sec / kBlinkToggleSec + 1e-6)) & 1) != 0) {
                     continue;
                 }
             }
@@ -147,9 +148,8 @@ void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
             if (inst.mult_badge >= 0 && inst.popup_sec + kTimeEpsilon < kMultiplierBadgeSec) {
                 const double mx = cam.world_to_screen_x(inst.def.score_wx + 16.0);
                 if (mx + 16.0 > 0.0 && mx < kRefW) {
-                    const int tick = static_cast<int>(std::floor(inst.popup_sec / kSimStepSec + 1e-6))
-                                   + inst.def.mult_phase_frames;
-                    const int pal = (tick / 4) % 3;
+                    const double total_phase_sec = inst.popup_sec + inst.def.mult_phase_sec;
+                    const int pal = static_cast<int>(std::floor(total_phase_sec / kMultColorStepSec + 1e-6)) % 3;
                     ImageDrawCmd mcmd;
                     mcmd.image = "sprites/multipliers";
                     mcmd.frame_index = inst.mult_badge * 3 + pal;

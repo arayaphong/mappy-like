@@ -19,6 +19,31 @@
 
 ## บันทึก
 
+### 2026-12-03: เก็บกวาดหลังม่าน `reimpl/` เฟส 2 — แปลงตัวนับเฟรมที่ค้างใน `MicrowaveDrawCmd`, `ItemDef`, `Door`, `CatActor`, `MappyActor`, และ `HowtoScene` เป็นวินาที (`_sec`) และ `px/sec` ล้วน
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `5715ab8`
+**ทำอะไรไป**
+- `MicrowaveDrawCmd::age_frames` → `age_sec` ([draw_commands.hpp](reimpl/src/core/draw_commands.hpp), [microwave.cpp](reimpl/src/world/microwave.cpp), [sdl_renderer.cpp](reimpl/src/platform/sdl_renderer.cpp)): ส่งอายุคลื่นไมโครเวฟเป็นวินาทีและคำนวณอัตราขยาย/วนสีต่อวินาทีในตัวเรนเดอร์
+- `ItemDef` / `ItemSystem` / `Door` / `CatActor`:
+  - เปลี่ยน `ItemDef::blink_delay_frames` / `mult_phase_frames` → `blink_delay_sec` / `mult_phase_sec` ([mansion_layout.hpp](reimpl/src/world/mansion_layout.hpp), [mansion_layout.cpp](reimpl/src/world/mansion_layout.cpp), [item_system.cpp](reimpl/src/world/item_system.cpp))
+  - ถอด `flash_frames` และ `open_frames` ออกจาก [door.cpp](reimpl/src/world/door.cpp) ให้เทียบ `flash_sec_` / `open_sec_` กับค่าคงที่วินาทีโดยตรง
+  - ปรับ `CatActor::update_scripted()` และพารามิเตอร์ `interpolate_1d` / `interpolate_2d` ใน [cat_actor.cpp](reimpl/src/world/cat_actor.cpp) ให้ใช้เวลา `state_sec_` และความเร็ว `kWaveCarrySpeedPxPerSec`
+- `MappyActor` ([mappy_actor.{hpp,cpp}](reimpl/src/world/mappy_actor.hpp), [demo_play_scene.cpp](reimpl/src/scenes/demo_play_scene.cpp)):
+  - เปลี่ยน `walk_frames_` / `set_walk_phase()` / `step_frames` เป็น `walk_sec_` / `set_walk_phase_sec()`, ความเร็ว `kWalkSpeedPxPerSec` / `kShaftSpeedPxPerSec` และค่าคงที่เวลาทุกสถานะ (`kHopDurationSec`, `kBounceDurationSec`, `kRiseStallDurationSec` ฯลฯ)
+- `HowtoScene` ([howto_scene.{hpp,cpp}](reimpl/src/scenes/howto_scene.hpp)):
+  - เปลี่ยน `stage_frames_` / `stage_duration_frames()` / `advance_single_step(step_frames)` เป็น `stage_sec_` / `stage_duration_sec()` / `advance_step(step_sec)` พร้อมตัวแยกขอบเขตเวลา `kMilestones[]` สำหรับ `dt_sec` ต่อเนื่อง
+**ตรวจแล้ว**
+- `grep -rn -E "_frames\b" reimpl/src/core reimpl/src/world reimpl/src/scenes reimpl/src/platform` ไม่พบรายการ (`exit 1`)
+- `make -C reimpl clean && make reimpl` ผ่าน `exit 0`, 0 warnings (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
+- `python3 tests/check_range_and_assets.py`, `python3 tests/check_scenarios.py` และ `python3 tests/check_rom_probe.py` ผ่านครบทุกข้อหลังแก้โค้ดครั้งสุดท้าย (`exit 0`, `HowtoScene` 1975–3631 ยังตรง bit-for-bit, `DemoPlayScene` `spin_start=5363` / `sub_spin=5701`, `Top5Scene` 777/777 bit-for-bit)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- เฟส 3 (คลี่เบื้องหลัง `SpriteTestScene` / `asset-rip.py` ออกจาก 64 ช่องฮาร์ดแวร์) และเฟส 4 (กวาดคอมเมนต์อ้าง ROM/RAM/VBlank + automated source guard check)
+**ข้อควรรู้**
+- ค่าคงที่ `_frames` ด้านนอก `app/` เหลือเฉพาะ `static_cast` ภายในฟังก์ชันหรือคอมเมนต์ ซึ่งคอมเมนต์จะเก็บกวาดทั้งหมดในเฟส 4
+**งานถัดไป** เฟส 3: ปรับ `asset-rip.py` และ `SpriteTestScene` ให้คลี่คีย์เฟรมแอนิเมชันออกมาวาดตรงๆ
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-03, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-03: เก็บกวาดหลังม่าน `reimpl/` เฟส 1 — แทน `arcade_constants.hpp` ด้วย `constants.hpp` และถอดการอ้างเลขเฟรม MAME (`--start-frame`, `seek_attract_frame`)
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `2d59661`

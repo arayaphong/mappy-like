@@ -154,7 +154,7 @@ void MicrowaveBeam::emit_draw(FrameDrawList& out, const Camera& cam) const {
             MicrowaveDrawCmd cmd;
             cmd.rel_x = sx / kRefW;
             cmd.rel_y = Camera::to_rel_y(uy_);
-            cmd.age_frames = age_sec_ / kSimStepSec;
+            cmd.age_sec = age_sec_;
             cmd.dir_right = (dir_ > 0);
             out.sprite_microwaves.push_back(cmd);
         }

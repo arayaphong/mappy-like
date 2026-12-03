@@ -54,8 +54,23 @@ constexpr std::array<Vec2, 5> kWallReboundArc = {{
     {1.0, 1.0}, {2.0, 1.0}, {3.0, 2.0}, {4.0, 3.0}, {5.0, 4.0},
 }};
 
+constexpr double kWalkSpeedPxPerSec = 1.0 / kSimStepSec;
+constexpr double kShaftSpeedPxPerSec = 2.0 / kSimStepSec;
+constexpr double kHopDurationSec = static_cast<double>(kHopArc.size()) * kSimStepSec;
+constexpr double kBounceDurationSec = static_cast<double>(kBounceArc.size()) * kSimStepSec;
+constexpr double kBounceResetSec = static_cast<double>(kBounceArc.size() - 1) * kSimStepSec;
+constexpr double kCeilingBounceDurationSec = static_cast<double>(kCeilingBounceDy.size()) * kSimStepSec;
+constexpr double kWallReboundDurationSec = static_cast<double>(kWallReboundArc.size()) * kSimStepSec;
+constexpr double kShallowDipDurationSec = static_cast<double>(kShallowDipY.size()) * kSimStepSec;
+constexpr double kDeepDipDurationSec = static_cast<double>(kDeepDipY.size()) * kSimStepSec;
+constexpr double kWaveTriggerSec = 2.0 * kSimStepSec;
+constexpr double kRiseReboundSec = 5.0 * kSimStepSec;
+constexpr double kRiseStallDurationSec = 2.5 * kSimStepSec;
+constexpr double kWalkAnimStepSec = 4.0 * kSimStepSec;
+
 template <std::size_t N>
-Vec2 sample_curve(const std::array<Vec2, N>& pts, double step) {
+Vec2 sample_curve(const std::array<Vec2, N>& pts, double elapsed_sec) {
+    const double step = elapsed_sec / kSimStepSec;
     if (step <= 0.0) {
         return pts.front();
     }
@@ -72,7 +87,8 @@ Vec2 sample_curve(const std::array<Vec2, N>& pts, double step) {
 }
 
 template <std::size_t N>
-double sample_scalar(const std::array<double, N>& vals, double step) {
+double sample_scalar(const std::array<double, N>& vals, double elapsed_sec) {
+    const double step = elapsed_sec / kSimStepSec;
     if (step <= 0.0) {
         return vals.front();
     }
@@ -97,7 +113,7 @@ void MappyActor::reset() {
     uy_ = 240.0;
     facing_right_ = true;
     floor_index_ = 0;
-    walk_frames_ = 0.0;
+    walk_sec_ = 0.0;
     state_sec_ = 0.0;
     moving_visual_ = false;
     pose_override_ = -1;
@@ -175,7 +191,6 @@ void MappyActor::update(double dt_sec,
     if (state_ == State::Hidden || dt_sec <= 0.0) {
         return;
     }
-    const double step_frames = dt_sec / kSimStepSec;
 
     switch (state_) {
         case State::Hidden:
@@ -188,9 +203,9 @@ void MappyActor::update(double dt_sec,
             }
             facing_right_ = (input.move_x > 0);
             moving_visual_ = true;
-            walk_frames_ += step_frames;
+            walk_sec_ += dt_sec;
 
-            double next_wx = wx_ + input.move_x * step_frames;
+            double next_wx = wx_ + input.move_x * kWalkSpeedPxPerSec * dt_sec;
 
             // Closed-door horizontal blocking on the current floor.
             for (const Door& d : doors) {
@@ -244,9 +259,7 @@ void MappyActor::update(double dt_sec,
 
         case State::HopOffLedge: {
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kSimStepSec;
-            const double max_idx = static_cast<double>(kHopArc.size() - 1);
-            if (frames + 1e-6 >= static_cast<double>(kHopArc.size())) {
+            if (state_sec_ + kTimeEpsilon >= kHopDurationSec) {
                 const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
                 wx_ = sh.actor_center_wx;
                 state_sec_ = 0.0;
@@ -261,7 +274,7 @@ void MappyActor::update(double dt_sec,
                     uy_ = fall_start_uy_;
                 }
             } else {
-                const Vec2 off = sample_curve(kHopArc, std::min(frames, max_idx));
+                const Vec2 off = sample_curve(kHopArc, state_sec_);
                 wx_ = arc_origin_wx_ + arc_dir_ * off.x;
                 uy_ = arc_origin_uy_ + off.y;
             }
@@ -270,8 +283,7 @@ void MappyActor::update(double dt_sec,
 
         case State::ShaftFall: {
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kSimStepSec;
-            const double next_uy = fall_start_uy_ + 2.0 * frames;
+            const double next_uy = fall_start_uy_ + kShaftSpeedPxPerSec * state_sec_;
             const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
             const double contact_uy = sh.tramp_uy - 21.0;  // 240.0 when trampoline is at 261.0
             if (next_uy + 1e-6 >= contact_uy) {
@@ -287,16 +299,13 @@ void MappyActor::update(double dt_sec,
         }
 
         case State::TrampolineDip: {
-            const double prev_frames = state_sec_ / kSimStepSec;
+            const double prev_sec = state_sec_;
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kSimStepSec;
-            if (prev_frames < 2.0 - 1e-6 && frames + 1e-6 >= 2.0) {
+            if (prev_sec + kTimeEpsilon < kWaveTriggerSec && state_sec_ + kTimeEpsilon >= kWaveTriggerSec) {
                 trampolines[shaft_idx_].trigger_bounce_wave();
             }
-            const double dip_len = dip_from_floor0_
-                                 ? static_cast<double>(kDeepDipY.size())
-                                 : static_cast<double>(kShallowDipY.size());
-            if (frames + 1e-6 >= dip_len) {
+            const double dip_dur_sec = dip_from_floor0_ ? kDeepDipDurationSec : kShallowDipDurationSec;
+            if (state_sec_ + kTimeEpsilon >= dip_dur_sec) {
                 const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
                 state_ = State::TrampolineRise;
                 state_sec_ = 0.0;
@@ -311,22 +320,21 @@ void MappyActor::update(double dt_sec,
                 return;
             }
             if (dip_from_floor0_) {
-                uy_ = sample_scalar(kDeepDipY, frames);
-                trampolines[shaft_idx_].set_dip(sample_scalar(kDeepDipLevel, frames));
+                uy_ = sample_scalar(kDeepDipY, state_sec_);
+                trampolines[shaft_idx_].set_dip(sample_scalar(kDeepDipLevel, state_sec_));
             } else {
-                uy_ = sample_scalar(kShallowDipY, frames);
-                trampolines[shaft_idx_].set_dip(sample_scalar(kShallowDipLevel, frames));
+                uy_ = sample_scalar(kShallowDipY, state_sec_);
+                trampolines[shaft_idx_].set_dip(sample_scalar(kShallowDipLevel, state_sec_));
             }
             return;
         }
 
         case State::TrampolineRise: {
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kSimStepSec;
 
-            // Update trampoline rebound parabola for the first 5 frames, then increment bounce fatigue.
-            if (frames + 1e-6 < 5.0) {
-                trampolines[shaft_idx_].set_dip(sample_scalar(kTrampolineRiseDip, frames));
+            // Update trampoline rebound parabola for the first 5 steps, then increment bounce fatigue.
+            if (state_sec_ + kTimeEpsilon < kRiseReboundSec) {
+                trampolines[shaft_idx_].set_dip(sample_scalar(kTrampolineRiseDip, state_sec_));
             } else {
                 trampolines[shaft_idx_].set_dip(0.0);
                 if (!rise_bounced_) {
@@ -344,7 +352,7 @@ void MappyActor::update(double dt_sec,
                 }
 
                 const double base_uy = dip_from_floor0_ ? 249.0 : 247.0;
-                const double candidate_uy = base_uy - 2.0 * frames;
+                const double candidate_uy = base_uy - kShaftSpeedPxPerSec * state_sec_;
 
                 if (candidate_uy <= 76.0 + 1e-6) {
                     state_ = State::CeilingBounce;
@@ -409,8 +417,7 @@ void MappyActor::update(double dt_sec,
                 uy_ = candidate_uy;
             } else {
                 rise_stall_sec_ += dt_sec;
-                const double stall_frames = rise_stall_sec_ / kSimStepSec;
-                if (stall_frames + 1e-6 < 2.5) {
+                if (rise_stall_sec_ + kTimeEpsilon < kRiseStallDurationSec) {
                     uy_ = bounce_base_uy_ - 3.0;
                 } else {
                     arc_origin_wx_ = sh.actor_center_wx;
@@ -429,8 +436,7 @@ void MappyActor::update(double dt_sec,
 
         case State::CeilingBounce: {
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kSimStepSec;
-            if (frames + 1e-6 >= static_cast<double>(kCeilingBounceDy.size())) {
+            if (state_sec_ + kTimeEpsilon >= kCeilingBounceDurationSec) {
                 const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
                 state_ = State::ShaftFall;
                 state_sec_ = 0.0;
@@ -440,14 +446,13 @@ void MappyActor::update(double dt_sec,
                 facing_right_ = false;
                 return;
             }
-            uy_ = ceiling_base_uy_ + sample_scalar(kCeilingBounceDy, frames);
+            uy_ = ceiling_base_uy_ + sample_scalar(kCeilingBounceDy, state_sec_);
             return;
         }
 
         case State::WallRebound: {
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kSimStepSec;
-            if (frames + 1e-6 >= static_cast<double>(kWallReboundArc.size())) {
+            if (state_sec_ + kTimeEpsilon >= kWallReboundDurationSec) {
                 const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
                 state_ = State::ShaftFall;
                 state_sec_ = 0.0;
@@ -457,7 +462,7 @@ void MappyActor::update(double dt_sec,
                 facing_right_ = false;
                 return;
             }
-            const Vec2 off = sample_curve(kWallReboundArc, frames);
+            const Vec2 off = sample_curve(kWallReboundArc, state_sec_);
             wx_ = arc_origin_wx_ + arc_dir_ * off.x;
             uy_ = arc_origin_uy_ + off.y;
             return;
@@ -465,13 +470,11 @@ void MappyActor::update(double dt_sec,
 
         case State::BounceToFloor: {
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kSimStepSec;
-            const double max_idx = static_cast<double>(kBounceArc.size() - 1);
-            if (!landing_reset_done_ && frames + 1e-6 >= max_idx) {
+            if (!landing_reset_done_ && state_sec_ + kTimeEpsilon >= kBounceResetSec) {
                 landing_reset_done_ = true;
                 trampolines[shaft_idx_].reset_bounce();
             }
-            if (frames + 1e-6 >= static_cast<double>(kBounceArc.size())) {
+            if (state_sec_ + kTimeEpsilon >= kBounceDurationSec) {
                 const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
                 const FloorSegment& fl = layout.floors[static_cast<std::size_t>(target_floor_idx_)];
                 state_ = State::OnFloor;
@@ -480,11 +483,11 @@ void MappyActor::update(double dt_sec,
                 wx_ = sh.actor_center_wx + arc_dir_ * 18.0;
                 facing_right_ = (arc_dir_ > 0);
                 moving_visual_ = false;
-                walk_frames_ = 0.0;
+                walk_sec_ = 0.0;
                 state_sec_ = 0.0;
                 return;
             }
-            const Vec2 off = sample_curve(kBounceArc, std::min(frames, max_idx));
+            const Vec2 off = sample_curve(kBounceArc, state_sec_);
             wx_ = arc_origin_wx_ + arc_dir_ * off.x;
             uy_ = arc_origin_uy_ + off.y;
             return;
@@ -511,7 +514,7 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
 
             case State::OnFloor:
                 if (moving_visual_) {
-                    sp = (static_cast<int>(std::floor(walk_frames_ + 1e-6)) / 4) & 1;
+                    sp = static_cast<int>(std::floor(walk_sec_ / kWalkAnimStepSec + 1e-6)) & 1;
                 } else {
                     sp = 1;
                 }
@@ -524,8 +527,8 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
                 break;
 
             case State::ShaftFall: {
-                const int k = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
-                sp = (k == 0) ? 4 : (((k / 4) & 1) ? 4 : 5);
+                const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
+                sp = (step == 0) ? 4 : (((step / 4) & 1) ? 4 : 5);
                 break;
             }
 
@@ -535,11 +538,11 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
                 break;
 
             case State::TrampolineRise: {
-                const int k = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
+                const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
                 if (!dip_from_floor0_) {
                     sp = 7;
                 } else {
-                    sp = (rise_exit_ready_ || k >= 22) ? 7 : ((((k + 1) / 4) & 1) ? 4 : 5);
+                    sp = (rise_exit_ready_ || step >= 22) ? 7 : ((((step + 1) / 4) & 1) ? 4 : 5);
                 }
                 break;
             }

@@ -69,7 +69,7 @@ struct DoorDrawCmd {
 struct MicrowaveDrawCmd {
     double rel_x = 0.0;       // left edge of 16x32 reference beam box as fraction of 224
     double rel_y = 0.0;       // top edge as fraction of 288
-    double age_frames = 0.0;  // continuous frames elapsed since fired
+    double age_sec = 0.0;     // continuous seconds elapsed since fired
     bool dir_right = false;   // false = fires left, true = fires right
 };
 

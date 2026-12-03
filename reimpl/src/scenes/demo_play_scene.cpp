@@ -185,7 +185,7 @@ double DemoPlayScene::advance(double dt_sec) {
             world_.set_frozen(false);
             world_.camera().unlock();
             world_.mappy().clear_pose_override();
-            world_.mappy().set_walk_phase(5.0);
+            world_.mappy().set_walk_phase_sec(5.0 * kSimStepSec);
         }
 
         double step_dt = std::min(remaining, std::max(0.0, kMaxDemoSec - scene_sec_));

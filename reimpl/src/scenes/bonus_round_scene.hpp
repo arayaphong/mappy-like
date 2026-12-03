@@ -34,6 +34,16 @@ public:
     int credits() const { return hud_.credits; }
     int reserve_lives() const { return hud_.reserve_lives; }
     std::size_t next_bonus_life_idx() const { return next_bonus_life_idx_; }
+    const char* phase_name() const;
+    const char* mappy_state_name() const;
+    double mappy_wx() const { return mappy_wx_; }
+    double mappy_uy() const { return mappy_uy_; }
+    bool mappy_facing_right() const { return mappy_facing_right_; }
+    std::size_t shaft_idx() const { return shaft_idx_; }
+    int round_number() const { return hud_.round_number; }
+    double camera_scroll_px() const { return camera_.scroll_px(); }
+    int balloons_remaining() const;
+    const std::vector<Trampoline>& trampolines() const { return trampolines_; }
 
     double advance(double dt_sec) override;
     void collect_draw_commands(FrameDrawList& out) const override;

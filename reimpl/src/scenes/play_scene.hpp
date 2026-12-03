@@ -31,6 +31,11 @@ public:
     int high_score() const {
         return (phase_ == Phase::BonusRound) ? bonus_scene_.high_score() : world_.hud().high_score;
     }
+    const char* phase_name() const;
+    bool in_bonus_round() const { return phase_ == Phase::BonusRound; }
+    const MansionWorld& world() const { return world_; }
+    const BonusRoundScene& bonus_scene() const { return bonus_scene_; }
+    int hurry_stage() const { return hurry_stage_; }
 
     double advance(double dt_sec) override;
     void collect_draw_commands(FrameDrawList& out) const override;

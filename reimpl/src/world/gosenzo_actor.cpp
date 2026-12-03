@@ -431,6 +431,21 @@ void GosenzoActor::update(double dt_sec,
     }
 }
 
+const char* GosenzoActor::state_name() const {
+    switch (state_) {
+        case State::Inactive: return "inactive";
+        case State::Walk: return "walk";
+        case State::HopOffLedge: return "hop_off_ledge";
+        case State::ShaftFall: return "shaft_fall";
+        case State::TrampolineDip: return "trampoline_dip";
+        case State::TrampolineRise: return "trampoline_rise";
+        case State::CeilingBounce: return "ceiling_bounce";
+        case State::BounceToFloor: return "bounce_to_floor";
+        case State::DoorPause: return "door_pause";
+    }
+    return "unknown";
+}
+
 void GosenzoActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     if (state_ == State::Inactive) {
         return;

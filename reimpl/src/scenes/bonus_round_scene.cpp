@@ -703,6 +703,40 @@ void BonusRoundScene::drain_sfx(std::vector<std::string>& out) {
     pending_sfx_.clear();
 }
 
+const char* BonusRoundScene::phase_name() const {
+    switch (phase_) {
+        case Phase::Intro: return "bonus_intro";
+        case Phase::PreStart: return "bonus_pre_start";
+        case Phase::Playing: return "bonus_playing";
+        case Phase::GoroReveal: return "bonus_goro_reveal";
+        case Phase::EndPause: return "bonus_end_pause";
+        case Phase::Tally: return "bonus_tally";
+    }
+    return "unknown";
+}
+
+const char* BonusRoundScene::mappy_state_name() const {
+    switch (mappy_state_) {
+        case MappyState::ShaftFall: return "shaft_fall";
+        case MappyState::TrampolineDip: return "trampoline_dip";
+        case MappyState::TrampolineRise: return "trampoline_rise";
+        case MappyState::CeilingBounce: return "ceiling_bounce";
+        case MappyState::LeapArc: return "leap_arc";
+        case MappyState::WallRebound: return "wall_rebound";
+    }
+    return "unknown";
+}
+
+int BonusRoundScene::balloons_remaining() const {
+    int count = 0;
+    for (const Balloon& b : balloons_) {
+        if (!b.popped) {
+            ++count;
+        }
+    }
+    return count;
+}
+
 void BonusRoundScene::collect_draw_commands(FrameDrawList& out) const {
     out.clear();
     emit_hud(out, hud_);

@@ -212,4 +212,22 @@ bool GameSession::is_attract_cycle_finished() const {
     return mode_ == Mode::Attract && attract_.is_finished();
 }
 
+const char* GameSession::mode_name() const {
+    switch (mode_) {
+        case Mode::Attract: return "attract";
+        case Mode::Credit: return "credit";
+        case Mode::StoryIntro: return "story_intro";
+        case Mode::Play: return "play";
+    }
+    return "unknown";
+}
+
+int GameSession::credits() const {
+    return (mode_ == Mode::Play) ? play_scene_.credits() : credits_;
+}
+
+int GameSession::high_score() const {
+    return (mode_ == Mode::Play) ? std::max(high_score_, play_scene_.high_score()) : high_score_;
+}
+
 }  // namespace mappy

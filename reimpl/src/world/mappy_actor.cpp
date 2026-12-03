@@ -520,6 +520,21 @@ void MappyActor::update(double dt_sec,
     }
 }
 
+const char* MappyActor::state_name() const {
+    switch (state_) {
+        case State::Hidden: return "hidden";
+        case State::OnFloor: return "on_floor";
+        case State::HopOffLedge: return "hop_off_ledge";
+        case State::ShaftFall: return "shaft_fall";
+        case State::TrampolineDip: return "trampoline_dip";
+        case State::TrampolineRise: return "trampoline_rise";
+        case State::CeilingBounce: return "ceiling_bounce";
+        case State::WallRebound: return "wall_rebound";
+        case State::BounceToFloor: return "bounce_to_floor";
+    }
+    return "unknown";
+}
+
 void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     if (state_ == State::Hidden) {
         return;

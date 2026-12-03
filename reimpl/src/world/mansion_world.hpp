@@ -46,9 +46,14 @@ public:
     MappyActor& mappy() { return mappy_; }
     const MappyActor& mappy() const { return mappy_; }
     std::vector<CatActor>& cats() { return cats_; }
+    const std::vector<CatActor>& cats() const { return cats_; }
     const GosenzoActor& gosenzo() const { return gosenzo_; }
     std::vector<Door>& doors() { return doors_; }
+    const std::vector<Door>& doors() const { return doors_; }
+    const std::vector<Trampoline>& trampolines() const { return trampolines_; }
     ItemSystem& items() { return items_; }
+    const ItemSystem& items() const { return items_; }
+    const MansionLayout& layout() const { return layout_; }
     HudState& hud() { return hud_; }
     const HudState& hud() const { return hud_; }
 

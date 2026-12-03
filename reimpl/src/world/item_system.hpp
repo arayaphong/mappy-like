@@ -27,6 +27,15 @@ public:
     void set_visible(bool visible) { visible_ = visible; }
     bool is_visible() const { return visible_; }
     bool all_collected() const;
+    int remaining_count() const {
+        int count = 0;
+        for (const Instance& inst : items_) {
+            if (!inst.collected) {
+                ++count;
+            }
+        }
+        return count;
+    }
     void clear_popups_for_respawn();
     const std::vector<Instance>& items() const { return items_; }
 

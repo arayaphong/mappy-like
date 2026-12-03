@@ -172,13 +172,11 @@ steps:
 
 ## งานถัดไปที่ต้องออกแบบ
 
-### E. ตัวเปรียบเทียบสถานะ
+### E. ตัวเปรียบเทียบสถานะและชุดทดสอบการเล่นอัตโนมัติ (รุ่นแรกเสร็จ 2026-12-03)
 
-- นิยาม trace สถานะแบบกลาง เช่น JSON หนึ่งบรรทัดต่อเฟรม ระบุวัตถุ (ชนิด, ตำแหน่ง, ทิศ, สถานะ), ค่าของเกม (คะแนน, ชีวิต, ด่าน) และเหตุการณ์ (เสียงที่เริ่มหรือหยุด, การเปลี่ยนฉาก)
-- ฝั่ง master อ่านค่าเหล่านี้จาก RAM และ sprite RAM ผ่าน Lua ราย VBlank (อ่านอย่างเดียว ไม่แก้ MAME) แล้วเก็บต่อฉากแบบเดียวกับภาพ ตำแหน่งใน RAM มาจากคลังความรู้
-- ฝั่ง `reimpl/` เขียน trace รูปแบบเดียวกัน ทั้งโปรแกรม SDL และ Defold
-- เกณฑ์ยอมให้คลาดต่อชนิดข้อมูล (เช่น ตำแหน่ง ± กี่พิกเซล, จังหวะ ± กี่เฟรม) และรายงานที่บอกว่าต่างตรงไหน เมื่อไร และเท่าไร
-- ใช้ภาพเต็มเฟรมของ master ประกอบรายงานเพื่อดูข้างกัน
+- [tools/state-diff.py](tools/state-diff.py): อ่านสถานะ RAM จริงของ MAME ผ่าน [probe.lua](tools/mame/probe.lua) เทียบกับ `--trace-state` (JSONL รายขั้น) ของ `reimpl/mappy` บน `--input` ชุดเดียวกัน (ตรวจพิกัด/สถานะ Mappy, Goro, Meowky, ประตู, แทรมโพลีน, ของสะสม, คะแนน, ชีวิต, กล้อง, ด่าน) รองรับ `--from`/`--to`/`--master-start`/`--pos-tol`/`--json-out`
+- [tools/fuzz-playtest.py](tools/fuzz-playtest.py): ชุดทดสอบกฎเกมและบอทสุ่มกดปุ่มอัตโนมัติ (`INV-BROKEN-TRAMPOLINE`, `INV-DOOR-RANGE`, `INV-DOOR-TOGGLE`, `INV-MID-RISE-STEER`, `INV-NO-STUCK-ACTOR`, `INV-CLOSED-DOOR-SOLID`, `INV-BOUNDS`, `INV-HUD-INTEGRITY`, `INV-AUDIO-LOOPS`) ครอบคลุม Round 1–18, ห้องใต้หลังคา, Hurry-Up/Gosenzo, Bonus Round และ `MAPPY_TEST_SUBSTEPS=1`
+- ส่วนต่อยอดในอนาคต: แนบภาพเทียบซ้าย-ขวาอัตโนมัติรอบเฟรมที่ `state-diff` เจอความต่าง และเทียบจังหวะเสียงรายเหตุการณ์
 
 ### F. assets สำหรับ `reimpl/`
 

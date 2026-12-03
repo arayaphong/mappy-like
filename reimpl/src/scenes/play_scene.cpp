@@ -591,6 +591,23 @@ void PlayScene::drain_sfx(std::vector<std::string>& out) {
     bonus_scene_.drain_sfx(out);
 }
 
+const char* PlayScene::phase_name() const {
+    if (phase_ == Phase::BonusRound) {
+        return bonus_scene_.phase_name();
+    }
+    switch (phase_) {
+        case Phase::FirstRoundEntry: return "first_round_entry";
+        case Phase::RespawnReady: return "respawn_ready";
+        case Phase::RespawnPrePlay: return "respawn_pre_play";
+        case Phase::ActivePlay: return "active_play";
+        case Phase::CaughtAndDeath: return "caught_and_death";
+        case Phase::RoundClear: return "round_clear";
+        case Phase::BonusRound: return "bonus_round";
+        case Phase::GameOver: return "game_over";
+    }
+    return "unknown";
+}
+
 void PlayScene::collect_draw_commands(FrameDrawList& out) const {
     out.clear();
 

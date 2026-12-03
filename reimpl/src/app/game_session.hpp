@@ -29,6 +29,11 @@ public:
 
     bool is_attract_cycle_finished() const;
     bool in_attract_mode() const { return mode_ == Mode::Attract; }
+    const char* mode_name() const;
+    bool in_play_mode() const { return mode_ == Mode::Play; }
+    const PlayScene& play_scene() const { return play_scene_; }
+    int credits() const;
+    int high_score() const;
 
 private:
     enum class Mode {

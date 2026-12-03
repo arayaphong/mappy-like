@@ -55,11 +55,13 @@ public:
     void set_entry_ledge_enabled(bool enabled) { entry_ledge_enabled_ = enabled; }
 
     State state() const { return state_; }
+    const char* state_name() const;
     bool is_visible() const { return state_ != State::Hidden; }
     bool is_on_floor() const { return state_ == State::OnFloor; }
     double wx() const { return wx_; }
     double uy() const { return uy_; }
     bool facing_right() const { return facing_right_; }
+    std::size_t shaft_idx() const { return shaft_idx_; }
 
     void emit_draw(FrameDrawList& out, const Camera& cam) const;
 

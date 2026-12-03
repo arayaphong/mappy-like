@@ -1015,6 +1015,28 @@ int CatActor::select_sprite_frame() const {
     }
 }
 
+const char* CatActor::state_name() const {
+    switch (state_) {
+        case State::Inactive: return "inactive";
+        case State::Idle: return "idle";
+        case State::Walk: return "walk";
+        case State::HopOffLedge: return "hop_off_ledge";
+        case State::ShaftFall: return "shaft_fall";
+        case State::TrampolineDip: return "trampoline_dip";
+        case State::TrampolineRise: return "trampoline_rise";
+        case State::AimedRise: return "aimed_rise";
+        case State::CeilingBounce: return "ceiling_bounce";
+        case State::WallRebound: return "wall_rebound";
+        case State::BounceToFloor: return "bounce_to_floor";
+        case State::DoorKnockback: return "door_knockback";
+        case State::Stunned: return "stunned";
+        case State::Blinking: return "blinking";
+        case State::SweptByWave: return "swept_by_wave";
+        case State::ChimneyWait: return "chimney_wait";
+    }
+    return "unknown";
+}
+
 void CatActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     if (state_ == State::Inactive || state_ == State::ChimneyWait) {
         return;

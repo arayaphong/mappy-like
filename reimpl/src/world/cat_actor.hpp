@@ -77,9 +77,15 @@ public:
     bool is_wave_carried() const { return state_ == State::SweptByWave; }
     bool draws_behind_items() const { return behind_items_; }
     bool is_goro() const { return kind_ == Kind::Goro; }
+    const char* kind_name() const { return (kind_ == Kind::Goro) ? "goro" : "meowky"; }
     State state() const { return state_; }
+    const char* state_name() const;
     double wx() const { return wx_; }
     double uy() const { return uy_; }
+    int move_dir() const { return move_dir_; }
+    bool facing_right() const { return facing_right_; }
+    bool is_hiding() const { return ai_goal_ == AiGoal::HidingBehindItem; }
+    bool is_sitting() const { return sitting_pose_; }
 
     void emit_draw(FrameDrawList& out, const Camera& cam) const;
 

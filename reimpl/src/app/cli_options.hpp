@@ -19,6 +19,7 @@ struct CliOptions {
     std::string start_scene;             // optional scene name to start directly at (e.g. "top5")
     int start_round = 1;                 // starting round for playable mode (1..99)
     std::filesystem::path input_path;
+    std::filesystem::path state_trace_path;
     std::filesystem::path assets_dir;
 };
 

@@ -19,6 +19,38 @@
 
 ## บันทึก
 
+### 2026-12-03: เพิ่มระบบทดสอบการเล่นอัตโนมัติ (`--trace-state`, `tools/state-diff.py`, `tools/fuzz-playtest.py`) และตรวจพบบั๊คชุดตั้งต้นครบรายการ
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `00159b8`
+**ทำอะไรไป**
+- **`reimpl/` (`--trace-state <path>`):**
+  - เพิ่ม `--trace-state <path>` ใน [cli_options.{hpp,cpp}](reimpl/src/app/cli_options.hpp) พร้อมเมธอดอ่านสถานะ `const` บน [game_session.{hpp,cpp}](reimpl/src/app/game_session.hpp), [play_scene.{hpp,cpp}](reimpl/src/scenes/play_scene.hpp), [bonus_round_scene.{hpp,cpp}](reimpl/src/scenes/bonus_round_scene.hpp), [mansion_world.hpp](reimpl/src/world/mansion_world.hpp), [mappy_actor.{hpp,cpp}](reimpl/src/world/mappy_actor.hpp), [cat_actor.{hpp,cpp}](reimpl/src/world/cat_actor.hpp), [gosenzo_actor.{hpp,cpp}](reimpl/src/world/gosenzo_actor.hpp) และ [item_system.hpp](reimpl/src/world/item_system.hpp) (ปลอดศัพท์ฮาร์ดแวร์ตามกติกา 100%)
+  - อัปเดต [headless_runner.cpp](reimpl/src/app/headless_runner.cpp) ให้เขียน telemetry JSONL ต่อขั้น (`step`, `mode`, `scene_phase`, `round`, `score`, `lives`, `hurry_stage`, `caught`, `scroll_px`, `items_remaining`, `mappy`, `cats`, `gosenzo`, `trampolines`, `doors`, `sfx`) และข้ามการสร้าง SDL surface/renderer เมื่อไม่ได้ขอ `--trace-av` ทำให้รันฟัซซ์หลักหมื่นขั้นจบในไม่กี่วินาที
+- **เครื่องมือทดสอบและเทียบกับ MAME:**
+  - [tools/state-diff.py](tools/state-diff.py) (งาน E ใน [roadmap.md](docs/roadmap.md)): อ่าน RAM จริงของ MAME ผ่าน [probe.lua](tools/mame/probe.lua) (`$1389`, `$1440..$1453`, `$2000..$213F`, `$2200..$240F`, คะแนน BCD×10 `$2036..$2038`, ไอเทม `$2040`, แทรมโพลีน `$20A0`, ประตู `$20E0`, `Goro`/`Meowky` `$2200..$240F`) เทียบรายเฟรมกับ `--trace-state` บน `--input` ชุดเดียวกัน
+  - [tools/fuzz-playtest.py](tools/fuzz-playtest.py): ชุดตรวจกฎเกมอัตโนมัติ 10 สถานการณ์ (~38,290 ขั้น) รวม `trampoline_break_r1`, `door_toggle_and_range_r1`, `mid_rise_steering_r1`, `goro_no_freeze_r1/r2/r4`, `attic_fuzz_r4`, `hurry_gosenzo_r18`, `bonus_round_fuzz` และ `monkey_play_multi_seed` (รวม `MAPPY_TEST_SUBSTEPS=1`)
+  - [tests/check_state_diff.py](tests/check_state_diff.py) และอัปเดตสถานะงาน E ใน [docs/roadmap.md](docs/roadmap.md)
+**ตรวจแล้ว**
+- `make -C reimpl clean && make -C reimpl -j4`: ผ่าน (`exit 0`, 0 compiler warnings)
+- `python3 tests/check_range_and_assets.py`: ผ่านครบ (`exit 0`, C++ 67 ไฟล์ใน `reimpl/src/` ผ่าน `check_reimpl_clean_source`)
+- `python3 tests/check_scenarios.py`, `python3 tests/check_rom_probe.py`, `python3 tests/check_state_diff.py`: ผ่านครบ (`exit 0`)
+- ผลรัน Red baseline (ยังจงใจไม่แก้บั๊คเกมเพลย์เพื่อยืนยันว่าเครื่องมือจับได้จริง):
+  - `python3 tools/fuzz-playtest.py` (`exit 1`, `2/10` ผ่าน / `8` จับบั๊คได้):
+    1. **`INV-NO-STUCK-ACTOR` (`goro_no_freeze_r4` @ step 1,055):** พบ **Goro ยืนค้างถาวรในสถานะ `idle` ที่ `(167.0, 112.0)`** (ใน [cat_actor.cpp](reimpl/src/world/cat_actor.cpp#L483-L496) เมื่อ `Goro` ลงพื้นใกล้ของสะสมด้วย `State::Idle` และ `scan_goro_items == 1` โค้ดสลับไป `AiGoal::ApproachItem` แล้ว `break` ก่อนเปลี่ยน `state_` เป็น `Walk` ทำให้ค้างนิ่งตลอดกาล)
+    2. **`INV-BROKEN-TRAMPOLINE`:** ทั้ง Mappy ([mappy_actor.cpp](reimpl/src/world/mappy_actor.cpp#L309-L324)) และแมว ([cat_actor.cpp](reimpl/src/world/cat_actor.cpp#L669-L686)) เด้งบนแทรมโพลีนที่ขาด (`bounces=4`, `broken=true`) ต่อกลางอากาศแทนที่จะตกลงปล่อง
+    3. **`INV-DOOR-RANGE` + `INV-DOOR-TOGGLE` (`door_toggle_and_range_r1`):** กดเปิดประตูจากระยะ `117 px` ข้ามปล่องได้ ([mansion_world.cpp](reimpl/src/world/mansion_world.cpp#L243-L271)) และประตูปกติเปิดแล้วกดปิดกลับไม่ได้ ([door.cpp](reimpl/src/world/door.cpp#L44-L51))
+    4. **`INV-MID-RISE-STEER` (`mid_rise_steering_r1`):** กดซ้ายสั้นๆ 2 ขั้นตอนเริ่มพุ่งขึ้นแล้วปล่อย/กดขวา โค้ดล็อก `rise_aim_dir_` ถาวรใน [mappy_actor.cpp](reimpl/src/world/mappy_actor.cpp#L373-L377)
+  - `python3 tools/state-diff.py --scenario coin-start --from 1405 --to 2000` และสคริปต์เด้งแทรมโพลีน 4 ครั้งเทียบ MAME (`1405–1950`):
+    5. **`FirstRoundEntry` เลื่อมเวลา ~33 เฟรม:** `reimpl` เข้า `ActivePlay` ราวเฟรม `1,372` แทนที่จะเป็น `1,405` ของ MAME ทำให้ปุ่มซ้ายใน `coin-start` ถูกอ่านก่อนกำหนดจนพิกัดต่างจาก MAME ตั้งแต่เฟรม `1,405` (`409` vs `377`)
+    6. **ไม่มีคะแนน `+10` ต่อการเด้งแทรมโพลีน:** MAME บวก `10` คะแนนตั้งแต่เฟรม `1,428` และ Mappy ตกบ่อตายที่เฟรม `1,828` หลังแทรมโพลีนขาด แต่ `reimpl` ได้ `0` คะแนนและไม่ตกตาย
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ลงมือแก้บั๊คทั้ง 6 รายการข้างต้นใน `reimpl/src/` (ตั้งใจส่งมอบผลสแกนชุดแรกให้ชัดเจนก่อนเริ่มไล่แก้)
+**ข้อควรรู้**
+- รันตรวจความคืบหน้าขณะแก้บั๊คได้ทันทีด้วย `./tools/fuzz-playtest.py` (~5 วินาที) และ `python3 tools/state-diff.py --scenario coin-start --from 1134 --to 2000`
+**งานถัดไป** ไล่แก้บั๊คทั้ง 6 รายการ (เริ่มจาก `Goro` ยืนค้าง, แทรมโพลีนขาดตกตาย+คะแนน `+10`, ระบบประตูใกล้ตัว+เปิด-ปิดซ้ำ, เล็งออกปล่องกลางอากาศ และจังหวะ `FirstRoundEntry` 33 เฟรมเทียบ MAME) จน `fuzz-playtest.py` และ `state-diff.py` ผ่านเขียว
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-03, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-03: เพิ่ม Bonus Round (ด่านโบนัสลูกโป่ง Round 3, 7, 11, 15... และ `--scene bonus`) ครบทั้งภาพ เสียง และสรุปคะแนน
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `b24add6`

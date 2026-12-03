@@ -46,6 +46,7 @@ public:
 
     bool is_active() const { return state_ != State::Inactive; }
     State state() const { return state_; }
+    const char* state_name() const;
     double wx() const { return wx_; }
     double uy() const { return uy_; }
 

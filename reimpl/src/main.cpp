@@ -118,6 +118,7 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
                 std::vector<std::string> sfx_queue;
                 const uint64_t perf_freq = SDL_GetPerformanceFrequency();
                 uint64_t last_counter = SDL_GetPerformanceCounter();
+                double sim_accum_sec = 0.0;
                 bool running = true;
 
                 while (running) {
@@ -132,6 +133,8 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
                             } else if (key == SDLK_r) {
                                 sdl_audio.stop_all();
                                 reset_to_start();
+                                sim_accum_sec = 0.0;
+                                last_counter = SDL_GetPerformanceCounter();
                             } else if (key == SDLK_a) {
                                 auto_loop = !auto_loop;
                                 update_window_title(window, opt.start_scene, opt.start_frame, auto_loop, displayed_fps);
@@ -142,10 +145,14 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
                                     } else {
                                         mappy::seek_attract_frame(sequence, loop_start_frame);
                                     }
+                                    sim_accum_sec = 0.0;
+                                    last_counter = SDL_GetPerformanceCounter();
                                 }
                             } else if (key == SDLK_n || key == SDLK_TAB) {
                                 sdl_audio.stop_all();
                                 sequence.skip_to_next_scene();
+                                sim_accum_sec = 0.0;
+                                last_counter = SDL_GetPerformanceCounter();
                             }
                         }
                     }
@@ -165,6 +172,30 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
                         update_window_title(window, opt.start_scene, opt.start_frame, auto_loop, displayed_fps);
                     }
 
+                    // Step simulation in fixed VBlank increments so physics & Cat AI stay deterministic across any display FPS.
+                    sim_accum_sec += dt_sec;
+                    while (sim_accum_sec >= mappy::kVBlankSec) {
+                        sim_accum_sec -= mappy::kVBlankSec;
+                        sequence.advance(mappy::kVBlankSec);
+                        sfx_queue.clear();
+                        sequence.drain_sfx(sfx_queue);
+                        for (const std::string& sfx : sfx_queue) {
+                            sdl_audio.play(sfx);
+                        }
+                        if (sequence.is_finished()) {
+                            if (auto_loop) {
+                                sdl_audio.stop_all();
+                                if (!opt.start_scene.empty()) {
+                                    reset_to_start();
+                                } else {
+                                    mappy::seek_attract_frame(sequence, loop_start_frame);
+                                }
+                            }
+                            sim_accum_sec = 0.0;
+                            break;
+                        }
+                    }
+
                     int win_w = 0;
                     int win_h = 0;
                     SDL_GetRendererOutputSize(renderer, &win_w, &win_h);
@@ -172,21 +203,6 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
 
                     sequence.collect_draw_commands(draw_list);
                     sdl_renderer.render_frame(viewport, draw_list);
-
-                    sequence.advance(dt_sec);
-                    sfx_queue.clear();
-                    sequence.drain_sfx(sfx_queue);
-                    for (const std::string& sfx : sfx_queue) {
-                        sdl_audio.play(sfx);
-                    }
-                    if (auto_loop && sequence.is_finished()) {
-                        sdl_audio.stop_all();
-                        if (!opt.start_scene.empty()) {
-                            reset_to_start();
-                        } else {
-                            mappy::seek_attract_frame(sequence, loop_start_frame);
-                        }
-                    }
 
                     if (opt.fps_cap > 0) {
                         const double target_sec = 1.0 / static_cast<double>(opt.fps_cap);

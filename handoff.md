@@ -19,6 +19,25 @@
 
 ## บันทึก
 
+### 2026-12-03: เพิ่ม Fixed Physics Step (`kVBlankSec`) ในลูปหน้าต่าง GUI ([main.cpp](reimpl/src/main.cpp))
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `5d5ea30`
+**ทำอะไรไป**
+- เพิ่ม Fixed Timestep accumulator (`sim_accum_sec`) ใน `run_windowed()` ([reimpl/src/main.cpp](reimpl/src/main.cpp)) ให้สะสมเวลาจริงจาก `SDL_GetPerformanceCounter()` แล้วสั่ง `sequence.advance(mappy::kVBlankSec)` + `drain_sfx()` เป็นสเต็ปคงที่ทีละ `kVBlankSec` (`0.0165s`) ก่อนเรนเดอร์ เพื่อแยกจังหวะฟิสิกส์/AI ของ `CatActor` ออกจากอัตรารีเฟรชหน้าจอและป้องกันการแตกแขนงแบบไม่ซ้ำเดิมเมื่อเปิดหน้าต่าง GUI (โดยที่ `world/` และ `scenes/` ยังคงสถาปัตยกรรม `dt_sec` ต่อเนื่องล้วน)
+- รีเซ็ต `sim_accum_sec = 0.0` และ `last_counter = SDL_GetPerformanceCounter()` เมื่อกดปุ่ม `R`, `N`/`Tab` หรือ `A` (ขณะรีสตาร์ทลูปที่จบแล้ว) รวมถึงเมื่อครบรอบ auto-loop
+- อัปเดตตัวอย่างคำสั่งใน [README.md](README.md) ให้แสดง `[--help]` ของ `./reimpl/mappy`
+**ตรวจแล้ว**
+- `make reimpl` ผ่าน `exit 0`, 0 warnings (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
+- ทดสอบ smoke test โหมด `run_windowed` แบบ offscreen (`SDL_VIDEODRIVER=dummy`, `SDL_AUDIODRIVER=dummy`) ด้วย `--fps 144 --scene demo-play` และ `--no-vsync --scene demo-play` นาน 0.8 วินาที: ทำงานต่อเนื่องไม่มี crash และไม่มี stderr error
+- `python3 tests/check_range_and_assets.py`, `python3 tests/check_scenarios.py` และ `python3 tests/check_rom_probe.py` ผ่านครบทุกข้อหลังแก้โค้ดครั้งสุดท้าย (`exit 0`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- การเปิดหน้าต่าง GUI จริงบนเดสก์ท็อป (เช่น `./reimpl/mappy --scene demo-play`) เพื่อสังเกตความสม่ำเสมอด้วยตาข้ามหลายรอบ (ตรวจแล้วเฉพาะ dummy windowed smoke test และ headless suites)
+**ข้อควรรู้**
+- วงจร `sim_accum_sec` อยู่ที่ระดับ game loop ของหน้าต่าง GUI เท่านั้น ส่วนโหมด `--headless` ยังคงส่ง `kVBlankSec` และ `MAPPY_TEST_SUBSTEPS=1` (`0.37+0.41+0.22`) เข้าซีนตรงตามเดิมเพื่อทดสอบความต่อเนื่องของ `dt_sec`
+**งานถัดไป** ลุยโหมดหยอดเหรียญและเล่นจริง (`coin-start` → Round 1 Playable) หรือสร้างเครื่องมือ `tools/state-diff.py` (งาน E)
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-03, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-03: เพิ่มตัวเลือก `-h` / `--help` ใน CLI ของ `./reimpl/mappy`
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `587ebaf`

@@ -70,7 +70,7 @@ void DemoPlayScene::reset() {
     world_.camera().lock_at(232.0);
     world_.items().set_visible(true);
 
-    // Closed power doors start at gold (color index 3) on master frame 3641.
+    // Closed power doors start at gold (color index 3) when Round 1 appears.
     for (Door& door : world_.doors()) {
         if (door.is_power()) {
             door.set_closed_color_idx(3);
@@ -260,7 +260,7 @@ void DemoPlayScene::collect_draw_commands(FrameDrawList& out) const {
 
     const int k = static_cast<int>(std::floor(scene_sec_ / kSimStepSec + 1e-6));
     if (k == 0) {
-        // Master f=3632: cleared tilemap leaves logo + Mappy pose 3 for 1 VBlank over HUD.
+        // Step 0: clear playfield while leaving logo + Mappy pose 3 for one step over HUD.
         ImageDrawCmd logo;
         logo.image = "ui/mappy_logo";
         logo.rel_x = 25.0 / kRefW;
@@ -280,7 +280,7 @@ void DemoPlayScene::collect_draw_commands(FrameDrawList& out) const {
     }
 
     if (k < 9) {
-        // Master f=3633..3640: black playfield + persistent HUD (no round rose yet).
+        // Steps 1..8: black playfield + persistent HUD (no round rose yet).
         emit_hud(out, HudState{});
         return;
     }

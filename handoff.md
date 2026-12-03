@@ -19,6 +19,28 @@
 
 ## บันทึก
 
+### 2026-12-03: เก็บกวาดหลังม่าน `reimpl/` เฟส 4 — กวาดคอมเมนต์/ชื่ออ้างฮาร์ดแวร์ทั้งหมดและเพิ่ม automated source guard
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `139126a`
+**ทำอะไรไป**
+- กวาดคอมเมนต์และชื่อตัวแปรอ้างฮาร์ดแวร์/MAME/VBlank/ROM/RAM/tilemap/DIP-switch/เลขเฟรมทั้งหมดใน 20 ไฟล์ใต้ `reimpl/src/` โดยคงข้อความหน้าม่าน `"RAM OK"`, `"ROM"`, `"ROM OK"`, `"I/O OK"`, `"CREDIT 0"` ไว้ตามต้นฉบับทุกประการ:
+  - [headless_runner.cpp](reimpl/src/app/headless_runner.cpp): เปลี่ยน `kClocksPerFrame` → `kTraceTimestampStep` และลบคำว่า `MAME` ในคอมเมนต์
+  - [draw_commands.hpp](reimpl/src/core/draw_commands.hpp), [input.hpp](reimpl/src/core/input.hpp), [sdl_renderer.cpp](reimpl/src/platform/sdl_renderer.cpp): ปรับคอมเมนต์จาก `arcade`/`ROM`/`MAME` เป็นภาษาเกมเอนจินสมัยใหม่
+  - [boot_self_test_scene.{hpp,cpp}](reimpl/src/scenes/boot_self_test_scene.hpp), [title_scene.{hpp,cpp}](reimpl/src/scenes/title_scene.hpp), [starring_scene.{hpp,cpp}](reimpl/src/scenes/starring_scene.hpp), [howto_scene.hpp](reimpl/src/scenes/howto_scene.hpp), [demo_play_scene.{hpp,cpp}](reimpl/src/scenes/demo_play_scene.hpp), [top5_scene.{hpp,cpp}](reimpl/src/scenes/top5_scene.hpp): ถอดเลขเฟรม MAME (`747..801`, `802..1016`, `1974-3631`, `5535-6311`), `VBlank`, `tilemap`, `attr bit`, `DIP switch`, และที่อยู่ ROM `$A890..$A8F5` ออกจากคอมเมนต์ เหลือเฉพาะคำอธิบายเฟส/สถานะของฉากและเวลาหน่วยวินาที
+  - [cat_actor.cpp](reimpl/src/world/cat_actor.cpp), [item_system.hpp](reimpl/src/world/item_system.hpp), [mansion_layout.cpp](reimpl/src/world/mansion_layout.cpp), [mappy_actor.cpp](reimpl/src/world/mappy_actor.cpp), [microwave.{hpp,cpp}](reimpl/src/world/microwave.hpp), [door.hpp](reimpl/src/world/door.hpp), [mansion_world.cpp](reimpl/src/world/mansion_world.cpp): เปลี่ยนคอมเมนต์ `-frame`/`px/frame`/`ram_x`/ที่อยู่ ROM `$20E0..$212F` เป็นหน่วยขั้นเวลา (`-step`), วินาที (`s`), และ `px/s`
+- [check_range_and_assets.py](tests/check_range_and_assets.py): เพิ่ม `check_reimpl_clean_source()` สแกนไฟล์ `.hpp`/`.cpp` ทั้งหมด 50 ไฟล์ใน `reimpl/src/` (ยกเว้นเฉพาะข้อความหน้าม่าน `"RAM OK"`, `"ROM OK"`, `"ROM"`) เพื่อป้องกันไม่ให้ศัพท์ฮาร์ดแวร์/MAME/VBlank/ที่อยู่ ROM/ตัวแปร `_frames` ในเลเยอร์เกมหลุดกลับเข้ามาอีก
+**ตรวจแล้ว**
+- `make -C reimpl clean && make reimpl` ผ่าน `exit 0`, 0 warnings (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทุกข้อ (`exit 0`, `check_reimpl_clean_source` ตรวจครบ 50 ไฟล์ใน `reimpl/src` = 0 violations)
+- `python3 tests/check_scenarios.py` และ `python3 tests/check_rom_probe.py` ผ่านครบทุกข้อ (`exit 0`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- งานเก็บกวาดหลังม่าน `reimpl/` ครบทั้ง 4 เฟสแล้ว (เฟส 1–4)
+**ข้อควรรู้**
+- งานถัดไปใน [roadmap](docs/roadmap.md) คือสร้าง `PlayScene` (Interactive Playable Round 1+: รับคีย์บอร์ดซ้าย/ขวา/เปิดประตู, loop เสียง/จังหวะเกม, ระบบชีวิต/โบนัส/ด่านต่อเนื่อง) บน `MansionWorld` ที่สะอาดแล้ว
+**งานถัดไป** ออกแบบและสร้าง `PlayScene` สำหรับเล่น Round 1+ แบบโต้ตอบ
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-03, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-03: เก็บกวาดหลังม่าน `reimpl/` เฟส 3 — คลี่เบื้องหลัง `SpriteTestScene` และ `boot_sprite_test.tsv` เป็นคีย์เฟรมสไปรต์สมัยใหม่ (ไร้ 64 ช่องฮาร์ดแวร์)
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `7b35706`

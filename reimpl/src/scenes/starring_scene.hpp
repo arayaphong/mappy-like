@@ -5,10 +5,10 @@
 
 namespace mappy {
 
-// Reproduces the arcade `starring` cast-introduction sequence (frames 1017-1973):
+// Cast-introduction `starring` attract-mode sequence:
 //   1. Smooth horizontal camera scroll from Title screen leftwards to "STARRING"
 //   2. MAPPY logo continuously slides down as a curtain revealing Mappy, Goro, and Meowky
-//   3. Logo wraps to top, slides into place above the cast, holds 210 frames, then
+//   3. Logo wraps to top, slides into place above the cast, holds ~3.465 s, then
 //      clears cast and slides to the howto-house intro position (uy = 80).
 class StarringScene final : public Scene {
 public:

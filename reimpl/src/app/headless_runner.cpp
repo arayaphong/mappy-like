@@ -23,7 +23,7 @@ constexpr uint32_t kTraceSampleRate = 192000;
 constexpr uint32_t kTraceSamples = 3168;
 constexpr int kRawRasterW = 288;
 constexpr int kRawRasterH = 224;
-constexpr uint64_t kClocksPerFrame = 25344;
+constexpr uint64_t kTraceTimestampStep = 25344;
 
 void write_u32_le(uint8_t* dst, uint32_t v) {
     dst[0] = static_cast<uint8_t>(v & 0xFF);
@@ -38,7 +38,7 @@ void write_u64_le(uint8_t* dst, uint64_t v) {
     }
 }
 
-// Rotate 224x288 upright ARGB8888 surface 90 deg CCW back to raw 288x224 MAME raster.
+// Rotate 224x288 upright ARGB8888 surface 90 deg CCW to 288x224 binary trace raster.
 void portrait_to_raw_raster(const SDL_Surface* portrait, std::vector<uint32_t>& raw_out) {
     const auto* pitch_bytes = static_cast<const uint8_t*>(portrait->pixels);
     for (int ry = 0; ry < kRawRasterH; ++ry) {
@@ -117,8 +117,8 @@ int run_headless(const CliOptions& opt, SceneSequence& sequence) {
                     std::memcpy(header, "MPNF", 4);
                     write_u32_le(header + 4, kTraceVersion);
                     write_u64_le(header + 8, frame);
-                    write_u64_le(header + 16, kClocksPerFrame * (frame + 1));
-                    write_u64_le(header + 24, kClocksPerFrame * frame);
+                    write_u64_le(header + 16, kTraceTimestampStep * (frame + 1));
+                    write_u64_le(header + 24, kTraceTimestampStep * frame);
                     write_u32_le(header + 32, kTraceSampleRate);
                     write_u32_le(header + 36, kTraceSamples);
 

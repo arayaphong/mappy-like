@@ -44,12 +44,12 @@ constexpr std::array<double, 6> kTrampolineRiseDip = {
     1.0 / 3.0, 0.0, -1.0 / 3.0, -2.0 / 3.0, -1.0 / 3.0, 0.0
 };
 
-// CeilingBounce: 11-frame cumulative dy from ceiling trigger uy.
+// CeilingBounce: 11-step cumulative dy from ceiling trigger uy.
 constexpr std::array<double, 11> kCeilingBounceDy = {
     -2.0, -3.0, -4.0, -5.0, -5.0, -5.0, -5.0, -4.0, -3.0, -2.0, 0.0
 };
 
-// WallRebound: 5-frame arc back toward shaft center after blocked outer-wall aim.
+// WallRebound: 5-step arc back toward shaft center after blocked outer-wall aim.
 constexpr std::array<Vec2, 5> kWallReboundArc = {{
     {1.0, 1.0}, {2.0, 1.0}, {3.0, 2.0}, {4.0, 3.0}, {5.0, 4.0},
 }};

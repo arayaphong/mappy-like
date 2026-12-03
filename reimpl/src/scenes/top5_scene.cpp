@@ -15,8 +15,8 @@ constexpr double kScrollStartPx = 236.0;
 constexpr double kScrollSpeedPxPerSec = 2.0 / kSimStepSec;
 constexpr double kPreScrollHoldSec = 32.0 * kSimStepSec;
 constexpr double kRowHighlightSec = 75.0 * kSimStepSec;
-// Row 0 displays 1 frame earlier as it settles from scroll, giving 8 white + 66 blink VBlanks
-// (vs 9 white + 66 blink VBlanks on rows 1..4).
+// Row 0 displays 1 step earlier as it settles from scroll, giving 8 white + 66 blink steps
+// (vs 9 white + 66 blink steps on rows 1..4).
 constexpr double kRow0InitialElapsedSec = 1.0 * kSimStepSec;
 constexpr double kPostHighlightHoldSec = 62.0 * kSimStepSec;
 constexpr double kPostScrollHoldSec = 73.0 * kSimStepSec;

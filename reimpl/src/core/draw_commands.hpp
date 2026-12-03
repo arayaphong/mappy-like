@@ -54,7 +54,7 @@ struct TrampolineDrawCmd {
 // Hybrid smooth door drawn in background layer:
 // - Normal wooden door (`is_power = false`, `door_normal.png`, opens right)
 // - Power / microwave door (`is_power = true`, `door_power.png` + `door_power_open.png`, opens left)
-// Hits the exact 4 arcade keyframes at progress = 0, 1, 2, 3 and smoothly interpolates
+// Hits the exact 4 swing keyframes at progress = 0, 1, 2, 3 and smoothly interpolates
 // hinge x and panel width in between for silky-smooth high-FPS animation.
 struct DoorDrawCmd {
     double rel_x = 0.0;        // 24x24 cell left edge as fraction of 224

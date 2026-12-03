@@ -289,7 +289,7 @@ void SdlRenderer::draw_doors(const SDL_Rect& viewport,
 
 void SdlRenderer::draw_trampolines(const SDL_Rect& viewport,
                                    const std::vector<TrampolineDrawCmd>& cmds) {
-    // Verified procedural parabola parameters matching MAME 0/28 px across all states:
+    // Procedural parabola parameters across all deflection states:
     //   |dip| = 0   -> flat        (y0 =  0.00, d = 0.00)
     //   |dip| = 1/3 -> shallow ±2  (y0 = -0.05, d = 1.70)
     //   |dip| = 2/3 -> medium  ±4  (y0 = -0.35, d = 4.25)

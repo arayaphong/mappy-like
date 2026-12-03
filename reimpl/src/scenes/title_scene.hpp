@@ -5,10 +5,10 @@
 
 namespace mappy {
 
-// Reproduces the arcade `title` attract-mode segment (frames 802-1016):
-//   - 802-833 (32 frames): "NAMCO PRESENTS."
-//   - 834-893 (60 frames): + full `mappy_logo.png`
-//   - 894-1016 (123 frames): + "© 1983 NAMCO", "ALL RIGHTS RESERVED", and `namco_logo.png`
+// Title attract-mode segment:
+//   - Phase 0 (0.528 s): "NAMCO PRESENTS."
+//   - Phase 1 (0.990 s): + full `mappy_logo.png`
+//   - Phase 2 (2.0295 s): + "© 1983 NAMCO", "ALL RIGHTS RESERVED", and `namco_logo.png`
 class TitleScene final : public Scene {
 public:
     const char* name() const override { return "title"; }

@@ -124,7 +124,7 @@ MansionLayout make_round1_layout() {
         {3, 422.0, 261.0, 28.0, 427.0, true,  412.0, false, 0.0},
     };
 
-    // Ten doors (24x24 swing bounding boxes, matching ROM door table $20E0..$212F):
+    // Ten doors (24x24 swing bounding boxes across the 6 floors):
     layout.doors = {
         {352.0, 72.0,  true,  false},
         {80.0,  72.0,  false, true},
@@ -138,7 +138,7 @@ MansionLayout make_round1_layout() {
         {80.0,  232.0, true,  true},
     };
 
-    // Ten stolen goods (5 pairs) in exact ROM item table ($2040..$209A) slot order:
+    // Ten stolen goods (5 pairs) ordered by evaluation priority:
     layout.items = {
         {0, 0, 385.0, 80.0,  397.0, 68.0,  6.0, 2.0, 0.0, 0.0},  // Radio #1
         {0, 0, 193.0, 176.0, 205.0, 164.0, 6.0, 2.0, 0.0, 0.0},  // Radio #2

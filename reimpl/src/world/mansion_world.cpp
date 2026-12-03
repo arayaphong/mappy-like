@@ -308,7 +308,7 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
         microwave_.emit_draw(out, camera_);
     }
 
-    // 4. Persistent arcade HUD.
+    // 4. Persistent score & credit HUD.
     if (include_hud) {
         emit_hud(out, hud_);
     }

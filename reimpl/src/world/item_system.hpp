@@ -12,7 +12,7 @@
 namespace mappy {
 
 // Manages all collectible mansion items, Mappy's active-pair blinking rule,
-// 121-frame score popups, 120-frame x2/x3/x4 multiplier badges, and item SFX.
+// timed score popups (~2.0 s), x2/x3/x4 multiplier badges (~1.98 s), and item SFX.
 class ItemSystem {
 public:
     struct Instance {

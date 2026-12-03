@@ -30,7 +30,7 @@ public:
     bool open();
 
     // Advance door swing animation.
-    // Outputs one-shot edge triggers on the frame they cross.
+    // Outputs one-shot edge triggers on the step they cross.
     struct UpdateEvents {
         bool slammed = false;         // normal door began swinging open
         bool fire_microwave = false;  // power door spawned microwave wave

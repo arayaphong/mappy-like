@@ -12,11 +12,11 @@ namespace {
 
 using colors::kIceWhite;
 
-// Total duration = (32 + 60 + 123) * 0.0165s = 215 frames (802..1016):
+// Phase durations (total = 3.5475 s):
 constexpr std::array<double, 3> kPhaseHoldSec = {
-    32 * kSimStepSec,   // 802-833: NAMCO PRESENTS.
-    60 * kSimStepSec,   // 834-893: + MAPPY logo
-    123 * kSimStepSec,  // 894-1016: + copyright + red NAMCO logo
+    32 * kSimStepSec,   // Phase 0: NAMCO PRESENTS.
+    60 * kSimStepSec,   // Phase 1: + MAPPY logo
+    123 * kSimStepSec,  // Phase 2: + copyright + red NAMCO logo
 };
 
 }  // namespace
@@ -51,10 +51,10 @@ void TitleScene::collect_draw_commands(FrameDrawList& out) const {
     // Persistent top/bottom HUD:
     emit_hud(out);
 
-    // Step 1 (802+): "NAMCO PRESENTS."
+    // Step 1: "NAMCO PRESENTS."
     put_stage_text(out.bg_texts, 7, 5, kIceWhite, "NAMCO PRESENTS.");
 
-    // Step 2 (834+): Full assembled MAPPY logo (176x48 RGBA in ui/mappy_logo.png)
+    // Step 2: Full assembled MAPPY logo (176x48 RGBA in ui/mappy_logo.png)
     if (phase_ >= 1) {
         ImageDrawCmd logo;
         logo.image = "ui/mappy_logo";
@@ -63,7 +63,7 @@ void TitleScene::collect_draw_commands(FrameDrawList& out) const {
         out.sprites.push_back(std::move(logo));
     }
 
-    // Step 3 (894+): Copyright lines + full assembled red NAMCO mark (ui/namco_logo.png)
+    // Step 3: Copyright lines + full assembled red NAMCO mark (ui/namco_logo.png)
     if (phase_ >= 2) {
         put_stage_text(out.bg_texts, 8, 24, kIceWhite, "\xC2\xA9 1983 NAMCO");
         put_stage_text(out.bg_texts, 5, 26, kIceWhite, "ALL RIGHTS RESERVED");

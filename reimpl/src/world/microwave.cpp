@@ -53,8 +53,7 @@ MicrowaveBeam::StepResult MicrowaveBeam::update(double dt_sec, double scroll_px)
     if (active_) {
         age_sec_ += dt_sec;
         wx_ = start_wx_ + dir_ * (age_sec_ * kBeamSpeedPxPerSec);
-        // Deactivate once the 16 px beam sprite exits the visible 224 px camera window:
-        // for howto left sweep (start=160, scroll=37), exits at age 111 frames (wx+15.5 = 36.75 < 37.0).
+        // Deactivate once the 16 px beam sprite exits the visible 224 px camera window.
         if (wx_ + 15.5 < scroll_px || wx_ > scroll_px + kRefW) {
             active_ = false;
             res.beam_finished = true;

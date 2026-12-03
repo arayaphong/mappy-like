@@ -4,6 +4,7 @@
 import hashlib
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -685,7 +686,56 @@ def check_top5_scene():
           f"attract sequence transitions DemoPlayScene -> Top5Scene automatically (blank={transition_blank_seen}, settled={transition_top5_settled})")
 
 
+def check_reimpl_clean_source():
+    """Guard against hardware/MAME/VBlank/frame-counter terminology leaking back into reimpl/src/."""
+    reimpl_src = ROOT / "reimpl" / "src"
+    files = sorted(p for p in reimpl_src.rglob("*") if p.is_file() and p.suffix in (".hpp", ".cpp"))
+    check(len(files) > 0, f"reimpl/src contains C++ source files ({len(files)})")
+
+    forbidden = re.compile(
+        r"(\b(?:mame|vblank|vblanks|tilemap|rom|ram|vram|prom|6809|15xx|lfsr|spriteram|cpu|master|arcade)\b"
+        r"|\bdip\s+switch(?:es)?\b"
+        r"|\battr\s+bit\b"
+        r"|\bram_x\b"
+        r"|\$[0-9A-Fa-f]{2,4}\b"
+        r"|\bmp[x1]_[0-9a-z.]+\b"
+        r"|\b\d+-frame\b"
+        r"|\b\d+\s*frames?\b"
+        r"|\bframes?\s+\d{3,4}\b"
+        r"|\b\d{3,4}-\d{3,4}\b"
+        r"|\(\d{3,4}\+\)"
+        r"|\(\d+f\)"
+        r"|\bpx/frame\b"
+        r"|\bslots?\s+\d+\b"
+        r"|\b(?:kClocksPerFrame|SlotDelta|SpriteSlotState|kGfxOffsets|num_slots_)\b)",
+        re.IGNORECASE,
+    )
+    frame_var = re.compile(r"\b\w+_frames\b")
+    front_of_house_literals = re.compile(r'"(?:RAM OK|ROM OK|ROM)"')
+
+    violations = []
+    for path in files:
+        rel = path.relative_to(ROOT)
+        in_game_layer = rel.parts[2] in ("core", "world", "scenes", "platform") if len(rel.parts) > 2 else False
+        for lineno, raw in enumerate(path.read_text().splitlines(), 1):
+            masked = front_of_house_literals.sub('""', raw)
+            match = forbidden.search(masked)
+            if match:
+                violations.append(f"{rel}:{lineno}: [{match.group(0)}]")
+                continue
+            if in_game_layer:
+                fv = frame_var.search(masked)
+                if fv:
+                    violations.append(f"{rel}:{lineno}: [{fv.group(0)}]")
+
+    detail = ", ".join(violations[:8]) + (" ..." if len(violations) > 8 else "")
+    check(not violations,
+          f"reimpl/src is free of hardware/MAME/VBlank/frame-counter terminology"
+          + (f" ({len(violations)} found: {detail})" if violations else ""))
+
+
 def main():
+    check_reimpl_clean_source()
     check_frame_ranges()
     check_assets()
     check_reimpl_sprite_test()

@@ -7,7 +7,7 @@
 
 namespace mappy {
 
-// Rainbow microwave beam fired from an opened power door (1.25 px/frame, 3 cycling palettes)
+// Rainbow microwave beam fired from an opened power door (~75.76 px/s, 3 cycling palettes)
 // plus its floating wave-sweep score popup.
 class MicrowaveBeam {
 public:

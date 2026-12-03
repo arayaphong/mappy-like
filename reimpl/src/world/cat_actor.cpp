@@ -27,7 +27,7 @@ constexpr std::array<double, 15> kLiveKnockbackDx = {
     30.0, 32.0, 34.0, 35.0, 36.0, 37.0, 38.0,
 };
 
-// HopOffLedge: 21-frame arc (px) from floor edge onto shaft center.
+// HopOffLedge: 21-step arc (px) from floor edge onto shaft center.
 constexpr std::array<Vec2d, 22> kHopArc = {{
     {0.0, 0.0},
     {1.0, 0.0},   {1.0, -1.0},  {1.0, -2.0},  {2.0, -3.0},  {2.0, -4.0},
@@ -37,7 +37,7 @@ constexpr std::array<Vec2d, 22> kHopArc = {{
     {15.0, 0.0},
 }};
 
-// BounceToFloor: 19-frame arc (px) from shaft exit to floor touchdown (+18, +3).
+// BounceToFloor: 19-step arc (px) from shaft exit to floor touchdown (+18, +3).
 constexpr std::array<Vec2d, 20> kBounceArc = {{
     {0.0, 0.0},
     {1.0, -1.0},  {2.0, -2.0},  {3.0, -2.0},  {4.0, -3.0},  {5.0, -3.0},
@@ -46,12 +46,12 @@ constexpr std::array<Vec2d, 20> kBounceArc = {{
     {16.0, -1.0}, {16.0, 0.0},  {17.0, 1.0},  {17.0, 2.0},
 }};
 
-// CeilingBounce: 11-frame vertical rebound (px).
+// CeilingBounce: 11-step vertical rebound (px).
 constexpr std::array<double, 12> kCeilingBounceDy = {
     0.0, -2.0, -3.0, -4.0, -5.0, -5.0, -5.0, -5.0, -4.0, -3.0, -2.0, 0.0,
 };
 
-// WallRebound: 5-frame arc back toward shaft center (px).
+// WallRebound: 5-step arc back toward shaft center (px).
 constexpr std::array<Vec2d, 6> kWallReboundArc = {{
     {0.0, 0.0}, {1.0, 1.0}, {2.0, 1.0}, {3.0, 2.0}, {4.0, 3.0}, {5.0, 4.0},
 }};
@@ -80,7 +80,7 @@ constexpr double kTopFloorUy = 80.0;
 constexpr double kBottomFloorUy = 240.0;
 constexpr double kFloorSpacing = 32.0;
 constexpr double kCeilingTriggerUy = 75.5;
-// MansionLayout floor/shaft coords use Mappy's sprite-X origin (ram_x - 1); cats align at ram_x + 1.
+// MansionLayout floor/shaft coords use Mappy's sprite origin; cat horizontal triggers sit +2 px right.
 constexpr double kCatLayoutOffsetX = 2.0;
 
 template <std::size_t N>

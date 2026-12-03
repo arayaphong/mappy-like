@@ -16,7 +16,7 @@ struct HighScoreEntry {
 
 std::array<HighScoreEntry, 5> default_top5_entries();
 
-// Reproduces the arcade `TOP 5` high-score table attract segment (Master frames 5,535-6,311):
+// High-score table attract scene (`top5`):
 //   - Blank pause (with persistent HUD + Round 1 rose flag)
 //   - Smooth horizontal scroll-in of compact blue-roof mansion containing the TOP 5 table
 //   - Row-by-row green/blue blink reveal turning each row permanently yellow

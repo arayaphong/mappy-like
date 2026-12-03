@@ -12,16 +12,16 @@ namespace {
 
 using colors::kCream;
 
-// Duration of each distinct screen across frames 747..801 (total = 55 * 0.0165s):
+// Duration of each distinct screen phase (total = 55 * kSimStepSec):
 constexpr std::array<double, 8> kPhaseHoldSec = {
-    22 * kSimStepSec,  // 747-768: RAM OK, ROM
-    4 * kSimStepSec,   // 769-772: RAM OK, ROM OK
-    2 * kSimStepSec,   // 773-774: RAM OK, ROM OK, I/O
-    4 * kSimStepSec,   // 775-778: RAM OK, ROM OK, I/O OK
-    1 * kSimStepSec,   // 779:     DIP switch labels
-    2 * kSimStepSec,   // 780-781: DIP switch values
-    7 * kSimStepSec,   // 782-788: SCROLL 00
-    13 * kSimStepSec,  // 789-801: Score header + CREDIT 0
+    22 * kSimStepSec,  // Phase 0: check line 1 + line 2 label
+    4 * kSimStepSec,   // Phase 1: line 2 OK
+    2 * kSimStepSec,   // Phase 2: I/O label
+    4 * kSimStepSec,   // Phase 3: I/O OK
+    1 * kSimStepSec,   // Phase 4: configuration labels
+    2 * kSimStepSec,   // Phase 5: configuration values
+    7 * kSimStepSec,   // Phase 6: SCROLL 00
+    13 * kSimStepSec,  // Phase 7: score header + CREDIT 0
 };
 
 void put_stage(FrameDrawList& out, int col, int row, RgbColor color, const char* text) {
@@ -62,29 +62,29 @@ double BootSelfTestScene::advance(double dt_sec) {
 
 void BootSelfTestScene::collect_draw_commands(FrameDrawList& out) const {
     switch (phase_) {
-        case 0:  // 747-768
+        case 0:
             put_stage(out, 2, 2, kCream, "RAM OK");
             put_stage(out, 2, 4, kCream, "ROM");
             break;
 
-        case 1:  // 769-772
+        case 1:
             put_stage(out, 2, 2, kCream, "RAM OK");
             put_stage(out, 2, 4, kCream, "ROM OK");
             break;
 
-        case 2:  // 773-774
+        case 2:
             put_stage(out, 2, 2, kCream, "RAM OK");
             put_stage(out, 2, 4, kCream, "ROM OK");
             put_stage(out, 2, 6, kCream, "I/O");
             break;
 
-        case 3:  // 775-778
+        case 3:
             put_stage(out, 2, 2, kCream, "RAM OK");
             put_stage(out, 2, 4, kCream, "ROM OK");
             put_stage(out, 2, 6, kCream, "I/O OK");
             break;
 
-        case 4:  // 779
+        case 4:
             put_scroll_header(out, "SCROLL");
             put_stage(out, 2, 2, kCream, "RAM OK");
             put_stage(out, 2, 4, kCream, "ROM OK");
@@ -98,7 +98,7 @@ void BootSelfTestScene::collect_draw_commands(FrameDrawList& out) const {
             put_stage(out, 2, 23, kCream, "RND");
             break;
 
-        case 5:  // 780-781
+        case 5:
             put_scroll_header(out, "SCROLL 00");
             put_stage(out, 2, 2, kCream, "RAM OK");
             put_stage(out, 2, 4, kCream, "ROM OK");
@@ -115,11 +115,11 @@ void BootSelfTestScene::collect_draw_commands(FrameDrawList& out) const {
             put_stage(out, 2, 28, kCream, "2ND BONUS FOR  70000 PTS.");
             break;
 
-        case 6:  // 782-788
+        case 6:
             put_scroll_header(out, "SCROLL 00");
             break;
 
-        case 7:  // 789-801 (and held afterward if last scene)
+        case 7:  // Hold score header afterward if last scene.
         default:
             emit_hud(out);
             break;

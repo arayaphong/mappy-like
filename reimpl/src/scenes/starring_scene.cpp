@@ -19,7 +19,7 @@ using colors::kRed;
 using colors::kYellow;
 
 // Continuous motion speeds in normalized screen ratios per second:
-// 2 reference pixels per 0.0165 s VBlank (~121.21 ref px/s).
+// 2 reference pixels per simulation step (~121.21 ref px/s).
 constexpr double kScrollSpeedRelX = (2.0 / kRefW) / kSimStepSec;
 constexpr double kLogoSpeedRelY = (2.0 / kRefH) / kSimStepSec;
 
@@ -285,7 +285,7 @@ void StarringScene::collect_draw_commands(FrameDrawList& out) const {
         out.bg_images.push_back(std::move(namco));
     }
 
-    // "STARRING" is high-priority foreground text (attr bit 6 = 1), so MAPPY logo slides behind it:
+    // "STARRING" is rendered on the foreground text layer so the MAPPY logo slides behind it:
     if (show_starring_text_) {
         put_scrolled_text(out.fg_texts, 335.0 / kRefW, 3, scroll_rel_x_, kGreen, "STARRING");
     }
@@ -315,7 +315,7 @@ void StarringScene::collect_draw_commands(FrameDrawList& out) const {
         }
     }
 
-    // Cast character sprites (slots 13, 14, 15 — drawn behind MAPPY logo slots 41..51):
+    // Cast character sprites (drawn before the MAPPY logo so the curtain covers them):
     if (show_cast_sprites_) {
         if (revealed_ >= 1) {
             put_cast_sprite(out, "sprites/mappy", 7, 104, 92);

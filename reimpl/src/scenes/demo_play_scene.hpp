@@ -12,7 +12,7 @@ namespace mappy {
 
 // Attract-mode Round 1 `demo-play` scene:
 // 1. Round 1 transition + 4x30 frozen intro.
-// 2. ROM input script ($A890..$A8F5) with live 4-shaft MansionWorld and Cat AI.
+// 2. Timed input script (data/demo_play_inputs.tsv) with live 4-shaft MansionWorld and Cat AI.
 // 3. Caught freeze, sprite-cleared death spin, and collapse hold.
 class DemoPlayScene final : public Scene {
 public:

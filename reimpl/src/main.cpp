@@ -1,7 +1,7 @@
 #include "app/attract_sequence.hpp"
 #include "app/cli_options.hpp"
 #include "app/headless_runner.hpp"
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 #include "core/scene.hpp"
 #include "platform/sdl_audio.hpp"
 #include "platform/sdl_renderer.hpp"
@@ -28,14 +28,11 @@ SDL_Rect letterbox_viewport(int win_w, int win_h) {
 
 void update_window_title(SDL_Window* window,
                          const std::string& start_scene,
-                         int start_frame,
                          bool auto_loop,
                          int fps) {
     std::string title = "Mappy (reimpl)";
     if (!start_scene.empty()) {
         title += " @" + start_scene;
-    } else if (start_frame > mappy::kMasterStartFrame) {
-        title += " @" + std::to_string(start_frame);
     }
     if (auto_loop) {
         title += " [LOOP]";
@@ -93,9 +90,6 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
             }
 
             bool auto_loop = true;
-            const int loop_start_frame = (opt.start_frame > mappy::kMasterStartFrame)
-                                       ? opt.start_frame
-                                       : 802;  // $A968: JMP $A185 loops attract mode to TitleScene
             double fps_accum_sec = 0.0;
             int fps_frame_count = 0;
             int displayed_fps = 0;
@@ -104,7 +98,7 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
                 if (!opt.start_scene.empty()) {
                     return sequence.seek_scene(opt.start_scene);
                 }
-                mappy::seek_attract_frame(sequence, opt.start_frame);
+                sequence.reset();
                 return true;
             };
 
@@ -112,7 +106,7 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
                 std::cerr << "mappy-reimpl: unknown scene: " << opt.start_scene << "\n";
                 exit_code = 2;
             } else {
-                update_window_title(window, opt.start_scene, opt.start_frame, auto_loop, displayed_fps);
+                update_window_title(window, opt.start_scene, auto_loop, displayed_fps);
 
                 mappy::FrameDrawList draw_list;
                 std::vector<std::string> sfx_queue;
@@ -137,13 +131,13 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
                                 last_counter = SDL_GetPerformanceCounter();
                             } else if (key == SDLK_a) {
                                 auto_loop = !auto_loop;
-                                update_window_title(window, opt.start_scene, opt.start_frame, auto_loop, displayed_fps);
+                                update_window_title(window, opt.start_scene, auto_loop, displayed_fps);
                                 if (auto_loop && sequence.is_finished()) {
                                     sdl_audio.stop_all();
                                     if (!opt.start_scene.empty()) {
                                         reset_to_start();
                                     } else {
-                                        mappy::seek_attract_frame(sequence, loop_start_frame);
+                                        sequence.seek_scene("title");
                                     }
                                     sim_accum_sec = 0.0;
                                     last_counter = SDL_GetPerformanceCounter();
@@ -169,14 +163,14 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
                             static_cast<double>(fps_frame_count) / fps_accum_sec));
                         fps_accum_sec = 0.0;
                         fps_frame_count = 0;
-                        update_window_title(window, opt.start_scene, opt.start_frame, auto_loop, displayed_fps);
+                        update_window_title(window, opt.start_scene, auto_loop, displayed_fps);
                     }
 
-                    // Step simulation in fixed VBlank increments so physics & Cat AI stay deterministic across any display FPS.
+                    // Step simulation in fixed time increments so physics & Cat AI stay deterministic across any display FPS.
                     sim_accum_sec += dt_sec;
-                    while (sim_accum_sec >= mappy::kVBlankSec) {
-                        sim_accum_sec -= mappy::kVBlankSec;
-                        sequence.advance(mappy::kVBlankSec);
+                    while (sim_accum_sec >= mappy::kSimStepSec) {
+                        sim_accum_sec -= mappy::kSimStepSec;
+                        sequence.advance(mappy::kSimStepSec);
                         sfx_queue.clear();
                         sequence.drain_sfx(sfx_queue);
                         for (const std::string& sfx : sfx_queue) {
@@ -188,7 +182,7 @@ int run_windowed(const mappy::CliOptions& opt, mappy::SceneSequence& sequence) {
                                 if (!opt.start_scene.empty()) {
                                     reset_to_start();
                                 } else {
-                                    mappy::seek_attract_frame(sequence, loop_start_frame);
+                                    sequence.seek_scene("title");
                                 }
                             }
                             sim_accum_sec = 0.0;

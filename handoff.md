@@ -19,6 +19,28 @@
 
 ## บันทึก
 
+### 2026-12-03: เก็บกวาดหลังม่าน `reimpl/` เฟส 1 — แทน `arcade_constants.hpp` ด้วย `constants.hpp` และถอดการอ้างเลขเฟรม MAME (`--start-frame`, `seek_attract_frame`)
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `2d59661`
+**ทำอะไรไป**
+- แทนที่ `reimpl/src/core/arcade_constants.hpp` ด้วย [constants.hpp](reimpl/src/core/constants.hpp):
+  - เปลี่ยน `kVBlankSec` → `kSimStepSec` (`0.0165s`) และ `kNeutralStageScrollCells` → `kStageTextOffsetCells` (`-0.125`) ทั่วทุกไฟล์ใน `reimpl/src/` พร้อมปรับคอมเมนต์ใน [hud.hpp](reimpl/src/core/hud.hpp)
+  - ย้ายค่าคงที่เฉพาะโปรโตคอล MPNF (`kRawRasterW = 288`, `kRawRasterH = 224`, `kClocksPerFrame = 25344`) เข้าไปกักไว้ใน anonymous namespace ของ [headless_runner.cpp](reimpl/src/app/headless_runner.cpp) ที่เดียว
+- ถอดการอ้างเลขเฟรมของ MAME (`kMasterStartFrame = 410`, `--start-frame`/`--from`, `seek_attract_frame`) ออกจากตัวเกม ([cli_options.{hpp,cpp}](reimpl/src/app/cli_options.hpp), [attract_sequence.{hpp,cpp}](reimpl/src/app/attract_sequence.hpp), [main.cpp](reimpl/src/main.cpp)):
+  - ลูปหน้าต่าง GUI (`main.cpp`) วนกลับสู่ `TitleScene` ด้วย `sequence.seek_scene("title")` โดยตรงแทนการกรอไปเฟรม `802`
+- อัปเดต [tests/check_range_and_assets.py](tests/check_range_and_assets.py) (2 จุดใน `demo-play` substeps และ transition) จาก `--start-frame 3632` เป็น `--scene demo-play` และปรับคำสั่งตัวอย่างใน [README.md](README.md)
+**ตรวจแล้ว**
+- `grep -rn -E "arcade_constants|kVBlankSec|kNeutralStageScrollCells|kMasterStartFrame|seek_attract_frame|start-frame" reimpl/src/ reimpl/Makefile` ไม่พบรายการ (`exit 1`)
+- `make -C reimpl clean && make reimpl` ผ่าน `exit 0`, 0 warnings (`-std=c++17 -O2 -Wall -Wextra -Wpedantic`) และ `./reimpl/mappy --help` ผ่าน `exit 0`
+- `python3 tests/check_range_and_assets.py`, `python3 tests/check_scenarios.py` และ `python3 tests/check_rom_probe.py` ผ่านครบทุกข้อหลังแก้โค้ดครั้งสุดท้าย (`exit 0`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- เฟส 2 (`MicrowaveDrawCmd::age_sec`, `MappyActor`, `HowtoScene` เป็นหน่วยวินาทีล้วน), เฟส 3 (คลี่คีย์เฟรม `SpriteTestScene`) และเฟส 4 (กวาดคอมเมนต์ฮาร์ดแวร์ + source guard test)
+**ข้อควรรู้**
+- หน้าต่าง CLI ไม่รับ `--start-frame` / `--from` อีกต่อไป ให้ใช้ `--scene <name>` แทน (`boot-sprite-test`, `boot-self-test`, `title`, `starring`, `howto`, `demo-play`, `top5`)
+**งานถัดไป** เฟส 2: แปลงหน่วยเฟรมที่ค้างใน `MicrowaveDrawCmd`, `MappyActor`, และ `HowtoScene` เป็นวินาที (`_sec`) และ `px/sec`
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-03, session e5c547c1-7784-4539-ba1e-6d98c6833d9e
+
 ### 2026-12-03: บันทึกหลักการสำคัญ "หน้าม่านแสร้งเป็นตู้เกม หลังม่านเป็นโค้ดเกมสมัยใหม่ล้วน" ลงใน `AGENTS.md` และ `docs/roadmap.md`
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `624ca8b`

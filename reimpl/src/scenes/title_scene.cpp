@@ -1,6 +1,6 @@
 #include "scenes/title_scene.hpp"
 
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 #include "core/hud.hpp"
 
 #include <algorithm>
@@ -14,9 +14,9 @@ using colors::kIceWhite;
 
 // Total duration = (32 + 60 + 123) * 0.0165s = 215 frames (802..1016):
 constexpr std::array<double, 3> kPhaseHoldSec = {
-    32 * kVBlankSec,   // 802-833: NAMCO PRESENTS.
-    60 * kVBlankSec,   // 834-893: + MAPPY logo
-    123 * kVBlankSec,  // 894-1016: + copyright + red NAMCO logo
+    32 * kSimStepSec,   // 802-833: NAMCO PRESENTS.
+    60 * kSimStepSec,   // 834-893: + MAPPY logo
+    123 * kSimStepSec,  // 894-1016: + copyright + red NAMCO logo
 };
 
 }  // namespace
@@ -70,7 +70,7 @@ void TitleScene::collect_draw_commands(FrameDrawList& out) const {
 
         ImageDrawCmd namco;
         namco.image = "ui/namco_logo";
-        namco.rel_x = (11.0 + kNeutralStageScrollCells) / kGridCols;
+        namco.rel_x = (11.0 + kStageTextOffsetCells) / kGridCols;
         namco.rel_y = 30.0 / kGridRows;
         out.sprites.push_back(std::move(namco));
     }

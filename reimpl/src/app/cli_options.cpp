@@ -65,16 +65,6 @@ bool parse_cli_options(int argc, char** argv, CliOptions& opt, std::string& erro
             opt.fps_cap = std::max(0, std::atoi(v));
         } else if (arg == "--no-vsync") {
             opt.no_vsync = true;
-        } else if (arg == "--start-frame" || arg == "--from") {
-            const char* v = need_val(arg.c_str());
-            if (!v) return false;
-            char* end = nullptr;
-            long long n = std::strtoll(v, &end, 10);
-            if (*end != '\0' || n < 0) {
-                error = arg + " requires a non-negative integer master frame (e.g. 410, 802, 1017, 1975)";
-                return false;
-            }
-            opt.start_frame = std::max(kMasterStartFrame, static_cast<int>(n));
         } else if (arg == "--scene") {
             const char* v = need_val("--scene");
             if (!v) return false;
@@ -97,9 +87,6 @@ void print_cli_usage(std::ostream& out, const char* argv0) {
         << "Options:\n"
         << "  -h, --help                   Show this help message and exit\n"
         << "  --scene <name>               Start directly at a named scene\n"
-        << "  --start-frame <N>, --from <N>\n"
-        << "                               Start at master `idle` frame N (default: "
-        << kMasterStartFrame << ")\n"
         << "  --scale <N>                  Window integer scale factor (default: 3, min: 1)\n"
         << "  --fps <N>                    Explicit FPS cap in windowed mode (0 = VSync, default: 0)\n"
         << "  --no-vsync                   Disable VSync (with --fps 0, runs uncapped)\n"
@@ -111,7 +98,7 @@ void print_cli_usage(std::ostream& out, const char* argv0) {
         << "  boot-sprite-test, boot-self-test, title, starring, howto, demo-play, top5\n\n"
         << "Windowed controls:\n"
         << "  Esc      Quit\n"
-        << "  R        Reset to starting scene/frame\n"
+        << "  R        Reset to starting scene\n"
         << "  A        Toggle auto-loop\n"
         << "  N / Tab  Skip to next scene\n";
 }

@@ -1,6 +1,6 @@
 #include "world/mansion_world.hpp"
 
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 
 #include <algorithm>
 #include <cmath>

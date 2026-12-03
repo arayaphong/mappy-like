@@ -1,7 +1,7 @@
 #include "app/headless_runner.hpp"
 
 #include "app/attract_sequence.hpp"
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 #include "platform/sdl_renderer.hpp"
 
 #include <SDL.h>
@@ -21,6 +21,9 @@ namespace {
 constexpr uint32_t kTraceVersion = 2;
 constexpr uint32_t kTraceSampleRate = 192000;
 constexpr uint32_t kTraceSamples = 3168;
+constexpr int kRawRasterW = 288;
+constexpr int kRawRasterH = 224;
+constexpr uint64_t kClocksPerFrame = 25344;
 
 void write_u32_le(uint8_t* dst, uint32_t v) {
     dst[0] = static_cast<uint8_t>(v & 0xFF);
@@ -87,8 +90,6 @@ int run_headless(const CliOptions& opt, SceneSequence& sequence) {
                     std::cerr << "mappy-reimpl: unknown scene: " << opt.start_scene << "\n";
                     exit_code = 2;
                 }
-            } else if (opt.start_frame > kMasterStartFrame) {
-                seek_attract_frame(sequence, opt.start_frame);
             } else {
                 sequence.reset();
             }
@@ -129,11 +130,11 @@ int run_headless(const CliOptions& opt, SceneSequence& sequence) {
                     }
 
                     if (substep_test) {
-                        sequence.advance(0.37 * kVBlankSec);
-                        sequence.advance(0.41 * kVBlankSec);
-                        sequence.advance(0.22 * kVBlankSec);
+                        sequence.advance(0.37 * kSimStepSec);
+                        sequence.advance(0.41 * kSimStepSec);
+                        sequence.advance(0.22 * kSimStepSec);
                     } else {
-                        sequence.advance(kVBlankSec);
+                        sequence.advance(kSimStepSec);
                     }
                 }
                 std::fflush(stdout);

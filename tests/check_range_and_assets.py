@@ -453,7 +453,7 @@ def check_demo_play_semantic():
     sub_total_frames = (6000 - 3632) + 1  # 2369
     sub_env = dict(os.environ, MAPPY_TEST_SUBSTEPS="1")
     proc = subprocess.Popen(
-        [str(REIMPL_BIN), "--headless", str(sub_total_frames), "--start-frame", "3632", "--trace-av"],
+        [str(REIMPL_BIN), "--headless", str(sub_total_frames), "--scene", "demo-play", "--trace-av"],
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=sub_env,
     )
     sub_tv2_ok = False
@@ -668,7 +668,7 @@ def check_top5_scene():
     # Sequential attract transition DemoPlayScene -> Top5Scene:
     transition_blank_seen = False
     transition_top5_settled = False
-    for rf, raster in _iter_reimpl_rasters(["--start-frame", "3632"], 2800):
+    for rf, raster in _iter_reimpl_rasters(["--scene", "demo-play"], 2800):
         if rf > 1200 and not transition_blank_seen:
             if playfield_empty(raster):
                 transition_blank_seen = True

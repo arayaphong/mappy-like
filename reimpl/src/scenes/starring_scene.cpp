@@ -1,6 +1,6 @@
 #include "scenes/starring_scene.hpp"
 
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 #include "core/hud.hpp"
 
 #include <algorithm>
@@ -20,8 +20,8 @@ using colors::kYellow;
 
 // Continuous motion speeds in normalized screen ratios per second:
 // 2 reference pixels per 0.0165 s VBlank (~121.21 ref px/s).
-constexpr double kScrollSpeedRelX = (2.0 / kRefW) / kVBlankSec;
-constexpr double kLogoSpeedRelY = (2.0 / kRefH) / kVBlankSec;
+constexpr double kScrollSpeedRelX = (2.0 / kRefW) / kSimStepSec;
+constexpr double kLogoSpeedRelY = (2.0 / kRefH) / kSimStepSec;
 
 constexpr double kScrollStartRelX = 2.0 / kRefW;
 constexpr double kScrollEndRelX = 254.0 / kRefW;
@@ -126,7 +126,7 @@ double StarringScene::advance(double dt_sec) {
             case Phase::ScrollToStarring:
                 if (advance_toward(scroll_rel_x_, kScrollEndRelX, kScrollSpeedRelX, dt)) {
                     phase_ = Phase::HoldStarring;
-                    hold_rem_sec_ = 60 * kVBlankSec;
+                    hold_rem_sec_ = 60 * kSimStepSec;
                 }
                 break;
 
@@ -144,7 +144,7 @@ double StarringScene::advance(double dt_sec) {
                 if (done) {
                     revealed_ = 2;
                     phase_ = Phase::HoldMicroPolice;
-                    hold_rem_sec_ = 60 * kVBlankSec;
+                    hold_rem_sec_ = 60 * kSimStepSec;
                 }
                 break;
             }
@@ -159,7 +159,7 @@ double StarringScene::advance(double dt_sec) {
                 if (advance_toward(logo_rel_y_, kLogoGoroRelY, kLogoSpeedRelY, dt)) {
                     revealed_ = 3;
                     phase_ = Phase::HoldGoro;
-                    hold_rem_sec_ = 60 * kVBlankSec;
+                    hold_rem_sec_ = 60 * kSimStepSec;
                 }
                 break;
 
@@ -173,7 +173,7 @@ double StarringScene::advance(double dt_sec) {
                 if (advance_toward(logo_rel_y_, kLogoBossRelY, kLogoSpeedRelY, dt)) {
                     revealed_ = 4;
                     phase_ = Phase::HoldBoss;
-                    hold_rem_sec_ = 60 * kVBlankSec;
+                    hold_rem_sec_ = 60 * kSimStepSec;
                 }
                 break;
 
@@ -187,7 +187,7 @@ double StarringScene::advance(double dt_sec) {
                 if (advance_toward(logo_rel_y_, kLogoMeowkyRelY, kLogoSpeedRelY, dt)) {
                     revealed_ = 5;
                     phase_ = Phase::HoldMeowky;
-                    hold_rem_sec_ = 60 * kVBlankSec;
+                    hold_rem_sec_ = 60 * kSimStepSec;
                 }
                 break;
 
@@ -201,7 +201,7 @@ double StarringScene::advance(double dt_sec) {
                 if (advance_toward(logo_rel_y_, kLogoNaughtyRelY, kLogoSpeedRelY, dt)) {
                     revealed_ = 6;
                     phase_ = Phase::HoldNaughty;
-                    hold_rem_sec_ = 60 * kVBlankSec;
+                    hold_rem_sec_ = 60 * kSimStepSec;
                 }
                 break;
 
@@ -214,7 +214,7 @@ double StarringScene::advance(double dt_sec) {
             case Phase::SlideOffBottom:
                 if (advance_toward(logo_rel_y_, kLogoOffBottomRelY, kLogoSpeedRelY, dt)) {
                     phase_ = Phase::HoldOffBottom;
-                    hold_rem_sec_ = 61 * kVBlankSec;
+                    hold_rem_sec_ = 61 * kSimStepSec;
                 }
                 break;
 
@@ -228,7 +228,7 @@ double StarringScene::advance(double dt_sec) {
             case Phase::SlideFromTop:
                 if (advance_toward(logo_rel_y_, kLogoCastHeaderRelY, kLogoSpeedRelY, dt)) {
                     phase_ = Phase::HoldFullCast;
-                    hold_rem_sec_ = 210 * kVBlankSec;
+                    hold_rem_sec_ = 210 * kSimStepSec;
                 }
                 break;
 
@@ -236,7 +236,7 @@ double StarringScene::advance(double dt_sec) {
                 if (advance_hold(hold_rem_sec_, dt)) {
                     show_starring_text_ = false;
                     phase_ = Phase::ClearTextFrame;
-                    hold_rem_sec_ = 1 * kVBlankSec;
+                    hold_rem_sec_ = 1 * kSimStepSec;
                 }
                 break;
 
@@ -250,7 +250,7 @@ double StarringScene::advance(double dt_sec) {
             case Phase::SlideToHowtoPos:
                 if (advance_toward(logo_rel_y_, kLogoHowtoRelY, kLogoSpeedRelY, dt)) {
                     phase_ = Phase::HoldFinal;
-                    hold_rem_sec_ = 32 * kVBlankSec;
+                    hold_rem_sec_ = 32 * kSimStepSec;
                 }
                 break;
 
@@ -271,16 +271,16 @@ void StarringScene::collect_draw_commands(FrameDrawList& out) const {
 
     // During horizontal camera scroll, Title screen text & red NAMCO mark slide out left:
     if (phase_ == Phase::ScrollToStarring) {
-        put_scrolled_text(out.bg_texts, (7.0 + kNeutralStageScrollCells) / kGridCols, 5,
+        put_scrolled_text(out.bg_texts, (7.0 + kStageTextOffsetCells) / kGridCols, 5,
                           scroll_rel_x_, kIceWhite, "NAMCO PRESENTS.");
-        put_scrolled_text(out.bg_texts, (8.0 + kNeutralStageScrollCells) / kGridCols, 24,
+        put_scrolled_text(out.bg_texts, (8.0 + kStageTextOffsetCells) / kGridCols, 24,
                           scroll_rel_x_, kIceWhite, "\xC2\xA9 1983 NAMCO");
-        put_scrolled_text(out.bg_texts, (5.0 + kNeutralStageScrollCells) / kGridCols, 26,
+        put_scrolled_text(out.bg_texts, (5.0 + kStageTextOffsetCells) / kGridCols, 26,
                           scroll_rel_x_, kIceWhite, "ALL RIGHTS RESERVED");
 
         ImageDrawCmd namco;
         namco.image = "ui/namco_logo";
-        namco.rel_x = (11.0 + kNeutralStageScrollCells) / kGridCols - scroll_rel_x_;
+        namco.rel_x = (11.0 + kStageTextOffsetCells) / kGridCols - scroll_rel_x_;
         namco.rel_y = 30.0 / kGridRows;
         out.bg_images.push_back(std::move(namco));
     }

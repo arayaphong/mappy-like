@@ -1,6 +1,6 @@
 #include "world/mappy_actor.hpp"
 
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 
 #include <algorithm>
 #include <array>
@@ -175,7 +175,7 @@ void MappyActor::update(double dt_sec,
     if (state_ == State::Hidden || dt_sec <= 0.0) {
         return;
     }
-    const double step_frames = dt_sec / kVBlankSec;
+    const double step_frames = dt_sec / kSimStepSec;
 
     switch (state_) {
         case State::Hidden:
@@ -244,7 +244,7 @@ void MappyActor::update(double dt_sec,
 
         case State::HopOffLedge: {
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kVBlankSec;
+            const double frames = state_sec_ / kSimStepSec;
             const double max_idx = static_cast<double>(kHopArc.size() - 1);
             if (frames + 1e-6 >= static_cast<double>(kHopArc.size())) {
                 const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
@@ -270,7 +270,7 @@ void MappyActor::update(double dt_sec,
 
         case State::ShaftFall: {
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kVBlankSec;
+            const double frames = state_sec_ / kSimStepSec;
             const double next_uy = fall_start_uy_ + 2.0 * frames;
             const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
             const double contact_uy = sh.tramp_uy - 21.0;  // 240.0 when trampoline is at 261.0
@@ -287,9 +287,9 @@ void MappyActor::update(double dt_sec,
         }
 
         case State::TrampolineDip: {
-            const double prev_frames = state_sec_ / kVBlankSec;
+            const double prev_frames = state_sec_ / kSimStepSec;
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kVBlankSec;
+            const double frames = state_sec_ / kSimStepSec;
             if (prev_frames < 2.0 - 1e-6 && frames + 1e-6 >= 2.0) {
                 trampolines[shaft_idx_].trigger_bounce_wave();
             }
@@ -322,7 +322,7 @@ void MappyActor::update(double dt_sec,
 
         case State::TrampolineRise: {
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kVBlankSec;
+            const double frames = state_sec_ / kSimStepSec;
 
             // Update trampoline rebound parabola for the first 5 frames, then increment bounce fatigue.
             if (frames + 1e-6 < 5.0) {
@@ -409,7 +409,7 @@ void MappyActor::update(double dt_sec,
                 uy_ = candidate_uy;
             } else {
                 rise_stall_sec_ += dt_sec;
-                const double stall_frames = rise_stall_sec_ / kVBlankSec;
+                const double stall_frames = rise_stall_sec_ / kSimStepSec;
                 if (stall_frames + 1e-6 < 2.5) {
                     uy_ = bounce_base_uy_ - 3.0;
                 } else {
@@ -429,7 +429,7 @@ void MappyActor::update(double dt_sec,
 
         case State::CeilingBounce: {
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kVBlankSec;
+            const double frames = state_sec_ / kSimStepSec;
             if (frames + 1e-6 >= static_cast<double>(kCeilingBounceDy.size())) {
                 const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
                 state_ = State::ShaftFall;
@@ -446,7 +446,7 @@ void MappyActor::update(double dt_sec,
 
         case State::WallRebound: {
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kVBlankSec;
+            const double frames = state_sec_ / kSimStepSec;
             if (frames + 1e-6 >= static_cast<double>(kWallReboundArc.size())) {
                 const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
                 state_ = State::ShaftFall;
@@ -465,7 +465,7 @@ void MappyActor::update(double dt_sec,
 
         case State::BounceToFloor: {
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kVBlankSec;
+            const double frames = state_sec_ / kSimStepSec;
             const double max_idx = static_cast<double>(kBounceArc.size() - 1);
             if (!landing_reset_done_ && frames + 1e-6 >= max_idx) {
                 landing_reset_done_ = true;
@@ -524,7 +524,7 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
                 break;
 
             case State::ShaftFall: {
-                const int k = static_cast<int>(std::floor(state_sec_ / kVBlankSec + 1e-6));
+                const int k = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
                 sp = (k == 0) ? 4 : (((k / 4) & 1) ? 4 : 5);
                 break;
             }
@@ -535,7 +535,7 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
                 break;
 
             case State::TrampolineRise: {
-                const int k = static_cast<int>(std::floor(state_sec_ / kVBlankSec + 1e-6));
+                const int k = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
                 if (!dip_from_floor0_) {
                     sp = 7;
                 } else {

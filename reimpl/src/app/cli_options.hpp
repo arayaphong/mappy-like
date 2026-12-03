@@ -1,8 +1,6 @@
 #ifndef MAPPY_REIMPL_APP_CLI_OPTIONS_HPP
 #define MAPPY_REIMPL_APP_CLI_OPTIONS_HPP
 
-#include "core/arcade_constants.hpp"
-
 #include <cstdint>
 #include <filesystem>
 #include <iosfwd>
@@ -18,7 +16,6 @@ struct CliOptions {
     int window_scale = 3;
     int fps_cap = 0;                     // 0 = VSync (unless no_vsync), >0 = explicit cap
     bool no_vsync = false;               // disable VSync (with fps_cap == 0 -> unlimited FPS)
-    int start_frame = kMasterStartFrame; // master `idle` frame to start at in windowed mode
     std::string start_scene;             // optional scene name to start directly at (e.g. "top5")
     std::filesystem::path input_path;
     std::filesystem::path assets_dir;

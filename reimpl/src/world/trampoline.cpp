@@ -1,6 +1,6 @@
 #include "world/trampoline.hpp"
 
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 
 #include <algorithm>
 #include <array>
@@ -13,7 +13,7 @@ constexpr std::array<double, 11> kDipWave = {
     0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0, 2.0 / 3.0, 1.0 / 3.0,
     0.0, -1.0 / 3.0, -2.0 / 3.0, -1.0 / 3.0, 0.0,
 };
-constexpr double kDipWaveDurationSec = 10.0 * kVBlankSec;
+constexpr double kDipWaveDurationSec = 10.0 * kSimStepSec;
 }  // namespace
 
 Trampoline::Trampoline(double wx, double uy, double width)
@@ -48,25 +48,25 @@ void Trampoline::trigger_bounce_wave() {
 
 double Trampoline::landing_dip_sec() const {
     if (!bounce_wave_active_) {
-        return 4.0 * kVBlankSec;
+        return 4.0 * kSimStepSec;
     }
-    const double p = bounce_wave_sec_ / kVBlankSec;
+    const double p = bounce_wave_sec_ / kSimStepSec;
     if (p < 1.0) {
-        return 4.0 * kVBlankSec;
+        return 4.0 * kSimStepSec;
     }
     if (p < 3.0) {
-        return 3.0 * kVBlankSec;
+        return 3.0 * kSimStepSec;
     }
     if (p < 5.0) {
-        return 2.0 * kVBlankSec;
+        return 2.0 * kSimStepSec;
     }
     if (p < 7.0) {
-        return 1.0 * kVBlankSec;
+        return 1.0 * kSimStepSec;
     }
     if (p < 8.0) {
         return 0.0;
     }
-    return 4.0 * kVBlankSec;
+    return 4.0 * kSimStepSec;
 }
 
 void Trampoline::update(double dt_sec) {

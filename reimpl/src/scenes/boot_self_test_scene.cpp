@@ -1,6 +1,6 @@
 #include "scenes/boot_self_test_scene.hpp"
 
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 #include "core/hud.hpp"
 
 #include <algorithm>
@@ -14,14 +14,14 @@ using colors::kCream;
 
 // Duration of each distinct screen across frames 747..801 (total = 55 * 0.0165s):
 constexpr std::array<double, 8> kPhaseHoldSec = {
-    22 * kVBlankSec,  // 747-768: RAM OK, ROM
-    4 * kVBlankSec,   // 769-772: RAM OK, ROM OK
-    2 * kVBlankSec,   // 773-774: RAM OK, ROM OK, I/O
-    4 * kVBlankSec,   // 775-778: RAM OK, ROM OK, I/O OK
-    1 * kVBlankSec,   // 779:     DIP switch labels
-    2 * kVBlankSec,   // 780-781: DIP switch values
-    7 * kVBlankSec,   // 782-788: SCROLL 00
-    13 * kVBlankSec,  // 789-801: Score header + CREDIT 0
+    22 * kSimStepSec,  // 747-768: RAM OK, ROM
+    4 * kSimStepSec,   // 769-772: RAM OK, ROM OK
+    2 * kSimStepSec,   // 773-774: RAM OK, ROM OK, I/O
+    4 * kSimStepSec,   // 775-778: RAM OK, ROM OK, I/O OK
+    1 * kSimStepSec,   // 779:     DIP switch labels
+    2 * kSimStepSec,   // 780-781: DIP switch values
+    7 * kSimStepSec,   // 782-788: SCROLL 00
+    13 * kSimStepSec,  // 789-801: Score header + CREDIT 0
 };
 
 void put_stage(FrameDrawList& out, int col, int row, RgbColor color, const char* text) {

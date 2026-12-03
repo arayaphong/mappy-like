@@ -1,6 +1,6 @@
 #include "scenes/howto_scene.hpp"
 
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 #include "core/hud.hpp"
 #include "world/mansion_layout.hpp"
 
@@ -270,7 +270,7 @@ void HowtoScene::advance_single_step(double step_frames) {
     }
 
     const PlayerInput in = current_input();
-    world_.step(step_frames * kVBlankSec, in);
+    world_.step(step_frames * kSimStepSec, in);
 
     // Keep power door closed-frame flash advancing right after it starts at f=2301.
     if (stage_ == Stage::DoorIntro && power_flash_started_ && stage_frames_ < 1.0) {
@@ -287,7 +287,7 @@ double HowtoScene::advance(double dt_sec) {
         return std::max(0.0, dt_sec);
     }
 
-    double rem_frames = dt_sec / kVBlankSec;
+    double rem_frames = dt_sec / kSimStepSec;
     while (rem_frames > 1e-6 && !finished_) {
         const double dur = static_cast<double>(stage_duration_frames(stage_));
         const double need = dur - stage_frames_;
@@ -316,7 +316,7 @@ double HowtoScene::advance(double dt_sec) {
         }
     }
 
-    return rem_frames * kVBlankSec;
+    return rem_frames * kSimStepSec;
 }
 
 void HowtoScene::drain_sfx(std::vector<std::string>& out) {

@@ -1,6 +1,6 @@
 #include "world/microwave.hpp"
 
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 
 #include <algorithm>
 #include <array>
@@ -12,8 +12,8 @@ namespace {
 constexpr std::array<int, 10> kWaveScorePoints = {
     0, 200, 400, 800, 1200, 1600, 2000, 3000, 4000, 5000,
 };
-constexpr double kBeamSpeedPxPerSec = 1.25 / kVBlankSec;
-constexpr double kScoreSpeedPxPerSec = 3.0 / kVBlankSec;
+constexpr double kBeamSpeedPxPerSec = 1.25 / kSimStepSec;
+constexpr double kScoreSpeedPxPerSec = 3.0 / kSimStepSec;
 }  // namespace
 
 void MicrowaveBeam::reset() {
@@ -154,14 +154,14 @@ void MicrowaveBeam::emit_draw(FrameDrawList& out, const Camera& cam) const {
             MicrowaveDrawCmd cmd;
             cmd.rel_x = sx / kRefW;
             cmd.rel_y = Camera::to_rel_y(uy_);
-            cmd.age_frames = age_sec_ / kVBlankSec;
+            cmd.age_frames = age_sec_ / kSimStepSec;
             cmd.dir_right = (dir_ > 0);
             out.sprite_microwaves.push_back(cmd);
         }
     }
 
     if (score_active_) {
-        const int age_int = static_cast<int>(std::floor(score_age_sec_ / kVBlankSec + 1e-6));
+        const int age_int = static_cast<int>(std::floor(score_age_sec_ / kSimStepSec + 1e-6));
         const int pal = (age_int / 4) % 3;
         auto emit_tile = [&](int sprite_slot, double tile_wx) {
             const double sx = cam.world_to_screen_x(tile_wx);

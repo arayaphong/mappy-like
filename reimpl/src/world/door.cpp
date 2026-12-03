@@ -1,6 +1,6 @@
 #include "world/door.hpp"
 
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 
 #include <algorithm>
 #include <array>
@@ -33,7 +33,7 @@ void Door::update_flash(double dt_sec) {
         return;
     }
     flash_sec_ += dt_sec;
-    const double flash_frames = flash_sec_ / kVBlankSec;
+    const double flash_frames = flash_sec_ / kSimStepSec;
     const int idx = (static_cast<int>(std::floor(flash_frames / 3.0 + 1e-6)) + flash_initial_step_) % 8;
     closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>(idx)];
 }
@@ -54,7 +54,7 @@ Door::UpdateEvents Door::update(double dt_sec) {
     }
 
     open_sec_ += dt_sec;
-    const double open_frames = open_sec_ / kVBlankSec;
+    const double open_frames = open_sec_ / kSimStepSec;
     if (open_frames <= 0.0) {
         progress_ = 0.0;
     } else if (open_frames <= 1.0) {

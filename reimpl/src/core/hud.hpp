@@ -1,7 +1,7 @@
 #ifndef MAPPY_REIMPL_CORE_HUD_HPP
 #define MAPPY_REIMPL_CORE_HUD_HPP
 
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 #include "core/draw_commands.hpp"
 
 #include <string>
@@ -24,7 +24,7 @@ void put_grid_text(std::vector<TextDrawCmd>& dst,
                    RgbColor color,
                    const std::string& text);
 
-// Place UTF-8 text shifted by the neutral arcade horizontal scroll offset (-1/8 cell).
+// Place UTF-8 text shifted by the horizontal stage text alignment offset (-1/8 cell).
 void put_stage_text(std::vector<TextDrawCmd>& dst,
                     int col,
                     int row,

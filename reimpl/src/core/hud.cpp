@@ -24,7 +24,7 @@ void put_stage_text(std::vector<TextDrawCmd>& dst,
                     const std::string& text) {
     dst.push_back(TextDrawCmd{
         text,
-        (static_cast<double>(col) + kNeutralStageScrollCells) / kGridCols,
+        (static_cast<double>(col) + kStageTextOffsetCells) / kGridCols,
         static_cast<double>(row) / kGridRows,
         color,
     });

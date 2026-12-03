@@ -1,6 +1,6 @@
 #include "world/item_system.hpp"
 
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -8,8 +8,8 @@
 namespace mappy {
 
 namespace {
-constexpr double kScorePopupSec = 121.0 * kVBlankSec;
-constexpr double kMultiplierBadgeSec = 120.0 * kVBlankSec;
+constexpr double kScorePopupSec = 121.0 * kSimStepSec;
+constexpr double kMultiplierBadgeSec = 120.0 * kSimStepSec;
 }  // namespace
 
 void ItemSystem::load(const std::vector<ItemDef>& defs) {
@@ -111,7 +111,7 @@ void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
 
     for (const Instance& inst : items_) {
         if (!inst.collected) {
-            const double blink_frames = inst.blink_sec / kVBlankSec;
+            const double blink_frames = inst.blink_sec / kSimStepSec;
             if (active_blink_pair_ == inst.def.pair_id
                 && blink_frames + 1e-6 >= inst.def.blink_delay_frames) {
                 const double phase = blink_frames - inst.def.blink_delay_frames;
@@ -147,7 +147,7 @@ void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
             if (inst.mult_badge >= 0 && inst.popup_sec + kTimeEpsilon < kMultiplierBadgeSec) {
                 const double mx = cam.world_to_screen_x(inst.def.score_wx + 16.0);
                 if (mx + 16.0 > 0.0 && mx < kRefW) {
-                    const int tick = static_cast<int>(std::floor(inst.popup_sec / kVBlankSec + 1e-6))
+                    const int tick = static_cast<int>(std::floor(inst.popup_sec / kSimStepSec + 1e-6))
                                    + inst.def.mult_phase_frames;
                     const int pal = (tick / 4) % 3;
                     ImageDrawCmd mcmd;

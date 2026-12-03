@@ -1,6 +1,6 @@
 #include "world/cat_actor.hpp"
 
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 
 #include <algorithm>
 #include <array>
@@ -56,23 +56,23 @@ constexpr std::array<Vec2d, 6> kWallReboundArc = {{
     {0.0, 0.0}, {1.0, 1.0}, {2.0, 1.0}, {3.0, 2.0}, {4.0, 3.0}, {5.0, 4.0},
 }};
 
-constexpr double kScriptedWalkSpeedPxPerSec = 1.0 / kVBlankSec;
-constexpr double kMeowkyWalkSpeedPxPerSec = 0.875 / kVBlankSec;
-constexpr double kMeowkyShaftSpeedPxPerSec = 1.875 / kVBlankSec;
-constexpr double kGoroWalkSpeedPxPerSec = 1.0 / kVBlankSec;
-constexpr double kGoroShaftSpeedPxPerSec = 2.0 / kVBlankSec;
-constexpr double kWaveCarrySpeedPxPerSec = 1.25 / kVBlankSec;
+constexpr double kScriptedWalkSpeedPxPerSec = 1.0 / kSimStepSec;
+constexpr double kMeowkyWalkSpeedPxPerSec = 0.875 / kSimStepSec;
+constexpr double kMeowkyShaftSpeedPxPerSec = 1.875 / kSimStepSec;
+constexpr double kGoroWalkSpeedPxPerSec = 1.0 / kSimStepSec;
+constexpr double kGoroShaftSpeedPxPerSec = 2.0 / kSimStepSec;
+constexpr double kWaveCarrySpeedPxPerSec = 1.25 / kSimStepSec;
 
-constexpr double kScriptedSweepDurationSec = 83.0 * kVBlankSec;
-constexpr double kKnockbackDurationSec = 14.0 * kVBlankSec;
-constexpr double kStunDurationSec = 180.0 * kVBlankSec;
-constexpr double kBlinkDurationSec = 45.0 * kVBlankSec;
-constexpr double kHopDurationSec = 21.0 * kVBlankSec;
-constexpr double kBounceDurationSec = 19.0 * kVBlankSec;
-constexpr double kCeilingBounceDurationSec = 11.0 * kVBlankSec;
-constexpr double kWallReboundDurationSec = 5.0 * kVBlankSec;
-constexpr double kGoroItemHideSec = 120.0 * kVBlankSec;
-constexpr double kGoroChimneyRestSec = 256.0 * kVBlankSec;
+constexpr double kScriptedSweepDurationSec = 83.0 * kSimStepSec;
+constexpr double kKnockbackDurationSec = 14.0 * kSimStepSec;
+constexpr double kStunDurationSec = 180.0 * kSimStepSec;
+constexpr double kBlinkDurationSec = 45.0 * kSimStepSec;
+constexpr double kHopDurationSec = 21.0 * kSimStepSec;
+constexpr double kBounceDurationSec = 19.0 * kSimStepSec;
+constexpr double kCeilingBounceDurationSec = 11.0 * kSimStepSec;
+constexpr double kWallReboundDurationSec = 5.0 * kSimStepSec;
+constexpr double kGoroItemHideSec = 120.0 * kSimStepSec;
+constexpr double kGoroChimneyRestSec = 256.0 * kSimStepSec;
 
 constexpr double kChimneyDropWx = 221.0;
 constexpr double kChimneySpawnUy = 16.0;
@@ -259,7 +259,7 @@ void CatActor::hit_by_door(int dir) {
     move_dir_ = knock_dir_;
     state_ = State::DoorKnockback;
     wx_ = knock_origin_wx_ + knock_dir_ * 1.0;
-    state_sec_ = kVBlankSec;
+    state_sec_ = kSimStepSec;
     obstacle_floor_uy_ = uy_;
     escape_dir_ = -knock_dir_;
     if (kind_ == Kind::Goro) {
@@ -297,7 +297,7 @@ void CatActor::enter_chimney_wait(int slot_index) {
         return;
     }
     state_ = State::ChimneyWait;
-    chimney_wait_sec_ = static_cast<double>(4 + std::max(0, slot_index)) * 33.0 * kVBlankSec;
+    chimney_wait_sec_ = static_cast<double>(4 + std::max(0, slot_index)) * 33.0 * kSimStepSec;
     wx_ = kChimneyDropWx;
     uy_ = kChimneySpawnUy;
     move_dir_ = 0;
@@ -322,7 +322,7 @@ void CatActor::update_scripted(double dt_sec) {
 
         case State::DoorKnockback: {
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kVBlankSec;
+            const double frames = state_sec_ / kSimStepSec;
             const double max_idx = static_cast<double>(kScriptedKnockbackDx.size() - 1);
             if (frames + 1e-6 >= max_idx) {
                 wx_ = knock_origin_wx_ + knock_dir_ * kScriptedKnockbackDx.back() + knock_dir_;
@@ -337,7 +337,7 @@ void CatActor::update_scripted(double dt_sec) {
 
         case State::SweptByWave: {
             state_sec_ += dt_sec;
-            const double frames = state_sec_ / kVBlankSec;
+            const double frames = state_sec_ / kSimStepSec;
             if (frames + 1e-6 >= 83.0) {
                 state_ = State::Inactive;
             } else {
@@ -613,7 +613,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             if (state_sec_ + 1e-9 >= kHopDurationSec) {
                 const TrampolineShaftDef& sh = ctx.layout.shafts[shaft_idx_];
                 begin_shaft_fall(sh.actor_center_wx + kCatLayoutOffsetX,
-                                 arc_origin_uy_ + shaft_speed_px_per_sec_ * kVBlankSec);
+                                 arc_origin_uy_ + shaft_speed_px_per_sec_ * kSimStepSec);
             }
             break;
         }
@@ -653,10 +653,10 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             }
 
             if (uy_ >= kBottomFloorUy) {
-                double dip_sec = 4.0 * kVBlankSec;
+                double dip_sec = 4.0 * kSimStepSec;
                 if (shaft_idx_ < ctx.trampolines.size()) {
                     dip_sec = ctx.trampolines[shaft_idx_].landing_dip_sec();
-                    if (dip_sec >= 3.5 * kVBlankSec) {
+                    if (dip_sec >= 3.5 * kSimStepSec) {
                         ctx.trampolines[shaft_idx_].trigger_bounce_wave();
                     }
                 }
@@ -711,11 +711,11 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             double move_dt = dt_sec;
             if (!aim_latch_done_) {
                 state_sec_ += dt_sec;
-                if (state_sec_ + 1e-9 < kVBlankSec) {
+                if (state_sec_ + 1e-9 < kSimStepSec) {
                     break;
                 }
                 aim_latch_done_ = true;
-                move_dt = std::max(0.0, state_sec_ - kVBlankSec);
+                move_dt = std::max(0.0, state_sec_ - kSimStepSec);
                 state_sec_ = 0.0;
                 if (move_dt <= kTimeEpsilon) {
                     break;
@@ -723,8 +723,8 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             }
             if (rise_exit_ready_) {
                 state_sec_ += move_dt;
-                if (state_sec_ + 1e-9 >= kVBlankSec) {
-                    const double carry = std::max(0.0, state_sec_ - kVBlankSec);
+                if (state_sec_ + 1e-9 >= kSimStepSec) {
+                    const double carry = std::max(0.0, state_sec_ - kSimStepSec);
                     rise_exit_ready_ = false;
                     state_sec_ = carry;
                     if (shaft_has_floor_on_side(sh, arc_dir_)) {
@@ -795,7 +795,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             if (state_sec_ + 1e-9 >= kCeilingBounceDurationSec) {
                 const TrampolineShaftDef& sh = ctx.layout.shafts[shaft_idx_];
                 begin_shaft_fall(sh.actor_center_wx + kCatLayoutOffsetX,
-                                 uy_ + shaft_speed_px_per_sec_ * kVBlankSec);
+                                 uy_ + shaft_speed_px_per_sec_ * kSimStepSec);
             }
             break;
         }
@@ -810,7 +810,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             if (state_sec_ + 1e-9 >= kWallReboundDurationSec) {
                 const TrampolineShaftDef& sh = ctx.layout.shafts[shaft_idx_];
                 begin_shaft_fall(sh.actor_center_wx + kCatLayoutOffsetX,
-                                 uy_ + shaft_speed_px_per_sec_ * kVBlankSec);
+                                 uy_ + shaft_speed_px_per_sec_ * kSimStepSec);
             }
             break;
         }
@@ -954,7 +954,7 @@ int CatActor::select_sprite_frame() const {
         if (state_ == State::DoorKnockback || state_ == State::Stunned || state_ == State::SweptByWave) {
             return 6;
         }
-        const int k = static_cast<int>(std::floor(state_sec_ / kVBlankSec + 1e-6));
+        const int k = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
         return (k == 2) ? 1 : (k < 3 ? 0 : (((k - 3) / 4) & 1));
     }
 
@@ -968,7 +968,7 @@ int CatActor::select_sprite_frame() const {
             return 6;
 
         case State::Blinking: {
-            const int blink_ticks = static_cast<int>(std::floor(state_sec_ / kVBlankSec + 1e-6));
+            const int blink_ticks = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
             return ((blink_ticks & 4) != 0) ? 9 : 6;
         }
 
@@ -982,12 +982,12 @@ int CatActor::select_sprite_frame() const {
         case State::ShaftFall:
         case State::TrampolineDip:
         case State::TrampolineRise: {
-            const int step = static_cast<int>(std::floor(anim_sec_ / (4.0 * kVBlankSec) + 1e-6));
+            const int step = static_cast<int>(std::floor(anim_sec_ / (4.0 * kSimStepSec) + 1e-6));
             return 4 + (step & 1);
         }
 
         case State::Walk: {
-            const int step = static_cast<int>(std::floor(anim_sec_ / (3.0 * kVBlankSec) + 1e-6));
+            const int step = static_cast<int>(std::floor(anim_sec_ / (3.0 * kSimStepSec) + 1e-6));
             return step & 3;
         }
 

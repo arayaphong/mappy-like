@@ -1,6 +1,5 @@
 #include "app/attract_sequence.hpp"
 
-#include "core/arcade_constants.hpp"
 #include "scenes/boot_self_test_scene.hpp"
 #include "scenes/demo_play_scene.hpp"
 #include "scenes/howto_scene.hpp"
@@ -39,16 +38,6 @@ bool build_attract_sequence(const std::filesystem::path& assets_dir,
     sequence.add_scene(std::move(demo_play));
     sequence.add_scene(std::make_unique<Top5Scene>());
     return true;
-}
-
-void seek_attract_frame(SceneSequence& sequence, int start_frame) {
-    sequence.reset();
-    const int skip_frames = std::max(0, start_frame - kMasterStartFrame);
-    for (int i = 0; i < skip_frames; ++i) {
-        sequence.advance(kVBlankSec);
-    }
-    std::vector<std::string> skipped_sfx;
-    sequence.drain_sfx(skipped_sfx);
 }
 
 }  // namespace mappy

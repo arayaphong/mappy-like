@@ -1,6 +1,6 @@
 #include "scenes/demo_play_scene.hpp"
 
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 #include "core/hud.hpp"
 #include "core/input.hpp"
 #include "world/mansion_layout.hpp"
@@ -14,14 +14,14 @@ namespace mappy {
 
 namespace {
 
-constexpr double kShowHouseSec = 9.0 * kVBlankSec;
-constexpr double kFlashStartSec = 10.0 * kVBlankSec;
-constexpr double kCatsSpawnSec = 72.0 * kVBlankSec;
-constexpr double kMappySpawnSec = 104.0 * kVBlankSec;
-constexpr double kMappyPose1Sec = 105.0 * kVBlankSec;
-constexpr double kIntroEndSec = 135.0 * kVBlankSec;
-constexpr double kMaxDemoSec = 2600.0 * kVBlankSec;
-constexpr double kCaughtSeqTotalSec = 267.0 * kVBlankSec;
+constexpr double kShowHouseSec = 9.0 * kSimStepSec;
+constexpr double kFlashStartSec = 10.0 * kSimStepSec;
+constexpr double kCatsSpawnSec = 72.0 * kSimStepSec;
+constexpr double kMappySpawnSec = 104.0 * kSimStepSec;
+constexpr double kMappyPose1Sec = 105.0 * kSimStepSec;
+constexpr double kIntroEndSec = 135.0 * kSimStepSec;
+constexpr double kMaxDemoSec = 2600.0 * kSimStepSec;
+constexpr double kCaughtSeqTotalSec = 267.0 * kSimStepSec;
 constexpr double kGameOverUx = 97.0;
 constexpr double kGameOverUy = 171.0;
 
@@ -134,7 +134,7 @@ void DemoPlayScene::apply_intro_milestones() {
 }
 
 void DemoPlayScene::update_caught_pose() {
-    const int d = static_cast<int>(std::floor(caught_sec_ / kVBlankSec + 1e-6));
+    const int d = static_cast<int>(std::floor(caught_sec_ / kSimStepSec + 1e-6));
     if (d <= 100) {
         world_.mappy().set_pose_override(9);
         return;
@@ -258,7 +258,7 @@ void DemoPlayScene::drain_sfx(std::vector<std::string>& out) {
 void DemoPlayScene::collect_draw_commands(FrameDrawList& out) const {
     out.clear();
 
-    const int k = static_cast<int>(std::floor(scene_sec_ / kVBlankSec + 1e-6));
+    const int k = static_cast<int>(std::floor(scene_sec_ / kSimStepSec + 1e-6));
     if (k == 0) {
         // Master f=3632: cleared tilemap leaves logo + Mappy pose 3 for 1 VBlank over HUD.
         ImageDrawCmd logo;

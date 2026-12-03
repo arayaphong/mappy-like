@@ -1,6 +1,6 @@
 #include "scenes/top5_scene.hpp"
 
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 #include "core/hud.hpp"
 
 #include <algorithm>
@@ -12,14 +12,14 @@ namespace mappy {
 namespace {
 
 constexpr double kScrollStartPx = 236.0;
-constexpr double kScrollSpeedPxPerSec = 2.0 / kVBlankSec;
-constexpr double kPreScrollHoldSec = 32.0 * kVBlankSec;
-constexpr double kRowHighlightSec = 75.0 * kVBlankSec;
+constexpr double kScrollSpeedPxPerSec = 2.0 / kSimStepSec;
+constexpr double kPreScrollHoldSec = 32.0 * kSimStepSec;
+constexpr double kRowHighlightSec = 75.0 * kSimStepSec;
 // Row 0 displays 1 frame earlier as it settles from scroll, giving 8 white + 66 blink VBlanks
 // (vs 9 white + 66 blink VBlanks on rows 1..4).
-constexpr double kRow0InitialElapsedSec = 1.0 * kVBlankSec;
-constexpr double kPostHighlightHoldSec = 62.0 * kVBlankSec;
-constexpr double kPostScrollHoldSec = 73.0 * kVBlankSec;
+constexpr double kRow0InitialElapsedSec = 1.0 * kSimStepSec;
+constexpr double kPostHighlightHoldSec = 62.0 * kSimStepSec;
+constexpr double kPostScrollHoldSec = 73.0 * kSimStepSec;
 
 bool advance_hold(double& hold_rem, double& dt) {
     if (dt + kTimeEpsilon >= hold_rem) {
@@ -150,7 +150,7 @@ RgbColor Top5Scene::entry_color(int idx) const {
     if (idx > active_row_) {
         return colors::kIceWhite;
     }
-    const int k = static_cast<int>(std::floor(row_elapsed_sec_ / kVBlankSec + 1e-6));
+    const int k = static_cast<int>(std::floor(row_elapsed_sec_ / kSimStepSec + 1e-6));
     if (k < 9) {
         return colors::kIceWhite;
     }

@@ -1,7 +1,7 @@
 #ifndef MAPPY_REIMPL_WORLD_CAMERA_HPP
 #define MAPPY_REIMPL_WORLD_CAMERA_HPP
 
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 
 #include <algorithm>
 

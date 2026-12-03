@@ -1,6 +1,6 @@
 #include "scenes/sprite_test_scene.hpp"
 
-#include "core/arcade_constants.hpp"
+#include "core/constants.hpp"
 
 #include <algorithm>
 #include <fstream>

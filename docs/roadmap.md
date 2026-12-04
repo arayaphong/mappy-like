@@ -55,7 +55,8 @@
 | `reimpl/` | `make reimpl` สร้าง `reimpl/mappy` (C++17 + SDL2 + `SDL2_ttf` + `SdlAudio`) แยกชั้นลอจิคเวลาจริง (`dt` วินาที, ไม่ยึดติด FPS) และพิกัดสัมพัทธ์ (`0.0–1.0`) ออกจาก `SDL_Renderer` เล่นฉากเรียงต่อเนื่องตั้งแต่ `boot-sprite-test` (`410–746`), `boot-self-test..boot-header` (`747–801`), `title` (`802–1,016`), `starring` (`1,017–1,973`) ไปจนจบ `HowtoScene` ทั้งหมด (`1,975–3,631`: บ้าน 2 ชั้น, แทรมโพลีน procedural parabola ซ้าย-ขวา, ประตูธรรมดา/ประตูพลังแบบ hybrid smooth, คลื่นไมโครเวฟ procedural radiating wave, กล้องติดตาม Mappy, ของสะสม 5 คู่พร้อมตัวคูณ `×2/×3/×4` และฉากลิขสิทธิ์ พร้อมเสียง SFX ครบ) ตรงกับ master ครบทุกพิกเซลนอกช่วงแอนิเมชันลื่น (`410–1,973`, `1,975–2,391`, `2,394`, `2,397–2,607`, `2,610`, `2,613`, `2,725–3,631` และตรวจ mask ช่วง `2,614–2,724`) | โครงเริ่มต้นของผลงานชิ้นที่ 2 |
 | `rom-probe` | `tools/rom-probe.py` และ `tools/mame/probe.lua` ถอดคำสั่ง ติดตามโค้ด เฝ้าดูการอ่าน/เขียน และถ่ายค่า RAM ราย VBlank พร้อมตรวจภาพเทียบกับ master | เครื่องมือช่วยสร้างคลังความรู้ (งาน D) |
 | คลังความรู้ (`knowledge/`) | ชุดแรกจากซอร์ส MAME และฉาก `idle`: ฮาร์ดแวร์และ memory map, วงจรภาพ, ระบบเสียง, ลำดับการบูต, ระบบคิวงาน 26 ช่องกับโหมดสาธิต, ผัง Work RAM และวัตถุหลัก พร้อม `maps/ram.yaml` และ `maps/symbols.yaml` | ผลงานชิ้นที่ 1 และฐานของแผนสำรวจสถานะ |
-| ชุดทดสอบ | `tests/check_mame_trace.py`, `tests/check_master_av.py`, `tests/check_scenarios.py`, `tests/check_rom_probe.py`, `tests/check_range_and_assets.py`, `tests/check_trace_state.py`, `tests/check_state_catalog.py` | ตรวจว่าเครื่องมือฝั่ง master, คลังความรู้, assets และ `reimpl/` ทำงานถูกต้อง |
+| `rom-map` | `tools/rom-map.py` แยกโค้ดออกจากข้อมูลใน ROM ของซีพียูหลักด้วยการถอดคำสั่งตามเส้นทางการกระโดด อ่านคำใบ้จาก `knowledge/maps/code-hints.yaml` และเทียบกับ PC ที่รันจริงบน master ผลอยู่ใน `build/probe/rom-map/` | แผนสำรวจสถานะเฟส 1 (ตัวนับที่ 1 = 100%) |
+| ชุดทดสอบ | `tests/check_mame_trace.py`, `tests/check_master_av.py`, `tests/check_scenarios.py`, `tests/check_rom_probe.py`, `tests/check_range_and_assets.py`, `tests/check_trace_state.py`, `tests/check_state_catalog.py`, `tests/check_rom_map.py` | ตรวจว่าเครื่องมือฝั่ง master, คลังความรู้, assets และ `reimpl/` ทำงานถูกต้อง |
 
 ## งานที่ตกลงแล้ว
 
@@ -189,7 +190,7 @@ steps:
 
 1. **B ฉากและการสั่งเล่น** (เสร็จ 2026-12-01) `--monkey-play` และฉาก `coin-start` เป็นวัตถุดิบให้งานถัดไป
 2. **D คลังความรู้ (ข้อมูล)** เริ่มจากฮาร์ดแวร์และฉาก `idle` (การบูต, state machine ของโหมดสาธิต, ตาราง RAM และวัตถุในฉากสาธิต) ด้วย `rom-probe` ก่อนขยายไป `coin-start`
-3. **E สำรวจสถานะ** ตาม [แผนสำรวจสถานะ](state-catalog-plan.md) (อนุมัติ 2026-12-04, เฟส 0 ปิดแล้ว) แล้วจึงทดสอบ `reimpl/` ด้วยการเล่นซ้ำและ `pixel-diff`
+3. **E สำรวจสถานะ** ตาม [แผนสำรวจสถานะ](state-catalog-plan.md) (อนุมัติ 2026-12-04, เฟส 0 ปิดแล้ว, เฟส 1 เสร็จแล้ว) แล้วจึงทดสอบ `reimpl/` ด้วยการเล่นซ้ำและ `pixel-diff`
 4. **F assets** ทำคู่ขนานกับข้อ 2–3 ได้
 5. **A เสียงของ master และ C เทียบช่วงเฟรม** แทรกตามความจำเป็น
 

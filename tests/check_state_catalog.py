@@ -2,7 +2,8 @@
 """Schema checks for knowledge/maps/states.yaml and knowledge/maps/code-hints.yaml.
 
 Runs without MAME or ROMs. Coverage of write sites (every write site referenced)
-is added once tools/rom-map.py exists (docs/state-catalog-plan.md, phase 2).
+is added in phase 2 of docs/state-catalog-plan.md, from the write-site list
+that tools/rom-map.py builds.
 """
 
 import re
@@ -114,7 +115,7 @@ def check_hints():
     data = yaml.safe_load(HINTS.read_text())
     check(data.get("schema_version") == 1, "code-hints.yaml: schema_version is 1")
     check(data.get("cpu") == "maincpu", "code-hints.yaml: cpu is maincpu")
-    lists = ("pointer_tables", "jump_tables", "inline_data", "data_ranges", "extra_entries")
+    lists = ("pointer_tables", "jump_tables", "inline_data", "data_ranges", "dead_code", "extra_entries")
     for key in lists:
         check(isinstance(data.get(key), list), f"code-hints.yaml: {key} is a list")
     for t in data.get("pointer_tables") or []:
@@ -135,6 +136,10 @@ def check_hints():
         check(bool(t.get("evidence")), f"{where}: has evidence")
     for t in data.get("data_ranges") or []:
         where = f"code-hints.yaml data range {t.get('from')}"
+        check(in_rom(t.get("from")) and in_rom(t.get("to")), f"{where}: from and to are ROM addresses")
+        check(bool(t.get("evidence")), f"{where}: has evidence")
+    for t in data.get("dead_code") or []:
+        where = f"code-hints.yaml dead code {t.get('from')}"
         check(in_rom(t.get("from")) and in_rom(t.get("to")), f"{where}: from and to are ROM addresses")
         check(bool(t.get("evidence")), f"{where}: has evidence")
     for t in data.get("extra_entries") or []:

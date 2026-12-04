@@ -136,6 +136,8 @@ python3 tools/master-record.py --monkey-play coin-start  # ไม่ถึง 1 
 | `python3 tests/check_scenarios.py --with-mame` | `All scenario checks passed.` | 1 นาที |
 | `python3 tests/check_trace_state.py` (ต้อง `make reimpl` ก่อน) | `All trace-state and fuzz-playtest harness checks passed.` | 5 วินาที |
 | `python3 tests/check_state_catalog.py` | `State catalog schema checks passed (...)` | 1 วินาที |
+| `python3 tests/check_rom_map.py` (ต้องมี `mappy.zip`) | `All rom-map checks passed (without MAME).` | 5 วินาที |
+| `python3 tests/check_rom_map.py --with-mame` | `All rom-map checks passed (with MAME).` | 1 นาที |
 
 ทุกชุดต้องจบด้วยสถานะ 0 (`echo $?`) ผ่านครบแปลว่าเครื่องพร้อมทำงานต่อ
 

@@ -59,13 +59,13 @@ def check_fuzz_playtest_tool():
             capture_output=True, text=True, timeout=120,
         )
         check(proc.returncode == 0,
-              f"fuzz-playtest passes selected scenarios, known failures allowed (exit {proc.returncode})")
+              f"fuzz-playtest passes selected scenarios (exit {proc.returncode})")
         data = json.loads(report_path.read_text()) if report_path.exists() else {}
         check(data.get("total_scenarios") == 2 and len(data.get("scenarios", [])) == 2,
               f"fuzz-playtest JSON report covers 2 scenarios (got {data.get('total_scenarios')})")
         statuses = {r["name"]: r.get("status") for r in data.get("scenarios", [])}
-        check(statuses.get("goro_no_freeze_r4") == "XFAIL",
-              f"known Goro freeze is reported as XFAIL (got {statuses.get('goro_no_freeze_r4')})")
+        check(statuses.get("goro_no_freeze_r4") == "PASS",
+              f"goro_no_freeze_r4 passes with no known failures listed (got {statuses.get('goro_no_freeze_r4')})")
 
 
 def main():

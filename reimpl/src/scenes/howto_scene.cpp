@@ -106,7 +106,7 @@ void HowtoScene::on_enter_stage(Stage s) {
         case Stage::WalkToLeftShaft:
             world_.mappy().spawn(41.0, 176.0, false, 2);
             world_.mappy().set_moving_visual(true);
-            world_.mappy().set_walk_phase_sec(5.0 * kSimStepSec);
+            world_.mappy().set_walk_anim(0, 1);
             world_.mappy().set_pose_override(0);
             break;
 
@@ -138,7 +138,7 @@ void HowtoScene::on_enter_stage(Stage s) {
             break;
 
         case Stage::PostDoorWalk:
-            world_.mappy().set_walk_phase_sec(6.0 * kSimStepSec);  // begins with 2 steps of sp=1 then sp=0
+            world_.mappy().set_walk_anim(1, 1);  // counter a landing leaves: 1 step of sp=1 then sp=0
             world_.mappy().set_pose_override(1);
             break;
 
@@ -148,7 +148,7 @@ void HowtoScene::on_enter_stage(Stage s) {
             world_.mappy().set_moving_visual(true);
             world_.mappy().nudge_x(1.0);
             world_.camera().follow(world_.mappy().wx());
-            world_.mappy().set_walk_phase_sec(2.0 * kSimStepSec);
+            world_.mappy().set_walk_anim(5, 0);
             if (meowky_idx_ < world_.cats().size()) {
                 world_.cats()[meowky_idx_].nudge_x(1.0);
             }
@@ -163,7 +163,7 @@ void HowtoScene::on_enter_stage(Stage s) {
             world_.mappy().spawn(142.0, 240.0, true, 0);
             world_.mappy().set_moving_visual(true);
             world_.camera().follow(142.0);
-            world_.mappy().set_walk_phase_sec(0.0);
+            world_.mappy().set_walk_anim(3, 0);
             break;
 
         case Stage::RightShaftBounce:
@@ -171,7 +171,7 @@ void HowtoScene::on_enter_stage(Stage s) {
 
         case Stage::Floor2Collect:
             world_.mappy().set_pose_override(0);
-            world_.mappy().set_walk_phase_sec(6.0 * kSimStepSec);
+            world_.mappy().set_walk_anim(1, 1);
             break;
 
         case Stage::CopyrightHold:

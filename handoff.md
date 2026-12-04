@@ -19,6 +19,47 @@
 
 ## บันทึก
 
+### 2026-12-04: เฟส 2.1: Mappy บนพื้น (92/92) และท่าเดินตาม ROM
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ที่ `70ae671`
+**ทำอะไรไป**
+- **อ่านโค้ด** ตาม `build/probe/writes/subphases/2.1.asm` ได้แก่ ตั้งค่าต้นด่าน `$BCB1`, รับปุ่ม task 3 `$C029`, task 4 `$C04B`, โค้ดผู้แสดงบนพื้น `$E4D8–$E7E2` (ใช้ร่วมกับแมว), ปุ่มประตู `$EF03` และตัวช่วยหาไทล์ `$F047`/`$F09A`/`$F0ED`
+- **`knowledge/maps/states.yaml` เพิ่ม 19 ตัวแปร** ได้แก่ `mappy.state` (0 ยืน, 1 เดินซ้าย, 2 เดินขวา), `mappy.x`, `mappy.y`, `mappy.walk_speed`, `mappy.shaft_speed`, `mappy.facing`, `mappy.dir_input`, `mappy.button`, `mappy.door_push`, `mappy.door_slot`, `mappy.routine`, `mappy.move_table`, `mappy.anim_counter`, `flow.scroll`, `flow.table_round`, `flow.speed_row`, `door.push_request`, `meowky.turn` และ `flow.floor_gap`
+  - เพิ่มกฎการวาด 4 ข้อ: `mappy.walk_pose`, `mappy.stand_pose`, `mappy.hop_pose`, `mappy.sprite`
+  - เพิ่มจุดเขียน init/temp 26 จุด: ตั้งค่าช่องไมโครเวฟต้นด่าน และที่อยู่ไทล์ชั่วคราว
+  - ทุกแถวมี `reimpl` และ `params`
+- **ท่าเดินใน `reimpl/`** (`MappyActor`) เดิมสลับท่า 0/1 ทุก 4 step ตามเวลา ตอนนี้ใช้ตัวนับเหมือน `+23` ของ ROM:
+  - นับ 1 ทุก step ที่เดิน ถ้าบิต 1 ตั้งให้บวกเพิ่ม 4 แล้วท่าเป็นบิต 2–3 (0–3 โดยท่า 2 = 0 และ 3 = 1 ทุกพิกเซล)
+  - ยืนแล้วท่าเป็น 1 ลงพื้นแล้วตัวนับเป็น 1 ต้นด่านเป็น 0
+  - `set_walk_phase_sec` เปลี่ยนเป็น `set_walk_anim(counter, pose)` และฉาก attract ใช้ค่าที่ให้ภาพเท่าเดิม ยืนยันกับ MAME ที่ idle 2037–2049, 2492–2511, 2555–2575
+- **ทดสอบ round 18:**
+  - `tools/fuzz-playtest.py` ฉาก `hurry_gosenzo_r18` ใช้สคริปต์ปุ่มเดียวกับ `check_range_and_assets` เพราะสคริปต์เดิมเด้งครั้งที่ 4 บนแดงซึ่ง ROM ไม่ให้ทำ (ผลจากเฟส 1)
+  - สคริปต์ย้ายไปไฟล์ [`tests/inputs/round18-stay.inputs`](tests/inputs/round18-stay.inputs)
+- **`KNOWN_FAILURES` ว่างแล้ว** `goro_no_freeze_r4` ไม่เจอ Goro ค้างแล้ว (XPASS ตั้งแต่เฟส 1) `tests/check_trace_state.py` จึงคาดหวัง PASS แทน XFAIL
+**ตรวจแล้ว**
+- `python3 tests/check_range_and_assets.py` ผ่าน 85 ข้อ รวม `pixel-diff` ทุกช่วงเดิม ระหว่างทางช่วง howto 2397–2607 ล้มที่ 2568 เพราะท่าแรกตอนเข้าช่วง `WalkToPowerDoor` ต้องเป็น 0 แก้แล้ว
+- `python3 tests/check_state_catalog.py` ผ่าน (22 ตัวแปร, 6 กฎการวาด, 27 จุดเขียน)
+- `python3 tests/check_write_scan.py --with-mame` ผ่าน ตัวนับเฟสย่อย 2.1 = 92/92, 2.2 = 17/110, 2.14a = 1/106 ตัวนับ 2 = 111/2276 ตรวจสองทาง 0 ข้อผิด
+- `python3 tests/check_trace_state.py`, `python3 tools/fuzz-playtest.py` (8/8), `tests/check_rom_map.py`, `tests/check_scenarios.py`, `tests/check_rom_probe.py` ผ่าน
+- ที่ `70ae671` ก่อนแก้ `check_trace_state.py` ล้มอยู่แล้ว 2 ข้อ (XPASS ของ Goro และ round 18) ซึ่งเฟส 1 ไม่ได้รัน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- `flow.floor_gap` (`$21C0`, `$E684`, `$F1D3–$F233`) เป็น `hypothesis` เพราะทำงานเฉพาะด่านที่เลขด่านหลักหน่วย (ฐาน 16) เป็น 11–14 และ master ไม่เคยรัน แผนให้ `$21C0` อยู่ในเฟส 2.12 ให้ยืนยันที่นั่น
+- ผู้แสดงที่ byte 24 = `$38` (`$E4FE`, `$E5CF`, `$E735`) ยังไม่รู้ว่าเป็นตัวไหน
+- `mappy.button` จากสคริปต์ demo (`$C042`) ไม่เคยรัน
+- ไม่ได้ใช้ `--poke` ในเฟสนี้ ทุกแถวที่ `verified` เห็นใน log หรือ watch ของ master โดยตรง
+- **`reimpl/` ยังต่างจาก ROM:**
+  - กันประตูใช้ตำแหน่งบานพับ ไม่ใช่กฎ x mod 8 (`$E5EC`, `$E759`)
+  - ปุ่มประตูเลือกเฉพาะบานที่ปิด ส่วน ROM ส่งคำขอให้บานใกล้สุดข้างหน้าไม่ว่าสถานะใด และระยะต่างกัน 1 px (11/5 กับ 10/4)
+  - ตารางความเร็วต่อด่านหยุดที่ Round 24+ แต่ ROM หยุดที่ 32
+  - ทั้งหมดบันทึกใน `params`/`note` ของแถวนั้น และควรแก้ในเฟสประตู (2.4) และเฟสที่ใช้ตารางด่าน
+**ข้อควรรู้**
+- **การวาดล่าหนึ่งเฟรม:** `on_enter_stage` ของฉาก attract ทำงานหลัง step สุดท้ายของช่วงก่อน ภาพเฟรมนั้นจึงใช้ท่าที่ส่งให้ `set_walk_anim` ทันที ค่า `pose` จึงต้องตรงกับภาพเดิม
+- **ไม่ได้ย้ายช่วงใน `subphases.yaml`:** `meowky.turn` (`$E5DA`–`$E749`) เป็นจุดเขียนของแมวในโค้ดผู้แสดงร่วม บันทึกแค่ตำแหน่งที่เขียน ความหมายของ byte 27/31 อยู่ในเฟสสมองแมว (2.8) ส่วน `flow.floor_gap` อยู่ในช่วงของ 2.1 จึงนับใน 92
+- **ยังไม่ยืนยันว่า Goro หายค้างจริง:** อาจเป็นเพราะเส้นทางของการเล่นเปลี่ยน
+**งานถัดไป** เฟส 2.2 Mappy ในปล่องและแทรมโพลีน (`build/probe/writes/subphases/2.2.asm`, เหลือ 93 จุด) รวมความเร็วตกของ `FallThrough` ที่ยังเป็นค่าชั่วคราว
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-04, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-04: เฟส 2.0: แจกทุกจุดเขียนให้เฟสย่อย
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ที่ `80cda8b`

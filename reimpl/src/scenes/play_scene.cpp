@@ -171,7 +171,7 @@ void PlayScene::enter_active_play() {
     world_.set_entry_doorway_open(false);
     world_.camera().unlock();
     world_.mappy().clear_pose_override();
-    world_.mappy().set_walk_phase_sec(0.0);
+    world_.mappy().set_walk_anim(0, 0);  // round setup clears the counter and the tile
     world_.hud().show_1up_label = false;
     world_.queue_sfx("loop:bgm_main");
 }
@@ -225,7 +225,7 @@ double PlayScene::advance(double dt_sec) {
                         remaining -= step_dt;
                         if (phase_sec_ + kTimeEpsilon >= kWaitOutsideSec) {
                             world_.mappy().spawn(454.0, 240.0, false, 0);
-                            world_.mappy().set_walk_phase_sec(0.0);
+                            world_.mappy().set_walk_anim(0, 0);  // round setup clears the counter and the tile
                             world_.set_frozen(false);
                             world_.queue_sfx("bgm_round_start");
                             entry_stage_ = EntryStage::WalkAndBounce;

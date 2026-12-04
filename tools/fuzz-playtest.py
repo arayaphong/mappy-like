@@ -354,7 +354,9 @@ def scenario_attic_fuzz(program):
 
 def scenario_hurry_gosenzo(program):
     # Keep Mappy on Round 18 long enough to hit Hurry-Up #1 (~1200) and Gosenzo Coin (~3800+).
-    inp = "240 p1_right press\n268 p1_right release\n"
+    # Mappy may not bounce a fourth time on red (states.yaml trampoline.bounces 3 -> 4),
+    # so he steps out after the third bounce and back in (same script as check_range_and_assets).
+    inp = (ROOT / "tests" / "inputs" / "round18-stay.inputs").read_text()
     records = run_trace(program, 4700, "play", 18, inp)
     violations = check_universal_invariants(records)
     hurry_seen = any(r.get("hurry_stage", 0) >= 1 for r in records)
@@ -407,11 +409,10 @@ def scenario_monkey_multi_seed(program):
 # listed rule in that scenario is reported as XFAIL and does not fail the run, so
 # a red run always means a new problem. When the bug is fixed the scenario reports
 # XPASS and fails the run until the entry is removed here.
-KNOWN_FAILURES = {
-    "goro_no_freeze_r4": {
-        "INV-NO-STUCK-ACTOR": "Goro idles forever after landing next to an item (handoff 2026-12-03, bug 1)",
-    },
-}
+# Empty since 2026-12-04: goro_no_freeze_r4 no longer shows the Goro freeze (handoff
+# 2026-12-03, bug 1) after Mappy falls through red trampolines as the ROM does; the bug
+# itself is not confirmed fixed, the run just takes another course now.
+KNOWN_FAILURES = {}
 
 
 SCENARIOS = {

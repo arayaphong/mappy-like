@@ -45,7 +45,12 @@ public:
     // Director helpers for attract-mode precision:
     void set_pose_override(int sp);
     void clear_pose_override();
-    void set_walk_phase_sec(double phase_sec) { walk_sec_ = phase_sec; }
+    // Walk animation counter and the pose last written (states.yaml mappy.anim_counter).
+    void set_walk_anim(int counter, int pose) {
+        walk_counter_ = counter & 0xFF;
+        walk_pose_ = pose;
+        walk_step_accum_sec_ = 0.0;
+    }
     void set_moving_visual(bool moving) { moving_visual_ = moving; }
     void nudge_x(double dx) { wx_ += dx; }
     void set_position(double wx, double uy) {
@@ -75,6 +80,7 @@ private:
                                 double target_uy) const;
     static bool lands_on_broken(Trampoline& trampoline);
     int find_floor_segment_at(const MansionLayout& layout, double wx, double uy) const;
+    void walk_anim_step();
 
     State state_ = State::Hidden;
     double wx_ = 0.0;
@@ -82,8 +88,12 @@ private:
     bool facing_right_ = true;
     int floor_index_ = 0;
 
-    // Continuous walk & state animation clocks:
-    double walk_sec_ = 0.0;
+    // Walk animation (states.yaml mappy.anim_counter, draw rule mappy.walk_pose):
+    // one count per sim step walked, the pose follows the counter.
+    int walk_counter_ = 0;
+    int walk_pose_ = 0;
+    double walk_step_accum_sec_ = 0.0;
+    // State animation clock:
     double state_sec_ = 0.0;
     bool moving_visual_ = false;
     int pose_override_ = -1;

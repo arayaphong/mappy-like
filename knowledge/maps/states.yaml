@@ -280,6 +280,723 @@ variables:
       - {name: broken_count, rom: 4, rom_unit: count, reimpl: 4, reimpl_unit: count, evidence: ["$E89D", "$E9C2"]}
       - {name: fall_through_frames, rom: 6, rom_unit: frame, reimpl: 0.099, reimpl_unit: s, evidence: ["idle poked: landing 2148, $E900 at 2154"]}
 
+  # --- sub-phase 2.1: Mappy on the floor (docs/reimpl-from-states-plan.md) ---
+  # Read from build/probe/writes/subphases/2.1.asm: round setup $BCB1, input latch
+  # task 3 ($C029), Mappy task 4 ($C04B), the floor routine shared by Mappy and the
+  # cats ($E4D8-$E7E2; Mappy's first routine, set at $BCFA), door button ($EF03), and
+  # the tile helpers $F047/$F09A/$F0ED. The floor routine runs once from $E4DE (y is
+  # snapped to a multiple of 16), then $F042 makes it resume at $E4E8 every frame.
+  # Rows checked against the write logs of `idle` and `coin-start` (write-scan) and
+  # watches on $2000-$2017 (idle 2030-2075, 2160-2520, 2555-2575).
+
+  - id: mappy.state
+    kind: game
+    object: mappy
+    address: "$2000"
+    size: 1
+    slots: null
+    meaning: What Mappy is doing; on the floor 0 stands, 1 walks left, 2 walks right
+    values:
+      - {value: 0, name: stand, meaning: "On the floor, no direction held"}
+      - {value: 1, name: walk_left, meaning: "On the floor, walking left"}
+      - {value: 2, name: walk_right, meaning: "On the floor, walking right"}
+      - {value: 3, name: hop, meaning: "Hopping off a ledge into a shaft (sub-phase 2.2, written at $E7FB)"}
+      - {value: 5, name: fall, meaning: "Falling (sub-phase 2.2, $E82F)"}
+      - {value: 6, name: shaft, meaning: "In a shaft (sub-phase 2.2)"}
+    transitions:
+      - from: 0-2
+        to: 0
+        when: "Every frame on the floor with no direction held (dir_input 0)"
+        reimpl: MappyActor OnFloor (input.move_x == 0)
+        writer_pcs: ["$E4F3"]
+        decided_at: ["$E4EA"]
+        confidence: verified
+        evidence: ["$E4E8-$E4F3", "idle 2178-2491 (E4F3 every frame after landing at 2177)", "coin-start 1234"]
+        verified_by: [{scene: idle, frames: "2178"}]
+      - from: 0-2
+        to: 1
+        when: "Every frame on the floor with left held; left wins when both are held (bit 3 is tested first)"
+        reimpl: MappyActor OnFloor (input.move_x < 0)
+        writer_pcs: ["$E552"]
+        decided_at: ["$E4EA", "$E4EE"]
+        confidence: verified
+        evidence: ["$E4EC-$E552", "idle 2037-2049 (E552 every frame)"]
+        verified_by: [{scene: idle, frames: "2037-2049"}]
+      - from: 0-2
+        to: 2
+        when: "Every frame on the floor with right held and left not held"
+        reimpl: MappyActor OnFloor (input.move_x > 0)
+        writer_pcs: ["$E6BC"]
+        decided_at: ["$E4EA", "$E4EE"]
+        confidence: verified
+        evidence: ["$E4F0", "$E6BA-$E6BC", "idle 2492-2604"]
+        verified_by: [{scene: idle, frames: "2492"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$E4D8-$E7E2", "$C04B-$C06B", "round setup clears $2000-$202F at $BCB7 (init)"]
+    reimpl:
+      object: MappyActor
+      property: state_
+      note: "State::OnFloor covers 0, 1 and 2; the direction is input.move_x and facing_right_"
+    params: []
+
+  - id: mappy.x
+    kind: game
+    object: mappy
+    address: "$2001"
+    size: 3
+    slots: null
+    meaning: "Mappy's position across the mansion: whole pixels in $2001-$2002, 1/256 px in $2003"
+    values:
+      - {value: "$0180", name: round_start, meaning: "Set by the round setup (outside the doorway, right of the mansion)"}
+      - {value: "$0069-$0151", name: scroll_zone, meaning: "Between these the screen scrolls with Mappy (flow.scroll)"}
+    transitions:
+      - from: any
+        to: "$0180"
+        when: Round setup
+        reimpl: PlayScene entry (spawn outside the doorway)
+        writer_pcs: ["$BCDF"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BCDC-$BCDF", "idle 1972, 3639", "coin-start 875"]
+        verified_by: [{scene: coin-start, frames: "875"}]
+      - from: n
+        to: n-speed
+        when: "Walking left (state 1), unless the tile ahead is a door or wall and x mod 8 >= 6 (then he stays and only the walk animation runs)"
+        reimpl: MappyActor OnFloor (next_wx = wx_ - walk speed x dt; door blocking by hinge position)
+        writer_pcs: ["$E5F6", "$E5F8"]
+        decided_at: ["$E559", "$E567", "$E572", "$E576", "$E5EC", "$E5F4"]
+        confidence: verified
+        evidence: ["$E550-$E5F8", "idle 2037-2049 (x $127 down to $11B, 1 px a frame)", "E5F6 borrows into the high byte (idle 3368)"]
+        verified_by: [{scene: idle, frames: "2037-2049"}]
+      - from: n
+        to: n+speed
+        when: "Walking right (state 2), unless the tile ahead is a door or wall and x mod 8 < 2"
+        reimpl: MappyActor OnFloor (next_wx = wx_ + walk speed x dt)
+        writer_pcs: ["$E763", "$E765"]
+        decided_at: ["$E6C3", "$E6CB", "$E6D6", "$E6DC", "$E75B", "$E761"]
+        confidence: verified
+        evidence: ["$E6BA-$E765", "idle 2492-2604", "E763 carries into the high byte (idle 2986)"]
+        verified_by: [{scene: idle, frames: "2492"}]
+    level_params: ["mappy.walk_speed"]
+    confidence: partial
+    evidence: ["$BCDC", "$E5F0-$E5F8", "$E75D-$E765", "door/wall blocking: $E56B-$E5EE and $E6CF-$E75B read the tile ahead ($F047) and the door table ($F194); its detail is the door sub-phase"]
+    reimpl:
+      object: MappyActor
+      property: wx_
+      note: "World x in pixels; the door stop is modelled by hinge positions (x mod 8 rule not copied yet)"
+    params:
+      - {name: start_x, rom: 384, rom_unit: px, reimpl: 454, reimpl_unit: px, evidence: ["$BCDC", "reimpl spawn(454.0, ...) in PlayScene: world x has another origin"]}
+      - {name: block_left_from, rom: 6, rom_unit: px, reimpl: null, reimpl_unit: px, evidence: ["$E5EC"]}
+      - {name: block_right_below, rom: 2, rom_unit: px, reimpl: null, reimpl_unit: px, evidence: ["$E759"]}
+
+  - id: mappy.y
+    kind: game
+    object: mappy
+    address: "$2004"
+    size: 2
+    slots: null
+    meaning: "Mappy's height on screen ($2004) with a fraction ($2005); on a floor it is a multiple of 16"
+    values:
+      - {value: "$E0", name: bottom_floor, meaning: "Set by the round setup"}
+    transitions:
+      - from: any
+        to: "$E0"
+        when: Round setup
+        writer_pcs: ["$BCE3"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BCE1-$BCE3", "idle 1972", "coin-start 875"]
+        verified_by: [{scene: coin-start, frames: "875"}]
+      - from: any
+        to: "y AND $F0"
+        when: "Entering the floor routine ($E4DE, once per landing or round start): y snaps down to a multiple of 16 and the fraction clears"
+        reimpl: MappyActor BounceToFloor end (uy_ = floor uy)
+        writer_pcs: ["$E4E3"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$E4DE-$E4E3", "idle 2036 ($A0)", "coin-start 876"]
+        verified_by: [{scene: idle, frames: "2036"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$BCE3", "$E4E3"]
+    reimpl:
+      object: MappyActor
+      property: uy_
+      note: "Unrotated y in pixels with another origin; floors are layout rows"
+    params: []
+
+  - id: mappy.walk_speed
+    kind: game
+    object: mappy
+    address: "$2006"
+    size: 2
+    slots: null
+    meaning: "Floor speed in 1/256 px a frame: $E0 plus a byte of the round's speed row"
+    values:
+      - {value: "$0100", name: round_1, meaning: "1 px a frame (idle, coin-start)"}
+    transitions:
+      - from: any
+        to: "$E0 + row byte 0"
+        when: "Round setup; the row is $D173 + 6 x table[$13AA][round capped at 31]"
+        reimpl: RoundDifficulty mappy_walk_speed_px_per_sec -> MappyActor::set_speeds
+        writer_pcs: ["$BCEB"]
+        decided_at: ["$BCC0"]
+        confidence: verified
+        evidence: ["$BCBE-$BCEB", "idle 1972 and coin-start 875 write $0100"]
+        verified_by: [{scene: coin-start, frames: "875"}]
+    level_params: ["flow.speed_row"]
+    confidence: partial
+    evidence: ["$BCB1-$BCF0", "knowledge doc: walk 1 px a frame"]
+    reimpl:
+      object: RoundDifficulty
+      property: mappy_walk_speed_px_per_sec
+      note: "subpixel_speed_px_per_sec(224, add) is ($E0 + add)/256 px a step"
+    params:
+      - {name: walk_base, rom: 224, rom_unit: value, reimpl: 224, reimpl_unit: value, evidence: ["$BCE8"]}
+
+  - id: mappy.shaft_speed
+    kind: game
+    object: mappy
+    address: "$2008"
+    size: 2
+    slots: null
+    meaning: "Shaft speed in 1/256 px a frame: walk speed plus $100"
+    values:
+      - {value: "$0200", name: round_1, meaning: "2 px a frame"}
+    transitions:
+      - from: any
+        to: "walk speed + $100"
+        when: Round setup
+        reimpl: RoundDifficulty mappy_shaft_speed_px_per_sec
+        writer_pcs: ["$BCF0"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BCED-$BCF0", "idle 1972, coin-start 875 write $0200"]
+        verified_by: [{scene: coin-start, frames: "875"}]
+    level_params: ["flow.speed_row"]
+    confidence: partial
+    evidence: ["$BCED-$BCF0", "used in shafts (sub-phase 2.2)"]
+    reimpl:
+      object: RoundDifficulty
+      property: mappy_shaft_speed_px_per_sec
+      note: "subpixel_speed_px_per_sec(480, add)"
+    params:
+      - {name: shaft_base, rom: 480, rom_unit: value, reimpl: 480, reimpl_unit: value, evidence: ["$BCED"]}
+
+  - id: mappy.facing
+    kind: game
+    object: mappy
+    address: "$200C"
+    size: 1
+    slots: null
+    meaning: "Which way Mappy faces (sprite flip): 0 left, 2 right; picks the door the button works on and the foot tile looked at"
+    values:
+      - {value: 0, name: left, meaning: Facing left}
+      - {value: 2, name: right, meaning: Facing right}
+    transitions:
+      - from: any
+        to: 0
+        when: "On a walk-left frame that changes the walk pose (two frames in four); standing keeps the facing"
+        reimpl: MappyActor OnFloor (facing_right_ = input.move_x > 0)
+        writer_pcs: ["$E654"]
+        decided_at: ["$E641"]
+        confidence: verified
+        evidence: ["$E63B-$E654", "idle 2038"]
+        verified_by: [{scene: idle, frames: "2038"}]
+      - from: any
+        to: 2
+        when: "On a walk-right frame that changes the walk pose"
+        reimpl: MappyActor OnFloor (facing_right_ = input.move_x > 0)
+        writer_pcs: ["$E7BD"]
+        decided_at: ["$E7A8"]
+        confidence: verified
+        evidence: ["$E7A2-$E7BD", "idle 2492"]
+        verified_by: [{scene: idle, frames: "2492"}]
+      - from: any
+        to: 0
+        when: "Goro only (actor byte 24 = 8): standing turns him left"
+        reimpl: CatActor (Goro standing pose)
+        writer_pcs: ["$E52D"]
+        decided_at: ["$E529"]
+        confidence: partial
+        evidence: ["$E526-$E52D", "idle 4154-4273 ($220C)"]
+        verified_by: [{scene: idle, frames: "4154"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$E654", "$E7BD", "$EF19", "$F052"]
+    reimpl:
+      object: MappyActor
+      property: facing_right_
+      note: "Set on the first walking step, not on the first pose change (one step earlier than the ROM in the worst case; the picture is the same because the flip is copied with the pose)"
+    params: []
+
+  - id: mappy.dir_input
+    kind: game
+    object: mappy
+    address: "$200D"
+    size: 1
+    slots: null
+    meaning: "Direction held this frame: bit 3 left, bit 1 right (joystick or the attract demo's script)"
+    values:
+      - {value: 0, name: none, meaning: No direction}
+      - {value: 2, name: right, meaning: Right}
+      - {value: 8, name: left, meaning: Left}
+      - {value: "$0A", name: both, meaning: "Both (left wins at $E4EE)"}
+    transitions:
+      - from: any
+        to: "input AND $0A"
+        when: "Every frame (task 3): from $1374 when playing, or from the demo script at $1374 + 2 x $1381 when $1360 is set"
+        reimpl: PlayerInput move_x (from the input script or the demo STEP list)
+        writer_pcs: ["$C048"]
+        decided_at: ["$C02C"]
+        confidence: verified
+        evidence: ["$C029-$C048", "idle 789-6310", "coin-start 789-2999"]
+        verified_by: [{scene: idle, frames: "2037"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$C029-$C04A"]
+    reimpl:
+      object: PlayerInput
+      property: move_x
+      note: "-1, 0 or +1; both held is not representable (left would win)"
+    params: []
+
+  - id: mappy.button
+    kind: game
+    object: mappy
+    address: "$203D"
+    size: 1
+    slots: null
+    meaning: "Door button this frame (bit 0), same source as mappy.dir_input"
+    values:
+      - {value: 0, name: up, meaning: Not pressed}
+      - {value: 1, name: down, meaning: "Pressed (bit 0)"}
+    transitions:
+      - from: any
+        to: input
+        when: "Every frame (task 3) while playing ($1360 = 0): from $1375"
+        reimpl: PlayerInput action_door
+        writer_pcs: ["$C031"]
+        decided_at: ["$C02C"]
+        confidence: verified
+        evidence: ["$C02E-$C031", "idle 789-6310"]
+        verified_by: [{scene: idle, frames: "2605"}]
+      - from: any
+        to: script
+        when: "Every frame of the attract demo ($1360 set): byte 1 of the demo script entry"
+        reimpl: DemoPlayScene STEP action_door
+        writer_pcs: ["$C042"]
+        decided_at: ["$C02C"]
+        confidence: partial
+        evidence: ["$C038-$C042", "not seen in the write logs of idle/coin-start: the attract demo of the master does not take this path"]
+    level_params: []
+    confidence: partial
+    evidence: ["$C029-$C044"]
+    reimpl:
+      object: PlayerInput
+      property: action_door
+      note: "One flag a step"
+    params: []
+
+  - id: mappy.door_push
+    kind: game
+    object: mappy
+    address: "$201E"
+    size: 1
+    slots: null
+    meaning: "Mappy has asked a door to move and waits for it; while set the button is not read"
+    values:
+      - {value: 0, name: free, meaning: The button is read ($EF03 runs)}
+      - {value: 1, name: waiting, meaning: "A door request is pending (mappy.door_slot); cleared when that door's byte 0 is back to 0"}
+    transitions:
+      - from: 0
+        to: 1
+        when: "Button down while standing or walking (state <= 2) and a door on Mappy's row lies ahead within the window: facing right from x+11 to the right edge of the screen, facing left from x-5 to the left edge; the slots are scanned from the near side so the nearest door in front is taken"
+        reimpl: MansionWorld::step (input.action_door -> open_door of the nearest door in front)
+        writer_pcs: ["$EF71", "$EFBA"]
+        decided_at: ["$EF05", "$EF0C", "$EF1B", "$EF39", "$EF65", "$EF6B", "$EF80", "$EFAE", "$EFB4"]
+        confidence: verified
+        evidence: ["$EF03-$EFBC", "idle 2605 (facing right, door slot $20E0)", "coin-start 1408 (facing left, slot $2120)"]
+        verified_by: [{scene: idle, frames: "2605"}, {scene: coin-start, frames: "1408"}]
+      - from: 1
+        to: 0
+        when: "The door task has taken the request (byte 0 of the slot is 0 again)"
+        reimpl: "none: reimpl/ opens the door at once and needs no wait"
+        writer_pcs: ["$C060"]
+        decided_at: ["$C05E"]
+        confidence: verified
+        evidence: ["$C054-$C063", "idle 2614", "coin-start 1415"]
+        verified_by: [{scene: idle, frames: "2614"}, {scene: coin-start, frames: "1415"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$C054-$C068", "$EF03-$EFBC"]
+    reimpl:
+      object: MansionWorld
+      property: null
+      note: "No field: the request is served the same step. reimpl/ also picks only closed doors; what a request does to an open door is the door task (door sub-phase)"
+    params:
+      - {name: reach_right, rom: 11, rom_unit: px, reimpl: 10, reimpl_unit: px, evidence: ["$EF42", "reimpl hinge >= wx + 10"]}
+      - {name: reach_left, rom: 5, rom_unit: px, reimpl: -4, reimpl_unit: px, evidence: ["$EF8E", "reimpl hinge <= wx + 4"]}
+
+  - id: mappy.door_slot
+    kind: game
+    object: mappy
+    address: "$13DA"
+    size: 2
+    slots: null
+    meaning: "The door slot ($20E0 table) of the pending request; task 4 watches it while mappy.door_push is 1"
+    values: []
+    transitions:
+      - from: any
+        to: slot
+        when: "Found a door on Mappy's row while looking for one (also when it is then out of reach and the scan goes on)"
+        writer_pcs: ["$EF3D", "$EF89"]
+        decided_at: ["$EF39", "$EF80"]
+        confidence: verified
+        evidence: ["$EF35-$EF3D", "$EF7A-$EF89", "idle 2605", "coin-start 1408"]
+        verified_by: [{scene: idle, frames: "2605"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$EF3D", "$EF89", "$C059"]
+    reimpl:
+      object: MansionWorld
+      property: null
+      note: "best_idx in MansionWorld::step, kept for one step only"
+    params: []
+
+  - id: mappy.routine
+    kind: game
+    object: mappy
+    address: "$200E"
+    size: 2
+    slots: null
+    meaning: "Where Mappy's update resumes next frame (task 4 calls it); the floor routine is $E4D8"
+    values:
+      - {value: "$E4D8", name: floor, meaning: "Floor routine from its start (round setup)"}
+    transitions:
+      - from: any
+        to: "$E4D8"
+        when: Round setup
+        reimpl: MappyActor::spawn (state_ = OnFloor)
+        writer_pcs: ["$BCFA"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BCF7-$BCFA", "idle 1972", "coin-start 875"]
+        verified_by: [{scene: coin-start, frames: "875"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$BCFA", "$C068 JSR [14,X]", "$F042 stores the resume address (other sub-phases)"]
+    reimpl:
+      object: MappyActor
+      property: state_
+      note: "The routine address is the state; the floor routine is State::OnFloor"
+    params: []
+
+  - id: mappy.move_table
+    kind: game
+    object: mappy
+    address: "$2010"
+    size: 2
+    slots: null
+    meaning: "Pointer into a movement table (dx, dy, steps) that $F11E plays back for hops and bounces"
+    values:
+      - {value: "$D0E6", name: hop, meaning: "The hop off a ledge into a shaft"}
+    transitions:
+      - from: any
+        to: "$D0E6"
+        when: "Walking onto a ledge edge: the foot tile ahead ($F09A) is $A8 or $1A or $60-$67 walking left, $1B or $68-$6F walking right; then the hop (state 3) starts at $E7E3"
+        reimpl: MappyActor OnFloor -> HopOffLedge (ledge x from the layout, kHopArc)
+        writer_pcs: ["$E66C", "$E7CA"]
+        decided_at: ["$E628", "$E62C", "$E632", "$E636", "$E793", "$E799", "$E79D"]
+        confidence: verified
+        evidence: ["$E61F-$E66F", "$E78A-$E7CD", "idle 2049 (left)", "idle 3143 (right)", "cats too ($2210, $2240, ...)"]
+        verified_by: [{scene: idle, frames: "2049"}, {scene: idle, frames: "3143"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$E66C", "$E7CA", "$F11E-$F193"]
+    reimpl:
+      object: MappyActor
+      property: null
+      note: "kHopArc is the table played back; the start is found from the layout's ledge x instead of the tile code"
+    params: []
+
+  - id: mappy.anim_counter
+    kind: draw
+    object: mappy
+    address: "$2017"
+    size: 1
+    slots: null
+    meaning: "Walk animation counter: one count a walking frame, plus 4 when bit 1 is set; the movement tables reuse it as a step counter"
+    values:
+      - {value: 0, name: round_start, meaning: "Cleared by the round setup"}
+      - {value: 1, name: after_landing, meaning: "What the landing table leaves (idle 2177)"}
+    transitions:
+      - from: n
+        to: n+1, then n+5 when bit 1 of n+1 is set
+        when: "Every walking frame (state 1 or 2), also when a door stops him"
+        reimpl: MappyActor::walk_anim_step
+        writer_pcs: ["$E63B", "$E648", "$E7A2", "$E7AF"]
+        decided_at: ["$E641", "$E7A8"]
+        confidence: verified
+        evidence: ["$E63B-$E656", "$E7A2-$E7BF", "idle 2037-2047 (01 02 06 07 0B 0C 0D 0E 12 ...)", "idle 2492-2511 from 01 after landing"]
+        verified_by: [{scene: idle, frames: "2037-2049"}, {scene: idle, frames: "2492-2511"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$E63B", "$E7A2", "landing leaves 1 ($F18B, idle 2177)"]
+    reimpl:
+      object: MappyActor
+      property: walk_counter_
+      note: "Counted per sim step walked; set_walk_anim(counter, pose) for the attract directors"
+    params:
+      - {name: after_landing, rom: 1, rom_unit: count, reimpl: 1, reimpl_unit: count, evidence: ["idle 2177-2492"]}
+
+  - id: flow.scroll
+    kind: game
+    object: flow
+    address: "$1389"
+    size: 2
+    slots: null
+    meaning: "Horizontal scroll, high byte in $1389; follows Mappy while his x is between $0069 and $0151"
+    values:
+      - {value: "$FF00", name: left_end, meaning: "Mappy at x <= $0069 (walking left)"}
+      - {value: "$1800", name: right_end, meaning: "Mappy at x >= $0151 (walking right)"}
+    transitions:
+      - from: any
+        to: n+speed
+        when: "Mappy walks left with x in ($0069, $0151)"
+        reimpl: Camera::follow
+        writer_pcs: ["$E614"]
+        decided_at: ["$E5FD", "$E601", "$E607", "$E612"]
+        confidence: verified
+        evidence: ["$E5FA-$E617", "idle 2606-5264"]
+        verified_by: [{scene: idle, frames: "2606"}]
+      - from: any
+        to: "$FF00"
+        when: "Mappy walks left with x <= $0069 (or the sum overflows)"
+        reimpl: Camera::follow (clamped at the left end)
+        writer_pcs: ["$E61C"]
+        decided_at: ["$E605", "$E612"]
+        confidence: verified
+        evidence: ["$E619-$E61C", "idle 2037", "coin-start 877-1076"]
+        verified_by: [{scene: idle, frames: "2037"}]
+      - from: any
+        to: n-speed
+        when: "Mappy walks right with x in ($0069, $0151)"
+        reimpl: Camera::follow
+        writer_pcs: ["$E77F"]
+        decided_at: ["$E76A", "$E772", "$E778"]
+        confidence: verified
+        evidence: ["$E767-$E782", "idle 2567-5069"]
+        verified_by: [{scene: idle, frames: "2567"}]
+      - from: any
+        to: "$1800"
+        when: "Mappy walks right with x >= $0151"
+        reimpl: Camera::follow (clamped at the right end)
+        writer_pcs: ["$E787"]
+        decided_at: ["$E778"]
+        confidence: verified
+        evidence: ["$E784-$E787", "idle 3067-3143"]
+        verified_by: [{scene: idle, frames: "3067"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$E5FA-$E61C", "$E767-$E787", "ram.yaml scroll_reg_shadow", "only Mappy moves it (byte 24 = 0)"]
+    reimpl:
+      object: Camera
+      property: scroll_px_
+      note: "clamp(wx - 104, 1, max) is the same line as the ROM's scroll between the two ends"
+    params:
+      - {name: follow_from_x, rom: 105, rom_unit: px, reimpl: 104, reimpl_unit: px, evidence: ["$E601", "camera.hpp"]}
+
+  - id: flow.table_round
+    kind: game
+    object: flow
+    address: "$1394"
+    size: 1
+    slots: null
+    meaning: "Round number (from 0) capped at 31, the index into the per-round tables"
+    values:
+      - {value: 0, name: round_1, meaning: Round 1}
+      - {value: 31, name: cap, meaning: "Round 32 and later use the same row"}
+    transitions:
+      - from: any
+        to: "min(round, 31)"
+        when: Round setup
+        reimpl: RoundDifficulty (row for the round, last row for later rounds)
+        writer_pcs: ["$BCC6"]
+        decided_at: ["$BCC2"]
+        confidence: verified
+        evidence: ["$BCBE-$BCC6", "idle 1972 and coin-start 875 write 0"]
+        verified_by: [{scene: coin-start, frames: "875"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$BCC6"]
+    reimpl:
+      object: RoundDifficulty
+      property: null
+      note: "round_difficulty.cpp tables stop at Round 24+; the ROM's cap is 31 and the rows come through $13AA (cat sub-phases check the rest)"
+    params:
+      - {name: round_cap, rom: 31, rom_unit: count, reimpl: 23, reimpl_unit: count, evidence: ["$BCC0", "round_difficulty.cpp Round 24+"]}
+
+  - id: flow.speed_row
+    kind: game
+    object: flow
+    address: "$13AC"
+    size: 2
+    slots: null
+    meaning: "Pointer to this round's 6-byte speed row in the table at $D173; byte 0 is Mappy's add"
+    values:
+      - {value: "$D179", name: round_1, meaning: "Row 1 (byte 0 = $20)"}
+    transitions:
+      - from: any
+        to: "$D173 + 6 x table[$13AA][flow.table_round]"
+        when: Round setup
+        reimpl: RoundDifficulty difficulty_for_round
+        writer_pcs: ["$BCD9"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BCC9-$BCD9", "idle 1972, coin-start 875 write $D179"]
+        verified_by: [{scene: coin-start, frames: "875"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$BCD9", "build/probe/tables (table $D173)"]
+    reimpl:
+      object: RoundDifficulty
+      property: null
+      note: "mappy_add/cat_add columns of the round table"
+    params: []
+
+  - id: door.push_request
+    kind: game
+    object: door
+    address: "$20E0"
+    size: 1
+    slots:
+      stride: 8
+      end: "byte +$07 of the last slot is $FF"
+    meaning: "A request for the door task to move this door (byte 0 of a door slot); the door task clears it"
+    values:
+      - {value: 0, name: none, meaning: No request}
+      - {value: 1, name: request, meaning: "Mappy pushed the button at it (or an actor with byte 24 = $38 walked into it)"}
+    transitions:
+      - from: any
+        to: 1
+        when: "Mappy's button finds this door (mappy.door_push 0 -> 1)"
+        reimpl: MansionWorld::open_door
+        writer_pcs: ["$EF6F", "$EFB8"]
+        decided_at: ["$EF65", "$EF6B", "$EFAE", "$EFB4"]
+        confidence: verified
+        evidence: ["$EF6D-$EF6F", "$EFB6-$EFB8", "idle 2605 ($20E0)", "coin-start 1408 ($2120)"]
+        verified_by: [{scene: idle, frames: "2605"}, {scene: coin-start, frames: "1408"}]
+      - from: 0-2
+        to: 1
+        when: "An actor with byte 24 = $38 walks into a door tile ($88-$9A) whose byte 1 is below 3"
+        reimpl: "none: no such actor in reimpl/"
+        writer_pcs: ["$E5CF", "$E735"]
+        decided_at: ["$E581", "$E5C1", "$E5C5", "$E5CB", "$E6E9", "$E727", "$E72B", "$E731"]
+        confidence: hypothesis
+        evidence: ["$E5BB-$E5D1", "$E721-$E737", "never seen in idle or coin-start; which actor has byte 24 = $38 is not known yet"]
+    level_params: []
+    confidence: partial
+    evidence: ["$EF03-$EFBC", "door task (door sub-phase) reads and clears it"]
+    reimpl:
+      object: MansionWorld
+      property: null
+      note: "open_door(index) acts at once"
+    params: []
+
+  - id: meowky.turn
+    kind: game
+    object: meowky
+    address: "$223D"
+    size: 1
+    slots:
+      stride: 48
+      end: "Goro at $2200 and the Meowky slots from $2230 share the layout (byte 13 of the actor)"
+    meaning: "A cat's direction (byte 13, like mappy.dir_input); the floor routine turns it round at a door or wall tile"
+    values:
+      - {value: 2, name: right, meaning: Walk right}
+      - {value: 8, name: left, meaning: Walk left}
+    transitions:
+      - from: left
+        to: right
+        when: "A cat walking left meets tile $1D, $8A or $8B ahead; byte 27 is set to 3 and byte 31 to its y (the cat brain reads them)"
+        reimpl: CatActor (turns at a closed door)
+        writer_pcs: ["$E5DA", "$E5DE", "$E5E3"]
+        decided_at: ["$E576", "$E593", "$E597", "$E5D6"]
+        confidence: partial
+        evidence: ["$E5D3-$E5E6", "idle 3776 (Goro $220D)", "idle 4572 ($229D)", "coin-start 1413"]
+        verified_by: [{scene: idle, frames: "3776"}]
+      - from: right
+        to: left
+        when: "Same walking right: byte 13 = 8, byte 27 = 2, byte 31 = y"
+        reimpl: CatActor (turns at a closed door)
+        writer_pcs: ["$E740", "$E744", "$E749"]
+        decided_at: ["$E6DC", "$E6F9", "$E6FD", "$E73C"]
+        confidence: partial
+        evidence: ["$E739-$E74C", "idle 4990 ($229D)"]
+        verified_by: [{scene: idle, frames: "4990"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$E5D3", "$E739", "Mappy (byte 24 = 0) takes $E5E8/$E755 instead: no turn"]
+    reimpl:
+      object: CatActor
+      property: null
+      note: "Bytes 27 and 31 belong to the cat decisions (sub-phase of the cat brain); this row only records where the floor routine writes them"
+    params: []
+
+  - id: flow.floor_gap
+    kind: game
+    object: flow
+    address: "$21C0"
+    size: 1
+    slots:
+      stride: 16
+      count: 2
+    meaning: "Two slots used only when the round number's low nibble is 11-14: Mappy walking over a slot's tile (or the one above) marks it, and an actor reaching an empty tile there falls"
+    values: []
+    transitions:
+      - from: n
+        to: n+1
+        when: "Mappy's foot tile matches neither slot and a slot's byte 4 is 3 (both of its tiles were marked): that slot's byte 0 counts up and its byte 4 clears; a slot with byte 0 not 0 is no longer marked"
+        reimpl: "none: not in reimpl/ yet"
+        writer_pcs: ["$F21F", "$F221"]
+        decided_at: ["$F1DD", "$F1E4", "$F1ED", "$F20F", "$F218"]
+        confidence: hypothesis
+        evidence: ["$F1D3-$F223", "never runs in idle or coin-start (round 1)"]
+      - from: any
+        to: "byte 4 = 0"
+        when: "Mappy's foot tile matches neither slot and neither byte 4 is 3: the second slot's byte 4 clears (the first is left as it is)"
+        reimpl: "none: not in reimpl/ yet"
+        writer_pcs: ["$F21C"]
+        decided_at: ["$F211", "$F21A"]
+        confidence: hypothesis
+        evidence: ["$F209-$F21E"]
+      - from: any
+        to: "byte 4 OR 1 / OR 2"
+        when: "Mappy's foot tile is the slot's tile (OR 1) or the tile 32 below it (OR 2)"
+        reimpl: "none: not in reimpl/ yet"
+        writer_pcs: ["$F228", "$F231"]
+        decided_at: ["$F1F2", "$F1FC"]
+        confidence: hypothesis
+        evidence: ["$F224-$F233"]
+      - from: any
+        to: fall
+        when: "An actor (Mappy or cat) steps on an empty tile ($20) that is a slot's tile or the one above: byte 42 counts up, byte 31 = y and the actor falls ($E82D, state 5); $13E8 is the found flag"
+        reimpl: "none: not in reimpl/ yet"
+        writer_pcs: ["$E679", "$E67E", "$E7D8", "$E7DD"]
+        decided_at: ["$E626", "$E68B", "$E692", "$E69C", "$E6A6", "$E677", "$E791", "$E7D6"]
+        confidence: hypothesis
+        evidence: ["$E672-$E6B9", "$E7D0-$E7E0", "never runs in round 1"]
+    level_params: []
+    confidence: hypothesis
+    evidence: ["$E684-$E6B9", "$F1D3-$F233", "$21C0 is listed under sub-phase 2.12 (high rounds) in docs/reimpl-from-states-plan.md: confirm there with a poke of the round number"]
+    reimpl:
+      object: MansionWorld
+      property: null
+      note: "Not reimplemented: which rounds and what the player sees is not confirmed yet"
+    params: []
+
 draw_rules:
   - id: trampoline.color
     object: trampoline
@@ -306,6 +1023,56 @@ draw_rules:
       note: "Continuous deflection -1..1 instead of a shape number (kDipWave); the torn shape is TrampolineDrawCmd::torn"
     params:
       - {name: dip_steps, rom: 10, rom_unit: frame, reimpl: 0.165, reimpl_unit: s, evidence: ["$C6CA"]}
+  - id: mappy.walk_pose
+    object: mappy
+    derived_from: [mappy.state, mappy.anim_counter]
+    rule: "Walking: when bit 1 of the counter is set after the count, the pose becomes bits 2-3 of the counter (0-3; poses 2 and 3 are drawn the same as 0 and 1), with the flip of the direction; so the picture changes every 4 frames, on the first frame after landing already"
+    writer_pcs: ["$E652", "$E7B9"]
+    confidence: verified
+    evidence: ["$E641-$E656", "$E7A8-$E7BF", "idle 2038-2047 (1 2 0 1 3 0)", "idle 2492-2509 (1 2 0 1 3 0 2 3 1 2)", "sprite sheet: tile 2 = tile 0, tile 3 = tile 1"]
+    reimpl:
+      object: MappyActor
+      property: walk_pose_
+      note: "Sheet frames 0-3 are the ROM tiles 0-3"
+    params:
+      - {name: pose_period, rom: 16, rom_unit: frame, reimpl: 0.264, reimpl_unit: s, evidence: ["$E641", "idle 2492-2508"]}
+  - id: mappy.stand_pose
+    object: mappy
+    derived_from: [mappy.state]
+    rule: "Standing (no direction): tile = actor byte 24 + 1 every frame (Mappy 1), the facing is kept; a cat with byte 24 = 8 (Goro) keeps tile $7E or counts 27..; an actor with byte 24 = $38 writes $27 at its +$1100 byte instead (not seen)"
+    writer_pcs: ["$E539", "$E4FE"]
+    confidence: partial
+    evidence: ["$E4F3-$E53B", "idle 2178-2491 (E539 writes 1)", "Goro $220A = $27 (idle 4154)", "$E4FE never seen"]
+    reimpl:
+      object: MappyActor
+      property: null
+      note: "kStandPose; walking again starts from this pose until the counter writes a new one"
+    params:
+      - {name: stand_tile, rom: 1, rom_unit: value, reimpl: 1, reimpl_unit: value, evidence: ["$E538"]}
+  - id: mappy.hop_pose
+    object: mappy
+    derived_from: [mappy.move_table]
+    rule: "Stepping off a ledge: tile 7 (cats: byte 24 + 7), or $18 for Mappy while the round-start tune plays ($4041 not 0: the entry hop)"
+    writer_pcs: ["$E667", "$E7C5"]
+    confidence: verified
+    evidence: ["$E657-$E667", "$E7C0-$E7C5", "idle 2049 and 3143 (7)", "coin-start 1179 ($18, during the tune $4041)"]
+    reimpl:
+      object: MappyActor
+      property: null
+      note: "emit_draw sp = 7 in HopOffLedge; the entry hop pose comes from PlayScene's pose override"
+    params: []
+  - id: mappy.sprite
+    object: mappy
+    derived_from: [mappy.x, mappy.y, mappy.facing, flow.scroll]
+    rule: "Task 4 copies Mappy to sprite slot 13 every frame: tile and flip as they are, y + $38, screen x from world x by the scroll zone (x - $D8 right of the zone, x + $11 left of it, $119A unchanged in the middle where the playfield scrolls instead; other offsets in the bonus round ($1402 = $6x) and for the cocktail flip $1393)"
+    writer_pcs: ["$C0C4", "$C0D9", "$C0DC", "$C0E1", "$C0E6"]
+    confidence: partial
+    evidence: ["$C06B-$C0E9", "idle 2036-5264", "coin-start 876-2999"]
+    reimpl:
+      object: MappyActor
+      property: null
+      note: "emit_draw: Camera::world_to_screen_x(wx_) and uy_; cocktail flip is not in reimpl/"
+    params: []
 
 write_sites:
   - pc: "$C654"
@@ -313,3 +1080,133 @@ write_sites:
     meaning: "Bounce sound request ($4047 = 3) on frame 3 of every bounce, Mappy's or a cat's"
     confidence: verified
     evidence: [sound-catalog, "$C64E-$C654", "idle 2153"]
+  - pc: "$BCF5"
+    category: init
+    meaning: "Round setup: Mappy's sprite slot pointer ($2019) = $111A"
+    confidence: verified
+    evidence: ["$BCF2-$BCF5", "idle 1972"]
+  - pc: "$BCFF"
+    category: init
+    meaning: "Round setup: Mappy's pointer to the microwave slots ($201C) = $1280"
+    confidence: verified
+    evidence: ["$BCFC-$BCFF", "idle 1972"]
+  - pc: "$BD04"
+    category: init
+    meaning: "Round setup: the same store again ($201C = $1280)"
+    confidence: verified
+    evidence: ["$BD01-$BD04"]
+  - pc: "$BD1E"
+    category: init
+    meaning: "Round setup of each microwave slot (stride 48 from $1280): speed $120 + the round's row byte (round 1: $0140)"
+    confidence: verified
+    evidence: ["$BD18-$BD1E", "idle 1972 ($1285 = $0140)", "microwave sub-phase reads it"]
+  - pc: "$BD20"
+    category: init
+    meaning: "Round setup of each microwave slot: routine pointer $C872"
+    confidence: verified
+    evidence: ["$BD14", "$BD20"]
+  - pc: "$BD26"
+    category: init
+    meaning: "Round setup of each microwave slot: second part's routine pointer $CA3C"
+    confidence: verified
+    evidence: ["$BD23-$BD26"]
+  - pc: "$BD2C"
+    category: init
+    meaning: "Round setup of each microwave slot: third part's routine pointer $CB12"
+    confidence: verified
+    evidence: ["$BD29-$BD2C"]
+  - pc: "$BD32"
+    category: init
+    meaning: "Round setup of each microwave slot: byte 21 = $0300"
+    confidence: verified
+    evidence: ["$BD2F-$BD32"]
+  - pc: "$BD35"
+    category: init
+    meaning: "Round setup of each microwave slot: byte 37 = $0300"
+    confidence: verified
+    evidence: ["$BD35"]
+  - pc: "$EF17"
+    category: temp
+    meaning: "Door button: Mappy's tile row (y / 8 - 1) to match the door slots ($2014)"
+    confidence: verified
+    evidence: ["$EF11-$EF17"]
+  - pc: "$EF49"
+    category: temp
+    meaning: "Door button facing right: near end of the reach (tile address of x + 11)"
+    confidence: verified
+    evidence: ["$EF40-$EF49"]
+  - pc: "$EF5C"
+    category: temp
+    meaning: "Door button facing right: far end of the reach (screen right edge from the scroll)"
+    confidence: verified
+    evidence: ["$EF4C-$EF5C"]
+  - pc: "$EF95"
+    category: temp
+    meaning: "Door button facing left: near end of the reach (tile address of x - 5)"
+    confidence: verified
+    evidence: ["$EF8C-$EF95"]
+  - pc: "$EFA5"
+    category: temp
+    meaning: "Door button facing left: far end of the reach (screen left edge from the scroll)"
+    confidence: verified
+    evidence: ["$EF98-$EFA5"]
+  - pc: "$EFCB"
+    category: temp
+    meaning: "Tile address helper of $EFBD: column offset before it is taken from $0760"
+    confidence: verified
+    evidence: ["$EFBD-$EFD4"]
+  - pc: "$F080"
+    category: temp
+    meaning: "$F047: tile address of the actor's foot tile ahead ($13C4), column part"
+    confidence: verified
+    evidence: ["$F047-$F099"]
+  - pc: "$F089"
+    category: temp
+    meaning: "$F047: $0760 minus the column part"
+    confidence: verified
+    evidence: ["$F083-$F089"]
+  - pc: "$F096"
+    category: temp
+    meaning: "$F047: plus the row (y / 8): the tile beside the feet in the walking direction"
+    confidence: verified
+    evidence: ["$F08C-$F096"]
+  - pc: "$F0CA"
+    category: temp
+    meaning: "$F09A: tile address under the feet ($13C0), column part (x + 3 left, + 12 right, + 8 falling)"
+    confidence: verified
+    evidence: ["$F09A-$F0CA"]
+  - pc: "$F0D3"
+    category: temp
+    meaning: "$F09A: $0760 minus the column part"
+    confidence: verified
+    evidence: ["$F0CD-$F0D3"]
+  - pc: "$F0E9"
+    category: temp
+    meaning: "$F09A: plus the row (y / 8 + 2; one less in the shaft state 4): the floor tile under the feet"
+    confidence: verified
+    evidence: ["$F0D6-$F0E9"]
+  - pc: "$F102"
+    category: temp
+    meaning: "$F0ED: tile address at x + 8 ($13C2), column part"
+    confidence: verified
+    evidence: ["$F0ED-$F102"]
+  - pc: "$F10B"
+    category: temp
+    meaning: "$F0ED: $0760 minus the column part"
+    confidence: verified
+    evidence: ["$F105-$F10B"]
+  - pc: "$F11A"
+    category: temp
+    meaning: "$F0ED: plus the row of y - 5"
+    confidence: verified
+    evidence: ["$F10E-$F11A"]
+  - pc: "$E684"
+    category: temp
+    meaning: "$E684: clears the found flag $13E8 before looking for a flow.floor_gap slot at the tile ahead"
+    confidence: partial
+    evidence: ["$E684-$E6B9", "never runs in round 1"]
+  - pc: "$E6B6"
+    category: temp
+    meaning: "$E684: sets $13E8 when the tile ahead (or the one above) is a flow.floor_gap slot's tile; read at once by $E674/$E7D3"
+    confidence: partial
+    evidence: ["$E6B6", "$E674", "$E7D3"]

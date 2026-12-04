@@ -71,7 +71,10 @@ constexpr double kDeepDipDurationSec = static_cast<double>(kDeepDipY.size()) * k
 constexpr double kWaveTriggerSec = 2.0 * kSimStepSec;
 constexpr double kRiseReboundSec = 5.0 * kSimStepSec;
 constexpr double kRiseStallDurationSec = 2.5 * kSimStepSec;
-constexpr double kWalkAnimStepSec = 4.0 * kSimStepSec;
+// Standing pose and the counter a landing leaves (states.yaml draw rule mappy.stand_pose,
+// variable mappy.anim_counter).
+constexpr int kStandPose = 1;
+constexpr int kWalkCounterAfterLanding = 1;
 
 template <std::size_t N>
 Vec2 sample_curve(const std::array<Vec2, N>& pts, double elapsed_sec) {
@@ -118,7 +121,9 @@ void MappyActor::reset() {
     uy_ = 240.0;
     facing_right_ = true;
     floor_index_ = 0;
-    walk_sec_ = 0.0;
+    walk_counter_ = 0;
+    walk_pose_ = 0;
+    walk_step_accum_sec_ = 0.0;
     state_sec_ = 0.0;
     moving_visual_ = false;
     pose_override_ = -1;
@@ -168,6 +173,17 @@ bool MappyActor::lands_on_broken(Trampoline& trampoline) {
         trampoline.increment_bounce();
     }
     return trampoline.is_broken();
+}
+
+void MappyActor::walk_anim_step() {
+    // states.yaml mappy.anim_counter: one count a step; when bit 1 of the count is set
+    // it jumps 4 more and the pose becomes bits 2-3, so the pose changes on two steps of
+    // every four (poses 2 and 3 look like 0 and 1).
+    walk_counter_ = (walk_counter_ + 1) & 0xFF;
+    if ((walk_counter_ & 0x02) != 0) {
+        walk_counter_ = (walk_counter_ + 4) & 0xFF;
+        walk_pose_ = (walk_counter_ & 0x0C) >> 2;
+    }
 }
 
 void MappyActor::set_pose_override(int sp) {
@@ -227,11 +243,16 @@ void MappyActor::update(double dt_sec,
         case State::OnFloor: {
             if (input.move_x == 0) {
                 moving_visual_ = false;
+                walk_pose_ = kStandPose;
                 return;
             }
             facing_right_ = (input.move_x > 0);
             moving_visual_ = true;
-            walk_sec_ += dt_sec;
+            walk_step_accum_sec_ += dt_sec;
+            while (walk_step_accum_sec_ + kTimeEpsilon >= kSimStepSec) {
+                walk_step_accum_sec_ -= kSimStepSec;
+                walk_anim_step();
+            }
 
             double next_wx = wx_ + input.move_x * walk_speed_px_per_sec_ * dt_sec;
 
@@ -543,7 +564,8 @@ void MappyActor::update(double dt_sec,
                 wx_ = sh.actor_center_wx + arc_dir_ * 18.0;
                 facing_right_ = (arc_dir_ > 0);
                 moving_visual_ = false;
-                walk_sec_ = 0.0;
+                walk_counter_ = kWalkCounterAfterLanding;
+                walk_step_accum_sec_ = 0.0;
                 state_sec_ = 0.0;
                 return;
             }
@@ -589,11 +611,7 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
                 return;
 
             case State::OnFloor:
-                if (moving_visual_) {
-                    sp = static_cast<int>(std::floor(walk_sec_ / kWalkAnimStepSec + 1e-6)) & 1;
-                } else {
-                    sp = 1;
-                }
+                sp = moving_visual_ ? walk_pose_ : kStandPose;
                 break;
 
             case State::HopOffLedge:

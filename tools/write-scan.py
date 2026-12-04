@@ -50,12 +50,17 @@ How it works:
    deciding branches and the compare before each. The drafts are measured
    against the transitions in states.yaml (matching `to`, overlapping
    `decided_at`).
+8. Sub-phases (phase 2.0). Each site belongs to the sub-phase whose range in
+   knowledge/maps/subphases.yaml holds its routine; a site in no range is a
+   two-way check error. The report counts, per sub-phase, the sites left for
+   the AI that states.yaml references.
 
 Outputs (derived from ROM, outside Git), in build/probe/writes/:
   sites.json       every write site with destination, observed addresses,
                    category or group, routine and window
   report.md        counters 2-4 and the workload figures of phase 2
   groups/NAME.asm  the windows of one group, then its readers
+  subphases/ID.asm the windows of one sub-phase (knowledge/maps/subphases.yaml)
   drafts.yaml      draft transitions per group
   RUN.tsv          write logs; RUN-reads.tsv read logs
 
@@ -77,6 +82,7 @@ OUT_DIR = ROOT / "build" / "probe" / "writes"
 RAM_YAML = ROOT / "knowledge" / "maps" / "ram.yaml"
 STATES = ROOT / "knowledge" / "maps" / "states.yaml"
 SYMBOLS = ROOT / "knowledge" / "maps" / "symbols.yaml"
+SUBPHASES = ROOT / "knowledge" / "maps" / "subphases.yaml"
 MASTERS = ROOT / "tests" / "masters"
 
 
@@ -559,6 +565,23 @@ def referenced_pcs():
     return pcs
 
 
+def load_subphases():
+    """([(id, title)], [(lo, hi, id)]) from knowledge/maps/subphases.yaml, or ([], []) when absent."""
+    if not SUBPHASES.exists():
+        return [], []
+    data = yaml.safe_load(SUBPHASES.read_text()) or {}
+    subs = [(s["id"], s["title"]) for s in data.get("subphases") or []]
+    ranges = [(int(r["from"][1:], 16), int(r["to"][1:], 16), r["subphase"]) for r in data.get("ranges") or []]
+    return subs, ranges
+
+
+def subphase_of(ranges, routine):
+    for lo, hi, sp in ranges:
+        if lo <= routine <= hi:
+            return sp
+    return None
+
+
 def load_symbols():
     data = yaml.safe_load(SYMBOLS.read_text()) or {}
     out = {}
@@ -659,10 +682,15 @@ def main():
         site["group"] = None if cat else group_of(site, entries)
         site["routine"] = owner.get(site["pc"], site["pc"])
         site["window"], site["deciders"] = window(romap, preds, site["pc"])
+    subphases, sp_ranges = load_subphases()
+    for site in sites.values():
+        site["subphase"] = subphase_of(sp_ranges, site["routine"])
+        if sp_ranges and site["subphase"] is None:
+            errors.append(f"${site['pc']:04X}: routine ${site['routine']:04X} is in no range of subphases.yaml")
 
     referenced = referenced_pcs()
     write_outputs(args.out_dir, romap, sites, symbols, logs, irq_pushes, errors, compares,
-                  cond_branches, referenced, entries, owner, read_logs)
+                  cond_branches, referenced, entries, owner, read_logs, subphases)
     return 1 if errors else 0
 
 
@@ -671,7 +699,7 @@ def fmt_pc(pc):
 
 
 def write_outputs(out_dir, romap, sites, symbols, logs, irq_pushes, errors, compares, cond_branches,
-                  referenced, entries, owner, read_logs):
+                  referenced, entries, owner, read_logs, subphases):
     total = len(sites)
     data_sites = [s for s in sites.values() if s["kind"] != "stack"]
     stack_sites = total - len(data_sites)
@@ -704,6 +732,7 @@ def write_outputs(out_dir, romap, sites, symbols, logs, irq_pushes, errors, comp
             "routine": fmt_pc(s["routine"]) + name_of(s["routine"]),
             "window": [fmt_pc(p) for p in s["window"]], "deciders": [fmt_pc(p) for p in s["deciders"]],
             "referenced_in_states": s["pc"] in referenced,
+            "subphase": s["subphase"],
         })
     (out_dir / "sites.json").write_text(json.dumps(doc, indent=1) + "\n")
 
@@ -797,6 +826,50 @@ def write_outputs(out_dir, romap, sites, symbols, logs, irq_pushes, errors, comp
              f"`decided_at` overlaps {dec_ok}/{draft_rows}")
     r.append(f"- Read logs: " + (", ".join(f"{k} {len(v)} (PC, address) pairs" for k, v in read_logs.items())
                                  or "none (readers from static analysis only)") + "\n")
+    if subphases:
+        sdir = out_dir / "subphases"
+        sdir.mkdir(exist_ok=True)
+        for old in sdir.glob("*.asm"):
+            old.unlink()
+        for sp, title in subphases:
+            ai = [s for s in sites.values() if s["subphase"] == sp and not s["category"]]
+            gs = Counter(s["group"] for s in ai)
+            lines = [f"; sub-phase {sp}: {title}",
+                     f"; {len(ai)} write sites for the AI ({sum(1 for s in ai if s['pc'] in referenced)} referenced in states.yaml)",
+                     "; groups (readers of each are at the end of groups/NAME.asm): "
+                     + ", ".join(f"{g} x{n}" for g, n in gs.most_common()), ""]
+            by_routine = defaultdict(list)
+            for s in ai:
+                by_routine[s["routine"]].append(s)
+            for rt, ss in sorted(by_routine.items()):
+                lines.append(f"; --- routine {fmt_pc(rt)}{name_of(rt)} ---")
+                marks = {s["pc"]: s for s in ss}
+                prev_end = None
+                for pc in sorted({q for s in ss for q in s["window"]}):
+                    if prev_end is not None and pc != prev_end:
+                        lines.append("        ...")
+                    tag = ""
+                    if pc in marks:
+                        s = marks[pc]
+                        obs = ", ".join(fmt_pc(a) for a in sorted(s["observed"])[:6])
+                        done = " [in states.yaml]" if pc in referenced else ""
+                        tag = f"  ; WRITE -> {obs or 'not seen'} ({s['group']}){done}"
+                    lines.append(f"{pc:04X}: {rom_map.text_of(romap.ins[pc]):<26}{tag}")
+                    prev_end = pc + romap.ins[pc]["size"]
+                lines.append("")
+            (sdir / f"{sp}.asm").write_text("\n".join(lines) + "\n")
+        r.append("## Sub-phases (knowledge/maps/subphases.yaml)\n")
+        r.append("Counter per sub-phase: sites left for the AI that states.yaml references. "
+                 "Sites sorted by script (stack, system, sound, init, temp) are listed apart.\n")
+        r.append("| sub-phase | title | AI sites referenced | sorted by script | seen running |")
+        r.append("| --- | --- | ---: | ---: | ---: |")
+        for sp, title in subphases:
+            ss = [s for s in sites.values() if s["subphase"] == sp]
+            ai = [s for s in ss if not s["category"]]
+            done = sum(1 for s in ai if s["pc"] in referenced)
+            r.append(f"| {sp} | {title} | {done}/{len(ai)} | {len(ss) - len(ai)} | "
+                     f"{sum(1 for s in ss if s['runs'])}/{len(ss)} |")
+        r.append("")
     r.append("## Groups for the AI (largest first)\n")
     r.append("| group | sites | seen running | routines | readers | file |")
     r.append("| --- | ---: | ---: | ---: | ---: | --- |")
@@ -819,6 +892,12 @@ def write_outputs(out_dir, romap, sites, symbols, logs, irq_pushes, errors, comp
           f"counter 4: {len(seen)}/{total} = {100.0 * len(seen) / total:.1f}%")
     print(f"Drafts: {sum(len(v) for v in drafts.values())} rows; against states.yaml: to matches "
           f"{to_ok}/{draft_rows}, decided_at overlaps {dec_ok}/{draft_rows}")
+    if subphases:
+        parts = []
+        for sp, _title in subphases:
+            ai = [s for s in sites.values() if s["subphase"] == sp and not s["category"]]
+            parts.append(f"{sp} {sum(1 for s in ai if s['pc'] in referenced)}/{len(ai)}")
+        print("Sub-phases (AI sites referenced): " + ", ".join(parts))
     print(f"Two-way check: {len(errors)} PCs wrote but are not write sites")
     for e in errors[:20]:
         print(f"  {e}", file=sys.stderr)

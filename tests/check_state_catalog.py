@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Schema checks for knowledge/maps/states.yaml and knowledge/maps/code-hints.yaml.
+"""Schema checks for knowledge/maps/states.yaml, code-hints.yaml and subphases.yaml.
 
 Runs without MAME or ROMs. Coverage of write sites (counter 2: every write site
 referenced here) is reported by tools/write-scan.py.
@@ -14,6 +14,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 STATES = ROOT / "knowledge" / "maps" / "states.yaml"
 HINTS = ROOT / "knowledge" / "maps" / "code-hints.yaml"
+SUBPHASES = ROOT / "knowledge" / "maps" / "subphases.yaml"
 
 ADDR = re.compile(r"^\$[0-9A-F]{4}$")
 CONFIDENCE = {"verified", "partial", "hypothesis"}
@@ -193,13 +194,44 @@ def check_hints():
         check(bool(t.get("evidence")), f"{where}: has evidence")
 
 
+def check_subphases():
+    """Ranges of ROM code per sub-phase (docs/reimpl-from-states-plan.md, phase 2.0)."""
+    data = yaml.safe_load(SUBPHASES.read_text())
+    check(data.get("schema_version") == 1, "subphases.yaml: schema_version is 1")
+    ids = [s.get("id") for s in data.get("subphases") or []]
+    check(len(ids) == len(set(ids)) and all(isinstance(i, str) and i.startswith("2.") for i in ids),
+          "subphases.yaml: sub-phase ids are unique and start with 2.")
+    check(all(bool(s.get("title")) for s in data.get("subphases") or []), "subphases.yaml: every sub-phase has a title")
+    prev_to = 0xA000 - 1
+    used = set()
+    for r in data.get("ranges") or []:
+        where = f"subphases.yaml range {r.get('from')}-{r.get('to')}"
+        ok = in_rom(r.get("from")) and in_rom(r.get("to"))
+        check(ok, f"{where}: from and to are ROM addresses")
+        if not ok:
+            continue
+        lo, hi = int(r["from"][1:], 16), int(r["to"][1:], 16)
+        check(lo <= hi, f"{where}: from <= to")
+        check(lo == prev_to + 1, f"{where}: follows the previous range with no gap or overlap")
+        prev_to = hi
+        check(r.get("subphase") in ids, f"{where}: sub-phase {r.get('subphase')} is listed")
+        used.add(r.get("subphase"))
+        check(r.get("confidence") in CONFIDENCE, f"{where}: confidence is valid")
+        check(bool(r.get("why")), f"{where}: has why")
+    check(prev_to == 0xFFFF, "subphases.yaml: ranges cover the ROM up to $FFFF")
+    check(used == set(ids), f"subphases.yaml: every sub-phase has a range (unused: {sorted(set(ids) - used)})")
+    return len(ids)
+
+
 def main():
     variables, rules, sites = check_states()
     check_hints()
+    subphases = check_subphases()
     if failures:
         print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)
         return 1
-    print(f"State catalog schema checks passed ({variables} variables, {rules} draw rules, {sites} write sites).")
+    print(f"State catalog schema checks passed ({variables} variables, {rules} draw rules, {sites} write sites, "
+          f"{subphases} sub-phases).")
     return 0
 
 

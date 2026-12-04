@@ -1,0 +1,412 @@
+# Sub-phase of every write site (docs/reimpl-from-states-plan.md, phase 2.0).
+#
+# A write site belongs to the sub-phase of the range that holds its routine
+# entry (the routine tools/write-scan.py assigns to it). Ranges are ROM code
+# addresses, sorted, and must not overlap. tools/write-scan.py reports a
+# counter per sub-phase from this file; tests/check_state_catalog.py checks it.
+#
+# subphases   [{id, title}]
+# ranges      [{from, to, subphase, confidence, why}]
+#             confidence: verified (the code says so), partial (from names,
+#             callers and the frame it runs in a master), hypothesis (not seen
+#             running: from what it touches only); move a range when reading
+#             the code in its sub-phase shows it belongs elsewhere.
+
+schema_version: 1
+cpu: maincpu
+subphases:
+- id: '2.1'
+  title: Mappy บนพื้น
+- id: '2.2'
+  title: Mappy ในปล่องและแทรมโพลีน
+- id: '2.3'
+  title: Mappy ถูกจับและท่าตาย
+- id: '2.4'
+  title: ประตูธรรมดาและประตูพลัง
+- id: '2.5'
+  title: คลื่นไมโครเวฟ
+- id: '2.6'
+  title: ของ คะแนนลอย และการเก็บของ
+- id: '2.7'
+  title: Meowky เคลื่อนที่
+- id: '2.8'
+  title: Meowky ตัดสินใจ
+- id: '2.9'
+  title: Goro
+- id: '2.10'
+  title: Hurry-Up
+- id: '2.11'
+  title: Gosenzo
+- id: '2.12'
+  title: กลไกด่านสูง (ด่าน 7–14)
+- id: 2.13a
+  title: 'Bonus Round: เข้าฉาก ผัง การเล่น ลูกโป่ง Goro'
+- id: 2.13b
+  title: 'Bonus Round: EARNINGS จบรอบ และวัตถุ $2400'
+- id: 2.14a
+  title: 'flow: credit, เรื่องเปิด, ฉากเริ่มด่าน, วาดบ้าน'
+- id: 2.14b
+  title: 'flow: ลูปเล่น ผ่านด่าน เกิดใหม่หลังตาย'
+- id: 2.14c
+  title: 'flow: สลับผู้เล่น game over คะแนนสูง ป้อนชื่อ'
+- id: 2.15a
+  title: 'attract: title, starring, how-to'
+- id: 2.15b
+  title: 'attract: demo play และ top 5'
+- id: '2.16'
+  title: HUD คะแนน และกล้อง
+- id: 2.17a
+  title: 'ระบบ: ตัวช่วยวาดและ scheduler'
+- id: 2.17b
+  title: 'ระบบ: boot, self test, service mode, IRQ'
+ranges:
+- from: $A000
+  to: $A0FF
+  subphase: 2.17b
+  confidence: partial
+  why: boot and scheduler init, task 0 cold entry ($A098)
+- from: $A100
+  to: $A772
+  subphase: 2.15a
+  confidence: partial
+  why: 'attract $A185-$A772: title, starring, how-to ($A496) (knowledge/flow/scheduler-and-attract-mode.md)'
+- from: $A773
+  to: $A96A
+  subphase: 2.15b
+  confidence: partial
+  why: 'attract $A773-$A96A: demo play ($A773) and top 5'
+- from: $A96B
+  to: $A993
+  subphase: 2.17a
+  confidence: partial
+  why: coroutine sleep with coin check ($A96B) and its helper
+- from: $A994
+  to: $AB3B
+  subphase: 2.14a
+  confidence: partial
+  why: credit screen ($A994) and story intro, coin-start 805-872 (knowledge/flow/coin-credit-and-story-intro.md)
+- from: $AB3C
+  to: $AC36
+  subphase: 2.14b
+  confidence: partial
+  why: round start and respawn after a death (coin-start 873-1996)
+- from: $AC37
+  to: $AC7C
+  subphase: 2.14b
+  confidence: partial
+  why: 'director play loop: entered after the round intro ($B935 JMP $AC37), clears the caught flag ($AC50)'
+- from: $AC7D
+  to: $ACC8
+  subphase: '2.10'
+  confidence: hypothesis
+  why: play loop branch on the slow timer $13B8; not seen in the masters
+- from: $ACC9
+  to: $AD47
+  subphase: '2.10'
+  confidence: hypothesis
+  why: counts free Meowky slots and adds cats ($13D9); not seen in the masters
+- from: $AD48
+  to: $AD8A
+  subphase: '2.11'
+  confidence: hypothesis
+  why: clears and sets up the object at $14C0 near Goro (the Hurry-Up coin / Gosenzo object of task 7)
+- from: $AD8B
+  to: $AE15
+  subphase: '2.3'
+  confidence: partial
+  why: 'Mappy caught: death sequence starts (coin-start 1405)'
+- from: $AE16
+  to: $AE74
+  subphase: 2.14b
+  confidence: partial
+  why: 'round clear: next round, bonus round every fourth ($AE25), player swap'
+- from: $AE75
+  to: $AEF8
+  subphase: '2.3'
+  confidence: partial
+  why: death animation and its end (coin-start 1577-1868, sprite spin at $AE96/$AEAA)
+- from: $AEF9
+  to: $B037
+  subphase: 2.14c
+  confidence: hypothesis
+  why: two-player swap ($2000 block copy), PLAYER n prompt, high score check, game over ($B01B)
+- from: $B038
+  to: $B403
+  subphase: 2.13a
+  confidence: partial
+  why: 'bonus round $B038-$B403: intro ($B050-$B128), layout ($B13D), play, Goro balloon ($B35B-$B3FA) (knowledge/logic/bonus-round.md)'
+- from: $B404
+  to: $B733
+  subphase: 2.13b
+  confidence: partial
+  why: 'bonus round $B404-$B733: EARNINGS ($B404-$B689) and the end of the bonus round'
+- from: $B734
+  to: $B95C
+  subphase: 2.14a
+  confidence: partial
+  why: 'round intro: Mappy enters and bounces, task enables, trampoline reset at $B92C (coin-start 874-1341)'
+- from: $B95D
+  to: $BC33
+  subphase: 2.14c
+  confidence: hypothesis
+  why: high score compare ($B95D) and name entry (ENTER YOUR INITIALS text at $BA4A)
+- from: $BC34
+  to: $BCAB
+  subphase: 2.14a
+  confidence: partial
+  why: round setup and task enable helpers (coin-start 789-870)
+- from: $BCAC
+  to: $BD41
+  subphase: '2.1'
+  confidence: partial
+  why: round setup of Mappy and the microwave state ($BCB1)
+- from: $BD42
+  to: $BE0C
+  subphase: '2.7'
+  confidence: partial
+  why: round setup of Meowky and Goro slots ($BD42)
+- from: $BE0D
+  to: $BE63
+  subphase: '2.6'
+  confidence: partial
+  why: round setup of the items ($BE14)
+- from: $BE64
+  to: $BEA3
+  subphase: '2.2'
+  confidence: partial
+  why: round setup of the trampolines ($BE64)
+- from: $BEA4
+  to: $BFFF
+  subphase: '2.4'
+  confidence: partial
+  why: round setup of the doors ($BEA4)
+- from: $C000
+  to: $C028
+  subphase: 2.15b
+  confidence: verified
+  why: 'tasks 1 and 2: demo lever and button override'
+- from: $C029
+  to: $C0E9
+  subphase: '2.1'
+  confidence: verified
+  why: task 3 input latch, task 4 Mappy update
+- from: $C0EA
+  to: $C107
+  subphase: 2.14b
+  confidence: partial
+  why: 'task 5: stage clear check'
+- from: $C108
+  to: $C122
+  subphase: '2.16'
+  confidence: verified
+  why: 'task 6: viewport bounds from the scroll'
+- from: $C123
+  to: $C1E0
+  subphase: '2.11'
+  confidence: partial
+  why: 'task 7: object at $14C0 (Hurry-Up coin / Gosenzo), $C1D0 sets the caught flag'
+- from: $C1E1
+  to: $C330
+  subphase: '2.8'
+  confidence: partial
+  why: 'task 8: Meowky AI and hit test'
+- from: $C331
+  to: $C394
+  subphase: '2.7'
+  confidence: partial
+  why: 'task 9: Meowky physics and sprites'
+- from: $C395
+  to: $C637
+  subphase: '2.9'
+  confidence: partial
+  why: 'tasks 10-12: Goro AI, physics, hiding in items and its score popup'
+- from: $C638
+  to: $C6DA
+  subphase: '2.2'
+  confidence: verified
+  why: trampoline task (states.yaml trampoline.*)
+- from: $C6DB
+  to: $C7E4
+  subphase: '2.4'
+  confidence: partial
+  why: 'task 14: power door and item flash'
+- from: $C7E5
+  to: $C819
+  subphase: '2.16'
+  confidence: partial
+  why: 'task 23: 1UP/2UP blink'
+- from: $C81A
+  to: $CBB9
+  subphase: '2.5'
+  confidence: partial
+  why: 'tasks 16-18: microwave waves carry and score cats'
+- from: $CBBA
+  to: $CD21
+  subphase: '2.6'
+  confidence: partial
+  why: task 19 items ($CBC6 writes item_table) and task 21 item effects ($CCD3, $1350)
+- from: $CD22
+  to: $CE7F
+  subphase: '2.12'
+  confidence: hypothesis
+  why: 'tasks 22 and 15: objects of rounds 7-13 ($21A0) and 11-14 ($21C0); not seen in the masters'
+- from: $CE80
+  to: $CF80
+  subphase: 2.13b
+  confidence: hypothesis
+  why: 'task 20: objects at $2400 used by the bonus round (knowledge/logic/bonus-round.md cites $CE80-$CF80)'
+- from: $CF81
+  to: $CFCF
+  subphase: '2.16'
+  confidence: partial
+  why: 'task 24: score and high score on the top bar'
+- from: $CFD0
+  to: $CFFF
+  subphase: '2.6'
+  confidence: partial
+  why: 'task 25: floating score popup'
+- from: $D000
+  to: $DFFF
+  subphase: 2.17a
+  confidence: partial
+  why: coroutine yield and sleep ($D08A, $D093) and number drawing helper ($D0AB)
+- from: $E000
+  to: $E067
+  subphase: 2.17a
+  confidence: partial
+  why: text drawing helper
+- from: $E068
+  to: $E0FF
+  subphase: '2.16'
+  confidence: partial
+  why: round flags on the HUD
+- from: $E100
+  to: $E277
+  subphase: 2.14a
+  confidence: partial
+  why: mansion drawing for a round (floors $E179, walls, roof)
+- from: $E278
+  to: $E2CC
+  subphase: '2.2'
+  confidence: verified
+  why: trampolines at round (re)start
+- from: $E2CD
+  to: $E30C
+  subphase: '2.6'
+  confidence: partial
+  why: draw all items
+- from: $E30D
+  to: $E336
+  subphase: 2.14b
+  confidence: partial
+  why: after-death helper (coin-start 1577)
+- from: $E337
+  to: $E382
+  subphase: '2.16'
+  confidence: hypothesis
+  why: BCD digit drawing for scores ($AF81 callers)
+- from: $E383
+  to: $E4DD
+  subphase: 2.15b
+  confidence: partial
+  why: top 5 table drawing (idle 5534), also used by name entry
+- from: $E4DE
+  to: $E7E2
+  subphase: '2.1'
+  confidence: partial
+  why: 'actor on a floor (Mappy and cats share it through X): walk, turn, door contact'
+- from: $E7E3
+  to: $EA57
+  subphase: '2.2'
+  confidence: partial
+  why: actor hops into a shaft, falls, bounces, falls through (states.yaml trampoline.*)
+- from: $EA58
+  to: $EC51
+  subphase: '2.2'
+  confidence: partial
+  why: actor leaves the trampoline and lands on a floor (EC2B)
+- from: $EC52
+  to: $ED4F
+  subphase: '2.7'
+  confidence: partial
+  why: Meowky-only movement steps ($EC52 writes meowky_table)
+- from: $ED50
+  to: $ED57
+  subphase: '2.9'
+  confidence: partial
+  why: Goro routine pointer $ED50 (code-hints.yaml)
+- from: $ED58
+  to: $EDC0
+  subphase: '2.5'
+  confidence: partial
+  why: cats carried by the microwave wave (idle 2629, 4889)
+- from: $EDC1
+  to: $EF02
+  subphase: '2.12'
+  confidence: hypothesis
+  why: actor routines set by task 22 ($CDDB stores $EDC1) and $EE56 reached from the fall code; not seen
+- from: $EF03
+  to: $EFD4
+  subphase: '2.1'
+  confidence: partial
+  why: Mappy against doors (called by task 4)
+- from: $EFD5
+  to: $F00C
+  subphase: '2.7'
+  confidence: partial
+  why: cats against doors (called by tasks 9 and 11)
+- from: $F00D
+  to: $F041
+  subphase: '2.6'
+  confidence: partial
+  why: Mappy picks up an item (called by task 4, idle 2918)
+- from: $F042
+  to: $F046
+  subphase: 2.17a
+  confidence: partial
+  why: yield wrapper used by actor code
+- from: $F047
+  to: $F11D
+  subphase: '2.1'
+  confidence: partial
+  why: floor and door collision helpers ($13C0)
+- from: $F11E
+  to: $F1D2
+  subphase: '2.2'
+  confidence: partial
+  why: position and scroll update in shafts
+- from: $F1D3
+  to: $F233
+  subphase: '2.1'
+  confidence: hypothesis
+  why: floor helper on Y; not seen
+- from: $F234
+  to: $F262
+  subphase: 2.17a
+  confidence: partial
+  why: sprite placement helper shared by the actor tasks
+- from: $F263
+  to: $F35A
+  subphase: '2.16'
+  confidence: partial
+  why: add to score (only in play modes $70-$7F)
+- from: $F35B
+  to: $F382
+  subphase: 2.17a
+  confidence: partial
+  why: screen clear helpers
+- from: $F383
+  to: $F3A9
+  subphase: '2.3'
+  confidence: partial
+  why: death animation sprite helper (callers $A853, $ADFA, $AE8B)
+- from: $F3AA
+  to: $F503
+  subphase: 2.17a
+  confidence: partial
+  why: draw helpers ($F3AA-$F503)
+- from: $F504
+  to: $FFFF
+  subphase: 2.17b
+  confidence: partial
+  why: reset ($F504), self test, service mode ($F916), IRQ ($FF01)

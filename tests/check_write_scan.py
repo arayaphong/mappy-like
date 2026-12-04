@@ -130,6 +130,10 @@ def check_real(with_mame):
         for n in range(1, 6):
             check(f"\n{n}. " in report, f"report.md has workload figure {n}")
         check("Drafts: " in out and "against states.yaml" in out, "drafts are measured against states.yaml")
+        check("Sub-phases (AI sites referenced): 2.1 " in out and "2.2 17/" in out,
+              "every write site has a sub-phase; the trampoline rows count for 2.2")
+        check((ROOT / "build" / "probe" / "writes" / "subphases" / "2.2.asm").exists(),
+              "subphases/2.2.asm is written")
         group = (ROOT / "build" / "probe" / "writes" / "groups" / "trampoline_table.asm").read_text()
         check("E93F: LDA    2,U" in group and "READ <-" in group,
               "trampoline group lists the red check $E93F as a reader (seen in a read log)")

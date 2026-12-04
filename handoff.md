@@ -19,6 +19,28 @@
 
 ## บันทึก
 
+### 2026-12-04: ปิดเฟส 0 ของแผนสำรวจสถานะ (ปรับ schema ของ `states.yaml` ก่อนปิด)
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ที่ `68da014`
+**ทำอะไรไป**
+- เจ้าของงานสั่งปิดเฟส 0 ก่อนปิดได้ทบทวน schema กับจุดจับยึด A–E ในแผน แล้วปรับ [knowledge/maps/states.yaml](knowledge/maps/states.yaml) และ [tests/check_state_catalog.py](tests/check_state_catalog.py) 4 จุด:
+  1. `writer_pc` (ค่าเดียว) เป็น `writer_pcs` (list) ทั้งในเส้นเปลี่ยนและกฎการวาด เพราะเส้นเดียวอาจเขียนจากหลายจุด
+  2. เพิ่ม `decided_at` ในเส้นเปลี่ยน: จุดเปรียบเทียบหรือ branch ที่ตัดสินเส้นนั้น เพื่อรองรับจุด D (ทุกจุดเปรียบเทียบต้องอยู่ในตาราง)
+  3. เพิ่มหมวด `init` ใน `write_sites` สำหรับการล้างหรือคัดลอกตารางทั้งก้อนตอนบูตหรือเริ่มด่าน
+  4. `verified_by` เปลี่ยนจาก `script` เป็น `scene` (ชื่อฉากใน `tests/masters/` หรือสคริปต์ใน `tests/masters/states/`) และ checker ตรวจว่ามี `scene` กับ `frames`
+- ปรับคำอธิบายไฟล์ในแผน และทำเครื่องหมายเฟส 0 ว่าปิดแล้วในแผนและ roadmap
+**ตรวจแล้ว**
+- `python3 tests/check_state_catalog.py`: ผ่าน
+- ลองป้อน `states.yaml` ที่ผิด (kind ผิด, แถว `verified` ไม่มี `writer_pcs`, `derived_from` อ้างตัวแปรที่ไม่มี): checker จับได้ครบ 4 ข้อ
+- ชุดทดสอบอื่นผ่านครบตามรายการก่อนหน้า (การแก้รอบนี้ไม่แตะโค้ดหรือเครื่องมืออื่น)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- `code-hints.yaml` ไม่ได้เปลี่ยน
+**ข้อควรรู้**
+- เครื่อง cloud ของ session นี้มี `mappy.zip`, MAME, master และ `tmp/` พร้อม ถ้า session หมดอายุต้องเตรียมใหม่ตามรายการ "เตรียมเครื่อง cloud" ด้านล่าง
+**งานถัดไป** เฟส 1: เขียน `tools/rom-map.py` แยกโค้ดออกจากข้อมูลใน ROM `$A000–$FFFF` จนตัวนับที่ 1 ถึง 100%
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-04, session https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-04: digest ของ assets ที่เป็น PNG คิดจากพิกเซลแทนไบต์ของไฟล์
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ที่ `8369145`

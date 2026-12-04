@@ -10,8 +10,9 @@
 #
 # Completeness is anchored on write sites: every instruction in maincpu code that
 # writes memory must end up referenced here, either by a variable's
-# `transitions[].writer_pc`, by `draw_rules[].writer_pc`, or in `write_sites`
-# (sound, system, temporaries). tools/rom-map.py lists the write sites; the
+# `transitions[].writer_pcs`, by `draw_rules[].writer_pcs`, or in `write_sites`
+# (sound, system, init, temporaries). Every compare that decides a transition is
+# listed in `transitions[].decided_at` (anchor D in the plan). tools/rom-map.py lists the write sites; the
 # checks count how many are referenced.
 #
 # schema_version 1
@@ -28,9 +29,11 @@
 #     meaning           one line, our own words
 #     values            known values: [{value, name, meaning}]; for a counter, the
 #                       range and the values where behaviour changes
-#     transitions       [{from, to, when, writer_pc, confidence, evidence, verified_by}]
+#     transitions       [{from, to, when, writer_pcs, decided_at, confidence, evidence, verified_by}]
 #                       from/to are values, `any`, or `n` / `n+1` for counters;
-#                       writer_pc is the code that writes it ("$XXXX"), null until known
+#                       writer_pcs: the instructions that write the new value ("$XXXX"),
+#                       [] until known; decided_at: the compares/branches that
+#                       choose this transition, [] until known
 #     level_params      round-dependent parameters that change the outcome but
 #                       add no new state (speed, count, layout)
 #     confidence        verified | partial | hypothesis (as in knowledge/README.md)
@@ -41,21 +44,24 @@
 #     object
 #     derived_from      list of variable ids
 #     rule              one line, our own words
-#     writer_pc         code that writes the result to video/sprite memory, or null
+#     writer_pcs        instructions that write the result to video/sprite memory, [] until known
 #     confidence, evidence
 #
 # write_sites:          write sites that belong to no variable above
 #   - pc
-#     category          sound | system | temp
+#     category          sound | system | init | temp
+#                       (init: bulk clears and table copies at boot or round start)
 #     meaning
 #     confidence, evidence
 #
-# verified_by entries are input scripts under tests/masters/states/ (or a recorded
-# scene) with the frame where the transition happens, e.g.
-#   {script: idle, frames: "2158"}
+# verified_by entries name a recorded scene: tests/masters/NAME.yaml or an input
+# script tests/masters/states/NAME.inputs, with the master frames where the
+# transition happens, e.g.
+#   {scene: idle, frames: "2158"}
+# A transition is `verified` only with writer_pcs and verified_by.
 #
 # The trampoline entries below are the schema example. They come from existing
-# knowledge; writer PCs are not known yet and are filled in phase 3.
+# knowledge; writer PCs and compares are not known yet and are filled in phase 3.
 
 schema_version: 1
 cpu: maincpu
@@ -80,21 +86,24 @@ variables:
       - from: n
         to: n+1
         when: Mappy bounces on it (n < 4)
-        writer_pc: null
+        writer_pcs: []
+        decided_at: []
         confidence: partial
         evidence: [mappy-movement-and-trampoline, "idle 2149-2158"]
-        verified_by: [{script: idle, frames: "2158"}]
+        verified_by: [{scene: idle, frames: "2158"}]
       - from: any
         to: 0
         when: Mappy lands on a floor after bouncing
-        writer_pc: null
+        writer_pcs: []
+        decided_at: []
         confidence: partial
         evidence: [mappy-movement-and-trampoline, "idle 2177"]
-        verified_by: [{script: idle, frames: "2177"}]
+        verified_by: [{scene: idle, frames: "2177"}]
       - from: 3
         to: 4
         when: Fourth bounce without landing on a floor in between
-        writer_pc: null
+        writer_pcs: []
+        decided_at: []
         confidence: hypothesis
         evidence: [bonus-round, ram-overview-and-objects]
         verified_by: []
@@ -107,7 +116,7 @@ draw_rules:
     object: trampoline
     derived_from: [trampoline.bounces]
     rule: "Colour by bounces: 0 green, 1 blue, 2 yellow, 3 red; the new colour shows once the bounce is over"
-    writer_pc: null
+    writer_pcs: []
     confidence: partial
     evidence: [mappy-movement-and-trampoline, "idle 2149-2177"]
 

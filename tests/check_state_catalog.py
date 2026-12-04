@@ -22,7 +22,7 @@ OBJECTS = {
     "mappy", "meowky", "goro", "trampoline", "door", "microwave", "item",
     "hurry", "gosenzo", "bonus", "flow", "hud", "system",
 }
-CATEGORIES = {"sound", "system", "temp"}
+CATEGORIES = {"sound", "system", "init", "temp"}
 
 failures = []
 
@@ -69,11 +69,16 @@ def check_states():
             for key in ("from", "to", "when", "confidence", "evidence"):
                 check(key in tr, f"{twhere}: has {key}")
             check(tr.get("confidence") in CONFIDENCE, f"{twhere}: confidence is valid")
-            pc = tr.get("writer_pc")
-            check(pc is None or in_rom(pc), f"{twhere}: writer_pc is null or a ROM address")
+            for key in ("writer_pcs", "decided_at"):
+                pcs = tr.get(key)
+                check(isinstance(pcs, list) and all(in_rom(pc) for pc in pcs),
+                      f"{twhere}: {key} is a list of ROM addresses")
+            for ref in tr.get("verified_by") or []:
+                check(isinstance(ref, dict) and bool(ref.get("scene")) and bool(ref.get("frames")),
+                      f"{twhere}: verified_by entries have scene and frames")
             if tr.get("confidence") == "verified":
-                check(pc is not None and bool(tr.get("verified_by")),
-                      f"{twhere}: verified needs writer_pc and verified_by")
+                check(bool(tr.get("writer_pcs")) and bool(tr.get("verified_by")),
+                      f"{twhere}: verified needs writer_pcs and verified_by")
 
     rule_ids = set()
     for rule in data.get("draw_rules") or []:
@@ -87,8 +92,9 @@ def check_states():
         for ref in derived:
             check(ref in ids, f"{where}: derived_from {ref} is a known variable")
         check(bool(rule.get("rule")), f"{where}: has rule")
-        pc = rule.get("writer_pc")
-        check(pc is None or in_rom(pc), f"{where}: writer_pc is null or a ROM address")
+        pcs = rule.get("writer_pcs")
+        check(isinstance(pcs, list) and all(in_rom(pc) for pc in pcs),
+              f"{where}: writer_pcs is a list of ROM addresses")
         check(rule.get("confidence") in CONFIDENCE, f"{where}: confidence is valid")
 
     pcs = set()
@@ -98,7 +104,7 @@ def check_states():
         check(in_rom(pc), f"{where}: pc is a ROM address")
         check(pc not in pcs, f"{where}: pc is unique")
         pcs.add(pc)
-        check(site.get("category") in CATEGORIES, f"{where}: category is sound, system or temp")
+        check(site.get("category") in CATEGORIES, f"{where}: category is sound, system, init or temp")
         check(bool(site.get("meaning")), f"{where}: has meaning")
         check(site.get("confidence") in CONFIDENCE, f"{where}: confidence is valid")
     return len(ids), len(rule_ids), len(pcs)

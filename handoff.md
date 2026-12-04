@@ -19,6 +19,28 @@
 
 ## บันทึก
 
+### 2026-12-04: digest ของ assets ที่เป็น PNG คิดจากพิกเซลแทนไบต์ของไฟล์
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ที่ `8369145`
+**ทำอะไรไป**
+- เจ้าของงานเห็นชอบข้อเสนอในรายการก่อนหน้า แก้ [tools/asset-rip.py](tools/asset-rip.py):
+  - เพิ่ม `read_rgba_png()` (ถอด PNG 8-bit RGBA ครบทุก filter โดยไม่ใช้ Pillow) และ `asset_digest()`: PNG ใช้ SHA-256 ของ `b"rgba8 WxH\n"` ต่อด้วยไบต์ RGBA ทีละแถว ไฟล์อื่น (`.ttf`, `.tsv`) ยังใช้ไบต์ของไฟล์
+  - `write_rgba_png()` ไม่เขียนทับไฟล์ที่มีพิกเซลตรงกันอยู่แล้ว รัน `asset-rip` หรือ `check_range_and_assets.py` บนเครื่องที่ zlib ต่างกันจึงไม่ทำให้ `assets/` ใน Git เปลี่ยนอีก
+- บันทึก [tests/masters/assets.sha256](tests/masters/assets.sha256) ใหม่ด้วย `--update` (หัวไฟล์อธิบายวิธีคิด digest)
+**ตรวจแล้ว**
+- digest แบบใหม่ของไฟล์ PNG ที่ commit ไว้เดิม (บีบอัดด้วย zlib ของเครื่องเดิม) ตรงกับ digest ของไฟล์ที่ถอดใหม่บนเครื่องนี้ครบ 38/38 แปลว่าพิกเซลไม่เปลี่ยนเลย
+- ตัวถอด PNG ให้ผลตรงกับ Pillow บน PNG ทั้งหมดใน `assets/` และบน PNG ที่ Pillow บันทึกด้วย filter แบบปรับตัว
+- `python3 tools/asset-rip.py`: `Matches` และ `git status` สะอาด ลองแทน `ui/round_ten.png` ด้วยภาพอื่นแล้วรัน: ไฟล์ถูกเขียนคืนและ digest ตรง
+- `python3 tests/check_range_and_assets.py`: ผ่าน (`All range-comparison and asset-rip checks passed.`) ชุดทดสอบอื่นผ่านครบตามรายการก่อนหน้า (ไม่ได้รันซ้ำ เพราะไม่ได้แก้ส่วนที่เกี่ยว)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- schema ของ `states.yaml` และ `code-hints.yaml` ยังรอเจ้าของงานเห็นชอบ (เงื่อนไขสุดท้ายของเฟส 0)
+- `sounds.sha256` ยังคิดจากไบต์ของ WAV ซึ่งไม่ได้บีบอัด จึงไม่มีปัญหานี้
+**ข้อควรรู้**
+- ถ้าเพิ่ม PNG ใหม่ใน `asset-rip.py` ต้องเป็น 8-bit RGBA ไม่ interlace (`write_rgba_png` ทำให้อยู่แล้ว) ไม่อย่างนั้น `asset_digest` จะแจ้ง error
+**งานถัดไป** เจ้าของงานดู schema แล้วเริ่มเฟส 1 (`tools/rom-map.py`)
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-04, session https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-04: เตรียมเครื่อง cloud ให้มี MAME และ master ครบ (งานสุดท้ายของเฟส 0) และพบว่า digest ของ assets ขึ้นกับรุ่น zlib
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ที่ `3c55a4e`

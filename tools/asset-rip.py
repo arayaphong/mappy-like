@@ -40,7 +40,8 @@ Unused raw hardware reference dumps stay outside Git in `tmp/` at the project ro
 
 Sprites and tiles are rotated 90 degrees clockwise (ROTATE_270) from the raw
 288x224 arcade raster so Mappy stands upright on a standard 224x288 portrait
-screen. Digests are checked against `tests/masters/assets.sha256`.
+screen. Digests are checked against `tests/masters/assets.sha256`; a PNG's
+digest covers its decoded pixels, not its compressed bytes.
 """
 
 import argparse
@@ -207,9 +208,20 @@ def decode_tiles_upright(rom_tiles_raw):
 
 
 def write_rgba_png(path, width, height, rgba_bytes):
-    """Write deterministic 8-bit RGBA PNG (filter 0, compression level 9)."""
+    """Write deterministic 8-bit RGBA PNG (filter 0, compression level 9).
+
+    An existing file with the same pixels is left as it is: compressed bytes
+    differ between zlib builds, and rewriting them would only churn Git.
+    """
     if len(rgba_bytes) != width * height * 4:
         raise ValueError("RGBA buffer size mismatch")
+    path = Path(path)
+    if path.exists():
+        try:
+            if read_rgba_png(path.read_bytes()) == (width, height, bytes(rgba_bytes)):
+                return
+        except (AssetError, zlib.error, struct.error):
+            pass
     stride = width * 4
     rows = b"".join(b"\x00" + rgba_bytes[y * stride:(y + 1) * stride] for y in range(height))
 
@@ -219,11 +231,83 @@ def write_rgba_png(path, width, height, rgba_bytes):
 
     ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
     png = PNG_SIGNATURE + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b"")
-    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_bytes(png)
     tmp.replace(path)
+
+
+def _paeth(a, b, c):
+    p = a + b - c
+    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+    if pa <= pb and pa <= pc:
+        return a
+    return b if pb <= pc else c
+
+
+def read_rgba_png(data):
+    """Decode an 8-bit RGBA, non-interlaced PNG into (width, height, rgba_bytes)."""
+    if not data.startswith(PNG_SIGNATURE):
+        raise AssetError("not a PNG file")
+    pos = len(PNG_SIGNATURE)
+    header = None
+    idat = bytearray()
+    while pos + 8 <= len(data):
+        length, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + length]
+        pos += 12 + length
+        if kind == b"IHDR":
+            header = struct.unpack(">IIBBBBB", body)
+        elif kind == b"IDAT":
+            idat += body
+        elif kind == b"IEND":
+            break
+    if header is None:
+        raise AssetError("PNG without IHDR")
+    width, height, depth, color, _, _, interlace = header
+    if depth != 8 or color != 6 or interlace != 0:
+        raise AssetError(f"PNG is not 8-bit RGBA non-interlaced (depth {depth}, color {color}, interlace {interlace})")
+    raw = zlib.decompress(bytes(idat))
+    stride = width * 4
+    if len(raw) != height * (stride + 1):
+        raise AssetError("PNG image data has the wrong size")
+    out = bytearray(height * stride)
+    prev = bytearray(stride)
+    for y in range(height):
+        ftype = raw[y * (stride + 1)]
+        line = bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for i in range(stride):
+            left = line[i - 4] if i >= 4 else 0
+            up = prev[i]
+            if ftype == 1:
+                line[i] = (line[i] + left) & 0xFF
+            elif ftype == 2:
+                line[i] = (line[i] + up) & 0xFF
+            elif ftype == 3:
+                line[i] = (line[i] + ((left + up) >> 1)) & 0xFF
+            elif ftype == 4:
+                upleft = prev[i - 4] if i >= 4 else 0
+                line[i] = (line[i] + _paeth(left, up, upleft)) & 0xFF
+            elif ftype != 0:
+                raise AssetError(f"PNG filter type {ftype} is invalid")
+        out[y * stride:(y + 1) * stride] = line
+        prev = line
+    return width, height, bytes(out)
+
+
+def asset_digest(path):
+    """SHA-256 of an asset as recorded in tests/masters/assets.sha256.
+
+    A PNG is digested by its decoded pixels, not its file bytes, so the digest
+    does not depend on which zlib compressed it: SHA-256 of
+    b"rgba8 WIDTHxHEIGHT\n" followed by the RGBA bytes, rows top to bottom.
+    Every other file is digested by its bytes.
+    """
+    data = Path(path).read_bytes()
+    if Path(path).suffix == ".png":
+        width, height, rgba = read_rgba_png(data)
+        return hashlib.sha256(f"rgba8 {width}x{height}\n".encode() + rgba).hexdigest()
+    return hashlib.sha256(data).hexdigest()
 
 
 def build_sprite_sheet(sprites, rgb_list, sprite_lut):
@@ -1322,6 +1406,9 @@ def load_recorded_digests(path):
 def write_recorded_digests(path, mame_rev, digests):
     lines = [
         "# SHA-256 digests of active runtime assets generated in assets/.\n",
+        "# A PNG is digested by its decoded pixels (b\"rgba8 WxH\\n\" + RGBA rows), not its\n",
+        "# file bytes, so the digest does not depend on the zlib that compressed it;\n",
+        "# other files by their bytes. See asset_digest() in tools/asset-rip.py.\n",
         "# Regenerate and verify with: python3 tools/asset-rip.py\n",
         f"mame {mame_rev}\n",
     ]
@@ -1555,7 +1642,7 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "data/boot_sprite_test.tsv",
         "data/demo_play_inputs.tsv",
     )
-    return {name: hashlib.sha256((out_dir / name).read_bytes()).hexdigest() for name in produced}
+    return {name: asset_digest(out_dir / name) for name in produced}
 
 
 def main():

@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Schema checks for knowledge/maps/states.yaml and knowledge/maps/code-hints.yaml.
 
-Runs without MAME or ROMs. Coverage of write sites (every write site referenced)
-is added in phase 2 of docs/state-catalog-plan.md, from the write-site list
-that tools/rom-map.py builds.
+Runs without MAME or ROMs. Coverage of write sites (counter 2: every write site
+referenced here) is reported by tools/write-scan.py.
 """
 
 import re

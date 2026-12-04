@@ -56,7 +56,8 @@
 | `rom-probe` | `tools/rom-probe.py` และ `tools/mame/probe.lua` ถอดคำสั่ง ติดตามโค้ด เฝ้าดูการอ่าน/เขียน และถ่ายค่า RAM ราย VBlank พร้อมตรวจภาพเทียบกับ master | เครื่องมือช่วยสร้างคลังความรู้ (งาน D) |
 | คลังความรู้ (`knowledge/`) | ชุดแรกจากซอร์ส MAME และฉาก `idle`: ฮาร์ดแวร์และ memory map, วงจรภาพ, ระบบเสียง, ลำดับการบูต, ระบบคิวงาน 26 ช่องกับโหมดสาธิต, ผัง Work RAM และวัตถุหลัก พร้อม `maps/ram.yaml` และ `maps/symbols.yaml` | ผลงานชิ้นที่ 1 และฐานของแผนสำรวจสถานะ |
 | `rom-map` | `tools/rom-map.py` แยกโค้ดออกจากข้อมูลใน ROM ของซีพียูหลักด้วยการถอดคำสั่งตามเส้นทางการกระโดด อ่านคำใบ้จาก `knowledge/maps/code-hints.yaml` และเทียบกับ PC ที่รันจริงบน master ผลอยู่ใน `build/probe/rom-map/` | แผนสำรวจสถานะเฟส 1 (ตัวนับที่ 1 = 100%) |
-| ชุดทดสอบ | `tests/check_mame_trace.py`, `tests/check_master_av.py`, `tests/check_scenarios.py`, `tests/check_rom_probe.py`, `tests/check_range_and_assets.py`, `tests/check_trace_state.py`, `tests/check_state_catalog.py`, `tests/check_rom_map.py` | ตรวจว่าเครื่องมือฝั่ง master, คลังความรู้, assets และ `reimpl/` ทำงานถูกต้อง |
+| `write-scan` | `tools/write-scan.py` ทำบัญชีจุดเขียนหน่วยความจำทั้งหมด เก็บการเขียนจริงจาก master และลิงเล่นบน MAME ตรวจสองทาง จัดหมวดเท่าที่สคริปต์ทำได้ จัดกลุ่มที่เหลือพร้อมช่วงโค้ดให้ AI และออกรายงานขนาดงานกับตัวนับ 2–4 ใน `build/probe/writes/` | แผนสำรวจสถานะเฟส 2 |
+| ชุดทดสอบ | `tests/check_mame_trace.py`, `tests/check_master_av.py`, `tests/check_scenarios.py`, `tests/check_rom_probe.py`, `tests/check_range_and_assets.py`, `tests/check_trace_state.py`, `tests/check_state_catalog.py`, `tests/check_rom_map.py`, `tests/check_write_scan.py` | ตรวจว่าเครื่องมือฝั่ง master, คลังความรู้, assets และ `reimpl/` ทำงานถูกต้อง |
 
 ## งานที่ตกลงแล้ว
 
@@ -190,7 +191,7 @@ steps:
 
 1. **B ฉากและการสั่งเล่น** (เสร็จ 2026-12-01) `--monkey-play` และฉาก `coin-start` เป็นวัตถุดิบให้งานถัดไป
 2. **D คลังความรู้ (ข้อมูล)** เริ่มจากฮาร์ดแวร์และฉาก `idle` (การบูต, state machine ของโหมดสาธิต, ตาราง RAM และวัตถุในฉากสาธิต) ด้วย `rom-probe` ก่อนขยายไป `coin-start`
-3. **E สำรวจสถานะ** ตาม [แผนสำรวจสถานะ](state-catalog-plan.md) (อนุมัติ 2026-12-04, เฟส 0 ปิดแล้ว, เฟส 1 เสร็จแล้ว) แล้วจึงทดสอบ `reimpl/` ด้วยการเล่นซ้ำและ `pixel-diff`
+3. **E สำรวจสถานะ** ตาม [แผนสำรวจสถานะ](state-catalog-plan.md) (อนุมัติ 2026-12-04, เฟส 0 ปิดแล้ว, เฟส 1–2 เสร็จแล้ว) แล้วจึงทดสอบ `reimpl/` ด้วยการเล่นซ้ำและ `pixel-diff`
 4. **F assets** ทำคู่ขนานกับข้อ 2–3 ได้
 5. **A เสียงของ master และ C เทียบช่วงเฟรม** แทรกตามความจำเป็น
 

@@ -332,7 +332,14 @@ void SdlRenderer::draw_trampolines(const SDL_Rect& viewport,
         SDL_SetRenderDrawColor(renderer_, cmd.color.r, cmd.color.g, cmd.color.b, 255);
         for (int i = 0; i < span_px; ++i) {
             const double u = std::abs((static_cast<double>(i) - center) / half_w);
-            const double dy_px = std::round(sign * (y0 + d * (1.0 - u * u)));
+            double dy_px = std::round(sign * (y0 + d * (1.0 - u * u)));
+            if (cmd.torn) {
+                // Gap in the middle third; each half hangs down towards the gap.
+                if (u < 1.0 / 3.0) {
+                    continue;
+                }
+                dy_px = std::round(4.0 * (1.0 - u) * 1.5);
+            }
 
             const double col_rel_x0 = cmd.rel_x + static_cast<double>(i) / kRefW;
             const double col_rel_x1 = cmd.rel_x + static_cast<double>(i + 1) / kRefW;

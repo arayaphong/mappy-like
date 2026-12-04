@@ -32,6 +32,11 @@ constexpr std::array<Vec2, 19> kBounceArc = {{
     {16.0, -1.0}, {16.0, 0.0},  {17.0, 1.0},  {17.0, 2.0},
 }};
 
+// Landing on a red trampoline (knowledge/maps/states.yaml trampoline.bounces 3 -> 4
+// and any -> 0): it breaks at once and Mappy keeps falling; after six sim steps he
+// is out, a miss like being caught, and the count goes back to 0.
+constexpr double kFallThroughSec = 6.0 * kSimStepSec;
+
 // Shallow trampoline dip after falling down a shaft (5 steps from uy=241).
 constexpr std::array<double, 5> kShallowDipY = {241.0, 243.0, 245.0, 247.0, 247.0};
 constexpr std::array<double, 5> kShallowDipLevel = {0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0, 2.0 / 3.0};
@@ -130,6 +135,7 @@ void MappyActor::reset() {
     rise_exit_ready_ = false;
     rise_bounced_ = false;
     landing_reset_done_ = false;
+    fell_through_ = false;
     entry_ledge_enabled_ = false;
     ceiling_base_uy_ = 64.0;
     walk_speed_px_per_sec_ = kWalkSpeedPxPerSec;
@@ -152,6 +158,16 @@ void MappyActor::spawn(double wx, double uy, bool facing_right, int floor_index)
     uy_ = uy;
     facing_right_ = facing_right;
     floor_index_ = floor_index;
+}
+
+bool MappyActor::lands_on_broken(Trampoline& trampoline) {
+    // states.yaml trampoline.bounces 3 -> 4: Mappy on a red trampoline does not bounce;
+    // the bounce he marks there is counted at once, so it reads 4 (torn). A trampoline
+    // already at 4 does not hold him either and he falls through.
+    if (trampoline.bounce_count() == 3) {
+        trampoline.increment_bounce();
+    }
+    return trampoline.is_broken();
 }
 
 void MappyActor::set_pose_override(int sp) {
@@ -288,7 +304,11 @@ void MappyActor::update(double dt_sec,
                 const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
                 wx_ = sh.actor_center_wx;
                 state_sec_ = 0.0;
-                if (arc_origin_uy_ >= 239.0) {
+                if (arc_origin_uy_ >= 239.0 && lands_on_broken(trampolines[shaft_idx_])) {
+                    state_ = State::FallThrough;
+                    fall_start_uy_ = kDeepDipY[0];
+                    uy_ = fall_start_uy_;
+                } else if (arc_origin_uy_ >= 239.0) {
                     state_ = State::TrampolineDip;
                     dip_from_floor0_ = true;
                     uy_ = kDeepDipY[0];
@@ -311,7 +331,12 @@ void MappyActor::update(double dt_sec,
             const double next_uy = fall_start_uy_ + shaft_speed_px_per_sec_ * state_sec_;
             const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
             const double contact_uy = sh.tramp_uy - 21.0;  // 240.0 when trampoline is at 261.0
-            if (next_uy + 1e-6 >= contact_uy) {
+            if (next_uy + 1e-6 >= contact_uy && lands_on_broken(trampolines[shaft_idx_])) {
+                state_ = State::FallThrough;
+                state_sec_ = 0.0;
+                fall_start_uy_ = contact_uy;
+                uy_ = contact_uy;
+            } else if (next_uy + 1e-6 >= contact_uy) {
                 state_ = State::TrampolineDip;
                 dip_from_floor0_ = false;
                 state_sec_ = 0.0;
@@ -493,6 +518,16 @@ void MappyActor::update(double dt_sec,
             return;
         }
 
+        case State::FallThrough: {
+            state_sec_ += dt_sec;
+            uy_ = fall_start_uy_ + shaft_speed_px_per_sec_ * state_sec_;
+            if (!fell_through_ && state_sec_ + kTimeEpsilon >= kFallThroughSec) {
+                fell_through_ = true;
+                trampolines[shaft_idx_].clear_count_keep_picture();
+            }
+            return;
+        }
+
         case State::BounceToFloor: {
             state_sec_ += dt_sec;
             if (!landing_reset_done_ && state_sec_ + kTimeEpsilon >= kBounceResetSec) {
@@ -531,6 +566,7 @@ const char* MappyActor::state_name() const {
         case State::CeilingBounce: return "ceiling_bounce";
         case State::WallRebound: return "wall_rebound";
         case State::BounceToFloor: return "bounce_to_floor";
+        case State::FallThrough: return "fall_through";
     }
     return "unknown";
 }
@@ -566,7 +602,8 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
                 sp = 7;
                 break;
 
-            case State::ShaftFall: {
+            case State::ShaftFall:
+            case State::FallThrough: {
                 const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
                 sp = (step == 0) ? 4 : (((step / 4) & 1) ? 4 : 5);
                 break;

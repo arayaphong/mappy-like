@@ -28,6 +28,7 @@ public:
         CeilingBounce,
         WallRebound,
         BounceToFloor,
+        FallThrough,  // landed on a red trampoline: it breaks and Mappy drops out
     };
 
     void reset();
@@ -58,6 +59,8 @@ public:
     const char* state_name() const;
     bool is_visible() const { return state_ != State::Hidden; }
     bool is_on_floor() const { return state_ == State::OnFloor; }
+    // Mappy has fallen through a broken trampoline: a miss, like being caught.
+    bool fell_through() const { return fell_through_; }
     double wx() const { return wx_; }
     double uy() const { return uy_; }
     bool facing_right() const { return facing_right_; }
@@ -70,6 +73,7 @@ private:
                                 const TrampolineShaftDef& sh,
                                 int dir,
                                 double target_uy) const;
+    static bool lands_on_broken(Trampoline& trampoline);
     int find_floor_segment_at(const MansionLayout& layout, double wx, double uy) const;
 
     State state_ = State::Hidden;
@@ -98,6 +102,7 @@ private:
     bool rise_exit_ready_ = false;
     bool rise_bounced_ = false;
     bool landing_reset_done_ = false;
+    bool fell_through_ = false;
     bool entry_ledge_enabled_ = false;
     double ceiling_base_uy_ = 64.0;
     double walk_speed_px_per_sec_ = 0.0;

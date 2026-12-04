@@ -48,6 +48,7 @@ struct TrampolineDrawCmd {
     double rel_y = 0.0;  // flat baseline top pixel as fraction of 288
     double rel_w = 0.0;  // span width as fraction of 224 (e.g. 28.0 / 224.0)
     double dip = 0.0;    // normalized deflection in [-1.0, +1.0]
+    bool torn = false;   // broken: drawn split in the middle with both halves hanging
     RgbColor color{};
 };
 

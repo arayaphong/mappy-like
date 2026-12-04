@@ -38,6 +38,14 @@
 #                       add no new state (speed, count, layout)
 #     confidence        verified | partial | hypothesis (as in knowledge/README.md)
 #     evidence          list of sources: knowledge ids, ROM addresses, scene frames
+#     reimpl            where reimpl/ keeps this state (docs/reimpl-from-states-plan.md):
+#                       {object, property, note}; object is a class in reimpl/src/,
+#                       property a member or method, or null with the reason in note
+#     params            constants and thresholds the rows use, in both units:
+#                       [{name, rom, rom_unit, reimpl, reimpl_unit, evidence}]
+#                       rom_unit: frame | px | count | value; reimpl_unit: s | px | count | value;
+#                       a frame is kSimStepSec = 0.0165 s in reimpl/
+#   transitions[].reimpl  optional: where reimpl/ makes this transition (Class::method or state)
 #
 # draw_rules:           how a picture follows from game state and time in state
 #   - id
@@ -45,7 +53,7 @@
 #     derived_from      list of variable ids
 #     rule              one line, our own words
 #     writer_pcs        instructions that write the result to video/sprite memory, [] until known
-#     confidence, evidence
+#     confidence, evidence, reimpl, params (as for variables)
 #
 # write_sites:          write sites that belong to no variable above
 #   - pc
@@ -58,6 +66,9 @@
 # script tests/masters/states/NAME.inputs, with the master frames where the
 # transition happens, e.g.
 #   {scene: idle, frames: "2158"}
+# An entry may add `poke: "FRAME:ADDR=VAL[,...]"` when the run set RAM first to
+# reach the row (rom-probe.py watch --poke); such a run is not the master itself,
+# so a row seen only that way stays `partial`.
 # A transition is `verified` only with writer_pcs and verified_by.
 #
 # The trampoline entries below are the pilot of docs/reimpl-from-states-plan.md
@@ -88,6 +99,7 @@ variables:
       - from: 0
         to: 1
         when: Mappy lands on a trampoline that is not broken
+        reimpl: MappyActor TrampolineDip (calls into the trampoline through set_dip / trigger_bounce_wave)
         writer_pcs: ["$E9C9", "$EA02"]
         decided_at: ["$E9B6", "$E9FA"]
         confidence: partial
@@ -104,11 +116,12 @@ variables:
       - from: any
         to: 1
         when: Mappy lands on a red trampoline (bounces 3); see trampoline.bounces 3 -> 4
+        reimpl: MappyActor::lands_on_broken
         writer_pcs: ["$EA1D"]
         decided_at: ["$E93D", "$E943"]
-        confidence: hypothesis
-        evidence: ["$E937-$E945", "$EA05-$EA22", "not seen on a master yet"]
-        verified_by: []
+        confidence: partial
+        evidence: ["$E937-$E945", "$EA05-$EA22", "idle with $20AA poked to 3 at 2080: $EA1D writes 1 at 2148"]
+        verified_by: [{scene: idle, frames: "2148", poke: "2080:20aa=3"}]
       - from: any
         to: 0
         when: The bounce animation ends (trampoline.frame reaches 10)
@@ -120,6 +133,11 @@ variables:
     level_params: []
     confidence: partial
     evidence: ["$E9B0-$EA04", "$C638-$C6C7", "watch idle 0-6311 on $20A0-$20DF", "watch on actor bytes 21 and 24 (idle 2100-5300)"]
+    reimpl:
+      object: Trampoline
+      property: null
+      note: "No field: only Mappy wears a trampoline, so MappyActor calls increment_bounce() itself and cats only call trigger_bounce_wave()"
+    params: []
 
   - id: trampoline.frame
     kind: game
@@ -154,12 +172,13 @@ variables:
         verified_by: [{scene: idle, frames: "2149-2158"}]
       - from: any
         to: 11
-        when: Mappy lands on a red trampoline (bounces 3)
+        when: "Mappy lands on a red trampoline (bounces 3): the next trampoline update (same frame) counts the bounce, draws the torn shape and ends it"
+        reimpl: MappyActor::lands_on_broken
         writer_pcs: ["$EA19"]
         decided_at: ["$E93D", "$E943"]
-        confidence: hypothesis
-        evidence: ["$EA14-$EA19", "not seen on a master yet"]
-        verified_by: []
+        confidence: partial
+        evidence: ["$EA14-$EA19", "idle with $20AA poked to 3 at 2080: $EA19 writes $0B at 2148, $C6BE clears it the same frame"]
+        verified_by: [{scene: idle, frames: "2148", poke: "2080:20aa=3"}]
       - from: any
         to: 0
         when: The bounce ends (frame >= 10), or the round (re)starts
@@ -170,7 +189,15 @@ variables:
         verified_by: [{scene: idle, frames: "2158"}]
     level_params: []
     confidence: partial
-    evidence: ["$C638-$C6C7", "jump table $E950 indexed by this byte ($E948-$E94E)"]
+    evidence: ["$C638-$C6C7", "jump table $E950 indexed by this byte ($E948-$E94E)", "$1448 enables the trampoline task ($C638); it is off during the round intro until $B8E8"]
+    reimpl:
+      object: Trampoline
+      property: null
+      note: "Time in the bounce instead of a frame number: MappyActor state_sec_ in TrampolineDip/TrampolineRise for Mappy's bounce, Trampoline bounce_wave_sec_ for a cat's"
+    params:
+      - {name: bounce_frames, rom: 10, rom_unit: frame, reimpl: 0.165, reimpl_unit: s, evidence: ["$C68C"]}
+      - {name: sound_frame, rom: 3, rom_unit: frame, reimpl: 0.0495, reimpl_unit: s, evidence: ["$C650"]}
+      - {name: break_frame, rom: 11, rom_unit: value, reimpl: null, reimpl_unit: value, evidence: ["$EA17"]}
 
   - id: trampoline.bounces
     kind: game
@@ -186,11 +213,12 @@ variables:
       - {value: 1, name: worn_1, meaning: One bounce (blue)}
       - {value: 2, name: worn_2, meaning: Two bounces (yellow)}
       - {value: 3, name: worn_3, meaning: "Three bounces (red): Mappy landing on it breaks it"}
-      - {value: 4, name: broken, meaning: "Torn: actors that reach it fall through ($E89D, $E9C4)"}
+      - {value: 4, name: broken, meaning: "Torn: actors that reach it fall through ($E89D, $E9C4). Lasts only from Mappy landing on red until he has dropped out (6 frames), then $E900 sets 0"}
     transitions:
       - from: n
         to: n+1
         when: A bounce marked by Mappy ends (bouncer 1 when frame reaches 10); a cat's bounce does not count
+        reimpl: MappyActor TrampolineRise -> Trampoline::increment_bounce()
         writer_pcs: ["$C696"]
         decided_at: ["$C68E", "$C694"]
         confidence: partial
@@ -198,12 +226,13 @@ variables:
         verified_by: [{scene: idle, frames: "2158"}]
       - from: 3
         to: 4
-        when: "Mappy lands on it while red: no bounce, frame is set to 11 so the next trampoline update counts it at once, and Mappy falls through ($E82D)"
+        when: "Mappy falls into the shaft while it is red: decided when he enters the shaft ($E924, state 6), on landing frame is set to 11, the trampoline update counts it the same frame, and Mappy falls through (state 5 at $E82D, next frame)"
+        reimpl: MappyActor::lands_on_broken (on contact; the count cannot change while he falls, so contact is the same as shaft entry)
         writer_pcs: ["$C696"]
         decided_at: ["$E93D", "$E943", "$C68E", "$C694"]
-        confidence: hypothesis
-        evidence: ["$E937-$E945", "$EA05-$EA22", "not seen on a master yet"]
-        verified_by: []
+        confidence: partial
+        evidence: ["$E937-$E945", "$EA05-$EA22", "idle poked $20AA=3 at 2080: Mappy state 6 at 2101, $C696 writes 4 at 2148, state 5 at 2149", "poked at 2140 (after he entered the shaft) he bounces normally and $C696 writes 4 at 2158"]
+        verified_by: [{scene: idle, frames: "2148", poke: "2080:20aa=3"}]
       - from: any
         to: 0
         when: Mappy lands on a floor after bouncing (cats landing do not reset it)
@@ -214,15 +243,17 @@ variables:
         verified_by: [{scene: idle, frames: "2177"}]
       - from: any
         to: 0
-        when: Mappy fell through below the house (he is caught, $2033 = 1)
+        when: "Mappy fell through (6 frames after landing on red): a miss like being caught ($2033 = 1, then $E4DE); the count goes back to 0 but the tiles are not redrawn, so the torn red picture stays"
+        reimpl: MappyActor FallThrough -> Trampoline::clear_count_keep_picture(); MansionWorld sets mappy_caught_
         writer_pcs: ["$E900"]
         decided_at: ["$E84E", "$E853"]
-        confidence: hypothesis
-        evidence: ["$E846-$E853", "$E8FA-$E902", "not seen on a master yet"]
-        verified_by: []
+        confidence: partial
+        evidence: ["$E846-$E853", "$E8FA-$E902", "idle poked $20AA=3 at 2080: $E8FC sets $2033 and $E900 writes 0 at 2154"]
+        verified_by: [{scene: idle, frames: "2154", poke: "2080:20aa=3"}]
       - from: 0-3
         to: 0
-        when: The round (re)starts; a broken trampoline stays broken
+        when: "The round (re)starts; a value of 4 is kept, but 4 lasts only 6 frames before $E900, so in play every trampoline restarts green"
+        reimpl: MansionWorld::load / reset_for_respawn build new trampolines
         writer_pcs: ["$E28F"]
         decided_at: ["$E283"]
         confidence: partial
@@ -230,31 +261,51 @@ variables:
         verified_by: [{scene: idle, frames: "1975"}]
       - from: any
         to: 0
-        when: Unknown yet (written after two 30-frame sleeps in the code at $B8E8-$B92C, on Mappy's trampoline)
+        when: "End of the round intro: Mappy's entry bounce lands while the trampoline task is off ($1448 = 0), it is counted once the intro turns the task on ($B8E8), then the intro sets it back to 0 and redraws it green ($B8F0-$B910), so the entry bounce does not wear the trampoline"
+        reimpl: "none needed: reimpl/ intro bounce does not call increment_bounce()"
         writer_pcs: ["$B92C"]
         decided_at: []
-        confidence: hypothesis
-        evidence: ["$B8E8-$B92C", "the window is not enough: needs the caller"]
-        verified_by: []
+        confidence: partial
+        evidence: ["$B8D5-$B935 (intro coroutine: sleeps $D093, no branch before the write)", "coin-start: $E9C9 at 1203, $B8E8 turns the task on at 1279, $C696 writes 1 at 1288, $B92C writes 0 at 1341"]
+        verified_by: [{scene: coin-start, frames: "1341"}]
     level_params: []
     confidence: partial
     evidence: [ram-overview-and-objects, mappy-movement-and-trampoline, "$C638-$C6C7", "$E937-$EA22", "$EBF6-$EC2B"]
+    reimpl:
+      object: Trampoline
+      property: bounce_count()
+      note: "is_broken() is bounce_count() >= 4"
+    params:
+      - {name: red_count, rom: 3, rom_unit: count, reimpl: 3, reimpl_unit: count, evidence: ["$E941"]}
+      - {name: broken_count, rom: 4, rom_unit: count, reimpl: 4, reimpl_unit: count, evidence: ["$E89D", "$E9C2"]}
+      - {name: fall_through_frames, rom: 6, rom_unit: frame, reimpl: 0.099, reimpl_unit: s, evidence: ["idle poked: landing 2148, $E900 at 2154"]}
 
 draw_rules:
   - id: trampoline.color
     object: trampoline
     derived_from: [trampoline.bounces]
-    rule: "Colour by bounces from the table at $C6D6 (0 green, 1 blue, 2 yellow, 3 and 4 red); redrawn when the count goes up, so the new colour shows when the bounce is over"
+    rule: "Colour by bounces from the table at $C6D6 (0 green, 1 blue, 2 yellow, 3 and 4 red); redrawn when the count goes up, when Mappy lands on a floor and at the round intro, but not when $E900 clears it, so the new colour shows when the bounce is over"
     writer_pcs: ["$C6A8", "$C6B6"]
     confidence: partial
-    evidence: ["$C696-$C6BC", mappy-movement-and-trampoline, "idle 2149-2177"]
+    evidence: ["$C696-$C6BC", mappy-movement-and-trampoline, "idle 2149-2177", "table $C6D6 = 00 01 02 03 03"]
+    reimpl:
+      object: Trampoline
+      property: current_color()
+      note: "Follows drawn_count_, the count the picture was last drawn for"
+    params: []
   - id: trampoline.dip
     object: trampoline
     derived_from: [trampoline.frame]
-    rule: "Tile shape by frame from the table at $C6CA (0 1 2 3 2 1 0 4 5 4 0): sinks three steps, springs back, then a smaller rebound"
+    rule: "Tile shape by frame from the table at $C6CA (0 1 2 3 2 1 0 4 5 4 0, and 6 at frame 11): sinks three steps, springs back, then a smaller rebound; frame 11 draws shape 6, the torn trampoline"
     writer_pcs: ["$C670", "$C680"]
     confidence: partial
-    evidence: ["$C657-$C686"]
+    evidence: ["$C657-$C686", "table $C6CA = 00 01 02 03 02 01 00 04 05 04 00 06"]
+    reimpl:
+      object: Trampoline
+      property: dip_
+      note: "Continuous deflection -1..1 instead of a shape number (kDipWave); the torn shape is TrampolineDrawCmd::torn"
+    params:
+      - {name: dip_steps, rom: 10, rom_unit: frame, reimpl: 0.165, reimpl_unit: s, evidence: ["$C6CA"]}
 
 write_sites:
   - pc: "$C654"

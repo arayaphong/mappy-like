@@ -185,6 +185,10 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     }
 
     mappy_.update(dt_sec, input, layout_, doors_, trampolines_, pending_sfx_);
+    if (mappy_.fell_through()) {
+        mappy_caught_ = true;  // a miss like being caught (states.yaml trampoline.bounces any -> 0)
+        return;
+    }
     const MicrowaveBeam::StepResult mw_res = microwave_.update(dt_sec, camera_.scroll_px());
 
     CatActor::LiveUpdateContext cat_ctx{

@@ -23,6 +23,12 @@ OBJECTS = {
     "hurry", "gosenzo", "bonus", "flow", "hud", "system",
 }
 CATEGORIES = {"sound", "system", "init", "temp"}
+ROM_UNITS = {"frame", "px", "count", "value"}
+REIMPL_UNITS = {"s", "px", "count", "value"}
+SIM_STEP_SEC = 0.0165  # kSimStepSec in reimpl/src/core/constants.hpp
+POKE = re.compile(r"^\d+:[0-9a-fA-F]{1,4}=[0-9a-fA-F]{1,2}(,[0-9a-fA-F]{1,4}=[0-9a-fA-F]{1,2})*"
+                  r"(;\d+:[0-9a-fA-F]{1,4}=[0-9a-fA-F]{1,2}(,[0-9a-fA-F]{1,4}=[0-9a-fA-F]{1,2})*)*$")
+REIMPL_SRC = ROOT / "reimpl" / "src"
 
 failures = []
 
@@ -41,7 +47,38 @@ def in_rom(value):
     return is_addr(value) and int(value[1:], 16) >= 0xA000
 
 
+def reimpl_classes():
+    names = set()
+    for path in REIMPL_SRC.rglob("*.hpp"):
+        names.update(re.findall(r"\b(?:class|struct)\s+(\w+)", path.read_text()))
+    return names
+
+
+def check_reimpl(entry, where, classes):
+    """`reimpl` and `params` (docs/reimpl-from-states-plan.md)."""
+    ri = entry.get("reimpl")
+    check(isinstance(ri, dict), f"{where}: has reimpl {{object, property, note}}")
+    if isinstance(ri, dict):
+        check(ri.get("object") in classes, f"{where}: reimpl.object {ri.get('object')} is a class in reimpl/src")
+        check("property" in ri, f"{where}: reimpl has property (or null)")
+        if ri.get("property") is None:
+            check(bool(ri.get("note")), f"{where}: reimpl.property null needs a note")
+    params = entry.get("params")
+    check(isinstance(params, list), f"{where}: params is a list")
+    for prm in params or []:
+        pwhere = f"{where} param {prm.get('name', '?')}"
+        for key in ("name", "rom", "rom_unit", "reimpl", "reimpl_unit", "evidence"):
+            check(key in prm, f"{pwhere}: has {key}")
+        check(prm.get("rom_unit") in ROM_UNITS, f"{pwhere}: rom_unit is one of {sorted(ROM_UNITS)}")
+        check(prm.get("reimpl_unit") in REIMPL_UNITS, f"{pwhere}: reimpl_unit is one of {sorted(REIMPL_UNITS)}")
+        if prm.get("rom_unit") == "frame" and prm.get("reimpl_unit") == "s":
+            ok = isinstance(prm.get("rom"), (int, float)) and isinstance(prm.get("reimpl"), (int, float)) \
+                and abs(prm["rom"] * SIM_STEP_SEC - prm["reimpl"]) < 1e-6
+            check(ok, f"{pwhere}: reimpl seconds = rom frames x {SIM_STEP_SEC}")
+
+
 def check_states():
+    classes = reimpl_classes()
     data = yaml.safe_load(STATES.read_text())
     check(data.get("schema_version") == 1, "states.yaml: schema_version is 1")
     check(data.get("cpu") == "maincpu", "states.yaml: cpu is maincpu")
@@ -60,6 +97,7 @@ def check_states():
         check(bool(var.get("meaning")), f"{where}: has meaning")
         check(var.get("confidence") in CONFIDENCE, f"{where}: confidence is valid")
         check(bool(var.get("evidence")), f"{where}: has evidence")
+        check_reimpl(var, where, classes)
         slots = var.get("slots")
         if slots is not None:
             check(isinstance(slots.get("stride"), int) and ("count" in slots or "end" in slots),
@@ -76,6 +114,13 @@ def check_states():
             for ref in tr.get("verified_by") or []:
                 check(isinstance(ref, dict) and bool(ref.get("scene")) and bool(ref.get("frames")),
                       f"{twhere}: verified_by entries have scene and frames")
+                if isinstance(ref, dict) and "poke" in ref:
+                    check(isinstance(ref["poke"], str) and bool(POKE.match(ref["poke"])),
+                          f"{twhere}: verified_by poke is FRAME:ADDR=VAL[,ADDR=VAL][;...] (hex)")
+                    check(tr.get("confidence") != "verified",
+                          f"{twhere}: a row seen only with RAM poked stays partial")
+            if "reimpl" in tr:
+                check(isinstance(tr["reimpl"], str) and bool(tr["reimpl"]), f"{twhere}: reimpl is a short string")
             if tr.get("confidence") == "verified":
                 check(bool(tr.get("writer_pcs")) and bool(tr.get("verified_by")),
                       f"{twhere}: verified needs writer_pcs and verified_by")
@@ -96,6 +141,7 @@ def check_states():
         check(isinstance(pcs, list) and all(in_rom(pc) for pc in pcs),
               f"{where}: writer_pcs is a list of ROM addresses")
         check(rule.get("confidence") in CONFIDENCE, f"{where}: confidence is valid")
+        check_reimpl(rule, where, classes)
 
     pcs = set()
     for site in data.get("write_sites") or []:

@@ -8,6 +8,10 @@ namespace mappy {
 
 // Interactive procedural parabola trampoline in a mansion shaft.
 // Tracks bounce fatigue color: Green (0) -> Blue (1) -> Yellow (2) -> Red (3) -> Broken (4).
+// Spec: knowledge/maps/states.yaml trampoline.* and draw rules trampoline.color/dip.
+// The count and the picture are kept apart: the picture is redrawn only when the
+// count goes up or Mappy lands on a floor, so clearing the count after Mappy fell
+// through leaves the torn red picture in place.
 class Trampoline {
 public:
     Trampoline(double wx, double uy, double width);
@@ -15,6 +19,8 @@ public:
     void set_dip(double dip);
     void increment_bounce();
     void reset_bounce();
+    // Mappy fell through; the count goes back to 0, the picture stays.
+    void clear_count_keep_picture() { bounce_count_ = 0; }
 
     // Continuous spring dip-and-rebound oscillation triggered by cat bounces.
     void trigger_bounce_wave();
@@ -37,6 +43,7 @@ private:
     double width_ = 28.0;
     double dip_ = 0.0;
     int bounce_count_ = 0;
+    int drawn_count_ = 0;  // count the picture was last drawn for
     bool bounce_wave_active_ = false;
     bool visual_override_ = false;
     double bounce_wave_sec_ = 0.0;

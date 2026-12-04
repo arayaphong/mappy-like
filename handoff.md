@@ -19,6 +19,32 @@
 
 ## บันทึก
 
+### 2026-12-04: เฟส 1 ข้อ 1, 5, 6: schema `reimpl`/`params`, โหมดตั้งค่า RAM และแทรมโพลีนครบ
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ที่ `de8b99f`
+**ทำอะไรไป**
+- **โหมดตั้งค่า RAM** `tools/mame/probe.lua` อ่าน `PROBE_POKE` และ `tools/rom-probe.py watch --poke FRAME:ADDR=VAL[,ADDR=VAL]` (ซ้ำได้) เขียนไบต์ก่อนเฟรมนั้นรัน watch ไม่นับการเขียนนี้ ตรวจภาพเทียบ master ที่เฟรมก่อนตั้งค่า และชื่อไฟล์ผลมี `_poke<เฟรม>`
+- **schema** ใน `knowledge/maps/states.yaml`: `reimpl {object, property, note}` และ `params [{name, rom, rom_unit, reimpl, reimpl_unit, evidence}]` ทุกตัวแปรและกฎการวาด, `transitions[].reimpl` (ไม่บังคับ), `verified_by[].poke` `tests/check_state_catalog.py` ตรวจทั้งหมด (คลาสมีจริงใน `reimpl/src`, แปลงเฟรมเป็นวินาทีถูก, แถวที่ยืนยันด้วยการตั้งค่า RAM ห้ามเป็น `verified`)
+- **แทรมโพลีนครบ** เส้น `hypothesis` 5 เส้นยืนยันแล้วทั้งหมด (ผลละเอียดอยู่ในแผน เฟส 1 "ผลถึงตอนนี้") สรุป: ลงบนแดงแล้วขาดทันที (4) Mappy ตกทะลุ 6 เฟรมแล้วนับเป็นพลาด ค่านับกลับเป็น 0 แต่ภาพขาดสีแดงค้าง `$B92C` คือท้ายฉากเริ่มด่านที่คืนค่านับของการเด้งเข้าฉาก
+- **แก้ `reimpl/`** `MappyActor::State::FallThrough` และ `lands_on_broken()`, `MansionWorld` ตั้ง `mappy_caught_` เมื่อ `fell_through()`, `Trampoline` แยก `drawn_count_` จากค่านับ มี `clear_count_keep_picture()` และวาดรูปขาด (`TrampolineDrawCmd::torn`) แทนการซ่อน
+- **แก้ test round 18** ใน `tests/check_range_and_assets.py`: สคริปต์เดิมให้ Mappy เด้งอยู่ในปล่องเดิมจนถึง Gosenzo ซึ่งใน ROM ทำไม่ได้ (เด้งครั้งที่ 4 บนแดงต้องขาด) เปลี่ยนเป็นสคริปต์ปุ่มคงที่ `ROUND18_STAY_INPUTS` ที่ออกไปพื้นหลังเด้งครั้งที่ 3 แล้วกลับเข้าปล่อง ยังได้ HURRY 3 สีและ Gosenzo จับกลางอากาศ (step ~4,244)
+- แก้ชื่อใน `symbols.yaml`: `$C638 trampoline_task_update`, `$E278 trampolines_round_start`
+- เอกสาร: แผน (สถานะและผลเฟส 1), `docs/master.md`, `docs/roadmap.md`
+**ตรวจแล้ว**
+- `python3 tests/check_range_and_assets.py` ผ่านครบ 85 ข้อ (รวม `pixel-diff` ทุกช่วงเดิม) ก่อนแก้ test round 18 ล้ม 2 ข้อเพราะพฤติกรรมใหม่ตาม ROM
+- `python3 tests/check_rom_probe.py --with-mame` ผ่าน (รวมข้อใหม่ `watch --poke` บน `idle` เฟรม 2,148) และ argument ผิดของ `--poke` ออกด้วย exit 2
+- `python3 tests/check_state_catalog.py` ผ่าน และลองใส่ค่าผิด 3 แบบแล้วตัวตรวจจับได้
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- เฟส 1 ข้อ 2 (จุดที่อ่านตัวแปร), 3 (ร่างเส้นเปลี่ยน), 4 (ถอดตารางข้อมูล)
+- ระยะตกตอน `FallThrough` ใช้ความเร็วตกในปล่องไปก่อน ROM บวก y 3 แล้ว 2 ก่อนเข้า state 5 ยังไม่ได้ถอด state 5 (กลุ่ม Mappy ในเฟส 2)
+- แมวกับแทรมโพลีนค่า 4 (`$E9C4`) ใน `reimpl/` ยังไม่ได้ทำ (กลุ่มแมวในเฟส 2) ในเกมจริงเกิดได้แค่ 6 เฟรม
+**ข้อควรรู้**
+- ROM ตัดสิน "แดง" ตอน Mappy เข้าปล่อง (`$E924`) ไม่ใช่ตอนแตะ `reimpl/` ตัดสินตอนแตะเพราะค่านับเปลี่ยนไม่ได้ระหว่างตก
+- `rom-probe watch` รับช่วงที่อยู่เป็นอาร์กิวเมนต์ตำแหน่ง และฉากใช้ `--scenario`
+**งานถัดไป** เฟส 1 ข้อ 2–4 แล้วเฟส 2 กลุ่ม Mappy
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-04, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-04: เขียนแผนเขียน `reimpl/` ตามตาราง state ให้พร้อมเริ่มงาน
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ที่ `f48eb44`

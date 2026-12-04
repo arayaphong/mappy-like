@@ -25,6 +25,43 @@ REIMPL_BIN = ROOT / "reimpl" / "mappy"
 
 failures = []
 
+# Round 18: stays alive in a shaft until Gosenzo catches Mappy mid-air (step ~4244).
+ROUND18_STAY_INPUTS = """\
+265 p1_right press
+275 p1_right release
+643 p1_left press
+676 p1_left release
+679 p1_right press
+689 p1_right release
+1084 p1_left press
+1117 p1_left release
+1120 p1_right press
+1130 p1_right release
+1651 p1_left press
+1684 p1_left release
+1687 p1_right press
+1697 p1_right release
+2092 p1_left press
+2125 p1_left release
+2128 p1_right press
+2138 p1_right release
+2533 p1_left press
+2566 p1_left release
+2569 p1_right press
+2579 p1_right release
+2974 p1_left press
+3007 p1_left release
+3010 p1_right press
+3020 p1_right release
+3415 p1_left press
+3448 p1_left release
+3451 p1_right press
+3461 p1_right release
+3856 p1_left press
+3889 p1_left release
+3892 p1_right press
+3902 p1_right release
+"""
 
 def check(ok, message):
     print(f"[{'ok' if ok else 'FAIL'}] {message}")
@@ -1034,8 +1071,11 @@ def check_hurry_gosenzo_and_rounds():
 
         # 4. Round 18 (normal ordinal 14, h1=4, h2=10): Hurry-Up #1 + Gosenzo Coin mid-air catch,
         # verified in both standard 1x stepping and MAPPY_TEST_SUBSTEPS=1 variable substeps.
+        # Mappy stays in the rightmost shaft and steps out onto a floor during the rise after
+        # his third bounce, then hops back in: bouncing a fourth time on the red trampoline
+        # breaks it and he falls through (knowledge/maps/states.yaml trampoline.bounces 3 -> 4).
         stay_inp = tmp_path / "round18_stay.inputs"
-        stay_inp.write_text("265 p1_right press\n275 p1_right release\n")
+        stay_inp.write_text(ROUND18_STAY_INPUTS)
         for label, extra_env in (("normal", None), ("substeps", dict(os.environ, MAPPY_TEST_SUBSTEPS="1"))):
             h_yellow = False
             h_orange = False

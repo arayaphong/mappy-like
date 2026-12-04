@@ -11,6 +11,8 @@
    - `trace` records cold-boot instructions at $F504 and matches the `idle` master raster
    - `watch` catches exact CURPC addresses of initial LS259 latch writes ($5002..$500A)
    - `ram` replays `coin-start.inputs` and matches the `coin-start` master raster at frame 806
+   - `watch --poke` sets a trampoline red on `idle` and sees Mappy break it (states.yaml
+     trampoline.bounces 3 -> 4), with the raster checked against the master before the poke
 """
 
 import argparse
@@ -49,6 +51,9 @@ def check_bad_arguments():
         ("address overflow", ["watch", "10000", "--from", "0", "--to", "1"]),
         ("reversed frames", ["trace", "--from", "5", "--to", "2"]),
         ("dasm addr with all cpus", ["dasm", "--cpu", "all", "--addr", "a000"]),
+        ("poke without value", ["watch", "20a0", "--from", "0", "--to", "1", "--poke", "5:20a0"]),
+        ("poke value over a byte", ["watch", "20a0", "--from", "0", "--to", "1", "--poke", "5:20a0=100"]),
+        ("poke at frame 0", ["watch", "20a0", "--from", "0", "--to", "1", "--poke", "0:20a0=1"]),
     ]
     with tempfile.TemporaryDirectory() as tmp:
         for label, argv in cases:
@@ -151,6 +156,16 @@ def check_live_probe():
         check(
             res.returncode == 0 and "verified frame 806 == coin-start" in res.stdout,
             "ram replays coin-start.inputs and matches coin-start master at frame 806",
+        )
+
+        res = run_probe("watch", "20a8:20af", "--scenario", "idle", "--from", "2080", "--to", "2160",
+                        "--poke", "2080:20aa=3", "--show-events", "20", out_dir=tmp_path)
+        check(
+            res.returncode == 0
+            and "verified frame 2079 == idle" in res.stdout
+            and "f2148 W $20A9 (trampoline_table+9) = $0B at $EA19" in res.stdout
+            and "f2148 W $20AA (trampoline_table+10) = $04 at $C696" in res.stdout,
+            "watch --poke: Mappy lands on a trampoline poked red and breaks it (idle 2148)",
         )
 
 

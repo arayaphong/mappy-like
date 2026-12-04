@@ -125,8 +125,8 @@ symbols:
   - address: "$C638"
     cpu: maincpu
     kind: code
-    name: task13_doors_update
-    description: Updates door opening/closing and stunned cats from $20A0 table
+    name: trampoline_task_update
+    description: "Trampoline task (enabled by $1448): steps the bounce frame of each $20A0 slot, draws the dip shape, requests the bounce sound, counts Mappy's bounces and redraws the colour (states.yaml trampoline.*)"
   - address: "$C6DB"
     cpu: maincpu
     kind: code
@@ -190,8 +190,8 @@ symbols:
   - address: "$E278"
     cpu: maincpu
     kind: code
-    name: draw_all_doors
-    description: Renders all doors in $20A0 table into Video RAM
+    name: trampolines_round_start
+    description: "Round (re)start: clears the bouncer of every $20A0 slot; a broken one (count 4) is drawn torn (shape 6) and red, the others get frame and count 0 and are drawn flat in colour +4 (states.yaml trampoline.*)"
   - address: "$E2CD"
     cpu: maincpu
     kind: code

@@ -329,6 +329,22 @@ def cmd_trace(args):
     return 0
 
 
+def parse_pokes(specs):
+    """--poke FRAME:ADDR=VAL[,ADDR=VAL] (hex ADDR/VAL, repeatable) -> {frame: [(addr, val)]}."""
+    out = {}
+    for spec in specs or []:
+        frame_s, _, items = spec.partition(":")
+        try:
+            frame = int(frame_s)
+            pairs = [(int(a, 16), int(v, 16)) for a, v in (item.split("=") for item in items.split(","))]
+        except ValueError as exc:
+            raise ProbeError(f"bad --poke {spec!r}: expected FRAME:ADDR=VAL[,ADDR=VAL]") from exc
+        if frame < 1 or any(not 0 <= a <= 0xFFFF or not 0 <= v <= 0xFF for a, v in pairs):
+            raise ProbeError(f"bad --poke {spec!r}: frame >= 1, address $0000-$FFFF, value $00-$FF")
+        out.setdefault(frame, []).extend(pairs)
+    return out
+
+
 def cmd_watch(args):
     if args.to_frame < args.from_frame or args.from_frame < 0:
         raise ProbeError("--from and --to must satisfy 0 <= from <= to")
@@ -337,11 +353,19 @@ def cmd_watch(args):
     out_dir.mkdir(parents=True, exist_ok=True)
     safe_r = ranges.replace(":", "-").replace(",", "_")
     out_file = out_dir / f"{args.scenario}_{args.cpu}_{args.op}_{safe_r}_{args.from_frame}_{args.to_frame}.tsv"
-    inputs_str, master, vframe = prepare_scenario(args.scenario, args.to_frame, not args.no_verify)
+    pokes = parse_pokes(args.poke)
+    # After a poke the run leaves the master on purpose: verify the raster only before it.
+    verify_at = args.to_frame if not pokes else min(pokes) - 1
+    inputs_str, master, vframe = prepare_scenario(args.scenario, verify_at, not args.no_verify and verify_at >= 0)
+    if pokes:
+        safe_p = "_poke" + "_".join(str(f) for f in sorted(pokes))
+        out_file = out_file.with_name(out_file.stem + safe_p + out_file.suffix)
 
     with tempfile.TemporaryDirectory(prefix="rom-probe-v-") as vdir:
         vraster = str(Path(vdir) / "verify.raw") if vframe is not None else ""
         env = {
+            "PROBE_POKE": ";".join(f"{f}:" + ",".join(f"{a:x}={v:x}" for a, v in items)
+                                   for f, items in sorted(pokes.items())),
             "PROBE_MODE": "watch",
             "PROBE_CPU": args.cpu,
             "PROBE_WATCH_OP": args.op,
@@ -544,6 +568,9 @@ def build_parser():
     p_watch.add_argument("--to", dest="to_frame", type=int, required=True)
     p_watch.add_argument("--top", type=int, default=40)
     p_watch.add_argument("--max-events", type=int, default=2000)
+    p_watch.add_argument("--poke", action="append", metavar="FRAME:ADDR=VAL[,ADDR=VAL]",
+                         help="write bytes (hex) just before FRAME runs, to start from a chosen state "
+                              "(repeatable; the raster is verified only before the first poke)")
     p_watch.add_argument("--show-events", type=int, default=0,
                          help="print the first N individual access events")
     p_watch.set_defaults(func=cmd_watch)

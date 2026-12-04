@@ -28,10 +28,12 @@ void Trampoline::increment_bounce() {
     if (bounce_count_ < 4) {
         ++bounce_count_;
     }
+    drawn_count_ = bounce_count_;
 }
 
 void Trampoline::reset_bounce() {
     bounce_count_ = 0;
+    drawn_count_ = 0;
     dip_ = 0.0;
     bounce_wave_active_ = false;
     visual_override_ = false;
@@ -92,7 +94,7 @@ void Trampoline::update(double dt_sec) {
 }
 
 RgbColor Trampoline::current_color() const {
-    switch (bounce_count_) {
+    switch (drawn_count_) {
         case 0:  return colors::kGreen;
         case 1:  return colors::kBlue;
         case 2:  return colors::kYellow;
@@ -101,9 +103,6 @@ RgbColor Trampoline::current_color() const {
 }
 
 void Trampoline::emit_draw(FrameDrawList& out, const Camera& cam) const {
-    if (is_broken()) {
-        return;
-    }
     const double sx = cam.world_to_screen_x(wx_);
     if (sx + width_ <= 0.0 || sx >= kRefW) {
         return;
@@ -112,7 +111,8 @@ void Trampoline::emit_draw(FrameDrawList& out, const Camera& cam) const {
     cmd.rel_x = sx / kRefW;
     cmd.rel_y = Camera::to_rel_y(uy_);
     cmd.rel_w = width_ / kRefW;
-    cmd.dip = dip_;
+    cmd.torn = drawn_count_ >= 4;  // states.yaml draw rule trampoline.dip: torn shape, still red
+    cmd.dip = cmd.torn ? 0.0 : dip_;
     cmd.color = current_color();
     out.bg_trampolines.push_back(cmd);
 }

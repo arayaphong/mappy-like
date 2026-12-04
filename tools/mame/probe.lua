@@ -5,6 +5,10 @@
 --   Frame 0 runs from cold boot up to VBlank 0 (callback 0).
 --   Frame f (f >= 1) runs from VBlank f - 1 (callback f - 1) up to VBlank f (callback f).
 --   Fixed input events for frame F are applied in callback F - 2 (or startup for F <= 1).
+--   PROBE_POKE ("FRAME:ADDR=VAL[,ADDR=VAL...][;FRAME:...]", hex ADDR and VAL) writes
+--   bytes into the CPU's memory just before frame FRAME runs (callback FRAME - 1).
+--   It is for confirming a state-table row from a chosen starting state; the
+--   pokes themselves are not recorded by watch mode.
 --   If PROBE_VERIFY_RASTER is set, the raster of frame PROBE_VERIFY_FRAME is captured
 --   in callback PROBE_VERIFY_FRAME + 1 (after MAME swaps screen bitmaps).
 
@@ -117,6 +121,19 @@ if not from_frame or not to_frame or from_frame < 0 or to_frame < from_frame the
     fail("invalid PROBE_FROM / PROBE_TO")
 end
 
+local pokes = {}
+for part in (os.getenv("PROBE_POKE") or ""):gmatch("[^;]+") do
+    local frame_s, list = part:match("^%s*(%d+)%s*:(.+)$")
+    local frame = math.tointeger(tonumber(frame_s or ""))
+    if not frame or frame < 1 then fail("bad PROBE_POKE entry: " .. part) end
+    pokes[frame] = pokes[frame] or {}
+    for item in list:gmatch("[^,]+") do
+        local a, v = item:match("^%s*([0-9a-fA-F]+)%s*=%s*([0-9a-fA-F]+)%s*$")
+        if not a or tonumber(a, 16) > 0xffff or tonumber(v, 16) > 0xff then fail("bad PROBE_POKE item: " .. item) end
+        table.insert(pokes[frame], {tonumber(a, 16), tonumber(v, 16)})
+    end
+end
+
 local verify_raster_path = os.getenv("PROBE_VERIFY_RASTER") or ""
 local verify_frame = math.tointeger(tonumber(os.getenv("PROBE_VERIFY_FRAME") or tostring(to_frame)))
 
@@ -137,7 +154,9 @@ local summary = {}  -- key -> {op, pc, addr, count, first_frame, last_frame, fir
 local events = {}
 local watch_installed = false
 
+local poking = false
 local function record_access(op, offset, val)
+    if poking then return end
     if current_frame < from_frame or current_frame > to_frame then return end
     local pc = cpu.state["CURPC"].value
     local sp = cpu.state["S"].value
@@ -305,6 +324,11 @@ local function on_frame()
     -- Prepare for frame `index + 1`.
     current_frame = index + 1
     for _, event in ipairs(scheduled[index] or {}) do apply(event[1], event[2]) end
+    if pokes[current_frame] then
+        poking = true
+        for _, p in ipairs(pokes[current_frame]) do mem:write_u8(p[1], p[2]) end
+        poking = false
+    end
     if current_frame == from_frame then
         if mode == "trace" then start_trace()
         elseif mode == "watch" then install_watches() end

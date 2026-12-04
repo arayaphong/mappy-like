@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """pixel-diff: compare a program under test with the MAME master, pixel by pixel.
 
-A diagnostic tool: a reimplementation is judged by its state (state-diff),
-not by exact pixels. This shows exactly where frames differ.
+The main comparator: a reimplementation passes when its frames match the
+master's exactly. This shows exactly where frames differ.
 
     python3 tools/pixel-diff.py --program PROGRAM [--master NAME] [--frames N]
     python3 tools/pixel-diff.py --program PROGRAM [--from A] [--to B]

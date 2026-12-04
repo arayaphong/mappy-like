@@ -19,6 +19,33 @@
 
 ## บันทึก
 
+### 2026-12-04: เฟส 0 ของแผนสำรวจสถานะ: ตัด `state-diff`, เหลือกฎความทนทานใน `fuzz-playtest`, และ schema ของ `states.yaml` กับ `code-hints.yaml`
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ที่ `7753e60`
+**ทำอะไรไป**
+- เจ้าของงานอนุมัติ [docs/state-catalog-plan.md](docs/state-catalog-plan.md) แล้ว (เปลี่ยนสถานะในแผนเป็นอนุมัติ)
+- **ตัด `state-diff`:** ลบ `tools/state-diff.py` และย้าย `tests/check_state_diff.py` เป็น [tests/check_trace_state.py](tests/check_trace_state.py) เหลือเฉพาะการตรวจ `--trace-state` และ `fuzz-playtest` เอาคำอ้างถึงออกจาก roadmap, `knowledge/README.md`, `ram.yaml`, `ram-overview-and-objects.md` และ docstring ของ `pixel-diff.py`
+- **เปลี่ยนหลักเกณฑ์ผ่าน** ใน [docs/roadmap.md](docs/roadmap.md) และ [AGENTS.md](AGENTS.md): เทียบภาพกับ master ทุกพิกเซล (`pixel-diff`) เป็นเกณฑ์ผ่าน แทนหลักเดิมที่เทียบระดับความหมาย (ตามข้อตกลงข้อ 4 ในแผน) และเขียนงาน E ในลำดับงานใหม่
+- **[tools/fuzz-playtest.py](tools/fuzz-playtest.py):** ถอดกฎที่ไม่มีหลักฐาน `INV-DOOR-RANGE`, `INV-DOOR-TOGGLE`, `INV-MID-RISE-STEER` พร้อมสถานการณ์ของมัน และถอด `INV-BROKEN-TRAMPOLINE`, `INV-CLOSED-DOOR-SOLID` ด้วย เพราะไม่มีหลักฐานใน `knowledge/` เช่นกัน (มีแค่กรณี Bonus Round และ Gosenzo) เหลือ `INV-NO-STUCK-ACTOR`, `INV-BOUNDS`, `INV-HUD-INTEGRITY`, `INV-AUDIO-LOOPS`, `INV-NO-SOFTLOCK` เพิ่ม `KNOWN_FAILURES`: บั๊กที่รู้แล้วรายงานเป็น `XFAIL` ไม่ทำให้ชุดแดง ถ้าแก้แล้วจะรายงาน `XPASS` และแดงจนกว่าจะลบรายการ ตอนนี้มีรายการเดียวคือ Goro ค้างใน `goro_no_freeze_r4`
+- **schema:** สร้าง [knowledge/maps/states.yaml](knowledge/maps/states.yaml) (คำอธิบาย schema อยู่หัวไฟล์ ตัวอย่างคือ `trampoline.bounces` กับกฎการวาด `trampoline.color` จากความรู้ที่มีอยู่ `writer_pc` ยังเป็น `null`) และ [knowledge/maps/code-hints.yaml](knowledge/maps/code-hints.yaml) (มีคำใบ้เดียวคือตารางงาน `$D020`) พร้อม [tests/check_state_catalog.py](tests/check_state_catalog.py) ตรวจ schema โดยไม่ต้องใช้ MAME
+- เพิ่มชุดทดสอบใหม่ใน `docs/setup.md`, roadmap และสารบัญ `knowledge/README.md`
+**ตรวจแล้ว**
+- `make -C reimpl -j8`: ผ่าน
+- `python3 tools/fuzz-playtest.py`: `7/8 scenarios passed, 1 known failures, 0 failed` (exit 0)
+- `python3 tests/check_trace_state.py`: ผ่าน (exit 0)
+- `python3 tests/check_state_catalog.py`: ผ่าน (1 variable, 1 draw rule)
+- `python3 tests/check_rom_probe.py`: ผ่าน (โหมดไม่มี MAME)
+- `check_range_and_assets.py`, `check_scenarios.py`, `check_master_av.py`, `check_mame_trace.py` รันไม่ได้ในเครื่องนี้ เพราะไม่มี `mappy.zip`, MAME, `build/master/` และ `tmp/` ตรวจแล้วว่าบน commit ก่อนแก้ก็ล้มด้วยสาเหตุเดียวกัน ไม่ได้มาจากงานนี้
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- งานสุดท้ายของเฟส 0 คือเตรียมเครื่องที่มี `mappy.zip` และ MAME ตาม `docs/setup.md` ทำในเครื่อง cloud นี้ไม่ได้ เพราะโปรเจกต์ไม่ดาวน์โหลดไฟล์เกมให้ เฟส 1 เป็นต้นไปต้องใช้เครื่องที่มีไฟล์นี้
+- schema รอเจ้าของงานเห็นชอบ (เงื่อนไขเสร็จของเฟส 0)
+**ข้อควรรู้**
+- การตัดกฎ `INV-BROKEN-TRAMPOLINE` และ `INV-CLOSED-DOOR-SOLID` เกินจากที่แผนระบุไว้ (แผนระบุสามข้อ) ได้อัปเดตแผนให้ตรงแล้ว กฎเหล่านี้จะกลับมาเมื่อเฟส 3–4 ยืนยันกับ master ได้
+- ตัวอย่างใน `states.yaml` ทุกแถวยังไม่ใช่ `verified` เพราะยังไม่มี `writer_pc` และ `check_state_catalog.py` บังคับว่าแถว `verified` ต้องมีทั้ง `writer_pc` และ `verified_by`
+**งานถัดไป** เจ้าของงานดู schema แล้วเตรียมเครื่องที่มี `mappy.zip` จากนั้นเริ่มเฟส 1 (`tools/rom-map.py`)
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-04, session https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-03: ร่างแผนสำรวจสถานะของเกม (`docs/state-catalog-plan.md`) และเปลี่ยนแนวทางทดสอบ
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ที่ `c88bf5d`

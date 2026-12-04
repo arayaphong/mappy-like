@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Schema checks for knowledge/maps/states.yaml and knowledge/maps/code-hints.yaml.
+
+Runs without MAME or ROMs. Coverage of write sites (every write site referenced)
+is added once tools/rom-map.py exists (docs/state-catalog-plan.md, phase 2).
+"""
+
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+STATES = ROOT / "knowledge" / "maps" / "states.yaml"
+HINTS = ROOT / "knowledge" / "maps" / "code-hints.yaml"
+
+ADDR = re.compile(r"^\$[0-9A-F]{4}$")
+CONFIDENCE = {"verified", "partial", "hypothesis"}
+KINDS = {"game", "draw"}
+OBJECTS = {
+    "mappy", "meowky", "goro", "trampoline", "door", "microwave", "item",
+    "hurry", "gosenzo", "bonus", "flow", "hud", "system",
+}
+CATEGORIES = {"sound", "system", "temp"}
+
+failures = []
+
+
+def check(ok, message):
+    if not ok:
+        failures.append(message)
+        print(f"[FAIL] {message}")
+
+
+def is_addr(value):
+    return isinstance(value, str) and bool(ADDR.match(value))
+
+
+def in_rom(value):
+    return is_addr(value) and int(value[1:], 16) >= 0xA000
+
+
+def check_states():
+    data = yaml.safe_load(STATES.read_text())
+    check(data.get("schema_version") == 1, "states.yaml: schema_version is 1")
+    check(data.get("cpu") == "maincpu", "states.yaml: cpu is maincpu")
+
+    ids = set()
+    for var in data.get("variables") or []:
+        vid = var.get("id", "?")
+        where = f"states.yaml variable {vid}"
+        check(isinstance(var.get("id"), str) and "." in vid, f"{where}: id is object.field")
+        check(vid not in ids, f"{where}: id is unique")
+        ids.add(vid)
+        check(var.get("kind") in KINDS, f"{where}: kind is game or draw")
+        check(var.get("object") in OBJECTS, f"{where}: object is known")
+        check(is_addr(var.get("address")), f"{where}: address is $XXXX")
+        check(isinstance(var.get("size"), int) and var["size"] > 0, f"{where}: size is a positive int")
+        check(bool(var.get("meaning")), f"{where}: has meaning")
+        check(var.get("confidence") in CONFIDENCE, f"{where}: confidence is valid")
+        check(bool(var.get("evidence")), f"{where}: has evidence")
+        slots = var.get("slots")
+        if slots is not None:
+            check(isinstance(slots.get("stride"), int) and ("count" in slots or "end" in slots),
+                  f"{where}: slots has stride and count or end")
+        for i, tr in enumerate(var.get("transitions") or []):
+            twhere = f"{where} transition {i}"
+            for key in ("from", "to", "when", "confidence", "evidence"):
+                check(key in tr, f"{twhere}: has {key}")
+            check(tr.get("confidence") in CONFIDENCE, f"{twhere}: confidence is valid")
+            pc = tr.get("writer_pc")
+            check(pc is None or in_rom(pc), f"{twhere}: writer_pc is null or a ROM address")
+            if tr.get("confidence") == "verified":
+                check(pc is not None and bool(tr.get("verified_by")),
+                      f"{twhere}: verified needs writer_pc and verified_by")
+
+    rule_ids = set()
+    for rule in data.get("draw_rules") or []:
+        rid = rule.get("id", "?")
+        where = f"states.yaml draw rule {rid}"
+        check(rid not in ids and rid not in rule_ids, f"{where}: id is unique")
+        rule_ids.add(rid)
+        check(rule.get("object") in OBJECTS, f"{where}: object is known")
+        derived = rule.get("derived_from") or []
+        check(bool(derived), f"{where}: derived_from is not empty")
+        for ref in derived:
+            check(ref in ids, f"{where}: derived_from {ref} is a known variable")
+        check(bool(rule.get("rule")), f"{where}: has rule")
+        pc = rule.get("writer_pc")
+        check(pc is None or in_rom(pc), f"{where}: writer_pc is null or a ROM address")
+        check(rule.get("confidence") in CONFIDENCE, f"{where}: confidence is valid")
+
+    pcs = set()
+    for site in data.get("write_sites") or []:
+        pc = site.get("pc")
+        where = f"states.yaml write site {pc}"
+        check(in_rom(pc), f"{where}: pc is a ROM address")
+        check(pc not in pcs, f"{where}: pc is unique")
+        pcs.add(pc)
+        check(site.get("category") in CATEGORIES, f"{where}: category is sound, system or temp")
+        check(bool(site.get("meaning")), f"{where}: has meaning")
+        check(site.get("confidence") in CONFIDENCE, f"{where}: confidence is valid")
+    return len(ids), len(rule_ids), len(pcs)
+
+
+def check_hints():
+    data = yaml.safe_load(HINTS.read_text())
+    check(data.get("schema_version") == 1, "code-hints.yaml: schema_version is 1")
+    check(data.get("cpu") == "maincpu", "code-hints.yaml: cpu is maincpu")
+    lists = ("pointer_tables", "jump_tables", "inline_data", "data_ranges", "extra_entries")
+    for key in lists:
+        check(isinstance(data.get(key), list), f"code-hints.yaml: {key} is a list")
+    for t in data.get("pointer_tables") or []:
+        where = f"code-hints.yaml pointer table {t.get('address')}"
+        check(in_rom(t.get("address")), f"{where}: address is a ROM address")
+        check(isinstance(t.get("entry_size"), int) and isinstance(t.get("pointer_offset"), int),
+              f"{where}: entry_size and pointer_offset are ints")
+        check((t.get("count") is None) != (t.get("terminator") is None), f"{where}: exactly one of count or terminator")
+        check(bool(t.get("evidence")), f"{where}: has evidence")
+    for t in data.get("jump_tables") or []:
+        where = f"code-hints.yaml jump table {t.get('at_pc')}"
+        check(in_rom(t.get("at_pc")) and in_rom(t.get("table")), f"{where}: at_pc and table are ROM addresses")
+        check(isinstance(t.get("count"), int) and t["count"] > 0, f"{where}: count is a positive int")
+        check(bool(t.get("evidence")), f"{where}: has evidence")
+    for t in data.get("inline_data") or []:
+        where = f"code-hints.yaml inline data {t.get('routine')}"
+        check(in_rom(t.get("routine")) and isinstance(t.get("bytes"), int), f"{where}: routine and bytes")
+        check(bool(t.get("evidence")), f"{where}: has evidence")
+    for t in data.get("data_ranges") or []:
+        where = f"code-hints.yaml data range {t.get('from')}"
+        check(in_rom(t.get("from")) and in_rom(t.get("to")), f"{where}: from and to are ROM addresses")
+        check(bool(t.get("evidence")), f"{where}: has evidence")
+    for t in data.get("extra_entries") or []:
+        where = f"code-hints.yaml extra entry {t.get('pc')}"
+        check(in_rom(t.get("pc")), f"{where}: pc is a ROM address")
+        check(bool(t.get("evidence")), f"{where}: has evidence")
+
+
+def main():
+    variables, rules, sites = check_states()
+    check_hints()
+    if failures:
+        print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)
+        return 1
+    print(f"State catalog schema checks passed ({variables} variables, {rules} draw rules, {sites} write sites).")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

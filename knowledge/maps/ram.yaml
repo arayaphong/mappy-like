@@ -1,4 +1,4 @@
-# Machine-readable RAM map of Mappy (US) for tools/rom-probe.py and future state-diff.
+# Machine-readable RAM map of Mappy (US) for tools/rom-probe.py and the state catalog tools.
 # Every address is verified against MAME driver sources or ROM execution in scenario `idle`.
 
 entries:

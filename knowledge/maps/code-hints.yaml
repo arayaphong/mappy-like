@@ -1,0 +1,54 @@
+# Hints for tools/rom-map.py (state catalog plan, phase 1): what a recursive
+# 6809 disassembler cannot find out by itself in the maincpu ROM ($A000-$FFFF).
+# The tool starts from the reset/interrupt vectors at $FFF0-$FFFF and follows
+# every branch, jump and call; anything it cannot follow is listed here by the
+# AI or person who read the code. Each hint cites its evidence.
+#
+# schema_version 1, one list per kind of hint:
+#
+#   pointer_tables  tables of code addresses the tool must follow
+#     address       first byte of the table ("$XXXX")
+#     entry_size    bytes per entry
+#     pointer_offset  offset of the 16-bit big-endian code pointer in an entry
+#     count         number of entries, or null when `terminator` ends the table
+#     terminator    16-bit value at pointer_offset that ends the table, or null
+#     evidence      where this is known from (knowledge id, ROM address, scene frames)
+#
+#   jump_tables     indexed jumps (e.g. JMP [table,A]) whose table size the code computes
+#     at_pc         address of the indexed jump instruction
+#     table         first byte of the table
+#     entry_size    bytes per entry (usually 2)
+#     count         number of entries
+#     evidence
+#
+#   inline_data     routines that read parameters placed right after the JSR/BSR that calls them
+#     routine       address of the called routine
+#     bytes         number of data bytes after each call (the return address skips them)
+#     evidence
+#
+#   data_ranges     ranges the tool must treat as data even if a path seems to reach them
+#     from, to      inclusive addresses
+#     what          short description
+#     evidence
+#
+#   extra_entries   code entry points reached only in ways the tool cannot see
+#     pc
+#     why
+#     evidence
+
+schema_version: 1
+cpu: maincpu
+
+pointer_tables:
+  - address: "$D020"
+    entry_size: 4
+    pointer_offset: 0
+    count: null
+    terminator: "$0000"
+    what: Cooperative task table, 26 entries of (init_pc, ram_slot)
+    evidence: "knowledge flow/scheduler-and-attract-mode (scheduler-and-attract-mode), symbols.yaml cooperative_task_table"
+
+jump_tables: []
+inline_data: []
+data_ranges: []
+extra_entries: []

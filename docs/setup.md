@@ -134,6 +134,8 @@ python3 tools/master-record.py --monkey-play coin-start  # ไม่ถึง 1 
 | `python3 tests/check_master_av.py` | `All 19 cases reported as expected against the stored master.` | 35 วินาที |
 | `python3 tests/check_mame_trace.py` | `Live MAME matches the stored master over frames 0-2152 (raster and PCM)` | 25 วินาที |
 | `python3 tests/check_scenarios.py --with-mame` | `All scenario checks passed.` | 1 นาที |
+| `python3 tests/check_trace_state.py` (ต้อง `make reimpl` ก่อน) | `All trace-state and fuzz-playtest harness checks passed.` | 5 วินาที |
+| `python3 tests/check_state_catalog.py` | `State catalog schema checks passed (...)` | 1 วินาที |
 
 ทุกชุดต้องจบด้วยสถานะ 0 (`echo $?`) ผ่านครบแปลว่าเครื่องพร้อมทำงานต่อ
 

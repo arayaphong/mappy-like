@@ -1,6 +1,6 @@
 # แผนสำรวจสถานะของเกม (state catalog)
 
-สถานะ: **ร่างรอบที่ 2** (2026-12-04) ยังคุยกับเจ้าของงานไม่จบ
+สถานะ: **อนุมัติแล้ว** (2026-12-04) เฟส 0 เสร็จ ยกเว้นการเตรียมเครื่องที่มี `mappy.zip` และ MAME
 
 ## เป้าหมาย
 
@@ -84,7 +84,7 @@ AI ทำงานทีละ**รูทีน** ไม่ใช่ทีละ
 ### เฟส 0: เตรียมและเคลียร์ของเดิม
 
 - ลบ `tools/state-diff.py` และ `tests/check_state_diff.py` แล้วเอาคำอ้างถึงออกจาก `docs/roadmap.md` และ `knowledge/README.md`
-- ทบทวน `tools/fuzz-playtest.py`: ถอดกฎที่ไม่มีหลักฐาน (`INV-DOOR-RANGE`, `INV-DOOR-TOGGLE`, `INV-MID-RISE-STEER`) ออก ส่วนกฎความทนทาน (ไม่ค้าง ไม่หลุดขอบ HUD ไม่เพี้ยน) ให้คงไว้
+- ทบทวน `tools/fuzz-playtest.py`: ถอดกฎที่ไม่มีหลักฐาน (`INV-DOOR-RANGE`, `INV-DOOR-TOGGLE`, `INV-MID-RISE-STEER` และตอนลงมือพบเพิ่มอีกสองข้อ คือ `INV-BROKEN-TRAMPOLINE`, `INV-CLOSED-DOOR-SOLID`) ออก ส่วนกฎความทนทาน (ไม่ค้าง ไม่หลุดขอบ HUD ไม่เพี้ยน เสียงวนไม่ค้าง) ให้คงไว้ บั๊กที่รู้แล้วแต่ยังไม่แก้รายงานเป็น `XFAIL`
 - กำหนด schema ของ `code-hints.yaml` และ `states.yaml` พร้อมตัวอย่างหนึ่งตัวแปร
 - เตรียมเครื่องที่มี `mappy.zip` และ MAME ตาม [setup.md](setup.md)
 

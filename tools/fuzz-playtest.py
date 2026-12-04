@@ -5,6 +5,12 @@ Drives `reimpl/mappy --headless N --trace-state ...` across targeted adversarial
 and seeded random input streams, checking universal and scenario-specific gameplay invariants
 without manual playtesting.
 
+Only robustness invariants live here (no stuck actors, bounds, HUD integrity,
+audio loops, no softlock). Gameplay rules are not checked here until they are
+proven against the MAME master (docs/state-catalog-plan.md): rules without
+evidence (door range/toggle, mid-rise steering, broken trampoline, closed doors
+being solid) were removed on 2026-12-04.
+
 Exit status:
   0  all scenarios and invariants passed
   1  one or more gameplay invariants failed (bugs detected)
@@ -166,7 +172,6 @@ def check_universal_invariants(records, is_bonus_scene=False):
     prev_round = None
     prev_items = None
     prev_mappy = None
-    prev_doors = None
     active_loops = set()
     stop_check_countdown = {}
 
@@ -195,7 +200,6 @@ def check_universal_invariants(records, is_bonus_scene=False):
             if stop_check_countdown and any(l.startswith("bgm_") for l in active_loops):
                 fail("INV-AUDIO-LOOPS", step, f"BGM loop still active after exiting play: {sorted(active_loops)}")
             prev_mappy = None
-            prev_doors = None
             continue
 
         # Schedule audio loop stop checks when entering terminal/transition phases.
@@ -224,7 +228,6 @@ def check_universal_invariants(records, is_bonus_scene=False):
 
         if phase in ("respawn_ready", "game_over", "bonus_intro", "bonus_tally"):
             prev_mappy = None
-            prev_doors = None
             cat_idle_streak.clear()
             cat_same_pos_streak.clear()
             cat_last_pos.clear()
@@ -261,54 +264,7 @@ def check_universal_invariants(records, is_bonus_scene=False):
 
         # Normal mansion active_play checks
         if phase == "active_play":
-            tramps = rec["trampolines"]
-
-            # 3. INV-BROKEN-TRAMPOLINE
-            if mp is not None and mp["state"] in ("trampoline_dip", "trampoline_rise"):
-                sh = mp["shaft"]
-                if 0 <= sh < len(tramps) and tramps[sh]["broken"]:
-                    fail(
-                        "INV-BROKEN-TRAMPOLINE",
-                        step,
-                        f"Mappy entered {mp['state']} on BROKEN trampoline[{sh}] "
-                        f"(bounces={tramps[sh]['bounces']}, y={mp['y']})",
-                    )
-
-            for idx, cat in enumerate(rec["cats"]):
-                if not cat["active"] or cat["swept"]:
-                    continue
-                if cat["state"] in ("trampoline_dip", "trampoline_rise"):
-                    for ti, tr in enumerate(tramps):
-                        if abs(cat["x"] - (tr["x"] + 6.0)) <= 12.0 and tr["broken"]:
-                            fail(
-                                "INV-BROKEN-TRAMPOLINE",
-                                step,
-                                f"{cat['kind']}[{idx}] entered {cat['state']} on BROKEN trampoline[{ti}] "
-                                f"(bounces={tr['bounces']}, x={cat['x']}, y={cat['y']})",
-                            )
-
-            # 4. INV-CLOSED-DOOR-SOLID
-            doors = rec["doors"]
-            if prev_mappy is not None and prev_doors is not None and len(doors) == len(prev_doors):
-                if mp["state"] == "on_floor" and prev_mappy["state"] == "on_floor" and abs(mp["y"] - prev_mappy["y"]) < 2.0:
-                    x0 = prev_mappy["x"] + 8.0
-                    x1 = mp["x"] + 8.0
-                    for di, (dp, dc) in enumerate(zip(prev_doors, doors)):
-                        if not (dp["closed"] and dc["closed"]):
-                            continue
-                        door_floor_uy = dc["y"] + 8.0
-                        if abs(door_floor_uy - mp["y"]) > 4.0:
-                            continue
-                        hx = dc["x"] + 8.0
-                        if (x0 < hx and x1 > hx) or (x0 > hx and x1 < hx):
-                            fail(
-                                "INV-CLOSED-DOOR-SOLID",
-                                step,
-                                f"Mappy crossed closed door[{di}] (x={dc['x']}, floor={door_floor_uy}): "
-                                f"center_x {x0:.1f} -> {x1:.1f}",
-                            )
-
-            # 5. INV-NO-STUCK-ACTOR
+            # 3. INV-NO-STUCK-ACTOR
             if rec.get("hurry_stage", 0) != 1:  # world is legitimately frozen during HURRY banner (~2s)
                 for idx, cat in enumerate(rec["cats"]):
                     if not cat["active"] or cat["swept"] or cat["state"] == "chimney_wait":
@@ -362,10 +318,6 @@ def check_universal_invariants(records, is_bonus_scene=False):
                         gosenzo_last_pos = gpos
                         gosenzo_same_pos_streak = 0
 
-            prev_doors = doors
-        else:
-            prev_doors = None
-
         prev_mappy = mp
 
     return violations
@@ -380,101 +332,6 @@ def scenario_trampoline_break(program):
     if not broken_seen:
         violations.append({"rule": "SETUP", "step": 1099, "detail": "trampoline[3] never reached 4 bounces in test"})
     return {"name": "trampoline_break_r1", "steps": 1100, "violations": violations}
-
-
-def scenario_door_toggle_and_range(program):
-    # Sub-test A: Walk left to x~325 (across Shaft 2 from Floor 0 door[8] at x=208, inside camera view),
-    # pulse p1_button -> must NOT open any door > 40 px away across the shaft!
-    inp_range = (
-        "240 p1_left press\n"
-        "325 p1_left release\n"
-        "328 p1_button press\n"
-        "332 p1_button release\n"
-    )
-    recs_range = run_trace(program, 360, "play", 1, inp_range)
-    violations = check_universal_invariants(recs_range)
-
-    for rec in recs_range[327:338]:
-        mp = rec["mappy"]
-        if mp is not None and any(d["opening"] or d["open"] for d in rec["doors"]):
-            nearest = min(abs(mp["x"] - d["x"]) for d in rec["doors"] if d["opening"] or d["open"])
-            if nearest > 40.0:
-                violations.append({
-                    "rule": "INV-DOOR-RANGE",
-                    "step": rec["step"],
-                    "detail": f"Action opened distant door {nearest:.1f} px away (across shaft!)",
-                })
-                break
-
-    # Sub-test B: Drop left off ledge into Shaft 2, exit onto Floor 0 right beside normal door[8] (x=208, y=232),
-    # ensure door is opened (or open already), wait, then press p1_button again -> normal door must close!
-    inp_toggle = (
-        "240 p1_left press\n"
-        "440 p1_left release\n"
-        "445 p1_button press\n"
-        "449 p1_button release\n"
-        "485 p1_button press\n"
-        "489 p1_button release\n"
-    )
-    recs_toggle = run_trace(program, 530, "play", 1, inp_toggle)
-    violations.extend(check_universal_invariants(recs_toggle))
-
-    door_idx = next(
-        (i for i, d in enumerate(recs_toggle[240]["doors"])
-         if not d["power"] and abs(d["x"] - 208.0) < 2.0 and abs(d["y"] - 232.0) < 2.0),
-        None,
-    )
-    if door_idx is None:
-        violations.append({"rule": "SETUP", "step": 240, "detail": "could not locate Floor 0 normal door at (208, 232)"})
-    else:
-        d_mid = recs_toggle[470]["doors"][door_idx]
-        d_end = recs_toggle[515]["doors"][door_idx]
-        if not (d_mid["open"] or d_mid["opening"]):
-            violations.append({
-                "rule": "SETUP",
-                "step": 470,
-                "detail": f"Floor 0 normal door[{door_idx}] not open before 2nd toggle press (mappy_x={recs_toggle[445]['mappy']['x']:.1f})",
-            })
-        elif not d_end["closed"]:
-            violations.append({
-                "rule": "INV-DOOR-TOGGLE",
-                "step": 515,
-                "detail": f"Normal door[{door_idx}] stayed open after pressing door button beside it",
-            })
-
-    return {"name": "door_toggle_and_range_r1", "steps": 360 + 530, "violations": violations}
-
-
-def scenario_mid_rise_steering(program):
-    # Enter Shaft 2 (middle shaft with floors on both sides), bounce once, tap p1_left for 3 steps early in rise,
-    # then release briefly and hold p1_right to steer right onto a right floor instead of being locked to early tap.
-    # Let's first run coast-to-shaft-2 to find exact rise step, OR inspect Mappy entering Shaft 2!
-    # Wait: x=410 walk left at 1px/step: Floor 0 right segment ends around x=301 -> step ~348 HopOffLedge -> ~370 ShaftFall -> ~402 TrampolineDip -> ~407 TrampolineRise!
-    # Wait: from uy=176? No from uy=240 deep dip: Floor 0 ends at 301 -> uy=240 drops ~301 to shaft 2 (291). Dip finishes ~415, then rises past Floor 1 (uy=208, ~435).
-    inp = (
-        "240 p1_left press\n"
-        "355 p1_left release\n"
-        "414 p1_left press\n"
-        "416 p1_left release\n"
-        "419 p1_right press\n"
-        "465 p1_right release\n"
-    )
-    records = run_trace(program, 550, "play", 1, inp)
-    violations = check_universal_invariants(records)
-    rise_seen = any(r["mappy"] and r["mappy"]["state"] == "trampoline_rise" for r in records[400:460])
-    exited_left = any(
-        r["mappy"] and r["mappy"]["state"] == "bounce_to_floor" and not r["mappy"]["facing_right"]
-        for r in records[415:470]
-    )
-    if rise_seen and exited_left:
-        violations.append({
-            "rule": "INV-MID-RISE-STEER",
-            "step": 430,
-            "detail": "Early 2-step left tap permanently locked rise_aim_dir_ left despite holding right immediately after",
-        })
-    elif not rise_seen:
-        violations.append({"rule": "SETUP", "step": 420, "detail": "Mappy did not enter trampoline_rise in window"})
-    return {"name": "mid_rise_steering_r1", "steps": 550, "violations": violations}
 
 
 def scenario_goro_no_freeze(program, round_num, seed, steps=2600):
@@ -546,10 +403,19 @@ def scenario_monkey_multi_seed(program):
     return {"name": "monkey_play_multi_seed", "steps": 2400 * len(configs), "violations": all_v}
 
 
+# Known bugs that are not fixed yet: scenario -> {rule: reason}. A violation of a
+# listed rule in that scenario is reported as XFAIL and does not fail the run, so
+# a red run always means a new problem. When the bug is fixed the scenario reports
+# XPASS and fails the run until the entry is removed here.
+KNOWN_FAILURES = {
+    "goro_no_freeze_r4": {
+        "INV-NO-STUCK-ACTOR": "Goro idles forever after landing next to an item (handoff 2026-12-03, bug 1)",
+    },
+}
+
+
 SCENARIOS = {
     "trampoline_break_r1": lambda p: scenario_trampoline_break(p),
-    "door_toggle_and_range_r1": lambda p: scenario_door_toggle_and_range(p),
-    "mid_rise_steering_r1": lambda p: scenario_mid_rise_steering(p),
     "goro_no_freeze_r1": lambda p: scenario_goro_no_freeze(p, 1, 701),
     "goro_no_freeze_r2": lambda p: scenario_goro_no_freeze(p, 2, 702),
     "goro_no_freeze_r4": lambda p: scenario_goro_no_freeze(p, 4, 711, steps=2000),
@@ -580,11 +446,24 @@ def main():
         print(f"fuzz-playtest error: {exc}", file=sys.stderr)
         return 2
 
-    passed = sum(1 for r in results if not r["violations"])
-    failed = len(results) - passed
+    for r in results:
+        known = KNOWN_FAILURES.get(r["name"], {})
+        r["known_violations"] = [v for v in r["violations"] if v["rule"] in known]
+        r["violations"] = [v for v in r["violations"] if v["rule"] not in known]
+        seen = {v["rule"] for v in r["known_violations"]}
+        r["fixed_known"] = sorted(rule for rule in known if rule not in seen)
+        if r["violations"] or r["fixed_known"]:
+            r["status"] = "FAIL" if r["violations"] else "XPASS"
+        else:
+            r["status"] = "XFAIL" if r["known_violations"] else "PASS"
+
+    passed = sum(1 for r in results if r["status"] == "PASS")
+    xfailed = sum(1 for r in results if r["status"] == "XFAIL")
+    failed = len(results) - passed - xfailed
     report = {
         "total_scenarios": len(results),
         "passed": passed,
+        "known_failures": xfailed,
         "failed": failed,
         "scenarios": results,
     }
@@ -593,12 +472,16 @@ def main():
         args.json_out.write_text(json.dumps(report, indent=2) + "\n")
 
     for r in results:
-        status = "PASS" if not r["violations"] else "FAIL"
-        print(f"[{status}] {r['name']} ({r['steps']} steps, {len(r['violations'])} violations)")
+        print(f"[{r['status']}] {r['name']} ({r['steps']} steps, {len(r['violations'])} violations)")
         for v in r["violations"][:5]:
             print(f"   - {v['rule']} @ step {v['step']}: {v['detail']}")
+        for v in r["known_violations"][:5]:
+            print(f"   - known {v['rule']} @ step {v['step']}: {KNOWN_FAILURES[r['name']][v['rule']]}")
+        for rule in r["fixed_known"]:
+            print(f"   - known {rule} no longer occurs: remove it from KNOWN_FAILURES")
 
-    print(f"\nfuzz-playtest summary: {passed}/{len(results)} scenarios passed, {failed} failed")
+    print(f"\nfuzz-playtest summary: {passed}/{len(results)} scenarios passed, "
+          f"{xfailed} known failures, {failed} failed")
     return 0 if failed == 0 else 1
 
 

@@ -1,0 +1,114 @@
+# State catalog of Mappy (US), maincpu only (docs/state-catalog-plan.md).
+#
+# Two kinds of state, kept apart on purpose:
+#   game  what changes play and the rules (Mappy walking/bouncing/falling,
+#         trampoline bounces, a cat chasing or stunned, hurry-up stage, ...)
+#   draw  what only changes the picture (sprite pose, palette, door swing frame,
+#         blink, ...) and keeps a counter of its own.
+# Anything the picture can compute from game state plus time spent in that state
+# is NOT a variable here: it is a draw rule (`draw_rules`).
+#
+# Completeness is anchored on write sites: every instruction in maincpu code that
+# writes memory must end up referenced here, either by a variable's
+# `transitions[].writer_pc`, by `draw_rules[].writer_pc`, or in `write_sites`
+# (sound, system, temporaries). tools/rom-map.py lists the write sites; the
+# checks count how many are referenced.
+#
+# schema_version 1
+#
+# variables:            game and draw state variables
+#   - id                dotted name, object.field (e.g. trampoline.bounces)
+#     kind              game | draw
+#     object            mappy | meowky | goro | trampoline | door | microwave |
+#                       item | hurry | gosenzo | bonus | flow | hud | system
+#     address           RAM address of the field ("$XXXX"); for a table, of slot 0
+#     size              bytes
+#     slots             null for a single variable, else {stride, count | end}
+#                       where `end` says how the table ends
+#     meaning           one line, our own words
+#     values            known values: [{value, name, meaning}]; for a counter, the
+#                       range and the values where behaviour changes
+#     transitions       [{from, to, when, writer_pc, confidence, evidence, verified_by}]
+#                       from/to are values, `any`, or `n` / `n+1` for counters;
+#                       writer_pc is the code that writes it ("$XXXX"), null until known
+#     level_params      round-dependent parameters that change the outcome but
+#                       add no new state (speed, count, layout)
+#     confidence        verified | partial | hypothesis (as in knowledge/README.md)
+#     evidence          list of sources: knowledge ids, ROM addresses, scene frames
+#
+# draw_rules:           how a picture follows from game state and time in state
+#   - id
+#     object
+#     derived_from      list of variable ids
+#     rule              one line, our own words
+#     writer_pc         code that writes the result to video/sprite memory, or null
+#     confidence, evidence
+#
+# write_sites:          write sites that belong to no variable above
+#   - pc
+#     category          sound | system | temp
+#     meaning
+#     confidence, evidence
+#
+# verified_by entries are input scripts under tests/masters/states/ (or a recorded
+# scene) with the frame where the transition happens, e.g.
+#   {script: idle, frames: "2158"}
+#
+# The trampoline entries below are the schema example. They come from existing
+# knowledge; writer PCs are not known yet and are filled in phase 3.
+
+schema_version: 1
+cpu: maincpu
+
+variables:
+  - id: trampoline.bounces
+    kind: game
+    object: trampoline
+    address: "$20A2"
+    size: 1
+    slots:
+      stride: 8
+      end: "byte +$07 of the slot after the last one is $FF"
+    meaning: How many times something has bounced on this trampoline since it was last reset
+    values:
+      - {value: 0, name: fresh, meaning: Not bounced on yet (green)}
+      - {value: 1, name: worn_1, meaning: One bounce (blue)}
+      - {value: 2, name: worn_2, meaning: Two bounces (yellow)}
+      - {value: 3, name: worn_3, meaning: Three bounces (red)}
+      - {value: 4, name: broken, meaning: Torn; does not bounce any more}
+    transitions:
+      - from: n
+        to: n+1
+        when: Mappy bounces on it (n < 4)
+        writer_pc: null
+        confidence: partial
+        evidence: [mappy-movement-and-trampoline, "idle 2149-2158"]
+        verified_by: [{script: idle, frames: "2158"}]
+      - from: any
+        to: 0
+        when: Mappy lands on a floor after bouncing
+        writer_pc: null
+        confidence: partial
+        evidence: [mappy-movement-and-trampoline, "idle 2177"]
+        verified_by: [{script: idle, frames: "2177"}]
+      - from: 3
+        to: 4
+        when: Fourth bounce without landing on a floor in between
+        writer_pc: null
+        confidence: hypothesis
+        evidence: [bonus-round, ram-overview-and-objects]
+        verified_by: []
+    level_params: []
+    confidence: partial
+    evidence: [ram-overview-and-objects, mappy-movement-and-trampoline, symbols.yaml task19_trampolines_update]
+
+draw_rules:
+  - id: trampoline.color
+    object: trampoline
+    derived_from: [trampoline.bounces]
+    rule: "Colour by bounces: 0 green, 1 blue, 2 yellow, 3 red; the new colour shows once the bounce is over"
+    writer_pc: null
+    confidence: partial
+    evidence: [mappy-movement-and-trampoline, "idle 2149-2177"]
+
+write_sites: []

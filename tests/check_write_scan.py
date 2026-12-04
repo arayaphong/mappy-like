@@ -75,14 +75,6 @@ def check_window():
     check(0xA004 in lines and 0xA006 in lines, "window of a merge point lists both ways in")
 
 
-def check_monkey():
-    a, b = ws.monkey_inputs(1, 9000), ws.monkey_inputs(1, 9000)
-    check(a == b, "monkey inputs are the same for the same seed")
-    check(a != ws.monkey_inputs(2, 9000), "monkey inputs differ between seeds")
-    frames = [int(line.split()[0]) for line in a.splitlines() if line and not line.startswith("#")]
-    check(frames == sorted(frames) and max(frames) < 9000, "monkey inputs are in frame order and inside the run")
-
-
 def check_real(with_mame):
     if not (ROOT / "mappy.zip").exists():
         print("[skip] mappy.zip not present: static list not checked")
@@ -109,7 +101,6 @@ def main():
     args = parser.parse_args()
     check_kinds()
     check_window()
-    check_monkey()
     check_real(args.with_mame)
     if failures:
         print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)

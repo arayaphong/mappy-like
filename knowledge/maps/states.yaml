@@ -60,13 +60,118 @@
 #   {scene: idle, frames: "2158"}
 # A transition is `verified` only with writer_pcs and verified_by.
 #
-# The trampoline entries below are the schema example. They come from existing
-# knowledge; writer PCs and compares are not known yet and are filled in phase 3.
+# The trampoline entries below are the pilot of docs/state-unittest-plan.md
+# (phase 0): read from the code windows of build/probe/writes/groups/
+# trampoline_table.asm, the readers of $20A0-$20DF, and write/read watches on
+# `idle` and `coin-start`. The trampoline table is 8 bytes a slot; the code that
+# bounces is shared by Mappy and the cats (actor base X; Mappy at $2000, Goro at
+# $2200, Meowky slots from $2230), and byte 24 of the actor is 0 only for Mappy.
 
 schema_version: 1
 cpu: maincpu
 
 variables:
+  - id: trampoline.bouncer
+    kind: game
+    object: trampoline
+    address: "$20A0"
+    size: 1
+    slots:
+      stride: 8
+      end: "byte +$07 of the last slot is $FF"
+    meaning: Who started the bounce in progress; only a bounce marked by Mappy wears the trampoline
+    values:
+      - {value: 0, name: none, meaning: No bounce in progress}
+      - {value: 1, name: mappy, meaning: Mappy is bouncing (also when a cat landed first and Mappy joins)}
+      - {value: other, name: cat, meaning: "A cat is bouncing: the cat's byte 24 ($10 seen for Meowky)"}
+    transitions:
+      - from: 0
+        to: 1
+        when: Mappy lands on a trampoline that is not broken
+        writer_pcs: ["$E9C9", "$EA02"]
+        decided_at: ["$E9B6", "$E9FA"]
+        confidence: partial
+        evidence: ["$E9B0-$E9CD", "$E9F7-$EA04", "idle 2149 (E9C9 writes 1 at $20A8)"]
+        verified_by: [{scene: idle, frames: "2149"}]
+      - from: 0
+        to: cat
+        when: A cat lands on a trampoline that is not broken and has no bounce in progress
+        writer_pcs: ["$E9C9"]
+        decided_at: ["$E9B6", "$E9BE", "$E9C4"]
+        confidence: partial
+        evidence: ["$E9BC-$E9C9", "idle 3856 (E9C9 writes $10 at $20B0)"]
+        verified_by: [{scene: idle, frames: "3856"}]
+      - from: any
+        to: 1
+        when: Mappy lands on a red trampoline (bounces 3); see trampoline.bounces 3 -> 4
+        writer_pcs: ["$EA1D"]
+        decided_at: ["$E93D", "$E943"]
+        confidence: hypothesis
+        evidence: ["$E937-$E945", "$EA05-$EA22", "not seen on a master yet"]
+        verified_by: []
+      - from: any
+        to: 0
+        when: The bounce animation ends (trampoline.frame reaches 10)
+        writer_pcs: ["$C6C0"]
+        decided_at: ["$C68E"]
+        confidence: partial
+        evidence: ["$C68A-$C6C0", "idle 2158"]
+        verified_by: [{scene: idle, frames: "2158"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$E9B0-$EA04", "$C638-$C6C7", "watch idle 0-6311 on $20A0-$20DF", "watch on actor bytes 21 and 24 (idle 2100-5300)"]
+
+  - id: trampoline.frame
+    kind: game
+    object: trampoline
+    address: "$20A1"
+    size: 1
+    slots:
+      stride: 8
+      end: "byte +$07 of the last slot is $FF"
+    meaning: Frame of the bounce in progress; picks the dip of the trampoline and of the actor on it
+    values:
+      - {value: 0, name: idle, meaning: No bounce}
+      - {value: "1-9", name: bouncing, meaning: "Counts up one a frame; frame 3 requests the bounce sound"}
+      - {value: 10, name: end, meaning: The bounce is over this frame}
+      - {value: 11, name: break, meaning: Set when Mappy lands on red; ends the bounce at once}
+    transitions:
+      - from: 0
+        to: 1
+        when: An actor lands on the trampoline (same condition as trampoline.bouncer 0 -> 1 or cat)
+        writer_pcs: ["$E9CD"]
+        decided_at: ["$E9B6", "$E9BE", "$E9C4"]
+        confidence: partial
+        evidence: ["$E9C9-$E9CD", "idle 2149"]
+        verified_by: [{scene: idle, frames: "2149"}]
+      - from: n
+        to: n+1
+        when: Every frame of a bounce while frame < 10 (trampoline task, enabled by $1448)
+        writer_pcs: ["$C6C5"]
+        decided_at: ["$C643", "$C68E"]
+        confidence: partial
+        evidence: ["$C638-$C6C7", "idle 2149-2158 (C6C5 writes 2..10)"]
+        verified_by: [{scene: idle, frames: "2149-2158"}]
+      - from: any
+        to: 11
+        when: Mappy lands on a red trampoline (bounces 3)
+        writer_pcs: ["$EA19"]
+        decided_at: ["$E93D", "$E943"]
+        confidence: hypothesis
+        evidence: ["$EA14-$EA19", "not seen on a master yet"]
+        verified_by: []
+      - from: any
+        to: 0
+        when: The bounce ends (frame >= 10), or the round (re)starts
+        writer_pcs: ["$C6BE", "$E28D"]
+        decided_at: ["$C68E", "$E283"]
+        confidence: partial
+        evidence: ["$C6BE", "$E278-$E28F", "idle 2158", "idle 1975"]
+        verified_by: [{scene: idle, frames: "2158"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$C638-$C6C7", "jump table $E950 indexed by this byte ($E948-$E94E)"]
+
   - id: trampoline.bounces
     kind: game
     object: trampoline
@@ -74,50 +179,86 @@ variables:
     size: 1
     slots:
       stride: 8
-      end: "byte +$07 of the slot after the last one is $FF"
-    meaning: How many times something has bounced on this trampoline since it was last reset
+      end: "byte +$07 of the last slot is $FF"
+    meaning: How worn the trampoline is; only Mappy's bounces count, a cat's do not
     values:
       - {value: 0, name: fresh, meaning: Not bounced on yet (green)}
       - {value: 1, name: worn_1, meaning: One bounce (blue)}
       - {value: 2, name: worn_2, meaning: Two bounces (yellow)}
-      - {value: 3, name: worn_3, meaning: Three bounces (red)}
-      - {value: 4, name: broken, meaning: Torn; does not bounce any more}
+      - {value: 3, name: worn_3, meaning: "Three bounces (red): Mappy landing on it breaks it"}
+      - {value: 4, name: broken, meaning: "Torn: actors that reach it fall through ($E89D, $E9C4)"}
     transitions:
       - from: n
         to: n+1
-        when: Mappy bounces on it (n < 4)
-        writer_pcs: []
-        decided_at: []
+        when: A bounce marked by Mappy ends (bouncer 1 when frame reaches 10); a cat's bounce does not count
+        writer_pcs: ["$C696"]
+        decided_at: ["$C68E", "$C694"]
         confidence: partial
-        evidence: [mappy-movement-and-trampoline, "idle 2149-2158"]
+        evidence: ["$C68A-$C696", "idle 2158 (writes 1 at $20AA)", "coin-start 1288 (writes 1 at $20A2)"]
         verified_by: [{scene: idle, frames: "2158"}]
-      - from: any
-        to: 0
-        when: Mappy lands on a floor after bouncing
-        writer_pcs: []
-        decided_at: []
-        confidence: partial
-        evidence: [mappy-movement-and-trampoline, "idle 2177"]
-        verified_by: [{scene: idle, frames: "2177"}]
       - from: 3
         to: 4
-        when: Fourth bounce without landing on a floor in between
-        writer_pcs: []
+        when: "Mappy lands on it while red: no bounce, frame is set to 11 so the next trampoline update counts it at once, and Mappy falls through ($E82D)"
+        writer_pcs: ["$C696"]
+        decided_at: ["$E93D", "$E943", "$C68E", "$C694"]
+        confidence: hypothesis
+        evidence: ["$E937-$E945", "$EA05-$EA22", "not seen on a master yet"]
+        verified_by: []
+      - from: any
+        to: 0
+        when: Mappy lands on a floor after bouncing (cats landing do not reset it)
+        writer_pcs: ["$EC2B"]
+        decided_at: ["$EBFB"]
+        confidence: partial
+        evidence: ["$EBF6-$EC2B", "idle 2177 (EC2B at $20AA)", "EC00 reads byte 21 of Mappy only ($2015)"]
+        verified_by: [{scene: idle, frames: "2177"}]
+      - from: any
+        to: 0
+        when: Mappy fell through below the house (he is caught, $2033 = 1)
+        writer_pcs: ["$E900"]
+        decided_at: ["$E84E", "$E853"]
+        confidence: hypothesis
+        evidence: ["$E846-$E853", "$E8FA-$E902", "not seen on a master yet"]
+        verified_by: []
+      - from: 0-3
+        to: 0
+        when: The round (re)starts; a broken trampoline stays broken
+        writer_pcs: ["$E28F"]
+        decided_at: ["$E283"]
+        confidence: partial
+        evidence: ["$E278-$E28F", "idle 1975, 3641"]
+        verified_by: [{scene: idle, frames: "1975"}]
+      - from: any
+        to: 0
+        when: Unknown yet (written after two 30-frame sleeps in the code at $B8E8-$B92C, on Mappy's trampoline)
+        writer_pcs: ["$B92C"]
         decided_at: []
         confidence: hypothesis
-        evidence: [bonus-round, ram-overview-and-objects]
+        evidence: ["$B8E8-$B92C", "the window is not enough: needs the caller"]
         verified_by: []
     level_params: []
     confidence: partial
-    evidence: [ram-overview-and-objects, mappy-movement-and-trampoline, symbols.yaml task19_trampolines_update]
+    evidence: [ram-overview-and-objects, mappy-movement-and-trampoline, "$C638-$C6C7", "$E937-$EA22", "$EBF6-$EC2B"]
 
 draw_rules:
   - id: trampoline.color
     object: trampoline
     derived_from: [trampoline.bounces]
-    rule: "Colour by bounces: 0 green, 1 blue, 2 yellow, 3 red; the new colour shows once the bounce is over"
-    writer_pcs: []
+    rule: "Colour by bounces from the table at $C6D6 (0 green, 1 blue, 2 yellow, 3 and 4 red); redrawn when the count goes up, so the new colour shows when the bounce is over"
+    writer_pcs: ["$C6A8", "$C6B6"]
     confidence: partial
-    evidence: [mappy-movement-and-trampoline, "idle 2149-2177"]
+    evidence: ["$C696-$C6BC", mappy-movement-and-trampoline, "idle 2149-2177"]
+  - id: trampoline.dip
+    object: trampoline
+    derived_from: [trampoline.frame]
+    rule: "Tile shape by frame from the table at $C6CA (0 1 2 3 2 1 0 4 5 4 0): sinks three steps, springs back, then a smaller rebound"
+    writer_pcs: ["$C670", "$C680"]
+    confidence: partial
+    evidence: ["$C657-$C686"]
 
-write_sites: []
+write_sites:
+  - pc: "$C654"
+    category: sound
+    meaning: "Bounce sound request ($4047 = 3) on frame 3 of every bounce, Mappy's or a cat's"
+    confidence: verified
+    evidence: [sound-catalog, "$C64E-$C654", "idle 2153"]

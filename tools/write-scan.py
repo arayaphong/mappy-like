@@ -16,9 +16,9 @@ How it works:
    the instruction where it can (extended; direct with DP=$20, the only value
    the code ever sets, at $A098; S-relative), else it stays "n,X"-style.
 2. Write logs. tools/mame/probe.lua (watch mode) records every (PC, address)
-   written to $0000-$5FFF and $8000 on runs of: the masters `idle` and
-   `coin-start`, and monkey play (coin, start, then random left/right/button
-   from a fixed seed; the inputs are kept next to the log).
+   written to $0000-$5FFF and $8000 on runs of the masters `idle` and
+   `coin-start`. There is no random play: sites that never run are reached
+   later by reading the code and by purpose-written input scripts.
 3. Two-way check. A PC that wrote during a run but is not a write site means
    phase 1 missed code (exit 1). Pushes made on interrupt entry are
    recognised by the stack address and the PC not being a write site. A
@@ -44,7 +44,7 @@ Outputs (derived from ROM, outside Git), in build/probe/writes/:
                    category or group, routine and window
   report.md        counters 2-4 and the workload figures of phase 2
   groups/NAME.asm  the windows of one group, for phase 3
-  RUN.tsv, RUN.inputs  write logs (and monkey inputs)
+  RUN.tsv          write logs
 
 Exit status: 0 consistent; 1 a two-way check failed; 2 setup or usage error.
 """
@@ -52,7 +52,6 @@ Exit status: 0 consistent; 1 a two-way check failed; 2 setup or usage error.
 import argparse
 import importlib.util
 import json
-import random
 import re
 import sys
 from collections import Counter, defaultdict
@@ -81,8 +80,6 @@ WATCH_RANGES = "0000:5FFF,8000:8000"
 DP_VALUE = 0x20  # LDA #$20 / TFR A,DP at $A098; no other instruction sets DP
 STACK_RANGE = (0x1000, 0x17FF)  # system stack (LDS #$1780) and task stacks below it
 MASTER_RUNS = (("idle", 0, 6311), ("coin-start", 0, 2999))
-MONKEY_FRAMES = 9000
-MONKEY_SEEDS = (1, 2, 3, 4)
 WINDOW_MAX = 16
 YIELDS = (0xD08A, 0xD093, 0xA96B)  # coroutine yield, sleep, sleep with coin check (knowledge/flow/scheduler-and-attract-mode.md)
 
@@ -280,43 +277,11 @@ def window(romap, preds, site):
 # Write logs
 # ---------------------------------------------------------------------------
 
-def monkey_inputs(seed, frames):
-    rng = random.Random(seed)
-    two_players = seed % 4 == 0
-    ev = ["805 coin1 press", "809 coin1 release"]
-    if two_players:
-        ev += ["815 coin1 press", "819 coin1 release", "870 start2 press", "874 start2 release"]
-    else:
-        ev += ["870 start1 press", "874 start1 release"]
-    f = 1000
-    while f < frames - 200:
-        roll = rng.random()
-        if roll < 0.7:
-            side = rng.choice(("p1_left", "p1_right"))
-            hold = rng.randint(10, 150)
-            ev += [f"{f} {side} press", f"{f + hold} {side} release"]
-            if rng.random() < 0.4:
-                at = f + rng.randint(0, hold)
-                ev += [f"{at} p1_button press", f"{at + 4} p1_button release"]
-            f += hold + rng.randint(1, 40)
-        elif roll < 0.85:
-            ev += [f"{f} p1_button press", f"{f + 4} p1_button release"]
-            f += rng.randint(5, 60)
-        else:
-            f += rng.randint(30, 240)
-        if two_players and rng.random() < 0.05:
-            ev += [f"{f} start2 press", f"{f + 4} start2 release"]
-    ev.sort(key=lambda line: int(line.split()[0]))
-    return "# monkey play, seed %d (tools/write-scan.py)\n" % seed + "\n".join(ev) + "\n"
-
-
 def runs():
-    out = [(name, a, b, None) for name, a, b in MASTER_RUNS]
-    out += [(f"monkey-{s}", 0, MONKEY_FRAMES - 1, s) for s in MONKEY_SEEDS]
-    return out
+    return list(MASTER_RUNS)
 
 
-def ensure_log(out_dir, name, a, b, seed, refresh, no_mame):
+def ensure_log(out_dir, name, a, b, refresh, no_mame):
     path = out_dir / f"{name}.tsv"
     if path.exists() and not refresh:
         return path
@@ -327,13 +292,8 @@ def ensure_log(out_dir, name, a, b, seed, refresh, no_mame):
            "PROBE_RANGES": WATCH_RANGES, "PROBE_FROM": a, "PROBE_TO": b,
            "PROBE_MAX_EVENTS": 0, "PROBE_OUT": str(path.resolve()), "PROBE_VERIFY_RASTER": "",
            "PROBE_VERIFY_FRAME": b}
-    if seed is None:
-        inputs = MASTERS / f"{name}.inputs"
-        env["PROBE_INPUT"] = str(inputs.resolve()) if inputs.exists() else ""
-    else:
-        inputs = out_dir / f"{name}.inputs"
-        inputs.write_text(monkey_inputs(seed, b + 1))
-        env["PROBE_INPUT"] = str(inputs.resolve())
+    inputs = MASTERS / f"{name}.inputs"
+    env["PROBE_INPUT"] = str(inputs.resolve()) if inputs.exists() else ""
     print(f"  running MAME: {name} frames {a}-{b} ...", flush=True)
     try:
         probe.run_mame_probe(env, timeout=3600)
@@ -483,8 +443,8 @@ def main():
         romap = rom_map.RomMap(rom, rom_map.load_hints(rom_map.HINTS))
         romap.build({})
         logs = {}
-        for name, a, b, seed in runs():
-            path = ensure_log(args.out_dir, name, a, b, seed, args.refresh, args.no_mame)
+        for name, a, b in runs():
+            path = ensure_log(args.out_dir, name, a, b, args.refresh, args.no_mame)
             if path is not None:
                 logs[name] = read_log(path)
     except (ScanError, rom_map.MapError, OSError, yaml.YAMLError, KeyError, ValueError) as exc:

@@ -19,6 +19,29 @@
 
 ## บันทึก
 
+### 2026-12-04: เตรียมเครื่อง cloud ให้มี MAME และ master ครบ (งานสุดท้ายของเฟส 0) และพบว่า digest ของ assets ขึ้นกับรุ่น zlib
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ที่ `3c55a4e`
+**ทำอะไรไป**
+- เจ้าของงานอัปโหลด `mappy.zip` (11 ไฟล์) วางไว้ที่ root ของเครื่อง cloud ของ session นี้ ไม่เข้า Git
+- `make mame -j4` บนเครื่อง cloud (Python 3.13.18, zlib 1.3, 4 CPU) ใช้ราว 20 นาที ได้ `third_party/mame/mappy` 70 MB
+- สร้าง master `idle` และ `coin-start` ใน `build/master/` และรัน `tools/asset-rip.py` (ได้ `tmp/` ครบ)
+**ตรวจแล้ว**
+- `-verifyroms`: `1 romsets found, 1 were OK.` และ smoke test ได้ `smoke: 7800 frames, ... time 128.699999999 s` ตรงตาม `docs/setup.md`
+- `master-record.py idle` และ `--monkey-play coin-start`: `Matches` ทั้งคู่
+- ผ่าน (exit 0): `check_scenarios.py`, `check_scenarios.py --with-mame`, `check_master_av.py`, `check_mame_trace.py`, `check_rom_probe.py --with-mame`, `check_trace_state.py`, `check_state_catalog.py`
+- **ไม่ผ่าน:** `check_range_and_assets.py` ล้ม 1 ข้อ คือ `asset-rip matches tests/masters/assets.sha256` เพราะ `asset-rip.py` ได้ PNG 13 ไฟล์ที่ไบต์ต่างจากใน Git ตรวจด้วย Pillow แล้วว่า**พิกเซล ขนาด และโหมดตรงกันทุกไฟล์** ต่างแค่ผลบีบอัด `zlib.compress(rows, 9)` ใน `write_rgba_png` ซึ่งขึ้นกับว่าเครื่องใช้ zlib หรือ zlib-ng (Arch/CachyOS ใช้ zlib-ng) ได้คืนไฟล์ใน `assets/` เป็นของเดิมแล้ว ไม่ได้แก้เครื่องมือ
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ต้องตัดสินวิธีแก้ digest ของ assets ข้อเสนอ: ให้ `assets.sha256` เก็บ digest ของพิกเซลที่ถอดแล้ว (ขนาด + RGBA) แทนไบต์ของไฟล์ PNG จะได้ไม่ขึ้นกับรุ่น zlib
+- schema ของ `states.yaml` และ `code-hints.yaml` ยังรอเจ้าของงานเห็นชอบ
+**ข้อควรรู้**
+- `asset-rip.py` เขียนทับไฟล์ใน `assets/` ก่อนจะตรวจ digest และก่อนจะเช็กว่ามี MAME ถ้ารันแล้วล้ม ให้ `git checkout -- assets/` ทุกครั้ง (`check_range_and_assets.py` ก็เรียกมันและทิ้งไฟล์ที่ถูกเขียนทับไว้)
+- `check_rom_probe.py` โดยปกติรันแบบไม่ใช้ MAME ต้องใส่ `--with-mame` เพื่อตรวจกับ MAME จริง
+- `mappy.zip`, `third_party/mame/`, `build/master/` และ `tmp/` อยู่แค่ในเครื่อง cloud ของ session นี้ ถ้า session หมดอายุ ต้องอัปโหลด `mappy.zip` และ build ใหม่
+**งานถัดไป** ตัดสินเรื่อง digest ของ assets และ schema แล้วเริ่มเฟส 1 (`tools/rom-map.py`) บนเครื่องนี้ได้เลย
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-04, session https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-04: เฟส 0 ของแผนสำรวจสถานะ: ตัด `state-diff`, เหลือกฎความทนทานใน `fuzz-playtest`, และ schema ของ `states.yaml` กับ `code-hints.yaml`
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ที่ `7753e60`

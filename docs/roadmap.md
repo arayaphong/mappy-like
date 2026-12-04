@@ -57,7 +57,6 @@
 | คลังความรู้ (`knowledge/`) | ชุดแรกจากซอร์ส MAME และฉาก `idle`: ฮาร์ดแวร์และ memory map, วงจรภาพ, ระบบเสียง, ลำดับการบูต, ระบบคิวงาน 26 ช่องกับโหมดสาธิต, ผัง Work RAM และวัตถุหลัก พร้อม `maps/ram.yaml` และ `maps/symbols.yaml` | ผลงานชิ้นที่ 1 และฐานของแผนสำรวจสถานะ |
 | `rom-map` | `tools/rom-map.py` แยกโค้ดออกจากข้อมูลใน ROM ของซีพียูหลักด้วยการถอดคำสั่งตามเส้นทางการกระโดด อ่านคำใบ้จาก `knowledge/maps/code-hints.yaml` และเทียบกับ PC ที่รันจริงบน master ผลอยู่ใน `build/probe/rom-map/` | แผนสำรวจสถานะเฟส 1 (ตัวนับที่ 1 = 100%) |
 | `write-scan` | `tools/write-scan.py` ทำบัญชีจุดเขียนหน่วยความจำทั้งหมด เก็บการเขียนจริงจาก master บน MAME ตรวจสองทาง จัดหมวดเท่าที่สคริปต์ทำได้ จัดกลุ่มที่เหลือพร้อมช่วงโค้ดให้ AI และออกรายงานขนาดงานกับตัวนับ 2–4 ใน `build/probe/writes/` | แผนสำรวจสถานะเฟส 2 |
-| unit test | `make unit` คอมไพล์ `tests/unit/*_test.cpp` กับชั้น world ของ `reimpl/` (ไม่ใช้ SDL) แล้วรัน ทดสอบตามเส้นเปลี่ยนใน `states.yaml` ต้นแบบคือแทรมโพลีน | แผนทดสอบด้วย unit test เฟส 0 |
 | ชุดทดสอบ | `tests/check_mame_trace.py`, `tests/check_master_av.py`, `tests/check_scenarios.py`, `tests/check_rom_probe.py`, `tests/check_range_and_assets.py`, `tests/check_trace_state.py`, `tests/check_state_catalog.py`, `tests/check_rom_map.py`, `tests/check_write_scan.py` | ตรวจว่าเครื่องมือฝั่ง master, คลังความรู้, assets และ `reimpl/` ทำงานถูกต้อง |
 
 ## งานที่ตกลงแล้ว
@@ -178,7 +177,7 @@ steps:
 
 - `tools/state-diff.py` (รุ่นแรก 2026-12-03) ถูกตัดออก เพราะเทียบทีละเฟรมแบบตายตัว ความต่างจุดเดียวลามทั้งช่วง
 - งานต่อไปทำตาม [แผนสำรวจสถานะ](state-catalog-plan.md): แกะ game state และ draw state จาก ROM ให้ครบ โดยใช้จุดเขียนหน่วยความจำทุกจุดในโค้ดเป็นจุดจับยึด แล้วยืนยันกับ master ด้วยสคริปต์ปุ่ม
-- ไม่มีลิงเล่นและไม่มีการเล่นซ้ำตามการตัดสินใจของแมวจาก master (ตัดสิน 2026-12-04) ความรู้ทั้งหมดได้จากการไล่โค้ด ตาราง state เป็นสเปก และ `reimpl/` ทดสอบด้วย unit test ตามตาราง ตาม [แผนทดสอบด้วย unit test](state-unittest-plan.md) (ร่าง, เฟส 0 ทำแล้ว)
+- ไม่มีลิงเล่นและไม่มีการเล่นซ้ำตามการตัดสินใจของแมวจาก master (ตัดสิน 2026-12-04) ความรู้ทั้งหมดได้จากการไล่โค้ด ตาราง state เป็นสเปก และ `reimpl/` เขียนตามตาราง ตรวจภาพและฟิสิกส์ด้วย `pixel-diff` ให้ครบทุกแบบของการวาดและการเคลื่อนที่ ตาม [แผนเขียน `reimpl/` ตามตาราง state](reimpl-from-states-plan.md) (ร่าง, เฟส 0 ทำแล้ว)
 - [tools/fuzz-playtest.py](tools/fuzz-playtest.py) เหลือเฉพาะกฎความทนทาน (`INV-NO-STUCK-ACTOR`, `INV-BOUNDS`, `INV-HUD-INTEGRITY`, `INV-AUDIO-LOOPS`, `INV-NO-SOFTLOCK`) บั๊กที่รู้แล้วแต่ยังไม่แก้อยู่ใน `KNOWN_FAILURES` และรายงานเป็น `XFAIL` กฎเกมที่ยังไม่มีหลักฐานถูกถอดออก จนกว่าแผนสำรวจสถานะจะยืนยันได้
 
 ### F. assets สำหรับ `reimpl/`
@@ -192,7 +191,7 @@ steps:
 
 1. **B ฉากและการสั่งเล่น** (เสร็จ 2026-12-01) `--monkey-play` และฉาก `coin-start` เป็นวัตถุดิบให้งานถัดไป
 2. **D คลังความรู้ (ข้อมูล)** เริ่มจากฮาร์ดแวร์และฉาก `idle` (การบูต, state machine ของโหมดสาธิต, ตาราง RAM และวัตถุในฉากสาธิต) ด้วย `rom-probe` ก่อนขยายไป `coin-start`
-3. **E สำรวจสถานะ** ตาม [แผนสำรวจสถานะ](state-catalog-plan.md) (อนุมัติ 2026-12-04, เฟส 0 ปิดแล้ว, เฟส 1–2 เสร็จแล้ว) คู่กับ [แผนทดสอบด้วย unit test ตามตาราง state](state-unittest-plan.md) (ร่าง, เฟส 0 ทำแล้ว)
+3. **E สำรวจสถานะ** ตาม [แผนสำรวจสถานะ](state-catalog-plan.md) (อนุมัติ 2026-12-04, เฟส 0 ปิดแล้ว, เฟส 1–2 เสร็จแล้ว) คู่กับ [แผนเขียน `reimpl/` ตามตาราง state](reimpl-from-states-plan.md) (ร่าง, เฟส 0 ทำแล้ว)
 4. **F assets** ทำคู่ขนานกับข้อ 2–3 ได้
 5. **A เสียงของ master และ C เทียบช่วงเฟรม** แทรกตามความจำเป็น
 

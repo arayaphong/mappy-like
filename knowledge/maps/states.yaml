@@ -60,7 +60,7 @@
 #   {scene: idle, frames: "2158"}
 # A transition is `verified` only with writer_pcs and verified_by.
 #
-# The trampoline entries below are the pilot of docs/state-unittest-plan.md
+# The trampoline entries below are the pilot of docs/reimpl-from-states-plan.md
 # (phase 0): read from the code windows of build/probe/writes/groups/
 # trampoline_table.asm, the readers of $20A0-$20DF, and write/read watches on
 # `idle` and `coin-start`. The trampoline table is 8 bytes a slot; the code that

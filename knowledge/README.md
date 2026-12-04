@@ -30,7 +30,7 @@
 - [ผัง Work RAM และโครงสร้างวัตถุในเกม](memory/ram-overview-and-objects.md) — ตัวแปรระบบ, ตัวนับเวลา, โครงสร้างข้อมูลของ Mappy (`DP=$20`), แทรมโพลีน, ประตู, ของที่เก็บ, Goro และ Meowky
 - [ram.yaml](maps/ram.yaml) — พิกัดตำแหน่ง RAM แบบโครงสร้างสำหรับสคริปต์ (`rom-probe` และเครื่องมือของแผนสำรวจสถานะ)
 - [symbols.yaml](maps/symbols.yaml) — ที่อยู่รูทีนและตารางสำคัญใน ROM สำหรับประกอบการอ่านผลการถอดคำสั่ง
-- [states.yaml](maps/states.yaml) — ตารางสถานะของเกม แยก game state, draw state, กฎการวาด และจุดเขียนหมวดเสียงกับระบบ ตาม [แผนสำรวจสถานะ](../docs/state-catalog-plan.md) (ตอนนี้มีแทรมโพลีนที่ถอดจากโค้ด เป็นนำร่องของ[แผนทดสอบด้วย unit test](../docs/state-unittest-plan.md))
+- [states.yaml](maps/states.yaml) — ตารางสถานะของเกม แยก game state, draw state, กฎการวาด และจุดเขียนหมวดเสียงกับระบบ ตาม [แผนสำรวจสถานะ](../docs/state-catalog-plan.md) (ตอนนี้มีแทรมโพลีนที่ถอดจากโค้ด เป็นนำร่องของ[แผนเขียน `reimpl/` ตามตาราง state](../docs/reimpl-from-states-plan.md))
 - [code-hints.yaml](maps/code-hints.yaml) — คำใบ้ให้ตัวแยกโค้ดออกจากข้อมูลใน ROM: ตาราง pointer, ตารางกระโดด, ข้อมูลแทรกหลัง `JSR`, ช่วงข้อมูล, dead code และจุดเริ่มที่เพิ่มเอง ทุกรายการมีหลักฐาน (`tools/rom-map.py` ใช้ไฟล์นี้แยก ROM ได้ครบ 100%)
 
 ### ตรรกะและฟิสิกส์ในเกม (`logic/`)

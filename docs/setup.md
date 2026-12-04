@@ -140,7 +140,6 @@ python3 tools/master-record.py --monkey-play coin-start  # ไม่ถึง 1 
 | `python3 tests/check_rom_map.py --with-mame` | `All rom-map checks passed (with MAME).` | 1 นาที |
 | `python3 tests/check_write_scan.py` (ต้องมี `mappy.zip`) | `All write-scan checks passed (without MAME).` | 10 วินาที |
 | `python3 tests/check_write_scan.py --with-mame` | `All write-scan checks passed (with MAME).` | 1 นาที (ครั้งแรกที่ยังไม่มี log) |
-| `make unit` | `All trampoline rule tests passed (0 failed, 0 unexpectedly passed)` | 10 วินาที |
 
 ทุกชุดต้องจบด้วยสถานะ 0 (`echo $?`) ผ่านครบแปลว่าเครื่องพร้อมทำงานต่อ
 

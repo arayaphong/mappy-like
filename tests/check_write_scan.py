@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Checks for tools/write-scan.py (state catalog plan, phase 2).
+"""Checks for tools/write-scan.py (state catalog plan, phase 2; readers and drafts from
+docs/reimpl-from-states-plan.md phase 1) and tools/rom-tables.py.
 
     python3 tests/check_write_scan.py             unit checks, plus the static list when mappy.zip exists
     python3 tests/check_write_scan.py --with-mame also the write logs and the two-way check (runs MAME
@@ -7,6 +8,7 @@
 """
 
 import argparse
+import json
 import importlib.util
 import subprocess
 import sys
@@ -75,6 +77,40 @@ def check_window():
     check(0xA004 in lines and 0xA006 in lines, "window of a merge point lists both ways in")
 
 
+def check_drafts():
+    # $A000: LDA #$0B ; STA 1,U ; LDB 24,X ; STB ,U ; CLR 2,X ; INC 1,X ; LDA #$01 ; INCA ; STA ,X ; RTS
+    rom = synthetic({0xA000: bytes.fromhex("860B" "A741" "E6881B" "E7C4" "6F02" "6C01" "8601" "4C" "A784" "39")},
+                    0xA000)
+    hints = {"pointer_tables": [], "jump_tables": [], "inline_data": {}, "data_ranges": [],
+             "extra_entries": [], "dead_code": []}
+    romap = rom_map.RomMap(rom, hints)
+    romap.build({})
+    cases = [(0xA002, 11), (0xA007, "?"), (0xA009, 0), (0xA00B, "n+1"), (0xA010, "?")]
+    for pc, want in cases:
+        got = ws.draft_value(romap, {"pc": pc})
+        check(got == want, f"draft value at ${pc:04X} ({rom_map.text_of(romap.ins[pc])}): {want} (got {got})")
+
+
+def check_tables():
+    if not (ROOT / "mappy.zip").exists():
+        print("[skip] mappy.zip not present: rom-tables not checked")
+        return
+    out_dir = tempfile.mkdtemp(prefix="rom-tables-")
+    proc = subprocess.run([sys.executable, str(ROOT / "tools" / "rom-tables.py"), "--out-dir", out_dir],
+                          capture_output=True, text=True, timeout=600)
+    check(proc.returncode == 0, f"rom-tables exits 0 (got {proc.returncode})")
+    if proc.returncode != 0:
+        return
+    tables = {t["start"]: t for t in json.loads((Path(out_dir) / "tables.json").read_text())}
+    dip = tables.get("$C6CA", {})
+    check(dip.get("bytes") == "00 01 02 03 02 01 00 04 05 04 00 06" and "$C657" in dip.get("used_by", []),
+          "trampoline dip table $C6CA: 12 bytes used by $C657")
+    shapes = tables.get("$DE09", {})
+    check(shapes.get("kind") == "pointers" and shapes.get("words") == ["$DE11", "$DE49", "$DE81", "$DEB9"],
+          "pointer header $DE09 is cut from the tile shapes it points to")
+    check(tables.get("$DE11", {}).get("pointed_by") == ["$DE09"], "tile shapes $DE11 are pointed to by $DE09")
+
+
 def check_real(with_mame):
     if not (ROOT / "mappy.zip").exists():
         print("[skip] mappy.zip not present: static list not checked")
@@ -93,6 +129,10 @@ def check_real(with_mame):
         report = (ROOT / "build" / "probe" / "writes" / "report.md").read_text()
         for n in range(1, 6):
             check(f"\n{n}. " in report, f"report.md has workload figure {n}")
+        check("Drafts: " in out and "against states.yaml" in out, "drafts are measured against states.yaml")
+        group = (ROOT / "build" / "probe" / "writes" / "groups" / "trampoline_table.asm").read_text()
+        check("E93F: LDA    2,U" in group and "READ <-" in group,
+              "trampoline group lists the red check $E93F as a reader (seen in a read log)")
 
 
 def main():
@@ -101,6 +141,8 @@ def main():
     args = parser.parse_args()
     check_kinds()
     check_window()
+    check_drafts()
+    check_tables()
     check_real(args.with_mame)
     if failures:
         print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)

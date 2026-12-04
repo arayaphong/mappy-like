@@ -4,7 +4,7 @@
 State catalog plan, phase 2 (docs/state-catalog-plan.md, anchor B).
 
     python3 tools/write-scan.py              static list + write logs (MAME runs only when a log is missing)
-    python3 tools/write-scan.py --refresh    re-run every MAME write log
+    python3 tools/write-scan.py --refresh    re-run every MAME write and read log
     python3 tools/write-scan.py --no-mame    static list only, with the logs already in build/probe/writes/
 
 How it works:
@@ -38,13 +38,26 @@ How it works:
    here is code reached from an entry (vector, task, call or long-jump
    target, routine pointer, jump table) without a call, cut where a task
    resumes after a yield ($D08A, $D093, $A96B).
+6. Readers (docs/reimpl-from-states-plan.md, phase 1 item 2). For each group,
+   the instructions that read its addresses: statically (an extended or
+   direct operand on one of them, or the same n,R field as a write of the
+   group in the same routine) and from read logs of the masters (op r on
+   the same ranges). Each reader is listed with the two instructions after
+   it, which usually show the compare and branch that use the value.
+7. Drafts (phase 1 item 3). Each site of a group gets a draft transition from
+   its instruction pattern: CLR -> 0, INC -> n+1, DEC -> n-1, ST after LD #k
+   or CLR of the same register -> k, else "?"; decided_at is the window's
+   deciding branches and the compare before each. The drafts are measured
+   against the transitions in states.yaml (matching `to`, overlapping
+   `decided_at`).
 
 Outputs (derived from ROM, outside Git), in build/probe/writes/:
   sites.json       every write site with destination, observed addresses,
                    category or group, routine and window
   report.md        counters 2-4 and the workload figures of phase 2
-  groups/NAME.asm  the windows of one group, for phase 3
-  RUN.tsv          write logs
+  groups/NAME.asm  the windows of one group, then its readers
+  drafts.yaml      draft transitions per group
+  RUN.tsv          write logs; RUN-reads.tsv read logs
 
 Exit status: 0 consistent; 1 a two-way check failed; 2 setup or usage error.
 """
@@ -274,6 +287,140 @@ def window(romap, preds, site):
 
 
 # ---------------------------------------------------------------------------
+# Readers and drafts (docs/reimpl-from-states-plan.md, phase 1 items 2-3)
+# ---------------------------------------------------------------------------
+
+def reads_memory(ins):
+    """True for an instruction that reads a data operand from memory and writes none."""
+    if write_kind(ins) is not None or ins["mode"] not in ("dir", "ext", "idx"):
+        return False
+    return not ins["mnem"].startswith("LEA") and ins["mnem"] not in ("JMP", "JSR")
+
+
+def field_of(ins):
+    """(reg, const offset) of an indexed operand, else None."""
+    info = ins.get("idx")
+    if info and info["kind"] == "const" and not info["indirect"]:
+        return info["reg"], info["offset"]
+    return None
+
+
+def group_readers(romap, owner, members, read_logs):
+    """{pc: {"addrs": set, "how": set}} for reads of the group's addresses or fields."""
+    addrs = {a for s in members for a in s["targets"]}
+    fields = defaultdict(set)  # routine -> {(reg, offset)} written there
+    for s in members:
+        f = field_of(romap.ins[s["pc"]])
+        if f is not None:
+            fields[s["routine"]].add(f)
+    out = defaultdict(lambda: {"addrs": set(), "how": set()})
+    for pc, ins in romap.ins.items():
+        if not reads_memory(ins):
+            continue
+        _dest, addr, _reg = static_dest(ins)
+        if addr is not None and addr in addrs:
+            out[pc]["addrs"].add(addr)
+            out[pc]["how"].add("static address")
+        f = field_of(ins)
+        if f is not None and f in fields.get(owner.get(pc, pc), ()):
+            out[pc]["how"].add("same field as a write in the routine")
+    for run, log in read_logs.items():
+        for (pc, addr), _v in log.items():
+            if addr in addrs and pc in romap.ins and write_kind(romap.ins[pc]) is None:
+                out[pc]["addrs"].add(addr)
+                out[pc]["how"].add(f"seen in {run}")
+    return out
+
+
+REG_OF_STORE = {"STA": "A", "STB": "B", "STD": "D", "STX": "X", "STY": "Y", "STU": "U", "STS": "S"}
+
+
+def draft_value(romap, site):
+    """The value a write site stores, from the instruction pattern: 0, n+1, n-1, a constant, or '?'."""
+    ins = romap.ins[site["pc"]]
+    m = ins["mnem"]
+    if m == "CLR":
+        return 0
+    if m == "INC":
+        return "n+1"
+    if m == "DEC":
+        return "n-1"
+    reg = REG_OF_STORE.get(m)
+    if reg is None:
+        return "?"
+    for p in linear_prev(romap, site["pc"], 4):
+        pi = romap.ins[p]
+        if pi["flow"] is not None:
+            break
+        if pi["mnem"] == f"LD{reg}" and pi["mode"] in ("imm8", "imm16"):
+            return pi["imm16"] if pi.get("imm16") is not None else int(pi["operand"].lstrip("#$"), 16)
+        if pi["mnem"] == f"CLR{reg}":
+            return 0
+        if modifies(pi, reg):
+            return "?"
+    return "?"
+
+
+def modifies(ins, reg):
+    """Whether ins (not a branch) may change register reg (A, B, D, X, Y, U or S)."""
+    m, operand = ins["mnem"], ins["operand"]
+    names = {"D": "ABD", "A": "AD", "B": "BD"}.get(reg, reg)  # register names whose change touches reg
+    if m.startswith("PUL"):
+        return True
+    if m == "TFR":
+        return operand.split(",")[-1] in names
+    if m == "EXG":
+        return any(r in names for r in operand.split(","))
+    if m in ("MUL", "SEX"):
+        return reg in "ABD"
+    if m == "ABX":
+        return reg == "X"
+    if m.startswith(("ST", "CMP", "TST", "BIT", "PSH")):
+        return False
+    if m.startswith("LEA"):
+        return m[3:] == reg
+    return m[-1] in names  # LDA, ADDB, INCA, LDX, ...
+
+
+def draft_row(romap, site):
+    decided = []
+    cond = []
+    for d in site["deciders"]:
+        prev = linear_prev(romap, d, 1)
+        if prev and COMPARES_RE.match(romap.ins[prev[0]]["mnem"]):
+            decided.append(prev[0])
+            cond.append(f"{rom_map.text_of(romap.ins[prev[0]])} / {rom_map.text_of(romap.ins[d])}")
+        else:
+            cond.append(rom_map.text_of(romap.ins[d]))
+        decided.append(d)
+    return {"pc": fmt_pc(site["pc"]), "text": site["text"], "dest": site["dest"],
+            "observed": [fmt_pc(a) for a in sorted(site["observed"])][:8],
+            "to": draft_value(romap, site), "decided_at": [fmt_pc(p) for p in decided], "condition": cond}
+
+
+def compare_drafts(drafts):
+    """Measure drafts against the transitions in states.yaml: (to matches, decided_at overlaps, rows)."""
+    by_pc = {d["pc"]: d for rows in drafts.values() for d in rows}
+    data = yaml.safe_load(STATES.read_text()) or {}
+    rows = to_ok = dec_ok = 0
+    for var in data.get("variables") or []:
+        for tr in var.get("transitions") or []:
+            for w in tr.get("writer_pcs") or []:
+                d = by_pc.get(w)
+                if d is None:
+                    continue
+                rows += 1
+                to, frm = tr.get("to"), tr.get("from")
+                if d["to"] == to or (d["to"] == "n+1" and isinstance(frm, int) and to == frm + 1) \
+                        or (d["to"] == "?" and not isinstance(to, int) and to not in ("n+1", "n-1")):
+                    to_ok += 1
+                table_dec = set(tr.get("decided_at") or [])
+                if (not table_dec and not d["decided_at"]) or table_dec & set(d["decided_at"]):
+                    dec_ok += 1
+    return to_ok, dec_ok, rows
+
+
+# ---------------------------------------------------------------------------
 # Write logs
 # ---------------------------------------------------------------------------
 
@@ -281,20 +428,20 @@ def runs():
     return list(MASTER_RUNS)
 
 
-def ensure_log(out_dir, name, a, b, refresh, no_mame):
-    path = out_dir / f"{name}.tsv"
+def ensure_log(out_dir, name, a, b, refresh, no_mame, op="w"):
+    path = out_dir / (f"{name}.tsv" if op == "w" else f"{name}-reads.tsv")
     if path.exists() and not refresh:
         return path
     if no_mame:
         return None
     probe = _load("rom_probe", "rom-probe.py")
-    env = {"PROBE_MODE": "watch", "PROBE_CPU": "maincpu", "PROBE_WATCH_OP": "w",
+    env = {"PROBE_MODE": "watch", "PROBE_CPU": "maincpu", "PROBE_WATCH_OP": op,
            "PROBE_RANGES": WATCH_RANGES, "PROBE_FROM": a, "PROBE_TO": b,
            "PROBE_MAX_EVENTS": 0, "PROBE_OUT": str(path.resolve()), "PROBE_VERIFY_RASTER": "",
            "PROBE_VERIFY_FRAME": b}
     inputs = MASTERS / f"{name}.inputs"
     env["PROBE_INPUT"] = str(inputs.resolve()) if inputs.exists() else ""
-    print(f"  running MAME: {name} frames {a}-{b} ...", flush=True)
+    print(f"  running MAME ({'writes' if op == 'w' else 'reads'}): {name} frames {a}-{b} ...", flush=True)
     try:
         probe.run_mame_probe(env, timeout=3600)
     except probe.ProbeError as exc:
@@ -443,10 +590,14 @@ def main():
         romap = rom_map.RomMap(rom, rom_map.load_hints(rom_map.HINTS))
         romap.build({})
         logs = {}
+        read_logs = {}
         for name, a, b in runs():
             path = ensure_log(args.out_dir, name, a, b, args.refresh, args.no_mame)
             if path is not None:
                 logs[name] = read_log(path)
+            path = ensure_log(args.out_dir, name, a, b, args.refresh, args.no_mame, op="r")
+            if path is not None:
+                read_logs[name] = read_log(path)
     except (ScanError, rom_map.MapError, OSError, yaml.YAMLError, KeyError, ValueError) as exc:
         print(f"write-scan: {exc}", file=sys.stderr)
         return 2
@@ -511,7 +662,7 @@ def main():
 
     referenced = referenced_pcs()
     write_outputs(args.out_dir, romap, sites, symbols, logs, irq_pushes, errors, compares,
-                  cond_branches, referenced, entries)
+                  cond_branches, referenced, entries, owner, read_logs)
     return 1 if errors else 0
 
 
@@ -520,7 +671,7 @@ def fmt_pc(pc):
 
 
 def write_outputs(out_dir, romap, sites, symbols, logs, irq_pushes, errors, compares, cond_branches,
-                  referenced, entries):
+                  referenced, entries, owner, read_logs):
     total = len(sites)
     data_sites = [s for s in sites.values() if s["kind"] != "stack"]
     stack_sites = total - len(data_sites)
@@ -559,6 +710,8 @@ def write_outputs(out_dir, romap, sites, symbols, logs, irq_pushes, errors, comp
     # groups/*.asm
     gdir = out_dir / "groups"
     gdir.mkdir(exist_ok=True)
+    reader_count = {}
+    drafts = {}
     for old in gdir.glob("*.asm"):
         old.unlink()
     for g, members in groups.items():
@@ -585,7 +738,28 @@ def write_outputs(out_dir, romap, sites, symbols, logs, irq_pushes, errors, comp
                 lines.append(f"{p:04X}: {rom_map.text_of(ins):<26}{tag}")
                 prev_end = p + ins["size"]
             lines.append("")
+        readers = group_readers(romap, owner, members, read_logs)
+        reader_count[g] = len(readers)
+        lines.append(f"; --- readers: {len(readers)} instructions read this group's addresses or fields ---")
+        for p in sorted(readers):
+            info = readers[p]
+            r_owner = owner.get(p, p)
+            obs = ", ".join(fmt_pc(a) for a in sorted(info["addrs"])[:4])
+            lines.append(f"{p:04X}: {rom_map.text_of(romap.ins[p]):<26}; READ <- {obs or '?'} "
+                         f"({'; '.join(sorted(info['how']))}) in {fmt_pc(r_owner)}{name_of(r_owner)}")
+            cur = p + romap.ins[p]["size"]
+            for _ in range(2):  # how the value is used
+                if cur not in romap.ins:
+                    break
+                lines.append(f"{cur:04X}:   {rom_map.text_of(romap.ins[cur])}")
+                cur += romap.ins[cur]["size"]
+        lines.append("")
         (gdir / fname).write_text("\n".join(lines) + "\n")
+        drafts[g] = [draft_row(romap, s) for s in sorted(members, key=lambda s: s["pc"])]
+    (out_dir / "drafts.yaml").write_text(
+        "# Drafts of transitions from instruction patterns (tools/write-scan.py); the AI checks and names them.\n"
+        + yaml.safe_dump({"groups": drafts}, sort_keys=False, width=200))
+    to_ok, dec_ok, draft_rows = compare_drafts(drafts)
 
     # report.md
     r = []
@@ -617,13 +791,19 @@ def write_outputs(out_dir, romap, sites, symbols, logs, irq_pushes, errors, comp
     r.append(f"- Counter 3 (work RAM $1000-$27FF bytes with a ram.yaml entry): {ram_cov}/{ram_total} = "
              f"{100.0 * ram_cov / ram_total:.1f}%")
     r.append(f"- Counter 4 (write sites seen running on MAME): {len(seen)}/{total} = {100.0 * len(seen) / total:.1f}%\n")
+    r.append("## Drafts\n")
+    r.append(f"- drafts.yaml: {sum(len(v) for v in drafts.values())} rows from instruction patterns")
+    r.append(f"- Against states.yaml transitions (writer PCs with a draft): `to` matches {to_ok}/{draft_rows}, "
+             f"`decided_at` overlaps {dec_ok}/{draft_rows}")
+    r.append(f"- Read logs: " + (", ".join(f"{k} {len(v)} (PC, address) pairs" for k, v in read_logs.items())
+                                 or "none (readers from static analysis only)") + "\n")
     r.append("## Groups for the AI (largest first)\n")
-    r.append("| group | sites | seen running | routines | file |")
-    r.append("| --- | ---: | ---: | ---: | --- |")
+    r.append("| group | sites | seen running | routines | readers | file |")
+    r.append("| --- | ---: | ---: | ---: | ---: | --- |")
     for g, members in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0])):
         fname = re.sub(r"[^A-Za-z0-9_.+-]+", "_", g).strip("_") + ".asm"
         r.append(f"| {g} | {len(members)} | {sum(1 for s in members if s['runs'])} | "
-                 f"{len({s['routine'] for s in members})} | groups/{fname} |")
+                 f"{len({s['routine'] for s in members})} | {reader_count.get(g, 0)} | groups/{fname} |")
     (out_dir / "report.md").write_text("\n".join(r) + "\n")
 
     # stdout
@@ -637,6 +817,8 @@ def write_outputs(out_dir, romap, sites, symbols, logs, irq_pushes, errors, comp
     print(f"Counter 2: {ref_count}/{total} = {100.0 * ref_count / total:.1f}%; "
           f"counter 3: {ram_cov}/{ram_total} = {100.0 * ram_cov / ram_total:.1f}%; "
           f"counter 4: {len(seen)}/{total} = {100.0 * len(seen) / total:.1f}%")
+    print(f"Drafts: {sum(len(v) for v in drafts.values())} rows; against states.yaml: to matches "
+          f"{to_ok}/{draft_rows}, decided_at overlaps {dec_ok}/{draft_rows}")
     print(f"Two-way check: {len(errors)} PCs wrote but are not write sites")
     for e in errors[:20]:
         print(f"  {e}", file=sys.stderr)

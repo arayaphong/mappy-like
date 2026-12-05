@@ -1205,6 +1205,7 @@ variables:
     values:
       - {value: 0, name: none, meaning: No request}
       - {value: 1, name: request, meaning: "Mappy pushed the button at it (or an actor with byte 24 = $38 walked into it)"}
+      - {value: 2, name: cat_request, meaning: "A cat walked into the shut door and asked it to open"}
     transitions:
       - from: any
         to: 1
@@ -1250,6 +1251,15 @@ variables:
         confidence: verified
         evidence: ["$E2CD-$E305", "called from $A4E2 after the floors are drawn", "coin-start 1134 (round start), idle 3641"]
         verified_by: [{scene: coin-start, frames: "1134"}]
+      - from: "0 or 2"
+        to: 2
+        when: "A cat (Goro or a Meowky with meowky.door_push 0) has the middle tile of a shut normal door ($88 or $89) under its front edge ($F047): the door is asked to move like Mappy's button (the door task serves any byte 0 not 0), so a cat opens a shut door; a request of 1 (Mappy's) is left as it is"
+        reimpl: "CatActor::step_live_physics (Walk: touching a closed normal door -> Door::open)"
+        writer_pcs: ["$F007"]
+        decided_at: ["$EFDC", "$EFE0", "$EFF1", "$F002"]
+        confidence: verified
+        evidence: ["$EFD5-$F00C", "idle 2389 ($20E8)", "idle 3935 ($2120), 4288 ($2100, Goro), 4355 ($20F0), 4849 ($2108)", "coin-start 1424 ($2108), 2291 ($2120)"]
+        verified_by: [{scene: idle, frames: "2389"}, {scene: idle, frames: "4288"}, {scene: coin-start, frames: "1424"}]
     level_params: []
     confidence: verified
     evidence: ["$EF03-$EFBC", "$C6DB-$C7DB"]
@@ -1307,6 +1317,33 @@ variables:
         decided_at: ["$E915"]
         confidence: partial
         evidence: ["$E913-$E921", "not seen ending in idle (counting 5053-5264)"]
+      - from: any
+        to: "$0C"
+        when: "Round setup: Goro's byte 13 = $0C (both bits of the brain's request; Meowkies start at 0, standing)"
+        reimpl: "PlayScene::spawn_round_cats (initial_hdir)"
+        writer_pcs: ["$BDEE"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BDEC-$BDEE", "coin-start 876 ($220D = $0C)"]
+        verified_by: [{scene: coin-start, frames: "876"}]
+      - from: any
+        to: 2
+        when: "Knocked right ($0C): byte 13 = 2 (right), byte 12 cleared"
+        reimpl: "CatActor::hit_by_door (knock_dir_ +1; walks on that way after the blink)"
+        writer_pcs: ["$EC7E"]
+        decided_at: ["$EC59", "$EC64"]
+        confidence: verified
+        evidence: ["$EC7C-$EC7E", "idle 2389"]
+        verified_by: [{scene: idle, frames: "2389"}]
+      - from: any
+        to: 8
+        when: "Knocked left ($0B): byte 13 = 8 (left), byte 12 = 2"
+        reimpl: "CatActor::hit_by_door (knock_dir_ -1)"
+        writer_pcs: ["$EC70"]
+        decided_at: ["$EC59", "$EC64"]
+        confidence: verified
+        evidence: ["$EC6E-$EC70", "coin-start 1424", "idle 3935"]
+        verified_by: [{scene: coin-start, frames: "1424"}]
     level_params: []
     confidence: partial
     evidence: ["$E5D3", "$E739", "Mappy (byte 24 = 0) takes $E5E8/$E755 instead: no turn"]
@@ -1599,6 +1636,15 @@ variables:
         confidence: verified
         evidence: ["$E7E3-$E7F4", "idle 3814", "coin-start 1451"]
         verified_by: [{scene: coin-start, frames: "1451"}]
+      - from: any
+        to: "$111C"
+        when: "Round setup: Goro's slot is $111C from the start"
+        reimpl: CatActor (draw order is the draw list order)
+        writer_pcs: ["$BDF6"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BDF3-$BDF6", "coin-start 876"]
+        verified_by: [{scene: coin-start, frames: "876"}]
     level_params: []
     confidence: partial
     evidence: ["$E7ED", "$E7F4"]
@@ -1746,6 +1792,15 @@ variables:
         confidence: verified
         evidence: ["$C8EA-$C8ED", "idle 4633, 4666"]
         verified_by: [{scene: idle, frames: "4633"}]
+      - from: any
+        to: "$E4D8"
+        when: "Round setup: every Meowky slot and Goro ($220E) start in the floor routine"
+        reimpl: "CatActor::spawn_live (state_ = Walk/Idle)"
+        writer_pcs: ["$BD66", "$BDFC"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BD63-$BD66", "$BDF9-$BDFC", "coin-start 876", "the $176E-$1778 writes logged at $BD66 in coin-start 1133 are an interrupt's pushes"]
+        verified_by: [{scene: coin-start, frames: "876"}]
     level_params: []
     confidence: partial
     evidence: ["$ED50-$ED57", "cat routines belong to 2.7-2.9"]
@@ -2327,7 +2382,10 @@ variables:
       end: "Goro at $2200 and the Meowky slots from $2230 up to $2410 or a byte 0 of $FF"
     meaning: "A cat's state (byte 0, like mappy.state); this row has the wave states only, the rest are in the cat sub-phases"
     values:
+      - {value: "$0B", name: knocked_left, meaning: "Hit by a door and thrown to the left (table $D146), then stunned"}
+      - {value: "$0C", name: knocked_right, meaning: "Hit by a door and thrown to the right, then stunned"}
       - {value: "$0D", name: parked, meaning: "meowky.routine $ED50"}
+      - {value: "$FE", name: unused, meaning: "No cat in this slot this round"}
       - {value: "$10", name: caught_by_wave, meaning: "The wave touched it; its routine is now $ED58"}
       - {value: "$11", name: carried, meaning: "Moves with the wave"}
       - {value: "$12", name: chimney, meaning: "Counted, waits above the chimney, then falls ($E82D)"}
@@ -2359,13 +2417,40 @@ variables:
         confidence: verified
         evidence: ["$ED83-$EDA2", "idle 4855"]
         verified_by: [{scene: idle, frames: "4855"}]
+      - from: any
+        to: "$FE"
+        when: "Round setup ($BD42): the slots from the round's cat count (speed row byte 5) up to $2410 are marked unused; the cat tasks stop at the first byte 0 of $FE or more ($C331)"
+        reimpl: "PlayScene::spawn_round_cats (RoundDifficulty::initial_meowky_count cats)"
+        writer_pcs: ["$BD8F"]
+        decided_at: ["$BD8D"]
+        confidence: verified
+        evidence: ["$BD7D-$BD94", "coin-start 876 ($22C0-$23B0 = $FE: 3 cats)", "idle 3639"]
+        verified_by: [{scene: coin-start, frames: "876"}]
+      - from: "0-2"
+        to: "$0C"
+        when: "Knocked to the right by a moving door: the walk or stand check ($E541-$E5B8, $E6EB-$E71E) finds the door slot ahead ($F194: the hinge column under the front edge or up to 2 columns on) with a request (byte 0 not 0), and the door swings at it: walking left at a door that opens right with swing 0-2, or at a door that opens left shutting (swing 4-5), walking right at a door that opens left with swing 3-5. The same code serves Mappy (byte 24 = 0: he is only knocked at swing 0-1 or 5, never stunned)"
+        reimpl: "CatActor::hit_by_door(+1) from CatActor::step_live_physics (Walk) and MansionWorld::open_door"
+        writer_pcs: ["$EC7A"]
+        decided_at: ["$E5A0", "$E5A6", "$E5AA", "$E5AE", "$E5B6", "$E70C", "$E710", "$E714", "$E71C", "$E540", "$E544", "$E54B", "$EC59", "$EC64"]
+        confidence: verified
+        evidence: ["$EC52-$EC64", "$EC76-$EC7A", "idle 2389 (the cat walks left into the door at $20E8 that opens right, which it has just asked to move)"]
+        verified_by: [{scene: idle, frames: "2389"}]
+      - from: "0-2"
+        to: "$0B"
+        when: "Knocked to the left: walking right at a door that opens left with swing 0-2, or at a door that opens right shutting (swing 4-5); walking left at a door that opens right with swing 3-5"
+        reimpl: "CatActor::hit_by_door(-1) from CatActor::step_live_physics (Walk) and MansionWorld::open_door"
+        writer_pcs: ["$EC68"]
+        decided_at: ["$EC59", "$EC64", "$E714", "$E5AE"]
+        confidence: verified
+        evidence: ["$EC66-$EC70", "idle 3935, 4849 ($2260)", "coin-start 1424, 2291 ($2260: the cat walks right into a door that opens left)"]
+        verified_by: [{scene: coin-start, frames: "1424"}, {scene: idle, frames: "3935"}]
     level_params: []
     confidence: partial
-    evidence: ["$C8B2-$C8F2", "$ED58-$EDBE", "the other states belong to the cat sub-phases"]
+    evidence: ["$C8B2-$C8F2", "$ED58-$EDBE", "$EC52-$EC89", "$BD7D-$BD94", "walking states 0-2 and the shaft states are shared with Mappy (mappy.state); the brain sub-phase 2.8 reads the rest"]
     reimpl:
       object: CatActor
       property: state_
-      note: "SweptByWave = $10/$11, ChimneyWait = $12; the hit box is ±13 px in reimpl/ world x, measured against the masters (the ROM's ±15 is in its own x, with the cat's x one less)"
+      note: "DoorKnockback = $0B/$0C (knock_dir_), SweptByWave = $10/$11, ChimneyWait = $12; the hit box is ±13 px in reimpl/ world x, measured against the masters (the ROM's ±15 is in its own x, with the cat's x one less)"
     params:
       - {name: hit_half_width, rom: 15, rom_unit: px, reimpl: 13, reimpl_unit: px, evidence: ["$C8D6-$C8E1", "MicrowaveBeam::hits_cat (idle 2631)"]}
 
@@ -2398,9 +2483,27 @@ variables:
         confidence: verified
         evidence: ["$ED9D-$EDA0", "idle 4856"]
         verified_by: [{scene: idle, frames: "4856"}]
+      - from: any
+        to: "table $D4DE"
+        when: "Round setup: each Meowky in use starts on the spot of the good with its slot number (the first 3 bytes of each goods entry, the list that is the same for every round)"
+        reimpl: "RoundDifficulty::meowky_spawns (wx = x + 1)"
+        writer_pcs: ["$BDA5"]
+        decided_at: ["$BDA1"]
+        confidence: verified
+        evidence: ["$BD96-$BDAE", "coin-start 876 ($2231 = $0180, $2261 = $00C0, $2291 = $00F5)", "kDefaultMeowkySpawns = $D4DE entries 0-6"]
+        verified_by: [{scene: coin-start, frames: "876"}]
+      - from: any
+        to: "$0180"
+        when: "Round setup: Goro starts at x $0180"
+        reimpl: "PlayScene::spawn_round_cats (Goro at wx 385)"
+        writer_pcs: ["$BDDF"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BDDC-$BDDF", "coin-start 876"]
+        verified_by: [{scene: coin-start, frames: "876"}]
     level_params: []
     confidence: partial
-    evidence: ["$ED61-$EDA0"]
+    evidence: ["$ED61-$EDA0", "$BD96-$BDDF", "knocked by a door: table $D146 through $F11E (meowky.move_table)"]
     reimpl:
       object: CatActor
       property: wx_
@@ -2427,9 +2530,27 @@ variables:
         confidence: verified
         evidence: ["$EDA2", "idle 4856"]
         verified_by: [{scene: idle, frames: "4856"}]
+      - from: any
+        to: "table $D4DE"
+        when: "Round setup: the third byte of the good with the cat's slot number"
+        reimpl: "RoundDifficulty::meowky_spawns (uy = y + 16)"
+        writer_pcs: ["$BDA9"]
+        decided_at: ["$BDA1"]
+        confidence: verified
+        evidence: ["$BDA7-$BDA9", "coin-start 876 ($2234 = $40, $2264 = $A0, $2294 = $80)"]
+        verified_by: [{scene: coin-start, frames: "876"}]
+      - from: any
+        to: "$40"
+        when: "Round setup: Goro starts at y $40 (the top floor, the same spot as Meowky 0)"
+        reimpl: "PlayScene::spawn_round_cats (Goro at uy 80)"
+        writer_pcs: ["$BDE3"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BDE1-$BDE3", "coin-start 876"]
+        verified_by: [{scene: coin-start, frames: "876"}]
     level_params: []
     confidence: partial
-    evidence: ["$EDA2"]
+    evidence: ["$EDA2", "$BDA9", "$BDE3"]
     reimpl:
       object: CatActor
       property: uy_
@@ -2465,9 +2586,54 @@ variables:
         confidence: verified
         evidence: ["$EDA4-$EDBE", "$FF6C-$FF74 ($13B1-$13B7 count down every frame)", "idle 4889-4988 (Meowky falls 4988), 4889-5021 (Goro 5021)"]
         verified_by: [{scene: idle, frames: "4889-5021"}]
+      - from: any
+        to: "steps of the first knock entry (1)"
+        when: "Knocked by a door: the step count of the first entry of table $D146; $F11E counts it down and moves to the next entry"
+        reimpl: "CatActor DoorKnockback (kLiveKnockbackDx: 1, 8, 12, ..., 38 px over 14 steps)"
+        writer_pcs: ["$ECAF"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$ECAD-$ECAF", "idle 2389-2403 (x $57 -> $7D: +1, +7, 5 x 4, 3 x 2, 4 x 1)", "table $D146 = (1,0,1) (7,0,1) (4,0,5) (2,0,3) (1,0,4) then $2F"]
+        verified_by: [{scene: idle, frames: "2389-2403"}]
+      - from: any
+        to: "meowky.stun_time"
+        when: "The knock table ends: the foot tile check ($F11E then $ECD9) meets the $2F marker; the stun starts (byte 24 of the actor not 0, so not Mappy)"
+        reimpl: "CatActor DoorKnockback -> Stunned (stun_duration_sec_)"
+        writer_pcs: ["$ED06"]
+        decided_at: ["$ECDD", "$ED01"]
+        confidence: verified
+        evidence: ["$ECFE-$ED06", "idle 2403 ($F0, the attract value)", "coin-start 1438, 2305 ($B4 = 180, round 1)"]
+        verified_by: [{scene: idle, frames: "2403"}, {scene: coin-start, frames: "1438"}]
+      - from: n
+        to: n-1
+        when: "Each frame of the stun; at 0 the blink starts the same frame"
+        reimpl: "CatActor Stunned (state_sec_ up to stun_duration_sec_)"
+        writer_pcs: ["$ED0C"]
+        decided_at: ["$ED0F"]
+        confidence: verified
+        evidence: ["$ED09-$ED11", "idle 2404-2628 ($F0 down, then the wave)", "idle 3950-4129 ($2277, $B4 down to 0)"]
+        verified_by: [{scene: idle, frames: "3950-4129"}]
+      - from: any
+        to: 45
+        when: "The stun has run out: 45 frames of blinking"
+        reimpl: "CatActor Stunned -> Blinking (kBlinkDurationSec = 45 steps)"
+        writer_pcs: ["$ED19"]
+        decided_at: ["$ED0F", "$ED15"]
+        confidence: verified
+        evidence: ["$ED12-$ED19", "idle 4129, 5043"]
+        verified_by: [{scene: idle, frames: "4129"}]
+      - from: n
+        to: n-1
+        when: "Each frame of the blink; at 0 the cat walks again ($E4DE, in the walk direction it had)"
+        reimpl: "CatActor Blinking -> Walk"
+        writer_pcs: ["$ED1F"]
+        decided_at: ["$ED22"]
+        confidence: verified
+        evidence: ["$ED1C-$ED22", "$ED33-$ED38", "idle 4130-4174 ($2277 45 down to 0, walking at 4175)"]
+        verified_by: [{scene: idle, frames: "4130-4174"}]
     level_params: []
     confidence: partial
-    evidence: ["$ED8C-$EDBE"]
+    evidence: ["$ED8C-$EDBE", "$ECAD-$ED22", "walking uses it for the pose ($E63B, mappy.anim_counter)"]
     reimpl:
       object: CatActor
       property: chimney_wait_sec_
@@ -2923,6 +3089,548 @@ variables:
     params:
       - {name: banner_speed, rom: 2, rom_unit: px, reimpl: 2, reimpl_unit: px, evidence: ["$CFDD ($0200)", "kHurryBannerSpeedPxPerSec"]}
 
+  - id: meowky.kind
+    kind: game
+    object: meowky
+    address: "$2248"
+    size: 1
+    slots:
+      stride: 48
+      end: "Goro at $2218 and the Meowky slots from $2248 up to $2410 or a byte 0 of $FE/$FF"
+    meaning: "Who the actor is (byte 24; Mappy's is 0): $10 a Meowky, $08 Goro; it is also the first tile of its pictures"
+    values:
+      - {value: "$10", name: meowky, meaning: "Meowky: tiles from $10; can be stunned"}
+      - {value: "$08", name: goro, meaning: "Goro: tiles from $08"}
+    transitions:
+      - from: any
+        to: "$10"
+        when: "Round setup: every Meowky slot"
+        reimpl: "CatActor::Kind::Meowky"
+        writer_pcs: ["$BD55"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BD53-$BD55", "coin-start 876 (round 1 setup), idle 3639 (demo setup)"]
+        verified_by: [{scene: coin-start, frames: "876"}]
+      - from: any
+        to: "$08"
+        when: "Round setup: Goro"
+        reimpl: "CatActor::Kind::Goro"
+        writer_pcs: ["$BDE9"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BDE5-$BDE9", "coin-start 876"]
+        verified_by: [{scene: coin-start, frames: "876"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$BD55", "$BDE9", "read at $E4F5, $E526, $E59D, $ECB2, $ED01, $ED12 (0 = Mappy: no stun, no door bonus)"]
+    reimpl:
+      object: CatActor
+      property: kind_
+      note: "Mappy is a class of its own (MappyActor)"
+    params: []
+
+  - id: meowky.tile
+    kind: draw
+    object: meowky
+    address: "$223A"
+    size: 1
+    slots:
+      stride: 48
+      end: "Goro at $220A and the Meowky slots from $223A up to $2410 or a byte 0 of $FE/$FF"
+    meaning: "Sprite tile of a cat (byte 10, like Mappy's $200A): its kind plus the pose"
+    values:
+      - {value: "kind + 6", name: knocked, meaning: "Thrown by a door and stunned ($16 Meowky, $0E Goro)"}
+      - {value: "$7B / $27", name: knocked_bumped, meaning: "Thrown while byte 43 is set (meowky.bumped): $7B Meowky, $27 Goro"}
+    transitions:
+      - from: any
+        to: "kind ($10 / $08)"
+        when: "Round setup: the standing picture"
+        reimpl: "CatActor::select_sprite_frame (frame 0)"
+        writer_pcs: ["$BD58", "$BDE7"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BD58", "$BDE7", "coin-start 876"]
+        verified_by: [{scene: coin-start, frames: "876"}]
+      - from: any
+        to: "kind + 6"
+        when: "Knocked by a door ($0B/$0C): the stunned picture for the whole throw, stun and blink"
+        reimpl: "CatActor::select_sprite_frame (DoorKnockback, Stunned, Blinking: frame 6)"
+        writer_pcs: ["$ECA5"]
+        decided_at: ["$EC8F", "$EC96"]
+        confidence: verified
+        evidence: ["$EC8C-$ECA5", "idle 2389 ($16)", "idle 3935, 4849 ($226A = $16)", "coin-start 1424"]
+        verified_by: [{scene: idle, frames: "2389"}]
+      - from: any
+        to: "kind + (state AND 1)"
+        when: "The throw lands on the edge of a shaft (foot tile $1A, $1B or $60-$67): the cat drops into the shaft like a hop ($E7E3)"
+        reimpl: "none: a knocked cat in reimpl/ stays on its floor"
+        writer_pcs: ["$ED45"]
+        decided_at: ["$ECE6", "$ECEA", "$ECEE", "$ECF2"]
+        confidence: hypothesis
+        evidence: ["$ED3B-$ED4D", "never seen in idle or coin-start"]
+    level_params: []
+    confidence: partial
+    evidence: ["$BD58", "$ECA5", "$ED45", "walking poses $E652/$E7B9 (mappy.walk_pose)"]
+    reimpl:
+      object: CatActor
+      property: select_sprite_frame()
+      note: "The frame index into sprites/meowky.png or goro.png; 6 is the stunned picture"
+    params: []
+
+  - id: meowky.sprite_slot
+    kind: draw
+    object: meowky
+    address: "$2249"
+    size: 2
+    slots:
+      stride: 48
+      end: "Meowky slots from $2249; Goro's is goro.sprite_slot"
+    meaning: "Sprite slot of a Meowky: $111E + 2 x its slot number"
+    values: []
+    transitions:
+      - from: any
+        to: "$111E + 2 x slot"
+        when: "Round setup ($13D1 counts 0, 2, 4, ...)"
+        reimpl: "CatActor (draw order is the draw list order)"
+        writer_pcs: ["$BD60"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BD5A-$BD60", "coin-start 876 ($224A = $1E ... $23FA = $30)"]
+        verified_by: [{scene: coin-start, frames: "876"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$BD60", "moved for hops like goro.sprite_slot ($E7ED)"]
+    reimpl:
+      object: CatActor
+      property: null
+      note: "Sprite slots are not modelled"
+    params: []
+
+  - id: meowky.brain
+    kind: game
+    object: meowky
+    address: "$2251"
+    size: 2
+    slots:
+      stride: 48
+      end: "Goro at $2221 and the Meowky slots from $2251 up to $2410 or a byte 0 of $FE/$FF"
+    meaning: "Where a cat's brain resumes (byte 33, called at $C219 for Meowkies and $C3EF for Goro): the chase decisions of sub-phase 2.8"
+    values:
+      - {value: "$C228", name: meowky_start, meaning: "Meowky brain from its start"}
+      - {value: "$C3F3", name: goro_start, meaning: "Goro's brain from its start"}
+    transitions:
+      - from: any
+        to: "$C228 / $C3F3"
+        when: "Round setup"
+        reimpl: "CatActor::spawn_live (ai_goal_ ChaseMappy for a Meowky, Patrol for Goro)"
+        writer_pcs: ["$BD6B", "$BE01"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BD68-$BD6B", "$BDFE-$BE01", "coin-start 876"]
+        verified_by: [{scene: coin-start, frames: "876"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$BD6B", "$BE01", "the brain writes it back (sub-phases 2.8 and 2.9)"]
+    reimpl:
+      object: CatActor
+      property: ai_goal_
+      note: "reimpl/ keeps a goal, not a resume address"
+    params: []
+
+  - id: meowky.walk_speed
+    kind: game
+    object: meowky
+    address: "$2236"
+    size: 2
+    slots:
+      stride: 48
+      end: "Goro at $2206 and the Meowky slots from $2236 up to $2410 or a byte 0 of $FE/$FF"
+    meaning: "Floor speed of a cat in 1/256 px a frame: $E0 (Meowky) or $100 (Goro) plus byte 1 of the round's speed row"
+    values:
+      - {value: "$00E0", name: meowky_round_1, meaning: "0.875 px a frame"}
+      - {value: "$0100", name: goro_round_1, meaning: "1 px a frame"}
+    transitions:
+      - from: any
+        to: "$E0 + row byte 1"
+        when: "Round setup, every Meowky slot"
+        reimpl: "RoundDifficulty meowky_walk_speed_px_per_sec (224 + cat_add)"
+        writer_pcs: ["$BDD0"]
+        decided_at: ["$BDC8"]
+        confidence: verified
+        evidence: ["$BDCA-$BDD0", "coin-start 876 ($00E0)"]
+        verified_by: [{scene: coin-start, frames: "876"}]
+      - from: any
+        to: "$100 + row byte 1"
+        when: "Round setup, Goro"
+        reimpl: "RoundDifficulty goro_walk_speed_px_per_sec (256 + cat_add)"
+        writer_pcs: ["$BDBD"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BDB7-$BDBD", "coin-start 876 ($0100)"]
+        verified_by: [{scene: coin-start, frames: "876"}]
+    level_params: ["flow.speed_row"]
+    confidence: verified
+    evidence: ["$BDB7-$BDDA", "table $D173 byte 1 (knowledge/logic/hurry-up-gosenzo-and-rounds.md c_add)"]
+    reimpl:
+      object: RoundDifficulty
+      property: meowky_walk_speed_px_per_sec
+      note: "goro_walk_speed_px_per_sec for Goro; CatActor::configure_tuning"
+    params:
+      - {name: meowky_walk_base, rom: 224, rom_unit: value, reimpl: 224, reimpl_unit: value, evidence: ["$BDCD"]}
+      - {name: goro_walk_base, rom: 256, rom_unit: value, reimpl: 256, reimpl_unit: value, evidence: ["$BDBA"]}
+
+  - id: meowky.shaft_speed
+    kind: game
+    object: meowky
+    address: "$2238"
+    size: 2
+    slots:
+      stride: 48
+      end: "Goro at $2208 and the Meowky slots from $2238 up to $2410 or a byte 0 of $FE/$FF"
+    meaning: "Shaft speed of a cat: its walk speed plus $100"
+    values:
+      - {value: "$01E0", name: meowky_round_1, meaning: "1.875 px a frame"}
+      - {value: "$0200", name: goro_round_1, meaning: "2 px a frame"}
+    transitions:
+      - from: any
+        to: "walk speed + $100"
+        when: "Round setup, every Meowky slot"
+        reimpl: "RoundDifficulty meowky_shaft_speed_px_per_sec (480 + cat_add)"
+        writer_pcs: ["$BDD5"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BDD2-$BDD5", "coin-start 876 ($01E0)"]
+        verified_by: [{scene: coin-start, frames: "876"}]
+      - from: any
+        to: "walk speed + $100"
+        when: "Round setup, Goro"
+        reimpl: "RoundDifficulty goro_shaft_speed_px_per_sec (512 + cat_add)"
+        writer_pcs: ["$BDC2"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BDBF-$BDC2", "coin-start 876 ($0200)"]
+        verified_by: [{scene: coin-start, frames: "876"}]
+    level_params: ["flow.speed_row"]
+    confidence: verified
+    evidence: ["$BDBF-$BDD5"]
+    reimpl:
+      object: RoundDifficulty
+      property: meowky_shaft_speed_px_per_sec
+      note: "goro_shaft_speed_px_per_sec for Goro"
+    params:
+      - {name: meowky_shaft_base, rom: 480, rom_unit: value, reimpl: 480, reimpl_unit: value, evidence: ["$BDD2"]}
+      - {name: goro_shaft_base, rom: 512, rom_unit: value, reimpl: 512, reimpl_unit: value, evidence: ["$BDBF"]}
+
+  - id: meowky.stun_time
+    kind: game
+    object: meowky
+    address: "$13DD"
+    size: 1
+    slots: null
+    meaning: "How many frames a cat stays stunned after a door knocks it (byte 2 of the round's speed row)"
+    values:
+      - {value: "$B4", name: round_1, meaning: "180 frames"}
+      - {value: "$F0", name: attract, meaning: "240 frames in the attract mode ($A5C6)"}
+    transitions:
+      - from: any
+        to: "row byte 2"
+        when: "Round setup"
+        reimpl: "RoundDifficulty::stun_and_hide_sec (TierSpec::stun_steps)"
+        writer_pcs: ["$BE06"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BE04-$BE06", "coin-start 876 ($B4)", "idle 3639 ($B4)"]
+        verified_by: [{scene: coin-start, frames: "876"}]
+    level_params: ["flow.speed_row"]
+    confidence: partial
+    evidence: ["$BE06", "$A5C6 (attract, its sub-phase)", "read at $ED03"]
+    reimpl:
+      object: CatActor
+      property: stun_duration_sec_
+      note: "From RoundDifficulty through CatActor::configure_tuning"
+    params:
+      - {name: stun_round_1, rom: 180, rom_unit: frame, reimpl: 2.97, reimpl_unit: s, evidence: ["$D175", "kRoundTiers Round 1"]}
+
+  - id: meowky.facing
+    kind: game
+    object: meowky
+    address: "$223C"
+    size: 1
+    slots:
+      stride: 48
+      end: "Goro at $220C and the Meowky slots from $223C up to $2410 or a byte 0 of $FE/$FF"
+    meaning: "Which way a cat faces (byte 12, like mappy.facing): 0 left, 2 right"
+    values:
+      - {value: 0, name: left, meaning: "Facing left"}
+      - {value: 2, name: right, meaning: "Facing right"}
+    transitions:
+      - from: any
+        to: 0
+        when: "Knocked right ($0C): the flip is cleared, so the stunned cat faces left, back at the door"
+        reimpl: "CatActor::hit_by_door (facing_right_ = knock_dir_ < 0)"
+        writer_pcs: ["$EC78"]
+        decided_at: ["$EC59", "$EC64"]
+        confidence: verified
+        evidence: ["$EC76-$EC78", "idle 2389"]
+        verified_by: [{scene: idle, frames: "2389"}]
+      - from: any
+        to: 2
+        when: "Knocked left ($0B): faces right, back at the door"
+        reimpl: "CatActor::hit_by_door (facing_right_ = knock_dir_ < 0)"
+        writer_pcs: ["$EC6C"]
+        decided_at: ["$EC59", "$EC64"]
+        confidence: verified
+        evidence: ["$EC6A-$EC6C", "coin-start 1424", "idle 3935"]
+        verified_by: [{scene: coin-start, frames: "1424"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$EC6C", "$EC78", "walking writes it like Mappy's ($E654, $E7BD)"]
+    reimpl:
+      object: CatActor
+      property: facing_right_
+      note: "true = 2"
+    params: []
+
+  - id: meowky.event
+    kind: game
+    object: meowky
+    address: "$224B"
+    size: 1
+    slots:
+      stride: 48
+      end: "Goro at $221B and the Meowky slots from $224B up to $2410 or a byte 0 of $FE/$FF"
+    meaning: "What a cat last met (byte 27, like mappy.event) for its brain; a door knock is 4 + the direction bit"
+    values:
+      - {value: 4, name: knocked_left, meaning: "Thrown left by a door"}
+      - {value: 5, name: knocked_right, meaning: "Thrown right by a door"}
+    transitions:
+      - from: any
+        to: "4 or 5"
+        when: "Knocked by a door: 4 for $0B, 5 for $0C"
+        reimpl: "CatActor::hit_by_door (ai_goal_ AvoidObstacleFloor, escape_dir_)"
+        writer_pcs: ["$EC84"]
+        decided_at: ["$EC59", "$EC64"]
+        confidence: verified
+        evidence: ["$EC80-$EC84", "idle 2389 ($224B = 5)", "idle 3935 ($227B = 4)", "coin-start 1424"]
+        verified_by: [{scene: idle, frames: "2389"}, {scene: idle, frames: "3935"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$EC84", "the other values are mappy.event's; the brain (2.8) reads it at $C12C-$C149"]
+    reimpl:
+      object: CatActor
+      property: ai_goal_
+      note: "No field: hit_by_door sets the goal straight away"
+    params: []
+
+  - id: meowky.event_y
+    kind: game
+    object: meowky
+    address: "$224F"
+    size: 1
+    slots:
+      stride: 48
+      end: "Goro at $221F and the Meowky slots from $224F up to $2410 or a byte 0 of $FE/$FF"
+    meaning: "The y that goes with meowky.event (byte 31, like mappy.event_y)"
+    values: []
+    transitions:
+      - from: any
+        to: "the cat's y"
+        when: "Knocked by a door: the floor it was knocked on"
+        reimpl: "CatActor::hit_by_door (obstacle_floor_uy_ = uy_)"
+        writer_pcs: ["$EC89"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$EC87-$EC89", "idle 2389 ($E0)", "idle 3935, 4849", "coin-start 1424 ($A0)"]
+        verified_by: [{scene: idle, frames: "2389"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$EC89", "read by the brain at $C152, $C2D8, $C306, $C400"]
+    reimpl:
+      object: CatActor
+      property: obstacle_floor_uy_
+      note: "Floor the cat should leave after the knock"
+    params: []
+
+  - id: meowky.move_table
+    kind: game
+    object: meowky
+    address: "$2240"
+    size: 2
+    slots:
+      stride: 48
+      end: "Goro at $2210 and the Meowky slots from $2240 up to $2410 or a byte 0 of $FE/$FF"
+    meaning: "Pointer into a movement table played by $F11E (like mappy.move_table)"
+    values:
+      - {value: "$D146", name: knocked, meaning: "Thrown by a door: dx 1, 7, 4 x 5, 2 x 3, 1 x 4 (38 px in 14 frames) in the knock direction, then the $2F marker"}
+    transitions:
+      - from: any
+        to: "$D146"
+        when: "Knocked by a door"
+        reimpl: "CatActor DoorKnockback (kLiveKnockbackDx)"
+        writer_pcs: ["$ECAA"]
+        decided_at: ["$EC59", "$EC64"]
+        confidence: verified
+        evidence: ["$ECA7-$ECAA", "idle 2389-2403 (x $57 to $7D)", "coin-start 1424"]
+        verified_by: [{scene: idle, frames: "2389-2403"}]
+      - from: any
+        to: "$D0E6"
+        when: "The throw ends over a shaft edge: the hop table, then the fall"
+        reimpl: "none: a knocked cat in reimpl/ stays on its floor"
+        writer_pcs: ["$ED4A"]
+        decided_at: ["$ECE6", "$ECEA", "$ECEE", "$ECF2"]
+        confidence: hypothesis
+        evidence: ["$ED47-$ED4D", "never seen in idle or coin-start"]
+    level_params: []
+    confidence: partial
+    evidence: ["$ECAA", "$ED4A", "the walk and shaft tables are mappy.move_table's"]
+    reimpl:
+      object: CatActor
+      property: null
+      note: "kLiveKnockbackDx is the knock table played back"
+    params:
+      - {name: knock_steps, rom: 14, rom_unit: frame, reimpl: 0.231, reimpl_unit: s, evidence: ["$D146", "kKnockbackDurationSec"]}
+      - {name: knock_distance, rom: 38, rom_unit: px, reimpl: 38, reimpl_unit: px, evidence: ["$D146", "kLiveKnockbackDx"]}
+
+  - id: meowky.bumped
+    kind: game
+    object: meowky
+    address: "$225B"
+    size: 1
+    slots:
+      stride: 48
+      end: "Goro at $222B and the Meowky slots from $225B up to $2410 or a byte 0 of $FE/$FF"
+    meaning: "Byte 43: set by the brain when Mappy is in state $0B/$0C within 8 px ($C272, $C4E2, sub-phase 2.8); a knock with it set uses tile $7B/$27 and gives no door bonus"
+    values:
+      - {value: 0, name: clear, meaning: "Normal"}
+      - {value: 1, name: set, meaning: "Knocked through Mappy"}
+    transitions:
+      - from: any
+        to: 0
+        when: "The blink ends ($ED33) or the throw drops into a shaft ($ED3B)"
+        reimpl: "none: reimpl/ has no such knock"
+        writer_pcs: ["$ED35", "$ED3B"]
+        decided_at: ["$ED22", "$ECE6"]
+        confidence: partial
+        evidence: ["$ED33-$ED3B", "idle 4174, 5088 ($228B = 0 at $ED35)", "$ED3B not seen"]
+        verified_by: [{scene: idle, frames: "4174"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$ED35", "$ED3B", "set at $C272/$C4E2 (2.8)"]
+    reimpl:
+      object: CatActor
+      property: null
+      note: "Not modelled"
+    params: []
+
+  - id: meowky.door_push
+    kind: game
+    object: meowky
+    address: "$224E"
+    size: 1
+    slots:
+      stride: 48
+      end: "Goro at $221E and the Meowky slots from $224E up to $2410 or a byte 0 of $FE/$FF"
+    meaning: "A cat has asked a door to open and waits for it (byte 30, like mappy.door_push): while set it does not ask again"
+    values:
+      - {value: 0, name: free, meaning: "Checks for a shut door under its front edge each frame ($EFD5)"}
+      - {value: 2, name: waiting, meaning: "Its request is pending"}
+    transitions:
+      - from: 0
+        to: 2
+        when: "With door.push_request 0 -> 2 (the cat walked into a shut normal door)"
+        reimpl: "CatActor waiting_door_idx_ (set when it opens the door)"
+        writer_pcs: ["$F009"]
+        decided_at: ["$C33B", "$C587", "$F002"]
+        confidence: verified
+        evidence: ["$F005-$F009", "idle 2389 ($224E)", "idle 4288 ($221E Goro)", "coin-start 1424 ($227E)"]
+        verified_by: [{scene: idle, frames: "2389"}, {scene: coin-start, frames: "1424"}]
+      - from: 2
+        to: 0
+        when: "The byte at the pointer in byte 18 is 0: the door slot's request has been served (the throw or the walk check has put the door slot there, $F194)"
+        reimpl: "CatActor::step_live_physics (waiting_door_idx_ = -1 when the door stops opening)"
+        writer_pcs: ["$C344"]
+        decided_at: ["$C342"]
+        confidence: verified
+        evidence: ["$C33D-$C347", "idle 2398 (door $20E8 served at 2397)", "coin-start 1433, 2300", "Goro's copy is $C590 (sub-phase 2.9)"]
+        verified_by: [{scene: idle, frames: "2398"}, {scene: coin-start, frames: "1433"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$C338-$C349", "$EFD5-$F00C"]
+    reimpl:
+      object: CatActor
+      property: waiting_door_idx_
+      note: "Cleared when the door is no longer opening"
+    params: []
+
+  - id: meowky.door_ahead
+    kind: game
+    object: meowky
+    address: "$2242"
+    size: 2
+    slots:
+      stride: 48
+      end: "Goro at $2212 and the Meowky slots from $2242 up to $2410 or a byte 0 of $FE/$FF"
+    meaning: "Byte 18 (like mappy.door_ahead): the tilemap address of the shut door tile the cat walked into, then the door slot ahead ($F194)"
+    values: []
+    transitions:
+      - from: any
+        to: "tile address - 1"
+        when: "$EFD5 finds tile $88 or $89 under the cat's front edge"
+        reimpl: "CatActor::step_live_physics (Walk: probe_wx within the hinge column)"
+        writer_pcs: ["$EFE5"]
+        decided_at: ["$EFDC", "$EFE0"]
+        confidence: verified
+        evidence: ["$EFD5-$EFE5", "idle 2389 ($2242 = $063B)", "idle 4288 ($2212 Goro)", "coin-start 1424"]
+        verified_by: [{scene: idle, frames: "2389"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$EFE5", "$F1CE (door slot, mappy.door_ahead)"]
+    reimpl:
+      object: CatActor
+      property: null
+      note: "No field: the doors list is searched each step"
+    params: []
+
+  - id: meowky.offscreen
+    kind: draw
+    object: meowky
+    address: "$2256"
+    size: 1
+    slots:
+      stride: 48
+      end: "Goro at $2226 and the Meowky slots from $2256 up to $2410 or a byte 0 of $FE/$FF"
+    meaning: "Byte 38: 1 when the cat is outside the scroll window this frame (its sprite is hidden), else 0; the game-over and round-end code read it"
+    values:
+      - {value: 0, name: shown, meaning: "Inside $13CC-$13CE"}
+      - {value: 1, name: hidden, meaning: "Outside: sprite byte +$80 cleared"}
+    transitions:
+      - from: any
+        to: 0
+        when: "Every frame the cat's x + $11 is not below the window's left edge ($13CC) and x not past its right edge ($13CE)"
+        reimpl: "CatActor::emit_draw (Camera::world_to_screen_x culls)"
+        writer_pcs: ["$C381"]
+        decided_at: ["$C357", "$C35D", "$C361", "$C367"]
+        confidence: verified
+        evidence: ["$C352-$C384", "idle 2331-5264", "coin-start 876-2999"]
+        verified_by: [{scene: idle, frames: "2331"}]
+      - from: any
+        to: 1
+        when: "Otherwise"
+        reimpl: "CatActor::emit_draw (nothing drawn)"
+        writer_pcs: ["$C38C"]
+        decided_at: ["$C357", "$C35D", "$C361", "$C367"]
+        confidence: verified
+        evidence: ["$C386-$C38C", "idle 2714-4855", "coin-start 968-2999"]
+        verified_by: [{scene: idle, frames: "2714"}, {scene: coin-start, frames: "968"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$C331-$C392", "read at $B7F9-$B828"]
+    reimpl:
+      object: CatActor
+      property: null
+      note: "Not kept: drawing culls by the camera"
+    params: []
+
 draw_rules:
   - id: trampoline.color
     object: trampoline
@@ -3204,6 +3912,32 @@ draw_rules:
       note: "rebuild_beam_notches puts the power notch over power doors; Door::emit_draw draws them shut"
     params: []
 
+  - id: meowky.sprite
+    object: meowky
+    derived_from: [meowky.x, meowky.y, meowky.tile, meowky.offscreen]
+    rule: "Each frame after its routine ($C34C) a cat inside the scroll window writes tile (byte 10), colour (byte 11) and flip (byte 12) to its sprite slot (meowky.sprite_slot), with the screen position from $F234 (x, y in $13E3); outside, the slot's +$80 byte is cleared"
+    writer_pcs: ["$C375", "$C379", "$C37D", "$C386"]
+    confidence: verified
+    evidence: ["$C34F-$C38C", "idle 2331-5264 ($111E-$1122, $121E-$1222)", "coin-start 876-2999"]
+    reimpl:
+      object: CatActor
+      property: emit_draw()
+      note: "Sprite from sprites/meowky.png or goro.png by select_sprite_frame(), flipped by facing_right_"
+    params: []
+  - id: meowky.stun_blink
+    object: meowky
+    derived_from: [meowky.timer, meowky.state]
+    rule: "During the 45-frame blink after a stun the colour byte (11) is $0F on frames where the count after its decrement (44 down to 1) has bit 2 clear, 0 (the normal colours) otherwise, so 4 frames each starting with 1 normal frame; 0 again when the blink ends"
+    writer_pcs: ["$ED2D", "$ED30", "$ED33"]
+    confidence: verified
+    evidence: ["$ED24-$ED33", "idle 4130-4174 ($226B: 0 at 4130, $0F from 4131)", "idle 5043-5088"]
+    reimpl:
+      object: CatActor
+      property: select_sprite_frame()
+      note: "Blinking alternates frame 9 and frame 6 on bit 2 of the steps in the blink; the phase against the ROM's count has not been compared on the screen"
+    params:
+      - {name: blink_time, rom: 45, rom_unit: frame, reimpl: 0.7425, reimpl_unit: s, evidence: ["$ED17", "kBlinkDurationSec"]}
+
 write_sites:
   - pc: "$C654"
     category: sound
@@ -3405,3 +4139,33 @@ write_sites:
     meaning: "Round setup of the goods: the $FF end marker in byte 8 of the last slot"
     confidence: verified
     evidence: ["$BE58", "coin-start 870"]
+  - pc: "$BD50"
+    category: temp
+    meaning: "Round setup of the Meowky slots: $13D1 = 0, twice the slot number for the sprite slot"
+    confidence: verified
+    evidence: ["$BD50-$BD60", "coin-start 876"]
+  - pc: "$BD6E"
+    category: temp
+    meaning: "Round setup: $13D1 + 1 (first of two)"
+    confidence: verified
+    evidence: ["$BD6E", "coin-start 876 (1, 3, ... $13)"]
+  - pc: "$BD71"
+    category: temp
+    meaning: "Round setup: $13D1 + 1 (second of two: the next sprite slot)"
+    confidence: verified
+    evidence: ["$BD71", "coin-start 876 (2, 4, ... $14)"]
+  - pc: "$BDF0"
+    category: init
+    meaning: "Round setup: Goro's byte 35 = $0C, the direction memory his brain keeps (read and written at $C3D0-$C3DB, sub-phase 2.9)"
+    confidence: verified
+    evidence: ["$BDEC-$BDF0", "coin-start 876"]
+  - pc: "$BE09"
+    category: init
+    meaning: "Round setup: $1454 = 0, a count raised at $EE25/$EECD and lowered at $EE42/$EEEF; task $CDEF works on the slots from $1490 while it is not 0"
+    confidence: verified
+    evidence: ["$BE09", "coin-start 876"]
+  - pc: "$C36B"
+    category: temp
+    meaning: "Cat sprite output: the cat's y in $13E3 for the screen position routine $F234"
+    confidence: verified
+    evidence: ["$C369-$C370", "idle 2331-5264"]

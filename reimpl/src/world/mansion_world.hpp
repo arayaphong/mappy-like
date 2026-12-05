@@ -89,6 +89,9 @@ public:
 
 private:
     void resolve_microwave(const MicrowaveBeam::StepResult& mw_res);
+    // A door Mappy opened knocks the cats in its swing area (swing_dir: the side it opens to).
+    void knock_cats_at_door(const Door& door, int swing_dir);
+    void add_door_knock_bonus(int cats);
     MansionLayout layout_;
     RoundDifficulty difficulty_ = make_round_difficulty(1);
     Camera camera_;

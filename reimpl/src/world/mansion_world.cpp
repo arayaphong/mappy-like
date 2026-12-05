@@ -7,6 +7,11 @@
 
 namespace mappy {
 
+namespace {
+// A cat knocked by a door that Mappy pushed and that is still moving.
+constexpr int kDoorKnockPoints = 50;
+}  // namespace
+
 void MansionWorld::load(const MansionLayout& layout) {
     layout_ = layout;
     difficulty_ = make_round_difficulty(1);
@@ -138,24 +143,14 @@ void MansionWorld::open_door(std::size_t door_index) {
     if (!door.open()) {
         return;
     }
+    door.set_mappy_request();
     // Normal door slams immediately onto any nearby cat in the swing direction.
     if (!door.is_power()) {
         if (hud_.score_enabled) {
             pending_sfx_.emplace_back("sfx_door");
         }
         const int swing_dir = door.opens_right() ? 1 : -1;
-        for (CatActor& cat : cats_) {
-            if (!cat.is_active() || cat.is_swept()) {
-                continue;
-            }
-            const bool same_floor = std::abs(cat.uy() - (door.uy() + 8.0)) < 6.0;
-            const bool in_swing = (swing_dir > 0)
-                                ? (cat.wx() >= door.wx() - 4.0 && cat.wx() <= door.wx() + 24.0)
-                                : (cat.wx() <= door.wx() + 28.0 && cat.wx() >= door.wx() - 16.0);
-            if (same_floor && in_swing) {
-                cat.hit_by_door(swing_dir);
-            }
-        }
+        knock_cats_at_door(door, swing_dir);
         if (gosenzo_.is_active()) {
             const bool same_floor = std::abs(gosenzo_.uy() - (door.uy() + 8.0)) < 6.0;
             const bool in_swing = (swing_dir > 0)
@@ -175,8 +170,35 @@ void MansionWorld::press_door(std::size_t door_index) {
     Door& door = doors_[door_index];
     if (door.is_closed()) {
         open_door(door_index);
-    } else if (door.is_open()) {
-        door.close();
+    } else if (door.is_open() && door.close()) {
+        // Shutting knocks only the cats that walk into it (CatActor::step_live_physics).
+        door.set_mappy_request();
+    }
+}
+
+void MansionWorld::knock_cats_at_door(const Door& door, int swing_dir) {
+    int knocked = 0;
+    for (CatActor& cat : cats_) {
+        if (!cat.is_active() || cat.is_swept()) {
+            continue;
+        }
+        const bool same_floor = std::abs(cat.uy() - (door.uy() + 8.0)) < 6.0;
+        const bool in_swing = (swing_dir > 0)
+                            ? (cat.wx() >= door.wx() - 4.0 && cat.wx() <= door.wx() + 24.0)
+                            : (cat.wx() <= door.wx() + 28.0 && cat.wx() >= door.wx() - 16.0);
+        if (same_floor && in_swing) {
+            if (cat.is_knockable()) {
+                ++knocked;
+            }
+            cat.hit_by_door(swing_dir);
+        }
+    }
+    add_door_knock_bonus(knocked);
+}
+
+void MansionWorld::add_door_knock_bonus(int cats) {
+    if (cats > 0 && hud_.score_enabled) {
+        hud_.score_1up += kDoorKnockPoints * cats;
     }
 }
 
@@ -203,6 +225,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     }
     const MicrowaveBeam::StepResult mw_res = microwave_.update(dt_sec, camera_.scroll_px());
 
+    int door_knock_bonus = 0;
     CatActor::LiveUpdateContext cat_ctx{
         layout_,
         doors_,
@@ -213,6 +236,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         mappy_.uy(),
         !mappy_.is_on_floor(),
         mappy_caught_,
+        door_knock_bonus,
     };
     auto update_cat = [&](CatActor& cat) {
         if (cat.is_live_ai()) {
@@ -231,6 +255,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
             update_cat(cat);
         }
     }
+    add_door_knock_bonus(door_knock_bonus);
     gosenzo_.update(dt_sec,
                     layout_,
                     doors_,
@@ -330,6 +355,7 @@ void MansionWorld::step_microwave_only(double dt_sec) {
         return;
     }
     const MicrowaveBeam::StepResult mw_res = microwave_.update(dt_sec, camera_.scroll_px());
+    int door_knock_bonus = 0;
     CatActor::LiveUpdateContext cat_ctx{
         layout_,
         doors_,
@@ -340,6 +366,7 @@ void MansionWorld::step_microwave_only(double dt_sec) {
         mappy_.uy(),
         !mappy_.is_on_floor(),
         mappy_caught_,
+        door_knock_bonus,
     };
     // Every other cat is parked; the ones the wave carries keep moving with it.
     for (CatActor& cat : cats_) {

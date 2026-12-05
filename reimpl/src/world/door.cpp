@@ -58,6 +58,7 @@ bool Door::open() {
     }
     opening_ = true;
     open_sec_ = 0.0;
+    mappy_request_ = false;
     return true;
 }
 
@@ -77,6 +78,7 @@ bool Door::close() {
     opening_ = false;
     closing_ = true;
     close_sec_ = 0.0;
+    mappy_request_ = false;
     if (fired_microwave_) {
         is_power_ = false;
     }

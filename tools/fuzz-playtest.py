@@ -382,6 +382,31 @@ def scenario_microwave_after_catch(program):
     return {"name": "microwave_after_catch_r2", "steps": 2600, "violations": violations}
 
 
+def scenario_door_close_knock(program):
+    # Round 1, evasive seed 2: Mappy shuts an open door at step 2098 and a cat walking into it
+    # is knocked. The ROM (knowledge/maps/states.yaml meowky.state $0B/$0C) knocks a cat at a
+    # shutting door whichever way it walks, back the way the door shuts, and a door Mappy pushed
+    # that is still moving gives 50 points for each cat it knocks ($ECB2-$ECCE, table $D454).
+    records = run_trace(program, 2200, "play", 1, make_evasive_play_script(240, 2600, seed=2))
+    violations = check_universal_invariants(records)
+    hits = []
+    for i in range(1, len(records)):
+        a, b = records[i - 1], records[i]
+        closing = [d for d in b["doors"] if d.get("closing")]
+        if not closing:
+            continue
+        for j, c in enumerate(b["cats"]):
+            if (j < len(a["cats"]) and c.get("state") == "door_knockback"
+                    and a["cats"][j].get("state") != "door_knockback"):
+                hits.append((i, b["score"] - a["score"]))
+    if not hits:
+        violations.append({"rule": "SETUP", "step": 2199, "detail": "no cat knocked by a shutting door"})
+    elif any(gain != 50 for _, gain in hits):
+        violations.append({"rule": "DOOR_KNOCK_BONUS", "step": hits[0][0],
+                           "detail": f"score gains at the knocks: {hits}, want 50 each"})
+    return {"name": "door_close_knock_r1", "steps": 2200, "violations": violations}
+
+
 def scenario_goro_no_freeze(program, round_num, seed, steps=2600):
     inp = make_evasive_play_script(240, steps, seed=seed)
     records = run_trace(program, steps, "play", round_num, inp)
@@ -467,6 +492,7 @@ SCENARIOS = {
     "trampoline_break_r1": lambda p: scenario_trampoline_break(p),
     "door_toggle_r1": lambda p: scenario_door_toggle(p),
     "microwave_after_catch_r2": lambda p: scenario_microwave_after_catch(p),
+    "door_close_knock_r1": lambda p: scenario_door_close_knock(p),
     "goro_no_freeze_r1": lambda p: scenario_goro_no_freeze(p, 1, 701),
     "goro_no_freeze_r2": lambda p: scenario_goro_no_freeze(p, 2, 702),
     "goro_no_freeze_r4": lambda p: scenario_goro_no_freeze(p, 4, 711, steps=2000),

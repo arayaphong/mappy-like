@@ -20,6 +20,9 @@ public:
     bool is_opening() const { return opening_ && progress_ < 3.0; }
     bool is_closing() const { return closing_; }
     bool is_open() const { return !closing_ && progress_ >= 3.0; }
+    // Moving because Mappy pushed it, until the swing ends (a cat that opens it clears this).
+    bool mappy_request_pending() const { return mappy_request_ && (is_opening() || closing_); }
+    void set_mappy_request() { mappy_request_ = true; }
     bool is_power() const { return is_power_; }
     bool opens_right() const { return opens_right_; }
     double wx() const { return wx_; }
@@ -60,6 +63,7 @@ private:
     bool closing_ = false;
     double close_sec_ = 0.0;
     bool fired_microwave_ = false;
+    bool mappy_request_ = false;
 
     bool flashing_ = false;
     double flash_sec_ = 0.0;

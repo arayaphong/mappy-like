@@ -886,7 +886,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                     if (touching) {
                         if (!d.is_power()) {
                             if (waiting_door_idx_ < 0) {
-                                d.open();
+                                                            d.open();
                                 waiting_door_idx_ = static_cast<int>(i);
                             }
                         } else {
@@ -918,7 +918,25 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                         ? (wx_ >= hinge - 11.0 && wx_ <= hinge + 13.0)
                         : (wx_ >= hinge - 18.0 && wx_ <= hinge + 6.0);
                     if (swings_against && in_swing) {
+                        if (d.mappy_request_pending()) {
+                            ++ctx.door_knock_bonus_out;
+                        }
                         hit_by_door(d.opens_right() ? 1 : -1);
+                        return;
+                    }
+                }
+                // A closing door knocks a cat that has its hinge column ahead, from the
+                // column under its front edge to two columns on, whichever way the cat
+                // walks, back the way the door shuts.
+                if (d.is_closing()) {
+                    const bool in_swing = (move_dir_ < 0)
+                        ? (wx_ >= hinge + 1.0 && wx_ < hinge + 25.0)
+                        : (wx_ >= hinge - 30.0 && wx_ < hinge - 6.0);
+                    if (in_swing) {
+                        if (d.mappy_request_pending()) {
+                            ++ctx.door_knock_bonus_out;
+                        }
+                        hit_by_door(d.opens_right() ? -1 : 1);
                         return;
                     }
                 }

@@ -50,6 +50,8 @@ public:
         double mappy_uy = 240.0;
         bool mappy_in_air = false;
         bool& mappy_caught_out;
+        // Cats knocked this step by a door Mappy pushed (50 points each).
+        int& door_knock_bonus_out;
     };
 
     void reset();
@@ -73,6 +75,8 @@ public:
 
     bool is_active() const { return state_ != State::Inactive; }
     bool is_live_ai() const { return control_mode_ == ControlMode::LiveAi; }
+    // Walking or standing on a floor: a door can knock it over.
+    bool is_knockable() const { return state_ == State::Idle || state_ == State::Walk; }
     bool is_swept() const { return state_ == State::SweptByWave || state_ == State::ChimneyWait; }
     bool is_wave_carried() const { return state_ == State::SweptByWave; }
     bool draws_behind_items() const { return behind_items_; }

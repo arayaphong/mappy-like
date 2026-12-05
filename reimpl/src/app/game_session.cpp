@@ -151,6 +151,7 @@ void GameSession::step(double dt_sec, const ControlStepEvents& ev) {
                 credits_ = play_scene_.credits();
             }
             play_scene_.set_player_controls(ev.p1_input, ev.p1_door_pressed);
+            play_scene_.note_buttons(ev.p1_door_pressed, ev.start1_pressed, ev.start2_pressed);
             const double rem = play_scene_.advance(dt_sec);
             high_score_ = std::max(high_score_, play_scene_.high_score());
             credits_ = play_scene_.credits();

@@ -190,6 +190,8 @@ std::vector<TestPoke> parse_test_pokes(const char* spec) {
                 p.cat = std::atoi(w.c_str() + 3);
             } else if (w == "goro") {
                 p.cat = -2;
+            } else if (w == "reds") {
+                p.cat = -3;  // wx = red balloons to pop, dir 1 = count Goro's too
             }
             out.push_back(p);
         }
@@ -204,6 +206,10 @@ void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, 
         }
         if (p.cat == -2) {
             session.test_play_scene().test_bonus_scene().test_pop_goro_balloon();
+            continue;
+        }
+        if (p.cat == -3) {
+            session.test_play_scene().test_bonus_scene().test_pop_red_balloons(static_cast<int>(p.wx), p.dir > 0);
             continue;
         }
         MansionWorld& world = session.test_play_scene().test_world();

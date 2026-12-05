@@ -27,9 +27,11 @@ public:
     void reset() override;
 
     void set_player_controls(const PlayerInput& raw_input);
+    void note_buttons(bool door, bool start1, bool start2);
     void add_coins(int count);
     // Test hook: pop Goro's balloon now, as if Mappy had reached it (only while playing).
     void test_pop_goro_balloon();
+    void test_pop_red_balloons(int count, bool count_goro);
     double goro_wx() const { return goro_wx_; }
     double goro_uy() const { return goro_uy_; }
 
@@ -98,7 +100,9 @@ private:
     void start_goro_run();
     void step_goro_run();
     void end_goro_run();
-    void apply_tally_stage(int stage);
+    void start_tally();
+    int tally_step() const;
+    void emit_tally(FrameDrawList& out) const;
     void award_points(int points);
     int select_mappy_sprite() const;
 
@@ -153,7 +157,11 @@ private:
     bool goro_popped_ = false;
     int goro_count_ = 0;
     bool is_perfect_ = false;
-    int tally_stage_ = 0;
+    bool tally_awarded_ = false;
+    bool show_secret_text_ = false;
+    int secret_count_ = 0;
+    bool tally_music_started_ = false;
+    double end_pause_sec_ = 0.0;
     int total_bonus_pts_ = 0;
 };
 

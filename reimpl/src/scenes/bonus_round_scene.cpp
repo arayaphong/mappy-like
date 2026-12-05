@@ -182,13 +182,40 @@ constexpr double kGoroHopFloorUy = 231.0;
 constexpr double kBonusPlayMusicSec = 2216.0 * kSimStepSec;
 constexpr double kBlink1UpIntervalSec = 16.0 * kSimStepSec;
 constexpr double kBalloonBobIntervalSec = 40.0 * kSimStepSec;
-constexpr double kEndPauseSec = 45.0 * kSimStepSec;
+// From the end of play to EARNINGS: 46 steps (Goro's run, music over), one more after a fall.
+constexpr double kEndPauseSec = 46.0 * kSimStepSec;
+constexpr double kEndPauseAfterFallSec = 47.0 * kSimStepSec;
 
-constexpr double kTallyStage1Sec = 60.0 * kSimStepSec;
-constexpr double kTallyStage2Sec = 120.0 * kSimStepSec;
-constexpr double kTallyStage3Sec = 180.0 * kSimStepSec;
-constexpr double kTallyStage4Sec = 240.0 * kSimStepSec;
-constexpr double kTallyTotalSec = 360.0 * kSimStepSec;
+// EARNINGS, steps from its start (the screen cleared).
+constexpr int kTallyTitleStep = 2;
+constexpr int kTallyRedIconStep = 124;
+constexpr int kTallyRedCountStep = 145;
+constexpr int kTallyRedPointsStep = 166;
+constexpr int kTallyGoroIconStep = 228;
+constexpr int kTallyGoroLineStep = 238;
+constexpr int kTallyGoroCountStep = 259;
+constexpr int kTallyGoroPointsStep = 280;
+constexpr int kTallyPerfectLineStep = 341;
+constexpr int kTallyPerfectPointsStep = 362;
+constexpr int kTallyTotalLineStep = 423;
+constexpr int kTallyTotalPointsStep = 444;
+constexpr int kTallyAwardStep = 485;
+constexpr int kTallySecretStep = 486;
+constexpr int kSecretComplete = 9;
+constexpr int kSecretRound = 11;
+constexpr int kTallyNextRoundStep = 577;
+constexpr int kTallyClearStep = 578;  // text gone, the icons (sprites) shown one step more
+constexpr int kTallyEndStep = 580;
+constexpr int kRedBalloonPoints = 200;
+constexpr int kGoroBalloonPoints = 2000;
+constexpr int kPerfectPoints = 5000;
+
+// Balloon hit box around Mappy: dy -8..8, dx -8..7 (Goro's balloon -16..15).
+constexpr double kBalloonHitDy = 8.0;
+constexpr double kBalloonHitDxLow = -8.0;
+constexpr double kBalloonHitDxHigh = 7.0;
+constexpr double kGoroBalloonHitDxLow = -16.0;
+constexpr double kGoroBalloonHitDxHigh = 15.0;
 
 template <std::size_t N>
 double interpolate_1d(const std::array<double, N>& samples, double sample_pos) {
@@ -231,12 +258,6 @@ bool is_wall_gap_open(std::size_t wall_idx, double actor_uy) {
     return false;
 }
 
-std::string pad_right_int(int val, int width) {
-    std::ostringstream oss;
-    oss << std::setw(width) << val;
-    return oss.str();
-}
-
 }  // namespace
 
 void BonusRoundScene::start_bonus(int round_number,
@@ -268,7 +289,9 @@ void BonusRoundScene::start_bonus(int round_number,
     goro_popped_ = false;
     goro_count_ = 0;
     is_perfect_ = false;
-    tally_stage_ = 0;
+    tally_awarded_ = false;
+    tally_music_started_ = false;
+    end_pause_sec_ = kEndPauseSec;
     total_bonus_pts_ = 0;
 
     pending_sfx_.clear();
@@ -283,6 +306,24 @@ void BonusRoundScene::reset() {
 
 void BonusRoundScene::set_player_controls(const PlayerInput& raw_input) {
     live_move_x_ = raw_input.move_x;
+}
+
+void BonusRoundScene::note_buttons(bool door, bool start1, bool start2) {
+    // A secret sequence during play: the door button 3 times, 1P start 3 times, 2P start 3 times.
+    // Any other press starts it again; one more 2P start after the ninth spoils it too.
+    if (phase_ != Phase::Playing) {
+        return;
+    }
+    if (secret_count_ > kSecretComplete) {
+        secret_count_ = 0;
+        return;
+    }
+    const bool expected = (secret_count_ < 3) ? door : (secret_count_ < 6) ? start1 : start2;
+    if (expected) {
+        ++secret_count_;
+    } else if (door || start1 || start2) {
+        secret_count_ = 0;
+    }
 }
 
 void BonusRoundScene::add_coins(int count) {
@@ -303,6 +344,23 @@ void BonusRoundScene::test_pop_goro_balloon() {
     pending_sfx_.emplace_back("sfx_item");
     pending_sfx_.emplace_back("stop:bgm_bonus_play");
     start_goro_run();
+}
+
+void BonusRoundScene::test_pop_red_balloons(int count, bool count_goro) {
+    if (count_goro) {
+        goro_popped_ = true;
+        goro_count_ = 1;
+    }
+    for (Balloon& b : balloons_) {
+        if (count <= 0) {
+            break;
+        }
+        if (!b.is_goro && !b.popped) {
+            b.popped = true;
+            ++red_popped_;
+            --count;
+        }
+    }
 }
 
 void BonusRoundScene::setup_course() {
@@ -362,35 +420,34 @@ void BonusRoundScene::update_camera() {
 }
 
 void BonusRoundScene::check_balloon_pops() {
+    // One pop a step at most, the first balloon in the list that Mappy touches.
     for (Balloon& b : balloons_) {
         if (b.popped) {
             continue;
         }
-        if (b.is_goro) {
-            const double cx = b.wx + 8.0;
-            const double cy = b.uy + 8.0;
-            if (std::abs(mappy_wx_ - cx) <= 18.0 && std::abs(mappy_uy_ - cy) <= 18.0) {
-                b.popped = true;
-                goro_popped_ = true;
-                goro_count_ = 1;
-                pending_sfx_.emplace_back("sfx_item");
-                pending_sfx_.emplace_back("stop:bgm_bonus_play");
-                start_goro_run();
-                return;
-            }
-        } else {
-            if (std::abs(mappy_wx_ - b.wx) <= 12.0 && std::abs(mappy_uy_ - b.uy) <= 12.0) {
-                b.popped = true;
-                ++red_popped_;
-                pending_sfx_.emplace_back("sfx_item");
-                if (red_popped_ >= 15 && goro_popped_) {
-                    pending_sfx_.emplace_back("stop:bgm_bonus_play");
-                    phase_ = Phase::EndPause;
-                    phase_sec_ = 0.0;
-                    return;
-                }
-            }
+        const double dy = b.uy - mappy_uy_;
+        const double dx = b.wx - mappy_wx_;
+        const double dx_low = b.is_goro ? kGoroBalloonHitDxLow : kBalloonHitDxLow;
+        const double dx_high = b.is_goro ? kGoroBalloonHitDxHigh : kBalloonHitDxHigh;
+        if (std::abs(dy) > kBalloonHitDy + 1e-6 || dx < dx_low - 1e-6 || dx >= dx_high + 1.0 - 1e-6) {
+            continue;
         }
+        b.popped = true;
+        pending_sfx_.emplace_back("sfx_item");
+        if (b.is_goro) {
+            goro_popped_ = true;
+            goro_count_ = 1;
+            pending_sfx_.emplace_back("stop:bgm_bonus_play");
+            start_goro_run();
+            return;
+        }
+        ++red_popped_;
+        // A pop while bouncing up stops the climb: Mappy falls again.
+        if (mappy_state_ == MappyState::TrampolineRise) {
+            mappy_state_ = MappyState::ShaftFall;
+            state_sec_ = 0.0;
+        }
+        return;
     }
 }
 
@@ -457,6 +514,7 @@ void BonusRoundScene::step_mappy(double dt_sec) {
                 pending_sfx_.emplace_back("stop:bgm_bonus_play");
                 phase_ = Phase::EndPause;
                 phase_sec_ = 0.0;
+                end_pause_sec_ = kEndPauseAfterFallSec;
             }
             return;
         }
@@ -582,6 +640,7 @@ void BonusRoundScene::start_goro_run() {
 void BonusRoundScene::end_goro_run() {
     phase_ = Phase::EndPause;
     phase_sec_ = 0.0;
+    end_pause_sec_ = kEndPauseSec;
 }
 
 void BonusRoundScene::step_goro_run() {
@@ -653,19 +712,19 @@ void BonusRoundScene::step_goro_run() {
     }
 }
 
-void BonusRoundScene::apply_tally_stage(int stage) {
-    if (tally_stage_ >= stage) {
-        return;
-    }
-    tally_stage_ = stage;
-    if (stage >= 1 && stage <= 4) {
-        pending_sfx_.emplace_back("sfx_bonus_goro");
-    }
-    if (stage == 4) {
-        is_perfect_ = (red_popped_ >= 15 && goro_popped_);
-        total_bonus_pts_ = red_popped_ * 200 + goro_count_ * 2000 + (is_perfect_ ? 5000 : 0);
-        award_points(total_bonus_pts_);
-    }
+void BonusRoundScene::start_tally() {
+    phase_ = Phase::Tally;
+    phase_sec_ = 0.0;
+    tally_awarded_ = false;
+    tally_music_started_ = false;
+    show_secret_text_ = (secret_count_ == kSecretComplete && hud_.round_number == kSecretRound);
+    is_perfect_ = (red_popped_ == 15 && goro_popped_);
+    total_bonus_pts_ = red_popped_ * kRedBalloonPoints + goro_count_ * kGoroBalloonPoints
+        + (is_perfect_ ? kPerfectPoints : 0);
+}
+
+int BonusRoundScene::tally_step() const {
+    return static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6));
 }
 
 double BonusRoundScene::advance(double dt_sec) {
@@ -723,6 +782,7 @@ void BonusRoundScene::advance_phase(double& remaining) {
                     phase_ = Phase::Playing;
                     phase_sec_ = 0.0;
                     play_elapsed_sec_ = 0.0;
+                    secret_count_ = 0;
                     play_remaining_sec_ = kBonusPlayMusicSec;
                 }
                 break;
@@ -735,6 +795,7 @@ void BonusRoundScene::advance_phase(double& remaining) {
                     pending_sfx_.emplace_back("stop:bgm_bonus_play");
                     phase_ = Phase::EndPause;
                     phase_sec_ = 0.0;
+                    end_pause_sec_ = kEndPauseSec;
                     break;
                 }
 
@@ -751,6 +812,7 @@ void BonusRoundScene::advance_phase(double& remaining) {
                     pending_sfx_.emplace_back("stop:bgm_bonus_play");
                     phase_ = Phase::EndPause;
                     phase_sec_ = 0.0;
+                    end_pause_sec_ = kEndPauseSec;
                 }
                 break;
             }
@@ -768,39 +830,131 @@ void BonusRoundScene::advance_phase(double& remaining) {
             }
 
             case Phase::EndPause: {
-                const double step_dt = std::min(remaining, std::max(0.0, kEndPauseSec - phase_sec_));
+                const double step_dt = std::min(remaining, std::max(0.0, end_pause_sec_ - phase_sec_));
                 phase_sec_ += step_dt;
                 remaining -= step_dt;
-                if (phase_sec_ + kTimeEpsilon >= kEndPauseSec) {
-                    hud_.show_1up_label = true;
-                    phase_ = Phase::Tally;
-                    phase_sec_ = 0.0;
-                    tally_stage_ = 0;
-                    pending_sfx_.emplace_back("bgm_bonus_end");
+                if (phase_sec_ + kTimeEpsilon >= end_pause_sec_) {
+                    start_tally();
                 }
                 break;
             }
 
             case Phase::Tally: {
-                const double step_dt = std::min(remaining, std::max(0.0, kTallyTotalSec - phase_sec_));
+                const double end_sec = kTallyEndStep * kSimStepSec;
+                double step_dt = std::min(remaining, std::max(0.0, end_sec - phase_sec_));
+                const double music_sec = kTallyTitleStep * kSimStepSec;
+                const double award_sec = kTallyAwardStep * kSimStepSec;
+                if (!tally_music_started_ && phase_sec_ + kTimeEpsilon < music_sec) {
+                    step_dt = std::min(step_dt, music_sec - phase_sec_);
+                } else if (!tally_awarded_ && phase_sec_ + kTimeEpsilon < award_sec) {
+                    step_dt = std::min(step_dt, award_sec - phase_sec_);
+                }
                 phase_sec_ += step_dt;
                 remaining -= step_dt;
-
-                if (phase_sec_ + kTimeEpsilon >= kTallyStage4Sec) {
-                    apply_tally_stage(4);
-                } else if (phase_sec_ + kTimeEpsilon >= kTallyStage3Sec) {
-                    apply_tally_stage(3);
-                } else if (phase_sec_ + kTimeEpsilon >= kTallyStage2Sec) {
-                    apply_tally_stage(2);
-                } else if (phase_sec_ + kTimeEpsilon >= kTallyStage1Sec) {
-                    apply_tally_stage(1);
+                if (!tally_music_started_ && phase_sec_ + kTimeEpsilon >= music_sec) {
+                    tally_music_started_ = true;
+                    pending_sfx_.emplace_back("bgm_bonus_end");
                 }
-
-                if (phase_sec_ + kTimeEpsilon >= kTallyTotalSec) {
+                if (!tally_awarded_ && phase_sec_ + kTimeEpsilon >= award_sec) {
+                    tally_awarded_ = true;
+                    award_points(total_bonus_pts_);
+                }
+                if (phase_sec_ + kTimeEpsilon >= end_sec) {
                     finished_ = true;
                 }
                 break;
             }
+        }
+    }
+}
+
+void BonusRoundScene::emit_tally(FrameDrawList& out) const {
+    const int t = tally_step();
+    const std::string times = "\xC3\x97";  // the multiplication sign of the font
+    auto icon = [&out](const char* image, int frame_w, double x, double y) {
+        ImageDrawCmd cmd;
+        cmd.image = image;
+        cmd.frame_index = 0;
+        cmd.frame_w = frame_w;
+        cmd.rel_x = x / kRefW;
+        cmd.rel_y = y / kRefH;
+        out.sprites.push_back(std::move(cmd));
+    };
+    auto digit = [](int v) { return std::string(1, static_cast<char>('0' + v)); };
+
+    if (t > kTallyClearStep) {
+        return;
+    }
+    if (t == kTallyClearStep) {
+        icon("sprites/balloon_red", 16, 43.0, 82.0);
+        icon("sprites/balloon_goro", 32, 31.0, 112.0);
+        return;
+    }
+
+    if (t >= kTallyTitleStep) {
+        put_stage_text(out.fg_texts, 10, 6, colors::kPink, "EARNINGS");
+    }
+    if (t >= kTallyRedIconStep) {
+        icon("sprites/balloon_red", 16, 43.0, 82.0);
+        put_stage_text(out.fg_texts, 7, 11, colors::kIceWhite, " 200 " + times);
+    }
+    if (t >= kTallyRedCountStep) {
+        if (red_popped_ >= 10) {
+            put_stage_text(out.fg_texts, 14, 11, colors::kYellow, "1");
+        }
+        put_stage_text(out.fg_texts, 15, 11, colors::kYellow, digit(red_popped_ % 10));
+        put_stage_text(out.fg_texts, 17, 11, colors::kIceWhite, "=");
+    }
+    if (t >= kTallyRedPointsStep) {
+        const int hundreds = red_popped_ * 2;  // red points / 100
+        if (hundreds >= 10) {
+            put_stage_text(out.fg_texts, 19, 11, colors::kRed, digit(hundreds / 10));
+        }
+        put_stage_text(out.fg_texts, 20, 11, colors::kRed, digit(hundreds % 10) + "00");
+    }
+    if (t >= kTallyGoroIconStep) {
+        icon("sprites/balloon_goro", 32, 31.0, 112.0);
+    }
+    if (t >= kTallyGoroLineStep) {
+        put_stage_text(out.fg_texts, 7, 16, colors::kIceWhite, " 2000 " + times);
+    }
+    if (t >= kTallyGoroCountStep) {
+        put_stage_text(out.fg_texts, 15, 16, colors::kYellow, digit(goro_count_));
+        put_stage_text(out.fg_texts, 17, 16, colors::kIceWhite, "=");
+    }
+    if (t >= kTallyGoroPointsStep) {
+        if (goro_popped_) {
+            put_stage_text(out.fg_texts, 19, 16, colors::kBlue, "2");
+        }
+        put_stage_text(out.fg_texts, 20, 16, colors::kBlue, "000");
+    }
+    if (t >= kTallyPerfectLineStep) {
+        put_stage_text(out.fg_texts, 4, 21, colors::kIceWhite, "PERFECT GAME");
+        put_stage_text(out.fg_texts, 17, 21, colors::kIceWhite, "=");
+    }
+    if (t >= kTallyPerfectPointsStep) {
+        if (is_perfect_) {
+            put_stage_text(out.fg_texts, 19, 21, colors::kYellow, "5");
+        }
+        put_stage_text(out.fg_texts, 20, 21, colors::kYellow, "000");
+    }
+    if (t >= kTallyTotalLineStep) {
+        put_stage_text(out.fg_texts, 11, 27, colors::kOrange, "TOTAL");
+        put_stage_text(out.fg_texts, 17, 27, colors::kIceWhite, "=");
+    }
+    if (show_secret_text_ && t >= kTallySecretStep) {
+        put_stage_text(out.fg_texts, 7, 31, colors::kIceWhite, "\xC2\xA9 1983 NAMCO");
+        put_stage_text(out.fg_texts, 4, 33, colors::kIceWhite, "ALL RIGHTS RESERVED");
+    }
+    if (t >= kTallyTotalPointsStep) {
+        if (total_bonus_pts_ >= 10000) {
+            put_stage_text(out.fg_texts, 19, 27, colors::kGreen, "10000");
+        } else {
+            const int thousands = (total_bonus_pts_ / 1000) % 10;
+            if (thousands != 0) {
+                put_stage_text(out.fg_texts, 19, 27, colors::kGreen, digit(thousands));
+            }
+            put_stage_text(out.fg_texts, 20, 27, colors::kGreen, digit((total_bonus_pts_ / 100) % 10) + "00");
         }
     }
 }
@@ -864,8 +1018,9 @@ int BonusRoundScene::balloons_remaining() const {
 void BonusRoundScene::collect_draw_commands(FrameDrawList& out) const {
     out.clear();
     HudState hud = hud_;
-    if (phase_ != Phase::Tally) {
-        hud.show_1up_label = label_1up_visible();
+    hud.show_1up_label = label_1up_visible();
+    if (phase_ == Phase::Tally && tally_step() >= kTallyNextRoundStep) {
+        hud.round_number = std::min(hud.round_number + 1, 99);  // the round flags move on before the card
     }
     emit_hud(out, hud);
 
@@ -919,56 +1074,24 @@ void BonusRoundScene::collect_draw_commands(FrameDrawList& out) const {
         return;
     }
 
-    if (phase_ == Phase::Tally) {
-        put_stage_text(out.fg_texts, 10, 10, colors::kCream, "EARNINGS");
-
-        if (tally_stage_ >= 1) {
-            ImageDrawCmd red_icon;
-            red_icon.image = "sprites/balloon_red";
-            red_icon.frame_index = 0;
-            red_icon.frame_w = 16;
-            red_icon.rel_x = 40.0 / kRefW;
-            red_icon.rel_y = 100.0 / kRefH;
-            out.sprites.push_back(std::move(red_icon));
-
-            const std::string line1 =
-                "200 x" + pad_right_int(red_popped_, 2) + " =" + pad_right_int(red_popped_ * 200, 4);
-            put_stage_text(out.fg_texts, 8, 13, colors::kCream, line1);
-        }
-        if (tally_stage_ >= 2) {
-            ImageDrawCmd goro_icon;
-            goro_icon.image = "sprites/balloon_goro";
-            goro_icon.frame_index = 0;
-            goro_icon.frame_w = 32;
-            goro_icon.rel_x = 24.0 / kRefW;
-            goro_icon.rel_y = 122.0 / kRefH;
-            out.sprites.push_back(std::move(goro_icon));
-
-            const std::string line2 =
-                "2000 x " + std::to_string(goro_count_) + " =" + pad_right_int(goro_count_ * 2000, 4);
-            put_stage_text(out.fg_texts, 7, 17, colors::kCream, line2);
-        }
-        if (tally_stage_ >= 3) {
-            const std::string line3 =
-                std::string("PERFECT  =") + (is_perfect_ ? "5000" : "   0");
-            put_stage_text(out.fg_texts, 7, 21, colors::kYellow, line3);
-        }
-        if (tally_stage_ >= 4) {
-            const std::string line4 = "TOTAL    =" + pad_right_int(total_bonus_pts_, 5);
-            put_stage_text(out.fg_texts, 7, 25, kCyan, line4);
-        }
+    // On the tally's first step the course is gone but the sprites still show for one more step.
+    const bool sprites_only = (phase_ == Phase::Tally && tally_step() == 0);
+    if (phase_ == Phase::Tally && !sprites_only) {
+        emit_tally(out);
         return;
     }
 
-    // Playfield rendering for PreStart / Playing / GoroReveal / EndPause:
-    ImageDrawCmd stage_bg;
-    stage_bg.image = "house/bonus_stage";
-    stage_bg.rel_x = -camera_.scroll_rel_x();
-    stage_bg.rel_y = 16.0 / kRefH;
-    out.bg_images.push_back(std::move(stage_bg));
+    if (!sprites_only) {
+        // Playfield rendering for PreStart / Playing / GoroReveal / EndPause:
+        ImageDrawCmd stage_bg;
+        stage_bg.image = "house/bonus_stage";
+        stage_bg.rel_x = -camera_.scroll_rel_x();
+        stage_bg.rel_y = 16.0 / kRefH;
+        out.bg_images.push_back(std::move(stage_bg));
 
-    for (const Trampoline& tr : trampolines_) {
-        tr.emit_draw(out, camera_);
+        for (const Trampoline& tr : trampolines_) {
+            tr.emit_draw(out, camera_);
+        }
     }
     if (phase_ == Phase::PreStart && phase_sec_ + kTimeEpsilon < kPreStartSpritesSec) {
         return;
@@ -994,7 +1117,7 @@ void BonusRoundScene::collect_draw_commands(FrameDrawList& out) const {
         out.sprites.push_back(std::move(cmd));
     }
 
-    if (phase_ == Phase::GoroReveal || (phase_ == Phase::EndPause && goro_popped_)) {
+    if (phase_ == Phase::GoroReveal || ((phase_ == Phase::EndPause || sprites_only) && goro_popped_)) {
         const double gsx = camera_.world_to_screen_x(goro_wx_ + kActorDrawDx);
         if (gsx + 16.0 > 0.0 && gsx < kRefW) {
             ImageDrawCmd goro;

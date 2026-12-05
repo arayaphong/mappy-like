@@ -23,6 +23,7 @@ public:
     void reset() override;
 
     void set_player_controls(const PlayerInput& raw_input, bool door_pressed_edge);
+    void note_buttons(bool door, bool start1, bool start2);
     void add_coins(int count);
 
     int credits() const {

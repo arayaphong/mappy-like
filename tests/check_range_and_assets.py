@@ -1109,7 +1109,7 @@ def check_bonus_round():
             round4_roses = False
 
             for rf, raster in _iter_reimpl_rasters(
-                ["--scene", "bonus", "--input", str(inp)], 1724, env=extra_env
+                ["--scene", "bonus", "--input", str(inp)], 1884, env=extra_env
             ):
                 if rf == 98:
                     # Title (row 8, first colour green), STING with the balloon (row 16, white and red),
@@ -1127,19 +1127,22 @@ def check_bonus_round():
                         count_rgb(raster, 0, 224, 16, 256, (222, 151, 81)) >= 200
                         and count_rgb(raster, 0, 224, 16, 240, (222, 0, 0)) >= 20
                     )
-                elif rf == 1274:
+                elif rf == 1334:
+                    # EARNINGS from step 1164: the title (row 6, pink) and the red balloons' points
+                    # (row 11, red) shown, the course gone.
                     tally_ok = (
                         count_rgb(raster, 0, 224, 24, 72, (222, 151, 81)) == 0
-                        and count_rgb(raster, 60, 170, 78, 90, (255, 222, 174)) >= 20
+                        and count_rgb(raster, 60, 170, 48, 56, (255, 151, 255)) >= 20
+                        and count_rgb(raster, 150, 184, 88, 96, (222, 0, 0)) >= 10
                     )
-                elif rf == 1484:
+                elif rf == 1660:
                     post_score = score_1up_band(raster)
-                elif rf == 1584:
+                elif rf == 1764:
                     round4_ready = (
                         count_rgb(raster, 0, 224, 24, 72, (222, 151, 81)) == 0
                         and count_rgb(raster, 70, 160, 158, 170, (255, 222, 174)) >= 15
                     )
-                elif rf == 1684:
+                elif rf == 1864:
                     round4_attic_blue = count_rgb(raster, 20, 200, 26, 58, (33, 104, 255)) >= 50
                     round4_roses = all(
                         count_rgb(raster, 216 - i * 8, 224 - i * 8, 272, 288, (222, 0, 0)) >= 8
@@ -1155,6 +1158,32 @@ def check_bonus_round():
                   f"--scene bonus ({label}) completes intro, course, EARNINGS tally (+score), and Round 4 "
                   f"(intro={intro_ok}, course={course_ok}, tally={tally_ok}, score={score_increased}, "
                   f"r4_ready={round4_ready}, r4_blue={round4_attic_blue}, r4_roses={round4_roses})")
+
+
+def check_bonus_tally_perfect():
+    """EARNINGS of a perfect game (test poke: 15 red balloons and Goro's counted at step 1420, as MAME's
+    $139E=$10, $139F=1 at frame 3100; the tally starts at step 1440, MAME frame 3135): the count 15,
+    Goro's 2000, the 5000 and a total of 10000, colours and pixel counts read from MAME."""
+    def count_rgb(raster, x0, x1, y0, y1, rgb):
+        cnt = 0
+        for ux in range(x0, x1):
+            base = (223 - ux) * 288 * 4
+            for uy in range(y0, y1):
+                off = base + uy * 4
+                if (raster[off + 2], raster[off + 1], raster[off]) == rgb:
+                    cnt += 1
+        return cnt
+
+    env = dict(os.environ, MAPPY_TEST_POKE="1420:reds=15,0,1")
+    got = None
+    for rf, raster in _iter_reimpl_rasters(["--scene", "bonus"], 1885, env=env):
+        if rf == 1884:  # tally step 444
+            got = (count_rgb(raster, 112, 128, 88, 96, (222, 222, 0)),
+                   count_rgb(raster, 152, 160, 128, 136, (33, 104, 255)),
+                   count_rgb(raster, 152, 160, 168, 176, (222, 222, 0)),
+                   count_rgb(raster, 152, 192, 216, 224, (0, 255, 0)))
+    check(got == (46, 30, 27, 115),
+          f"bonus EARNINGS perfect game: count 15, Goro 2, PERFECT 5, TOTAL 10000 pixels {got} (MAME (46, 30, 27, 115))")
 
 
 def check_bonus_goro_run():
@@ -1246,6 +1275,7 @@ def main():
     check_play_scene_and_coin_start_gameplay()
     check_hurry_gosenzo_and_rounds()
     check_bonus_round()
+    check_bonus_tally_perfect()
     check_bonus_goro_run()
     if failures:
         print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)

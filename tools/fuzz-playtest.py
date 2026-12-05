@@ -602,7 +602,7 @@ def scenario_bonus_round(program):
     all_v = []
     for seed in (501, 502, 503):
         inp = make_monkey_script(290, 2400, seed=seed)
-        records = run_trace(program, 3050, "bonus", 3, inp)
+        records = run_trace(program, 3500, "bonus", 3, inp)
         vs = check_universal_invariants(records, is_bonus_scene=True)
         for v in vs:
             v["detail"] = f"[seed={seed}] {v['detail']}"
@@ -610,10 +610,10 @@ def scenario_bonus_round(program):
         if not any(r["round"] == 4 for r in records):
             all_v.append({
                 "rule": "INV-NO-SOFTLOCK",
-                "step": 3049,
-                "detail": f"[seed={seed}] Bonus round failed to advance to Round 4 within 3050 steps",
+                "step": 3499,
+                "detail": f"[seed={seed}] Bonus round failed to advance to Round 4 within 3500 steps",
             })
-    return {"name": "bonus_round_fuzz", "steps": 3050 * 3, "violations": all_v}
+    return {"name": "bonus_round_fuzz", "steps": 3500 * 3, "violations": all_v}
 
 
 def scenario_monkey_multi_seed(program):

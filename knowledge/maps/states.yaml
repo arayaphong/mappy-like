@@ -1041,6 +1041,24 @@ variables:
         confidence: verified
         evidence: ["$E8E0", "$EA88", "idle 2071-5168", "idle 3170-5185"]
         verified_by: [{scene: idle, frames: "2071"}]
+      - from: any
+        to: 0
+        when: "The death spin starts ($AE8E), after the 100-frame hold"
+        reimpl: "PlayScene update_caught_pose (cnt = steps - 101)"
+        writer_pcs: ["$AE8E"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$AE8B-$AE8E", "coin-start 1678"]
+        verified_by: [{scene: coin-start, frames: "1678"}]
+      - from: n
+        to: n+1
+        when: "Every frame of the spin and the collapse (up to $68)"
+        reimpl: "PlayScene update_caught_pose"
+        writer_pcs: ["$AE96", "$AEAC"]
+        decided_at: ["$AE9C", "$AEB2"]
+        confidence: verified
+        evidence: ["$AE96-$AEB2", "coin-start 1679-1782"]
+        verified_by: [{scene: coin-start, frames: "1679-1782"}]
     level_params: []
     confidence: partial
     evidence: ["$E63B", "$E7A2", "landing leaves 1 ($F18B, idle 2177)"]
@@ -1406,6 +1424,15 @@ variables:
         confidence: partial
         evidence: ["$E8FA-$E902", "idle poked $20AA=3 at 2080: 2154", "coin-start poked bounces 3 at 1150: 1206"]
         verified_by: [{scene: idle, frames: "2154", poke: "2080:20aa=3"}, {scene: coin-start, frames: "1206", poke: "1150:20a2=3,20aa=3,20b2=3,20ba=3"}]
+      - from: 1
+        to: 0
+        when: "The death sequence is over ($AECB, with flow.mode $73)"
+        reimpl: PlayScene RespawnReady (world reset clears the catch)
+        writer_pcs: ["$AECB"]
+        decided_at: ["$AEC3"]
+        confidence: verified
+        evidence: ["$AEC6-$AECB", "coin-start 1868, 2611"]
+        verified_by: [{scene: coin-start, frames: "1868"}]
     level_params: []
     confidence: partial
     evidence: ["$E8FC", "other writers (cat catch, flow) belong to 2.3 and 2.14b"]
@@ -1582,6 +1609,107 @@ variables:
       note: "To settle in sub-phase 2.9"
     params: []
 
+  # --- sub-phase 2.3: Mappy caught and the death sequence ---
+  # Read from build/probe/writes/subphases/2.3.asm: the play-watch coroutine $AD8B
+  # (round clear or caught), the death sequence $AE2F-$AEF8 and the sprite helper
+  # $F383. Seen in coin-start: caught 1576 and 2319, spin 1679-1751, collapse
+  # 1752-1782, end 1868 ($1402 = $73, then $80 respawn).
+
+  - id: flow.mode
+    kind: game
+    object: flow
+    address: "$1402"
+    size: 1
+    slots: null
+    meaning: "Screen/game mode byte (ram.yaml screen_mode_flags); the play-watch coroutine sets the values of the end of a life or a round"
+    values:
+      - {value: "$72", name: caught, meaning: "Mappy caught: death sequence running"}
+      - {value: "$73", name: death_done, meaning: "Death sequence over"}
+      - {value: "$80", name: respawn, meaning: "Lives left: back to the round (same player)"}
+      - {value: "$90", name: swap_player, meaning: "Two players: the other player's RAM is swapped in ($AEF9)"}
+      - {value: "$A0", name: game_over, meaning: "No lives left"}
+    transitions:
+      - from: play
+        to: "n+1"
+        when: "Round clear (stage clear flag $2032 set): Mappy stops ($1442 = 0), door flashing stops"
+        reimpl: PlayScene Phase::RoundClear
+        writer_pcs: ["$AD9D"]
+        decided_at: ["$AD92"]
+        confidence: partial
+        evidence: ["$AD8B-$ADAB", "no round clear in idle or coin-start"]
+      - from: play
+        to: "$72"
+        when: "Mappy caught ($2033 set, no stage clear): Mappy stops, his sprite shows tile $19"
+        reimpl: PlayScene Phase::CaughtAndDeath (world_.is_mappy_caught())
+        writer_pcs: ["$AE31"]
+        decided_at: ["$AD92", "$AD98"]
+        confidence: verified
+        evidence: ["$AD96-$AE44", "coin-start 1576, 2319"]
+        verified_by: [{scene: coin-start, frames: "1576"}, {scene: coin-start, frames: "2319"}]
+      - from: "$72"
+        to: "$73, then $80"
+        when: "The death tune has ended ($4046 = 0) and 60 frames more: $73, then $80 when the player has lives left ($2030 not 0)"
+        reimpl: PlayScene Phase::CaughtAndDeath -> RespawnReady (kDeathTotalSec)
+        writer_pcs: ["$AECF", "$AED8"]
+        decided_at: ["$AEC3", "$AED4"]
+        confidence: verified
+        evidence: ["$AEBD-$AED8", "coin-start 1868, 2611"]
+        verified_by: [{scene: coin-start, frames: "1868"}]
+      - from: "$73"
+        to: "$A0"
+        when: "No lives left: game over"
+        reimpl: PlayScene Phase::GameOver
+        writer_pcs: ["$AF2D"]
+        decided_at: ["$AED4"]
+        confidence: partial
+        evidence: ["$AF2B-$AF2D", "not in idle or coin-start (2.14c checks the game over)"]
+    level_params: []
+    confidence: partial
+    evidence: ["$AD8B-$AF2D", "ram.yaml screen_mode_flags", "$AEF9 ($90) and other writers belong to flow sub-phases 2.14b/c"]
+    reimpl:
+      object: PlayScene
+      property: phase_
+      note: "Phase::CaughtAndDeath / RoundClear / RespawnReady / GameOver"
+    params:
+      - {name: death_total, rom: 294, rom_unit: frame, reimpl: 4.851, reimpl_unit: s, evidence: ["coin-start: $2033 set at 1575 (C276), $1402 = $80 at 1868; the respawn runs from 1869", "kDeathTotalSec"]}
+
+  - id: meowky.routine
+    kind: game
+    object: meowky
+    address: "$223E"
+    size: 2
+    slots:
+      stride: 48
+      end: "slots from $2230 up to $2410 or a byte 0 of $FF; Goro's is $220E"
+    meaning: "Where a cat's update resumes (like mappy.routine); $ED50 parks it (state $0D, does nothing)"
+    values:
+      - {value: "$ED50", name: parked, meaning: "Frozen while the microwaves in flight run out"}
+    transitions:
+      - from: any
+        to: "$ED50"
+        when: "Mappy is caught while a microwave is in flight (byte 0 of $1280 not 0): Goro and every cat are parked until it is gone"
+        reimpl: PlayScene Phase::CaughtAndDeath (the world stops)
+        writer_pcs: ["$AE50", "$AE61"]
+        decided_at: ["$AE4B", "$AE5F"]
+        confidence: partial
+        evidence: ["$AE47-$AE71", "not seen: no catch with a microwave in flight in the masters"]
+      - from: any
+        to: "$ED50"
+        when: "Round clear while a microwave is in flight: Goro and the cats not in states $10-$12 (being carried by the wave) are parked"
+        reimpl: PlayScene Phase::RoundClear (world frozen)
+        writer_pcs: ["$ADB7", "$ADD0"]
+        decided_at: ["$ADB2", "$ADC8", "$ADCC"]
+        confidence: partial
+        evidence: ["$ADAE-$ADD5", "not seen"]
+    level_params: []
+    confidence: partial
+    evidence: ["$ED50-$ED57", "cat routines belong to 2.7-2.9"]
+    reimpl:
+      object: MansionWorld
+      property: null
+      note: "MansionWorld::set_frozen stops every actor; reimpl/ does not let the microwave run on (2.5 checks it)"
+    params: []
+
 draw_rules:
   - id: trampoline.color
     object: trampoline
@@ -1694,6 +1822,33 @@ draw_rules:
       object: Trampoline
       property: null
       note: "reset_bounce() and a new Trampoline at load; the picture follows drawn_count_"
+    params: []
+  - id: mappy.death_pose
+    object: mappy
+    derived_from: [flow.mode, mappy.anim_counter]
+    rule: "Caught: tile $19 at once (task 4 is off, so it stays); after the microwaves are gone and 100 frames, only Mappy's sprite is kept and he spins: counter 1-72 gives tile $58 + (counter / 2 AND 7), a new direction every 2 frames; one frame without a write, then $1A/$1B by bit 1 of the counter up to 104 (the collapse), and $1B stays"
+    writer_pcs: ["$AE44", "$AEA3", "$AEB9"]
+    confidence: verified
+    evidence: ["$AE42-$AE44", "$AE96-$AEBC", "coin-start 1576 ($19), 1679-1751 ($58-$5C), 1752-1782 ($1A/$1B)"]
+    reimpl:
+      object: PlayScene
+      property: null
+      note: "update_caught_pose(): pose 9 up to step 101, 12 + ((cnt >> 1) & 7), 16 at the gap step, then 10/11 by bit 1 and 11 (sheet frames 9-19 are tiles $19, $1A, $1B, $58-$5F)"
+    params:
+      - {name: caught_hold, rom: 100, rom_unit: frame, reimpl: 1.65, reimpl_unit: s, evidence: ["$AE86", "kDeathFreezeSec 101 steps includes the step of the catch"]}
+      - {name: spin_steps, rom: 72, rom_unit: frame, reimpl: 1.188, reimpl_unit: s, evidence: ["$AE9A"]}
+      - {name: collapse_until, rom: 104, rom_unit: count, reimpl: 104, reimpl_unit: count, evidence: ["$AEB0"]}
+  - id: mappy.death_sprites
+    object: mappy
+    derived_from: [flow.mode]
+    rule: "When the spin starts ($F383) every sprite is cleared except Mappy's slot ($111A/$119A/$121A saved to $13D1-$13D6 and written back)"
+    writer_pcs: ["$F39A", "$F3A0", "$F3A6"]
+    confidence: verified
+    evidence: ["$F383-$F3A9", "coin-start 1678, 2421", "idle 5366 (attract demo, called from $A853)"]
+    reimpl:
+      object: MansionWorld
+      property: null
+      note: "set_mappy_only_sprites(true)"
     params: []
 
 write_sites:
@@ -1847,3 +2002,18 @@ write_sites:
     meaning: "$F194: tile step for the facing direction ($20 or $E0) in $13D0"
     confidence: verified
     evidence: ["$F194-$F1A3"]
+  - pc: "$F386"
+    category: temp
+    meaning: "$F383: saves Mappy's sprite tile/flip bytes ($111A) in $13D1 while all sprites are cleared"
+    confidence: verified
+    evidence: ["$F383-$F386", "coin-start 1678"]
+  - pc: "$F38C"
+    category: temp
+    meaning: "$F383: saves Mappy's sprite position ($119A) in $13D3"
+    confidence: verified
+    evidence: ["$F389-$F38C"]
+  - pc: "$F392"
+    category: temp
+    meaning: "$F383: saves Mappy's sprite high bits ($121A) in $13D5"
+    confidence: verified
+    evidence: ["$F38F-$F392"]

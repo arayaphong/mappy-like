@@ -472,6 +472,56 @@ def scenario_bell_r8(program):
     return {"name": "bell_r8", "steps": 700, "violations": violations}
 
 
+def scenario_trap_r12(program):
+    # Round 12 (states.yaml trap_floor.state): Mappy is put just left of the trap floor at
+    # column 6 of floor 176 and walks right over it, like the MAME run with the round index and
+    # the demo lever poked. MAME: marks 2 for 4 frames, 3 for 6, open on the 10th, closed 180
+    # later; a Meowky put on the hole lands 14 frames later, 300 points, stunned 210 frames;
+    # Goro lands 13 frames later and walks on, no points; Mappy walking back in misses 14
+    # frames after he drops.
+    def mark_and_open(recs, violations, name):
+        opened = next((i for i, r in enumerate(recs) if r["trap_floors"][1]["state"] == "open"), None)
+        marks = [recs[i]["trap_floors"][1]["marks"] for i in range(240, 250)]
+        if opened != 250 or marks != [2] * 4 + [3] * 6:
+            violations.append({"rule": "TRAP_OPEN", "step": 240, "detail": f"[{name}] opened {opened}, marks {marks}"})
+        return opened
+
+    inp = "230 p1_right press\n"
+    out = []
+    # 1. A Meowky (cat 1) and 2. Goro (cat 0) put on the open hole.
+    for k, kind, fall_steps, pts, stun in ((1, "meowky", 14, 300, 210), (0, "goro", 13, 0, 0)):
+        env = {"MAPPY_TEST_POKE": f"200:mappy=47,176,1;252:cat{k}=53,176,1"}
+        recs = run_trace(program, 520, "play", 12, inp, env)
+        v = check_universal_invariants(recs)
+        opened = mark_and_open(recs, v, kind)
+        closed = next((i for i in range(250, len(recs)) if recs[i]["trap_floors"][1]["state"] == "closed"), None)
+        if closed != opened + 180:
+            v.append({"rule": "TRAP_CLOSE", "step": 250, "detail": f"[{kind}] opened {opened}, closed {closed}"})
+        fell = next((i for i in range(250, len(recs)) if recs[i]["cats"][k]["state"] == "trap_fall"), None)
+        landed = next((i for i in range(250, len(recs)) if fell and i > fell and recs[i]["cats"][k]["state"] != "trap_fall"), None)
+        if fell != 253 or landed is None or landed - fell != fall_steps:
+            v.append({"rule": "TRAP_FALL", "step": 252, "detail": f"[{kind}] fell {fell}, landed {landed}"})
+        elif recs[landed]["score"] - recs[landed - 1]["score"] != pts:
+            v.append({"rule": "TRAP_POINTS", "step": landed, "detail": f"[{kind}] gain {recs[landed]['score'] - recs[landed - 1]['score']}"})
+        elif stun:
+            end = next((i for i in range(landed, len(recs)) if recs[i]["cats"][k]["state"] != "trap_stunned"), None)
+            if end is None or end - landed != stun:
+                v.append({"rule": "TRAP_STUN", "step": landed, "detail": f"[{kind}] stunned {landed} to {end}"})
+        elif recs[landed]["cats"][k]["state"] not in ("idle", "walk"):
+            v.append({"rule": "TRAP_GORO", "step": landed, "detail": recs[landed]["cats"][k]["state"]})
+        out += v
+    # 3. Mappy walks back left into the hole.
+    env = {"MAPPY_TEST_POKE": "200:mappy=47,176,1;252:mappy=71,176,-1"}
+    recs = run_trace(program, 320, "play", 12, "230 p1_right press\n252 p1_right release\n252 p1_left press\n", env)
+    out += check_universal_invariants(recs)
+    mark_and_open(recs, out, "mappy")
+    fell = next((i for i, r in enumerate(recs) if r["mappy"]["state"] == "trap_fall"), None)
+    caught = next((i for i, r in enumerate(recs) if r.get("caught")), None)
+    if fell is None or caught is None or caught - fell != 14:
+        out.append({"rule": "TRAP_MISS", "step": 252, "detail": f"fell {fell}, caught {caught}"})
+    return {"name": "trap_r12", "steps": 1360, "violations": out}
+
+
 def scenario_goro_no_freeze(program, round_num, seed, steps=2600):
     inp = make_evasive_play_script(240, steps, seed=seed)
     records = run_trace(program, steps, "play", round_num, inp)
@@ -569,6 +619,7 @@ SCENARIOS = {
     "door_close_knock_r1": lambda p: scenario_door_close_knock(p),
     "goro_surprise_r1": lambda p: scenario_goro_surprise(p),
     "bell_r8": lambda p: scenario_bell_r8(p),
+    "trap_r12": lambda p: scenario_trap_r12(p),
     "goro_no_freeze_r1": lambda p: scenario_goro_no_freeze(p, 1, 701),
     "goro_no_freeze_r2": lambda p: scenario_goro_no_freeze(p, 2, 702),
     "goro_no_freeze_r4": lambda p: scenario_goro_no_freeze(p, 4, 711, steps=2000),

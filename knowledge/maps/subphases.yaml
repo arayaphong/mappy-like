@@ -40,7 +40,9 @@ subphases:
 - id: 2.12a
   title: 'ด่านสูง: ระฆัง (ด่าน 8–10, $21A0) และแมวสลบ'
 - id: 2.12b
-  title: 'ด่านสูง: พื้นกับดัก (ด่าน 12–14, $21C0) และผังบ้านด่าน 4–14'
+  title: 'ด่านสูง: พื้นกับดัก (ด่าน 12–14, $21C0) และแมวที่ตกลงมา'
+- id: 2.12c
+  title: 'ด่านสูง: ผังบ้านด่าน 2 และ 4–14 (บ้าน B, C, D, ปล่องซ้อน)'
 - id: 2.13a
   title: 'Bonus Round: เข้าฉาก ผัง การเล่น ลูกโป่ง Goro'
 - id: 2.13b
@@ -288,10 +290,20 @@ ranges:
   confidence: partial
   why: round flags on the HUD
 - from: $E100
-  to: $E277
+  to: $E1C8
   subphase: 2.14a
   confidence: partial
-  why: mansion drawing for a round (floors $E179, walls, roof)
+  why: mansion drawing for a round (walls, roof $E179)
+- from: $E1C9
+  to: $E24D
+  subphase: 2.12c
+  confidence: partial
+  why: 'the floors of the round''s house from the floor map table $D650 (houses A-D)'
+- from: $E24E
+  to: $E277
+  subphase: 2.12b
+  confidence: verified
+  why: 'the house drawing gives an armed trap floor colour $1B (coin-start round 12 poked: $E267/$E26B at 1769)'
 - from: $E278
   to: $E2CC
   subphase: '2.2'

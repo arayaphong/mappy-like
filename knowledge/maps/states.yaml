@@ -21,7 +21,7 @@
 #   - id                dotted name, object.field (e.g. trampoline.bounces)
 #     kind              game | draw
 #     object            mappy | meowky | goro | trampoline | door | microwave |
-#                       item | hurry | gosenzo | bonus | flow | hud | system | bell
+#                       item | hurry | gosenzo | bonus | flow | hud | system | bell | trap_floor
 #     address           RAM address of the field ("$XXXX"); for a table, of slot 0
 #     size              bytes
 #     slots             null for a single variable, else {stride, count | end}
@@ -1406,64 +1406,71 @@ variables:
       note: "Bytes 27 and 31 belong to the cat decisions (sub-phase of the cat brain); this row only records where the floor routine writes them"
     params: []
 
-  - id: flow.floor_gap
+  - id: trap_floor.state
     kind: game
-    object: flow
+    object: trap_floor
     address: "$21C0"
     size: 1
     slots:
       stride: 16
       count: 2
-    meaning: "Two slots used only when the round number's low nibble is 11-14: Mappy walking over a slot's tile (or the one above) marks it, and an actor reaching an empty tile there falls"
-    values: []
+    meaning: "The two trap floors of rounds 12-14 (low nibble of the round index 11-13; the tasks also run at 14, round 15, a bonus round, on what is left): byte 0 is the state, bytes 1-2 the tile (its partner is the tile 32 on, one column to the world's left), byte 4 the marks Mappy left. Mappy walking over both tiles and off them opens the floor"
+    values:
+      - {value: 0, name: armed, meaning: "Plain floor that blinks (trap_floor.tiles)"}
+      - {value: 1, name: open, meaning: "Opened: the two tiles are empty for 180 frames, then plain floor for the rest of the round (the routine stays at $CE7F)"}
     transitions:
       - from: n
         to: n+1
         when: "Mappy's foot tile matches neither slot and a slot's byte 4 is 3 (both of its tiles were marked): that slot's byte 0 counts up and its byte 4 clears; a slot with byte 0 not 0 is no longer marked"
-        reimpl: "none: not in reimpl/ yet"
+        reimpl: "MansionWorld::check_mappy_on_trap_floors -> TrapFloor::open"
         writer_pcs: ["$F21F", "$F221"]
         decided_at: ["$F1DD", "$F1E4", "$F1ED", "$F20F", "$F218"]
-        confidence: hypothesis
-        evidence: ["$F1D3-$F223", "never runs in idle or coin-start (round 1)"]
+        confidence: partial
+        evidence: ["$F1D3-$F223", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696): slot 1 byte 0 = 1 at 1910"]
+        verified_by: [{scene: coin-start, frames: "1910", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0"}]
       - from: any
         to: "byte 4 = 0"
         when: "Mappy's foot tile matches neither slot and neither byte 4 is 3: the second slot's byte 4 clears (the first is left as it is)"
-        reimpl: "none: not in reimpl/ yet"
+        reimpl: "MansionWorld::check_mappy_on_trap_floors (TrapFloor::clear_marks on the second floor only)"
         writer_pcs: ["$F21C"]
         decided_at: ["$F211", "$F21A"]
-        confidence: hypothesis
-        evidence: ["$F209-$F21E"]
+        confidence: partial
+        evidence: ["$F209-$F21E", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696): every walking frame from 1911"]
+        verified_by: [{scene: coin-start, frames: "1911", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0"}]
       - from: any
         to: "byte 4 OR 1 / OR 2"
         when: "Mappy's foot tile is the slot's tile (OR 1) or the tile 32 below it (OR 2)"
-        reimpl: "none: not in reimpl/ yet"
+        reimpl: "MansionWorld::check_mappy_on_trap_floors (TrapFloor::add_mark 1 / 2; the foot column is x + 4 walking right, x + 13 walking left)"
         writer_pcs: ["$F228", "$F231"]
         decided_at: ["$F1F2", "$F1FC"]
-        confidence: hypothesis
-        evidence: ["$F224-$F233"]
+        confidence: partial
+        evidence: ["$F224-$F233", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696): 2 at 1900-1903 (the left tile), 3 at 1904-1909 (the right one)"]
+        verified_by: [{scene: coin-start, frames: "1900-1909", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0"}]
       - from: any
         to: fall
         when: "An actor (Mappy or cat) steps on an empty tile ($20) that is a slot's tile or the one above: byte 42 counts up, byte 31 = y and the actor falls ($E82D, state 5); $13E8 is the found flag"
-        reimpl: "none: not in reimpl/ yet"
+        reimpl: "MappyActor::begin_trap_fall, CatActor::begin_trap_fall, GosenzoActor::begin_trap_fall (MansionWorld::check_mappy_on_trap_floors, check_walkers_on_trap_floors: the front foot column, a drop of 32 px)"
         writer_pcs: ["$E679", "$E67E", "$E7D8", "$E7DD"]
         decided_at: ["$E626", "$E68B", "$E692", "$E69C", "$E6A6", "$E677", "$E791", "$E7D6"]
-        confidence: hypothesis
-        evidence: ["$E672-$E6B9", "$E7D0-$E7E0", "never runs in round 1"]
+        confidence: partial
+        evidence: ["$E672-$E6B9", "$E7D0-$E7E0", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696), then at 1912 the lever to left and Mappy at x $0048 y $A0 (he walks back into the hole): Mappy falls at 1929 ($E679)", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696), then at 1912 Meowky 0 put at x $0034 y $A0 (on the hole, walking right): the Meowky falls at 1912 ($E7D8)"]
+        verified_by: [{scene: coin-start, frames: "1929", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:1405=08,2001=00,2002=48,2004=A0"}, {scene: coin-start, frames: "1912", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:2231=00,2232=34,2234=A0"}]
       - from: any
         to: setup
-        when: "Round setup, low nibble of the round index 11-13: both slots cleared, then the slot tiles from the table at $BF94 (bytes 1-2 and 17-18) and routine $CE3C (bytes 14-15 and 30-31)"
-        reimpl: "none: not in reimpl/ yet"
+        when: "Round setup ($BE0D, falling through the door and bell setup into $BF57; not after a miss), low nibble of the round index 11-13: both slots cleared, then the slot tiles from the table at $BF94 (bytes 1-2 and 17-18) and routine $CE3C (bytes 14-15 and 30-31)"
+        reimpl: "make_round_layout (layout.trap_floors) and MansionWorld::load"
         writer_pcs: ["$BF6B", "$BF84", "$BF88", "$BF8E", "$BF90"]
         decided_at: ["$BF5B", "$BF62"]
-        confidence: hypothesis
-        evidence: ["$BF57-$BF93", "not seen: round setup clears the round number ($BC54) in the same frame, so a poke cannot reach it"]
+        confidence: partial
+        evidence: ["$BF57-$BF93", "coin-start with the round index poked to 10 and the clear flag set at 1450: round 12 is set up at 1703: tiles $028A and $0696 at 1703"]
+        verified_by: [{scene: coin-start, frames: "1703", poke: "1450:2031=0A,2032=01"}]
     level_params: []
-    confidence: hypothesis
-    evidence: ["$E684-$E6B9", "$F1D3-$F233", "$21C0 is listed under sub-phase 2.12 (high rounds) in docs/reimpl-from-states-plan.md: confirm there with a poke of the round number"]
+    confidence: partial
+    evidence: ["$E684-$E6B9", "$F1D3-$F233", "$BF57-$BF93", "$CE19-$CE7F", "not in the masters: seen with RAM poked"]
     reimpl:
-      object: MansionWorld
-      property: null
-      note: "Not reimplemented: which rounds and what the player sees is not confirmed yet"
+      object: TrapFloor
+      property: state_
+      note: "Tiles from $BF94: round 12 $028A, $0696; 13 $0192, $0512; 14 $02AE, $0632 (column = address / 32, row = address % 32; world column 59 - column, and the partner 58 - column)"
     params: []
 
   # --- sub-phase 2.2: Mappy in a shaft and on the trampoline ---
@@ -1543,12 +1550,12 @@ variables:
       - from: 0
         to: 1
         when: "Falling (state 5), Mappy reaches y >= $F0 (through a torn trampoline) or a floor tile ($19, $1C, $5B): his trampoline's count is cleared ($E900) and the floor routine runs again"
-        reimpl: MappyActor FallThrough -> fell_through(); MansionWorld sets mappy_caught_
+        reimpl: "MappyActor FallThrough -> fell_through(); MansionWorld sets mappy_caught_. A trap floor fall (byte 42 set, more than 16 px): MappyActor TrapFall -> fell_through()"
         writer_pcs: ["$E8FC"]
         decided_at: ["$E84E", "$E853", "$E8B5", "$E8C8", "$E8D0"]
         confidence: partial
         evidence: ["$E8FA-$E902", "idle poked $20AA=3 at 2080: 2154", "coin-start poked bounces 3 at 1150: 1206"]
-        verified_by: [{scene: idle, frames: "2154", poke: "2080:20aa=3"}, {scene: coin-start, frames: "1206", poke: "1150:20a2=3,20aa=3,20b2=3,20ba=3"}]
+        verified_by: [{scene: idle, frames: "2154", poke: "2080:20aa=3"}, {scene: coin-start, frames: "1206", poke: "1150:20a2=3,20aa=3,20b2=3,20ba=3"}, {scene: coin-start, frames: "1943", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:1405=08,2001=00,2002=48,2004=A0"}]
       - from: 1
         to: 0
         when: "The death sequence is over ($AECB, with flow.mode $73)"
@@ -1933,6 +1940,15 @@ variables:
         confidence: partial
         evidence: ["$CDDB-$CDDE", "$EDC1-$EE53", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: Goro hit 1963, falls 2174; Meowky 0 hit 1973, falls 2184"]
         verified_by: [{scene: coin-start, frames: "1963", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
+      - from: any
+        to: "$EE56"
+        when: "Landed after a trap floor: a Meowky: 300 points (table $D466), tile $7B, sign $2A, sound $4052; 30 frames with the sign, 180 more, then the floor routine $E4DE (it walks on from where it landed)"
+        reimpl: "CatActor State::TrapStunned (210 steps); the sign and the points in MansionWorld::check_walkers_on_trap_floors"
+        writer_pcs: ["$F044"]
+        decided_at: ["$EE81"]
+        confidence: partial
+        evidence: ["$EE90-$EF00", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696), then at 1912 Meowky 0 put at x $0034 y $A0 (on the hole, walking right): landed 1926, walks 2136"]
+        verified_by: [{scene: coin-start, frames: "1926", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:2231=00,2232=34,2234=A0"}]
     level_params: []
     confidence: partial
     evidence: ["$ED50-$ED57", "cat routines belong to 2.7-2.9"]
@@ -2469,6 +2485,15 @@ variables:
         confidence: partial
         evidence: ["$EE0C-$EE23", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: $001B,$63 (Goro) at 1964, $019B,$62 (Meowky 0) at 1974"]
         verified_by: [{scene: coin-start, frames: "1964", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
+      - from: any
+        to: "cat x +- 16, cat y"
+        when: "A Meowky landed after a trap floor: y = its y, x = its x + 16 when x <= $80, else - 16"
+        reimpl: "MansionWorld::StunSign"
+        writer_pcs: ["$EEB9", "$EECB"]
+        decided_at: ["$EEC1"]
+        confidence: partial
+        evidence: ["$EEB4-$EECB", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696), then at 1912 Meowky 0 put at x $0034 y $A0 (on the hole, walking right): $0045,$C1 at 1926"]
+        verified_by: [{scene: coin-start, frames: "1926", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:2231=00,2232=34,2234=A0"}]
     level_params: []
     confidence: partial
     evidence: ["$EE0C-$EE23"]
@@ -2505,6 +2530,15 @@ variables:
         confidence: partial
         evidence: ["$EE2E-$EE42", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: 1 at 1994, 0 at 2004"]
         verified_by: [{scene: coin-start, frames: "1994", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
+      - from: any
+        to: "+1, then -1"
+        when: "A Meowky landed after a trap floor: + 1 with its sign, - 1 30 frames later"
+        reimpl: "MansionWorld::stun_signs_"
+        writer_pcs: ["$EECD", "$EEEF"]
+        decided_at: ["$EEDE"]
+        confidence: partial
+        evidence: ["$EECD", "$EEEF", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696), then at 1912 Meowky 0 put at x $0034 y $A0 (on the hole, walking right): 1 at 1926, 0 at 1956"]
+        verified_by: [{scene: coin-start, frames: "1926-1956", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:2231=00,2232=34,2234=A0"}]
     level_params: []
     confidence: partial
     evidence: ["$EE25", "$EE42", "$BE09"]
@@ -2532,6 +2566,15 @@ variables:
         confidence: partial
         evidence: ["$EDC6-$EDD6", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: $1490 (Goro) at 1964; $1494 for Meowky 0 (same run with the hit at 1813: 1830)"]
         verified_by: [{scene: coin-start, frames: "1964", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
+      - from: any
+        to: "$1490 + 2 x ($13D1)"
+        when: "A cat landed after a trap floor ($EE7B), Goro too: his sprite is $1100 then, so his slot is $1458 (nothing draws it, and he gets no sign)"
+        reimpl: "MansionWorld::StunSign"
+        writer_pcs: ["$EE7B"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$EE6B-$EE7B", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696), then at 1912 Meowky 0 put at x $0034 y $A0 (on the hole, walking right): $1494 at 1926", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696), then at 1912 Goro put at x $0030 y $A0 (on the hole, walking left): $1458 at 1925"]
+        verified_by: [{scene: coin-start, frames: "1926", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:2231=00,2232=34,2234=A0"}]
     level_params: []
     confidence: partial
     evidence: ["$EDC6-$EDD6"]
@@ -2539,6 +2582,77 @@ variables:
       object: MansionWorld
       property: stun_signs_
       note: "One sign per stunned cat"
+    params: []
+
+  - id: trap_floor.timer
+    kind: game
+    object: trap_floor
+    address: "$21C3"
+    size: 1
+    slots: {stride: 16, count: 2}
+    meaning: "Byte 3 of a trap floor: frames counted while armed (its blink), then the 180 frames it stays open"
+    values: []
+    transitions:
+      - from: any
+        to: "+1"
+        when: "Armed: + 1 every frame task 15 runs"
+        reimpl: "TrapFloor::step (blink_steps_)"
+        writer_pcs: ["$CE40"]
+        decided_at: ["$CE3E"]
+        confidence: partial
+        evidence: ["$CE3C-$CE40", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696): from 1893"]
+        verified_by: [{scene: coin-start, frames: "1900", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0"}]
+      - from: any
+        to: "$B4"
+        when: "Opened: the tiles are emptied and the count set to 180"
+        reimpl: "TrapFloor::open (open_steps_ = 180)"
+        writer_pcs: ["$CE60"]
+        decided_at: ["$CE3E"]
+        confidence: partial
+        evidence: ["$CE55-$CE60", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696): 1910"]
+        verified_by: [{scene: coin-start, frames: "1910", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0"}]
+      - from: "$B4"
+        to: 0
+        when: "Open: - 1 a frame; at 0 the floor comes back and the routine stops at $CE7F"
+        reimpl: "TrapFloor::step"
+        writer_pcs: ["$CE65"]
+        decided_at: ["$CE67"]
+        confidence: partial
+        evidence: ["$CE62-$CE69", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696): $B3 at 1911 ... 0 at 2090"]
+        verified_by: [{scene: coin-start, frames: "1911-2090", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$CE3C-$CE7F"]
+    reimpl:
+      object: TrapFloor
+      property: open_steps_
+      note: "Counted in steps"
+    params: [{name: open_time, rom: 180, rom_unit: frame, reimpl: 180, reimpl_unit: count, evidence: ["$CE5E"]}]
+
+  - id: gosenzo.state
+    kind: game
+    object: gosenzo
+    address: "$14C0"
+    size: 1
+    slots: null
+    meaning: "The coin's state (byte 0, like meowky.state); this row has the trap floor only, the rest is the shared physics"
+    values: []
+    transitions:
+      - from: "$17"
+        to: 0
+        when: "It landed after a fall through a trap floor (more than 16 px): state $17, then 0 at once with a wait of 60 ($3C) and the floor routine $E4DE: no stun, no points"
+        reimpl: "GosenzoActor State::TrapFall -> Stand (wait_steps_ = kTrapLandingWaitSteps)"
+        writer_pcs: ["$EE58", "$EE66"]
+        decided_at: ["$EE5F"]
+        confidence: hypothesis
+        evidence: ["$EE56-$EE68", "not seen: the coin stands out its wait after the chimney and the hole closes before it walks"]
+    level_params: []
+    confidence: hypothesis
+    evidence: ["$EE56-$EE68"]
+    reimpl:
+      object: GosenzoActor
+      property: state_
+      note: "Only the trap landing"
     params: []
 
   - id: microwave.speed
@@ -2759,6 +2873,7 @@ variables:
       - {value: "$10", name: caught_by_wave, meaning: "The wave touched it; its routine is now $ED58"}
       - {value: "$11", name: carried, meaning: "Moves with the wave"}
       - {value: "$12", name: chimney, meaning: "Counted, waits above the chimney, then falls ($E82D)"}
+      - {value: "$17", name: trap_landed, meaning: "Landed after a fall through a trap floor ($EE56): a Meowky stays stunned 210 frames, Goro leaves it at once"}
     transitions:
       - from: "below $10"
         to: "$10"
@@ -2840,6 +2955,24 @@ variables:
         confidence: partial
         evidence: ["$CDAB-$CDE3", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: Goro at 1963, Meowky 0 at 1973"]
         verified_by: [{scene: coin-start, frames: "1963", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
+      - from: "5"
+        to: "$17"
+        when: "Falling after a trap floor (byte 42 set), it reaches a floor tile ($19, $1C, $5B) more than 16 px under where it fell from: $EE56 (Mappy instead misses, mappy.caught)"
+        reimpl: "CatActor State::TrapFall (landing)"
+        writer_pcs: ["$EE58"]
+        decided_at: ["$E8B5", "$E8BA", "$E8C3", "$E8C8"]
+        confidence: partial
+        evidence: ["$E8B7-$E8CA", "$EE56-$EE58", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696), then at 1912 Meowky 0 put at x $0034 y $A0 (on the hole, walking right): 1926", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696), then at 1912 Goro put at x $0030 y $A0 (on the hole, walking left): 1925"]
+        verified_by: [{scene: coin-start, frames: "1926", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:2231=00,2232=34,2234=A0"}]
+      - from: "$17"
+        to: 0
+        when: "Goro (kind 8): at once, with his brain back at $C45A (no stun, no points) and the floor routine $E4DE"
+        reimpl: "CatActor State::TrapFall (Goro: Idle, Patrol)"
+        writer_pcs: ["$EE8B"]
+        decided_at: ["$EE81"]
+        confidence: partial
+        evidence: ["$EE7E-$EE8D", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696), then at 1912 Goro put at x $0030 y $A0 (on the hole, walking left): 1925"]
+        verified_by: [{scene: coin-start, frames: "1925", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:2201=00,2202=30,2204=A0"}]
     level_params: []
     confidence: partial
     evidence: ["$C8B2-$C8F2", "$ED58-$EDBE", "$EC52-$EC89", "$BD7D-$BD94", "walking states 0-2 and the shaft states are shared with Mappy (mappy.state); the brain sub-phase 2.8 reads the rest"]
@@ -3072,6 +3205,15 @@ variables:
         confidence: partial
         evidence: ["$EDC1-$EE53", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: Goro $1E at 1964, 0 at 1994, $B4 at 1994, 0 at 2174"]
         verified_by: [{scene: coin-start, frames: "1964", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
+      - from: any
+        to: "$1E, then $B4"
+        when: "A Meowky landed after a trap floor: 30 ($1E) for the sign, counted down; then 180 ($B4), counted down; at 0 it walks on ($E4DE)"
+        reimpl: "CatActor State::TrapStunned (kTrapStunSec = 210 steps)"
+        writer_pcs: ["$EED5", "$EEDB", "$EEF4", "$EEFA"]
+        decided_at: ["$EEDE", "$EEFD"]
+        confidence: partial
+        evidence: ["$EED3-$EF00", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696), then at 1912 Meowky 0 put at x $0034 y $A0 (on the hole, walking right): $1E at 1926, 0 at 1956, $B4 at 1956, 0 at 2136"]
+        verified_by: [{scene: coin-start, frames: "1926-2136", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:2231=00,2232=34,2234=A0"}]
     level_params: []
     confidence: partial
     evidence: ["$ED8C-$EDBE", "$ECAD-$ED22", "walking uses it for the pose ($E63B, mappy.anim_counter)"]
@@ -3618,6 +3760,15 @@ variables:
         decided_at: ["$ECE6", "$ECEA", "$ECEE", "$ECF2"]
         confidence: hypothesis
         evidence: ["$ED3B-$ED4D", "never seen in idle or coin-start"]
+      - from: any
+        to: "$7B"
+        when: "A Meowky landed after a trap floor ($EE9C): the stunned pose"
+        reimpl: "CatActor::select_sprite_frame (TrapStunned)"
+        writer_pcs: ["$EE9C"]
+        decided_at: ["$EE81"]
+        confidence: partial
+        evidence: ["$EE9A-$EE9C", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696), then at 1912 Meowky 0 put at x $0034 y $A0 (on the hole, walking right): 1926"]
+        verified_by: [{scene: coin-start, frames: "1926", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:2231=00,2232=34,2234=A0"}]
     level_params: []
     confidence: partial
     evidence: ["$BD58", "$ECA5", "$ED45", "walking poses $E652/$E7B9 (mappy.walk_pose)"]
@@ -3760,6 +3911,15 @@ variables:
         confidence: verified
         evidence: ["$C4E9-$C536", "idle 3979, 4113"]
         verified_by: [{scene: idle, frames: "3979"}, {scene: idle, frames: "4113"}]
+      - from: any
+        to: "$C45A"
+        when: "Goro landed after a trap floor ($EE88)"
+        reimpl: "CatActor State::TrapFall (Goro: Patrol)"
+        writer_pcs: ["$EE88"]
+        decided_at: ["$EE81"]
+        confidence: partial
+        evidence: ["$EE85-$EE88", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696), then at 1912 Goro put at x $0030 y $A0 (on the hole, walking left): 1925"]
+        verified_by: [{scene: coin-start, frames: "1925", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:2201=00,2202=30,2204=A0"}]
     level_params: []
     confidence: partial
     evidence: ["$BD6B", "$BE01", "the brain writes it back (sub-phases 2.8 and 2.9)"]
@@ -4781,7 +4941,7 @@ variables:
     address: "$14D8"
     size: 1
     slots: null
-    meaning: "The coin's kind (byte 24, like meowky.kind): $38, which the shared physics checks for the door knock ($EE5A) and the doors"
+    meaning: "The coin's kind (byte 24, like meowky.kind): $38, which the shared physics checks for the trap floor landing ($EE5A) and the doors"
     values: [{value: "$38", name: coin, meaning: "Gosenzo coin"}]
     transitions:
       - from: any
@@ -4862,7 +5022,7 @@ variables:
     address: "$14D7"
     size: 1
     slots: null
-    meaning: "Byte 23: counts down every frame the coin stands (state 0) and every frame it falls ($E8E0); when it reaches 0 standing, he turns towards Mappy and walks. It starts at 0, so after the chimney he walks 257 frames after the spawn; a door knock sets it to $3C ($EE61); walking uses it for the steps' animation"
+    meaning: "Byte 23: counts down every frame the coin stands (state 0) and every frame it falls ($E8E0); when it reaches 0 standing, he turns towards Mappy and walks. It starts at 0, so after the chimney he walks 257 frames after the spawn; landing after a fall through a trap floor sets it to $3C ($EE61, sub-phase 2.12b); walking uses it for the steps' animation"
     values: []
     transitions:
       - from: n
@@ -4874,6 +5034,14 @@ variables:
         confidence: partial
         evidence: ["$C16F-$C172", "coin-start with Hurry poked at 1450, the coin poked at 1600 and the cats' AI off ($144F = 0) so Mappy lives: $FF at 1600, $E1 at 1632 down to 0 at 1857"]
         verified_by: [{scene: coin-start, frames: "1600-1857", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00"}]
+      - from: any
+        to: "$3C"
+        when: "Landed after a fall through a trap floor (gosenzo.state $17)"
+        reimpl: "GosenzoActor State::TrapFall -> Stand"
+        writer_pcs: ["$EE63"]
+        decided_at: ["$EE5F"]
+        confidence: hypothesis
+        evidence: ["$EE61-$EE63", "not seen (see gosenzo.state)"]
     level_params: []
     confidence: partial
     evidence: ["$C16F", "$E8E0", "$EE61"]
@@ -4881,7 +5049,7 @@ variables:
       object: GosenzoActor
       property: wait_steps_
       note: "Falls count it too; the walk animation's use of it is not modelled"
-    params: [{name: door_stand, rom: 60, rom_unit: frame, reimpl: 60, reimpl_unit: count, evidence: ["$EE61", "kDoorPauseSteps"]}]
+    params: [{name: trap_landing_wait, rom: 60, rom_unit: frame, reimpl: 60, reimpl_unit: count, evidence: ["$EE61", "kTrapLandingWaitSteps"]}]
 
   - id: gosenzo.dir
     kind: game
@@ -5305,6 +5473,32 @@ draw_rules:
       note: "Goro: sprites/bell.png frame 2; a Meowky: sprites/item_scores.png frame 2; drawn 30 steps from the step after the hit"
     params: []
 
+  - id: trap_floor.tiles
+    object: trap_floor
+    derived_from: [trap_floor.state, trap_floor.timer]
+    rule: "Armed: both tiles' colour = $10 + ((byte 3 / 4) AND 7) every frame (a blink through colours $10-$17, the tiles stay floor $19); opened: both tiles $20 (empty); 180 frames later tile $19 with colour 0 for good. The house redraw ($E25C) gives an armed floor colour $1B"
+    writer_pcs: ["$CE4C", "$CE50", "$CE59", "$CE5B", "$CE6F", "$CE71", "$CE75", "$CE78", "$E267", "$E26B"]
+    confidence: partial
+    evidence: ["$CE3C-$CE7F", "$E24E-$E277", "coin-start, round 12 poked: $1B at 1769 (the house drawing), the blink from 1893", "coin-start, round 12 (see trap_floor.state): colour $12-$14 1900-1909, $20 at 1910, $19 and colour 0 at 2090"]
+    reimpl:
+      object: TrapFloor
+      property: emit_draw()
+      note: "house/trap_floor.png frame (blink_steps_ / 4) % 8 while armed, frame 10 (black) while open, nothing once closed (the beam under it is the same as tile $19 in colour 0); frame 8 (the redraw colour $1B) until the first step of play after the house is drawn (TrapFloor::redraw on a round start and after a miss)"
+    params: []
+
+  - id: trap_floor.stun_sign
+    object: trap_floor
+    derived_from: [bell.sign_position, bell.sign_count, meowky.sign_slot]
+    rule: "A Meowky landed after a trap floor: the sign tile $2A (300) with colour 0 and no flip in the sprite after the cats' ($1152 + $13D1, +$100 cleared); task 22 places it from its $1490 slot; 30 frames later the tile and the +$80 byte are cleared"
+    writer_pcs: ["$EEAC", "$EEAE", "$EEB0", "$EEE9", "$EEEB"]
+    confidence: partial
+    evidence: ["$EE9E-$EEB0", "$EEE1-$EEEF", "the same run with Meowky 0 put on the hole: $1154 = $2A at 1926, 0 at 1956; $11D4 0 at 1956"]
+    reimpl:
+      object: MansionWorld
+      property: emit_draw()
+      note: "Like a bell-stunned Meowky's sign: sprites/item_scores.png frame 2 for 30 steps"
+    params: []
+
   - id: gosenzo.sprite
     object: gosenzo
     derived_from: [gosenzo.x, gosenzo.y, gosenzo.tile, gosenzo.offscreen]
@@ -5319,6 +5513,11 @@ draw_rules:
     params: []
 
 write_sites:
+  - pc: "$EE74"
+    category: temp
+    meaning: "An actor landed after a trap floor: $13D1 = its sprite pointer - $111C, the offset of its sign sprite and (times 2) its $1490 slot"
+    confidence: partial
+    evidence: ["$EE6B-$EE7B", "coin-start round 12 (round index poked)"]
   - pc: "$CD61"
     category: temp
     meaning: "Bell sprite output: its y in $13E3 for the screen position routine $F234"
@@ -5461,12 +5660,12 @@ write_sites:
     evidence: ["$F10E-$F11A"]
   - pc: "$E684"
     category: temp
-    meaning: "$E684: clears the found flag $13E8 before looking for a flow.floor_gap slot at the tile ahead"
+    meaning: "$E684: clears the found flag $13E8 before looking for a trap_floor.state slot at the tile ahead"
     confidence: partial
     evidence: ["$E684-$E6B9", "never runs in round 1"]
   - pc: "$E6B6"
     category: temp
-    meaning: "$E684: sets $13E8 when the tile ahead (or the one above) is a flow.floor_gap slot's tile; read at once by $E674/$E7D3"
+    meaning: "$E684: sets $13E8 when the tile ahead (or the one above) is a trap_floor.state slot's tile; read at once by $E674/$E7D3"
     confidence: partial
     evidence: ["$E6B6", "$E674", "$E7D3"]
   - pc: "$BEA1"

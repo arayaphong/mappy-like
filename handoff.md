@@ -19,6 +19,34 @@
 
 ## บันทึก
 
+### 2026-12-05: เฟส 2.12b: พื้นกับดักด่าน 12–14 (32/32) และแบ่งผังบ้านไป 2.12c
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก `3f07819` (commit ของเฟสนี้อยู่ถัดไป)
+**ทำอะไรไป**
+- **อ่านโค้ด** `$BF57–$BF93` (ตั้งต้น, ต่อจากการตั้งประตูและระฆังที่ `$BE0D` ไม่ตั้งใหม่หลังพลาด), task 15 `$CE19–$CE7F`, `$F1D3–$F233` (รอยเท้า Mappy), `$E672–$E6B9`/`$E7D0` (ตกหลุม), `$E8A7–$E8CA` (ลงพื้น), `$EE56–$EF02` (ลงพื้นหลังตก), `$E24E–$E277` (สี `$1B` ตอนวาดบ้าน)
+- **ยืนยันใน MAME ด้วยคันโยกเดโม:** `--poke 1450:2031=0A,2032=01` ตั้งด่าน 12 ที่ 1703 แล้ว `--poke 1900:1440=01,1405=02,2001=00,2002=30,2004=A0` ให้ Mappy เดินขวาข้ามช่อง 2 (`$06B6`/`$0696`) ได้ OR 2 เฟรม 1900–1903, 3 ที่ 1904–1909, เปิด 1910, ปิด 2090; ตั้ง `1405=08` ที่ 1912 ให้เดินกลับ ตก 1929 พลาด 1943; วาง Meowky 0 (`2231/2232/2234`) บนหลุมที่ 1912 ตก 1912 ลง 1926 (300, ป้าย 30 เฟรม) เดิน 2136; Goro ลง 1925 เดินต่อทันที ช่องป้าย `$1458`
+- **พบว่าเฟส 2.11 อ่าน `$EE5A–$EE68` ผิด** ว่าเป็นประตูฟาดเหรียญ ที่จริง `$EE56` มีที่เรียกที่เดียวคือ `$E8CA` (ลงพื้นหลังตกทะลุพื้นกับดัก) แก้ข้อความ `gosenzo.kind`, `gosenzo.wait` (param เปลี่ยนเป็น `trap_landing_wait`) และ `hurry-up-gosenzo-and-rounds.md` แล้ว แต่ **`GosenzoActor::on_door_slammed` (หยุด 60 ขั้นเมื่อประตูฟาด) ยังอยู่ใน `reimpl/` โดยไม่มีหลักฐาน** ต้องตัดสินในเฟสหลัง
+- **`states.yaml`:** `flow.floor_gap` เปลี่ยนเป็น `trap_floor.state` (object ใหม่ `trap_floor` ใน `check_state_catalog.py`) ทุกเส้นยืนยันแล้ว; ตัวแปรใหม่ `trap_floor.timer`, `gosenzo.state` (`hypothesis` มีเหตุผล); transition ใหม่ใน `meowky.state` (`$17`), `meowky.routine`, `meowky.timer`, `meowky.sign_slot`, `meowky.brain`, `meowky.tile`, `bell.sign_position`, `bell.sign_count`, `gosenzo.wait`, `mappy.caught` (พลาดเพราะพื้นกับดัก); กฎการวาด `trap_floor.tiles`, `trap_floor.stun_sign`; จุดเขียน temp `$EE74`
+- **`subphases.yaml`:** 2.12b เหลือพื้นกับดัก, เพิ่ม **2.12c ผังบ้านด่าน 2 และ 4–14** (ช่วง `$E1C9–$E24D` ผังพื้นจาก `$D650` ย้ายจาก 2.14a, 2/6), ย้าย `$E24E–$E277` จาก 2.14a ไป 2.12b
+- **แก้ `reimpl/`:** คลาส `TrapFloor` ใหม่ (`reimpl/src/world/trap_floor.*`), `MansionLayout::trap_floors` จากตาราง `$BF94`, `MansionWorld::check_mappy_on_trap_floors` / `check_walkers_on_trap_floors` / `step_trap_floor_timers`, `MappyActor::State::TrapFall` (ลงแล้วพลาด), `CatActor::State::TrapFall`/`TrapStunned` (Meowky 210 ขั้น, Goro เดินต่อ), `GosenzoActor::State::TrapFall` (ยืน 60 ขั้น), แมวที่สลบจากระฆังหรือพื้นกับดักไม่โดนคลื่นไมโครเวฟพา (state เกิน `$10` ตาม `$C8BC`), ป้ายแมวสลบนับอายุแม้ด่านไม่มีระฆัง, trace มี `trap_floors`
+- **ตัวช่วยทดสอบ headless:** `MAPPY_TEST_POKE="STEP:mappy=WX,UY,DIR;STEP:catN=WX,UY,DIR"` วางผู้แสดงก่อนขั้นนั้น (เหมือน poke RAM ใน MAME) ใช้ใน fuzz ใหม่ `trap_r12`
+- **asset ใหม่:** `house/trap_floor.png` (ไทล์ `$19` กลุ่ม `$10–$17`, `$1B`, 0 และหลุมดำ)
+- แก้ความรู้: `hurry-up-gosenzo-and-rounds.md` (ส่วน 5 พื้นกับดัก), `scheduler-and-attract-mode.md` (task 15), `ram-overview-and-objects.md` (`$21C0`)
+**ตรวจแล้ว**
+- `reimpl/` ตรงกับ MAME ทุกจังหวะ: รอยเท้า 4 + 6 ขั้นแล้วเปิด, เปิด 180 ขั้น, Meowky ตก 14 ขั้น สลบ 210 ขั้น 300 คะแนน, Goro ตก 13 ขั้น, Mappy ตก 14 ขั้นแล้วพลาด; ภาพกะพริบ หลุม และป้าย 300 ดูแล้วถูก
+- `check_state_catalog` ผ่าน (104 ตัวแปร, 31 กฎการวาด, 59 จุดเขียน, 24 เฟสย่อย)
+- `check_write_scan --with-mame` ผ่าน: 2.12b = 32/32, ตัวนับ 2 = 655/2276 = 28.8%
+- ผ่าน: `check_range_and_assets` (รวม demo-play semantic), `fuzz-playtest` 14/14, `check_trace_state`, `check_rom_probe`, `check_rom_map`, `check_scenarios`
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- **เฟส 2.12c:** บ้าน B, C, D (พื้น คาน ฐาน ปล่องซ้อน เพดาน) และหลังคาบ้าน D (`$D59C`) ยังเป็นบ้าน A ใน `reimpl/` ฟิสิกส์ปล่องของ Mappy แมว เหรียญยังผูกกับ uy 80/240 (ค่าคงที่ใน `cat_actor.cpp`, `gosenzo_actor.cpp`, `mappy_actor.cpp`) ด่าน 2 ยังไม่มีแทรมโพลีนกลางชั้นสองตัว (`$D805`) ผังที่ถอดแล้วอยู่ในบันทึกเฟส 2.12a และส่วน 3 ของ `hurry-up-gosenzo-and-rounds.md` ตอนนี้ช่องแรกของด่าน 12 (คอลัมน์ 38) ค้างเหนือปล่องของบ้าน A
+- Mappy ที่เพิ่งกลับหลังหันตกหลุมเร็วกว่า ROM 1 ขั้น (ก้าวแรกหลังหันของ ROM สั้นกว่า 1.17 px คือ 0.94 px) `reimpl/` ไม่ได้ทำก้าวสั้นนี้
+- การลงพื้นของเหรียญหลังตกหลุม (`$EE61–$EE68`) ยังไม่เห็นใน MAME; ท่าตกของ Mappy ในหลุม และสีกะพริบหลังพลาด (คิดว่าวาดบ้านใหม่จึงกลับเป็น `$1B`) ยังไม่ได้เทียบ
+**ข้อควรรู้**
+- **คันโยกเดโม** `$1440 = 1` กับ `$1405` (`2` ขวา, `8` ซ้าย) ทำให้ Mappy เดินเองในเกมจริงได้ ใช้แทนการตั้งตำแหน่งทีละเฟรม
+- พื้นกับดักใช้คอลัมน์โลก 58 − คอลัมน์ และ 59 − คอลัมน์ ของที่อยู่ไทล์ (ไม่ใช่ 59/60 อย่างที่บันทึกในบทสรุปก่อนหน้า) เท้าอยู่ที่ x + 3 เดินขวา x + 12 เดินซ้าย x + 8 ตอนตก (`$F09A`); ใน `reimpl/` Mappy wx = x − 1, แมว wx = x + 1, เหรียญ wx = x
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-05, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-05: เฟส 2.12a: ระฆังด่าน 8–10 (31/31) และแบ่ง 2.12 เป็น a/b
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก `18c9b2f` (commit ของเฟสนี้อยู่ถัดไป)

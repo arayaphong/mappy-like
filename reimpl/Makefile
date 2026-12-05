@@ -25,6 +25,7 @@ SRCS    := \
 	src/world/cat_actor.cpp \
 	src/world/gosenzo_actor.cpp \
 	src/world/bell.cpp \
+	src/world/trap_floor.cpp \
 	src/world/item_system.cpp \
 	src/world/mappy_actor.cpp \
 	src/world/round_difficulty.cpp \

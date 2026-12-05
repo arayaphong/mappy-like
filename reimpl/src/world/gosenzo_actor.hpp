@@ -29,6 +29,7 @@ public:
         BounceToFloor,
         DoorPause,
         Stand,
+        TrapFall,  // dropped through an open trap floor
     };
 
     void reset();
@@ -44,6 +45,10 @@ public:
                 bool& mappy_caught_out);
 
     void on_door_slammed();
+    // Walking onto an open trap floor: it drops to land_uy, then stands 60 steps.
+    void begin_trap_fall(double land_uy);
+    bool is_walking() const { return state_ == State::Walk; }
+    int move_dir() const { return move_dir_; }
 
     bool is_active() const { return state_ != State::Inactive; }
     State state() const { return state_; }
@@ -82,6 +87,7 @@ private:
     // runs down every step of a fall, and he walks when it reaches zero.
     int wait_steps_ = 0;
     bool skip_wait_step_ = false;
+    double trap_land_uy_ = 240.0;
     // After a ceiling bounce he leaves the shaft only at its top floor.
     bool ceiling_exit_ = false;
     double ceiling_exit_uy_ = 80.0;

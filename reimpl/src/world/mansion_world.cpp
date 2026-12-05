@@ -17,6 +17,22 @@ constexpr int kMeowkyBellPoints = 300;
 constexpr int kStunSignSteps = 30;
 constexpr double kStunSignOffset = 16.0;
 constexpr double kStunSignSideWx = 129.0;
+constexpr int kMeowkyTrapPoints = 300;
+constexpr double kTrapDropPx = 32.0;   // a trap floor drops a walker onto the floor under it
+constexpr double kBottomFloorUy = 240.0;
+
+// The tile column under a walker's front foot (8 px columns from the world's left edge).
+// The foot is ahead of the actor's x by an amount that depends on the way it walks.
+int foot_column(double x, int dir, double right_foot, double left_foot) {
+    return static_cast<int>(std::floor((x + (dir > 0 ? right_foot : left_foot)) / 8.0));
+}
+// Front-foot offsets from each actor's world x.
+constexpr double kMappyFootRight = 4.0;
+constexpr double kMappyFootLeft = 13.0;
+constexpr double kCatFootRight = 2.0;
+constexpr double kCatFootLeft = 11.0;
+constexpr double kCoinFootRight = 3.0;
+constexpr double kCoinFootLeft = 12.0;
 }  // namespace
 
 void MansionWorld::load(const MansionLayout& layout) {
@@ -50,6 +66,11 @@ void MansionWorld::load(const MansionLayout& layout) {
     }
     stun_signs_.clear();
     bell_step_sec_ = 0.0;
+    trap_floors_.clear();
+    for (const TrapFloorDef& d : layout_.trap_floors) {
+        trap_floors_.emplace_back(d);
+    }
+    trap_step_sec_ = 0.0;
 }
 
 void MansionWorld::reset_for_respawn() {
@@ -73,7 +94,10 @@ void MansionWorld::reset_for_respawn() {
     for (const TrampolineShaftDef& s : layout_.shafts) {
         trampolines_.emplace_back(s.tramp_wx, s.tramp_uy, s.tramp_w);
     }
-    // A bell that fell stays gone for the rest of the round.
+    // A bell that fell stays gone for the rest of the round, and the trap floors keep their state.
+    for (TrapFloor& tf : trap_floors_) {
+        tf.redraw();
+    }
     stun_signs_.clear();
     items_.clear_popups_for_respawn();
     items_.set_visible(true);
@@ -219,9 +243,6 @@ void MansionWorld::add_door_knock_bonus(int cats) {
 }
 
 void MansionWorld::step_bells(double dt_sec, bool swing_only) {
-    if (bells_.empty()) {
-        return;
-    }
     bell_step_sec_ += dt_sec;
     while (bell_step_sec_ + 1e-9 >= kSimStepSec) {
         bell_step_sec_ -= kSimStepSec;
@@ -258,6 +279,87 @@ void MansionWorld::step_bells(double dt_sec, bool swing_only) {
     }
 }
 
+const TrapFloor* MansionWorld::trap_hole_at(int foot_col, double floor_uy) const {
+    for (const TrapFloor& tf : trap_floors_) {
+        if (tf.is_hole_at(foot_col, floor_uy)) {
+            return &tf;
+        }
+    }
+    return nullptr;
+}
+
+void MansionWorld::check_mappy_on_trap_floors() {
+    if (trap_floors_.empty() || mappy_.walk_dir() == 0) {
+        return;
+    }
+    const int col = foot_column(mappy_.wx(), mappy_.walk_dir(), kMappyFootRight, kMappyFootLeft);
+    if (const TrapFloor* hole = trap_hole_at(col, mappy_.uy())) {
+        mappy_.begin_trap_fall(std::min(kBottomFloorUy, hole->floor_uy() + kTrapDropPx));
+        return;
+    }
+    // His foot on an armed floor's tile marks it; off them, a floor with both tiles marked opens.
+    for (TrapFloor& tf : trap_floors_) {
+        const int bit = tf.tile_bit(col, mappy_.uy());
+        if (bit != 0) {
+            tf.add_mark(bit);
+            return;
+        }
+    }
+    if (trap_floors_[0].marks() == 3) {
+        trap_floors_[0].open();
+    } else if (trap_floors_.size() > 1 && trap_floors_[1].marks() == 3) {
+        trap_floors_[1].open();
+    } else if (trap_floors_.size() > 1) {
+        trap_floors_[1].clear_marks();  // only the second floor forgets a half walk
+    }
+}
+
+void MansionWorld::check_walkers_on_trap_floors() {
+    if (trap_floors_.empty()) {
+        return;
+    }
+    for (CatActor& cat : cats_) {
+        if (cat.is_walking()) {
+            const int col = foot_column(cat.wx(), cat.move_dir(), kCatFootRight, kCatFootLeft);
+            if (const TrapFloor* hole = trap_hole_at(col, cat.uy())) {
+                cat.begin_trap_fall(std::min(kBottomFloorUy, hole->floor_uy() + kTrapDropPx));
+            }
+        }
+        if (cat.take_trap_landing()) {
+            // A Meowky landed under the trap: 300 points and its sign for a while.
+            StunSign sign;
+            sign.goro = false;
+            sign.wx = cat.wx() + ((cat.wx() <= kStunSignSideWx) ? kStunSignOffset : -kStunSignOffset);
+            sign.uy = cat.uy();
+            sign.age_steps = 1;
+            stun_signs_.push_back(sign);
+            if (hud_.score_enabled) {
+                hud_.score_1up += kMeowkyTrapPoints;
+                pending_sfx_.emplace_back("sfx_door");
+            }
+        }
+    }
+    if (gosenzo_.is_walking()) {
+        const int col = foot_column(gosenzo_.wx(), gosenzo_.move_dir(), kCoinFootRight, kCoinFootLeft);
+        if (const TrapFloor* hole = trap_hole_at(col, gosenzo_.uy())) {
+            gosenzo_.begin_trap_fall(std::min(kBottomFloorUy, hole->floor_uy() + kTrapDropPx));
+        }
+    }
+}
+
+void MansionWorld::step_trap_floor_timers(double dt_sec) {
+    if (trap_floors_.empty()) {
+        return;
+    }
+    trap_step_sec_ += dt_sec;
+    while (trap_step_sec_ + 1e-9 >= kSimStepSec) {
+        trap_step_sec_ -= kSimStepSec;
+        for (TrapFloor& tf : trap_floors_) {
+            tf.step();
+        }
+    }
+}
+
 void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     if (dt_sec <= 0.0) {
         return;
@@ -278,6 +380,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     }
 
     mappy_.update(dt_sec, input, layout_, doors_, trampolines_, pending_sfx_);
+    check_mappy_on_trap_floors();
     if (mappy_.fell_through()) {
         mappy_caught_ = true;  // a miss like being caught (states.yaml trampoline.bounces any -> 0)
         return;
@@ -329,6 +432,8 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
                     mappy_.uy(),
                     !mappy_.is_on_floor(),
                     mappy_caught_);
+    check_walkers_on_trap_floors();
+    step_trap_floor_timers(dt_sec);
 
     for (Trampoline& tr : trampolines_) {
         tr.update(dt_sec);
@@ -530,6 +635,10 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
         roof.rel_x = -scroll_rel_x;
         roof.rel_y = Camera::to_rel_y(layout_.roof_uy);
         out.fg_images.push_back(std::move(roof));
+    }
+
+    for (const TrapFloor& tf : trap_floors_) {
+        tf.emit_draw(out, camera_);
     }
 
     // 2. Doors & procedural trampolines in background layer.

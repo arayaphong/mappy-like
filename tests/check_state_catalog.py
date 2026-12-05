@@ -21,7 +21,7 @@ CONFIDENCE = {"verified", "partial", "hypothesis"}
 KINDS = {"game", "draw"}
 OBJECTS = {
     "mappy", "meowky", "goro", "trampoline", "door", "microwave", "item",
-    "hurry", "gosenzo", "bonus", "flow", "hud", "system", "bell",
+    "hurry", "gosenzo", "bonus", "flow", "hud", "system", "bell", "trap_floor",
 }
 CATEGORIES = {"sound", "system", "init", "temp"}
 ROM_UNITS = {"frame", "px", "count", "value"}

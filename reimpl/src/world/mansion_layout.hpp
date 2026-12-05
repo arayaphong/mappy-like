@@ -70,6 +70,13 @@ struct BellDef {
     double uy = 48.0;
 };
 
+// A trap floor (rounds 12-14): its left tile's world column (the right one is column + 1)
+// and the floor it lies in.
+struct TrapFloorDef {
+    int column = 0;
+    double uy = 176.0;
+};
+
 struct MansionLayout {
     // Reusable architectural asset basenames in `assets/`:
     std::string roof_image = "house/roof";
@@ -93,6 +100,7 @@ struct MansionLayout {
     std::vector<DoorDef> doors;
     std::vector<ItemDef> items;
     std::vector<BellDef> bells;
+    std::vector<TrapFloorDef> trap_floors;
 };
 
 // Build the 3-floor attract `howto` mansion layout (2 shafts, 2 doors, 10 items).

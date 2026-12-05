@@ -134,6 +134,15 @@ struct StateSnapshot {
     };
     std::vector<BellEntry> bells;
 
+    struct TrapEntry {
+        std::string state;
+        int column = 0;
+        double y = 0.0;
+        int marks = 0;
+        int open_steps = 0;
+    };
+    std::vector<TrapEntry> trap_floors;
+
     struct DoorEntry {
         double x = 0.0;
         double y = 0.0;
@@ -145,6 +154,60 @@ struct StateSnapshot {
     };
     std::vector<DoorEntry> doors;
 };
+
+// Test pokes (MAPPY_TEST_POKE="STEP:mappy=WX,UY,DIR;STEP:catN=WX,UY,DIR;..."): put an actor
+// somewhere before a step runs, to reach a state the inputs alone do not.
+struct TestPoke {
+    uint64_t step = 0;
+    int cat = -1;  // -1 = Mappy
+    double wx = 0.0;
+    double uy = 0.0;
+    int dir = 1;
+};
+
+std::vector<TestPoke> parse_test_pokes(const char* spec) {
+    std::vector<TestPoke> out;
+    if (spec == nullptr) {
+        return out;
+    }
+    std::string s(spec);
+    std::size_t pos = 0;
+    while (pos < s.size()) {
+        std::size_t end = s.find(';', pos);
+        if (end == std::string::npos) {
+            end = s.size();
+        }
+        const std::string item = s.substr(pos, end - pos);
+        pos = end + 1;
+        TestPoke p;
+        char who[16] = {0};
+        unsigned long long st = 0;
+        if (std::sscanf(item.c_str(), "%llu:%15[a-z0-9]=%lf,%lf,%d", &st, who, &p.wx, &p.uy, &p.dir) == 5) {
+            p.step = st;
+            const std::string w(who);
+            if (w.rfind("cat", 0) == 0) {
+                p.cat = std::atoi(w.c_str() + 3);
+            }
+            out.push_back(p);
+        }
+    }
+    return out;
+}
+
+void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, uint64_t step) {
+    for (const TestPoke& p : pokes) {
+        if (p.step != step) {
+            continue;
+        }
+        MansionWorld& world = session.test_play_scene().test_world();
+        if (p.cat < 0) {
+            world.mappy().set_position(p.wx, p.uy);
+            world.mappy().set_facing_right(p.dir > 0);
+        } else if (static_cast<std::size_t>(p.cat) < world.cats().size()) {
+            world.cats()[static_cast<std::size_t>(p.cat)].test_place_walking(p.wx, p.uy, p.dir);
+        }
+    }
+}
 
 StateSnapshot capture_snapshot(const GameSession& session) {
     StateSnapshot snap;
@@ -229,6 +292,9 @@ StateSnapshot capture_snapshot(const GameSession& session) {
     }
     for (const Bell& bell : world.bells()) {
         snap.bells.push_back({bell.state_name(), bell.wx(), bell.uy()});
+    }
+    for (const TrapFloor& tf : world.trap_floors()) {
+        snap.trap_floors.push_back({tf.state_name(), tf.column(), tf.floor_uy(), tf.marks(), tf.open_steps()});
     }
 
     for (const Door& door : world.doors()) {
@@ -332,6 +398,18 @@ void write_state_jsonl_line(std::ostream& out,
             out << ",\"y\":";
             write_json_num(out, b.y);
             out << "}";
+        }
+        out << "]";
+
+        out << ",\"trap_floors\":[";
+        for (std::size_t i = 0; i < snap.trap_floors.size(); ++i) {
+            if (i > 0) out << ',';
+            const auto& tf = snap.trap_floors[i];
+            out << "{\"state\":";
+            write_json_str(out, tf.state.c_str());
+            out << ",\"column\":" << tf.column << ",\"y\":";
+            write_json_num(out, tf.y);
+            out << ",\"marks\":" << tf.marks << ",\"open_steps\":" << tf.open_steps << "}";
         }
         out << "]";
 
@@ -455,6 +533,7 @@ int run_headless(const CliOptions& opt, GameSession& session) {
 
     if (exit_code == 0) {
         const bool substep_test = (std::getenv("MAPPY_TEST_SUBSTEPS") != nullptr);
+        const std::vector<TestPoke> test_pokes = parse_test_pokes(std::getenv("MAPPY_TEST_POKE"));
         const SDL_Rect viewport{0, 0, kRefPortraitW, kRefPortraitH};
         FrameDrawList draw_list;
         std::vector<uint32_t> raw_raster;
@@ -500,6 +579,7 @@ int run_headless(const CliOptions& opt, GameSession& session) {
                 snap = capture_snapshot(session);
             }
 
+            apply_test_pokes(session, test_pokes, step);
             const ControlStepEvents ev = script.step_events(step);
             if (substep_test) {
                 ControlStepEvents hold_ev;

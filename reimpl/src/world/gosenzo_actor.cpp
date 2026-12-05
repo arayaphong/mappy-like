@@ -46,6 +46,8 @@ constexpr double kHopDurationSec = 21.0 * kSimStepSec;
 constexpr double kBounceDurationSec = 19.0 * kSimStepSec;
 constexpr double kCeilingBounceDurationSec = 11.0 * kSimStepSec;
 constexpr int kDoorPauseSteps = 60;
+// Its wait after landing under a trap floor.
+constexpr int kTrapLandingWaitSteps = 60;
 constexpr int kWaitCounterWrap = 256;
 constexpr double kFloorCatchDy = 2.0;
 constexpr double kShaftCatchDy = 4.0;
@@ -181,6 +183,16 @@ void GosenzoActor::on_door_slammed() {
     wait_steps_ = kDoorPauseSteps;
 }
 
+void GosenzoActor::begin_trap_fall(double land_uy) {
+    if (state_ != State::Walk) {
+        return;
+    }
+    state_ = State::TrapFall;
+    state_sec_ = 0.0;
+    trap_land_uy_ = land_uy;
+    uy_ += shaft_speed_px_per_sec_ * kSimStepSec;  // the first drop is in the step it steps on it
+}
+
 const FloorSegment* GosenzoActor::find_floor_at(const MansionLayout& layout,
                                                 double wx,
                                                 double uy) const {
@@ -281,6 +293,21 @@ void GosenzoActor::update(double dt_sec,
             }
             return;
         }
+
+        case State::TrapFall:
+            uy_ += shaft_speed_px_per_sec_ * dt_sec;
+            anim_sec_ += dt_sec;
+            if (uy_ + 1e-9 >= trap_land_uy_) {
+                // No stun and no points: it stands out a fresh wait, then walks.
+                uy_ = trap_land_uy_;
+                state_ = State::Stand;
+                state_sec_ = 0.0;
+                wait_steps_ = kTrapLandingWaitSteps;
+                skip_wait_step_ = true;
+                return;
+            }
+            count_wait_step();
+            return;
 
         case State::HopOffLedge: {
             state_sec_ += dt_sec;
@@ -456,6 +483,7 @@ const char* GosenzoActor::state_name() const {
         case State::BounceToFloor: return "bounce_to_floor";
         case State::DoorPause: return "door_pause";
         case State::Stand: return "stand";
+        case State::TrapFall: return "trap_fall";
     }
     return "unknown";
 }
@@ -483,6 +511,7 @@ void GosenzoActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
             break;
 
         case State::ShaftFall:
+        case State::TrapFall:
         case State::TrampolineDip:
         case State::TrampolineRise:
         case State::CeilingBounce:

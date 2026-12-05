@@ -19,6 +19,7 @@ Active runtime assets for `reimpl/` are written to grouped folders in `assets/` 
   ui/game_over.png            32 x 16 RGBA fixed GAME OVER banner ($37/$35 pal 0)
   house/roof.png             480 x 40 RGBA full foreground mansion roof (shared across rounds)
   house/roof_bell_*.png      480 x 40 RGBA rounds 8-10 roof with the bell tower (blue, red, green)
+  house/trap_floor.png        88 x 8 RGBA rounds 12-14 trap floor (8 blink colours, redraw colour, closed, hole)
   house/top5_roof.png        216 x 40 RGBA compact blue TOP 5 mansion roof (ROM $D524/$D9FB, group 4)
   house/credit_roof.png      216 x 40 RGBA compact red PUSH START mansion roof (ROM $D524/$D9FB, group 5)
   house/walls.png             16 x 208 RGBA outer left & right walls strip (2 frames of 8x208)
@@ -1069,6 +1070,25 @@ def build_life_badge(tiles, rgb_list, char_lut):
     return 16, 16, bytes(rgba)
 
 
+def build_trap_floor_strip(tiles, rgb_list, char_lut):
+    """Assemble 88 x 8 RGBA trap floor strip of rounds 12-14 ($CE3C): 11 frames of 8x8:
+      0-7: floor tile $19 in colour groups $10-$17 (the blink while armed)
+      8: tile $19 in group $1B (the house redraw $E25C)
+      9: tile $19 in group 0 (the floor once it closed again)
+      10: the hole (tile $20), opaque black
+    """
+    width, height = 11 * 8, 8
+    rgba = bytearray(width * height * 4)
+    for i, grp in enumerate(list(range(0x10, 0x18)) + [0x1B, 0x00]):
+        _blit_tile_rgba(rgba, width, i * 8, 0, tiles[0x19], grp, rgb_list, char_lut)
+    for py in range(8):
+        for px in range(8):
+            off = (py * width + 80 + px) * 4
+            rgba[off:off + 4] = bytes((0, 0, 0, 255))
+    _blit_tile_rgba(rgba, width, 80, 0, tiles[0x20], 0, rgb_list, char_lut)
+    return width, height, rgba
+
+
 def build_door_normal_strip(tiles, rgb_list, char_lut):
     """Assemble 96 x 48 RGBA normal wooden door strip (2 rows x 4 frames of 24x24):
       Row 0 (opens_right=True, $DF15-$DF38):
@@ -1574,6 +1594,9 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     bs_w, bs_h, bs_rgba = build_bonus_stage_bg(tiles, rgb_list, char_lut, roms["mp1_2.1c"])
     write_rgba_png(out_dir / "house/bonus_stage.png", bs_w, bs_h, bs_rgba)
 
+    tf_w, tf_h, tf_rgba = build_trap_floor_strip(tiles, rgb_list, char_lut)
+    write_rgba_png(out_dir / "house/trap_floor.png", tf_w, tf_h, tf_rgba)
+
     dn_w, dn_h, dn_rgba = build_door_normal_strip(tiles, rgb_list, char_lut)
     write_rgba_png(out_dir / "house/door_normal.png", dn_w, dn_h, dn_rgba)
 
@@ -1637,6 +1660,7 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "ui/life_badge.png",
         "ui/game_over.png",
         "house/bonus_stage.png",
+        "house/trap_floor.png",
         "house/roof.png",
         "house/roof_green.png",
         "house/roof_blue.png",

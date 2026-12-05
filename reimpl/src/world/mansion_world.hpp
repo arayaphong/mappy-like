@@ -15,6 +15,7 @@
 #include "world/microwave.hpp"
 #include "world/round_difficulty.hpp"
 #include "world/trampoline.hpp"
+#include "world/trap_floor.hpp"
 
 #include <cstdint>
 #include <random>
@@ -54,6 +55,7 @@ public:
     const std::vector<Door>& doors() const { return doors_; }
     const std::vector<Trampoline>& trampolines() const { return trampolines_; }
     const std::vector<Bell>& bells() const { return bells_; }
+    const std::vector<TrapFloor>& trap_floors() const { return trap_floors_; }
     ItemSystem& items() { return items_; }
     const ItemSystem& items() const { return items_; }
     const MansionLayout& layout() const { return layout_; }
@@ -96,6 +98,12 @@ private:
     void add_door_knock_bonus(int cats);
     // Bells of rounds 8-10: swing, fall when Mappy bounces under one, stun the cats they pass.
     void step_bells(double dt_sec, bool swing_only);
+    // Trap floors of rounds 12-14: Mappy's marks, the holes the walkers drop through.
+    void check_mappy_on_trap_floors();
+    void check_walkers_on_trap_floors();
+    void step_trap_floor_timers(double dt_sec);
+    // The open hole under a foot column on a floor, or nullptr.
+    const TrapFloor* trap_hole_at(int foot_col, double floor_uy) const;
     // A cat a falling bell stunned: its score sign shows for a while next to it.
     struct StunSign {
         double wx = 0.0;
@@ -114,6 +122,8 @@ private:
     std::vector<Bell> bells_;
     std::vector<StunSign> stun_signs_;
     double bell_step_sec_ = 0.0;
+    std::vector<TrapFloor> trap_floors_;
+    double trap_step_sec_ = 0.0;
     MicrowaveBeam microwave_;
     ItemSystem items_;
     HudState hud_;

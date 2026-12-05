@@ -253,6 +253,7 @@ void MappyActor::update(double dt_sec,
                         const std::vector<Door>& doors,
                         std::vector<Trampoline>& trampolines,
                         std::vector<std::string>& sfx_out) {
+    walk_dir_ = 0;
     if (state_ == State::Hidden || dt_sec <= 0.0) {
         return;
     }
@@ -337,6 +338,7 @@ void MappyActor::update(double dt_sec,
             } else {
                 wx_ = next_wx;
             }
+            walk_dir_ = input.move_x;
             return;
         }
 
@@ -576,6 +578,16 @@ void MappyActor::update(double dt_sec,
             return;
         }
 
+        case State::TrapFall: {
+            state_sec_ += dt_sec;
+            uy_ += shaft_speed_px_per_sec_ * dt_sec;
+            if (uy_ + kTimeEpsilon >= trap_land_uy_) {
+                uy_ = trap_land_uy_;
+                fell_through_ = true;  // more than 16 px down onto a floor: a miss
+            }
+            return;
+        }
+
         case State::BounceToFloor: {
             state_sec_ += dt_sec;
             if (!landing_reset_done_ && state_sec_ + kTimeEpsilon >= kBounceResetSec) {
@@ -604,6 +616,14 @@ void MappyActor::update(double dt_sec,
     }
 }
 
+void MappyActor::begin_trap_fall(double land_uy) {
+    state_ = State::TrapFall;
+    state_sec_ = 0.0;
+    moving_visual_ = false;
+    trap_land_uy_ = land_uy;
+    uy_ += shaft_speed_px_per_sec_ * kSimStepSec;  // the first drop is in the step he steps on it
+}
+
 const char* MappyActor::state_name() const {
     switch (state_) {
         case State::Hidden: return "hidden";
@@ -616,6 +636,7 @@ const char* MappyActor::state_name() const {
         case State::WallRebound: return "wall_rebound";
         case State::BounceToFloor: return "bounce_to_floor";
         case State::FallThrough: return "fall_through";
+        case State::TrapFall: return "trap_fall";
     }
     return "unknown";
 }
@@ -648,7 +669,8 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
                 break;
 
             case State::ShaftFall:
-            case State::FallThrough: {
+            case State::FallThrough:
+            case State::TrapFall: {
                 const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
                 sp = (step == 0) ? 4 : (((step / 4) & 1) ? 4 : 5);
                 break;

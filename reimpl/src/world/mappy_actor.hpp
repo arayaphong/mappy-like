@@ -29,6 +29,7 @@ public:
         WallRebound,
         BounceToFloor,
         FallThrough,  // landed on a red trampoline: it breaks and Mappy drops out
+        TrapFall,     // dropped through an open trap floor: landing on the floor below is a miss
     };
 
     void reset();
@@ -66,6 +67,10 @@ public:
     bool is_on_floor() const { return state_ == State::OnFloor; }
     // Mappy has fallen through a broken trampoline: a miss, like being caught.
     bool fell_through() const { return fell_through_; }
+    // The way Mappy walked along a floor this update (-1, +1), 0 if he did not walk.
+    int walk_dir() const { return walk_dir_; }
+    // Drop through an open trap floor; he lands on land_uy (a miss).
+    void begin_trap_fall(double land_uy);
     double wx() const { return wx_; }
     double uy() const { return uy_; }
     bool facing_right() const { return facing_right_; }
@@ -115,6 +120,8 @@ private:
     bool rise_bounced_ = false;
     bool landing_reset_done_ = false;
     bool fell_through_ = false;
+    int walk_dir_ = 0;
+    double trap_land_uy_ = 240.0;
     bool entry_ledge_enabled_ = false;
     double ceiling_base_uy_ = 64.0;
     double walk_speed_px_per_sec_ = 0.0;

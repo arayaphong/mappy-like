@@ -69,6 +69,9 @@ constexpr double kStunDurationSec = 180.0 * kSimStepSec;
 constexpr double kBlinkDurationSec = 45.0 * kSimStepSec;
 // Hit by a falling bell: 1 step until the sign, 30 with the sign, 180 more, then it drops.
 constexpr double kBellStunSec = 211.0 * kSimStepSec;
+// A Meowky under a trap floor: 30 steps with its score sign, then 180 more.
+constexpr double kTrapStunSec = 210.0 * kSimStepSec;
+constexpr int kTrapStunnedFrame = 8;
 constexpr double kHopDurationSec = 21.0 * kSimStepSec;
 constexpr double kBounceDurationSec = 19.0 * kSimStepSec;
 constexpr double kCeilingBounceDurationSec = 11.0 * kSimStepSec;
@@ -299,7 +302,9 @@ void CatActor::hit_by_door(int dir) {
 }
 
 void CatActor::sweep_by_microwave(int dir) {
-    if (state_ == State::Inactive || is_swept()) {
+    // The wave takes no cat a bell or a trap floor stunned (their states are past the wave's).
+    if (state_ == State::Inactive || is_swept() || state_ == State::BellStunned
+        || state_ == State::TrapStunned) {
         return;
     }
     move_dir_ = (dir >= 0) ? 1 : -1;
@@ -333,7 +338,7 @@ void CatActor::enter_chimney_wait(int slot_index) {
 
 bool CatActor::hit_by_bell() {
     if (control_mode_ != ControlMode::LiveAi || state_ == State::Inactive ||
-        state_ == State::ChimneyWait || state_ == State::BellStunned) {
+        state_ == State::ChimneyWait || state_ == State::BellStunned || state_ == State::TrapStunned) {
         return false;
     }
     frozen_frame_ = select_sprite_frame();
@@ -341,6 +346,29 @@ bool CatActor::hit_by_bell() {
     state_sec_ = 0.0;
     waiting_door_idx_ = -1;
     return true;
+}
+
+void CatActor::begin_trap_fall(double land_uy) {
+    if (control_mode_ != ControlMode::LiveAi || state_ != State::Walk) {
+        return;
+    }
+    state_ = State::TrapFall;
+    state_sec_ = 0.0;
+    trap_land_uy_ = land_uy;
+    waiting_door_idx_ = -1;
+    behind_items_ = false;
+    sitting_pose_ = false;
+    uy_ += shaft_speed_px_per_sec_ * kSimStepSec;  // the first drop is in the step it steps on it
+}
+
+void CatActor::test_place_walking(double wx, double uy, int dir) {
+    wx_ = wx;
+    uy_ = uy;
+    move_dir_ = (dir >= 0) ? 1 : -1;
+    facing_right_ = (move_dir_ > 0);
+    state_ = State::Walk;
+    state_sec_ = 0.0;
+    waiting_door_idx_ = -1;
 }
 
 void CatActor::nudge_x(double dx) {
@@ -679,6 +707,38 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 state_sec_ = 0.0;
                 move_dir_ = knock_dir_;
                 facing_right_ = (move_dir_ > 0);
+            }
+            break;
+
+        case State::TrapFall:
+            uy_ += shaft_speed_px_per_sec_ * dt_sec;
+            anim_sec_ += dt_sec;
+            if (uy_ + 1e-9 >= trap_land_uy_) {
+                // Landed on the floor under it (the drawn y is not snapped until it walks on).
+                state_sec_ = 0.0;
+                if (kind_ == Kind::Goro) {
+                    uy_ = trap_land_uy_;
+                    state_ = State::Idle;
+                    patrol_hdir_ = facing_right_ ? 1 : -1;
+                    ai_goal_ = AiGoal::Patrol;
+                    waiting_for_rise_ = false;
+                    waiting_for_ceil_dip_ = false;
+                } else {
+                    state_ = State::TrapStunned;
+                    trap_landed_ = true;
+                }
+            }
+            break;
+
+        case State::TrapStunned:
+            state_sec_ += dt_sec;
+            if (state_sec_ + 1e-9 >= kTrapStunSec) {
+                uy_ = trap_land_uy_;
+                state_ = State::Idle;
+                state_sec_ = 0.0;
+                ai_goal_ = AiGoal::ChaseMappy;
+                waiting_for_rise_ = false;
+                waiting_for_ceil_dip_ = false;
             }
             break;
 
@@ -1070,7 +1130,8 @@ void CatActor::update_live(double dt_sec, LiveUpdateContext& ctx) {
         return;
     }
 
-    if (!is_swept() && state_ != State::BellStunned) {
+    if (!is_swept() && state_ != State::BellStunned && state_ != State::TrapFall
+        && state_ != State::TrapStunned) {
         if (kind_ == Kind::Goro) {
             update_goro_ai(dt_sec, ctx);
         } else {
@@ -1091,6 +1152,9 @@ int CatActor::select_sprite_frame() const {
 
     if (state_ == State::BellStunned) {
         return frozen_frame_;
+    }
+    if (state_ == State::TrapStunned) {
+        return kTrapStunnedFrame;
     }
     if (surprise_sec_ > 1e-9 && state_ == State::Idle) {
         return kGoroSurpriseFrame;
@@ -1117,6 +1181,7 @@ int CatActor::select_sprite_frame() const {
             return 7;
 
         case State::ShaftFall:
+        case State::TrapFall:
         case State::TrampolineDip:
         case State::TrampolineRise: {
             const int step = static_cast<int>(std::floor(anim_sec_ / (4.0 * kSimStepSec) + 1e-6));
@@ -1152,6 +1217,8 @@ const char* CatActor::state_name() const {
         case State::SweptByWave: return "swept_by_wave";
         case State::ChimneyWait: return "chimney_wait";
         case State::BellStunned: return "bell_stunned";
+        case State::TrapFall: return "trap_fall";
+        case State::TrapStunned: return "trap_stunned";
     }
     return "unknown";
 }

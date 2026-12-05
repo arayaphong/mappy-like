@@ -39,6 +39,8 @@ public:
         SweptByWave,
         ChimneyWait,
         BellStunned,
+        TrapFall,     // dropped through an open trap floor
+        TrapStunned,  // a Meowky that landed under a trap floor
     };
 
     struct LiveUpdateContext {
@@ -77,7 +79,18 @@ public:
     // A falling bell touched it: it freezes for the score sign and the stun, then drops down
     // the shaft. False when it cannot be hit (not live, not in play, already stunned by a bell).
     bool hit_by_bell();
+    // Walking onto an open trap floor: it drops to the floor at land_uy. A Meowky is then
+    // stunned (take_trap_landing() turns true once), Goro walks on at once.
+    void begin_trap_fall(double land_uy);
+    bool take_trap_landing() {
+        const bool landed = trap_landed_;
+        trap_landed_ = false;
+        return landed;
+    }
+    bool is_walking() const { return state_ == State::Walk && move_dir_ != 0; }
     void nudge_x(double dx);
+    // Test hook: walking at (wx, uy) the way dir.
+    void test_place_walking(double wx, double uy, int dir);
 
     bool is_active() const { return state_ != State::Inactive; }
     bool is_live_ai() const { return control_mode_ == ControlMode::LiveAi; }
@@ -148,6 +161,8 @@ private:
     double anim_sec_ = 0.0;
     // The picture it keeps while a bell has it stunned.
     int frozen_frame_ = 0;
+    double trap_land_uy_ = 240.0;
+    bool trap_landed_ = false;
 
     // Scripted microwave sweep origin:
     double sweep_start_wx_ = 0.0;

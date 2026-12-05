@@ -402,6 +402,19 @@ MansionLayout make_round_layout(int round_number) {
         layout.roof_image = kClassicRoofs[static_cast<std::size_t>(color_idx)];
     }
 
+    // Rounds 12-14 of each 16: two trap floors. Each is given by its tile cell
+    // (column x 32 + row, column counted from the world's right edge).
+    if (cycle_pos >= 11 && cycle_pos <= 13) {
+        static constexpr std::array<std::array<int, 2>, 3> kTrapCells = {{
+            {0x028A, 0x0696},
+            {0x0192, 0x0512},
+            {0x02AE, 0x0632},
+        }};
+        for (int cell : kTrapCells[static_cast<std::size_t>(cycle_pos - 11)]) {
+            layout.trap_floors.push_back({58 - cell / 32, 8.0 * (cell % 32)});
+        }
+    }
+
     rebuild_beam_notches(layout);
     return layout;
 }

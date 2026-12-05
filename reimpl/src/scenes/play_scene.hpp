@@ -34,6 +34,8 @@ public:
     const char* phase_name() const;
     bool in_bonus_round() const { return phase_ == Phase::BonusRound; }
     const MansionWorld& world() const { return world_; }
+    // Test hook (headless MAPPY_TEST_POKE): the world, to put actors where a test needs them.
+    MansionWorld& test_world() { return world_; }
     const BonusRoundScene& bonus_scene() const { return bonus_scene_; }
     int hurry_stage() const { return hurry_stage_; }
 

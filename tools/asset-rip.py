@@ -10,7 +10,7 @@ Active runtime assets for `reimpl/` are written to grouped folders in `assets/` 
   sprites/meowky.png         128 x 16 RGBA full Meowky animation sheet (8 frames of 16x16)
   sprites/items.png           80 x 16 RGBA 5 collectible items (Radio, TV, Computer, Painting, Safe; 16x16 each)
   sprites/item_scores.png     80 x 16 RGBA 5 item score popups (100, 200, 300, 400, 500; 16x16 each)
-  sprites/multipliers.png    144 x 16 RGBA multiplier badges x2, x3, x4 across 3 color palettes (9 frames of 16x16)
+  sprites/multipliers.png    240 x 16 RGBA multiplier badges x2..x6 across 3 color palettes (15 frames of 16x16)
   ui/mappy_logo.png          176 x 48 RGBA full assembled MAPPY title logo (opaque black curtain)
   ui/namco_logo.png           56 x  8 RGBA full assembled red NAMCO mark (transparent background)
   ui/round_rose.png            8 x 16 RGBA bottom-right Round 1 rose flag ($E068 tiles $21/$22)
@@ -1167,10 +1167,10 @@ def build_door_power_open_strip(tiles, rgb_list, char_lut):
 
 
 def build_multipliers_strip(sprites, rgb_list, sprite_lut):
-    """Assemble 144 x 16 RGBA multiplier badges (x2=$2D, x3=$2E, x4=$2F) x 3 palettes (0..2).
-    Frame index = badge_idx * 3 + pal (9 frames of 16x16).
+    """Assemble 240 x 16 RGBA multiplier badges (x2=$2D .. x6=$31) x 3 palettes (0..2).
+    Frame index = badge_idx * 3 + pal (15 frames of 16x16).
     """
-    badges = (0x2D, 0x2E, 0x2F)
+    badges = (0x2D, 0x2E, 0x2F, 0x30, 0x31)
     width, height = len(badges) * 3 * 16, 16
     rgba = bytearray(width * height * 4)
     for bi, sp_idx in enumerate(badges):

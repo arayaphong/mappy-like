@@ -12,7 +12,7 @@
 namespace mappy {
 
 // Manages all collectible mansion items, Mappy's active-pair blinking rule,
-// timed score popups (~2.0 s), x2/x3/x4 multiplier badges (~1.98 s), and item SFX.
+// timed score popups (~2.0 s), x2..x6 multiplier badges (~1.98 s), and item SFX.
 class ItemSystem {
 public:
     struct Instance {
@@ -20,7 +20,8 @@ public:
         bool collected = false;
         double blink_sec = 0.0;
         double popup_sec = 0.0;
-        int mult_badge = -1;  // -1 = none, 0 = x2, 1 = x3, 2 = x4
+        int multiplier = 1;   // score multiplier of this pickup (1, or 2..6 for a completed pair)
+        int mult_badge = -1;  // -1 = none, 0 = x2 .. 4 = x6
     };
 
     void load(const std::vector<ItemDef>& defs);

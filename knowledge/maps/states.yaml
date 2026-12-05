@@ -1241,6 +1241,15 @@ variables:
         confidence: verified
         evidence: ["$BEC5-$BF10", "coin-start 870"]
         verified_by: [{scene: coin-start, frames: "870"}]
+      - from: any
+        to: 0
+        when: "Drawing the house ($E2CD, when a round or a life starts) clears every request"
+        reimpl: "MansionWorld constructor (doors start with no request)"
+        writer_pcs: ["$E300"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$E2CD-$E305", "called from $A4E2 after the floors are drawn", "coin-start 1134 (round start), idle 3641"]
+        verified_by: [{scene: coin-start, frames: "1134"}]
     level_params: []
     confidence: verified
     evidence: ["$EF03-$EFBC", "$C6DB-$C7DB"]
@@ -2466,6 +2475,454 @@ variables:
     params:
       - {name: chimney_tick, rom: 33, rom_unit: frame, reimpl: 0.5445, reimpl_unit: s, evidence: ["$EDAA-$EDB2", "enter_chimney_wait"]}
 
+  - id: item.state
+    kind: game
+    object: item
+    address: "$2040"
+    size: 1
+    slots:
+      stride: 9
+      end: "byte +$08 of the last slot is $FF"
+    meaning: "State of a stolen good (byte 0 of a 9-byte slot, ten slots from $2040, partners side by side)"
+    values:
+      - {value: 0, name: present, meaning: "On the floor, can be taken"}
+      - {value: 1, name: taken, meaning: "Mappy touched it this frame; the item task scores it next"}
+      - {value: 2, name: score, meaning: "Its score sprite shows for 120 frames"}
+      - {value: 3, name: gone, meaning: "Nothing drawn"}
+    transitions:
+      - from: any
+        to: 0
+        when: "Round setup ($BE14) clears the table and lists the round's goods: table $D4DE in play (the same for every round), $D4FD in the attract mode"
+        reimpl: "ItemSystem::load (collected = false)"
+        writer_pcs: ["$BE4B"]
+        decided_at: ["$BE2A", "$BE3B"]
+        confidence: verified
+        evidence: ["$BE14-$BE63", "coin-start 870", "the play list equals reimpl/ round 1 goods (wx = x + 1, uy = y + 16)"]
+        verified_by: [{scene: coin-start, frames: "870"}]
+      - from: 0
+        to: 1
+        when: "Mappy standing or walking (state <= 2) on its row (y equal) within 4 px of its x; the first such slot only; the item sound is requested ($4048) and Mappy's byte 39 points at the slot"
+        reimpl: "ItemSystem::step (same floor and the pickup window -> collected)"
+        writer_pcs: ["$F02F"]
+        decided_at: ["$C06D", "$F018", "$F01E", "$F02B"]
+        confidence: verified
+        evidence: ["$F00D-$F036", "idle 2918, 2966, 3014, 3062, 3110, 3227, 3275, 3323"]
+        verified_by: [{scene: idle, frames: "2918"}]
+      - from: 1
+        to: 2
+        when: "The item task the same frame: score (base $D456[0], or the pair table when its partner was taken just before), timer 120, x + 12, y - 12, tile + 8 (the score digits)"
+        reimpl: "ItemSystem::step (popup_sec = 0, score added)"
+        writer_pcs: ["$CC71"]
+        decided_at: ["$CBE6", "$CC0B"]
+        confidence: verified
+        evidence: ["$CBFC-$CC9A", "idle 2918 ($2040 = 2)"]
+        verified_by: [{scene: idle, frames: "2918"}]
+      - from: 2
+        to: 3
+        when: "Its timer (byte 4) has counted 120 frames down"
+        reimpl: "ItemSystem::emit_draw (popup_sec >= kScorePopupSec: no longer drawn)"
+        writer_pcs: ["$CBF7"]
+        decided_at: ["$CBF1"]
+        confidence: verified
+        evidence: ["$CBEF-$CBF9", "idle 3038 (taken 2918)"]
+        verified_by: [{scene: idle, frames: "3038"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$BE14-$BE63", "$CBBA-$CCD0", "$F00D-$F040", "knowledge/logic/microwave-and-items.md"]
+    reimpl:
+      object: ItemSystem
+      property: items_
+      note: "Instance::collected and popup_sec stand for states 1-3"
+    params:
+      - {name: score_time, rom: 120, rom_unit: frame, reimpl: 1.98, reimpl_unit: s, evidence: ["$CC73", "kMultiplierBadgeSec; the score sprite is drawn one step longer (kScorePopupSec, 121) as in idle 3038"]}
+      - {name: pickup_half_width, rom: 4, rom_unit: px, reimpl: 4, reimpl_unit: px, evidence: ["$F020-$F02B", "ItemDef pickup_left_ext + pickup_right_ext = 7-8 px across in reimpl/ coordinates, pixel-equal with idle 2918 and 3227"]}
+
+  - id: item.tile
+    kind: game
+    object: item
+    address: "$2041"
+    size: 1
+    slots:
+      stride: 9
+      end: "byte +$08 of the last slot is $FF"
+    meaning: "Sprite tile of a good (byte 1): $20 + slot / 2 (the kind: radio, TV, computer, painting, safe), + 8 for its score"
+    values: []
+    transitions:
+      - from: any
+        to: "$20 + index / 2"
+        when: "Round setup"
+        reimpl: "ItemDef::item_type"
+        writer_pcs: ["$BE49"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BE43-$BE49", "coin-start 870"]
+        verified_by: [{scene: coin-start, frames: "870"}]
+      - from: n
+        to: n+8
+        when: "Taken: the score tile ($28-$2C: 100-500)"
+        reimpl: "ItemSystem::emit_draw (sprites/item_scores)"
+        writer_pcs: ["$CC9A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$CC96-$CC9A", "idle 2918 ($28)"]
+        verified_by: [{scene: idle, frames: "2918"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$BE43-$BE49", "$CC96-$CC9A"]
+    reimpl:
+      object: ItemDef
+      property: item_type
+      note: "The kind; the score image is chosen by the state"
+    params: []
+
+  - id: item.partner_flash
+    kind: game
+    object: item
+    address: "$2043"
+    size: 1
+    slots:
+      stride: 9
+      end: "byte +$08 of the last slot is $FF"
+    meaning: "Not 0 while this good's partner (the slot before or after with the same tile) was the last one taken: it blinks, and taking it next completes the pair"
+    values: []
+    transitions:
+      - from: 0
+        to: 1
+        when: "Its partner is taken (and it is still on the floor): the slot after (byte 12 of the taken one) or before (byte -6); the last-taken pointer moves to it"
+        reimpl: "ItemSystem::step (active_blink_pair_ = pair_id)"
+        writer_pcs: ["$CC4A", "$CC54"]
+        decided_at: ["$CC40", "$CC42", "$CC44"]
+        confidence: verified
+        evidence: ["$CC3E-$CC5C", "idle 2918 ($204C = 1)", "idle 2966, 3062, 3110"]
+        verified_by: [{scene: idle, frames: "2918"}]
+      - from: 1
+        to: 0
+        when: "Another good is taken first: the blinking one ($209A) stops and its colour is set back"
+        reimpl: "ItemSystem::step (active_blink_pair_ replaced)"
+        writer_pcs: ["$CC37"]
+        decided_at: ["$CC0B"]
+        confidence: verified
+        evidence: ["$CC33-$CC39", "idle 2966 ($204C = 0)"]
+        verified_by: [{scene: idle, frames: "2966"}]
+      - from: any
+        to: 0
+        when: "Round setup"
+        reimpl: "ItemSystem::load (active_blink_pair_ = -1)"
+        writer_pcs: ["$BE4D"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BE4D", "coin-start 870"]
+        verified_by: [{scene: coin-start, frames: "870"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$CC09-$CC5C"]
+    reimpl:
+      object: ItemSystem
+      property: active_blink_pair_
+      note: "One blinking pair at a time, as the ROM keeps one pointer ($209A)"
+    params: []
+
+  - id: item.timer
+    kind: game
+    object: item
+    address: "$2044"
+    size: 1
+    slots:
+      stride: 9
+      end: "byte +$08 of the last slot is $FF"
+    meaning: "Byte 4: counts the score time down (state 2) and the blink of a flashing good (state 0)"
+    values: []
+    transitions:
+      - from: any
+        to: 120
+        when: "Taken"
+        reimpl: "ItemSystem::step (popup_sec = 0)"
+        writer_pcs: ["$CC75"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$CC73-$CC75", "idle 2918 ($78)"]
+        verified_by: [{scene: idle, frames: "2918"}]
+      - from: n
+        to: n-1
+        when: "Every frame while the score shows (state 2), or while it blinks (state 0, partner flag set)"
+        reimpl: "ItemSystem::step (popup_sec / blink_sec += dt)"
+        writer_pcs: ["$CBEF", "$CBD0"]
+        decided_at: ["$CBC8", "$CBCC", "$CBEA"]
+        confidence: verified
+        evidence: ["$CBC6-$CBF9", "idle 2919-3038 (score)", "idle 2918-2966 ($204D blinking)"]
+        verified_by: [{scene: idle, frames: "2919-3038"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$CBC6-$CBF9", "$CC73"]
+    reimpl:
+      object: ItemSystem
+      property: items_
+      note: "Instance::popup_sec and blink_sec; the blink phase of each good starts from where its byte 4 was left (blink_delay_sec in the layout)"
+    params: []
+
+  - id: item.x
+    kind: game
+    object: item
+    address: "$2045"
+    size: 2
+    slots:
+      stride: 9
+      end: "byte +$08 of the last slot is $FF"
+    meaning: "Position of a good (bytes 5-6); its score is drawn 12 px on"
+    values: []
+    transitions:
+      - from: any
+        to: layout
+        when: "Round setup"
+        reimpl: "ItemDef::wx (wx = x + 1)"
+        writer_pcs: ["$BE3D"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BE37-$BE3D", "coin-start 870"]
+        verified_by: [{scene: coin-start, frames: "870"}]
+      - from: n
+        to: n+12
+        when: "Taken: the score sprite position"
+        reimpl: "ItemDef::score_wx (wx + 12)"
+        writer_pcs: ["$CC7C"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$CC77-$CC7C", "idle 2918 ($00C0 -> $00CC)"]
+        verified_by: [{scene: idle, frames: "2918"}]
+    level_params:
+      - {name: item_layout, meaning: "One list for every round ($D4DE); the attract howto uses $D4FD"}
+    confidence: verified
+    evidence: ["$BE37-$BE3D", "$CC77-$CC7C"]
+    reimpl:
+      object: ItemDef
+      property: wx
+      note: "MansionLayout::items"
+    params: []
+
+  - id: item.y
+    kind: game
+    object: item
+    address: "$2047"
+    size: 1
+    slots:
+      stride: 9
+      end: "byte +$08 of the last slot is $FF"
+    meaning: "Row position of a good (byte 7); its score is drawn 12 px higher"
+    values: []
+    transitions:
+      - from: any
+        to: layout
+        when: "Round setup"
+        reimpl: "ItemDef::uy (uy = y + 16)"
+        writer_pcs: ["$BE41"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BE3F-$BE41", "coin-start 870"]
+        verified_by: [{scene: coin-start, frames: "870"}]
+      - from: n
+        to: n-12
+        when: "Taken"
+        reimpl: "ItemDef::score_uy (uy - 12)"
+        writer_pcs: ["$CC82"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$CC7E-$CC82", "idle 2918 ($E0 -> $D4)"]
+        verified_by: [{scene: idle, frames: "2918"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$BE3F-$BE41", "$CC7E-$CC82"]
+    reimpl:
+      object: ItemDef
+      property: uy
+      note: "MansionLayout::items"
+    params: []
+
+  - id: item.last_taken
+    kind: game
+    object: item
+    address: "$209A"
+    size: 2
+    slots: null
+    meaning: "The slot whose partner flag is set (the blinking partner of the last good taken), or the table end"
+    values: []
+    transitions:
+      - from: any
+        to: "$209A"
+        when: "Round setup: points at itself (no slot)"
+        reimpl: "ItemSystem::load (active_blink_pair_ = -1)"
+        writer_pcs: ["$BE5D"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BE5A-$BE5D", "coin-start 870"]
+        verified_by: [{scene: coin-start, frames: "870"}]
+      - from: any
+        to: "partner slot"
+        when: "A good is taken that is not the blinking one: first the taken slot, then its partner (+9 or -9)"
+        reimpl: "ItemSystem::step (active_blink_pair_)"
+        writer_pcs: ["$CC3B", "$CC5C"]
+        decided_at: ["$CC42", "$CC46"]
+        confidence: verified
+        evidence: ["$CC33-$CC5C", "idle 2918-3419"]
+        verified_by: [{scene: idle, frames: "2918"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$CC33-$CC5C"]
+    reimpl:
+      object: ItemSystem
+      property: active_blink_pair_
+      note: "A pair id instead of a slot pointer"
+    params: []
+
+  - id: item.pairs
+    kind: game
+    object: item
+    address: "$1392"
+    size: 1
+    slots: null
+    meaning: "Pairs completed this round: a pair scores the table $D456[pairs] (x2 for the first, up to x6) and shows the badge $2D + pairs - 1. Never reset within the round: a broken pair only loses its own bonus"
+    values: []
+    transitions:
+      - from: any
+        to: 0
+        when: "Round setup"
+        reimpl: "ItemSystem::load (completed_pairs_ = 0)"
+        writer_pcs: ["$BE24"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BE24", "coin-start 870"]
+        verified_by: [{scene: coin-start, frames: "870"}]
+      - from: n
+        to: n+1
+        when: "The blinking partner is taken (partner flag set)"
+        reimpl: "ItemSystem::step (++completed_pairs_, multiplier = pairs + 1, at most 6)"
+        writer_pcs: ["$CC28"]
+        decided_at: ["$CC0B"]
+        confidence: verified
+        evidence: ["$CC09-$CC31", "idle 3014, 3227, 3371 (1, 2, 3)", "tables $D462 ($D456[0]) 100-500, $D46C x2 ... $D494 x6"]
+        verified_by: [{scene: idle, frames: "3014"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$CC09-$CC31", "$D456-$D49D"]
+    reimpl:
+      object: ItemSystem
+      property: completed_pairs_
+      note: "Was capped at x4 before sub-phase 2.6; now x2-x6 and sprites/multipliers.png has the x5 and x6 badges ($30, $31)"
+    params: []
+
+  - id: item.badge
+    kind: game
+    object: item
+    address: "$1350"
+    size: 1
+    slots: null
+    meaning: "The one pair badge on screen (bytes $1350-$1359: state, tile $1351, colour counter $1354, x $1355, y $1357, owner slot $1358)"
+    values:
+      - {value: 0, name: none, meaning: No badge}
+      - {value: 1, name: starting, meaning: "A pair was completed while no badge showed: tile $2D + pairs before the count"}
+      - {value: 2, name: showing, meaning: "Follows its owner good: shown while the owner's state is below 3"}
+    transitions:
+      - from: any
+        to: 0
+        when: "Round setup, or the owner's score has gone (state 3)"
+        reimpl: "ItemSystem::emit_draw (popup_sec >= kMultiplierBadgeSec)"
+        writer_pcs: ["$BE60", "$CCEA"]
+        decided_at: ["$CCE1", "$CCE8"]
+        confidence: verified
+        evidence: ["$BE60", "$CCD9-$CCEA", "idle 3134 (owner taken 3014)"]
+        verified_by: [{scene: idle, frames: "3134"}]
+      - from: 0
+        to: 1
+        when: "A pair is completed and no badge shows; a pair completed while one shows gets no badge (the score still uses the multiplier)"
+        reimpl: "ItemSystem::step (mult_badge = -1 while another badge shows)"
+        writer_pcs: ["$CC25", "$CC20", "$CC06"]
+        decided_at: ["$CBFF", "$CC19"]
+        confidence: verified
+        evidence: ["$CBFC-$CC25", "idle 3014 ($1351 = $2D)", "idle 3227 ($2E), 3371 ($2F)"]
+        verified_by: [{scene: idle, frames: "3014"}]
+      - from: 1
+        to: 2
+        when: "The same frame, after the good's score position is set: badge y = score y, owner = this slot"
+        reimpl: "ItemSystem::emit_draw (badge at score_wx + 16, score_uy)"
+        writer_pcs: ["$CC90", "$CC8D", "$CC93"]
+        decided_at: ["$CC87", "$CC8B"]
+        confidence: verified
+        evidence: ["$CC84-$CC93", "idle 3014"]
+        verified_by: [{scene: idle, frames: "3014"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$CBFC-$CC93", "$CCD3-$CD21"]
+    reimpl:
+      object: ItemSystem
+      property: null
+      note: "Instance::mult_badge of the good that completed the pair; the badge x is item x + $1C = score x + 16"
+    params: []
+
+  - id: mappy.item_slot
+    kind: game
+    object: mappy
+    address: "$2027"
+    size: 2
+    slots: null
+    meaning: "Mappy's byte 39: the item slot he took last"
+    values: []
+    transitions:
+      - from: any
+        to: slot
+        when: "Mappy takes a good"
+        reimpl: "none: ItemSystem resolves the pickup itself"
+        writer_pcs: ["$F034"]
+        decided_at: ["$F02B"]
+        confidence: verified
+        evidence: ["$F034", "idle 2918-3419"]
+        verified_by: [{scene: idle, frames: "2918"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$F034", "no reader found in this sub-phase"]
+    reimpl:
+      object: ItemSystem
+      property: null
+      note: "Not kept"
+    params: []
+
+  - id: flow.hurry_banner
+    kind: game
+    object: flow
+    address: "$1340"
+    size: 1
+    slots: null
+    meaning: "The HURRY banner sprite (task 25, $1340-$1347: state, x 1-3, row 4, colour counter 7): starts at the right edge - 4 at Mappy's y - 10 and flies left 2 px a frame; play waits until it is gone"
+    values:
+      - {value: 0, name: none, meaning: No banner}
+      - {value: 1, name: flying, meaning: "Set by the hurry-up code ($ACB7)"}
+    transitions:
+      - from: n
+        to: n-2
+        when: "Every frame: x - $0200"
+        reimpl: "PlayScene ActivePlay hurry_stage_ 1 (hurry_banner_wx_ -= 2 px a frame)"
+        writer_pcs: ["$CFE2", "$CFE4"]
+        decided_at: ["$CFD5", "$CFE0"]
+        confidence: verified
+        evidence: ["$CFD8-$CFE4", "idle 789: $1340 is not 0 after the boot RAM test, so the task moves it once and then ends it"]
+        verified_by: [{scene: idle, frames: "789"}]
+      - from: 1
+        to: 0
+        when: "x + $21 is negative or left of the screen edge $13CC: the sprite is cleared"
+        reimpl: "PlayScene (hurry_banner_wx_ + 32 - scroll <= 0 ends stage 1)"
+        writer_pcs: ["$D01D"]
+        decided_at: ["$CFEB", "$CFF1"]
+        confidence: verified
+        evidence: ["$CFE6-$D01F", "$AC9A-$ACC8 (the hurry-up code sets it and waits for 0)", "idle 789 (x $D8B5 is negative: cleared at once)"]
+        verified_by: [{scene: idle, frames: "789"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$AC9A-$ACC8", "$CFD0-$D01F", "the hurry-up sub-phase owns the rest"]
+    reimpl:
+      object: PlayScene
+      property: hurry_banner_wx_
+      note: "Speed kHurryBannerSpeedPxPerSec = 2 px a frame; start scroll + 224 - 4, uy Mappy - 10"
+    params:
+      - {name: banner_speed, rom: 2, rom_unit: px, reimpl: 2, reimpl_unit: px, evidence: ["$CFDD ($0200)", "kHurryBannerSpeedPxPerSec"]}
+
 draw_rules:
   - id: trampoline.color
     object: trampoline
@@ -2683,6 +3140,70 @@ draw_rules:
       note: "select_sprite_frame: SweptByWave draws frame 6 with the stunned palette"
     params: []
 
+  - id: item.flash
+    object: item
+    derived_from: [item.partner_flash, item.timer]
+    rule: "A blinking good (partner flag set, state 0) gets colour $0F (not drawn) while bit 2 of its timer is clear and colour 0 while it is set, the timer counting down every frame: 4 frames on, 4 off; taking it, or another good, sets colour 0; round setup sets colour 0"
+    writer_pcs: ["$CBD8", "$CBDF", "$CC0D", "$CC39", "$BE4F"]
+    confidence: verified
+    evidence: ["$CBCA-$CBE1", "idle 2918-2966 ($204B 0 / $0F)"]
+    reimpl:
+      object: ItemSystem
+      property: null
+      note: "emit_draw skips the good on odd kBlinkToggleSec steps after blink_delay_sec"
+    params:
+      - {name: blink_step, rom: 4, rom_unit: frame, reimpl: 0.066, reimpl_unit: s, evidence: ["$CBD4", "kBlinkToggleSec"]}
+  - id: item.sprite
+    object: item
+    derived_from: [item.state, item.tile, item.x, item.y]
+    rule: "Each slot is one sprite ($1104 + 2 x slot): tile and colour while state is 0-2 and its x is on the screen ($F234, row in $13E3), otherwise cleared"
+    writer_pcs: ["$CCB1", "$CCB9", "$CCBD", "$CCC1"]
+    confidence: verified
+    evidence: ["$CC9C-$CCC5", "idle 2918-3460"]
+    reimpl:
+      object: ItemSystem
+      property: null
+      note: "emit_draw: sprites/items or sprites/item_scores"
+    params: []
+  - id: item.badge_sprite
+    object: item
+    derived_from: [item.badge]
+    rule: "The badge sprite ($1118): tile $1351 at $1355/$1357 while the badge shows and is on the screen; its colour cycles 0, 1, 2 every 4 frames ($1354 wraps at 12)"
+    writer_pcs: ["$CCEC", "$CD06", "$CD0E", "$CD10", "$CD1B", "$CD1F"]
+    confidence: verified
+    evidence: ["$CCD3-$CD21", "idle 3014-3460 ($1354)"]
+    reimpl:
+      object: ItemSystem
+      property: null
+      note: "emit_draw: sprites/multipliers frame mult_badge x 3 + palette (kMultColorStepSec)"
+    params:
+      - {name: badge_colour_step, rom: 4, rom_unit: frame, reimpl: 0.066, reimpl_unit: s, evidence: ["$CD12-$CD16", "kMultColorStepSec"]}
+  - id: flow.hurry_banner_sprite
+    object: flow
+    derived_from: [flow.hurry_banner]
+    rule: "The banner sprite ($114A): tile $34, 2 tiles wide (flags 8), colour cycling 0, 1, 2 every 4 frames (byte 7 wraps at 12), cleared when the banner ends"
+    writer_pcs: ["$CFF5", "$CFF7", "$D002", "$D006", "$D00A", "$D010", "$D019"]
+    confidence: partial
+    evidence: ["$CFF3-$D019", "the sprite writes are not seen in the masters"]
+    reimpl:
+      object: PlayScene
+      property: null
+      note: "ui/hurry frame (hurry_banner_sec_ / kHurryBannerAnimStepSec) % 3"
+    params:
+      - {name: banner_colour_step, rom: 4, rom_unit: frame, reimpl: 0.066, reimpl_unit: s, evidence: ["$CFF9-$CFFD", "kHurryBannerAnimStepSec"]}
+  - id: door.house_tiles
+    object: door
+    derived_from: [door.position, door.side, door.power]
+    rule: "When the house is drawn every door is drawn shut: 3 tiles in its hinge column from $DEF1/$DF15 by side ($DF39/$DF5D for a power door), and tile $5B in the beam above a power door"
+    writer_pcs: ["$E2E8", "$E2FA", "$E2FE"]
+    confidence: verified
+    evidence: ["$E2CD-$E305", "coin-start 1134", "idle 3641"]
+    reimpl:
+      object: MansionLayout
+      property: null
+      note: "rebuild_beam_notches puts the power notch over power doors; Door::emit_draw draws them shut"
+    params: []
+
 write_sites:
   - pc: "$C654"
     category: sound
@@ -2869,3 +3390,18 @@ write_sites:
     meaning: "Next frame: $13D9 + 1 for each counted cat (4, 5, ...), copied to its byte 23"
     confidence: verified
     evidence: ["$ED94-$ED9A", "idle 4856"]
+  - pc: "$BE34"
+    category: temp
+    meaning: "Round setup of the goods: slot counter $139B = 0 (gives the kind, counter / 2)"
+    confidence: verified
+    evidence: ["$BE34-$BE53"]
+  - pc: "$BE53"
+    category: temp
+    meaning: "Round setup of the goods: slot counter $139B + 1"
+    confidence: verified
+    evidence: ["$BE53"]
+  - pc: "$BE58"
+    category: init
+    meaning: "Round setup of the goods: the $FF end marker in byte 8 of the last slot"
+    confidence: verified
+    evidence: ["$BE58", "coin-start 870"]

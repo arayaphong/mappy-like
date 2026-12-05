@@ -137,7 +137,7 @@ def check_assets():
           and door_n_img.size == (96, 48) and door_p_img.size == (40, 48)
           and door_po_img.size == (72, 48)
           and items_img.size == (80, 16) and scores_img.size == (80, 16)
-          and mult_img.size == (144, 16) and wave_scores_img.size == (576, 16),
+          and mult_img.size == (240, 16) and wave_scores_img.size == (576, 16),
           f"active sprites/layers in assets/: mappy={mappy_img.size}, goro={goro_img.size}, meowky={meowky_img.size}, wave_scores={wave_scores_img.size}, roof={roof_img.size}, items={items_img.size}")
     flat_leftovers = [p.name for p in ASSETS_DIR.iterdir() if p.is_file()]
     check(not flat_leftovers,

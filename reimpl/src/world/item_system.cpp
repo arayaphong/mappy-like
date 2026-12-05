@@ -12,6 +12,7 @@ constexpr double kScorePopupSec = 121.0 * kSimStepSec;
 constexpr double kMultiplierBadgeSec = 120.0 * kSimStepSec;
 constexpr double kBlinkToggleSec = 4.0 * kSimStepSec;
 constexpr double kMultColorStepSec = 4.0 * kSimStepSec;
+constexpr int kMaxMultiplier = 6;
 }  // namespace
 
 void ItemSystem::load(const std::vector<ItemDef>& defs) {
@@ -97,8 +98,18 @@ void ItemSystem::step(double dt_sec,
         inst.popup_sec = 0.0;
 
         if (active_blink_pair_ == inst.def.pair_id) {
+            // Every completed pair raises the multiplier (x2 .. x6); there is one badge on screen
+            // at a time, so a pair completed while a badge still shows scores without one.
+            bool badge_showing = false;
+            for (const Instance& other : items_) {
+                if (other.collected && other.mult_badge >= 0
+                    && other.popup_sec + kTimeEpsilon < kMultiplierBadgeSec) {
+                    badge_showing = true;
+                }
+            }
             ++completed_pairs_;
-            inst.mult_badge = std::min(completed_pairs_ - 1, 2);
+            inst.multiplier = std::min(completed_pairs_ + 1, kMaxMultiplier);
+            inst.mult_badge = badge_showing ? -1 : inst.multiplier - 2;
             active_blink_pair_ = -1;
         } else {
             if (count_uncollected_in_pair(inst.def.pair_id) > 0) {
@@ -115,8 +126,7 @@ void ItemSystem::step(double dt_sec,
 
         if (hud.score_enabled) {
             const int base_pts = (inst.def.item_type + 1) * 100;
-            const int mult = (inst.mult_badge >= 0) ? (inst.mult_badge + 2) : 1;
-            hud.score_1up += base_pts * mult;
+            hud.score_1up += base_pts * inst.multiplier;
             if (hud.score_1up > hud.high_score) {
                 hud.high_score = hud.score_1up;
             }

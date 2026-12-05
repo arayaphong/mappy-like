@@ -390,6 +390,9 @@ double PlayScene::advance(double dt_sec) {
             case Phase::ActivePlay: {
                 if (hurry_stage_ == 1) {
                     door_pulse_pending_ = false;
+                    // The 1UP label keeps blinking on the play clock while the world waits.
+                    world_.hud().show_1up_label =
+                        (static_cast<int>(std::floor(play_elapsed_sec_ / kBlink1UpIntervalSec + 1e-6)) & 1) != 0;
                     const double scr = world_.camera().scroll_px();
                     const double time_to_exit =
                         std::max(0.0, ((hurry_banner_wx_ + 32.0) - scr) / kHurryBannerSpeedPxPerSec);
@@ -401,10 +404,16 @@ double PlayScene::advance(double dt_sec) {
                         world_.spawn_hurry_reinforcements();
                         world_.queue_sfx("loop:bgm_main_hurry");
                         hurry_stage_ = 2;
-                        hurry_timer_sec_ = difficulty_.hurry_second_sec;
+                        // The slow clock never stopped: the coin comes the second
+                        // count after Hurry started, the banner wait included.
+                        hurry_timer_sec_ = std::max(kSimStepSec, difficulty_.hurry_second_sec - hurry_banner_sec_);
                         break;
                     }
-                    const double step_dt = std::min(remaining, until_done);
+                    const double next_blink_stop =
+                        (std::floor(play_elapsed_sec_ / kBlink1UpIntervalSec + 1e-6) + 1.0) * kBlink1UpIntervalSec;
+                    const double step_dt = std::min({remaining, until_done,
+                                                     std::max(kSimStepSec * 0.1, next_blink_stop - play_elapsed_sec_)});
+                    play_elapsed_sec_ += step_dt;
                     hurry_banner_sec_ += step_dt;
                     hurry_banner_wx_ -= kHurryBannerSpeedPxPerSec * step_dt;
                     remaining -= step_dt;
@@ -416,7 +425,9 @@ double PlayScene::advance(double dt_sec) {
                         world_.spawn_hurry_reinforcements();
                         world_.queue_sfx("loop:bgm_main_hurry");
                         hurry_stage_ = 2;
-                        hurry_timer_sec_ = difficulty_.hurry_second_sec;
+                        // The slow clock never stopped: the coin comes the second
+                        // count after Hurry started, the banner wait included.
+                        hurry_timer_sec_ = std::max(kSimStepSec, difficulty_.hurry_second_sec - hurry_banner_sec_);
                     }
                     break;
                 }

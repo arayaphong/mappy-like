@@ -86,10 +86,11 @@ void MansionWorld::spawn_hurry_reinforcements() {
     }
     const double boosted_walk =
         difficulty_.meowky_walk_speed_px_per_sec + difficulty_.meowky_hurry_boost_px_per_sec;
-    for (int slot = 0; slot < 3; ++slot) {
-        const CatActor::AiRole role = (slot == 2) ? CatActor::AiRole::Chaser : CatActor::AiRole::Roamer;
+    // Two more Meowkies wait above the chimney, one more wait tick each; they
+    // take the next free slots, so neither is the first (chasing) slot.
+    for (int slot = 0; slot < 2; ++slot) {
         CatActor cat;
-        cat.spawn_live(CatActor::Kind::Meowky, role, 221.0, 16.0, -1, +1);
+        cat.spawn_live(CatActor::Kind::Meowky, CatActor::AiRole::Roamer, 221.0, 16.0, -1, +1);
         cat.configure_tuning(boosted_walk,
                              difficulty_.meowky_shaft_speed_px_per_sec,
                              difficulty_.stun_and_hide_sec);

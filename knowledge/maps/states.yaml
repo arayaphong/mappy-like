@@ -1906,6 +1906,15 @@ variables:
         decided_at: ["$C4D0", "$C4D4"]
         confidence: hypothesis
         evidence: ["$C4CC-$C4E5", "never seen in idle or coin-start"]
+      - from: any
+        to: "$EDAA"
+        when: "Hurry-Up reinforcement: the chimney wait (then $E82D, the drop)"
+        reimpl: "CatActor State::ChimneyWait"
+        writer_pcs: ["$ACFA"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$ACF7-$ACFA", "coin-start poked: $22CE = $EDAA at 1578, $E82F at 1678"]
+        verified_by: [{scene: coin-start, frames: "1578", poke: "1450:13B8=01,13B0=FF"}]
     level_params: []
     confidence: partial
     evidence: ["$ED50-$ED57", "cat routines belong to 2.7-2.9"]
@@ -2557,6 +2566,15 @@ variables:
         decided_at: []
         confidence: partial
         evidence: ["$ED50-$ED57", "not seen: no catch or round clear with a microwave in flight"]
+      - from: "$FE"
+        to: "$12"
+        when: "Hurry-Up, once the banner is gone and the hurry sound is over ($AC84-$AD00): the first two slots from $2230 with a byte 0 of $FE or $FF become waiting cats above the chimney, like carried cats ($12)"
+        reimpl: "MansionWorld::spawn_hurry_reinforcements (two Meowkies, CatActor::enter_chimney_wait)"
+        writer_pcs: ["$ACEE"]
+        decided_at: ["$ACC0", "$ACCC", "$ACD6"]
+        confidence: partial
+        evidence: ["$ACCF-$AD00", "coin-start with $13B8 poked to 1 at 1450: $22C0 and $22F0 = $12 at 1578"]
+        verified_by: [{scene: coin-start, frames: "1578", poke: "1450:13B8=01,13B0=FF"}]
     level_params: []
     confidence: partial
     evidence: ["$C8B2-$C8F2", "$ED58-$EDBE", "$EC52-$EC89", "$BD7D-$BD94", "walking states 0-2 and the shaft states are shared with Mappy (mappy.state); the brain sub-phase 2.8 reads the rest"]
@@ -2623,6 +2641,15 @@ variables:
         confidence: verified
         evidence: ["$C43B-$C43D", "idle 4154 ($2201 = $0185)"]
         verified_by: [{scene: idle, frames: "4154"}]
+      - from: any
+        to: "$00DC"
+        when: "Hurry-Up reinforcement: above the chimney"
+        reimpl: "CatActor::enter_chimney_wait (kChimneyDropWx)"
+        writer_pcs: ["$ACF3"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$ACF0-$ACF3", "coin-start poked: $22C1 = $00DC at 1578"]
+        verified_by: [{scene: coin-start, frames: "1578", poke: "1450:13B8=01,13B0=FF"}]
     level_params: []
     confidence: partial
     evidence: ["$ED61-$EDA0", "$BD96-$BDDF", "knocked by a door: table $D146 through $F11E (meowky.move_table)"]
@@ -2670,6 +2697,15 @@ variables:
         confidence: verified
         evidence: ["$BDE1-$BDE3", "coin-start 876"]
         verified_by: [{scene: coin-start, frames: "876"}]
+      - from: any
+        to: 0
+        when: "Hurry-Up reinforcement: above the chimney"
+        reimpl: "CatActor::enter_chimney_wait (kChimneySpawnUy)"
+        writer_pcs: ["$ACF5"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$ACF5", "coin-start poked: $22C4 = 0 at 1578"]
+        verified_by: [{scene: coin-start, frames: "1578", poke: "1450:13B8=01,13B0=FF"}]
     level_params: []
     confidence: partial
     evidence: ["$EDA2", "$BDA9", "$BDE3"]
@@ -2753,6 +2789,15 @@ variables:
         confidence: verified
         evidence: ["$ED1C-$ED22", "$ED33-$ED38", "idle 4130-4174 ($2277 45 down to 0, walking at 4175)"]
         verified_by: [{scene: idle, frames: "4130-4174"}]
+      - from: any
+        to: "4, 5"
+        when: "Hurry-Up reinforcements: wait ticks $13D9 + 1 = 4 for the first, 5 for the second; each tick is when $13B6 has bit 5 clear (cleared again then), so the first tick may come the next frame"
+        reimpl: "CatActor::enter_chimney_wait ((4 + slot) x 33 steps)"
+        writer_pcs: ["$ACE9"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$ACDD-$ACE9", "$EDAA-$EDBE", "coin-start poked: $22D7 = 4, $2307 = 5 at 1578, ticks at 1579 ... 1678, the first falls at 1678"]
+        verified_by: [{scene: coin-start, frames: "1578", poke: "1450:13B8=01,13B0=FF"}]
     level_params: []
     confidence: partial
     evidence: ["$ED8C-$EDBE", "$ECAD-$ED22", "walking uses it for the pose ($E63B, mappy.anim_counter)"]
@@ -3201,6 +3246,15 @@ variables:
         confidence: verified
         evidence: ["$CFE6-$D01F", "$AC9A-$ACC8 (the hurry-up code sets it and waits for 0)", "idle 789 (x $D8B5 is negative: cleared at once)"]
         verified_by: [{scene: idle, frames: "789"}]
+      - from: 0
+        to: 1
+        when: "$13B8 reaches 0 in play: every task is stopped ($BC3A clears $1442-$1453, then the 1UP blink $144C is turned on again), the music stops ($4042), the banner starts and the hurry sound ($4049)"
+        reimpl: "PlayScene ActivePlay (hurry_stage_ 1, world_.set_frozen(true))"
+        writer_pcs: ["$ACB7"]
+        decided_at: ["$AC80"]
+        confidence: partial
+        evidence: ["$AC7D-$ACBA", "coin-start poked: $1340 = 1 at 1450, gone at 1576 ($D01D), cats added 1578"]
+        verified_by: [{scene: coin-start, frames: "1450", poke: "1450:13B8=01,13B0=FF"}]
     level_params: []
     confidence: partial
     evidence: ["$AC9A-$ACC8", "$CFD0-$D01F", "the hurry-up sub-phase owns the rest"]
@@ -3472,6 +3526,15 @@ variables:
         confidence: verified
         evidence: ["$BDB7-$BDBD", "coin-start 876 ($0100)"]
         verified_by: [{scene: coin-start, frames: "876"}]
+      - from: n
+        to: "n + $30"
+        when: "Hurry-Up, after the reinforcements: every Meowky slot from $2230 until a byte 0 of $FE/$FF or $2410, the new ones included (Goro not)"
+        reimpl: "MansionWorld::spawn_hurry_reinforcements (boost_walk_speed, and the new cats start boosted)"
+        writer_pcs: ["$AD15"]
+        decided_at: ["$AD09", "$AD0E"]
+        confidence: partial
+        evidence: ["$AD02-$AD1F", "coin-start poked: $2236, $2266, $2296, $22C6, $22F6 = $0110 at 1578"]
+        verified_by: [{scene: coin-start, frames: "1578", poke: "1450:13B8=01,13B0=FF"}]
     level_params: ["flow.speed_row"]
     confidence: verified
     evidence: ["$BDB7-$BDDA", "table $D173 byte 1 (knowledge/logic/hurry-up-gosenzo-and-rounds.md c_add)"]
@@ -4218,6 +4281,91 @@ variables:
     params:
       - {name: sign_offset, rom: 8, rom_unit: px, reimpl: 8.0, reimpl_unit: px, evidence: ["$C610", "$C617", "kGoroSignOffset"]}
 
+  - id: flow.hurry_banner_position
+    kind: draw
+    object: flow
+    address: "$1341"
+    size: 4
+    slots: null
+    meaning: "Where the HURRY banner starts: x ($1341-$1343) = the window's right edge $13CE - 4, row ($1344) = Mappy's y - 10"
+    values: []
+    transitions:
+      - from: any
+        to: "$13CE - 4, Mappy y - $0A"
+        when: "Hurry-Up starts"
+        reimpl: "PlayScene (hurry_banner_wx_ = scroll + width - 4, hurry_banner_uy_ = Mappy uy - 10)"
+        writer_pcs: ["$ACAD", "$ACB3"]
+        decided_at: ["$AC80"]
+        confidence: partial
+        evidence: ["$ACA4-$ACB3", "coin-start poked: $1341 = $01C3, $1344 = $D6 (Mappy $E0) at 1450"]
+        verified_by: [{scene: coin-start, frames: "1450", poke: "1450:13B8=01,13B0=FF"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$ACA4-$ACB3", "moved by task 25 (flow.hurry_banner)"]
+    reimpl:
+      object: PlayScene
+      property: hurry_banner_wx_
+      note: "hurry_banner_uy_ for the row"
+    params:
+      - {name: banner_start_inset, rom: 4, rom_unit: px, reimpl: 4.0, reimpl_unit: px, evidence: ["$ACAA"]}
+      - {name: banner_above_mappy, rom: 10, rom_unit: px, reimpl: 10.0, reimpl_unit: px, evidence: ["$ACB1"]}
+
+  - id: flow.lever_override
+    kind: game
+    object: flow
+    address: "$1405"
+    size: 1
+    slots: null
+    meaning: "The lever value used instead of the player's while $1440 is 1 (the attract demo's script, or 0 to hold Mappy still); task 3 copies it to mappy.dir_input"
+    values:
+      - {value: 0, name: none, meaning: "No direction"}
+    transitions:
+      - from: any
+        to: 0
+        when: "Hurry-Up starts ($1440 = 1: the player's lever is ignored while the banner flies) and again when it ends ($1440 = 0)"
+        reimpl: "PlayScene (the world is frozen in hurry_stage_ 1, input is not passed)"
+        writer_pcs: ["$AC97", "$AD38"]
+        decided_at: ["$AC80"]
+        confidence: partial
+        evidence: ["$AC90-$AC97", "$AD31-$AD38", "coin-start poked: 1450 and 1578"]
+        verified_by: [{scene: coin-start, frames: "1450", poke: "1450:13B8=01,13B0=FF"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$AC97", "$AD38", "the attract demo writers belong to 2.14b"]
+    reimpl:
+      object: PlayScene
+      property: null
+      note: "No override: input is not used while frozen"
+    params: []
+
+  - id: flow.button_override
+    kind: game
+    object: flow
+    address: "$1408"
+    size: 1
+    slots: null
+    meaning: "The door button used instead of the player's while $1441 is 1"
+    values:
+      - {value: 0, name: none, meaning: "Not pressed"}
+    transitions:
+      - from: any
+        to: 0
+        when: "Hurry-Up starts ($1441 = 1) and ends ($1441 = 0)"
+        reimpl: "PlayScene (door_pulse_pending_ dropped in hurry_stage_ 1)"
+        writer_pcs: ["$ACA1", "$AD42"]
+        decided_at: ["$AC80"]
+        confidence: partial
+        evidence: ["$AC9A-$ACA1", "$AD3B-$AD42", "coin-start poked: 1450 and 1578"]
+        verified_by: [{scene: coin-start, frames: "1450", poke: "1450:13B8=01,13B0=FF"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$ACA1", "$AD42"]
+    reimpl:
+      object: PlayScene
+      property: door_pulse_pending_
+      note: "Cleared every step of the banner"
+    params: []
+
 draw_rules:
   - id: trampoline.color
     object: trampoline
@@ -4801,3 +4949,18 @@ write_sites:
     meaning: "The 1000 sign's sprite output: its y in $13E3 for $F234"
     confidence: hypothesis
     evidence: ["$C5F2-$C5F9", "never seen"]
+  - pc: "$AC8D"
+    category: temp
+    meaning: "Hurry-Up: $13DE + 1, a count of hurries that only the boot RAM test reads"
+    confidence: partial
+    evidence: ["$AC8D", "readers: $FD66 only", "coin-start poked: $51 at 1450"]
+  - pc: "$ACDF"
+    category: temp
+    meaning: "Hurry-Up reinforcements: $13D9 = 3, the base of their wait ticks"
+    confidence: partial
+    evidence: ["$ACDD-$ACDF", "coin-start poked: 1578"]
+  - pc: "$ACE3"
+    category: temp
+    meaning: "Hurry-Up reinforcements: $13D9 + 1 for each (4, 5), copied to byte 23"
+    confidence: partial
+    evidence: ["$ACE3-$ACE9", "coin-start poked: 1578"]

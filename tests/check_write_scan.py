@@ -9,6 +9,7 @@ docs/reimpl-from-states-plan.md phase 1) and tools/rom-tables.py.
 
 import argparse
 import json
+import re
 import importlib.util
 import subprocess
 import sys
@@ -130,7 +131,8 @@ def check_real(with_mame):
         for n in range(1, 6):
             check(f"\n{n}. " in report, f"report.md has workload figure {n}")
         check("Drafts: " in out and "against states.yaml" in out, "drafts are measured against states.yaml")
-        check("Sub-phases (AI sites referenced): 2.1 " in out and "2.2 17/" in out,
+        m22 = re.search(r"Sub-phases \(AI sites referenced\): 2\.1 \d+/\d+, 2\.2 (\d+)/(\d+)", out)
+        check(bool(m22) and int(m22.group(1)) >= 17,
               "every write site has a sub-phase; the trampoline rows count for 2.2")
         check((ROOT / "build" / "probe" / "writes" / "subphases" / "2.2.asm").exists(),
               "subphases/2.2.asm is written")

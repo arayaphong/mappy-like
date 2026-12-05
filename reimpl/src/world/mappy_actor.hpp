@@ -78,7 +78,8 @@ private:
                                 const TrampolineShaftDef& sh,
                                 int dir,
                                 double target_uy) const;
-    static bool lands_on_broken(Trampoline& trampoline);
+    static bool lands_on_broken(const Trampoline& trampoline);
+    double fall_through_uy(int step) const;
     int find_floor_segment_at(const MansionLayout& layout, double wx, double uy) const;
     void walk_anim_step();
 
@@ -104,6 +105,7 @@ private:
     double arc_origin_uy_ = 176.0;
     int arc_dir_ = 1;
     double fall_start_uy_ = 178.0;
+    int fall_contact_step_ = 0;
     bool dip_from_floor0_ = false;
     int target_floor_idx_ = 0;
     double bounce_base_uy_ = 240.0;

@@ -33,9 +33,15 @@ constexpr std::array<Vec2, 19> kBounceArc = {{
 }};
 
 // Landing on a red trampoline (knowledge/maps/states.yaml trampoline.bounces 3 -> 4
-// and any -> 0): it breaks at once and Mappy keeps falling; after six sim steps he
-// is out, a miss like being caught, and the count goes back to 0.
-constexpr double kFallThroughSec = 6.0 * kSimStepSec;
+// and any -> 0, mappy.y in state FallThrough): from the contact height he sinks 3,
+// then 2 (the count becomes 4, torn), then falls at 2 px a step from an even height;
+// at the bottom edge he is out, a miss like being caught, and the count goes back to 0.
+constexpr double kFallThroughFirstDy = 3.0;
+constexpr double kFallThroughSecondDy = 2.0;
+constexpr double kFallThroughFallDy = 2.0;
+constexpr double kFallThroughOutUy = 256.0;
+// Hopping straight from Floor 0 the fall starts one step above the contact height.
+constexpr double kDeepContactDy = 2.0;
 
 // Shallow trampoline dip after falling down a shaft (5 steps from uy=241).
 constexpr std::array<double, 5> kShallowDipY = {241.0, 243.0, 245.0, 247.0, 247.0};
@@ -132,6 +138,7 @@ void MappyActor::reset() {
     arc_origin_uy_ = 176.0;
     arc_dir_ = 1;
     fall_start_uy_ = 178.0;
+    fall_contact_step_ = 0;
     dip_from_floor0_ = false;
     target_floor_idx_ = 0;
     bounce_base_uy_ = 240.0;
@@ -165,14 +172,28 @@ void MappyActor::spawn(double wx, double uy, bool facing_right, int floor_index)
     floor_index_ = floor_index;
 }
 
-bool MappyActor::lands_on_broken(Trampoline& trampoline) {
+bool MappyActor::lands_on_broken(const Trampoline& trampoline) {
     // states.yaml trampoline.bounces 3 -> 4: Mappy on a red trampoline does not bounce;
-    // the bounce he marks there is counted at once, so it reads 4 (torn). A trampoline
-    // already at 4 does not hold him either and he falls through.
-    if (trampoline.bounce_count() == 3) {
-        trampoline.increment_bounce();
+    // the bounce he marks there is counted one step after contact (FallThrough), so it
+    // reads 4 (torn). A trampoline already at 4 does not hold him either.
+    return trampoline.bounce_count() >= 3;
+}
+
+double MappyActor::fall_through_uy(int step) const {
+    // step counts from the contact step (fall_contact_step_ is 1 after a hop from Floor 0).
+    const int k = step - fall_contact_step_;
+    if (k < 0) {
+        return fall_start_uy_ - kDeepContactDy;
     }
-    return trampoline.is_broken();
+    if (k == 0) {
+        return fall_start_uy_ + kFallThroughFirstDy;
+    }
+    const double second = fall_start_uy_ + kFallThroughFirstDy + kFallThroughSecondDy;
+    if (k == 1) {
+        return second;
+    }
+    const double even = 2.0 * std::floor(second / 2.0);
+    return std::min(kFallThroughOutUy, even + kFallThroughFallDy * static_cast<double>(k - 1));
 }
 
 void MappyActor::walk_anim_step() {
@@ -327,8 +348,9 @@ void MappyActor::update(double dt_sec,
                 state_sec_ = 0.0;
                 if (arc_origin_uy_ >= 239.0 && lands_on_broken(trampolines[shaft_idx_])) {
                     state_ = State::FallThrough;
-                    fall_start_uy_ = kDeepDipY[0];
-                    uy_ = fall_start_uy_;
+                    fall_start_uy_ = kDeepDipY[0] + kDeepContactDy;
+                    fall_contact_step_ = 1;
+                    uy_ = fall_through_uy(0);
                 } else if (arc_origin_uy_ >= 239.0) {
                     state_ = State::TrampolineDip;
                     dip_from_floor0_ = true;
@@ -356,7 +378,8 @@ void MappyActor::update(double dt_sec,
                 state_ = State::FallThrough;
                 state_sec_ = 0.0;
                 fall_start_uy_ = contact_uy;
-                uy_ = contact_uy;
+                fall_contact_step_ = 0;
+                uy_ = fall_through_uy(0);
             } else if (next_uy + 1e-6 >= contact_uy) {
                 state_ = State::TrampolineDip;
                 dip_from_floor0_ = false;
@@ -541,8 +564,12 @@ void MappyActor::update(double dt_sec,
 
         case State::FallThrough: {
             state_sec_ += dt_sec;
-            uy_ = fall_start_uy_ + shaft_speed_px_per_sec_ * state_sec_;
-            if (!fell_through_ && state_sec_ + kTimeEpsilon >= kFallThroughSec) {
+            const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
+            if (step >= fall_contact_step_ + 1 && trampolines[shaft_idx_].bounce_count() == 3) {
+                trampolines[shaft_idx_].increment_bounce();
+            }
+            uy_ = fall_through_uy(step);
+            if (!fell_through_ && uy_ + 1e-6 >= kFallThroughOutUy) {
                 fell_through_ = true;
                 trampolines[shaft_idx_].clear_count_keep_picture();
             }

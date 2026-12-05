@@ -116,7 +116,7 @@ variables:
       - from: any
         to: 1
         when: Mappy lands on a red trampoline (bounces 3); see trampoline.bounces 3 -> 4
-        reimpl: MappyActor::lands_on_broken
+        reimpl: MappyActor::lands_on_broken -> FallThrough
         writer_pcs: ["$EA1D"]
         decided_at: ["$E93D", "$E943"]
         confidence: partial
@@ -130,6 +130,15 @@ variables:
         confidence: partial
         evidence: ["$C68A-$C6C0", "idle 2158"]
         verified_by: [{scene: idle, frames: "2158"}]
+      - from: any
+        to: 0
+        when: "The round (re)starts ($E278)"
+        reimpl: MansionWorld::load / reset_for_respawn build new trampolines
+        writer_pcs: ["$E27B"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$E278-$E27B", "idle 1975, 3641", "coin-start 1134"]
+        verified_by: [{scene: idle, frames: "1975"}]
     level_params: []
     confidence: partial
     evidence: ["$E9B0-$EA04", "$C638-$C6C7", "watch idle 0-6311 on $20A0-$20DF", "watch on actor bytes 21 and 24 (idle 2100-5300)"]
@@ -173,7 +182,7 @@ variables:
       - from: any
         to: 11
         when: "Mappy lands on a red trampoline (bounces 3): the next trampoline update (same frame) counts the bounce, draws the torn shape and ends it"
-        reimpl: MappyActor::lands_on_broken
+        reimpl: MappyActor::lands_on_broken -> FallThrough
         writer_pcs: ["$EA19"]
         decided_at: ["$E93D", "$E943"]
         confidence: partial
@@ -227,7 +236,7 @@ variables:
       - from: 3
         to: 4
         when: "Mappy falls into the shaft while it is red: decided when he enters the shaft ($E924, state 6), on landing frame is set to 11, the trampoline update counts it the same frame, and Mappy falls through (state 5 at $E82D, next frame)"
-        reimpl: MappyActor::lands_on_broken (on contact; the count cannot change while he falls, so contact is the same as shaft entry)
+        reimpl: "MappyActor::lands_on_broken decides on contact (the count cannot change while he falls, so contact is the same as shaft entry); FallThrough counts it one step later"
         writer_pcs: ["$C696"]
         decided_at: ["$E93D", "$E943", "$C68E", "$C694"]
         confidence: partial
@@ -300,9 +309,15 @@ variables:
       - {value: 0, name: stand, meaning: "On the floor, no direction held"}
       - {value: 1, name: walk_left, meaning: "On the floor, walking left"}
       - {value: 2, name: walk_right, meaning: "On the floor, walking right"}
-      - {value: 3, name: hop, meaning: "Hopping off a ledge into a shaft (sub-phase 2.2, written at $E7FB)"}
-      - {value: 5, name: fall, meaning: "Falling (sub-phase 2.2, $E82F)"}
-      - {value: 6, name: shaft, meaning: "In a shaft (sub-phase 2.2)"}
+      - {value: 3, name: hop_left, meaning: "Hopping off a ledge into a shaft, leftwards (walk state + 2)"}
+      - {value: 4, name: hop_right, meaning: "Hopping off a ledge into a shaft, rightwards"}
+      - {value: 5, name: fall, meaning: "Falling down a shaft"}
+      - {value: 6, name: on_trampoline, meaning: "Sinking into the trampoline (the dip, steps by the trampoline's frame)"}
+      - {value: 7, name: rise, meaning: "Rising up the shaft after a bounce"}
+      - {value: 8, name: rebound_left, meaning: "Turned back from a wall or door while leaving leftwards (state 9 XOR 1)"}
+      - {value: 9, name: exit_left, meaning: "Leaving the shaft to the left (direction latched while rising)"}
+      - {value: 10, name: exit_right, meaning: "Leaving the shaft to the right"}
+      - {value: 11, name: rebound_right, meaning: "Turned back while leaving rightwards (state 10 XOR 1)"}
     transitions:
       - from: 0-2
         to: 0
@@ -331,6 +346,86 @@ variables:
         confidence: verified
         evidence: ["$E4F0", "$E6BA-$E6BC", "idle 2492-2604"]
         verified_by: [{scene: idle, frames: "2492"}]
+      - from: 1-2
+        to: 3-4
+        when: "Walking onto a ledge edge (see mappy.move_table): state + 2, so 3 hops left and 4 hops right"
+        reimpl: MappyActor OnFloor -> HopOffLedge
+        writer_pcs: ["$E7FB"]
+        decided_at: ["$E628", "$E62C", "$E632", "$E636", "$E793", "$E799", "$E79D"]
+        confidence: verified
+        evidence: ["$E7E3-$E7FB", "idle 2049 (3)", "idle 3143 (4)", "coin-start 1179 (3, entry hop)"]
+        verified_by: [{scene: idle, frames: "2049"}, {scene: idle, frames: "3143"}]
+      - from: any
+        to: 5
+        when: "The hop table ends ($2F), a ceiling bounce or wall rebound table ends, rising reaches y <= $10, a bounce on red ends its two sink steps ($EA22), or a cat reaches a torn trampoline ($E9C6)"
+        reimpl: "MappyActor HopOffLedge/CeilingBounce/WallRebound -> ShaftFall, TrampolineDip -> FallThrough"
+        writer_pcs: ["$E82F"]
+        decided_at: ["$E825", "$EA6F", "$EBB9", "$EB29", "$E9C4"]
+        confidence: verified
+        evidence: ["$E82D-$E843", "idle 2070", "coin-start 1200", "idle 4227-4237 (ceiling table then fall)"]
+        verified_by: [{scene: idle, frames: "2070"}, {scene: coin-start, frames: "1200"}]
+      - from: 5
+        to: 6
+        when: "Falling, the tile under the feet is on a trampoline's row and within 6 px of its column, and its bounces are below 4"
+        reimpl: MappyActor ShaftFall -> TrampolineDip (contact height from the layout)
+        writer_pcs: ["$E926"]
+        decided_at: ["$E87A", "$E883", "$E88F", "$E89F"]
+        confidence: verified
+        evidence: ["$E865-$E8A4", "$E924-$E926", "idle 2101", "coin-start 1201"]
+        verified_by: [{scene: idle, frames: "2101"}, {scene: coin-start, frames: "1201"}]
+      - from: 6
+        to: 7
+        when: "The dip steps are done ($E9F2-$EA27): Mappy starts to rise"
+        reimpl: MappyActor TrampolineDip -> TrampolineRise
+        writer_pcs: ["$EA27"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$E9F2-$EA27", "idle 2151", "coin-start 1205"]
+        verified_by: [{scene: idle, frames: "2151"}, {scene: coin-start, frames: "1205"}]
+      - from: 7
+        to: 9-10
+        when: "Rising with a direction held (dir_input not 0): latched at once, 9 for left (bit 3 wins), 10 for right; in the bonus round (<$29 set) only while <$29 <= $D0"
+        reimpl: MappyActor TrampolineRise (rise_aim_dir_ latched on input)
+        writer_pcs: ["$EABB"]
+        decided_at: ["$EA80", "$EAA4", "$EAA8", "$EAAC"]
+        confidence: verified
+        evidence: ["$EA7E-$EABB", "coin-start 1206 (9)", "idle 2152 (10)"]
+        verified_by: [{scene: coin-start, frames: "1206"}, {scene: idle, frames: "2152"}]
+      - from: 9-10
+        to: 8 or 11
+        when: "Leaving, the tile ahead is $8C or $1D (or, in the bonus round, other wall tiles), or x <= 5 or >= $1B3 while the exit table plays: state XOR 1 and the rebound table $D139 plays"
+        reimpl: MappyActor TrampolineRise -> WallRebound (when no floor is on that side)
+        writer_pcs: ["$EB9B"]
+        decided_at: ["$EB58", "$EB5C", "$EB60", "$EBDE", "$EBE4"]
+        confidence: partial
+        evidence: ["$EB51-$EB9B", "$EBD8-$EBE4", "idle 3987 (Goro $2200: 10 -> 11)"]
+        verified_by: [{scene: idle, frames: "3987"}]
+      - from: 9-10
+        to: 0
+        when: "The exit table ends ($2F): on the floor (outside the bonus round)"
+        reimpl: MappyActor BounceToFloor -> OnFloor
+        writer_pcs: ["$EBED"]
+        decided_at: ["$EBD6", "$EBE9"]
+        confidence: verified
+        evidence: ["$EBE7-$EBED", "idle 2177", "coin-start 1233"]
+        verified_by: [{scene: idle, frames: "2177"}, {scene: coin-start, frames: "1233"}]
+      - from: 5
+        to: 0
+        when: "Cats only: falling onto a floor tile ($19, $1C, $5B) without a floor-gap fall: the cat lands (byte 27 = $FF); Mappy (byte 24 = 0) instead misses (mappy.caught)"
+        reimpl: CatActor (shaft landing)
+        writer_pcs: ["$E8D6"]
+        decided_at: ["$E8AB", "$E8AF", "$E8B5", "$E8BA", "$E8D0", "$E8D4"]
+        confidence: partial
+        evidence: ["$E8A7-$E8DD", "idle 5022 ($2230)"]
+        verified_by: [{scene: idle, frames: "5022"}]
+      - from: 5
+        to: 0
+        when: "Cats only: falling to y >= $F0 (through a torn trampoline): the cat reappears at x $00DC, y $10 and falls again"
+        reimpl: "none: reimpl/ cats do not fall through a torn trampoline yet"
+        writer_pcs: ["$E860"]
+        decided_at: ["$E84E", "$E853"]
+        confidence: partial
+        evidence: ["$E850-$E862", "not seen: needs a cat on a torn trampoline (6 frames)"]
     level_params: []
     confidence: partial
     evidence: ["$E4D8-$E7E2", "$C04B-$C06B", "round setup clears $2000-$202F at $BCB7 (init)"]
@@ -378,6 +473,23 @@ variables:
         confidence: verified
         evidence: ["$E6BA-$E765", "idle 2492-2604", "E763 carries into the high byte (idle 2986)"]
         verified_by: [{scene: idle, frames: "2492"}]
+      - from: n
+        to: n -/+ dx
+        when: "A movement table step (hop, exit, rebound; $F11E): dx subtracted when the state is odd (3, 5, 9, 11), added when even; the high byte is cleared on a borrow and counted up on a carry"
+        reimpl: "MappyActor HopOffLedge/BounceToFloor/WallRebound: arc_origin_wx_ + arc_dir_ * kHopArc/kBounceArc/kWallReboundArc"
+        writer_pcs: ["$F12F", "$F12D", "$F15A", "$F158"]
+        decided_at: ["$F123", "$F12B", "$F156"]
+        confidence: verified
+        evidence: ["$F11E-$F15A", "idle 2050-2070 (left hop)", "idle 2158 (exit right)"]
+        verified_by: [{scene: idle, frames: "2050-2070"}, {scene: idle, frames: "2158"}]
+      - from: any
+        to: "$00DC"
+        when: "Cats only: falling to y >= $F0 (with y = $10, see mappy.state 5 -> 0)"
+        reimpl: "none: reimpl/ cats do not fall through yet"
+        writer_pcs: ["$E85A"]
+        decided_at: ["$E84E", "$E853"]
+        confidence: partial
+        evidence: ["$E857-$E85A", "not seen"]
     level_params: ["mappy.walk_speed"]
     confidence: partial
     evidence: ["$BCDC", "$E5F0-$E5F8", "$E75D-$E765", "door/wall blocking: $E56B-$E5EE and $E6CF-$E75B read the tile ahead ($F047) and the door table ($F194); its detail is the door sub-phase"]
@@ -417,6 +529,95 @@ variables:
         confidence: verified
         evidence: ["$E4DE-$E4E3", "idle 2036 ($A0)", "coin-start 876"]
         verified_by: [{scene: idle, frames: "2036"}]
+      - from: any
+        to: "(y AND $FE00) + shaft speed"
+        when: "The fall starts (state 5): the fraction is dropped and y made even before the first step"
+        reimpl: MappyActor ShaftFall (fall_start_uy_ = rounded uy + 2)
+        writer_pcs: ["$E83A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$E82D-$E83A", "idle 2070 ($A2)", "coin-start 1200 ($E2)"]
+        verified_by: [{scene: coin-start, frames: "1200"}]
+      - from: n
+        to: n + shaft speed
+        when: Every frame of a fall
+        reimpl: MappyActor ShaftFall (shaft_speed_px_per_sec_)
+        writer_pcs: ["$E84A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$E846-$E84A", "idle 2095-2101 (2 px a frame)"]
+        verified_by: [{scene: idle, frames: "2095-2101"}]
+      - from: n
+        to: n + dy
+        when: "A movement table step (hop, exit, rebound; $F17D)"
+        reimpl: "MappyActor arcs (kHopArc, kBounceArc, kWallReboundArc)"
+        writer_pcs: ["$F181"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$F17D-$F181", "idle 2050-2070", "tables $D0E6 (hop), $D111 (exit), $D139 (rebound): reimpl arcs are the same points"]
+        verified_by: [{scene: idle, frames: "2050-2070"}]
+      - from: n
+        to: "n OR 1, then +2 a step"
+        when: "On the trampoline (state 6), stepping with the trampoline's frame through the jump table $E950: frame 0 sinks 1 (y OR 1) then 2 a step until the dip ends; joining a bounce in progress (frame 1-11) enters later in the same steps"
+        reimpl: "MappyActor TrampolineDip (kShallowDipY 241 243 245 247 247; kDeepDipY from Floor 0)"
+        writer_pcs: ["$E994", "$E9A4", "$E9D5", "$E9E0", "$E9EB", "$E96C", "$E975", "$E980", "$E989"]
+        decided_at: ["$E94E", "$E99E", "$E9AE"]
+        confidence: partial
+        evidence: ["$E948-$E9F4", "jump table $E950 = E990 E9D1 E9D1 E9B0 E9DC E9E7 E9E7 E9F2 E968 E97C E990 E990", "idle 2101 E1, 2148 E3, 2149 E5, 2150 E7", "coin-start 1201-1204", "joining mid-bounce ($E968-$E98E, $E9D5) not seen"]
+        verified_by: [{scene: idle, frames: "2101-2150"}, {scene: coin-start, frames: "1201-1204"}]
+      - from: n
+        to: "n+3, then n+5"
+        when: "Mappy on a red trampoline (bounces 3): sinks 3, next step 2 more and the trampoline breaks (frame 11), then the fall starts from the even height below; at y >= $F0 he is out"
+        reimpl: MappyActor FallThrough (fall_through_uy)
+        writer_pcs: ["$EA09", "$EA12"]
+        decided_at: ["$E93D", "$E943"]
+        confidence: partial
+        evidence: ["$EA05-$EA22", "idle poked $20AA=3 at 2080: E0 at 2101, E3, E5 (2148), E6, E8 ... F0 at 2154", "coin-start poked all bounces = 3 at 1150, hop from Floor 0: E2 1200, E7, E9, EA, EC, EE, F0 at 1206"]
+        verified_by: [{scene: idle, frames: "2101-2154", poke: "2080:20aa=3"}, {scene: coin-start, frames: "1200-1206", poke: "1150:20a2=3,20aa=3,20b2=3,20ba=3"}]
+      - from: n
+        to: n - shaft speed
+        when: "Every frame of a rise (state 7) with no direction held, and while waiting to reach a floor's height with one held (states 9/10)"
+        reimpl: MappyActor TrampolineRise (candidate_uy)
+        writer_pcs: ["$EA86", "$EB25"]
+        decided_at: ["$EA80", "$EB13", "$EB1B", "$EB1F"]
+        confidence: verified
+        evidence: ["$EA7E-$EA86", "$EB21-$EB25", "idle 3170-5185", "coin-start 1207-1212"]
+        verified_by: [{scene: coin-start, frames: "1207-1212"}]
+      - from: any
+        to: "(y AND $F0) OR $0D"
+        when: "Leaving with a direction latched: once y AND $1F is $1D-$1F (3-1 px above a floor) y snaps to $xD and the exit table starts next frame; other rows rise on"
+        reimpl: "MappyActor TrampolineRise exit windows (Floor 0: candidate within 5-7 px above; upper floors: 1-4 px above, then a short stall)"
+        writer_pcs: ["$EB3A"]
+        decided_at: ["$EB15", "$EB1B", "$EB1F"]
+        confidence: verified
+        evidence: ["$EB13-$EB3A", "coin-start 1213 ($DD)", "idle 2157-5195"]
+        verified_by: [{scene: coin-start, frames: "1213"}]
+      - from: n
+        to: n + table
+        when: "Ceiling bounce: rising with y <= $18 or the tile above is $19 (or a direction latched above row $1D/$3D): the table $EAE0 (-2 -1 -1 -1 0 0 0 1 1 1 2) plays, then the fall"
+        reimpl: MappyActor CeilingBounce (kCeilingBounceDy is the same table summed)
+        writer_pcs: ["$EA77"]
+        decided_at: ["$EA31", "$EA39", "$EAFB", "$EB03", "$EB0C"]
+        confidence: verified
+        evidence: ["$EA4E-$EA7C", "idle 4227-4237"]
+        verified_by: [{scene: idle, frames: "4227-4237"}]
+      - from: any
+        to: "fraction 0"
+        when: "Landing on the floor after the exit table"
+        reimpl: MappyActor BounceToFloor end
+        writer_pcs: ["$EBF4"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$EBF4", "idle 2177"]
+        verified_by: [{scene: idle, frames: "2177"}]
+      - from: any
+        to: "$10"
+        when: "Cats only: falling to y >= $F0 (see mappy.x $00DC)"
+        reimpl: "none"
+        writer_pcs: ["$E85E"]
+        decided_at: ["$E84E", "$E853"]
+        confidence: partial
+        evidence: ["$E85C-$E85E", "not seen"]
     level_params: []
     confidence: partial
     evidence: ["$BCE3", "$E4E3"]
@@ -522,6 +723,33 @@ variables:
         confidence: partial
         evidence: ["$E526-$E52D", "idle 4154-4273 ($220C)"]
         verified_by: [{scene: idle, frames: "4154"}]
+      - from: any
+        to: "0 or 2"
+        when: "The hop starts: 2 for a right hop (state 4), 0 for a left hop"
+        reimpl: MappyActor HopOffLedge (arc_dir_ from the walking direction)
+        writer_pcs: ["$E803", "$E807"]
+        decided_at: ["$E7FF"]
+        confidence: verified
+        evidence: ["$E7FD-$E807", "idle 2049 (0)", "idle 3143 (2)"]
+        verified_by: [{scene: idle, frames: "2049"}, {scene: idle, frames: "3143"}]
+      - from: any
+        to: 0
+        when: "Falling or rising with no direction: on each pose change the flip is cleared (faces left)"
+        reimpl: "MappyActor ShaftFall/TrampolineRise facing_right_ (from the shaft's floors on rise)"
+        writer_pcs: ["$E8F7", "$EA9F"]
+        decided_at: ["$E8E8", "$EA90"]
+        confidence: verified
+        evidence: ["$E8EB-$E8F7", "$EA93-$EA9F", "idle 2071-5167", "idle 3170-5184"]
+        verified_by: [{scene: idle, frames: "2071"}]
+      - from: any
+        to: "2 or 0"
+        when: "Rising with a direction latched: 2 for right, 0 for left"
+        reimpl: MappyActor TrampolineRise (facing_right_ = rise_aim_dir_ > 0)
+        writer_pcs: ["$EAB0", "$EAB7"]
+        decided_at: ["$EAAC"]
+        confidence: verified
+        evidence: ["$EAAA-$EAB7", "idle 2152 (2)", "coin-start 1206 (0)"]
+        verified_by: [{scene: idle, frames: "2152"}, {scene: coin-start, frames: "1206"}]
     level_params: []
     confidence: partial
     evidence: ["$E654", "$E7BD", "$EF19", "$F052"]
@@ -553,6 +781,15 @@ variables:
         confidence: verified
         evidence: ["$C029-$C048", "idle 789-6310", "coin-start 789-2999"]
         verified_by: [{scene: idle, frames: "2037"}]
+      - from: any
+        to: 0
+        when: "The fall starts (state 5): the held direction is dropped; task 3 writes it again next frame"
+        reimpl: "none needed: reimpl/ reads input.move_x when it rises"
+        writer_pcs: ["$E831"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$E831", "idle 2070"]
+        verified_by: [{scene: idle, frames: "2070"}]
     level_params: []
     confidence: verified
     evidence: ["$C029-$C04A"]
@@ -712,6 +949,42 @@ variables:
         confidence: verified
         evidence: ["$E61F-$E66F", "$E78A-$E7CD", "idle 2049 (left)", "idle 3143 (right)", "cats too ($2210, $2240, ...)"]
         verified_by: [{scene: idle, frames: "2049"}, {scene: idle, frames: "3143"}]
+      - from: any
+        to: next entry
+        when: "A movement table entry's steps run out ($F190)"
+        reimpl: "MappyActor sample_curve over the arc"
+        writer_pcs: ["$F190"]
+        decided_at: ["$F186"]
+        confidence: verified
+        evidence: ["$F189-$F190", "idle 2050-5215"]
+        verified_by: [{scene: idle, frames: "2050"}]
+      - from: any
+        to: "$EAE0"
+        when: "Ceiling bounce (see mappy.y, table $EAE0); one byte a frame until $80"
+        reimpl: MappyActor CeilingBounce
+        writer_pcs: ["$EA62", "$EA79"]
+        decided_at: ["$EA31", "$EA39", "$EA6F"]
+        confidence: verified
+        evidence: ["$EA5F-$EA79", "idle 4227-4237"]
+        verified_by: [{scene: idle, frames: "4227"}]
+      - from: any
+        to: "$D111 ($D156 in the bonus round)"
+        when: "Rising with a direction latched (mappy.state 7 -> 9/10)"
+        reimpl: MappyActor BounceToFloor (kBounceArc)
+        writer_pcs: ["$EADB"]
+        decided_at: ["$EAD1"]
+        confidence: verified
+        evidence: ["$EACF-$EADB", "idle 2152", "coin-start 1206"]
+        verified_by: [{scene: coin-start, frames: "1206"}]
+      - from: any
+        to: "$D139 ($D169 in the bonus round)"
+        when: "Turned back while leaving (mappy.state 9/10 -> 8/11)"
+        reimpl: MappyActor WallRebound (kWallReboundArc)
+        writer_pcs: ["$EBA9"]
+        decided_at: ["$EB9F"]
+        confidence: partial
+        evidence: ["$EB9D-$EBA9", "idle 3987 (Goro)"]
+        verified_by: [{scene: idle, frames: "3987"}]
     level_params: []
     confidence: partial
     evidence: ["$E66C", "$E7CA", "$F11E-$F193"]
@@ -741,6 +1014,33 @@ variables:
         confidence: verified
         evidence: ["$E63B-$E656", "$E7A2-$E7BF", "idle 2037-2047 (01 02 06 07 0B 0C 0D 0E 12 ...)", "idle 2492-2511 from 01 after landing"]
         verified_by: [{scene: idle, frames: "2037-2049"}, {scene: idle, frames: "2492-2511"}]
+      - from: any
+        to: "steps of the first table entry"
+        when: "A movement table starts (hop $E80E, exit $EB41, rebound $EBAE)"
+        reimpl: "MappyActor state_sec_ (time in the arc)"
+        writer_pcs: ["$E80E", "$EB41", "$EBAE"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$E809-$E80E", "$EB3C-$EB41", "$EBAC-$EBAE", "idle 2049, 2157", "idle 3987 (Goro)"]
+        verified_by: [{scene: idle, frames: "2049"}, {scene: idle, frames: "2157"}]
+      - from: n
+        to: "n-1, then the next entry's steps at 0"
+        when: "Every frame a movement table plays ($F183, $F18B)"
+        reimpl: "MappyActor state_sec_"
+        writer_pcs: ["$F183", "$F18B"]
+        decided_at: ["$F186"]
+        confidence: verified
+        evidence: ["$F183-$F18B", "idle 2160-2177"]
+        verified_by: [{scene: idle, frames: "2160-2177"}]
+      - from: n
+        to: n-1
+        when: "Every frame of a fall or a rise with no direction (the pose follows bits 1-2)"
+        reimpl: "MappyActor state_sec_ (pose every 4 steps)"
+        writer_pcs: ["$E8E0", "$EA88"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$E8E0", "$EA88", "idle 2071-5168", "idle 3170-5185"]
+        verified_by: [{scene: idle, frames: "2071"}]
     level_params: []
     confidence: partial
     evidence: ["$E63B", "$E7A2", "landing leaves 1 ($F18B, idle 2177)"]
@@ -798,6 +1098,15 @@ variables:
         confidence: verified
         evidence: ["$E784-$E787", "idle 3067-3143"]
         verified_by: [{scene: idle, frames: "3067"}]
+      - from: any
+        to: "n -/+ dx"
+        when: "A movement table step moves Mappy while his x is in ($0069, $0151): the scroll follows (high byte only); left of the zone it is $FF, right of it $18"
+        reimpl: Camera::follow
+        writer_pcs: ["$F14D", "$F178"]
+        decided_at: ["$F134", "$F138", "$F13E", "$F149", "$F15F", "$F167", "$F16D"]
+        confidence: verified
+        evidence: ["$F131-$F178", "idle 2050-5215", "idle 3144-5090"]
+        verified_by: [{scene: idle, frames: "2050"}]
     level_params: []
     confidence: partial
     evidence: ["$E5FA-$E61C", "$E767-$E787", "ram.yaml scroll_reg_shadow", "only Mappy moves it (byte 24 = 0)"]
@@ -936,6 +1245,23 @@ variables:
         confidence: partial
         evidence: ["$E739-$E74C", "idle 4990 ($229D)"]
         verified_by: [{scene: idle, frames: "4990"}]
+      - from: any
+        to: "direction XOR $0A"
+        when: "A cat's rebound table ends ($EBC3): it walks the other way"
+        reimpl: CatActor (wall rebound)
+        writer_pcs: ["$EBC7"]
+        decided_at: ["$EBC1"]
+        confidence: partial
+        evidence: ["$EBBE-$EBC7", "idle 3992 (Goro $220D = 8)"]
+        verified_by: [{scene: idle, frames: "3992"}]
+      - from: any
+        to: left
+        when: "Goro's wait after landing on a floor while falling ends ($2025 counted to 0): byte 13 = 8 and byte 27 = $FF"
+        reimpl: CatActor (Goro after a floor landing)
+        writer_pcs: ["$E91F", "$E91A"]
+        decided_at: ["$E915"]
+        confidence: partial
+        evidence: ["$E913-$E921", "not seen ending in idle (counting 5053-5264)"]
     level_params: []
     confidence: partial
     evidence: ["$E5D3", "$E739", "Mappy (byte 24 = 0) takes $E5E8/$E755 instead: no turn"]
@@ -995,6 +1321,265 @@ variables:
       object: MansionWorld
       property: null
       note: "Not reimplemented: which rounds and what the player sees is not confirmed yet"
+    params: []
+
+  # --- sub-phase 2.2: Mappy in a shaft and on the trampoline ---
+  # Read from build/probe/writes/subphases/2.2.asm: hop $E7E3, fall $E82D, trampoline
+  # contact $E924-$EA22 (jump table $E950 by the trampoline's frame), rise and exit
+  # $EA25-$EC51, the movement table player $F11E and the door finder $F194; the
+  # trampolines' round setup $BE64 and round (re)start $E278. The rows above for
+  # mappy.state/x/y/facing/anim_counter/move_table and flow.scroll got their shaft
+  # transitions in this sub-phase.
+
+  - id: mappy.trampoline_slot
+    kind: game
+    object: mappy
+    address: "$2015"
+    size: 2
+    slots: null
+    meaning: "The trampoline slot ($20A0 table) Mappy (or a cat) is falling onto or bouncing on"
+    values: []
+    transitions:
+      - from: any
+        to: slot
+        when: "Falling, a trampoline is found under the feet (mappy.state 5 -> 6)"
+        reimpl: MappyActor shaft_idx_
+        writer_pcs: ["$E8A1"]
+        decided_at: ["$E87A", "$E883", "$E88F", "$E89F"]
+        confidence: verified
+        evidence: ["$E89B-$E8A1", "idle 2101", "coin-start 1201"]
+        verified_by: [{scene: idle, frames: "2101"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$E8A1", "read by $E937, $E9FD, $EA14, $EC00 and $E8FE (<$15)"]
+    reimpl:
+      object: MappyActor
+      property: shaft_idx_
+      note: "Index of the shaft; reimpl/ keeps one trampoline per shaft"
+    params:
+      - {name: column_reach, rom: 6, rom_unit: px, reimpl: null, reimpl_unit: px, evidence: ["$E88D", "reimpl/ snaps to sh.actor_center_wx"]}
+
+  - id: mappy.door_ahead
+    kind: game
+    object: mappy
+    address: "$2012"
+    size: 2
+    slots: null
+    meaning: "The door slot ($20E0 table) at the tile ahead, or up to 2 more tiles on in the facing direction ($F194)"
+    values: []
+    transitions:
+      - from: any
+        to: slot
+        when: "$F194 finds a door slot whose tile is the tile ahead, 1 or 2 tiles further ($20/$E0 by the flip); the floor routine and the exit table use it"
+        reimpl: MappyActor OnFloor door blocking (hinge positions)
+        writer_pcs: ["$F1CE"]
+        decided_at: ["$F1B7", "$F1C4"]
+        confidence: verified
+        evidence: ["$F194-$F1D2", "idle 2527-4648"]
+        verified_by: [{scene: idle, frames: "2527"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$F194", "read at $E50F, $E57B, $E6E1"]
+    reimpl:
+      object: MappyActor
+      property: null
+      note: "No field: the doors list is searched each step"
+    params: []
+
+  - id: mappy.caught
+    kind: game
+    object: mappy
+    address: "$2033"
+    size: 1
+    slots: null
+    meaning: "Mappy is out this round (caught or fallen); flow then plays the miss (sub-phase 2.3/2.14b)"
+    values:
+      - {value: 0, name: playing, meaning: Playing}
+      - {value: 1, name: out, meaning: Out}
+    transitions:
+      - from: 0
+        to: 1
+        when: "Falling (state 5), Mappy reaches y >= $F0 (through a torn trampoline) or a floor tile ($19, $1C, $5B): his trampoline's count is cleared ($E900) and the floor routine runs again"
+        reimpl: MappyActor FallThrough -> fell_through(); MansionWorld sets mappy_caught_
+        writer_pcs: ["$E8FC"]
+        decided_at: ["$E84E", "$E853", "$E8B5", "$E8C8", "$E8D0"]
+        confidence: partial
+        evidence: ["$E8FA-$E902", "idle poked $20AA=3 at 2080: 2154", "coin-start poked bounces 3 at 1150: 1206"]
+        verified_by: [{scene: idle, frames: "2154", poke: "2080:20aa=3"}, {scene: coin-start, frames: "1206", poke: "1150:20a2=3,20aa=3,20b2=3,20ba=3"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$E8FC", "other writers (cat catch, flow) belong to 2.3 and 2.14b"]
+    reimpl:
+      object: MansionWorld
+      property: mappy_caught_
+      note: "Set from MappyActor::fell_through() for a fall"
+    params:
+      - {name: out_height, rom: 240, rom_unit: px, reimpl: 256, reimpl_unit: px, evidence: ["$E84C", "reimpl uy = y + 16"]}
+
+  - id: mappy.event
+    kind: game
+    object: mappy
+    address: "$201B"
+    size: 1
+    slots: null
+    meaning: "What the actor last met in a shaft (byte 27; cats read their own): 8 ceiling, $10 + direction a wall tile $8C or the mansion edge, $20 + direction a door/wall tile $1D, $FF landed"
+    values:
+      - {value: 8, name: ceiling, meaning: Ceiling bounce}
+      - {value: "$10-$11", name: wall, meaning: "Rebound from tile $8C or the mansion edge (+ bit 0 of the state)"}
+      - {value: "$20-$21", name: door, meaning: "Rebound from tile $1D (+ the other direction)"}
+      - {value: "$FF", name: landed, meaning: "Landed on a floor (or, for Goro, his floor wait ended)"}
+    transitions:
+      - from: any
+        to: 8
+        when: Ceiling bounce starts
+        reimpl: MappyActor CeilingBounce
+        writer_pcs: ["$EA5C"]
+        decided_at: ["$EA31", "$EA39", "$EB03", "$EB0C"]
+        confidence: verified
+        evidence: ["$EA5A-$EA5C", "idle 4227"]
+        verified_by: [{scene: idle, frames: "4227"}]
+      - from: any
+        to: "$10/$20 + direction"
+        when: "Turned back while leaving (mappy.state 9/10 -> 8/11)"
+        reimpl: MappyActor WallRebound
+        writer_pcs: ["$EB80", "$EB8B"]
+        decided_at: ["$EB58", "$EB5C", "$EBDE", "$EBE4"]
+        confidence: partial
+        evidence: ["$EB78-$EB8B", "idle 3987 (Goro, $21)", "$EB8B not seen"]
+        verified_by: [{scene: idle, frames: "3987"}]
+      - from: any
+        to: "$FF"
+        when: "Landed on a floor from the exit table, or a cat landed from a fall"
+        reimpl: "none needed for Mappy"
+        writer_pcs: ["$EBF1", "$E8DA"]
+        decided_at: ["$EBD6", "$E8D0"]
+        confidence: verified
+        evidence: ["$EBEF-$EBF1", "$E8D8-$E8DA", "idle 2177", "idle 5022 ($224B)"]
+        verified_by: [{scene: idle, frames: "2177"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$EA5C", "$EB80", "$EB8B", "$EBF1", "$E8DA", "cat brain reads byte 27 (sub-phase 2.8)"]
+    reimpl:
+      object: MappyActor
+      property: null
+      note: "The state machine itself; for cats CatActor keeps its own"
+    params: []
+
+  - id: mappy.event_y
+    kind: game
+    object: mappy
+    address: "$201F"
+    size: 1
+    slots: null
+    meaning: "Height that goes with mappy.event (byte 31): the ceiling row, the rebound row, or the y a hop started at (Goro)"
+    values: []
+    transitions:
+      - from: any
+        to: "ceiling row"
+        when: "Ceiling bounce: (tile address of the head + 2) AND $1F times 8, or $20/$40 when a latched exit is too high"
+        reimpl: MappyActor CeilingBounce (ceiling_base_uy_)
+        writer_pcs: ["$EA57"]
+        decided_at: ["$EA31", "$EA39", "$EB03", "$EB0C"]
+        confidence: verified
+        evidence: ["$EA4E-$EA57", "idle 4227 ($40)"]
+        verified_by: [{scene: idle, frames: "4227"}]
+      - from: any
+        to: "$20"
+        when: "Rising with a direction latched reaches y <= $10: the fall starts"
+        reimpl: "MappyActor CeilingBounce"
+        writer_pcs: ["$EB2E"]
+        decided_at: ["$EB29"]
+        confidence: partial
+        evidence: ["$EB2C-$EB31", "not seen"]
+      - from: any
+        to: "(y + 8) AND $F0"
+        when: "Turned back while leaving"
+        reimpl: MappyActor WallRebound
+        writer_pcs: ["$EB94"]
+        decided_at: ["$EB58", "$EB5C"]
+        confidence: partial
+        evidence: ["$EB8E-$EB94", "idle 3987 (Goro $60)"]
+        verified_by: [{scene: idle, frames: "3987"}]
+      - from: any
+        to: y
+        when: "Goro (byte 24 = 8) starts a hop"
+        reimpl: CatActor (Goro hop)
+        writer_pcs: ["$E81A"]
+        decided_at: ["$E816"]
+        confidence: verified
+        evidence: ["$E811-$E81A", "idle 3814", "coin-start 1451"]
+        verified_by: [{scene: coin-start, frames: "1451"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$EA57", "$EB2E", "$EB94", "$E81A"]
+    reimpl:
+      object: MappyActor
+      property: null
+      note: "Only the cats' brain reads it (sub-phase 2.8)"
+    params: []
+
+  - id: goro.sprite_slot
+    kind: draw
+    object: goro
+    address: "$2219"
+    size: 2
+    slots: null
+    meaning: "Goro's sprite slot; when he hops into a shaft he moves to slot $111C (drawn over the trampolines) and the old slot is hidden"
+    values:
+      - {value: "$111C", name: in_shaft, meaning: "Slot used in a shaft"}
+    transitions:
+      - from: any
+        to: "$111C"
+        when: "Goro starts a hop: the old slot's +$80 byte is cleared, then the pointer moves"
+        reimpl: CatActor (draw order is the draw list order)
+        writer_pcs: ["$E7ED", "$E7F4"]
+        decided_at: ["$E7E8"]
+        confidence: verified
+        evidence: ["$E7E3-$E7F4", "idle 3814", "coin-start 1451"]
+        verified_by: [{scene: coin-start, frames: "1451"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$E7ED", "$E7F4"]
+    reimpl:
+      object: CatActor
+      property: null
+      note: "Sprite slots are not modelled; Goro is drawn after the trampolines"
+    params: []
+
+  - id: goro.floor_wait
+    kind: game
+    object: goro
+    address: "$2025"
+    size: 1
+    slots: null
+    meaning: "Goro's wait after falling onto a floor: the code sets byte 37 of Goro ($2225) to $B4 but counts down $2025 (direct page, Mappy's byte 37), so the wait is whatever $2025 holds"
+    values: []
+    transitions:
+      - from: any
+        to: "$B4 (at $2225)"
+        when: "Goro falls onto a floor tile: flip 0, tile $27"
+        reimpl: CatActor (Goro floor landing)
+        writer_pcs: ["$E90D"]
+        decided_at: ["$E8D4"]
+        confidence: verified
+        evidence: ["$E905-$E90D", "idle 5052"]
+        verified_by: [{scene: idle, frames: "5052"}]
+      - from: n
+        to: n-1
+        when: "Every frame of the wait ($2025); at 0 Goro walks left (meowky.turn)"
+        reimpl: CatActor (Goro floor landing)
+        writer_pcs: ["$E913"]
+        decided_at: ["$E915"]
+        confidence: partial
+        evidence: ["$E910-$E917", "idle 5053-5264: $2025 counts down from $FF"]
+        verified_by: [{scene: idle, frames: "5053-5264"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$E905-$E921", "addressing looks like a slip in the ROM (DEC <$25 instead of 37,X); Goro sub-phase 2.9 checks what reimpl/ should copy"]
+    reimpl:
+      object: CatActor
+      property: null
+      note: "To settle in sub-phase 2.9"
     params: []
 
 draw_rules:
@@ -1072,6 +1657,43 @@ draw_rules:
       object: MappyActor
       property: null
       note: "emit_draw: Camera::world_to_screen_x(wx_) and uy_; cocktail flip is not in reimpl/"
+    params: []
+  - id: mappy.shaft_pose
+    object: mappy
+    derived_from: [mappy.state, mappy.anim_counter]
+    rule: "Fall start tile 4; falling or rising with no direction the counter counts down and when its bit 1 is set the tile is 4 + bit 2 (4 and 5 by turns, every 4 frames) with flip 0; leaving the shaft tile 7 ($19 while the round-start tune plays); landing on a floor tile 0 for one frame, then the stand pose"
+    writer_pcs: ["$E841", "$E8F4", "$EA9C", "$EACD", "$EBF9"]
+    confidence: verified
+    evidence: ["$E83C-$E841", "$E8E0-$E8F4", "$EA88-$EA9C", "$EABD-$EACD", "$EBF6-$EBF9", "idle 2070-2177", "coin-start 1206 ($19)"]
+    reimpl:
+      object: MappyActor
+      property: null
+      note: "emit_draw: ShaftFall/FallThrough 4/5 every 4 steps, TrampolineDip 4, rise 7 or 4/5, BounceToFloor 7"
+    params:
+      - {name: fall_pose_period, rom: 8, rom_unit: frame, reimpl: 0.132, reimpl_unit: s, evidence: ["$E8E6"]}
+  - id: goro.floor_pose
+    object: goro
+    derived_from: [goro.floor_wait]
+    rule: "Goro landed on a floor from a fall: flip 0, tile $27 while he waits"
+    writer_pcs: ["$E905", "$E909"]
+    confidence: verified
+    evidence: ["$E905-$E909", "idle 5052"]
+    reimpl:
+      object: CatActor
+      property: null
+      note: "Sub-phase 2.9"
+    params: []
+  - id: trampoline.redraw
+    object: trampoline
+    derived_from: [trampoline.bounces]
+    rule: "The trampoline's tiles (5 + 3 from the shape table $DE09 by its column kind) and colours are written at the round (re)start ($E278: torn shape at +$30 and colour 3 when bounces is 4, else bounces and frame cleared) and when Mappy lands on a floor (green shape, colour 0, bounces 0)"
+    writer_pcs: ["$E287", "$E2A2", "$E2A6", "$E2B8", "$EC14", "$EC23", "$EC37", "$EC45"]
+    confidence: verified
+    evidence: ["$E278-$E2C0", "$EC00-$EC4D", "idle 1975, 3641", "idle 3213 (landing redraw)", "$E287 not seen (needs 4 at a restart)"]
+    reimpl:
+      object: Trampoline
+      property: null
+      note: "reset_bounce() and a new Trampoline at load; the picture follows drawn_count_"
     params: []
 
 write_sites:
@@ -1210,3 +1832,18 @@ write_sites:
     meaning: "$E684: sets $13E8 when the tile ahead (or the one above) is a flow.floor_gap slot's tile; read at once by $E674/$E7D3"
     confidence: partial
     evidence: ["$E6B6", "$E674", "$E7D3"]
+  - pc: "$BEA1"
+    category: init
+    meaning: "Round setup of the trampoline table ($BE64): the $FF end marker in byte 7 of the last slot"
+    confidence: verified
+    evidence: ["$BE64-$BEA3", "idle 1972 ($20AF)", "coin-start 870 ($20BF)"]
+  - pc: "$E86F"
+    category: temp
+    meaning: "Falling: row of the trampoline slot being compared ($13DC)"
+    confidence: verified
+    evidence: ["$E86B-$E87A"]
+  - pc: "$F1A3"
+    category: temp
+    meaning: "$F194: tile step for the facing direction ($20 or $E0) in $13D0"
+    confidence: verified
+    evidence: ["$F194-$F1A3"]

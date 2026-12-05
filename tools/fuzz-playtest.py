@@ -181,6 +181,7 @@ def check_universal_invariants(records, is_bonus_scene=False):
     cat_last_pos = {}
     gosenzo_same_pos_streak = 0
     gosenzo_last_pos = None
+    gosenzo_last_state = None
 
     for rec in records:
         step = rec["step"]
@@ -305,9 +306,12 @@ def check_universal_invariants(records, is_bonus_scene=False):
 
                 if gz is not None and gz["active"]:
                     gpos = (round(gz["x"], 2), round(gz["y"], 2))
-                    if gosenzo_last_pos == gpos:
+                    if gosenzo_last_pos == gpos and gz["state"] == gosenzo_last_state:
                         gosenzo_same_pos_streak += 1
-                        if gosenzo_same_pos_streak > 90:
+                        # He stands up to 256 steps after the chimney (knowledge/maps/states.yaml
+                        # gosenzo.wait), 60 after a door; anything else this long is a freeze.
+                        limit = 260 if gz["state"] in ("stand", "door_pause") else 90
+                        if gosenzo_same_pos_streak > limit:
                             fail(
                                 "INV-NO-STUCK-ACTOR",
                                 step,
@@ -316,6 +320,7 @@ def check_universal_invariants(records, is_bonus_scene=False):
                             )
                     else:
                         gosenzo_last_pos = gpos
+                        gosenzo_last_state = gz["state"]
                         gosenzo_same_pos_streak = 0
 
         prev_mappy = mp
@@ -468,6 +473,15 @@ def scenario_hurry_gosenzo(program):
         violations.append({"rule": "SETUP", "step": 4699, "detail": "Round 18 never reached hurry_stage >= 1"})
     if not gosenzo_seen:
         violations.append({"rule": "SETUP", "step": 4699, "detail": "Round 18 never spawned active Gosenzo"})
+    else:
+        # The ROM (coin-start with $13B8 poked, knowledge/maps/states.yaml gosenzo.wait) spawns the
+        # coin at 1600 and walks it at 1857: its wait counter starts at 0 and runs down through
+        # the chimney fall and the stand, 257 steps in all.
+        spawn = next(i for i, r in enumerate(records) if r.get("gosenzo") and r["gosenzo"]["active"])
+        walk = next((i for i in range(spawn, len(records)) if records[i]["gosenzo"]["state"] == "walk"), None)
+        if walk is None or walk - spawn != 257:
+            violations.append({"rule": "GOSENZO_WAIT", "step": spawn,
+                               "detail": f"spawned {spawn}, first walk {walk}, want 257 steps later"})
     return {"name": "hurry_gosenzo_r18", "steps": 4700, "violations": violations}
 
 

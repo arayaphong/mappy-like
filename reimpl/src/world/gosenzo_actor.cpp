@@ -45,7 +45,12 @@ constexpr double kFloorSpacing = 32.0;
 constexpr double kHopDurationSec = 21.0 * kSimStepSec;
 constexpr double kBounceDurationSec = 19.0 * kSimStepSec;
 constexpr double kCeilingBounceDurationSec = 11.0 * kSimStepSec;
-constexpr double kDoorPauseDurationSec = 60.0 * kSimStepSec;
+constexpr int kDoorPauseSteps = 60;
+constexpr int kWaitCounterWrap = 256;
+constexpr double kFloorCatchDy = 2.0;
+constexpr double kShaftCatchDy = 4.0;
+constexpr double kCatchDx = 4.5;
+constexpr double kCeilingToFloorUy = 4.0;
 constexpr double kSpinAnimStepSec = 4.0 * kSimStepSec;
 
 template <std::size_t N>
@@ -134,6 +139,14 @@ void GosenzoActor::reset() {
     dip_start_uy_ = kBottomFloorUy;
     dip_duration_sec_ = 0.0;
     ceil_base_uy_ = 76.0;
+    wait_steps_ = 0;
+    skip_wait_step_ = false;
+    ceiling_exit_ = false;
+    ceiling_exit_uy_ = kTopDefaultFloorUy;
+}
+
+void GosenzoActor::count_wait_step() {
+    wait_steps_ = (wait_steps_ + kWaitCounterWrap - 1) % kWaitCounterWrap;
 }
 
 void GosenzoActor::spawn(double wx,
@@ -145,6 +158,7 @@ void GosenzoActor::spawn(double wx,
     uy_ = uy;
     walk_speed_px_per_sec_ = walk_speed_px_per_sec;
     shaft_speed_px_per_sec_ = shaft_speed_px_per_sec;
+    count_wait_step();  // the brain runs once on the spawn step, still standing
     enter_chimney_drop();
 }
 
@@ -164,6 +178,7 @@ void GosenzoActor::on_door_slammed() {
     }
     state_ = State::DoorPause;
     state_sec_ = 0.0;
+    wait_steps_ = kDoorPauseSteps;
 }
 
 const FloorSegment* GosenzoActor::find_floor_at(const MansionLayout& layout,
@@ -175,29 +190,6 @@ const FloorSegment* GosenzoActor::find_floor_at(const MansionLayout& layout,
         }
     }
     return nullptr;
-}
-
-int GosenzoActor::choose_floor_chase_dir(const FloorSegment& fl,
-                                         const MansionLayout& layout,
-                                         double mappy_wx,
-                                         double mappy_uy) const {
-    if (std::abs(mappy_uy - uy_) <= 4.0) {
-        return (mappy_wx >= wx_) ? 1 : -1;
-    }
-    const bool has_left_shaft = (find_ledge_shaft(layout, fl.x_min, -1) != nullptr);
-    const bool has_right_shaft = (find_ledge_shaft(layout, fl.x_max, 1) != nullptr);
-    if (has_left_shaft && has_right_shaft) {
-        const double dist_left = std::abs(wx_ - fl.x_min) + std::abs(fl.x_min - mappy_wx);
-        const double dist_right = std::abs(fl.x_max - wx_) + std::abs(fl.x_max - mappy_wx);
-        return (dist_right < dist_left) ? 1 : -1;
-    }
-    if (has_left_shaft) {
-        return -1;
-    }
-    if (has_right_shaft) {
-        return 1;
-    }
-    return (mappy_wx >= wx_) ? 1 : -1;
 }
 
 void GosenzoActor::update(double dt_sec,
@@ -212,11 +204,15 @@ void GosenzoActor::update(double dt_sec,
         return;
     }
 
-    // Check catch on floor and mid-air (Gosenzo catches anywhere).
-    const double dy_tol = mappy_in_air ? 4.5 : 2.0;
-    if (std::abs(mappy_uy - uy_) <= dy_tol && std::abs(mappy_wx - wx_) <= 4.5) {
-        mappy_caught_out = true;
-        return;
+    (void)mappy_in_air;
+    // Catch: walking on Mappy's row (|dy| <= 2), or anywhere in a shaft with
+    // |dy| <= 4; never while standing.
+    if (state_ != State::Stand && state_ != State::DoorPause) {
+        const double dy_tol = (state_ == State::Walk) ? kFloorCatchDy : kShaftCatchDy;
+        if (std::abs(mappy_uy - uy_) <= dy_tol && std::abs(mappy_wx - wx_) <= kCatchDx) {
+            mappy_caught_out = true;
+            return;
+        }
     }
 
     switch (state_) {
@@ -224,9 +220,19 @@ void GosenzoActor::update(double dt_sec,
             return;
 
         case State::DoorPause:
+        case State::Stand:
             state_sec_ += dt_sec;
-            anim_sec_ += dt_sec;
-            if (state_sec_ + 1e-9 >= kDoorPauseDurationSec) {
+            if (state_ == State::DoorPause) {
+                anim_sec_ += dt_sec;
+            }
+            if (skip_wait_step_) {
+                skip_wait_step_ = false;  // the landing step is not counted
+                return;
+            }
+            count_wait_step();
+            if (wait_steps_ == 0) {
+                move_dir_ = (mappy_wx >= wx_) ? 1 : -1;
+                facing_right_ = (move_dir_ > 0);
                 state_ = State::Walk;
                 state_sec_ = 0.0;
             }
@@ -234,9 +240,9 @@ void GosenzoActor::update(double dt_sec,
 
         case State::Walk: {
             const FloorSegment* fl = find_floor_at(layout, wx_, uy_);
-            if (fl != nullptr) {
-                move_dir_ = choose_floor_chase_dir(*fl, layout, mappy_wx, mappy_uy);
-            } else {
+            // On Mappy's row he turns towards him every step; elsewhere he
+            // keeps going the way he was.
+            if (std::abs(mappy_uy - uy_) <= kFloorCatchDy) {
                 move_dir_ = (mappy_wx >= wx_) ? 1 : -1;
             }
             facing_right_ = (move_dir_ > 0);
@@ -269,6 +275,8 @@ void GosenzoActor::update(double dt_sec,
                         return;
                     }
                     wx_ = std::clamp(wx_, fl->x_min, fl->x_max);
+                    move_dir_ = -move_dir_;  // a wall turns him back
+                    facing_right_ = (move_dir_ > 0);
                 }
             }
             return;
@@ -296,14 +304,16 @@ void GosenzoActor::update(double dt_sec,
             anim_sec_ += dt_sec;
 
             if (chimney_drop_ && uy_ >= kTopDefaultFloorUy) {
+                // Landed from the chimney: he stands until the wait counter is out.
                 uy_ = kTopDefaultFloorUy;
                 chimney_drop_ = false;
-                state_ = State::Walk;
+                state_ = State::Stand;
                 state_sec_ = 0.0;
-                move_dir_ = (mappy_wx >= wx_) ? 1 : -1;
-                facing_right_ = (move_dir_ > 0);
+                skip_wait_step_ = true;
+                ceiling_exit_ = false;
                 return;
             }
+            count_wait_step();
 
             if (uy_ >= kBottomFloorUy) {
                 const bool pit_broken =
@@ -354,9 +364,6 @@ void GosenzoActor::update(double dt_sec,
                 const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
                 for (int f = 0; f < layout.num_floor_levels; ++f) {
                     const double fl_uy = kBottomFloorUy - static_cast<double>(f) * kFloorSpacing;
-                    if (std::abs(mappy_uy - fl_uy) > 4.0 && uy_ > fl_uy) {
-                        continue;
-                    }
                     const double win_top = fl_uy - 4.0;
                     const double win_bot = fl_uy - 0.5;
                     const bool crossed = (uy_ >= win_top && uy_ <= win_bot)
@@ -364,9 +371,12 @@ void GosenzoActor::update(double dt_sec,
                     if (!crossed) {
                         continue;
                     }
-                    const bool on_mappy_floor = std::abs(mappy_uy - fl_uy) <= 4.0;
-                    const bool mappy_higher = (mappy_uy < fl_uy - 4.0 && mappy_uy >= sh.ceiling_bounce_uy - 4.0);
-                    if (!on_mappy_floor && mappy_higher) {
+                    // Rising he leaves at the first floor not below Mappy; after
+                    // a ceiling bounce only at the floor under that ceiling.
+                    const bool leave = ceiling_exit_
+                        ? (std::abs(fl_uy - ceiling_exit_uy_) <= 2.0)
+                        : (fl_uy <= mappy_uy + 0.5);
+                    if (!leave) {
                         continue;
                     }
                     int want_dir = (mappy_wx >= sh.actor_center_wx) ? 1 : -1;
@@ -388,6 +398,8 @@ void GosenzoActor::update(double dt_sec,
                 }
 
                 if (uy_ <= sh.ceiling_bounce_uy) {
+                    ceiling_exit_ = true;
+                    ceiling_exit_uy_ = sh.ceiling_bounce_uy + kCeilingToFloorUy;
                     ceil_base_uy_ = uy_;
                     state_ = State::CeilingBounce;
                     state_sec_ = 0.0;
@@ -421,10 +433,11 @@ void GosenzoActor::update(double dt_sec,
                 const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
                 wx_ = sh.actor_center_wx + arc_dir_ * 18.0;
                 uy_ = target_floor_uy_;
-                move_dir_ = (mappy_wx >= wx_) ? 1 : -1;
+                move_dir_ = arc_dir_;  // the side he left by, chosen towards Mappy
                 facing_right_ = (move_dir_ > 0);
                 state_ = State::Walk;
                 state_sec_ = 0.0;
+                ceiling_exit_ = false;
             }
             return;
         }
@@ -442,6 +455,7 @@ const char* GosenzoActor::state_name() const {
         case State::CeilingBounce: return "ceiling_bounce";
         case State::BounceToFloor: return "bounce_to_floor";
         case State::DoorPause: return "door_pause";
+        case State::Stand: return "stand";
     }
     return "unknown";
 }
@@ -459,6 +473,7 @@ void GosenzoActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     switch (state_) {
         case State::Walk:
         case State::DoorPause:
+        case State::Stand:
             sp = static_cast<int>(std::floor(anim_sec_ / kSpinAnimStepSec + 1e-6)) & 3;
             break;
 

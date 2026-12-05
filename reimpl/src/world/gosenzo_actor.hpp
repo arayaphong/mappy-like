@@ -28,6 +28,7 @@ public:
         CeilingBounce,
         BounceToFloor,
         DoorPause,
+        Stand,
     };
 
     void reset();
@@ -54,10 +55,7 @@ public:
 
 private:
     const FloorSegment* find_floor_at(const MansionLayout& layout, double wx, double uy) const;
-    int choose_floor_chase_dir(const FloorSegment& fl,
-                               const MansionLayout& layout,
-                               double mappy_wx,
-                               double mappy_uy) const;
+    void count_wait_step();
     void enter_chimney_drop();
 
     State state_ = State::Inactive;
@@ -79,6 +77,14 @@ private:
     double dip_start_uy_ = 240.0;
     double dip_duration_sec_ = 0.0;
     double ceil_base_uy_ = 76.0;
+
+    // One counter for the stand after the chimney and after a door: it also
+    // runs down every step of a fall, and he walks when it reaches zero.
+    int wait_steps_ = 0;
+    bool skip_wait_step_ = false;
+    // After a ceiling bounce he leaves the shaft only at its top floor.
+    bool ceiling_exit_ = false;
+    double ceiling_exit_uy_ = 80.0;
 };
 
 }  // namespace mappy

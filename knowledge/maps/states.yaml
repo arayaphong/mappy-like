@@ -1575,6 +1575,15 @@ variables:
         decided_at: ["$C4AE", "$C4B7", "$C4BB", "$C4C9", "$C4D0", "$C4D4"]
         confidence: hypothesis
         evidence: ["$C4AC-$C4E8", "never seen: Goro catches no one in idle or coin-start"]
+      - from: any
+        to: "+1"
+        when: "The Gosenzo coin: walking (state 1-2) on Mappy's row within 2 px of his y, or in a shaft (state above 2) within 4 px, and |x - Mappy's x| <= 4, whatever Mappy is doing. Never while standing (state 0)"
+        reimpl: "GosenzoActor::update (Walk |dy| <= 2, shaft states |dy| <= 4, not Stand / DoorPause)"
+        writer_pcs: ["$C1DE"]
+        decided_at: ["$C13A", "$C13E", "$C169", "$C1CD", "$C1DB"]
+        confidence: partial
+        evidence: ["$C161-$C16B", "$C1C5-$C1E0", "coin-start with Hurry poked at 1450, the coin poked at 1600 and the cats' AI off ($144F = 0) so Mappy lives: 2116 (walking on Mappy's row)"]
+        verified_by: [{scene: coin-start, frames: "2116", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00"}]
     level_params: []
     confidence: partial
     evidence: ["$E8FC", "$C276 (Meowky touch)", "$C4E6 (Goro's touch)", "the flow writers belong to 2.3 and 2.14b"]
@@ -4366,6 +4375,313 @@ variables:
       note: "Cleared every step of the banner"
     params: []
 
+  - id: gosenzo.x
+    kind: game
+    object: gosenzo
+    address: "$14C1"
+    size: 2
+    slots: null
+    meaning: "The coin's x (like meowky.x)"
+    values: []
+    transitions:
+      - from: any
+        to: "$00DC"
+        when: "Hurry-Up's second count ($13B8 = 0 again, $AD48): the object at $14C0-$14EF is cleared and set up, task 7 ($1453) and the coin sound ($404F) start: above the chimney"
+        reimpl: "GosenzoActor::spawn (kChimneyDropWx)"
+        writer_pcs: ["$AD62"]
+        decided_at: ["$AD4B"]
+        confidence: partial
+        evidence: ["$AD5C-$AD62", "coin-start with Hurry poked at 1450, the coin poked at 1600 and the cats' AI off ($144F = 0) so Mappy lives: $00DC at 1600"]
+        verified_by: [{scene: coin-start, frames: "1600", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$AD62", "moved by the cat physics $E4DE"]
+    reimpl:
+      object: GosenzoActor
+      property: wx_
+      note: "The cat physics is not shared: GosenzoActor moves itself"
+    params: []
+
+  - id: gosenzo.y
+    kind: game
+    object: gosenzo
+    address: "$14C4"
+    size: 1
+    slots: null
+    meaning: "The coin's y (like meowky.y)"
+    values: []
+    transitions:
+      - from: any
+        to: 0
+        when: "Hurry-Up's second count ($13B8 = 0 again, $AD48): the object at $14C0-$14EF is cleared and set up, task 7 ($1453) and the coin sound ($404F) start"
+        reimpl: "GosenzoActor::spawn (kChimneySpawnUy)"
+        writer_pcs: ["$AD64"]
+        decided_at: ["$AD4B"]
+        confidence: partial
+        evidence: ["$AD64", "coin-start with Hurry poked at 1450, the coin poked at 1600 and the cats' AI off ($144F = 0) so Mappy lives: falls 1601-1630 to $40"]
+        verified_by: [{scene: coin-start, frames: "1600", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$AD64"]
+    reimpl:
+      object: GosenzoActor
+      property: uy_
+      note: "uy = y + 16"
+    params: []
+
+  - id: gosenzo.walk_speed
+    kind: game
+    object: gosenzo
+    address: "$14C6"
+    size: 2
+    slots: null
+    meaning: "The coin's floor speed: Goro's ($2206) + $20"
+    values: []
+    transitions:
+      - from: any
+        to: "goro speed + $20"
+        when: "Hurry-Up's second count ($13B8 = 0 again, $AD48): the object at $14C0-$14EF is cleared and set up, task 7 ($1453) and the coin sound ($404F) start"
+        reimpl: "RoundDifficulty gosenzo_walk_speed_px_per_sec"
+        writer_pcs: ["$AD6C"]
+        decided_at: ["$AD4B"]
+        confidence: partial
+        evidence: ["$AD66-$AD6C", "coin-start with Hurry poked at 1450, the coin poked at 1600 and the cats' AI off ($144F = 0) so Mappy lives: $0120 in round 1"]
+        verified_by: [{scene: coin-start, frames: "1600", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$AD66-$AD6C"]
+    reimpl:
+      object: GosenzoActor
+      property: walk_speed_px_per_sec_
+      note: "Goro walk + 32/256 px a step"
+    params: []
+
+  - id: gosenzo.shaft_speed
+    kind: game
+    object: gosenzo
+    address: "$14C8"
+    size: 2
+    slots: null
+    meaning: "The coin's shaft speed: Goro's ($2208) + $20"
+    values: []
+    transitions:
+      - from: any
+        to: "goro shaft speed + $20"
+        when: "Hurry-Up's second count ($13B8 = 0 again, $AD48): the object at $14C0-$14EF is cleared and set up, task 7 ($1453) and the coin sound ($404F) start"
+        reimpl: "RoundDifficulty gosenzo_shaft_speed_px_per_sec"
+        writer_pcs: ["$AD74"]
+        decided_at: ["$AD4B"]
+        confidence: partial
+        evidence: ["$AD6E-$AD74", "coin-start with Hurry poked at 1450, the coin poked at 1600 and the cats' AI off ($144F = 0) so Mappy lives: $0220 in round 1"]
+        verified_by: [{scene: coin-start, frames: "1600", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$AD6E-$AD74"]
+    reimpl:
+      object: GosenzoActor
+      property: shaft_speed_px_per_sec_
+      note: "Goro shaft + 32/256 px a step"
+    params: []
+
+  - id: gosenzo.tile
+    kind: game
+    object: gosenzo
+    address: "$14CA"
+    size: 1
+    slots: null
+    meaning: "The coin's picture: $38 plus the walking/falling offsets the cat physics adds (byte 10)"
+    values: [{value: "$38", name: coin, meaning: "First coin picture"}]
+    transitions:
+      - from: any
+        to: "$38"
+        when: "Hurry-Up's second count ($13B8 = 0 again, $AD48): the object at $14C0-$14EF is cleared and set up, task 7 ($1453) and the coin sound ($404F) start"
+        reimpl: "GosenzoActor::emit_draw (sprites/gosenzo frame)"
+        writer_pcs: ["$AD78"]
+        decided_at: ["$AD4B"]
+        confidence: partial
+        evidence: ["$AD76-$AD78", "coin-start with Hurry poked at 1450, the coin poked at 1600 and the cats' AI off ($144F = 0) so Mappy lives: $38, $3C falling"]
+        verified_by: [{scene: coin-start, frames: "1600", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$AD78"]
+    reimpl:
+      object: GosenzoActor
+      property: null
+      note: "emit_draw picks the frame from the state"
+    params: []
+
+  - id: gosenzo.kind
+    kind: game
+    object: gosenzo
+    address: "$14D8"
+    size: 1
+    slots: null
+    meaning: "The coin's kind (byte 24, like meowky.kind): $38, which the shared physics checks for the door knock ($EE5A) and the doors"
+    values: [{value: "$38", name: coin, meaning: "Gosenzo coin"}]
+    transitions:
+      - from: any
+        to: "$38"
+        when: "Hurry-Up's second count ($13B8 = 0 again, $AD48): the object at $14C0-$14EF is cleared and set up, task 7 ($1453) and the coin sound ($404F) start"
+        reimpl: "GosenzoActor (a class of its own)"
+        writer_pcs: ["$AD7A"]
+        decided_at: ["$AD4B"]
+        confidence: partial
+        evidence: ["$AD7A", "coin-start with Hurry poked at 1450, the coin poked at 1600 and the cats' AI off ($144F = 0) so Mappy lives: $38 at 1600"]
+        verified_by: [{scene: coin-start, frames: "1600", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$AD7A", "$EE5D"]
+    reimpl:
+      object: GosenzoActor
+      property: null
+      note: "Not kept: the coin is its own class"
+    params: []
+
+  - id: gosenzo.routine
+    kind: game
+    object: gosenzo
+    address: "$14CE"
+    size: 2
+    slots: null
+    meaning: "Where the coin's physics resumes (byte 14, like meowky.routine)"
+    values: [{value: "$E82D", name: fall, meaning: "Falling"}]
+    transitions:
+      - from: any
+        to: "$E82D"
+        when: "Hurry-Up's second count ($13B8 = 0 again, $AD48): the object at $14C0-$14EF is cleared and set up, task 7 ($1453) and the coin sound ($404F) start: it falls down the chimney"
+        reimpl: "GosenzoActor::enter_chimney_drop (State::ShaftFall)"
+        writer_pcs: ["$AD80"]
+        decided_at: ["$AD4B"]
+        confidence: partial
+        evidence: ["$AD7D-$AD80", "coin-start with Hurry poked at 1450, the coin poked at 1600 and the cats' AI off ($144F = 0) so Mappy lives: $E82D at 1600"]
+        verified_by: [{scene: coin-start, frames: "1600", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$AD80"]
+    reimpl:
+      object: GosenzoActor
+      property: state_
+      note: "GosenzoActor::State"
+    params: []
+
+  - id: gosenzo.event
+    kind: game
+    object: gosenzo
+    address: "$14DB"
+    size: 1
+    slots: null
+    meaning: "What the coin last met (byte 27, like meowky.event); its brain only uses $FF and bit 3 (ceiling)"
+    values: [{value: "$FF", name: landed, meaning: "Landed on a floor"}, {value: 8, name: ceiling, meaning: "Ceiling bounce"}]
+    transitions:
+      - from: "$FF"
+        to: 0
+        when: "Task 7 ($C123) sees the landing: cleared, and nothing else is decided that frame"
+        reimpl: "GosenzoActor (skip_wait_step_ after the chimney)"
+        writer_pcs: ["$C133"]
+        decided_at: ["$C131"]
+        confidence: partial
+        evidence: ["$C12C-$C136", "coin-start with Hurry poked at 1450, the coin poked at 1600 and the cats' AI off ($144F = 0) so Mappy lives: 1631, 2034"]
+        verified_by: [{scene: coin-start, frames: "1631", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$C12C-$C136", "$C149-$C157"]
+    reimpl:
+      object: GosenzoActor
+      property: ceiling_exit_
+      note: "Only the ceiling bit is kept (ceiling_exit_ until he lands)"
+    params: []
+
+  - id: gosenzo.wait
+    kind: game
+    object: gosenzo
+    address: "$14D7"
+    size: 1
+    slots: null
+    meaning: "Byte 23: counts down every frame the coin stands (state 0) and every frame it falls ($E8E0); when it reaches 0 standing, he turns towards Mappy and walks. It starts at 0, so after the chimney he walks 257 frames after the spawn; a door knock sets it to $3C ($EE61); walking uses it for the steps' animation"
+    values: []
+    transitions:
+      - from: n
+        to: n-1
+        when: "Standing (state 0), every frame but the one that clears the landing event; at 0 the direction is set (gosenzo.dir)"
+        reimpl: "GosenzoActor State::Stand / DoorPause (count_wait_step)"
+        writer_pcs: ["$C16F"]
+        decided_at: ["$C13A", "$C172"]
+        confidence: partial
+        evidence: ["$C16F-$C172", "coin-start with Hurry poked at 1450, the coin poked at 1600 and the cats' AI off ($144F = 0) so Mappy lives: $FF at 1600, $E1 at 1632 down to 0 at 1857"]
+        verified_by: [{scene: coin-start, frames: "1600-1857", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$C16F", "$E8E0", "$EE61"]
+    reimpl:
+      object: GosenzoActor
+      property: wait_steps_
+      note: "Falls count it too; the walk animation's use of it is not modelled"
+    params: [{name: door_stand, rom: 60, rom_unit: frame, reimpl: 60, reimpl_unit: count, evidence: ["$EE61", "kDoorPauseSteps"]}]
+
+  - id: gosenzo.dir
+    kind: game
+    object: gosenzo
+    address: "$14CD"
+    size: 1
+    slots: null
+    meaning: "The coin's direction (byte 13, like meowky.turn): 2 right, 8 left"
+    values: [{value: 2, name: right, meaning: Right}, {value: 8, name: left, meaning: Left}]
+    transitions:
+      - from: any
+        to: "2 or 8"
+        when: "Towards Mappy (right when Mappy's x - its x is not negative): when gosenzo.wait reaches 0 standing; every frame walking (state 1-2) on Mappy's row (|dy| <= 2); rising (state 7) when its y is not below Mappy's (after a ceiling bounce: when y = gosenzo's event y, the floor under that ceiling). Otherwise it keeps its way"
+        reimpl: "GosenzoActor Walk (|mappy_uy - uy_| <= 2), Stand / DoorPause end, TrampolineRise (fl_uy <= mappy_uy, ceiling_exit_)"
+        writer_pcs: ["$C180"]
+        decided_at: ["$C13A", "$C13E", "$C147", "$C14E", "$C155", "$C15D", "$C169", "$C172", "$C178"]
+        confidence: partial
+        evidence: ["$C138-$C180", "coin-start with Hurry poked at 1450, the coin poked at 1600 and the cats' AI off ($144F = 0) so Mappy lives: 2 from 1857 (Mappy to the right), every frame on his row until 2117"]
+        verified_by: [{scene: coin-start, frames: "1857", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$C138-$C180"]
+    reimpl:
+      object: GosenzoActor
+      property: move_dir_
+      note: "Was a nearest-shaft guess before sub-phase 2.11"
+    params: []
+
+  - id: gosenzo.offscreen
+    kind: draw
+    object: gosenzo
+    address: "$14E6"
+    size: 1
+    slots: null
+    meaning: "Byte 38: 1 when the coin is outside the scroll window (its sprite is hidden), else 0"
+    values:
+      - {value: 0, name: shown, meaning: "Inside $13CC-$13CE"}
+      - {value: 1, name: hidden, meaning: "Outside"}
+    transitions:
+      - from: any
+        to: 0
+        when: "Inside the window"
+        reimpl: "GosenzoActor::emit_draw (culls by the camera)"
+        writer_pcs: ["$C1B7"]
+        decided_at: ["$C18D", "$C193", "$C197", "$C19D"]
+        confidence: partial
+        evidence: ["$C185-$C1BA", "coin-start with Hurry poked at 1450, the coin poked at 1600 and the cats' AI off ($144F = 0) so Mappy lives: 1600-2117"]
+        verified_by: [{scene: coin-start, frames: "1600", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00"}]
+      - from: any
+        to: 1
+        when: "Outside the window"
+        reimpl: "GosenzoActor::emit_draw (nothing drawn)"
+        writer_pcs: ["$C1C1"]
+        decided_at: ["$C18D", "$C193", "$C197", "$C19D"]
+        confidence: hypothesis
+        evidence: ["$C1BB-$C1C1", "not seen: the coin stayed on the screen in the poked run"]
+    level_params: []
+    confidence: partial
+    evidence: ["$C185-$C1C4"]
+    reimpl:
+      object: GosenzoActor
+      property: null
+      note: "Not kept"
+    params: []
+
 draw_rules:
   - id: trampoline.color
     object: trampoline
@@ -4698,6 +5014,19 @@ draw_rules:
       note: "goro.png frame 10 ($7E), 11 ($7F colour 0), 12 ($7F colour 3); the sign is drawn while more than one step of surprise_sec_ is left"
     params: []
 
+  - id: gosenzo.sprite
+    object: gosenzo
+    derived_from: [gosenzo.x, gosenzo.y, gosenzo.tile, gosenzo.offscreen]
+    rule: "Task 7 after the coin's physics: inside the scroll window its tile (byte 10), colour (11) and flip (12) go to sprite $1170, position from $F234 with y in $13E3; outside, the sprite's +$80 byte is cleared"
+    writer_pcs: ["$C1AB", "$C1AF", "$C1B3", "$C1BB"]
+    confidence: partial
+    evidence: ["$C185-$C1C4", "coin-start poked run 1600-2117"]
+    reimpl:
+      object: GosenzoActor
+      property: emit_draw()
+      note: "sprites/gosenzo frame by state"
+    params: []
+
 write_sites:
   - pc: "$C654"
     category: sound
@@ -4964,3 +5293,13 @@ write_sites:
     meaning: "Hurry-Up reinforcements: $13D9 + 1 for each (4, 5), copied to byte 23"
     confidence: partial
     evidence: ["$ACE3-$ACE9", "coin-start poked: 1578"]
+  - pc: "$AD55"
+    category: init
+    meaning: "Gosenzo spawn: $14C0-$14EF cleared (the coin object) before it is set up"
+    confidence: partial
+    evidence: ["$AD4F-$AD5A", "coin-start poked: 1600"]
+  - pc: "$C1A1"
+    category: temp
+    meaning: "The coin's sprite output: its y in $13E3 for $F234"
+    confidence: partial
+    evidence: ["$C19F-$C1A6", "coin-start poked: 1600-2117"]

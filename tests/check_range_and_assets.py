@@ -1049,7 +1049,7 @@ def check_hurry_gosenzo_and_rounds():
             gosenzo_seen = False
             caught_ready = False
             for rf, raster in _iter_reimpl_rasters(
-                ["--scene", "play", "--round", "18", "--input", str(stay_inp)], 4600, env=extra_env
+                ["--scene", "play", "--round", "18", "--input", str(stay_inp)], 4800, env=extra_env
             ):
                 if 1240 <= rf <= 1460:
                     if count_rgb(raster, 0, 224, 30, 250, (222, 222, 0)) >= 20:

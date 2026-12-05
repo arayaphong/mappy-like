@@ -407,6 +407,36 @@ def scenario_door_close_knock(program):
     return {"name": "door_close_knock_r1", "steps": 2200, "violations": violations}
 
 
+def scenario_goro_surprise(program):
+    # Round 1, evasive seed 13 up to step 1333, then Mappy rides shaft 3 up to the floor where
+    # Goro hides behind an item (x 390, y 144) and walks into him. The ROM ($C447-$C475) checks
+    # Mappy's row and |x| <= 4 every step of the hide: no catch, 1000 points (table $D474) and
+    # Goro stands 90 more steps holding up the 1000 sign ($C5DB-$C632).
+    base = make_evasive_play_script(240, 3000, seed=13)
+    lines = [ln for ln in base.splitlines() if int(ln.split()[0]) < 1333]
+    lines += ["1333 p1_left release", "1333 p1_right release", "1333 p1_button release",
+              "1334 p1_right press", "1337 p1_right release", "1409 p1_left press",
+              "1458 p1_left release", "1458 p1_right press"]
+    records = run_trace(program, 1560, "play", 1, "\n".join(lines) + "\n")
+    violations = check_universal_invariants(records)
+    start = next((i for i, r in enumerate(records)
+                  if any(c.get("surprised") for c in r["cats"])), None)
+    if start is None:
+        violations.append({"rule": "SETUP", "step": 1559, "detail": "Goro never surprised behind an item"})
+        return {"name": "goro_surprise_r1", "steps": 1560, "violations": violations}
+    gain = records[start]["score"] - records[start - 1]["score"]
+    item_gain = gain - 1000
+    if records[start]["caught"] or item_gain not in (100, 200, 300, 400, 500):
+        violations.append({"rule": "GORO_SURPRISE_BONUS", "step": start,
+                           "detail": f"score gain {gain} (want 1000 + the item), caught {records[start]['caught']}"})
+    end = next((i for i in range(start, len(records))
+                if not any(c.get("surprised") for c in records[i]["cats"])), None)
+    if end is None or end - start != 90:
+        violations.append({"rule": "GORO_SURPRISE_TIME", "step": start,
+                           "detail": f"surprised from {start} to {end}, want 90 steps"})
+    return {"name": "goro_surprise_r1", "steps": 1560, "violations": violations}
+
+
 def scenario_goro_no_freeze(program, round_num, seed, steps=2600):
     inp = make_evasive_play_script(240, steps, seed=seed)
     records = run_trace(program, steps, "play", round_num, inp)
@@ -493,6 +523,7 @@ SCENARIOS = {
     "door_toggle_r1": lambda p: scenario_door_toggle(p),
     "microwave_after_catch_r2": lambda p: scenario_microwave_after_catch(p),
     "door_close_knock_r1": lambda p: scenario_door_close_knock(p),
+    "goro_surprise_r1": lambda p: scenario_goro_surprise(p),
     "goro_no_freeze_r1": lambda p: scenario_goro_no_freeze(p, 1, 701),
     "goro_no_freeze_r2": lambda p: scenario_goro_no_freeze(p, 2, 702),
     "goro_no_freeze_r4": lambda p: scenario_goro_no_freeze(p, 4, 711, steps=2000),

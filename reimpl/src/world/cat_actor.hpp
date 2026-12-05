@@ -52,6 +52,8 @@ public:
         bool& mappy_caught_out;
         // Cats knocked this step by a door Mappy pushed (50 points each).
         int& door_knock_bonus_out;
+        // Mappy took an item while Goro hid behind it (1000 points each).
+        int& goro_surprise_bonus_out;
     };
 
     void reset();
@@ -88,8 +90,12 @@ public:
     double uy() const { return uy_; }
     int move_dir() const { return move_dir_; }
     bool facing_right() const { return facing_right_; }
-    bool is_hiding() const { return ai_goal_ == AiGoal::HidingBehindItem; }
+    bool is_hiding() const {
+        return ai_goal_ == AiGoal::HidingBehindItem || ai_goal_ == AiGoal::SurprisedBehindItem;
+    }
     bool is_sitting() const { return sitting_pose_; }
+    // Mappy took the item Goro hid behind: he stands holding up the 1000 sign.
+    bool is_surprised() const { return ai_goal_ == AiGoal::SurprisedBehindItem; }
 
     void emit_draw(FrameDrawList& out, const Camera& cam) const;
 
@@ -101,9 +107,11 @@ private:
         Patrol,
         ApproachItem,
         HidingBehindItem,
+        SurprisedBehindItem,
         LeaveItem,
     };
 
+    bool touches_mappy(const LiveUpdateContext& ctx) const;
     void check_catch_mappy(const LiveUpdateContext& ctx) const;
     void update_meowky_ai(const LiveUpdateContext& ctx);
     static double ceiling_floor_uy(const MansionLayout& layout, std::size_t shaft_idx);
@@ -125,6 +133,10 @@ private:
     double shaft_speed_px_per_sec_ = 0.0;
     double stun_duration_sec_ = 0.0;
     double goro_hide_duration_sec_ = 0.0;
+    // Goro surprised behind an item: time left on the 1000 sign, and where it stands.
+    double surprise_sec_ = 0.0;
+    double sign_wx_ = 0.0;
+    double sign_uy_ = 0.0;
     bool facing_right_ = false;
     int move_dir_ = -1;
     double state_sec_ = 0.0;

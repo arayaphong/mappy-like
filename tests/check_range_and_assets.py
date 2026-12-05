@@ -128,7 +128,7 @@ def check_assets():
     tmp_dir = ROOT / "tmp"
     spr_img = Image.open(tmp_dir / "sprites.png")
     til_img = Image.open(tmp_dir / "tiles.png")
-    check(mappy_img.size == (320, 16) and goro_img.size == (160, 16) and meowky_img.size == (176, 16)
+    check(mappy_img.size == (320, 16) and goro_img.size == (208, 16) and meowky_img.size == (176, 16)
           and logo_img.size == (176, 48) and namco_img.size == (56, 8)
           and rose_img.size == (8, 16) and go_img.size == (32, 16)
           and roof_img.size == (480, 40) and top5_roof_img.size == (216, 40) and walls_img.size == (16, 208)

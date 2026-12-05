@@ -6,7 +6,7 @@
 
 Active runtime assets for `reimpl/` are written to grouped folders in `assets/` (tracked in Git):
   sprites/mappy.png          320 x 16 RGBA full Mappy animation sheet (20 frames of 16x16)
-  sprites/goro.png           128 x 16 RGBA full Goro (boss cat) animation sheet (8 frames of 16x16)
+  sprites/goro.png           208 x 16 RGBA full Goro (boss cat) sheet (13 frames of 16x16, 10-12 the item bonus)
   sprites/meowky.png         128 x 16 RGBA full Meowky animation sheet (8 frames of 16x16)
   sprites/items.png           80 x 16 RGBA 5 collectible items (Radio, TV, Computer, Painting, Safe; 16x16 each)
   sprites/item_scores.png     80 x 16 RGBA 5 item score popups (100, 200, 300, 400, 500; 16x16 each)
@@ -1436,10 +1436,14 @@ def build_goro_strip(sprites, rgb_list, sprite_lut):
     # 0..7: standard walk/jump/stunned (pal 0)
     # 8: front sit / hiding behind item (0x27, pal 0)
     # 9: wave-swept blink (0x0E, pal 15)
+    # 10: surprised, Mappy took the item he hid behind (0x7E, pal 0)
+    # 11: the 1000 sign he holds up (0x7F, pal 0); 12: the same sign once he walks (pal 3)
     return concat_strips_16([
         build_anim_strip(sprites, GORO_ANIM_SPRITES, rgb_list, sprite_lut, palette=0),
         build_anim_strip(sprites, (0x27,), rgb_list, sprite_lut, palette=0),
         build_anim_strip(sprites, (0x0E,), rgb_list, sprite_lut, palette=15),
+        build_anim_strip(sprites, (0x7E, 0x7F), rgb_list, sprite_lut, palette=0),
+        build_anim_strip(sprites, (0x7F,), rgb_list, sprite_lut, palette=3),
     ])
 
 

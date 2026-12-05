@@ -10,6 +10,7 @@ namespace mappy {
 namespace {
 // A cat knocked by a door that Mappy pushed and that is still moving.
 constexpr int kDoorKnockPoints = 50;
+constexpr int kGoroSurprisePoints = 1000;
 }  // namespace
 
 void MansionWorld::load(const MansionLayout& layout) {
@@ -226,6 +227,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     const MicrowaveBeam::StepResult mw_res = microwave_.update(dt_sec, camera_.scroll_px());
 
     int door_knock_bonus = 0;
+    int goro_surprise_bonus = 0;
     CatActor::LiveUpdateContext cat_ctx{
         layout_,
         doors_,
@@ -237,6 +239,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         !mappy_.is_on_floor(),
         mappy_caught_,
         door_knock_bonus,
+        goro_surprise_bonus,
     };
     auto update_cat = [&](CatActor& cat) {
         if (cat.is_live_ai()) {
@@ -256,6 +259,9 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         }
     }
     add_door_knock_bonus(door_knock_bonus);
+    if (goro_surprise_bonus > 0 && hud_.score_enabled) {
+        hud_.score_1up += kGoroSurprisePoints * goro_surprise_bonus;
+    }
     gosenzo_.update(dt_sec,
                     layout_,
                     doors_,
@@ -356,6 +362,7 @@ void MansionWorld::step_microwave_only(double dt_sec) {
     }
     const MicrowaveBeam::StepResult mw_res = microwave_.update(dt_sec, camera_.scroll_px());
     int door_knock_bonus = 0;
+    int goro_surprise_bonus = 0;
     CatActor::LiveUpdateContext cat_ctx{
         layout_,
         doors_,
@@ -367,6 +374,7 @@ void MansionWorld::step_microwave_only(double dt_sec) {
         !mappy_.is_on_floor(),
         mappy_caught_,
         door_knock_bonus,
+        goro_surprise_bonus,
     };
     // Every other cat is parked; the ones the wave carries keep moving with it.
     for (CatActor& cat : cats_) {

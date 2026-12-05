@@ -790,6 +790,14 @@ variables:
         confidence: verified
         evidence: ["$E831", "idle 2070"]
         verified_by: [{scene: idle, frames: "2070"}]
+      - from: any
+        to: "$3C"
+        when: "The 1000 sign (goro.sign_routine $C60A) finds Goro not standing (state not 0) while it is up: it writes $3C to $200D (direct page; it looks meant for the sign) and turns the sign to colour 3. Task 3 writes the input again the next frame"
+        reimpl: "none: reimpl/ only turns the sign to its colour-3 picture"
+        writer_pcs: ["$C62E"]
+        decided_at: ["$C60C"]
+        confidence: hypothesis
+        evidence: ["$C62C-$C637", "never seen"]
     level_params: []
     confidence: verified
     evidence: ["$C029-$C04A"]
@@ -1353,6 +1361,42 @@ variables:
         confidence: verified
         evidence: ["$C279-$C29F", "$C235-$C239", "coin-start 1404 (all three right, $13E4 = $86)", "coin-start 2122 (slots 1 and 2 left, $13E4 = $2A)", "idle 3766 (slot 0 right, slots 1-2 left, $13E4 = $18)"]
         verified_by: [{scene: coin-start, frames: "1404"}, {scene: coin-start, frames: "2122"}, {scene: idle, frames: "3766"}]
+      - from: any
+        to: "goro.dir_memory AND $0A"
+        when: "Goro rising (state 7) with his brain at the start: once y <= meowky.event_y he takes the side he remembers"
+        reimpl: "CatActor Patrol TrampolineRise (begin_aimed_rise(patrol_hdir_))"
+        writer_pcs: ["$C40B"]
+        decided_at: ["$C3FB", "$C403"]
+        confidence: verified
+        evidence: ["$C3FE-$C40B", "idle 4480 (8)"]
+        verified_by: [{scene: idle, frames: "4480"}]
+      - from: any
+        to: 0
+        when: "Goro reaches the item's spot (goro.item_scan 2 after moving behind the items): he stops"
+        reimpl: "CatActor ApproachItem (scan 2 -> move_dir_ = 0, State::Idle)"
+        writer_pcs: ["$C439"]
+        decided_at: ["$C42C"]
+        confidence: verified
+        evidence: ["$C42F-$C439", "idle 4154"]
+        verified_by: [{scene: idle, frames: "4154"}]
+      - from: 0
+        to: "goro.dir_memory AND $0A"
+        when: "The hide ends (goro.hide_timer 0): he walks on the way he came"
+        reimpl: "CatActor HidingBehindItem end (move_dir_ = patrol_hdir_)"
+        writer_pcs: ["$C486"]
+        decided_at: ["$C47B"]
+        confidence: verified
+        evidence: ["$C47E-$C486", "idle 4274 (8)"]
+        verified_by: [{scene: idle, frames: "4274"}]
+      - from: any
+        to: "goro.dir_memory AND $0A"
+        when: "Goro's event handler: rising, y <= its target floor"
+        reimpl: "CatActor Patrol TrampolineRise (begin_aimed_rise(patrol_hdir_))"
+        writer_pcs: ["$C52E"]
+        decided_at: ["$C4F0", "$C529"]
+        confidence: verified
+        evidence: ["$C527-$C52E", "idle 3979 (2), 4113 (8)"]
+        verified_by: [{scene: idle, frames: "3979"}, {scene: idle, frames: "4113"}]
     level_params: []
     confidence: partial
     evidence: ["$E5D3", "$E739", "Mappy (byte 24 = 0) takes $E5E8/$E755 instead: no turn"]
@@ -1523,9 +1567,17 @@ variables:
         confidence: verified
         evidence: ["$C23C-$C278", "coin-start 1575 (Mappy x $196, Meowky 0 $199)", "coin-start 2319 (Mappy $180, Meowky 0 $183)", "idle 5264 (Mappy $E1, Meowky 1 $DE)"]
         verified_by: [{scene: coin-start, frames: "1575"}, {scene: coin-start, frames: "2319"}, {scene: idle, frames: "5264"}]
+      - from: any
+        to: "+1"
+        when: "Goro walking or thrown (state 0-2 or $0B up) with his brain at the start, on Mappy's row with |x - Mappy's x| <= 4 and Mappy not in state $0B/$0C. Not while he waits behind the items, hides, or his event handler runs"
+        reimpl: "CatActor::update_goro_ai (Patrol only, and not while waiting_for_rise_) -> check_catch_mappy"
+        writer_pcs: ["$C4E6"]
+        decided_at: ["$C4AE", "$C4B7", "$C4BB", "$C4C9", "$C4D0", "$C4D4"]
+        confidence: hypothesis
+        evidence: ["$C4AC-$C4E8", "never seen: Goro catches no one in idle or coin-start"]
     level_params: []
     confidence: partial
-    evidence: ["$E8FC", "$C276 (Meowky touch)", "Goro's touch and the flow writers belong to 2.9, 2.3 and 2.14b"]
+    evidence: ["$E8FC", "$C276 (Meowky touch)", "$C4E6 (Goro's touch)", "the flow writers belong to 2.3 and 2.14b"]
     reimpl:
       object: MansionWorld
       property: mappy_caught_
@@ -1644,6 +1696,7 @@ variables:
     meaning: "Goro's sprite slot; when he hops into a shaft he moves to slot $111C (drawn over the trampolines) and the old slot is hidden"
     values:
       - {value: "$111C", name: in_shaft, meaning: "Slot used in a shaft"}
+      - {value: "$1100", name: behind_items, meaning: "Under the items: near an item, hiding, and until a hop if an event cut the hide short"}
     transitions:
       - from: any
         to: "$111C"
@@ -1663,6 +1716,24 @@ variables:
         confidence: verified
         evidence: ["$BDF3-$BDF6", "coin-start 876"]
         verified_by: [{scene: coin-start, frames: "876"}]
+      - from: "$111C"
+        to: "$1100"
+        when: "The item scan finds an item within 16 px but not yet within 2 (goro.item_scan 1): the old slot's +$80 byte is cleared and he moves to slot $1100, drawn under the items"
+        reimpl: "CatActor ApproachItem (behind_items_ = true: drawn before the items)"
+        writer_pcs: ["$C41A", "$C421"]
+        decided_at: ["$C413"]
+        confidence: verified
+        evidence: ["$C40E-$C421", "idle 3770, 4140", "coin-start 1407, 2869"]
+        verified_by: [{scene: idle, frames: "3770"}, {scene: coin-start, frames: "1407"}]
+      - from: "$1100"
+        to: "$111C"
+        when: "After the hide, once no item is within 16 px"
+        reimpl: "CatActor LeaveItem (behind_items_ = false)"
+        writer_pcs: ["$C495", "$C49C"]
+        decided_at: ["$C48F"]
+        confidence: verified
+        evidence: ["$C492-$C49C", "idle 4291"]
+        verified_by: [{scene: idle, frames: "4291"}]
     level_params: []
     confidence: partial
     evidence: ["$E7ED", "$E7F4"]
@@ -1827,6 +1898,14 @@ variables:
         decided_at: ["$C260", "$C264"]
         confidence: hypothesis
         evidence: ["$C25C-$C275", "never seen in idle or coin-start"]
+      - from: any
+        to: "$EC66 / $EC76"
+        when: "Goro's touch check finds Mappy in state $0B or $0C: Goro is knocked instead of catching, and meowky.bumped is set"
+        reimpl: "none: doors do not knock Mappy in reimpl/"
+        writer_pcs: ["$C4DE"]
+        decided_at: ["$C4D0", "$C4D4"]
+        confidence: hypothesis
+        evidence: ["$C4CC-$C4E5", "never seen in idle or coin-start"]
     level_params: []
     confidence: partial
     evidence: ["$ED50-$ED57", "cat routines belong to 2.7-2.9"]
@@ -2470,6 +2549,14 @@ variables:
         confidence: verified
         evidence: ["$EC66-$EC70", "idle 3935, 4849 ($2260)", "coin-start 1424, 2291 ($2260: the cat walks right into a door that opens left)"]
         verified_by: [{scene: coin-start, frames: "1424"}, {scene: idle, frames: "3935"}]
+      - from: any
+        to: "$0D"
+        when: "Its parked routine $ED50 runs (meowky.routine $ED50)"
+        reimpl: "PlayScene (the world stops)"
+        writer_pcs: ["$ED52"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$ED50-$ED57", "not seen: no catch or round clear with a microwave in flight"]
     level_params: []
     confidence: partial
     evidence: ["$C8B2-$C8F2", "$ED58-$EDBE", "$EC52-$EC89", "$BD7D-$BD94", "walking states 0-2 and the shaft states are shared with Mappy (mappy.state); the brain sub-phase 2.8 reads the rest"]
@@ -2527,6 +2614,15 @@ variables:
         confidence: verified
         evidence: ["$BDDC-$BDDF", "coin-start 876"]
         verified_by: [{scene: coin-start, frames: "876"}]
+      - from: n
+        to: "the item's x"
+        when: "Goro reaches the item's spot (within 2 px): he is put on the item's x"
+        reimpl: "CatActor ApproachItem (wx_ = item_wx)"
+        writer_pcs: ["$C43D"]
+        decided_at: ["$C42C"]
+        confidence: verified
+        evidence: ["$C43B-$C43D", "idle 4154 ($2201 = $0185)"]
+        verified_by: [{scene: idle, frames: "4154"}]
     level_params: []
     confidence: partial
     evidence: ["$ED61-$EDA0", "$BD96-$BDDF", "knocked by a door: table $D146 through $F11E (meowky.move_table)"]
@@ -3243,7 +3339,9 @@ variables:
     meaning: "Where a cat's brain resumes (byte 33, called at $C219 for Meowkies and $C3EF for Goro): the chase decisions of sub-phase 2.8"
     values:
       - {value: "$C228", name: meowky_start, meaning: "Meowky brain from its start"}
-      - {value: "$C3F3", name: goro_start, meaning: "Goro's brain from its start"}
+      - {value: "$C3F3", name: goro_start, meaning: "Goro's brain from its start (walking: item scan, then the catch; rising: the exit)"}
+      - {value: "$C427", name: goro_behind_items, meaning: "Goro moved behind the items, waiting to reach the item's spot"}
+      - {value: "$C447", name: goro_hiding, meaning: "Goro hiding behind an item (goro.hide_timer)"}
     transitions:
       - from: any
         to: "$C228 / $C3F3"
@@ -3298,6 +3396,42 @@ variables:
         confidence: verified
         evidence: ["$C2B9-$C321", "idle 4210, 5157 ($2281)", "idle 5085 ($22B1)"]
         verified_by: [{scene: idle, frames: "4210"}, {scene: idle, frames: "5085"}]
+      - from: any
+        to: "$C3F3"
+        when: "Goro's task (task 10, $C395) finds the event $FF (landed): his brain starts again, the event and event_seen cleared, and his direction memory (goro.dir_memory) is set for the next shaft"
+        reimpl: "CatActor BounceToFloor end (Goro ai_goal_ = Patrol)"
+        writer_pcs: ["$C3A8"]
+        decided_at: ["$C3A3"]
+        confidence: verified
+        evidence: ["$C39E-$C3DB", "idle 4135, 4502 ($2221 = $C3F3)"]
+        verified_by: [{scene: idle, frames: "4135"}, {scene: idle, frames: "4502"}]
+      - from: any
+        to: "resume address in Goro's brain"
+        when: "Goro's brain waits a frame at a time through $C575 (byte 33 = the address after the JSR): after moving behind items ($C427), after hiding ($C447), after a bonus ($C478), after the hide ($C48B) and in the event handler ($C4EC, $C505)"
+        reimpl: "CatActor AiGoal ApproachItem / HidingBehindItem / SurprisedBehindItem / LeaveItem (the goal stands for the address)"
+        writer_pcs: ["$C577"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$C575-$C57A", "idle 3770-4274 ($2221-$2222 = $C427, $C447, $C48B, $C4EC, $C505)", "coin-start 1407-2876"]
+        verified_by: [{scene: idle, frames: "3770"}, {scene: coin-start, frames: "1407"}]
+      - from: "$C48B"
+        to: "$C3F3"
+        when: "After the hide, once the item scan finds no item within 16 px (goro.item_scan 0): his sprite goes back to slot $111C and the brain starts again, the event and event_seen cleared"
+        reimpl: "CatActor LeaveItem (scan 0 -> Patrol, behind_items_ = false)"
+        writer_pcs: ["$C4A2"]
+        decided_at: ["$C48F"]
+        confidence: verified
+        evidence: ["$C48B-$C4AB", "idle 4291"]
+        verified_by: [{scene: idle, frames: "4291"}]
+      - from: handler
+        to: "$C3F3"
+        when: "Goro's event handler ($C4E9): rising (state 7) he has reached the floor it aims at (y <= the target, see goro.dir_memory), he walks out by the direction memory and the brain starts again"
+        reimpl: "CatActor Patrol TrampolineRise (waiting_for_rise_, uy_ <= goal_uy -> begin_aimed_rise(patrol_hdir_))"
+        writer_pcs: ["$C533"]
+        decided_at: ["$C4F0", "$C529"]
+        confidence: verified
+        evidence: ["$C4E9-$C536", "idle 3979, 4113"]
+        verified_by: [{scene: idle, frames: "3979"}, {scene: idle, frames: "4113"}]
     level_params: []
     confidence: partial
     evidence: ["$BD6B", "$BE01", "the brain writes it back (sub-phases 2.8 and 2.9)"]
@@ -3502,6 +3636,24 @@ variables:
         confidence: verified
         evidence: ["$C315", "idle 4210, 5085, 5157"]
         verified_by: [{scene: idle, frames: "4210"}]
+      - from: "$FF"
+        to: 0
+        when: "Goro's task sees the landing: cleared with his brain restart"
+        reimpl: "CatActor BounceToFloor end"
+        writer_pcs: ["$C3AB"]
+        decided_at: ["$C3A3"]
+        confidence: verified
+        evidence: ["$C3AB", "idle 4135, 4502"]
+        verified_by: [{scene: idle, frames: "4135"}]
+      - from: any
+        to: 0
+        when: "Goro's brain restarts after a hide"
+        reimpl: "CatActor LeaveItem -> Patrol"
+        writer_pcs: ["$C4A5"]
+        decided_at: ["$C48F"]
+        confidence: verified
+        evidence: ["$C4A5", "idle 4291"]
+        verified_by: [{scene: idle, frames: "4291"}]
     level_params: []
     confidence: partial
     evidence: ["$EC84", "the other values are mappy.event's; the brain (2.8) reads it at $C12C-$C149"]
@@ -3619,6 +3771,14 @@ variables:
         decided_at: ["$C260", "$C264"]
         confidence: hypothesis
         evidence: ["$C270-$C272", "never seen"]
+      - from: 0
+        to: 1
+        when: "Goro knocked through Mappy ($C4DE above)"
+        reimpl: "none"
+        writer_pcs: ["$C4E2"]
+        decided_at: ["$C4D0", "$C4D4"]
+        confidence: hypothesis
+        evidence: ["$C4E0-$C4E2", "never seen"]
     level_params: []
     confidence: partial
     evidence: ["$ED35", "$ED3B", "set at $C272/$C4E2 (2.8)"]
@@ -3659,6 +3819,15 @@ variables:
         confidence: verified
         evidence: ["$C33D-$C347", "idle 2398 (door $20E8 served at 2397)", "coin-start 1433, 2300", "Goro's copy is $C590 (sub-phase 2.9)"]
         verified_by: [{scene: idle, frames: "2398"}, {scene: coin-start, frames: "1433"}]
+      - from: any
+        to: 0
+        when: "Goro's physics task (task 11): the door his byte 18 points at is shut again (byte 0 = 0)"
+        reimpl: "CatActor waiting_door_idx_ = -1 when the door stops opening"
+        writer_pcs: ["$C590"]
+        decided_at: ["$C587", "$C58E"]
+        confidence: verified
+        evidence: ["$C584-$C593", "idle 4297 ($221E)"]
+        verified_by: [{scene: idle, frames: "4297"}]
     level_params: []
     confidence: verified
     evidence: ["$C338-$C349", "$EFD5-$F00C"]
@@ -3728,6 +3897,24 @@ variables:
         confidence: verified
         evidence: ["$C386-$C38C", "idle 2714-4855", "coin-start 968-2999"]
         verified_by: [{scene: idle, frames: "2714"}, {scene: coin-start, frames: "968"}]
+      - from: any
+        to: 0
+        when: "Goro (task 11): inside the scroll window"
+        reimpl: "CatActor::emit_draw (Camera::world_to_screen_x culls)"
+        writer_pcs: ["$C5CD"]
+        decided_at: ["$C5A3", "$C5A9", "$C5AD", "$C5B3"]
+        confidence: verified
+        evidence: ["$C59B-$C5D0", "idle 3703-5264 ($2226)", "coin-start 876-2999"]
+        verified_by: [{scene: idle, frames: "3703"}]
+      - from: any
+        to: 1
+        when: "Goro outside the window"
+        reimpl: "CatActor::emit_draw (nothing drawn)"
+        writer_pcs: ["$C5D7"]
+        decided_at: ["$C5A3", "$C5A9", "$C5AD", "$C5B3"]
+        confidence: verified
+        evidence: ["$C5D1-$C5D7", "idle 3869-4855", "coin-start 1061"]
+        verified_by: [{scene: idle, frames: "3869"}, {scene: coin-start, frames: "1061"}]
     level_params: []
     confidence: verified
     evidence: ["$C331-$C392", "read at $B7F9-$B828"]
@@ -3766,6 +3953,24 @@ variables:
         confidence: verified
         evidence: ["$C209-$C214", "idle 3936, 4850 ($2280 = 4, a door knock)", "idle 4573 ($22B0 = 3), 4991 (2)", "coin-start 1425"]
         verified_by: [{scene: idle, frames: "3936"}, {scene: idle, frames: "4573"}]
+      - from: any
+        to: 0
+        when: "Goro: landed (event $FF) or the brain restarts after a hide"
+        reimpl: "CatActor (waiting_for_rise_ cleared)"
+        writer_pcs: ["$C3AE", "$C4A8"]
+        decided_at: ["$C3A3", "$C48F"]
+        confidence: verified
+        evidence: ["$C3AE", "$C4A8", "idle 4135, 4291, 4502"]
+        verified_by: [{scene: idle, frames: "4135"}, {scene: idle, frames: "4291"}]
+      - from: any
+        to: "meowky.event"
+        when: "Goro meets a new event (not 0 and not this byte): his event handler $C4E9 starts and his brain stops (no item scan, no catch) until a rise takes him out"
+        reimpl: "CatActor waiting_for_rise_ (Goro: Patrol skips check_catch_mappy and the item scan)"
+        writer_pcs: ["$C3E8"]
+        decided_at: ["$C3E1", "$C3E6"]
+        confidence: verified
+        evidence: ["$C3E0-$C3EE", "idle 3777 (3, a turn), 3988 ($21, a door rebound)", "coin-start 1414-2876 (3)"]
+        verified_by: [{scene: idle, frames: "3777"}, {scene: coin-start, frames: "1414"}]
     level_params: []
     confidence: verified
     evidence: ["$C1F4-$C214"]
@@ -3774,6 +3979,244 @@ variables:
       property: ai_goal_
       note: "The goal is set once when the event happens"
     params: []
+
+  - id: goro.dir_memory
+    kind: game
+    object: goro
+    address: "$2223"
+    size: 1
+    slots: null
+    meaning: "Goro's direction memory (byte 35): bits $0A the side he walks out of a shaft or the hide by, bit 2 ($04) whether his next floor is the one below (else above); bit 0 marks the bottom"
+    values:
+      - {value: "$0C", name: left_down, meaning: "Round start: left, next floor below"}
+    transitions:
+      - from: any
+        to: "vertical bits OR meowky.turn"
+        when: "Landed (event $FF): the vertical bits become $04 (go down) on the top floor (y < $48 when the round number mod 16 is 0, 1 or 2, i.e. rounds 1-2, 16-18, 32-34 ...; else y < $28, the attic), $01 (go up) on the bottom floor (y = $E0), else they are kept; the side is the one he lands walking"
+        reimpl: "CatActor::update_goro_ai (patrol_vdir_ +1 at the highest floor, -1 at the bottom)"
+        writer_pcs: ["$C3DB"]
+        decided_at: ["$C3BA", "$C3BE", "$C3C6", "$C3CE"]
+        confidence: verified
+        evidence: ["$C3B1-$C3DB", "idle 4135, 4502 ($0C)"]
+        verified_by: [{scene: idle, frames: "4135"}, {scene: idle, frames: "4502"}]
+      - from: any
+        to: "vertical bits OR meowky.turn"
+        when: "He reaches the item's spot: the side he was walking is saved for after the hide"
+        reimpl: "CatActor (patrol_hdir_ is kept while hiding)"
+        writer_pcs: ["$C436"]
+        decided_at: ["$C42C"]
+        confidence: verified
+        evidence: ["$C42F-$C436", "idle 4154 ($0C)"]
+        verified_by: [{scene: idle, frames: "4154"}]
+      - from: any
+        to: "side bits flipped (XOR $0A)"
+        when: "His event handler sees him rising after an event with a bit of $32 (a turn on the floor 2/3, a wall $10 or door $20 rebound): he leaves the other way. The target floor is then event_y + $20 after a ceiling bounce (bit 3), else event_y + $20 (at most $E0) when bit 2 is set, event_y - $20 when not"
+        reimpl: "CatActor (patrol_hdir_ set by the turn or rebound; target_floor_uy_ +/- kFloorSpacing by patrol_vdir_)"
+        writer_pcs: ["$C4FF"]
+        decided_at: ["$C4F0", "$C4F8"]
+        confidence: verified
+        evidence: ["$C4E9-$C4FF", "idle 3915 ($06), 4061 ($0C)", "coin-start 1552, 2271 ($06)"]
+        verified_by: [{scene: idle, frames: "3915"}, {scene: coin-start, frames: "1552"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$BDF0", "$C3B1-$C3DB", "$C42F-$C436", "$C4E9-$C536"]
+    reimpl:
+      object: CatActor
+      property: patrol_hdir_
+      note: "patrol_hdir_ is the side and patrol_vdir_ the vertical bit"
+    params: []
+
+  - id: goro.item_scan
+    kind: game
+    object: goro
+    address: "$2224"
+    size: 1
+    slots: null
+    meaning: "Result of Goro's item scan ($C537, byte 36): the first item not taken (byte 0 = 0) on his row with his x within 2 px of its x gives 2, within 16 px gives 1, none 0"
+    values:
+      - {value: 0, name: none, meaning: "No item near"}
+      - {value: 1, name: near, meaning: "An item within 16 px: move behind the items"}
+      - {value: 2, name: at_item, meaning: "Within 2 px: hide (only after a 1 first; a 2 at the first scan goes to the catch check)"}
+    transitions:
+      - from: any
+        to: 1
+        when: "|x - item x| <= 16 and > 2, same y"
+        reimpl: "scan_goro_items() (|dx| <= 16.5) == 1"
+        writer_pcs: ["$C55C"]
+        decided_at: ["$C542", "$C54F", "$C558"]
+        confidence: verified
+        evidence: ["$C537-$C55F", "idle 3770-4290", "coin-start 1407-2875"]
+        verified_by: [{scene: idle, frames: "3770"}, {scene: coin-start, frames: "1407"}]
+      - from: any
+        to: 2
+        when: "|x - item x| <= 2, same y"
+        reimpl: "scan_goro_items() (|dx| <= 2.5) == 2"
+        writer_pcs: ["$C562"]
+        decided_at: ["$C542", "$C54F"]
+        confidence: verified
+        evidence: ["$C560-$C565", "idle 3766-4276 (4154 the hide)", "coin-start 1404-2868 (no hide: the first scan)"]
+        verified_by: [{scene: idle, frames: "4154"}, {scene: coin-start, frames: "1404"}]
+      - from: any
+        to: 0
+        when: "No item on his row within 16 px (the list ends at a byte 8 of $FF)"
+        reimpl: "scan_goro_items() == 0"
+        writer_pcs: ["$C571"]
+        decided_at: ["$C56A"]
+        confidence: verified
+        evidence: ["$C566-$C574", "idle 4135-4612"]
+        verified_by: [{scene: idle, frames: "4135"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$C537-$C574", "item.state $2040 (stride 9: x at 5-6, y at 7)"]
+    reimpl:
+      object: CatActor
+      property: null
+      note: "scan_goro_items() returns the result each time; it is not stored"
+    params: []
+
+  - id: goro.hide_timer
+    kind: game
+    object: goro
+    address: "$2225"
+    size: 1
+    slots: null
+    meaning: "Frames left of Goro's hide behind an item (byte 37); the same 120 in every round"
+    values: []
+    transitions:
+      - from: any
+        to: "$78"
+        when: "He reaches the item's spot: stops on the item's x"
+        reimpl: "CatActor ApproachItem (hide_timer_sec_ = goro_hide_duration_sec_ = kGoroItemHideSec)"
+        writer_pcs: ["$C441"]
+        decided_at: ["$C42C"]
+        confidence: verified
+        evidence: ["$C43F-$C441", "idle 4154"]
+        verified_by: [{scene: idle, frames: "4154"}]
+      - from: any
+        to: "$5A"
+        when: "While he hides, Mappy on his row with |Goro's x - Mappy's x| <= 4 (taking the item): 1000 points (table $D474), the sign starts (goro.sign_timer) and Goro stands 90 frames more; Mappy is not caught and the check is not made again"
+        reimpl: "CatActor HidingBehindItem (touches_mappy -> goro_surprise_bonus_out, SurprisedBehindItem, hide_timer_sec_ = kGoroSurpriseSec)"
+        writer_pcs: ["$C466"]
+        decided_at: ["$C44B", "$C458"]
+        confidence: hypothesis
+        evidence: ["$C447-$C475", "$D474 = 01 00 (x 10 = 1000)", "never seen in idle or coin-start; reimpl/ fuzz goro_surprise_r1"]
+      - from: n
+        to: n-1
+        when: "Every frame of the hide; at 0 he walks on (meowky.turn), and once no item is within 16 px his slot and brain are restored"
+        reimpl: "CatActor HidingBehindItem / SurprisedBehindItem (hide_timer_sec_ -= dt)"
+        writer_pcs: ["$C478"]
+        decided_at: ["$C47B"]
+        confidence: verified
+        evidence: ["$C478-$C47D", "idle 4155-4274 ($77 down to 0)"]
+        verified_by: [{scene: idle, frames: "4155-4274"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$C43F-$C486"]
+    reimpl:
+      object: CatActor
+      property: hide_timer_sec_
+      note: "Was min(120, stun) before sub-phase 2.9; the ROM uses $78 in every round"
+    params:
+      - {name: hide_time, rom: 120, rom_unit: frame, reimpl: 1.98, reimpl_unit: s, evidence: ["$C43F", "kGoroItemHideSec"]}
+      - {name: surprise_time, rom: 90, rom_unit: frame, reimpl: 1.485, reimpl_unit: s, evidence: ["$C464", "kGoroSurpriseSec"]}
+
+  - id: goro.sign_timer
+    kind: game
+    object: goro
+    address: "$14FD"
+    size: 1
+    slots: null
+    meaning: "Frames left of the 1000 sign (the object at $14F0, task 12 $C5DB, byte 13); $1451 is set with it and gates the task"
+    values: []
+    transitions:
+      - from: 0
+        to: "$5A"
+        when: "The Goro bonus ($C466 above)"
+        reimpl: "CatActor HidingBehindItem (surprise_sec_ = kGoroSurpriseSec)"
+        writer_pcs: ["$C46C"]
+        decided_at: ["$C44B", "$C458"]
+        confidence: hypothesis
+        evidence: ["$C464-$C46C", "never seen"]
+      - from: n
+        to: n-1
+        when: "Every frame after the sign's routine, the bonus frame included; at 0 the sign's sprite is hidden ($1182 +$80 byte), $1451 cleared and the routine reset to $C60A"
+        reimpl: "CatActor::update_goro_ai (surprise_sec_ -= dt; the sign is drawn while more than one step is left)"
+        writer_pcs: ["$C5EE"]
+        decided_at: ["$C5F0"]
+        confidence: hypothesis
+        evidence: ["$C5DB-$C609", "never seen"]
+    level_params: []
+    confidence: hypothesis
+    evidence: ["$C464-$C475", "$C5DB-$C609", "never seen"]
+    reimpl:
+      object: CatActor
+      property: surprise_sec_
+      note: "One timer for the sign and the surprised picture"
+    params:
+      - {name: sign_time, rom: 90, rom_unit: frame, reimpl: 1.485, reimpl_unit: s, evidence: ["$C464", "kGoroSurpriseSec"]}
+
+  - id: goro.sign_routine
+    kind: game
+    object: goro
+    address: "$14FE"
+    size: 2
+    slots: null
+    meaning: "Where the 1000 sign's update resumes (byte 14 of $14F0)"
+    values:
+      - {value: "$C60A", name: follow, meaning: "Follow Goro while he stands"}
+      - {value: "$C637", name: stay, meaning: "Stay where it is (after he walked)"}
+    transitions:
+      - from: any
+        to: "$C60A"
+        when: "The Goro bonus starts the sign"
+        reimpl: "CatActor HidingBehindItem (sign_wx_, sign_uy_ set)"
+        writer_pcs: ["$C472"]
+        decided_at: ["$C44B", "$C458"]
+        confidence: hypothesis
+        evidence: ["$C46F-$C472", "never seen"]
+      - from: any
+        to: "$C60A"
+        when: "The sign's time is up: reset for the next bonus"
+        reimpl: "CatActor (surprise_sec_ 0)"
+        writer_pcs: ["$C607"]
+        decided_at: ["$C5F0"]
+        confidence: hypothesis
+        evidence: ["$C5FD-$C607", "never seen"]
+    level_params: []
+    confidence: hypothesis
+    evidence: ["$C5DB-$C637", "$F042 stores the resume address"]
+    reimpl:
+      object: CatActor
+      property: null
+      note: "The sign follows Goro while State::Idle, else stays at sign_wx_/sign_uy_"
+    params: []
+
+  - id: goro.sign_position
+    kind: draw
+    object: goro
+    address: "$14F1"
+    size: 4
+    slots: null
+    meaning: "Where the 1000 sign stands: x ($14F1-$14F2) and y ($14F4), 8 px left of and above Goro's"
+    values: []
+    transitions:
+      - from: any
+        to: "Goro's x - 8, y - 8"
+        when: "Every frame while Goro stands (his state 0)"
+        reimpl: "CatActor::update_goro_ai (sign_wx_ = wx_ - kGoroSignOffset, sign_uy_ = uy_ - kGoroSignOffset while State::Idle)"
+        writer_pcs: ["$C613", "$C619"]
+        decided_at: ["$C60C"]
+        confidence: hypothesis
+        evidence: ["$C60A-$C619", "never seen"]
+    level_params: []
+    confidence: hypothesis
+    evidence: ["$C60A-$C62B"]
+    reimpl:
+      object: CatActor
+      property: sign_wx_
+      note: "sign_uy_ for y"
+    params:
+      - {name: sign_offset, rom: 8, rom_unit: px, reimpl: 8.0, reimpl_unit: px, evidence: ["$C610", "$C617", "kGoroSignOffset"]}
 
 draw_rules:
   - id: trampoline.color
@@ -4082,6 +4525,31 @@ draw_rules:
     params:
       - {name: blink_time, rom: 45, rom_unit: frame, reimpl: 0.7425, reimpl_unit: s, evidence: ["$ED17", "kBlinkDurationSec"]}
 
+  - id: goro.sprite
+    object: goro
+    derived_from: [meowky.x, meowky.y, meowky.tile, meowky.offscreen, goro.sprite_slot]
+    rule: "Task 11 ($C57B), after Goro's routine: inside the scroll window his tile (byte 10), colour (11) and flip (12) go to his sprite slot ($111C, or $1100 under the items), position from $F234 with y in $13E3; outside, the slot's +$80 byte is cleared"
+    writer_pcs: ["$C5C1", "$C5C5", "$C5C9", "$C5D1"]
+    confidence: verified
+    evidence: ["$C59B-$C5DA", "idle 3703-5264 ($111C), 3770-4290 ($1100)", "coin-start 876-2999"]
+    reimpl:
+      object: CatActor
+      property: emit_draw()
+      note: "Sprite from sprites/goro.png by select_sprite_frame(); behind_items_ puts him before the items"
+    params: []
+  - id: goro.surprise_sign
+    object: goro
+    derived_from: [goro.sign_timer, goro.sign_position, meowky.state]
+    rule: "While the sign is up and Goro stands (state 0), Goro's sprite tile is $7E (surprised) and the sign is sprite $1102 with tile $7F (the 1000 sign), colour 0; once he walks the sign turns colour 3 and stays put. At the end its +$80 byte is cleared; the hide's end also clears it ($1182)"
+    writer_pcs: ["$C620", "$C627", "$C629", "$C632", "$C5FD", "$C47E"]
+    confidence: hypothesis
+    evidence: ["$C5DB-$C637", "$C47E", "never seen in idle or coin-start"]
+    reimpl:
+      object: CatActor
+      property: emit_draw()
+      note: "goro.png frame 10 ($7E), 11 ($7F colour 0), 12 ($7F colour 3); the sign is drawn while more than one step of surprise_sec_ is left"
+    params: []
+
 write_sites:
   - pc: "$C654"
     category: sound
@@ -4323,3 +4791,13 @@ write_sites:
     meaning: "Cat task: $13E1 + 1 for the next slot"
     confidence: verified
     evidence: ["$C21C", "idle 3766-5264 (1-3)"]
+  - pc: "$C5B7"
+    category: temp
+    meaning: "Goro's sprite output: his y in $13E3 for the screen position routine $F234"
+    confidence: verified
+    evidence: ["$C5B5-$C5BC", "idle 3703-5264", "coin-start 876-2999"]
+  - pc: "$C5F4"
+    category: temp
+    meaning: "The 1000 sign's sprite output: its y in $13E3 for $F234"
+    confidence: hypothesis
+    evidence: ["$C5F2-$C5F9", "never seen"]

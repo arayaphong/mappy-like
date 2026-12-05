@@ -107,6 +107,7 @@ struct StateSnapshot {
         bool active = false;
         bool swept = false;
         bool hiding = false;
+        bool surprised = false;
         int dir = 0;
     };
     std::vector<CatEntry> cats;
@@ -202,6 +203,7 @@ StateSnapshot capture_snapshot(const GameSession& session) {
             cat.is_active(),
             cat.is_swept(),
             cat.is_hiding(),
+            cat.is_surprised(),
             cat.move_dir(),
         });
     }
@@ -279,6 +281,7 @@ void write_state_jsonl_line(std::ostream& out,
             out << ",\"active\":" << (c.active ? "true" : "false")
                 << ",\"swept\":" << (c.swept ? "true" : "false")
                 << ",\"hiding\":" << (c.hiding ? "true" : "false")
+                << ",\"surprised\":" << (c.surprised ? "true" : "false")
                 << ",\"dir\":" << c.dir << "}";
         }
         out << "]";

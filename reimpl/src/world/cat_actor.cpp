@@ -72,6 +72,12 @@ constexpr double kBounceDurationSec = 19.0 * kSimStepSec;
 constexpr double kCeilingBounceDurationSec = 11.0 * kSimStepSec;
 constexpr double kWallReboundDurationSec = 5.0 * kSimStepSec;
 constexpr double kGoroItemHideSec = 120.0 * kSimStepSec;
+// Surprised behind an item: he stands this long, the 1000 sign one step less.
+constexpr double kGoroSurpriseSec = 90.0 * kSimStepSec;
+constexpr double kGoroSignOffset = 8.0;
+constexpr int kGoroSurpriseFrame = 10;
+constexpr int kGoroSignFrame = 11;
+constexpr int kGoroSignWalkFrame = 12;
 constexpr double kGoroChimneyRestSec = 256.0 * kSimStepSec;
 
 constexpr double kChimneyDropWx = 221.0;
@@ -171,6 +177,9 @@ void CatActor::reset() {
     shaft_speed_px_per_sec_ = kMeowkyShaftSpeedPxPerSec;
     stun_duration_sec_ = kStunDurationSec;
     goro_hide_duration_sec_ = kGoroItemHideSec;
+    surprise_sec_ = 0.0;
+    sign_wx_ = 0.0;
+    sign_uy_ = 0.0;
     facing_right_ = false;
     move_dir_ = -1;
     state_sec_ = 0.0;
@@ -246,7 +255,7 @@ void CatActor::configure_tuning(double walk_px_per_sec, double shaft_px_per_sec,
     walk_speed_px_per_sec_ = walk_px_per_sec;
     shaft_speed_px_per_sec_ = shaft_px_per_sec;
     stun_duration_sec_ = stun_hide_sec;
-    goro_hide_duration_sec_ = std::min(kGoroItemHideSec, stun_hide_sec);
+    goro_hide_duration_sec_ = kGoroItemHideSec;  // the hide is the same in every round
 }
 
 void CatActor::boost_walk_speed(double add_px_per_sec) {
@@ -366,6 +375,11 @@ void CatActor::update_scripted(double dt_sec) {
     }
 }
 
+bool CatActor::touches_mappy(const LiveUpdateContext& ctx) const {
+    return std::abs(uy_ - ctx.mappy_uy) <= 2.0 &&
+           std::abs((wx_ - kCatLayoutOffsetX) - ctx.mappy_wx) <= 4.5;
+}
+
 void CatActor::check_catch_mappy(const LiveUpdateContext& ctx) const {
     if (state_ != State::Idle && state_ != State::Walk) {
         return;
@@ -373,8 +387,7 @@ void CatActor::check_catch_mappy(const LiveUpdateContext& ctx) const {
     if (chimney_rest_sec_ > 0.0) {
         return;
     }
-    if (std::abs(uy_ - ctx.mappy_uy) <= 2.0 &&
-        std::abs((wx_ - kCatLayoutOffsetX) - ctx.mappy_wx) <= 4.5) {
+    if (touches_mappy(ctx)) {
         ctx.mappy_caught_out = true;
     }
 }
@@ -484,6 +497,14 @@ void CatActor::update_meowky_ai(const LiveUpdateContext& ctx) {
 void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
     const double highest_floor_uy =
         kBottomFloorUy - static_cast<double>(ctx.layout.num_floor_levels - 1) * kFloorSpacing;
+    // The 1000 sign follows him while he stands, then stays where it was.
+    if (surprise_sec_ > 0.0) {
+        surprise_sec_ = std::max(0.0, surprise_sec_ - dt_sec);
+    }
+    if (surprise_sec_ > 0.0 && state_ == State::Idle) {
+        sign_wx_ = wx_ - kGoroSignOffset;
+        sign_uy_ = uy_ - kGoroSignOffset;
+    }
     if (uy_ < highest_floor_uy + 2.0 && state_ == State::Walk) {
         patrol_vdir_ = 1;
     } else if (uy_ > kBottomFloorUy - 2.0 && state_ == State::Walk) {
@@ -499,7 +520,11 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
                     ai_goal_ = AiGoal::ApproachItem;
                     break;
                 }
-                check_catch_mappy(ctx);
+                // After meeting something (a turn, a knock) he does not catch
+                // until a rise has taken him to the next floor.
+                if (!waiting_for_rise_) {
+                    check_catch_mappy(ctx);
+                }
                 if (state_ == State::Idle) {
                     move_dir_ = patrol_hdir_;
                     facing_right_ = (move_dir_ > 0);
@@ -528,8 +553,9 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
         case AiGoal::ApproachItem: {
             double item_wx = 0.0;
             const int scan = scan_goro_items(wx_, uy_, ctx.items, item_wx);
-            if (waiting_for_rise_ || scan == 0) {
-                behind_items_ = false;
+            // He waits for the item's spot and catches no one meanwhile; walking
+            // past it (scan 0) keeps him waiting until a turn or a shaft.
+            if (waiting_for_rise_ || (state_ != State::Idle && state_ != State::Walk)) {
                 ai_goal_ = AiGoal::Patrol;
             } else if (scan == 2) {
                 wx_ = item_wx;
@@ -540,14 +566,26 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
                 hide_timer_sec_ = goro_hide_duration_sec_;
                 ai_goal_ = AiGoal::HidingBehindItem;
             }
-            check_catch_mappy(ctx);
             break;
         }
 
         case AiGoal::HidingBehindItem:
-            check_catch_mappy(ctx);
+            // Mappy reaching him takes the item: 1000 points, and he stands
+            // surprised holding up the sign instead of catching.
+            if (touches_mappy(ctx)) {
+                ++ctx.goro_surprise_bonus_out;
+                surprise_sec_ = kGoroSurpriseSec;
+                sign_wx_ = wx_ - kGoroSignOffset;
+                sign_uy_ = uy_ - kGoroSignOffset;
+                hide_timer_sec_ = kGoroSurpriseSec;
+                ai_goal_ = AiGoal::SurprisedBehindItem;
+                break;
+            }
+            [[fallthrough]];
+
+        case AiGoal::SurprisedBehindItem:
             hide_timer_sec_ -= dt_sec;
-            if (hide_timer_sec_ <= 0.0) {
+            if (hide_timer_sec_ <= 1e-9) {
                 sitting_pose_ = false;
                 move_dir_ = patrol_hdir_;
                 facing_right_ = (move_dir_ > 0);
@@ -1007,6 +1045,9 @@ int CatActor::select_sprite_frame() const {
         return (k == 2) ? 1 : (k < 3 ? 0 : (((k - 3) / 4) & 1));
     }
 
+    if (surprise_sec_ > 1e-9 && state_ == State::Idle) {
+        return kGoroSurpriseFrame;
+    }
     if (sitting_pose_) {
         return 8;
     }
@@ -1070,6 +1111,19 @@ const char* CatActor::state_name() const {
 void CatActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     if (state_ == State::Inactive || state_ == State::ChimneyWait) {
         return;
+    }
+    // The 1000 sign: gone one step before Goro stops looking surprised.
+    if (surprise_sec_ > kSimStepSec + 1e-9) {
+        const double sign_sx = cam.world_to_screen_x(sign_wx_);
+        if (sign_sx + 16.0 > 0.0 && sign_sx < kRefW) {
+            ImageDrawCmd sign;
+            sign.image = "sprites/goro";
+            sign.frame_index = (state_ == State::Idle) ? kGoroSignFrame : kGoroSignWalkFrame;
+            sign.frame_w = 16;
+            sign.rel_x = sign_sx / kRefW;
+            sign.rel_y = Camera::to_rel_y(sign_uy_);
+            out.sprites.push_back(std::move(sign));
+        }
     }
     const double sx = cam.world_to_screen_x(wx_);
     if (sx + 16.0 <= 0.0 || sx >= kRefW) {

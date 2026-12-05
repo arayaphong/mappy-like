@@ -127,8 +127,12 @@ bool shaft_has_floor_on_side(const TrampolineShaftDef& sh, int dir) {
 
 const TrampolineShaftDef* find_ledge_shaft(const MansionLayout& layout,
                                            double wx,
+                                           double uy,
                                            int move_dir) {
     for (const TrampolineShaftDef& s : layout.shafts) {
+        if (!shaft_serves_floor(s, uy)) {
+            continue;
+        }
         if (move_dir < 0 && s.has_right_floors &&
             std::abs(wx - (s.right_ledge_wx + kCatLayoutOffsetX)) <= 3.0) {
             return &s;
@@ -537,8 +541,7 @@ void CatActor::update_meowky_ai(const LiveUpdateContext& ctx) {
 }
 
 void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
-    const double highest_floor_uy =
-        kBottomFloorUy - static_cast<double>(ctx.layout.num_floor_levels - 1) * kFloorSpacing;
+    const double highest_floor_uy = ctx.layout.top_floor_uy;
     // The 1000 sign follows him while he stands, then stays where it was.
     if (surprise_sec_ > 0.0) {
         surprise_sec_ = std::max(0.0, surprise_sec_ - dt_sec);
@@ -549,7 +552,7 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
     }
     if (uy_ < highest_floor_uy + 2.0 && state_ == State::Walk) {
         patrol_vdir_ = 1;
-    } else if (uy_ > kBottomFloorUy - 2.0 && state_ == State::Walk) {
+    } else if (uy_ > ctx.layout.bottom_floor_uy - 2.0 && state_ == State::Walk) {
         patrol_vdir_ = -1;
     }
 
@@ -581,7 +584,7 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
                 if (waiting_for_rise_) {
                     goal_uy = std::clamp(target_floor_uy_ + patrol_vdir_ * kFloorSpacing,
                                          highest_floor_uy,
-                                         kBottomFloorUy);
+                                         ctx.layout.bottom_floor_uy);
                 }
                 if (uy_ <= goal_uy) {
                     waiting_for_rise_ = false;
@@ -760,7 +763,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             }
             for (const TrampolineShaftDef& sh : ctx.layout.shafts) {
                 const double center_wx = sh.actor_center_wx + kCatLayoutOffsetX;
-                if (std::abs(wx_ - center_wx) <= sh.tramp_w * 0.5) {
+                if (std::abs(wx_ - center_wx) <= sh.tramp_w * 0.5 && shaft_serves_floor(sh, uy_)) {
                     shaft_idx_ = static_cast<std::size_t>(sh.id);
                     begin_shaft_fall(center_wx, uy_);
                     return;
@@ -806,8 +809,14 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             uy_ += shaft_speed_px_per_sec_ * dt_sec;
             anim_sec_ += dt_sec;
 
-            if (std::abs(wx_ - kChimneyDropWx) <= 2.0 && uy_ >= kTopFloorUy) {
-                uy_ = kTopFloorUy;
+            // Dropped down the chimney: it stops on the first floor under it, or falls on
+            // into the shaft under it.
+            double chimney_floor_uy = -1.0;
+            if (std::abs(wx_ - kChimneyDropWx) <= 2.0) {
+                chimney_floor_uy = drop_landing_uy(ctx.layout, wx_ - kCatLayoutOffsetX, kChimneySpawnUy, shaft_idx_);
+            }
+            if (chimney_floor_uy > 0.0 && uy_ >= chimney_floor_uy) {
+                uy_ = chimney_floor_uy;
                 if (kind_ == Kind::Goro) {
                     sitting_pose_ = true;
                     facing_right_ = false;
@@ -820,7 +829,9 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 break;
             }
 
-            if (uy_ >= kBottomFloorUy) {
+            const double shaft_bottom_uy = (shaft_idx_ < ctx.layout.shafts.size())
+                ? ctx.layout.shafts[shaft_idx_].bottom_floor_uy : ctx.layout.bottom_floor_uy;
+            if (uy_ >= shaft_bottom_uy) {
                 double dip_sec = 4.0 * kSimStepSec;
                 if (shaft_idx_ < ctx.trampolines.size()) {
                     dip_sec = ctx.trampolines[shaft_idx_].landing_dip_sec();
@@ -832,7 +843,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                     state_ = State::TrampolineRise;
                     state_sec_ = 0.0;
                 } else {
-                    dip_start_uy_ = kBottomFloorUy;
+                    dip_start_uy_ = shaft_bottom_uy;
                     dip_duration_sec_ = dip_sec;
                     state_ = State::TrampolineDip;
                     state_sec_ = 0.0;
@@ -864,7 +875,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 state_sec_ = 0.0;
                 waiting_for_ceil_dip_ = true;
                 if (kind_ == Kind::Goro) {
-                    target_floor_uy_ = kBottomFloorUy - static_cast<double>(ctx.layout.num_floor_levels - 1) * kFloorSpacing;
+                    target_floor_uy_ = ctx.layout.top_floor_uy;
                     patrol_vdir_ = 1;
                     waiting_for_rise_ = true;
                     ai_goal_ = AiGoal::Patrol;
@@ -926,8 +937,8 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             uy_ -= shaft_speed_px_per_sec_ * move_dt;
 
             // Check landing catch window on floors 0..num_floor_levels-1 before hitting ceiling.
-            for (int f = 0; f < ctx.layout.num_floor_levels; ++f) {
-                const double fl_uy = kBottomFloorUy - static_cast<double>(f) * kFloorSpacing;
+            for (int f = 0; sh.bottom_floor_uy - kFloorSpacing * f >= sh.top_floor_uy - 1e-6; ++f) {
+                const double fl_uy = sh.bottom_floor_uy - static_cast<double>(f) * kFloorSpacing;
                 const double win_top = fl_uy - 4.0;
                 const double win_bot = fl_uy - 0.5;
                 if ((uy_ >= win_top && uy_ <= win_bot) || (prev_uy > win_bot && uy_ < win_top)) {
@@ -948,7 +959,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 state_sec_ = 0.0;
                 waiting_for_ceil_dip_ = true;
                 if (kind_ == Kind::Goro) {
-                    target_floor_uy_ = kBottomFloorUy - static_cast<double>(ctx.layout.num_floor_levels - 1) * kFloorSpacing;
+                    target_floor_uy_ = ctx.layout.top_floor_uy;
                     patrol_vdir_ = 1;
                     waiting_for_rise_ = true;
                     ai_goal_ = AiGoal::Patrol;
@@ -1008,9 +1019,9 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 if (kind_ == Kind::Goro) {
                     patrol_hdir_ = arc_dir_;
                     ai_goal_ = AiGoal::Patrol;
-                    if (uy_ <= kTopFloorUy + 2.0) {
+                    if (uy_ <= ctx.layout.top_floor_uy + 2.0) {
                         patrol_vdir_ = 1;
-                    } else if (uy_ >= kBottomFloorUy - 2.0) {
+                    } else if (uy_ >= ctx.layout.bottom_floor_uy - 2.0) {
                         patrol_vdir_ = -1;
                     }
                 } else {
@@ -1111,7 +1122,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                     continue;
                 }
                 if ((move_dir_ < 0 && wx_ <= min_wx) || (move_dir_ > 0 && wx_ >= max_wx)) {
-                    const TrampolineShaftDef* sh = find_ledge_shaft(ctx.layout, wx_, move_dir_);
+                    const TrampolineShaftDef* sh = find_ledge_shaft(ctx.layout, wx_, uy_, move_dir_);
                     if (sh != nullptr) {
                         begin_hop_off_ledge(*sh, move_dir_);
                         return;

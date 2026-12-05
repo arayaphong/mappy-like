@@ -24,6 +24,8 @@ struct TrampolineShaftDef {
     bool has_right_floors = false;       // shaft has walkable floors on its right (hop left in, exit right out)
     double right_ledge_wx = 0.0;         // right floor edge wx triggering HopOffLedge
     double ceiling_bounce_uy = 76.0;     // top rebound height in this shaft (44.0 when open into attic)
+    double bottom_floor_uy = 240.0;      // floor this trampoline lies in (the lowest floor it serves)
+    double top_floor_uy = 80.0;          // highest floor this shaft is open to
 };
 
 struct BeamSpan {
@@ -77,6 +79,14 @@ struct TrapFloorDef {
     double uy = 176.0;
 };
 
+// One 8x8 piece of `MansionLayout::extra_tiles_image` drawn over the walls and beams
+// (trampoline posts above the ground floor, wall joints, the rounds 8-10 attic hatch).
+struct TileOverlay {
+    double wx = 0.0;
+    double uy = 0.0;
+    int frame = 0;
+};
+
 struct MansionLayout {
     // Reusable architectural asset basenames in `assets/`:
     std::string roof_image = "house/roof";
@@ -84,6 +94,7 @@ struct MansionLayout {
     std::string beam_image = "house/beam";
     std::string foundation_image = "house/foundation";
     std::string foundation_caps_image = "house/foundation_caps";
+    std::string extra_tiles_image = "house/extra_tiles";
 
     double roof_uy = 24.0;
     double walls_uy = 64.0;
@@ -92,6 +103,9 @@ struct MansionLayout {
     double world_width = 480.0;
     double max_scroll_px = 232.0;
     int num_floor_levels = 6;
+    double top_floor_uy = 80.0;     // highest walkable floor (48.0 with an attic)
+    double bottom_floor_uy = 240.0;
+    int entry_shaft = 3;            // shaft Mappy hops into from the entry doorway
 
     std::vector<BeamSpan> beams;
     std::vector<FoundationSpan> foundations;
@@ -101,7 +115,17 @@ struct MansionLayout {
     std::vector<ItemDef> items;
     std::vector<BellDef> bells;
     std::vector<TrapFloorDef> trap_floors;
+    std::vector<TileOverlay> overlays;
 };
+
+// True when the shaft is open to the floor at `uy` (shafts stacked in one column serve
+// different floors).
+bool shaft_serves_floor(const TrampolineShaftDef& shaft, double uy);
+
+// Where something dropped straight down at `wx` (Mappy's coordinates) from `from_uy` stops:
+// the uy of the first floor under it, or -1 when it falls into a shaft, whose index is then
+// written to `shaft_out` (left unchanged if there is none).
+double drop_landing_uy(const MansionLayout& layout, double wx, double from_uy, std::size_t& shaft_out);
 
 // Build the 3-floor attract `howto` mansion layout (2 shafts, 2 doors, 10 items).
 MansionLayout make_howto_layout();

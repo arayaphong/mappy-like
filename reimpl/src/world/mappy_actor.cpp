@@ -40,6 +40,15 @@ constexpr double kFallThroughFirstDy = 3.0;
 constexpr double kFallThroughSecondDy = 2.0;
 constexpr double kFallThroughFallDy = 2.0;
 constexpr double kFallThroughOutUy = 256.0;
+// The ground floor: the dip tables below are written for a trampoline in it and shift with
+// the floor of the trampoline in use.
+constexpr double kGroundFloorUy = 240.0;
+
+// Where a fall through a torn trampoline ends: below the screen under the ground floor, on
+// the floor below for a trampoline higher up (measured: round 8, row 22 -> uy 208).
+double fall_out_uy_for(const TrampolineShaftDef& sh) {
+    return sh.bottom_floor_uy >= kGroundFloorUy - 1.0 ? kFallThroughOutUy : sh.bottom_floor_uy + 32.0;
+}
 // Hopping straight from Floor 0 the fall starts one step above the contact height.
 constexpr double kDeepContactDy = 2.0;
 
@@ -193,7 +202,7 @@ double MappyActor::fall_through_uy(int step) const {
         return second;
     }
     const double even = 2.0 * std::floor(second / 2.0);
-    return std::min(kFallThroughOutUy, even + kFallThroughFallDy * static_cast<double>(k - 1));
+    return std::min(fall_out_uy_, even + kFallThroughFallDy * static_cast<double>(k - 1));
 }
 
 void MappyActor::walk_anim_step() {
@@ -292,9 +301,9 @@ void MappyActor::update(double dt_sec,
             }
 
             // Entry doorway ledge hop off right outer foundation into rightmost shaft.
-            if (entry_ledge_enabled_ && input.move_x < 0 && std::abs(uy_ - 240.0) <= 2.0
+            if (entry_ledge_enabled_ && input.move_x < 0 && std::abs(uy_ - layout.bottom_floor_uy) <= 2.0
                 && !layout.shafts.empty() && wx_ >= 441.0 - 1e-6 && next_wx <= 441.0 + 1e-6) {
-                shaft_idx_ = layout.shafts.size() - 1;
+                shaft_idx_ = static_cast<std::size_t>(layout.entry_shaft);
                 arc_origin_wx_ = 441.0;
                 arc_origin_uy_ = uy_;
                 arc_dir_ = -1;
@@ -307,6 +316,10 @@ void MappyActor::update(double dt_sec,
             // General multi-shaft ledge hop trigger on either side of any floor column.
             const int fl_idx = find_floor_segment_at(layout, wx_, uy_);
             for (const TrampolineShaftDef& s : layout.shafts) {
+                // Only the shaft open to this floor (shafts in one column serve different floors).
+                if (uy_ < s.top_floor_uy - 2.0 || uy_ > s.bottom_floor_uy + 2.0) {
+                    continue;
+                }
                 if (input.move_x < 0 && s.has_right_floors
                     && wx_ >= s.right_ledge_wx - 1e-6 && next_wx <= s.right_ledge_wx + 1e-6) {
                     shaft_idx_ = static_cast<std::size_t>(s.id);
@@ -348,15 +361,18 @@ void MappyActor::update(double dt_sec,
                 const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
                 wx_ = sh.actor_center_wx;
                 state_sec_ = 0.0;
-                if (arc_origin_uy_ >= 239.0 && lands_on_broken(trampolines[shaft_idx_])) {
+                dip_shift_uy_ = sh.bottom_floor_uy - kGroundFloorUy;
+                const bool from_own_floor = arc_origin_uy_ >= sh.bottom_floor_uy - 1.0;
+                if (from_own_floor && lands_on_broken(trampolines[shaft_idx_])) {
                     state_ = State::FallThrough;
-                    fall_start_uy_ = kDeepDipY[0] + kDeepContactDy;
+                    fall_out_uy_ = fall_out_uy_for(sh);
+                    fall_start_uy_ = kDeepDipY[0] + dip_shift_uy_ + kDeepContactDy;
                     fall_contact_step_ = 1;
                     uy_ = fall_through_uy(0);
-                } else if (arc_origin_uy_ >= 239.0) {
+                } else if (from_own_floor) {
                     state_ = State::TrampolineDip;
                     dip_from_floor0_ = true;
-                    uy_ = kDeepDipY[0];
+                    uy_ = kDeepDipY[0] + dip_shift_uy_;
                 } else {
                     state_ = State::ShaftFall;
                     dip_from_floor0_ = false;
@@ -376,8 +392,10 @@ void MappyActor::update(double dt_sec,
             const double next_uy = fall_start_uy_ + shaft_speed_px_per_sec_ * state_sec_;
             const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
             const double contact_uy = sh.tramp_uy - 21.0;  // 240.0 when trampoline is at 261.0
+            dip_shift_uy_ = sh.bottom_floor_uy - kGroundFloorUy;
             if (next_uy + 1e-6 >= contact_uy && lands_on_broken(trampolines[shaft_idx_])) {
                 state_ = State::FallThrough;
+                fall_out_uy_ = fall_out_uy_for(sh);
                 state_sec_ = 0.0;
                 fall_start_uy_ = contact_uy;
                 fall_contact_step_ = 0;
@@ -386,7 +404,7 @@ void MappyActor::update(double dt_sec,
                 state_ = State::TrampolineDip;
                 dip_from_floor0_ = false;
                 state_sec_ = 0.0;
-                uy_ = kShallowDipY[0];
+                uy_ = kShallowDipY[0] + dip_shift_uy_;
                 trampolines[shaft_idx_].set_dip(kShallowDipLevel[0]);
             } else {
                 uy_ = next_uy;
@@ -409,17 +427,17 @@ void MappyActor::update(double dt_sec,
                 rise_aim_dir_ = 0;
                 rise_exit_ready_ = false;
                 rise_bounced_ = false;
-                uy_ = dip_from_floor0_ ? 249.0 : 247.0;
+                uy_ = (dip_from_floor0_ ? 249.0 : 247.0) + dip_shift_uy_;
                 facing_right_ = sh.has_right_floors && !sh.has_left_floors;
                 trampolines[shaft_idx_].set_dip(kTrampolineRiseDip[0]);
                 sfx_out.emplace_back("sfx_trampoline");
                 return;
             }
             if (dip_from_floor0_) {
-                uy_ = sample_scalar(kDeepDipY, state_sec_);
+                uy_ = sample_scalar(kDeepDipY, state_sec_) + dip_shift_uy_;
                 trampolines[shaft_idx_].set_dip(sample_scalar(kDeepDipLevel, state_sec_));
             } else {
-                uy_ = sample_scalar(kShallowDipY, state_sec_);
+                uy_ = sample_scalar(kShallowDipY, state_sec_) + dip_shift_uy_;
                 trampolines[shaft_idx_].set_dip(sample_scalar(kShallowDipLevel, state_sec_));
             }
             return;
@@ -447,10 +465,16 @@ void MappyActor::update(double dt_sec,
                     facing_right_ = (rise_aim_dir_ > 0);
                 }
 
-                const double base_uy = dip_from_floor0_ ? 249.0 : 247.0;
+                const double base_uy = (dip_from_floor0_ ? 249.0 : 247.0) + dip_shift_uy_;
                 const double candidate_uy = base_uy - shaft_speed_px_per_sec_ * state_sec_;
 
-                if (candidate_uy <= sh.ceiling_bounce_uy + 1e-6) {
+                // With a direction held and a floor on that side of the trampoline's own floor,
+                // Mappy bounces out onto it even when a ceiling is just above (a shaft open to
+                // one floor only: he leaves on the first step of the rise).
+                const bool own_floor_exit = rise_aim_dir_ != 0
+                    && find_exit_floor_segment(layout, sh, rise_aim_dir_, sh.bottom_floor_uy) >= 0
+                    && candidate_uy >= sh.bottom_floor_uy - 7.0 - 1e-6;
+                if (!own_floor_exit && candidate_uy <= sh.ceiling_bounce_uy + 1e-6) {
                     state_ = State::CeilingBounce;
                     state_sec_ = 0.0;
                     ceiling_base_uy_ = uy_;
@@ -459,8 +483,8 @@ void MappyActor::update(double dt_sec,
                 }
 
                 if (rise_aim_dir_ != 0) {
-                    for (int f = 0; f < layout.num_floor_levels; ++f) {
-                        const double fl_uy = 240.0 - static_cast<double>(f) * 32.0;
+                    for (int f = 0; sh.bottom_floor_uy - 32.0 * f >= sh.top_floor_uy - 1e-6; ++f) {
+                        const double fl_uy = sh.bottom_floor_uy - static_cast<double>(f) * 32.0;
                         const int fl_idx = find_exit_floor_segment(layout, sh, rise_aim_dir_, fl_uy);
                         if (f == 0) {
                             if (fl_idx >= 0 && candidate_uy - 1e-6 <= fl_uy - 5.0
@@ -571,7 +595,7 @@ void MappyActor::update(double dt_sec,
                 trampolines[shaft_idx_].increment_bounce();
             }
             uy_ = fall_through_uy(step);
-            if (!fell_through_ && uy_ + 1e-6 >= kFallThroughOutUy) {
+            if (!fell_through_ && uy_ + 1e-6 >= fall_out_uy_) {
                 fell_through_ = true;
                 trampolines[shaft_idx_].clear_count_keep_picture();
             }

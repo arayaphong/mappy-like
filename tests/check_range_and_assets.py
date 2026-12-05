@@ -1036,9 +1036,9 @@ def check_hurry_gosenzo_and_rounds():
 
         # 4. Round 18 (normal ordinal 14, h1=4, h2=10): Hurry-Up #1 + Gosenzo Coin mid-air catch,
         # verified in both standard 1x stepping and MAPPY_TEST_SUBSTEPS=1 variable substeps.
-        # Mappy stays in the rightmost shaft and steps out onto a floor during the rise after
-        # his third bounce, then hops back in: bouncing a fourth time on the red trampoline
-        # breaks it and he falls through (knowledge/maps/states.yaml trampoline.bounces 3 -> 4).
+        # Mappy stays in the rightmost ground-floor shaft (round 2's house: closed above by the
+        # trampoline at row 14): he steps out onto a floor on the rise after his third bounce and
+        # walks back in; the inputs were generated against the reimpl trace for that layout.
         stay_inp = tmp_path / "round18_stay.inputs"
         stay_inp.write_text(ROUND18_STAY_INPUTS)
         for label, extra_env in (("normal", None), ("substeps", dict(os.environ, MAPPY_TEST_SUBSTEPS="1"))):

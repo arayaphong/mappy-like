@@ -295,49 +295,316 @@ const std::array<std::vector<DoorDef>, 16> kRoundDoors = {{
     },
 }};
 
-bool contains_wx(const std::vector<double>& xs, double wx) {
-    for (double x : xs) {
-        if (std::abs(x - wx) < 0.5) {
-            return true;
+// Floor map of each house, rows 6, 10, ..., 26 (row r is the floor at uy 8r, its beam is
+// drawn at uy 8r + 16), one character a tile column from the world's left edge:
+//   '.' empty   '#' floor   '=' floor with a notch   'x' left end   '*' right end
+//   '|' plain wall   'j' wall joint   'h' attic hatch (rounds 8-10)
+// Columns 0 and 56 are the outer walls; rows 10-26 leave them empty and the walls show.
+using HouseRows = std::array<const char*, 6>;
+
+constexpr HouseRows kHouseA = {{
+    "j###=#####=######=###=####*...x####=###=######=#####=###j...",
+    "....x#####=######*...x######=######*...x######=#####*.......",
+    "....x#####=######*...x######=######*...x######=#####*.......",
+    "....x#####=######*...x######=######*...x######=#####*.......",
+    "....x#####=######*...x######=######*...x######=#####*.......",
+    "....x#####=######*...x######=######*...x######=#####*.......",
+}};
+constexpr HouseRows kHouseB = {{
+    "|...x#####=#####=####=####*...x####=####=#####=#####*...|...",
+    "....x####=####=###=#######*...x#######=###=####=####*.......",
+    "....x####=####*...x#######*...x#######*...x####=####*.......",
+    "....x####=####*...x#######=###=#######*...x####=####*.......",
+    "....x####=####*...x#######*...x#######*...x####=####*.......",
+    "....x#####=#####=####=####*...x####=####=#####=#####*.......",
+}};
+constexpr HouseRows kHouseC = {{
+    "|...x####=####*...x########hhh########*...x####=####*...|...",
+    "....x####=####*...x###################*...x####=####*.......",
+    "....x####=####*...x###################*...x####=####*.......",
+    "....x####=####*...x###################*...x####=####*.......",
+    "....x####=####*...x####=##############*...x####=####*.......",
+    "....x####=####*...x#########=#########*...x####=####*.......",
+}};
+constexpr HouseRows kHouseD = {{
+    "|...x#####=#####=####=####*...x####=####=#####=#####*...|...",
+    "....x######=###=#####=####*...x####=#####=###=######*.......",
+    "....x######*...x#####=####*...x####=#####*...x######*.......",
+    "j###=######*...x#####=####*...x####=#####*...x######=###j...",
+    "....x######*...x#####=####*...x####=#####*...x######*.......",
+    "....x######*...x#####=####*...x####=#####*...x######*.......",
+}};
+
+// A trampoline: its shape (0 posts on both sides, 1 on the ground floor, 2 against the
+// left wall, 3 against the right wall), the column of its left post and its floor row.
+// Its body fills the three columns right of the post.
+struct HouseTrampoline {
+    int type;
+    int column;
+    int row;
+};
+
+const std::vector<HouseTrampoline>& round_trampolines(int cycle_pos) {
+    static const std::vector<HouseTrampoline> kA = {{1, 52, 30}, {1, 35, 30}, {1, 17, 30}, {1, 0, 30}};
+    static const std::vector<HouseTrampoline> kA2 = {
+        {3, 52, 14}, {1, 52, 30}, {1, 35, 30}, {1, 17, 30}, {2, 0, 22}, {1, 0, 30}};
+    static const std::vector<HouseTrampoline> kB = {
+        {1, 52, 30}, {0, 38, 22}, {0, 26, 14}, {1, 26, 30}, {0, 14, 22}, {1, 0, 30}};
+    static const std::vector<HouseTrampoline> kC8 = {
+        {1, 52, 30}, {1, 38, 30}, {0, 26, 14}, {0, 26, 18}, {0, 26, 22}, {1, 14, 30}, {1, 0, 30}};
+    static const std::vector<HouseTrampoline> kC = {
+        {1, 52, 30}, {1, 38, 30}, {0, 26, 14}, {0, 26, 22}, {1, 14, 30}, {1, 0, 30}};
+    static const std::vector<HouseTrampoline> kD = {
+        {3, 52, 14}, {1, 52, 30}, {0, 41, 26}, {1, 26, 30}, {0, 11, 26}, {2, 0, 14}, {1, 0, 30}};
+    static const std::vector<HouseTrampoline> kD13 = {
+        {3, 52, 14}, {1, 52, 30}, {0, 41, 26}, {1, 26, 30}, {0, 26, 18}, {0, 11, 26}, {2, 0, 14}, {1, 0, 30}};
+    switch (cycle_pos) {
+        case 1: return kA2;
+        case 3: case 4: case 5: return kB;
+        case 7: return kC8;
+        case 8: case 9: return kC;
+        case 11: case 13: return kD;
+        case 12: return kD13;
+        default: return kA;
+    }
+}
+
+const HouseRows& round_house(int cycle_pos) {
+    if (cycle_pos >= 3 && cycle_pos <= 5) {
+        return kHouseB;
+    }
+    if (cycle_pos >= 7 && cycle_pos <= 9) {
+        return kHouseC;
+    }
+    if (cycle_pos >= 11 && cycle_pos <= 13) {
+        return kHouseD;
+    }
+    return kHouseA;
+}
+
+constexpr int kCols = 60;
+constexpr int kRows = 32;
+constexpr int kLeftWallCol = 0;
+constexpr int kRightWallCol = 56;
+
+bool is_floor_char(char c) {
+    return c == '#' || c == '=' || c == 'x' || c == '*' || c == 'h' || c == 'L' || c == 'R' || c == 'f';
+}
+
+// A shaft column is closed at a row by anything but an empty tile: floor, or the body of
+// another trampoline above (measured: rising from the bottom of round 2's left shaft turns
+// back under the trampoline at row 22).
+bool closes_shaft(char c) {
+    return c != '.';
+}
+
+double col_wx(int col) {
+    return 8.0 * static_cast<double>(col);
+}
+
+double row_uy(int row) {
+    return 8.0 * static_cast<double>(row);
+}
+
+// Build the architecture of one house: beams, foundations, floors, shafts and extra tiles.
+// Doors, items, bells and trap floors are set by the caller.
+void build_house(MansionLayout& layout, const HouseRows& house,
+                 const std::vector<HouseTrampoline>& tramps) {
+    std::array<std::array<char, kCols>, kRows> grid{};
+    for (auto& row : grid) {
+        row.fill('.');
+    }
+    for (int k = 0; k < 6; ++k) {
+        for (int c = 0; c < kCols; ++c) {
+            grid[static_cast<std::size_t>(6 + 4 * k)][static_cast<std::size_t>(c)] = house[static_cast<std::size_t>(k)][c];
         }
     }
-    return false;
+    // Ground floor: foundation everywhere but over the ground-floor trampolines.
+    for (int c = 0; c < kCols; ++c) {
+        grid[30][static_cast<std::size_t>(c)] = 'f';
+    }
+    const auto static_grid = grid;
+    for (const HouseTrampoline& t : tramps) {
+        auto& row = grid[static_cast<std::size_t>(t.row)];
+        row[static_cast<std::size_t>(t.column)] = 'L';
+        for (int k = 1; k <= 3; ++k) {
+            row[static_cast<std::size_t>(t.column + k)] = 'T';
+        }
+        row[static_cast<std::size_t>(t.column + 4)] = 'R';
+    }
+    auto at = [&](int row, int col) { return grid[static_cast<std::size_t>(row)][static_cast<std::size_t>(col)]; };
+
+    // Beams (rows 6-26): runs of floor tiles, split by trampolines; their ends are capped
+    // where the map has an end tile.
+    layout.beams.clear();
+    layout.overlays.clear();
+    for (int row = 6; row <= 26; row += 4) {
+        int c = 0;
+        while (c < kCols) {
+            const char ch = at(row, c);
+            if (ch == 'L' || ch == 'R' || !is_floor_char(ch)) {
+                ++c;
+                continue;
+            }
+            const int a = c;
+            while (c < kCols && is_floor_char(at(row, c)) && at(row, c) != 'L' && at(row, c) != 'R') {
+                ++c;
+            }
+            const int b = c - 1;
+            BeamSpan beam;
+            beam.uy = row_uy(row) + 16.0;
+            beam.x_left = col_wx(a);
+            beam.x_right = col_wx(b + 1);
+            beam.has_left_cap = at(row, a) == 'x';
+            beam.has_right_cap = at(row, b) == '*';
+            for (int k = a; k <= b; ++k) {
+                if (at(row, k) == '=') {
+                    beam.notches.push_back(col_wx(k));
+                } else if (at(row, k) == 'h') {
+                    layout.overlays.push_back({col_wx(k), beam.uy, 7});
+                }
+            }
+            layout.beams.push_back(std::move(beam));
+        }
+        // Wall pieces that differ from the plain wall picture (a joint on row 6, plain on rows 10-26).
+        for (int col : {kLeftWallCol, kRightWallCol}) {
+            const char ch = static_grid[static_cast<std::size_t>(row)][static_cast<std::size_t>(col)];
+            const char plain = (row == 6) ? 'j' : '.';
+            if (ch == plain) {
+                continue;
+            }
+            if (ch == 'j') {
+                layout.overlays.push_back({col_wx(col), row_uy(row) + 16.0, col == kLeftWallCol ? 4 : 5});
+            } else if (ch == '|') {
+                layout.overlays.push_back({col_wx(col), row_uy(row) + 16.0, 6});
+            }
+        }
+    }
+
+    // Foundations (row 30): runs between the ground-floor trampolines, capped by their posts;
+    // the walls' own columns are part of the wall picture.
+    layout.foundations.clear();
+    {
+        int c = 0;
+        while (c < kCols) {
+            if (at(30, c) == 'T' || c == kLeftWallCol || c == kRightWallCol) {
+                ++c;
+                continue;
+            }
+            const int a = c;
+            while (c < kCols && at(30, c) != 'T' && c != kRightWallCol) {
+                ++c;
+            }
+            const int b = c - 1;
+            layout.foundations.push_back({row_uy(30) + 16.0, col_wx(a), col_wx(b + 1),
+                                          at(30, a) == 'R', at(30, b) == 'L'});
+        }
+    }
+
+    // Shafts: one per trampoline, open upwards until plain floor closes the column.
+    std::vector<HouseTrampoline> sorted = tramps;
+    std::sort(sorted.begin(), sorted.end(), [](const HouseTrampoline& l, const HouseTrampoline& r) {
+        return l.column != r.column ? l.column < r.column : l.row < r.row;
+    });
+    layout.shafts.clear();
+    int top_row = 30;
+    for (const HouseTrampoline& t : sorted) {
+        const int g = t.column + 1;
+        int row = t.row;
+        int ceiling_row = 2;
+        int top = t.row;
+        bool left = false;
+        bool right = false;
+        while (row >= 6) {
+            if (row != t.row) {
+                bool closed = false;
+                for (int k = 0; k < 3; ++k) {
+                    closed = closed || closes_shaft(at(row, g + k));
+                }
+                if (closed) {
+                    ceiling_row = row;
+                    break;
+                }
+            }
+            top = row;
+            left = left || (g - 1 > kLeftWallCol && is_floor_char(at(row, g - 1)));
+            right = right || (g + 3 < kRightWallCol && is_floor_char(at(row, g + 3)));
+            row -= 4;
+        }
+        top_row = std::min(top_row, top);
+        TrampolineShaftDef sh;
+        sh.id = static_cast<int>(layout.shafts.size());
+        sh.tramp_wx = col_wx(t.column) + 6.0;
+        sh.tramp_uy = row_uy(t.row) + 21.0;
+        sh.tramp_w = 28.0;
+        sh.actor_center_wx = col_wx(t.column) + 11.0;
+        sh.has_left_floors = left;
+        sh.left_ledge_wx = left ? col_wx(g) - 12.0 : 0.0;
+        sh.has_right_floors = right;
+        sh.right_ledge_wx = right ? col_wx(g) + 18.0 : 0.0;
+        sh.ceiling_bounce_uy = row_uy(ceiling_row) + 28.0;
+        sh.bottom_floor_uy = row_uy(t.row);
+        sh.top_floor_uy = row_uy(top);
+        layout.shafts.push_back(sh);
+        if (t.type != 1) {
+            static constexpr std::array<std::array<int, 2>, 4> kPostFrames = {{{0, 1}, {0, 1}, {2, 1}, {0, 3}}};
+            const auto& pf = kPostFrames[static_cast<std::size_t>(t.type)];
+            layout.overlays.push_back({col_wx(t.column), row_uy(t.row) + 16.0, pf[0]});
+            layout.overlays.push_back({col_wx(t.column + 4), row_uy(t.row) + 16.0, pf[1]});
+        }
+    }
+    layout.entry_shaft = 0;
+    for (const TrampolineShaftDef& sh : layout.shafts) {
+        const TrampolineShaftDef& best = layout.shafts[static_cast<std::size_t>(layout.entry_shaft)];
+        if (sh.bottom_floor_uy > best.bottom_floor_uy
+            || (sh.bottom_floor_uy == best.bottom_floor_uy && sh.tramp_wx > best.tramp_wx)) {
+            layout.entry_shaft = sh.id;
+        }
+    }
+
+    // Floors: every row some shaft is open to, split at the shafts' columns.
+    layout.floors.clear();
+    int level = 0;
+    for (int row = 30; row >= top_row; row -= 4, ++level) {
+        int c = kLeftWallCol + 1;
+        while (c < kRightWallCol) {
+            const char ch = at(row, c);
+            if (ch == 'T' || !is_floor_char(ch)) {
+                ++c;
+                continue;
+            }
+            const int a = c;
+            while (c < kRightWallCol && at(row, c) != 'T' && is_floor_char(at(row, c))) {
+                ++c;
+            }
+            const int b = c - 1;
+            // A floor that runs into a wall stops short of it (measured: 6 and 434).
+            const double x_min = (a == kLeftWallCol + 1) ? 6.0 : col_wx(a) - 6.0;
+            const double x_max = (b == kRightWallCol - 1) ? 434.0 : col_wx(b + 1) - 12.0;
+            layout.floors.push_back({level, row_uy(row), x_min, x_max});
+        }
+    }
+    layout.num_floor_levels = level;
+    layout.top_floor_uy = row_uy(top_row);
+    layout.bottom_floor_uy = row_uy(30);
 }
 
-void remove_wx(std::vector<double>& xs, double wx) {
-    xs.erase(
-        std::remove_if(xs.begin(), xs.end(), [&](double x) { return std::abs(x - wx) < 0.5; }),
-        xs.end());
-}
-
-void rebuild_beam_notches(MansionLayout& layout) {
+// Power doors put a bracket in the beam above their hinge.
+void add_power_notches(MansionLayout& layout) {
     for (BeamSpan& b : layout.beams) {
-        b.notches.clear();
         b.power_notches.clear();
     }
     for (const DoorDef& d : layout.doors) {
+        if (!d.is_power) {
+            continue;
+        }
         const double hinge_wx = d.opens_right ? d.wx : (d.wx + 16.0);
-        const double ceil_uy = d.uy - 8.0;
-        const double floor_uy = d.uy + 24.0;
         for (BeamSpan& b : layout.beams) {
-            if (hinge_wx < b.x_left + 8.0 || hinge_wx >= b.x_right - 8.0) {
-                continue;
-            }
-            if (std::abs(b.uy - ceil_uy) < 0.5) {
-                if (d.is_power) {
-                    remove_wx(b.notches, hinge_wx);
-                    if (!contains_wx(b.power_notches, hinge_wx)) {
-                        b.power_notches.push_back(hinge_wx);
-                    }
-                } else if (!contains_wx(b.power_notches, hinge_wx)
-                           && !contains_wx(b.notches, hinge_wx)) {
-                    b.notches.push_back(hinge_wx);
-                }
-            } else if (std::abs(b.uy - floor_uy) < 0.5) {
-                if (!contains_wx(b.power_notches, hinge_wx)
-                    && !contains_wx(b.notches, hinge_wx)) {
-                    b.notches.push_back(hinge_wx);
-                }
+            if (std::abs(b.uy - (d.uy - 8.0)) < 0.5 && hinge_wx >= b.x_left && hinge_wx < b.x_right) {
+                b.notches.erase(std::remove_if(b.notches.begin(), b.notches.end(),
+                                               [&](double x) { return std::abs(x - hinge_wx) < 0.5; }),
+                                b.notches.end());
+                b.power_notches.push_back(hinge_wx);
             }
         }
     }
@@ -345,61 +612,53 @@ void rebuild_beam_notches(MansionLayout& layout) {
 
 }  // namespace
 
-MansionLayout make_round_layout(int round_number) {
-    const int ord = normal_round_ordinal(round_number);
-    if (ord <= 1) {
-        return make_round1_layout();
+bool shaft_serves_floor(const TrampolineShaftDef& shaft, double uy) {
+    return uy >= shaft.top_floor_uy - 2.0 && uy <= shaft.bottom_floor_uy + 2.0;
+}
+
+double drop_landing_uy(const MansionLayout& layout, double wx, double from_uy, std::size_t& shaft_out) {
+    double best = -1.0;
+    for (const FloorSegment& f : layout.floors) {
+        if (f.uy + 1e-6 >= from_uy && wx >= f.x_min - 1e-6 && wx <= f.x_max + 1e-6
+            && (best < 0.0 || f.uy < best)) {
+            best = f.uy;
+        }
     }
+    double best_shaft_top = 1e9;
+    for (const TrampolineShaftDef& s : layout.shafts) {
+        if (std::abs(wx - s.actor_center_wx) <= s.tramp_w * 0.5 && s.bottom_floor_uy + 1e-6 >= from_uy
+            && s.top_floor_uy < best_shaft_top && (best < 0.0 || s.bottom_floor_uy < best)) {
+            best_shaft_top = s.top_floor_uy;
+            shaft_out = static_cast<std::size_t>(s.id);
+        }
+    }
+    return best_shaft_top < 1e9 ? -1.0 : best;
+}
 
+MansionLayout make_round_layout(int round_number) {
     MansionLayout layout = make_round1_layout();
+    const int cycle_pos = (round_number - 1) & 15;
 
-    const std::vector<DoorDef>& round_doors = kRoundDoors[static_cast<std::size_t>((round_number - 1) & 15)];
+    const std::vector<DoorDef>& round_doors = kRoundDoors[static_cast<std::size_t>(cycle_pos)];
     if (!round_doors.empty()) {
         layout.doors = round_doors;
     }
+    build_house(layout, round_house(cycle_pos), round_trampolines(cycle_pos));
 
-    if (ord == 2) {
-        layout.roof_image = "house/roof_green";
-        rebuild_beam_notches(layout);
-        return layout;
-    }
+    // Roof: one picture a house, in colour 4 (blue), 5 (red) or 6 (green) by the round.
+    static constexpr std::array<std::array<const char*, 3>, 4> kRoofs = {{
+        {"house/roof_blue", "house/roof", "house/roof_green"},
+        {"house/roof_attic_blue", "house/roof_attic_red", "house/roof_attic_green"},
+        {"house/roof_bell_blue", "house/roof_bell_red", "house/roof_bell_green"},
+        {"house/roof_twin_blue", "house/roof_twin_red", "house/roof_twin_green"},
+    }};
+    const int house_idx = ((cycle_pos + 1) >> 2) & 3;
+    const int colour = (cycle_pos + 1) & 3;
+    layout.roof_image = kRoofs[static_cast<std::size_t>(house_idx)][static_cast<std::size_t>(colour < 3 ? colour : 0)];
 
-    const int cycle_idx = ord - 3;
-    const int color_idx = cycle_idx % 3;
-    // Rounds 8-10 of each 16: the roof with a bell tower over each outer shaft.
-    const int cycle_pos = (round_number - 1) & 15;
-    const bool bell_round = cycle_pos >= 7 && cycle_pos <= 9;
-    const bool has_attic = bell_round || (cycle_idx % 6) < 3;
-
-    if (has_attic) {
-        static constexpr std::array<const char*, 3> kAtticRoofs = {
-            "house/roof_attic_blue",
-            "house/roof_attic_red",
-            "house/roof_attic_green",
-        };
-        layout.roof_image = kAtticRoofs[static_cast<std::size_t>(color_idx)];
-        layout.beams[0] = {64.0, 32.0, 216.0, true, true, {}, {}};
-        layout.beams[1] = {64.0, 240.0, 424.0, true, true, {}, {}};
-        layout.floors.push_back({6, 48.0, 26.0, 412.0});
-        layout.num_floor_levels = 7;
-        layout.shafts[0].ceiling_bounce_uy = 44.0;
-        layout.shafts[3].ceiling_bounce_uy = 44.0;
-        if (bell_round) {
-            static constexpr std::array<const char*, 3> kBellRoofs = {
-                "house/roof_bell_blue",
-                "house/roof_bell_red",
-                "house/roof_bell_green",
-            };
-            layout.roof_image = kBellRoofs[static_cast<std::size_t>((cycle_pos + 1) & 3)];
-            layout.bells = {{12.0, 48.0}, {428.0, 48.0}};
-        }
-    } else {
-        static constexpr std::array<const char*, 3> kClassicRoofs = {
-            "house/roof_blue",
-            "house/roof",
-            "house/roof_green",
-        };
-        layout.roof_image = kClassicRoofs[static_cast<std::size_t>(color_idx)];
+    // Rounds 8-10 of each 16: a bell hangs above each outer shaft.
+    if (cycle_pos >= 7 && cycle_pos <= 9) {
+        layout.bells = {{12.0, 48.0}, {428.0, 48.0}};
     }
 
     // Rounds 12-14 of each 16: two trap floors. Each is given by its tile cell
@@ -415,7 +674,7 @@ MansionLayout make_round_layout(int round_number) {
         }
     }
 
-    rebuild_beam_notches(layout);
+    add_power_notches(layout);
     return layout;
 }
 

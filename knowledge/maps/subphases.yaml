@@ -295,15 +295,10 @@ ranges:
   confidence: partial
   why: mansion drawing for a round (walls, roof $E179)
 - from: $E1C9
-  to: $E24D
-  subphase: 2.12c
-  confidence: partial
-  why: 'the floors of the round''s house from the floor map table $D650 (houses A-D)'
-- from: $E24E
   to: $E277
-  subphase: 2.12b
+  subphase: 2.12c
   confidence: verified
-  why: 'the house drawing gives an armed trap floor colour $1B (coin-start round 12 poked: $E267/$E26B at 1769)'
+  why: 'the floors of the round''s house from the floor map table $D650 (houses A-D, coin-start 1133-1134) and the armed trap floor colour $1B at its end ($E267/$E26B, round 12 poked: 1769)'
 - from: $E278
   to: $E2CC
   subphase: '2.2'

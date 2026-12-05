@@ -86,8 +86,12 @@ bool shaft_has_floor_on_side(const TrampolineShaftDef& sh, int dir) {
 
 const TrampolineShaftDef* find_ledge_shaft(const MansionLayout& layout,
                                            double wx,
+                                           double uy,
                                            int move_dir) {
     for (const TrampolineShaftDef& s : layout.shafts) {
+        if (!shaft_serves_floor(s, uy)) {
+            continue;
+        }
         if (move_dir < 0 && s.has_right_floors && std::abs(wx - s.right_ledge_wx) <= 3.0) {
             return &s;
         }
@@ -276,7 +280,7 @@ void GosenzoActor::update(double dt_sec,
 
             if (fl != nullptr) {
                 if ((move_dir_ < 0 && wx_ <= fl->x_min) || (move_dir_ > 0 && wx_ >= fl->x_max)) {
-                    const TrampolineShaftDef* sh = find_ledge_shaft(layout, wx_, move_dir_);
+                    const TrampolineShaftDef* sh = find_ledge_shaft(layout, wx_, uy_, move_dir_);
                     if (sh != nullptr) {
                         shaft_idx_ = static_cast<std::size_t>(sh->id);
                         arc_origin_wx_ = (move_dir_ < 0) ? sh->right_ledge_wx : sh->left_ledge_wx;
@@ -330,9 +334,18 @@ void GosenzoActor::update(double dt_sec,
             uy_ += shaft_speed_px_per_sec_ * dt_sec;
             anim_sec_ += dt_sec;
 
-            if (chimney_drop_ && uy_ >= kTopDefaultFloorUy) {
+            // From the chimney he stops on the first floor under it, or falls on into
+            // the shaft under it.
+            double chimney_floor_uy = -1.0;
+            if (chimney_drop_) {
+                chimney_floor_uy = drop_landing_uy(layout, wx_, kChimneySpawnUy, shaft_idx_);
+                if (chimney_floor_uy < 0.0) {
+                    chimney_drop_ = false;
+                }
+            }
+            if (chimney_drop_ && uy_ >= chimney_floor_uy) {
                 // Landed from the chimney: he stands until the wait counter is out.
-                uy_ = kTopDefaultFloorUy;
+                uy_ = chimney_floor_uy;
                 chimney_drop_ = false;
                 state_ = State::Stand;
                 state_sec_ = 0.0;
@@ -342,11 +355,13 @@ void GosenzoActor::update(double dt_sec,
             }
             count_wait_step();
 
-            if (uy_ >= kBottomFloorUy) {
+            const double shaft_bottom_uy = (shaft_idx_ < layout.shafts.size())
+                ? layout.shafts[shaft_idx_].bottom_floor_uy : layout.bottom_floor_uy;
+            if (uy_ >= shaft_bottom_uy) {
                 const bool pit_broken =
                     (shaft_idx_ < trampolines.size() && trampolines[shaft_idx_].is_broken());
                 if (pit_broken) {
-                    if (uy_ >= 256.0) {
+                    if (uy_ >= shaft_bottom_uy + 16.0) {
                         enter_chimney_drop();
                     }
                     return;
@@ -362,7 +377,7 @@ void GosenzoActor::update(double dt_sec,
                     state_ = State::TrampolineRise;
                     state_sec_ = 0.0;
                 } else {
-                    dip_start_uy_ = kBottomFloorUy;
+                    dip_start_uy_ = shaft_bottom_uy;
                     dip_duration_sec_ = dip_sec;
                     state_ = State::TrampolineDip;
                     state_sec_ = 0.0;
@@ -389,8 +404,8 @@ void GosenzoActor::update(double dt_sec,
 
             if (shaft_idx_ < layout.shafts.size()) {
                 const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
-                for (int f = 0; f < layout.num_floor_levels; ++f) {
-                    const double fl_uy = kBottomFloorUy - static_cast<double>(f) * kFloorSpacing;
+                for (int f = 0; sh.bottom_floor_uy - kFloorSpacing * f >= sh.top_floor_uy - 1e-6; ++f) {
+                    const double fl_uy = sh.bottom_floor_uy - static_cast<double>(f) * kFloorSpacing;
                     const double win_top = fl_uy - 4.0;
                     const double win_bot = fl_uy - 0.5;
                     const bool crossed = (uy_ >= win_top && uy_ <= win_bot)

@@ -362,11 +362,11 @@ def scenario_door_toggle(program):
 
 
 def scenario_microwave_after_catch(program):
-    # Round 2, evasive seed 1: a cat swept by a wave scores 200 and Mappy is caught at step 1819
+    # Round 2, evasive seed 13: a cat swept by a wave scores and Mappy is caught at step 1493
     # while the score popup still flies. The ROM ($AE47-$AE80) keeps the wave and its popup
     # running and starts the death sequence only when both are gone
     # (knowledge/maps/states.yaml flow.mode $72).
-    inp = make_evasive_play_script(240, 2600, seed=1)
+    inp = make_evasive_play_script(240, 2600, seed=13)
     records = run_trace(program, 2600, "play", 2, inp)
     violations = check_universal_invariants(records)
     caught = next((i for i in range(1, len(records))
@@ -486,11 +486,14 @@ def scenario_trap_r12(program):
             violations.append({"rule": "TRAP_OPEN", "step": 240, "detail": f"[{name}] opened {opened}, marks {marks}"})
         return opened
 
-    inp = "230 p1_right press\n"
+    # Mappy stops past the hole (house D has a shaft at x 84 on that floor) and the other
+    # cats are put in the attic so that he lives until the hole closes.
+    inp = "230 p1_right press\n262 p1_right release\n"
     out = []
     # 1. A Meowky (cat 1) and 2. Goro (cat 0) put on the open hole.
     for k, kind, fall_steps, pts, stun in ((1, "meowky", 14, 300, 210), (0, "goro", 13, 0, 0)):
-        env = {"MAPPY_TEST_POKE": f"200:mappy=47,176,1;252:cat{k}=53,176,1"}
+        others = ";".join(f"200:cat{j}={250 + 20 * j},48,1" for j in range(7) if j != k)
+        env = {"MAPPY_TEST_POKE": f"200:mappy=47,176,1;{others};252:cat{k}=53,176,1"}
         recs = run_trace(program, 520, "play", 12, inp, env)
         v = check_universal_invariants(recs)
         opened = mark_and_open(recs, v, kind)
@@ -520,6 +523,36 @@ def scenario_trap_r12(program):
     if fell is None or caught is None or caught - fell != 14:
         out.append({"rule": "TRAP_MISS", "step": 252, "detail": f"fell {fell}, caught {caught}"})
     return {"name": "trap_r12", "steps": 1360, "violations": out}
+
+
+def scenario_stacked_r8(program):
+    # Round 8 (house C, states.yaml flow.house_floors): the middle trampolines lie in the floors
+    # at rows 14, 18 and 22, each shaft open to its own floor only. Mappy is put on floor 176
+    # left of the row-22 trampoline (cats moved to the attic) and walks right, like the MAME
+    # run with the round index and the demo lever poked. MAME: holding right he hops in, bounces
+    # once and lands on the right side at x 237, 54 frames after the hop; letting go he turns
+    # back under the trampoline above (y 167 at the top) three times, tears it and falls to
+    # floor 208, a miss.
+    out = []
+    cats = ";".join(f"200:cat{k}={30 + 10 * k},48,-1" for k in range(7))
+    env = {"MAPPY_TEST_POKE": "200:mappy=183,176,1;" + cats}
+    recs = run_trace(program, 330, "play", 8, "230 p1_right press\n", env)
+    out += check_universal_invariants(recs)
+    hop = next((i for i, r in enumerate(recs) if r["mappy"]["state"] == "hop_off_ledge"), None)
+    land = next((i for i in range(hop or 0, len(recs)) if hop and recs[i]["mappy"]["state"] == "on_floor"), None)
+    if hop is None or land is None or land - hop not in (53, 54) or abs(recs[land]["mappy"]["x"] - 237.0) > 1.0 \
+            or recs[land]["mappy"]["y"] != 176.0:
+        out.append({"rule": "STACK_EXIT", "step": hop or 0, "detail": f"hop {hop}, land {land}"})
+    recs = run_trace(program, 420, "play", 8, "230 p1_right press\n262 p1_right release\n", env)
+    out += check_universal_invariants(recs)
+    ceil = [i for i in range(1, len(recs)) if recs[i]["mappy"]["state"] == "ceiling_bounce"
+            and recs[i - 1]["mappy"]["state"] != "ceiling_bounce"]
+    tops = [min(recs[j]["mappy"]["y"] for j in range(i, i + 11)) for i in ceil]
+    caught = next((i for i, r in enumerate(recs) if r.get("caught")), None)
+    if len(ceil) != 3 or any(abs(t - 167.0) > 0.6 for t in tops) or caught is None \
+            or recs[caught]["mappy"]["y"] != 208.0:
+        out.append({"rule": "STACK_CEILING", "step": 262, "detail": f"ceilings {ceil} tops {tops}, caught {caught}"})
+    return {"name": "stacked_r8", "steps": 750, "violations": out}
 
 
 def scenario_goro_no_freeze(program, round_num, seed, steps=2600):
@@ -620,6 +653,7 @@ SCENARIOS = {
     "goro_surprise_r1": lambda p: scenario_goro_surprise(p),
     "bell_r8": lambda p: scenario_bell_r8(p),
     "trap_r12": lambda p: scenario_trap_r12(p),
+    "stacked_r8": lambda p: scenario_stacked_r8(p),
     "goro_no_freeze_r1": lambda p: scenario_goro_no_freeze(p, 1, 701),
     "goro_no_freeze_r2": lambda p: scenario_goro_no_freeze(p, 2, 702),
     "goro_no_freeze_r4": lambda p: scenario_goro_no_freeze(p, 4, 711, steps=2000),

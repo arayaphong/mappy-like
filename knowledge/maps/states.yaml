@@ -5486,6 +5486,19 @@ draw_rules:
       note: "house/trap_floor.png frame (blink_steps_ / 4) % 8 while armed, frame 10 (black) while open, nothing once closed (the beam under it is the same as tile $19 in colour 0); frame 8 (the redraw colour $1B) until the first step of play after the house is drawn (TrapFloor::redraw on a round start and after a miss)"
     params: []
 
+  - id: flow.house_floors
+    object: flow
+    derived_from: [flow.table_round]
+    rule: "Round setup draws the floors of the round's house from the floor map $D650 by the low nibble of the round index ($31; the same as flow.table_round below round 33): house A for rounds 1, 2, 16, B 4-6, C 8-10, D 12-14. Rows 6, 10, ..., 26 take 10 codes each, a code is 6 tiles from $DD3D going one column on a tile ($E1EA); rows 30, 31 the same until code $2F ($E219); then every empty tile of columns 3 and 59 in rows 7-29 becomes the wall $1D ($E239, $E247). The trampolines ($E278, list $D805) and the doors ($E2CD) are drawn over it after"
+    writer_pcs: ["$E1EA", "$E219", "$E239", "$E247"]
+    confidence: partial
+    evidence: ["$E1C9-$E24D", "$D650 (floor maps $D7B4, $D763, $D6C1, $D670)", "coin-start 1133-1134 (round 1: $E1EA 360 tiles, $E219 120, $E239 23, $E247 23)", "coin-start with the round index poked (1450:2031=00, 03, 06, 0A with 2032=01): the tile map at 1800 is the decoded map of houses A (round 2), B, C, D with the trampolines over it"]
+    reimpl:
+      object: MansionLayout
+      property: null
+      note: "make_round_layout: build_house turns the decoded map rows (kHouseA-kHouseD) and the trampoline list (round_trampolines) into beams with end caps and $1C notches, foundations, walkable floors (8a - 6 to 8(b + 1) - 12; a floor against a wall stops at 6 and 434, measured on round 12 row 18), one shaft a trampoline open up to the first tile above that is not empty (another trampoline closes it too: measured on round 2, rising from the bottom of the left shaft turns back under the one at row 22), and the extra tiles of house/extra_tiles.png (posts $68/$60/$70/$71, wall joints $A8/$A7, wall $1D, hatch $AF); power doors add the $5B notch (door.house_tiles)"
+    params: []
+
   - id: trap_floor.stun_sign
     object: trap_floor
     derived_from: [bell.sign_position, bell.sign_count, meowky.sign_slot]

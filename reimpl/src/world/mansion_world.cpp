@@ -19,7 +19,6 @@ constexpr double kStunSignOffset = 16.0;
 constexpr double kStunSignSideWx = 129.0;
 constexpr int kMeowkyTrapPoints = 300;
 constexpr double kTrapDropPx = 32.0;   // a trap floor drops a walker onto the floor under it
-constexpr double kBottomFloorUy = 240.0;
 
 // The tile column under a walker's front foot (8 px columns from the world's left edge).
 // The foot is ahead of the actor's x by an amount that depends on the way it walks.
@@ -294,7 +293,7 @@ void MansionWorld::check_mappy_on_trap_floors() {
     }
     const int col = foot_column(mappy_.wx(), mappy_.walk_dir(), kMappyFootRight, kMappyFootLeft);
     if (const TrapFloor* hole = trap_hole_at(col, mappy_.uy())) {
-        mappy_.begin_trap_fall(std::min(kBottomFloorUy, hole->floor_uy() + kTrapDropPx));
+        mappy_.begin_trap_fall(std::min(layout_.bottom_floor_uy, hole->floor_uy() + kTrapDropPx));
         return;
     }
     // His foot on an armed floor's tile marks it; off them, a floor with both tiles marked opens.
@@ -322,7 +321,7 @@ void MansionWorld::check_walkers_on_trap_floors() {
         if (cat.is_walking()) {
             const int col = foot_column(cat.wx(), cat.move_dir(), kCatFootRight, kCatFootLeft);
             if (const TrapFloor* hole = trap_hole_at(col, cat.uy())) {
-                cat.begin_trap_fall(std::min(kBottomFloorUy, hole->floor_uy() + kTrapDropPx));
+                cat.begin_trap_fall(std::min(layout_.bottom_floor_uy, hole->floor_uy() + kTrapDropPx));
             }
         }
         if (cat.take_trap_landing()) {
@@ -342,7 +341,7 @@ void MansionWorld::check_walkers_on_trap_floors() {
     if (gosenzo_.is_walking()) {
         const int col = foot_column(gosenzo_.wx(), gosenzo_.move_dir(), kCoinFootRight, kCoinFootLeft);
         if (const TrapFloor* hole = trap_hole_at(col, gosenzo_.uy())) {
-            gosenzo_.begin_trap_fall(std::min(kBottomFloorUy, hole->floor_uy() + kTrapDropPx));
+            gosenzo_.begin_trap_fall(std::min(layout_.bottom_floor_uy, hole->floor_uy() + kTrapDropPx));
         }
     }
 }
@@ -628,6 +627,9 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
                 emit_piece(layout_.foundation_caps_image, 1, 8, fnd.x_right - 8.0, fnd.uy, 8.0);
             }
         }
+    }
+    for (const TileOverlay& o : layout_.overlays) {
+        emit_piece(layout_.extra_tiles_image, o.frame, 8, o.wx, o.uy, 8.0);
     }
     if (!layout_.roof_image.empty()) {
         ImageDrawCmd roof;

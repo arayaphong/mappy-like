@@ -110,6 +110,8 @@ private:
     double arc_origin_uy_ = 176.0;
     int arc_dir_ = 1;
     double fall_start_uy_ = 178.0;
+    double fall_out_uy_ = 256.0;     // falling through a torn trampoline ends (a miss) here
+    double dip_shift_uy_ = 0.0;      // the current shaft's bottom floor minus the ground floor
     int fall_contact_step_ = 0;
     bool dip_from_floor0_ = false;
     int target_floor_idx_ = 0;

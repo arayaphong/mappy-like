@@ -19,6 +19,8 @@ Active runtime assets for `reimpl/` are written to grouped folders in `assets/` 
   ui/game_over.png            32 x 16 RGBA fixed GAME OVER banner ($37/$35 pal 0)
   house/roof.png             480 x 40 RGBA full foreground mansion roof (shared across rounds)
   house/roof_bell_*.png      480 x 40 RGBA rounds 8-10 roof with the bell tower (blue, red, green)
+  house/roof_twin_*.png      480 x 40 RGBA rounds 12-14 roof with two towers (blue, red, green)
+  house/extra_tiles.png       64 x 8 RGBA trampoline posts above the ground floor and wall-edge tiles (8 frames)
   house/trap_floor.png        88 x 8 RGBA rounds 12-14 trap floor (8 blink colours, redraw colour, closed, hole)
   house/top5_roof.png        216 x 40 RGBA compact blue TOP 5 mansion roof (ROM $D524/$D9FB, group 4)
   house/credit_roof.png      216 x 40 RGBA compact red PUSH START mansion roof (ROM $D524/$D9FB, group 5)
@@ -1089,6 +1091,24 @@ def build_trap_floor_strip(tiles, rgb_list, char_lut):
     return width, height, rgba
 
 
+def build_extra_tiles_strip(tiles, rgb_list, char_lut):
+    """Assemble 64 x 8 RGBA house tiles that the round-1 pieces lack, colour group 0, green
+    anchor pixels stripped (the trampoline body is drawn procedurally):
+      0: trampoline left post $68, 1: right post $60 ($E278, shapes $DE09),
+      2: left post on the left wall $70, 3: right post on the right wall $71,
+      4: left wall joint $A8, 5: right wall joint $A7 (floor map $D650),
+      6: plain wall $1D, 7: rounds 8-10 attic hatch $AF
+    """
+    width, height = 8 * 8, 8
+    rgba = bytearray(width * height * 4)
+    for i, tid in enumerate((0x68, 0x60, 0x70, 0x71, 0xA8, 0xA7, 0x1D, 0xAF)):
+        _blit_tile_rgba(rgba, width, i * 8, 0, tiles[tid], 0, rgb_list, char_lut)
+    for k in range(0, len(rgba), 4):
+        if rgba[k:k + 4] == bytes((0, 255, 0, 255)):
+            rgba[k:k + 4] = bytes(4)
+    return width, height, rgba
+
+
 def build_door_normal_strip(tiles, rgb_list, char_lut):
     """Assemble 96 x 48 RGBA normal wooden door strip (2 rows x 4 frames of 24x24):
       Row 0 (opens_right=True, $DF15-$DF38):
@@ -1575,6 +1595,9 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         ("house/roof_bell_blue.png", 0xD614, 4),
         ("house/roof_bell_red.png", 0xD614, 5),
         ("house/roof_bell_green.png", 0xD614, 6),
+        ("house/roof_twin_blue.png", 0xD59C, 4),
+        ("house/roof_twin_red.png", 0xD59C, 5),
+        ("house/roof_twin_green.png", 0xD59C, 6),
     ):
         rw, rh, r_rgba = build_full_roof(tiles, rgb_list, char_lut, roms["mp1_2.1c"], maddr, grp)
         write_rgba_png(out_dir / rname, rw, rh, r_rgba)
@@ -1596,6 +1619,9 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
 
     tf_w, tf_h, tf_rgba = build_trap_floor_strip(tiles, rgb_list, char_lut)
     write_rgba_png(out_dir / "house/trap_floor.png", tf_w, tf_h, tf_rgba)
+
+    tp_w, tp_h, tp_rgba = build_extra_tiles_strip(tiles, rgb_list, char_lut)
+    write_rgba_png(out_dir / "house/extra_tiles.png", tp_w, tp_h, tp_rgba)
 
     dn_w, dn_h, dn_rgba = build_door_normal_strip(tiles, rgb_list, char_lut)
     write_rgba_png(out_dir / "house/door_normal.png", dn_w, dn_h, dn_rgba)
@@ -1670,6 +1696,10 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "house/roof_bell_blue.png",
         "house/roof_bell_red.png",
         "house/roof_bell_green.png",
+        "house/roof_twin_blue.png",
+        "house/roof_twin_red.png",
+        "house/roof_twin_green.png",
+        "house/extra_tiles.png",
         "house/top5_roof.png",
         "house/credit_roof.png",
         "house/walls.png",

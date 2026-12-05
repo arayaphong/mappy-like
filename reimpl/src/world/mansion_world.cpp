@@ -287,6 +287,15 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         }
     }
 
+    resolve_microwave(mw_res);
+
+    items_.step(dt_sec, mappy_.wx(), mappy_.uy(), mappy_.is_on_floor(), hud_, pending_sfx_);
+    if (mappy_.is_visible()) {
+        camera_.follow(mappy_.wx());
+    }
+}
+
+void MansionWorld::resolve_microwave(const MicrowaveBeam::StepResult& mw_res) {
     for (CatActor& cat : cats_) {
         if (cat.is_active() && !cat.is_swept() &&
             microwave_.hits_cat(cat.wx(), cat.uy(), camera_.scroll_px())) {
@@ -314,11 +323,31 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
             microwave_.start_score_popup(swept_count, goro_swept, camera_.scroll_px(), hud_);
         }
     }
+}
 
-    items_.step(dt_sec, mappy_.wx(), mappy_.uy(), mappy_.is_on_floor(), hud_, pending_sfx_);
-    if (mappy_.is_visible()) {
-        camera_.follow(mappy_.wx());
+void MansionWorld::step_microwave_only(double dt_sec) {
+    if (dt_sec <= 0.0) {
+        return;
     }
+    const MicrowaveBeam::StepResult mw_res = microwave_.update(dt_sec, camera_.scroll_px());
+    CatActor::LiveUpdateContext cat_ctx{
+        layout_,
+        doors_,
+        trampolines_,
+        items_.items(),
+        rng_,
+        mappy_.wx(),
+        mappy_.uy(),
+        !mappy_.is_on_floor(),
+        mappy_caught_,
+    };
+    // Every other cat is parked; the ones the wave carries keep moving with it.
+    for (CatActor& cat : cats_) {
+        if (cat.is_live_ai() && cat.is_wave_carried()) {
+            cat.update_live(dt_sec, cat_ctx);
+        }
+    }
+    resolve_microwave(mw_res);
 }
 
 void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {

@@ -115,6 +115,9 @@ struct StateSnapshot {
     std::string gosenzo_state = "inactive";
     double gosenzo_x = 0.0;
     double gosenzo_y = 0.0;
+    bool microwave_active = false;
+    bool microwave_score = false;
+    double microwave_x = 0.0;
 
     struct TrampEntry {
         double x = 0.0;
@@ -208,6 +211,9 @@ StateSnapshot capture_snapshot(const GameSession& session) {
     snap.gosenzo_state = gz.state_name();
     snap.gosenzo_x = gz.wx();
     snap.gosenzo_y = gz.uy();
+    snap.microwave_active = world.microwave().is_active();
+    snap.microwave_score = world.microwave().is_score_active();
+    snap.microwave_x = world.microwave().wx();
 
     for (const Trampoline& tr : world.trampolines()) {
         snap.trampolines.push_back({tr.wx(), tr.bounce_count(), tr.is_broken()});
@@ -286,6 +292,11 @@ void write_state_jsonl_line(std::ostream& out,
         write_json_num(out, snap.gosenzo_y);
         out << "}";
 
+        out << ",\"microwave\":{\"active\":" << (snap.microwave_active ? "true" : "false")
+            << ",\"score\":" << (snap.microwave_score ? "true" : "false") << ",\"x\":";
+        write_json_num(out, snap.microwave_x);
+        out << "}";
+
         out << ",\"trampolines\":[";
         for (std::size_t i = 0; i < snap.trampolines.size(); ++i) {
             if (i > 0) out << ',';
@@ -325,6 +336,7 @@ void write_state_jsonl_line(std::ostream& out,
             << ",\"mappy\":null"
             << ",\"cats\":[]"
             << ",\"gosenzo\":null"
+            << ",\"microwave\":null"
             << ",\"trampolines\":[]"
             << ",\"doors\":[]";
     }

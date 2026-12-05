@@ -48,6 +48,7 @@ public:
     std::vector<CatActor>& cats() { return cats_; }
     const std::vector<CatActor>& cats() const { return cats_; }
     const GosenzoActor& gosenzo() const { return gosenzo_; }
+    const MicrowaveBeam& microwave() const { return microwave_; }
     std::vector<Door>& doors() { return doors_; }
     const std::vector<Door>& doors() const { return doors_; }
     const std::vector<Trampoline>& trampolines() const { return trampolines_; }
@@ -78,10 +79,16 @@ public:
 
     // Trigger opening a specific closed door (both from PlayerInput::action_door or director).
     void open_door(std::size_t door_index);
+    // After a catch or a round clear the wave and its score popup keep running (cats it
+    // touches are still carried and scored) before the end sequence starts.
+    bool microwave_busy() const { return microwave_.is_active() || microwave_.is_score_active(); }
+    void step_microwave_only(double dt_sec);
+
     // Mappy's button on a door: open it if closed, close it if open, nothing while it swings.
     void press_door(std::size_t door_index);
 
 private:
+    void resolve_microwave(const MicrowaveBeam::StepResult& mw_res);
     MansionLayout layout_;
     RoundDifficulty difficulty_ = make_round_difficulty(1);
     Camera camera_;

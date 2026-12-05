@@ -1710,6 +1710,7 @@ variables:
     meaning: "Where a cat's update resumes (like mappy.routine); $ED50 parks it (state $0D, does nothing)"
     values:
       - {value: "$ED50", name: parked, meaning: "Frozen while the microwaves in flight run out"}
+      - {value: "$ED58", name: carried, meaning: "Caught by a wave (meowky.state $10-$12)"}
     transitions:
       - from: any
         to: "$ED50"
@@ -1727,6 +1728,15 @@ variables:
         decided_at: ["$ADB2", "$ADC8", "$ADCC"]
         confidence: partial
         evidence: ["$ADAE-$ADD5", "not seen"]
+      - from: any
+        to: "$ED58"
+        when: "A wave catches the cat (meowky.state -> $10)"
+        reimpl: "CatActor::sweep_by_microwave"
+        writer_pcs: ["$C8ED"]
+        decided_at: ["$C8E1"]
+        confidence: verified
+        evidence: ["$C8EA-$C8ED", "idle 4633, 4666"]
+        verified_by: [{scene: idle, frames: "4633"}]
     level_params: []
     confidence: partial
     evidence: ["$ED50-$ED57", "cat routines belong to 2.7-2.9"]
@@ -1901,11 +1911,17 @@ variables:
     slots:
       stride: 48
       count: 4
-    meaning: "Microwave slot state (byte 0): 0 idle; the door task sets 1 or 2 when a power door opens, by the door's side; the microwave task then takes over (3 = flying, microwave sub-phase)"
+    meaning: "Microwave slot state (byte 0): 0 idle; 1/2 launched by a door; 3/4 the wave flies; 5/6 it has left the screen and the carried cats are counted; 7/8 the score popup flies back. Odd values move to lower x (bit 0 set), even ones to higher x. The task ($C81A, every frame while $144A is set) runs the slot's coroutine (byte 14, $C872)"
     values:
       - {value: 0, name: idle, meaning: No microwave}
       - {value: 1, name: launch_side1, meaning: "Launched by a door with side 1"}
       - {value: 2, name: launch_side0, meaning: "Launched by a door with side 0"}
+      - {value: 3, name: wave_down, meaning: "Wave flying to lower x"}
+      - {value: 4, name: wave_up, meaning: "Wave flying to higher x"}
+      - {value: 5, name: gone_down, meaning: "Wave left the screen (was 3); one frame to count the cats"}
+      - {value: 6, name: gone_up, meaning: "Wave left the screen (was 4)"}
+      - {value: 7, name: popup_down, meaning: "Score popup flying to lower x (after a wave going up)"}
+      - {value: 8, name: popup_up, meaning: "Score popup flying to higher x (after a wave going down)"}
     transitions:
       - from: 0
         to: "1 or 2"
@@ -1916,13 +1932,57 @@ variables:
         confidence: verified
         evidence: ["$C752-$C781", "idle 2613 ($1280 = 1, then 3 at $C876 the same frame)"]
         verified_by: [{scene: idle, frames: "2613"}]
+      - from: "1 or 2"
+        to: "3 or 4"
+        when: "The microwave task starts the slot's coroutine the same frame: +2, the slot pointer goes to Mappy's byte 28 ($201C), the wave sound starts ($404A = 1)"
+        reimpl: "MicrowaveBeam::fire (active_ = true)"
+        writer_pcs: ["$C876", "$C878"]
+        decided_at: ["$C826"]
+        confidence: verified
+        evidence: ["$C872-$C898", "idle 2613 (1 -> 3)", "idle 4617 ($1310: 2 -> 4)"]
+        verified_by: [{scene: idle, frames: "2613"}, {scene: idle, frames: "4617"}]
+      - from: "3 or 4"
+        to: "5 or 6"
+        when: "The wave is off the screen: x + $11 negative or below the left edge $13CC, or x above the right edge $13CE. +2, carried count cleared, speed $0300, row + 6, wave sound off, attributes cleared"
+        reimpl: "MicrowaveBeam::update (wx_ + 15.5 < scroll or wx_ > scroll + 224 -> beam_finished)"
+        writer_pcs: ["$C8FB"]
+        decided_at: ["$C89D", "$C8A2", "$C8A8", "$C8B0"]
+        confidence: verified
+        evidence: ["$C89B-$C90D", "idle 2727 ($1280 3 -> 5)", "idle 4854 ($1310 4 -> 6)"]
+        verified_by: [{scene: idle, frames: "2727"}, {scene: idle, frames: "4854"}]
+      - from: 6
+        to: 7
+        when: "Next frame, if cats were carried (byte 11 not 0): add the score for the count (table $D49E, or $D4B2 when Goro is among them: Goro's state is $12) and start the popup at the right edge - 4, moving to lower x"
+        reimpl: "MansionWorld::resolve_microwave -> MicrowaveBeam::start_score_popup (score_dir_ -1)"
+        writer_pcs: ["$C943"]
+        decided_at: ["$C912", "$C91F", "$C934"]
+        confidence: verified
+        evidence: ["$C90F-$C982", "idle 4855 (2 cats with Goro: popup tile $42, 400 x2)"]
+        verified_by: [{scene: idle, frames: "4855"}]
+      - from: 5
+        to: 8
+        when: "As 6 -> 7 for a wave that went to lower x: the popup starts at the left edge and moves to higher x"
+        reimpl: "MicrowaveBeam::start_score_popup (score_dir_ +1)"
+        writer_pcs: ["$C985"]
+        decided_at: ["$C912", "$C934"]
+        confidence: hypothesis
+        evidence: ["$C983-$C9CB", "not seen: the only wave to lower x in the masters (howto, idle 2727) carries no counted cat, and its task stops at 2727, so a poke of the count does not reach it"]
+      - from: "5-8"
+        to: 0
+        when: "No cat was carried (5/6 straight to 0), or the popup head is off the screen: state 0 and the coroutine back to $C872"
+        reimpl: "MicrowaveBeam::update (score_active_ = false when the last tile is off screen)"
+        writer_pcs: ["$C9CC", "$C9D1"]
+        decided_at: ["$C914", "$C97A", "$C980", "$C9C9"]
+        confidence: verified
+        evidence: ["$C9CC-$C9D3", "idle 4923 ($1310 7 -> 0)"]
+        verified_by: [{scene: idle, frames: "4923"}]
     level_params: []
-    confidence: partial
-    evidence: ["$C752-$C781", "the rest of the slot is the microwave sub-phase"]
+    confidence: verified
+    evidence: ["$C752-$C781", "$C81A-$C9D3", "idle 2613-2727 (howto)", "idle 4617-4934 (attract demo)"]
     reimpl:
       object: MicrowaveBeam
       property: active_
-      note: "One beam in reimpl/; the ROM has slots chosen by the door's power flag"
+      note: "One beam in reimpl/: active_ is 3/4, score_active_ is 7/8 (5/6 last one frame in the ROM and are the beam_finished step). After a catch or a round clear the slot keeps running (flow.mode $72, $AE47-$AE80): PlayScene waits with MansionWorld::step_microwave_only"
     params: []
 
   - id: microwave.x
@@ -1945,9 +2005,28 @@ variables:
         confidence: verified
         evidence: ["$C75C-$C779", "idle 2613 ($1281 = $00B0, then $009F)"]
         verified_by: [{scene: idle, frames: "2613"}]
-    level_params: []
-    confidence: partial
-    evidence: ["$C75C-$C779"]
+      - from: n
+        to: "n - speed / n + speed"
+        when: "Every frame of states 3-8 the slot moves by its speed (byte 5, 1/256 px): down for odd states, up for even; the high byte borrows or carries"
+        reimpl: "MicrowaveBeam::update (wx_ = start + dir x age x speed; score_wx_ += 3 px a frame)"
+        writer_pcs: ["$C9E0", "$C9EA", "$C9EC"]
+        decided_at: ["$C9D8", "$C9DE", "$C9E8"]
+        confidence: verified
+        evidence: ["$C9D4-$C9EC", "idle 2614-2726 ($1282 $9D down to $11)", "idle 4618-4923 ($1312 up $51-$A8)", "idle 4758 carry, 4894 borrow"]
+        verified_by: [{scene: idle, frames: "2614-2726"}, {scene: idle, frames: "4618-4923"}]
+      - from: any
+        to: "edge - 4"
+        when: "The popup starts at the right edge $13CE - 4 (state 7)"
+        reimpl: "MicrowaveBeam::start_score_popup (score_wx_ = scroll + 224 - 7)"
+        writer_pcs: ["$C95D"]
+        decided_at: ["$C934"]
+        confidence: verified
+        evidence: ["$C957-$C95D", "idle 4855 ($1311 = $0174)"]
+        verified_by: [{scene: idle, frames: "4855"}]
+    level_params:
+      - {name: microwave_speed, meaning: "Byte 5 = $120 + the round's row byte (round setup $BD18), the same in reimpl/ RoundDifficulty::microwave_speed_px_per_sec; $0300 for the popup"}
+    confidence: verified
+    evidence: ["$C75C-$C779", "$C9D4-$C9EC"]
     reimpl:
       object: MicrowaveBeam
       property: wx_
@@ -1974,6 +2053,23 @@ variables:
         confidence: verified
         evidence: ["$C783-$C790", "idle 2613 ($1284 = $D0)"]
         verified_by: [{scene: idle, frames: "2613"}]
+      - from: n
+        to: n+6
+        when: "The wave leaves the screen: the popup flies 6 px lower than the wave"
+        reimpl: "MicrowaveBeam::start_score_popup (score_uy_ = uy_ + 6)"
+        writer_pcs: ["$C908"]
+        decided_at: ["$C8A8", "$C8B0"]
+        confidence: verified
+        evidence: ["$C904-$C908", "idle 2727 ($D0 -> $D6)", "idle 4854"]
+        verified_by: [{scene: idle, frames: "2727"}]
+      - from: n
+        to: n-16
+        when: "Screen flipped ($1393 not 0): the popup row is moved 16 up"
+        reimpl: "none: reimpl/ has no flipped screen"
+        writer_pcs: ["$C96E", "$C9BC"]
+        decided_at: ["$C96A", "$C9B8"]
+        confidence: hypothesis
+        evidence: ["$C967-$C96E", "$C9B5-$C9BC", "never seen: the masters do not flip the screen"]
     level_params: []
     confidence: partial
     evidence: ["$C783-$C790"]
@@ -2010,6 +2106,365 @@ variables:
       property: null
       note: "Not in reimpl/ yet: the high-round sub-phase decides what these objects are"
     params: []
+
+  - id: microwave.speed
+    kind: game
+    object: microwave
+    address: "$1285"
+    size: 2
+    slots:
+      stride: 48
+      count: 4
+    meaning: "Speed of the slot (bytes 5-6, 1/256 px a frame); the round setup sets $120 + the round's row byte"
+    values:
+      - {value: "$0300", name: popup, meaning: "3 px a frame, the score popup"}
+    transitions:
+      - from: any
+        to: "$0300"
+        when: "The wave leaves the screen"
+        reimpl: "MicrowaveBeam kScoreSpeedPxPerSec (3 px a frame)"
+        writer_pcs: ["$C902"]
+        decided_at: ["$C8A8", "$C8B0"]
+        confidence: verified
+        evidence: ["$C8FF-$C902", "idle 2727", "idle 4854"]
+        verified_by: [{scene: idle, frames: "4854"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$C8FF-$C902", "$BD18-$BD1E"]
+    reimpl:
+      object: MicrowaveBeam
+      property: speed_px_per_sec_
+      note: "Wave speed from RoundDifficulty; the popup has its own constant"
+    params:
+      - {name: popup_speed, rom: 3, rom_unit: px, reimpl: 3, reimpl_unit: px, evidence: ["$C8FF ($0300 = 3 px a frame)", "kScoreSpeedPxPerSec = 3 px per step"]}
+
+  - id: microwave.carried
+    kind: game
+    object: microwave
+    address: "$128B"
+    size: 1
+    slots:
+      stride: 48
+      count: 4
+    meaning: "Number of cats the wave carried off the screen (byte 11), counted on the frame after it leaves; chooses the score and the popup tile ($40 + count)"
+    values: []
+    transitions:
+      - from: any
+        to: 0
+        when: "The wave leaves the screen"
+        reimpl: "MansionWorld::resolve_microwave (swept_count starts at 0)"
+        writer_pcs: ["$C8FD"]
+        decided_at: ["$C8A8", "$C8B0"]
+        confidence: verified
+        evidence: ["$C8FD", "idle 2727", "idle 4854"]
+        verified_by: [{scene: idle, frames: "4854"}]
+      - from: n
+        to: n+1
+        when: "Each carried cat (state $11) sees the wave at state 5 or more: it counts itself and goes to the chimney (meowky.state $11 -> $12)"
+        reimpl: "MansionWorld::resolve_microwave (++swept_count for each wave-carried cat)"
+        writer_pcs: ["$ED8A"]
+        decided_at: ["$ED66"]
+        confidence: verified
+        evidence: ["$ED61-$ED8A", "idle 4855 (Meowky then Goro: 1, 2)"]
+        verified_by: [{scene: idle, frames: "4855"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$C8FD", "$C912-$C92D", "$ED8A", "score tables $D49E (200 400 800 1200 1600 2000 3000 4000 5000) and $D4B2 (twice that, with Goro)"]
+    reimpl:
+      object: MicrowaveBeam
+      property: score_count_idx_
+      note: "kWaveScorePoints x2 when Goro is carried equals the table $D4B2; the score is added only while flow.mode is $70-$7F ($F263), in reimpl/ while hud.score_enabled"
+    params: []
+
+  - id: microwave.popup2
+    kind: game
+    object: microwave
+    address: "$1290"
+    size: 1
+    slots:
+      stride: 48
+      count: 4
+    meaning: "Second popup tile of a slot (bytes 16-31: state, x 17-19, row 20, tile 24, routine 30): \"00\" behind the count; starts 16 px behind the head once the head is 13 px inside the screen edge"
+    values:
+      - {value: 0, name: idle, meaning: Not shown}
+      - {value: 7, name: wait_down, meaning: "Set with the head (state 7): waits for the head to be 13 px in"}
+      - {value: 8, name: wait_up, meaning: "Set with the head (state 8)"}
+      - {value: 9, name: fly_down, meaning: "Flying to lower x"}
+      - {value: 10, name: fly_up, meaning: "Flying to higher x"}
+    transitions:
+      - from: 0
+        to: "7 or 8"
+        when: "The popup starts: same state as the head; tile $40 (state 7) or $40 + count (state 8), the head's row"
+        reimpl: "MicrowaveBeam::start_score_popup (score_slot1_active_ = false)"
+        writer_pcs: ["$C945", "$C987", "$C93A", "$C996", "$C9AA", "$C961", "$C9AF"]
+        decided_at: ["$C934"]
+        confidence: verified
+        evidence: ["$C938-$C961", "$C983-$C9B2", "idle 4855 ($1320 = 7, $1328 = $40, $1324 = $D6)"]
+        verified_by: [{scene: idle, frames: "4855"}]
+      - from: "7 or 8"
+        to: "9 or 10"
+        when: "The head is at least 13 px inside the edge it came from (and the head is still running): x = head x + 16 (9) or - 16 (10)"
+        reimpl: "MicrowaveBeam::update (score_slot1_active_ once right_edge - score_wx_ >= 13)"
+        writer_pcs: ["$CA5E", "$CA66", "$CAA1", "$CAA9"]
+        decided_at: ["$CA4E", "$CA5A", "$CA92", "$CA9D"]
+        confidence: verified
+        evidence: ["$CA3C-$CAAC", "idle 4859 ($1320 = 9, x $0178)"]
+        verified_by: [{scene: idle, frames: "4859"}]
+      - from: "9 or 10"
+        to: 0
+        when: "It moves by its own speed (bytes 21-22, $0300 from round setup) until x + $11 is below the left edge (9) or x above the right edge (10); then the routine is reset to $CA3C"
+        reimpl: "MicrowaveBeam::update (the tile is drawn at score_wx_ + 16 until the popup ends)"
+        writer_pcs: ["$CA75", "$CA78", "$CAB7", "$CABA", "$CAC6", "$CACC", "$CAD2"]
+        decided_at: ["$CA73", "$CA81", "$CA87", "$CAB5", "$CAC4"]
+        confidence: verified
+        evidence: ["$CA6A-$CAD5", "idle 4859-4928 (cleared 4928)"]
+        verified_by: [{scene: idle, frames: "4859-4928"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$CA3C-$CAD5", "the moving-up path ($CA8B-$CABA) is not seen in the masters"]
+    reimpl:
+      object: MicrowaveBeam
+      property: score_slot1_active_
+      note: "reimpl/ draws the tiles at fixed 16 px steps from the head; the ROM moves each tile on its own at the same speed, so they stay 16 px apart"
+    params:
+      - {name: popup_gap, rom: 13, rom_unit: px, reimpl: 13, reimpl_unit: px, evidence: ["$CA4E", "MicrowaveBeam::update"]}
+
+  - id: microwave.popup3
+    kind: game
+    object: microwave
+    address: "$12A0"
+    size: 1
+    slots:
+      stride: 48
+      count: 4
+    meaning: "Third popup tile (bytes 32-47 as popup2 at +16): \"x2\" ($4B), only when Goro was carried; starts 13 px after popup2 is in"
+    values:
+      - {value: 0, name: idle, meaning: Not shown}
+      - {value: 7, name: wait_down, meaning: "Waiting for popup2"}
+      - {value: 8, name: wait_up, meaning: "Waiting for popup2"}
+      - {value: 9, name: fly_down, meaning: "Flying to lower x"}
+      - {value: 10, name: fly_up, meaning: "Flying to higher x"}
+    transitions:
+      - from: 0
+        to: "7 or 8"
+        when: "The popup starts and Goro was carried ($2200 = $12): tile $4B, or $40 + count when the popup moves up (the order flips)"
+        reimpl: "MicrowaveBeam::start_score_popup (score_has_goro_)"
+        writer_pcs: ["$C94F", "$C991", "$C954", "$C99B", "$C964", "$C9B2"]
+        decided_at: ["$C948", "$C94B", "$C98A", "$C98D"]
+        confidence: verified
+        evidence: ["$C948-$C954", "idle 4855 ($1330 = 7, $1338 = $4B)"]
+        verified_by: [{scene: idle, frames: "4855"}]
+      - from: "7 or 8"
+        to: "9 or 10"
+        when: "popup2 is flying (state above 8) and 13 px inside the edge: x = popup2 x + 16 or - 16"
+        reimpl: "MicrowaveBeam::update (score_slot2_active_)"
+        writer_pcs: ["$CB3E", "$CB47", "$CB84", "$CB8D"]
+        decided_at: ["$CB1B", "$CB2D", "$CB3A", "$CB74", "$CB80"]
+        confidence: verified
+        evidence: ["$CB12-$CB90", "idle 4863 ($1330 = 9, x $017C)"]
+        verified_by: [{scene: idle, frames: "4863"}]
+      - from: "9 or 10"
+        to: 0
+        when: "As popup2: moves by bytes 37-38 until off the screen; routine back to $CB12"
+        reimpl: "MicrowaveBeam::update (the popup ends with its last tile)"
+        writer_pcs: ["$CB56", "$CB59", "$CB9B", "$CB9E", "$CBAA", "$CBB0", "$CBB6"]
+        decided_at: ["$CB54", "$CB62", "$CB68", "$CB99", "$CBA8"]
+        confidence: verified
+        evidence: ["$CB4B-$CBB9", "idle 4863-4934 (cleared 4934)"]
+        verified_by: [{scene: idle, frames: "4863-4934"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$CB12-$CBB9", "the moving-up path is not seen in the masters"]
+    reimpl:
+      object: MicrowaveBeam
+      property: score_slot2_active_
+      note: "Tile 11 of sprites/wave_scores is \"x2\""
+    params: []
+
+  - id: microwave.current
+    kind: game
+    object: microwave
+    address: "$201C"
+    size: 2
+    slots: null
+    meaning: "Mappy's byte 28: the microwave slot that started last; the catch and round-clear code waits while its state is not 0 and its popup tiles run"
+    values: []
+    transitions:
+      - from: any
+        to: slot
+        when: "A wave starts (state 1/2 -> 3/4)"
+        reimpl: "MansionWorld::microwave_busy (one beam)"
+        writer_pcs: ["$C878"]
+        decided_at: ["$C826"]
+        confidence: verified
+        evidence: ["$C878", "idle 2613 ($1280)", "idle 4617 ($1310)"]
+        verified_by: [{scene: idle, frames: "4617"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$C878", "$AE47-$AE80", "$ADAE-$ADE1"]
+    reimpl:
+      object: MansionWorld
+      property: null
+      note: "microwave_busy() checks the one beam and its popup"
+    params: []
+
+  - id: meowky.state
+    kind: game
+    object: meowky
+    address: "$2230"
+    size: 1
+    slots:
+      stride: 48
+      end: "Goro at $2200 and the Meowky slots from $2230 up to $2410 or a byte 0 of $FF"
+    meaning: "A cat's state (byte 0, like mappy.state); this row has the wave states only, the rest are in the cat sub-phases"
+    values:
+      - {value: "$0D", name: parked, meaning: "meowky.routine $ED50"}
+      - {value: "$10", name: caught_by_wave, meaning: "The wave touched it; its routine is now $ED58"}
+      - {value: "$11", name: carried, meaning: "Moves with the wave"}
+      - {value: "$12", name: chimney, meaning: "Counted, waits above the chimney, then falls ($E82D)"}
+    transitions:
+      - from: "below $10"
+        to: "$10"
+        when: "A wave in state 3/4 on the screen finds a cat with byte 38 = 0 and state below $10 within 12 px above to 28 px below its row and 15 px either side; the cat's byte 28 = the slot, routine $ED58. Parked cats ($0D) are caught too"
+        reimpl: "MansionWorld::resolve_microwave (MicrowaveBeam::hits_cat -> CatActor::sweep_by_microwave)"
+        writer_pcs: ["$C8E5", "$C8E7"]
+        decided_at: ["$C8BC", "$C8C3", "$C8C8", "$C8D2", "$C8E1"]
+        confidence: verified
+        evidence: ["$C8B2-$C8F2", "idle 2628 (howto Meowky)", "idle 4633 (Meowky), 4666 (Goro)"]
+        verified_by: [{scene: idle, frames: "2628"}, {scene: idle, frames: "4633"}, {scene: idle, frames: "4666"}]
+      - from: "$10"
+        to: "$11"
+        when: "Its next update ($ED58)"
+        reimpl: "CatActor::sweep_by_microwave (State::SweptByWave at once)"
+        writer_pcs: ["$ED5A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$ED58-$ED5E", "idle 4634, 4667"]
+        verified_by: [{scene: idle, frames: "4634"}]
+      - from: "$11"
+        to: "$12"
+        when: "The wave's state is 5 or more: count into the wave (microwave.carried), wait ticks = 4, 5, ... in update order ($13D9), x = $00DC, y = 0"
+        reimpl: "CatActor::enter_chimney_wait (State::ChimneyWait, Meowkies first, then Goro)"
+        writer_pcs: ["$ED85"]
+        decided_at: ["$ED66"]
+        confidence: verified
+        evidence: ["$ED83-$EDA2", "idle 4855"]
+        verified_by: [{scene: idle, frames: "4855"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$C8B2-$C8F2", "$ED58-$EDBE", "the other states belong to the cat sub-phases"]
+    reimpl:
+      object: CatActor
+      property: state_
+      note: "SweptByWave = $10/$11, ChimneyWait = $12; the hit box is ±13 px in reimpl/ world x, measured against the masters (the ROM's ±15 is in its own x, with the cat's x one less)"
+    params:
+      - {name: hit_half_width, rom: 15, rom_unit: px, reimpl: 13, reimpl_unit: px, evidence: ["$C8D6-$C8E1", "MicrowaveBeam::hits_cat (idle 2631)"]}
+
+  - id: meowky.x
+    kind: game
+    object: meowky
+    address: "$2231"
+    size: 3
+    slots:
+      stride: 48
+      end: "Goro at $2201, Meowkies from $2231"
+    meaning: "A cat's position across the mansion (like mappy.x); this row has the wave rows only"
+    values: []
+    transitions:
+      - from: n
+        to: "n +/- wave speed"
+        when: "Carried ($11): moves by the wave's speed in the wave's direction while the wave is in state 3/4; moving down, a borrow clears the high byte (CLR, not DEC: the same while x is below $200)"
+        reimpl: "CatActor::step_live_physics (SweptByWave moves with the beam)"
+        writer_pcs: ["$ED74", "$ED7E", "$ED80"]
+        decided_at: ["$ED66", "$ED6C", "$ED72", "$ED7C"]
+        confidence: verified
+        evidence: ["$ED61-$ED82", "idle 4635-4854 ($2232 Meowky, $2202 Goro)", "idle 4749/4754 carry"]
+        verified_by: [{scene: idle, frames: "4635-4854"}]
+      - from: any
+        to: "$00DC"
+        when: "Counted ($12): moved above the chimney"
+        reimpl: "CatActor::enter_chimney_wait (wx_ = kChimneyDropWx)"
+        writer_pcs: ["$EDA0"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$ED9D-$EDA0", "idle 4856"]
+        verified_by: [{scene: idle, frames: "4856"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$ED61-$EDA0"]
+    reimpl:
+      object: CatActor
+      property: wx_
+      note: "World x"
+    params: []
+
+  - id: meowky.y
+    kind: game
+    object: meowky
+    address: "$2234"
+    size: 1
+    slots:
+      stride: 48
+      end: "Goro at $2204, Meowkies from $2234"
+    meaning: "A cat's row position (like mappy.y); this row has the wave row only"
+    values: []
+    transitions:
+      - from: any
+        to: 0
+        when: "Counted ($12): moved to the top, above the chimney"
+        reimpl: "CatActor::enter_chimney_wait (uy_ = kChimneySpawnUy)"
+        writer_pcs: ["$EDA2"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$EDA2", "idle 4856"]
+        verified_by: [{scene: idle, frames: "4856"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$EDA2"]
+    reimpl:
+      object: CatActor
+      property: uy_
+      note: "World y"
+    params: []
+
+  - id: meowky.timer
+    kind: game
+    object: meowky
+    address: "$2247"
+    size: 1
+    slots:
+      stride: 48
+      end: "Goro at $2217, Meowkies from $2247"
+    meaning: "A cat's byte 23, a countdown used by several routines; this row has the chimney wait only"
+    values: []
+    transitions:
+      - from: any
+        to: "4, 5, ..."
+        when: "Counted ($12): the order in which the carried cats counted themselves that frame, from 4 ($13D9 = 3, +1 for each)"
+        reimpl: "CatActor::enter_chimney_wait (4 + slot_index ticks; Meowkies first, then Goro)"
+        writer_pcs: ["$ED9A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$ED8C-$ED9A", "idle 4856 (Meowky 4, Goro 5)"]
+        verified_by: [{scene: idle, frames: "4856"}]
+      - from: n
+        to: n-1
+        when: "Each time the free-running down counter $13B6 has lost bit 5 (it is cleared, then counts down from $FF: every 33 frames); at 0 byte 27 is cleared and the cat falls in ($E82D)"
+        reimpl: "CatActor::update_live ChimneyWait (chimney_wait_sec_ = ticks x 33 frames)"
+        writer_pcs: ["$EDB5", "$EDBB"]
+        decided_at: ["$EDAD", "$EDB8"]
+        confidence: verified
+        evidence: ["$EDA4-$EDBE", "$FF6C-$FF74 ($13B1-$13B7 count down every frame)", "idle 4889-4988 (Meowky falls 4988), 4889-5021 (Goro 5021)"]
+        verified_by: [{scene: idle, frames: "4889-5021"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$ED8C-$EDBE"]
+    reimpl:
+      object: CatActor
+      property: chimney_wait_sec_
+      note: "Counted from the step the cat enters the wait; the ROM's ticks follow the shared $13B6, so the first tick can come earlier"
+    params:
+      - {name: chimney_tick, rom: 33, rom_unit: frame, reimpl: 0.5445, reimpl_unit: s, evidence: ["$EDAA-$EDB2", "enter_chimney_wait"]}
 
 draw_rules:
   - id: trampoline.color
@@ -2177,6 +2632,56 @@ draw_rules:
       note: "kPowerDoorColorCycle (8 steps, kFlashStepSec) with the start step set by the scene"
     params:
       - {name: flash_step, rom: 3, rom_unit: frame, reimpl: 0.0495, reimpl_unit: s, evidence: ["$C6E1-$C6EB"]}
+
+  - id: microwave.sprite
+    object: microwave
+    derived_from: [microwave.state, microwave.x, microwave.row]
+    rule: "Each slot head is one sprite ($1132 + 2 x slot): tile byte 8 ($32 wave; $40 + count or $4B for the popup head), colour byte 9, flags byte 10 (OR 4 at the start, OR 2 when moving up = flipped, 0 for the popup); position from x and row through $F234 (row in $13E3); idle slots clear their sprite. With the screen flipped the sprite is moved 16 up"
+    writer_pcs: ["$C82A", "$C839", "$C83D", "$C841", "$C847", "$C85F", "$C863", "$C87C", "$C882", "$C894", "$C90D", "$C93F", "$C9A0", "$C9A6"]
+    confidence: verified
+    evidence: ["$C81A-$C871", "$C87A-$C894", "idle 2613 (tile $32, flags 4)", "idle 4618-4853 (flags 6)", "idle 4855 (tile $42)"]
+    reimpl:
+      object: MicrowaveBeam
+      property: null
+      note: "emit_draw: the wave is a procedural MicrowaveDrawCmd, the popup sprites/wave_scores tiles"
+    params: []
+  - id: microwave.palette
+    object: microwave
+    derived_from: [microwave.state]
+    rule: "Byte 7 counts every frame of motion and wraps at 12; colour = byte 7 / 4 (0, 1, 2): the wave and the popup cycle three colours, 4 frames each"
+    writer_pcs: ["$C9EE", "$C9F9", "$C9FD"]
+    confidence: verified
+    evidence: ["$C9EE-$C9FD", "idle 2614-2726 (reset every 12 frames)"]
+    reimpl:
+      object: MicrowaveBeam
+      property: null
+      note: "emit_draw: pal = (age frames / 4) % 3 for the popup; the procedural wave blends the three colours"
+    params:
+      - {name: colour_step, rom: 4, rom_unit: frame, reimpl: 0.066, reimpl_unit: s, evidence: ["$C9F0-$C9F2"]}
+  - id: microwave.popup_sprites
+    object: microwave
+    derived_from: [microwave.popup2, microwave.popup3]
+    rule: "popup2 and popup3 each draw one sprite ($113A / $1142 + 2 x slot) with their tile (bytes 24 / 40), the head's colour (byte 9) and their own x and row (row in $13E3) while their state is above 8, else the sprite is cleared"
+    writer_pcs: ["$CA19", "$CA1D", "$CA22", "$CA2D", "$CAEF", "$CAF3", "$CAF8", "$CB03"]
+    confidence: verified
+    evidence: ["$CA00-$CA3B", "$CAD6-$CB11", "idle 4859-4934"]
+    reimpl:
+      object: MicrowaveBeam
+      property: null
+      note: "emit_draw emits the count, \"00\" and \"x2\" tiles"
+    params: []
+  - id: meowky.wave_colour
+    object: meowky
+    derived_from: [meowky.state]
+    rule: "A cat caught by a wave gets colour 0 (byte 11) for as long as it is carried"
+    writer_pcs: ["$ED5C"]
+    confidence: verified
+    evidence: ["$ED5C", "idle 4634 ($223B = 0)", "byte 11 is the sprite colour ($C1AD)"]
+    reimpl:
+      object: CatActor
+      property: null
+      note: "select_sprite_frame: SweptByWave draws frame 6 with the stunned palette"
+    params: []
 
 write_sites:
   - pc: "$C654"
@@ -2354,3 +2859,13 @@ write_sites:
     meaning: "Door task: the door's column ($20E2 & $FFE0) in $13D7 to place the microwave"
     confidence: verified
     evidence: ["$C75C-$C766", "idle 2613"]
+  - pc: "$ED8E"
+    category: temp
+    meaning: "Carried cat being counted: $13D9 = 3, the base of the chimney order"
+    confidence: verified
+    evidence: ["$ED8C-$ED8E", "idle 4855"]
+  - pc: "$ED94"
+    category: temp
+    meaning: "Next frame: $13D9 + 1 for each counted cat (4, 5, ...), copied to its byte 23"
+    confidence: verified
+    evidence: ["$ED94-$ED9A", "idle 4856"]

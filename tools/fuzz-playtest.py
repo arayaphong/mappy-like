@@ -356,6 +356,32 @@ def scenario_door_toggle(program):
     return {"name": "door_toggle_r1", "steps": 420, "violations": violations}
 
 
+def scenario_microwave_after_catch(program):
+    # Round 2, evasive seed 1: a cat swept by a wave scores 200 and Mappy is caught at step 1819
+    # while the score popup still flies. The ROM ($AE47-$AE80) keeps the wave and its popup
+    # running and starts the death sequence only when both are gone
+    # (knowledge/maps/states.yaml flow.mode $72).
+    inp = make_evasive_play_script(240, 2600, seed=1)
+    records = run_trace(program, 2600, "play", 2, inp)
+    violations = check_universal_invariants(records)
+    caught = next((i for i in range(1, len(records))
+                   if records[i].get("caught") and not records[i - 1].get("caught")
+                   and records[i]["microwave"] and records[i]["microwave"]["score"]), None)
+    if caught is None:
+        violations.append({"rule": "SETUP", "step": caught or 0,
+                           "detail": "no catch while the wave score popup is on screen"})
+        return {"name": "microwave_after_catch_r2", "steps": 2600, "violations": violations}
+    quiet = next((i for i in range(caught, len(records))
+                  if records[i]["microwave"] and not records[i]["microwave"]["active"]
+                  and not records[i]["microwave"]["score"]), None)
+    end = next((i for i in range(caught, len(records))
+                if records[i]["scene_phase"] in ("game_over", "respawn_ready")), None)
+    if quiet is None or end is None or quiet <= caught + 1 or end - quiet != 294:
+        violations.append({"rule": "WAVE_BEFORE_DEATH", "step": caught,
+                           "detail": f"caught {caught}, popup gone {quiet}, death sequence over {end} (want 294 after the popup)"})
+    return {"name": "microwave_after_catch_r2", "steps": 2600, "violations": violations}
+
+
 def scenario_goro_no_freeze(program, round_num, seed, steps=2600):
     inp = make_evasive_play_script(240, steps, seed=seed)
     records = run_trace(program, steps, "play", round_num, inp)
@@ -440,6 +466,7 @@ KNOWN_FAILURES = {}
 SCENARIOS = {
     "trampoline_break_r1": lambda p: scenario_trampoline_break(p),
     "door_toggle_r1": lambda p: scenario_door_toggle(p),
+    "microwave_after_catch_r2": lambda p: scenario_microwave_after_catch(p),
     "goro_no_freeze_r1": lambda p: scenario_goro_no_freeze(p, 1, 701),
     "goro_no_freeze_r2": lambda p: scenario_goro_no_freeze(p, 2, 702),
     "goro_no_freeze_r4": lambda p: scenario_goro_no_freeze(p, 4, 711, steps=2000),

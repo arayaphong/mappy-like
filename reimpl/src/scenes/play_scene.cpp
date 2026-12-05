@@ -483,6 +483,14 @@ double PlayScene::advance(double dt_sec) {
             }
 
             case Phase::CaughtAndDeath: {
+                if (phase_sec_ <= kTimeEpsilon && world_.microwave_busy()) {
+                    // The end sequence waits until the wave and its score popup are gone.
+                    const double wait_dt = std::min(remaining, kSimStepSec);
+                    world_.step_microwave_only(wait_dt);
+                    remaining -= wait_dt;
+                    update_caught_pose();
+                    break;
+                }
                 double step_dt = std::min(remaining, std::max(0.0, kDeathTotalSec - phase_sec_));
                 if (!death_sfx_played_ && phase_sec_ + kTimeEpsilon < kDeathFreezeSec) {
                     step_dt = std::min(step_dt, kDeathFreezeSec - phase_sec_);
@@ -514,6 +522,12 @@ double PlayScene::advance(double dt_sec) {
             }
 
             case Phase::RoundClear: {
+                if (phase_sec_ <= kTimeEpsilon && world_.microwave_busy()) {
+                    const double wait_dt = std::min(remaining, kSimStepSec);
+                    world_.step_microwave_only(wait_dt);
+                    remaining -= wait_dt;
+                    break;
+                }
                 double step_dt = std::min(remaining, std::max(0.0, kClearTotalSec - phase_sec_));
                 if (!clear_cats_hidden_ && phase_sec_ + kTimeEpsilon < kClearHideCatsSec) {
                     step_dt = std::min(step_dt, kClearHideCatsSec - phase_sec_);

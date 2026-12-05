@@ -163,6 +163,138 @@ MansionLayout make_round1_layout() {
 
 namespace {
 
+// Door layout of each round in a 16-round cycle (rounds 1-16, then again from 17); empty = bonus round.
+// {wx, uy, is_power, opens_right} with wx the left edge of the 24x24 swing box.
+const std::array<std::vector<DoorDef>, 16> kRoundDoors = {{
+    {  // Round 1
+        {352.0, 72.0, true, false},
+        {80.0, 72.0, false, true},
+        {224.0, 104.0, false, true},
+        {80.0, 104.0, true, true},
+        {352.0, 136.0, false, false},
+        {208.0, 168.0, false, false},
+        {80.0, 168.0, false, true},
+        {352.0, 200.0, true, false},
+        {208.0, 232.0, false, false},
+        {80.0, 232.0, true, true},
+    },
+    {  // Round 2
+        {352.0, 72.0, true, false},
+        {32.0, 72.0, false, true},
+        {264.0, 104.0, false, false},
+        {208.0, 136.0, false, false},
+        {80.0, 136.0, true, true},
+        {312.0, 168.0, false, true},
+        {80.0, 168.0, false, true},
+        {352.0, 232.0, true, false},
+        {224.0, 232.0, false, true},
+        {80.0, 232.0, true, true},
+    },
+    {},  // Round 3: bonus
+    {  // Round 4
+        {352.0, 72.0, false, false},
+        {80.0, 72.0, true, true},
+        {360.0, 104.0, true, false},
+        {32.0, 104.0, false, true},
+        {360.0, 200.0, true, false},
+        {352.0, 232.0, false, false},
+        {80.0, 232.0, true, true},
+    },
+    {  // Round 5
+        {128.0, 72.0, false, true},
+        {360.0, 104.0, true, false},
+        {72.0, 104.0, true, true},
+        {32.0, 168.0, false, true},
+        {400.0, 168.0, false, false},
+        {360.0, 200.0, true, false},
+        {72.0, 200.0, true, true},
+        {352.0, 232.0, false, false},
+        {112.0, 232.0, false, false},
+    },
+    {  // Round 6
+        {352.0, 72.0, true, false},
+        {80.0, 72.0, true, true},
+        {400.0, 104.0, false, false},
+        {360.0, 136.0, false, false},
+        {32.0, 104.0, false, true},
+        {360.0, 200.0, true, false},
+        {280.0, 232.0, false, true},
+        {80.0, 232.0, true, true},
+    },
+    {},  // Round 7: bonus
+    {  // Round 8
+        {360.0, 72.0, false, false},
+        {400.0, 104.0, false, false},
+        {32.0, 104.0, false, true},
+        {360.0, 136.0, true, false},
+        {72.0, 136.0, false, true},
+        {376.0, 168.0, false, true},
+        {72.0, 168.0, true, true},
+        {184.0, 200.0, true, true},
+        {360.0, 232.0, false, false},
+        {72.0, 232.0, true, true},
+    },
+    {  // Round 9
+        {360.0, 72.0, true, false},
+        {376.0, 104.0, true, true},
+        {72.0, 136.0, false, true},
+        {376.0, 200.0, false, true},
+        {168.0, 200.0, true, false},
+        {32.0, 200.0, false, true},
+        {208.0, 232.0, false, false},
+        {72.0, 232.0, true, true},
+    },
+    {  // Round 10
+        {56.0, 104.0, true, false},
+        {360.0, 104.0, true, false},
+        {72.0, 136.0, false, true},
+        {376.0, 168.0, false, true},
+        {168.0, 200.0, true, false},
+        {32.0, 200.0, false, true},
+        {208.0, 232.0, true, false},
+    },
+    {},  // Round 11: bonus
+    {  // Round 12
+        {264.0, 72.0, false, false},
+        {80.0, 72.0, true, true},
+        {280.0, 104.0, true, true},
+        {152.0, 136.0, true, false},
+        {280.0, 168.0, false, true},
+        {280.0, 232.0, false, true},
+        {168.0, 232.0, true, true},
+    },
+    {  // Round 13
+        {352.0, 72.0, true, false},
+        {128.0, 72.0, true, true},
+        {312.0, 104.0, false, false},
+        {120.0, 136.0, false, true},
+        {280.0, 168.0, true, true},
+        {32.0, 168.0, false, true},
+        {280.0, 232.0, false, true},
+        {152.0, 232.0, true, false},
+    },
+    {  // Round 14
+        {280.0, 72.0, true, true},
+        {168.0, 72.0, true, true},
+        {280.0, 168.0, true, true},
+        {152.0, 200.0, true, false},
+    },
+    {},  // Round 15: bonus
+    {  // Round 16
+        {352.0, 72.0, false, false},
+        {80.0, 72.0, false, true},
+        {208.0, 104.0, true, false},
+        {352.0, 136.0, false, false},
+        {264.0, 136.0, false, false},
+        {80.0, 136.0, false, true},
+        {224.0, 168.0, true, true},
+        {312.0, 200.0, false, true},
+        {32.0, 200.0, false, true},
+        {352.0, 232.0, true, false},
+        {80.0, 232.0, true, true},
+    },
+}};
+
 bool contains_wx(const std::vector<double>& xs, double wx) {
     for (double x : xs) {
         if (std::abs(x - wx) < 0.5) {
@@ -221,44 +353,13 @@ MansionLayout make_round_layout(int round_number) {
 
     MansionLayout layout = make_round1_layout();
 
-    const std::vector<DoorDef> doors_round2 = {
-        {352.0, 72.0,  true,  false},
-        {32.0,  72.0,  false, true},
-        {264.0, 104.0, false, false},
-        {208.0, 136.0, false, false},
-        {80.0,  136.0, true,  true},
-        {312.0, 168.0, false, true},
-        {80.0,  168.0, false, true},
-        {352.0, 232.0, true,  false},
-        {224.0, 232.0, false, true},
-        {80.0,  232.0, true,  true},
-    };
-    const std::vector<DoorDef> doors_attic_a = {
-        {352.0, 72.0,  false, false},
-        {80.0,  72.0,  true,  true},
-        {360.0, 104.0, true,  false},
-        {32.0,  104.0, false, true},
-        {360.0, 200.0, true,  false},
-        {352.0, 232.0, false, false},
-        {80.0,  232.0, true,  true},
-    };
-    const std::vector<DoorDef> doors_attic_b = {
-        {352.0, 72.0,  false, false},
-        {80.0,  72.0,  false, true},
-        {208.0, 104.0, true,  false},
-        {352.0, 136.0, false, false},
-        {264.0, 136.0, false, false},
-        {80.0,  136.0, false, true},
-        {224.0, 168.0, true,  true},
-        {312.0, 200.0, false, true},
-        {32.0,  200.0, false, true},
-        {352.0, 232.0, true,  false},
-        {80.0,  232.0, true,  true},
-    };
+    const std::vector<DoorDef>& round_doors = kRoundDoors[static_cast<std::size_t>((round_number - 1) & 15)];
+    if (!round_doors.empty()) {
+        layout.doors = round_doors;
+    }
 
     if (ord == 2) {
         layout.roof_image = "house/roof_green";
-        layout.doors = doors_round2;
         rebuild_beam_notches(layout);
         return layout;
     }
@@ -287,20 +388,6 @@ MansionLayout make_round_layout(int round_number) {
             "house/roof_green",
         };
         layout.roof_image = kClassicRoofs[static_cast<std::size_t>(color_idx)];
-    }
-
-    switch (cycle_idx % 4) {
-        case 0:
-            layout.doors = doors_attic_a;
-            break;
-        case 1:
-            layout.doors = doors_attic_b;
-            break;
-        case 2:
-            layout.doors = doors_round2;
-            break;
-        default:
-            break;
     }
 
     rebuild_beam_notches(layout);

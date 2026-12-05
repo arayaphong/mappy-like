@@ -16,9 +16,10 @@ public:
     void set_closed_color_idx(int idx) { closed_color_idx_ = idx; }
     void update_flash(double dt_sec);
 
-    bool is_closed() const { return !opening_ && progress_ <= 0.0; }
+    bool is_closed() const { return !opening_ && !closing_ && progress_ <= 0.0; }
     bool is_opening() const { return opening_ && progress_ < 3.0; }
-    bool is_open() const { return progress_ >= 3.0; }
+    bool is_closing() const { return closing_; }
+    bool is_open() const { return !closing_ && progress_ >= 3.0; }
     bool is_power() const { return is_power_; }
     bool opens_right() const { return opens_right_; }
     double wx() const { return wx_; }
@@ -30,6 +31,10 @@ public:
     bool open();
     // Open the door visually without triggering microwave wave/SFX.
     bool open_without_beam();
+    // Swing a fully open door shut again (the same three steps backwards).
+    // A power door that has fired its microwave closes as a normal door.
+    // Returns true if closing just began.
+    bool close();
 
     // Advance door swing animation.
     // Outputs one-shot edge triggers on the step they cross.
@@ -52,6 +57,9 @@ private:
     bool opening_ = false;
     double open_sec_ = 0.0;
     double progress_ = 0.0;
+    bool closing_ = false;
+    double close_sec_ = 0.0;
+    bool fired_microwave_ = false;
 
     bool flashing_ = false;
     double flash_sec_ = 0.0;

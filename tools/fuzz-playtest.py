@@ -334,6 +334,28 @@ def scenario_trampoline_break(program):
     return {"name": "trampoline_break_r1", "steps": 1100, "violations": violations}
 
 
+def scenario_door_toggle(program):
+    # Round 1: Mappy enters at x=407 on the bottom floor; turn left, then press the button three times.
+    # The ROM door task (knowledge/maps/states.yaml door.swing) steps a requested door 0->3 (open),
+    # and a request on an open door steps it 3->6 = shut: each press toggles the nearest door in front.
+    inp = ("300 p1_left press\n303 p1_left release\n"
+           "320 p1_button press\n322 p1_button release\n"
+           "345 p1_button press\n347 p1_button release\n"
+           "380 p1_button press\n382 p1_button release\n")
+    records = run_trace(program, 420, "play", 1, inp)
+    violations = check_universal_invariants(records)
+    states = []
+    for r in records:
+        d = r["doors"][8]
+        st = "open" if d["open"] else "closing" if d.get("closing") else "closed" if d["closed"] else "opening"
+        if not states or states[-1] != st:
+            states.append(st)
+    want = ["closed", "opening", "open", "closing", "closed", "opening", "open"]
+    if states != want:
+        violations.append({"rule": "DOOR_TOGGLE", "step": 419, "detail": f"door 8 went {states}, want {want}"})
+    return {"name": "door_toggle_r1", "steps": 420, "violations": violations}
+
+
 def scenario_goro_no_freeze(program, round_num, seed, steps=2600):
     inp = make_evasive_play_script(240, steps, seed=seed)
     records = run_trace(program, steps, "play", round_num, inp)
@@ -417,6 +439,7 @@ KNOWN_FAILURES = {}
 
 SCENARIOS = {
     "trampoline_break_r1": lambda p: scenario_trampoline_break(p),
+    "door_toggle_r1": lambda p: scenario_door_toggle(p),
     "goro_no_freeze_r1": lambda p: scenario_goro_no_freeze(p, 1, 701),
     "goro_no_freeze_r2": lambda p: scenario_goro_no_freeze(p, 2, 702),
     "goro_no_freeze_r4": lambda p: scenario_goro_no_freeze(p, 4, 711, steps=2000),

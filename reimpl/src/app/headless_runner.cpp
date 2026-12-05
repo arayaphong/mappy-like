@@ -130,6 +130,7 @@ struct StateSnapshot {
         bool closed = false;
         bool opening = false;
         bool open = false;
+        bool closing = false;
     };
     std::vector<DoorEntry> doors;
 };
@@ -220,6 +221,7 @@ StateSnapshot capture_snapshot(const GameSession& session) {
             door.is_closed(),
             door.is_opening(),
             door.is_open(),
+            door.is_closing(),
         });
     }
 
@@ -306,7 +308,8 @@ void write_state_jsonl_line(std::ostream& out,
             out << ",\"power\":" << (d.power ? "true" : "false")
                 << ",\"closed\":" << (d.closed ? "true" : "false")
                 << ",\"opening\":" << (d.opening ? "true" : "false")
-                << ",\"open\":" << (d.open ? "true" : "false") << "}";
+                << ",\"open\":" << (d.open ? "true" : "false")
+                << ",\"closing\":" << (d.closing ? "true" : "false") << "}";
         }
         out << "]";
     } else {

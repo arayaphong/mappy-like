@@ -78,6 +78,8 @@ public:
 
     // Trigger opening a specific closed door (both from PlayerInput::action_door or director).
     void open_door(std::size_t door_index);
+    // Mappy's button on a door: open it if closed, close it if open, nothing while it swings.
+    void press_door(std::size_t door_index);
 
 private:
     MansionLayout layout_;

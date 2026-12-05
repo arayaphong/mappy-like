@@ -16,6 +16,17 @@ constexpr double kSwingLeadSec = 1.0 * kSimStepSec;
 constexpr double kSwingStepSec = 3.0 * kSimStepSec;
 constexpr double kMicrowaveFireSec = 8.0 * kSimStepSec;
 constexpr double kMicrowaveSfxSec = 10.0 * kSimStepSec;
+
+// Swing progress 0..3 after sec seconds of moving: a short lead to step 1, then one step every kSwingStepSec.
+double swing_progress(double sec) {
+    if (sec <= 0.0) {
+        return 0.0;
+    }
+    if (sec <= kSwingLeadSec) {
+        return sec / kSwingLeadSec;
+    }
+    return std::min(3.0, 1.0 + (sec - kSwingLeadSec) / kSwingStepSec);
+}
 }  // namespace
 
 Door::Door(double wx, double uy, bool is_power, bool opens_right)
@@ -42,7 +53,7 @@ void Door::update_flash(double dt_sec) {
 }
 
 bool Door::open() {
-    if (opening_ || progress_ > 0.0) {
+    if (opening_ || closing_ || progress_ > 0.0) {
         return false;
     }
     opening_ = true;
@@ -59,20 +70,46 @@ bool Door::open_without_beam() {
     return true;
 }
 
+bool Door::close() {
+    if (!is_open()) {
+        return false;
+    }
+    opening_ = false;
+    closing_ = true;
+    close_sec_ = 0.0;
+    if (fired_microwave_) {
+        is_power_ = false;
+    }
+    return true;
+}
+
 Door::UpdateEvents Door::update(double dt_sec) {
     UpdateEvents ev;
-    if (!opening_ || dt_sec <= 0.0) {
+    if (dt_sec <= 0.0) {
+        return ev;
+    }
+    if (closing_) {
+        close_sec_ += dt_sec;
+        progress_ = 3.0 - swing_progress(close_sec_);
+        if (progress_ <= kTimeEpsilon) {
+            // Shut: the next open() swings it again from the start.
+            progress_ = 0.0;
+            closing_ = false;
+            open_sec_ = 0.0;
+            emitted_slam_ = false;
+            if (is_power_) {
+                emitted_microwave_ = false;
+                emitted_microwave_sfx_ = false;
+            }
+        }
+        return ev;
+    }
+    if (!opening_) {
         return ev;
     }
 
     open_sec_ += dt_sec;
-    if (open_sec_ <= 0.0) {
-        progress_ = 0.0;
-    } else if (open_sec_ <= kSwingLeadSec) {
-        progress_ = open_sec_ / kSwingLeadSec;
-    } else {
-        progress_ = std::min(3.0, 1.0 + (open_sec_ - kSwingLeadSec) / kSwingStepSec);
-    }
+    progress_ = swing_progress(open_sec_);
 
     if (!is_power_ && !emitted_slam_ && open_sec_ + kTimeEpsilon >= kSwingLeadSec) {
         emitted_slam_ = true;
@@ -80,6 +117,7 @@ Door::UpdateEvents Door::update(double dt_sec) {
     }
     if (is_power_ && !emitted_microwave_ && open_sec_ + kTimeEpsilon >= kMicrowaveFireSec) {
         emitted_microwave_ = true;
+        fired_microwave_ = true;
         ev.fire_microwave = true;
     }
     if (is_power_ && !emitted_microwave_sfx_ && open_sec_ + kTimeEpsilon >= kMicrowaveSfxSec) {

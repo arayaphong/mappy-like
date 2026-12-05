@@ -168,6 +168,18 @@ void MansionWorld::open_door(std::size_t door_index) {
     }
 }
 
+void MansionWorld::press_door(std::size_t door_index) {
+    if (door_index >= doors_.size()) {
+        return;
+    }
+    Door& door = doors_[door_index];
+    if (door.is_closed()) {
+        open_door(door_index);
+    } else if (door.is_open()) {
+        door.close();
+    }
+}
+
 void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     if (dt_sec <= 0.0) {
         return;
@@ -245,12 +257,13 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     }
 
     if (input.action_door && mappy_.is_visible() && mappy_.is_on_floor()) {
-        // Open nearest closed door in front of Mappy within camera view on the current floor.
+        // The nearest door in front of Mappy within camera view on the current floor, open or closed:
+        // a closed door opens, an open door closes, a swinging door ignores the press.
         const double scr = camera_.scroll_px();
         std::size_t best_idx = doors_.size();
         double best_hinge = 0.0;
         for (std::size_t i = 0; i < doors_.size(); ++i) {
-            if (!doors_[i].is_closed() || std::abs(doors_[i].floor_uy() - mappy_.uy()) >= 6.0) {
+            if (std::abs(doors_[i].floor_uy() - mappy_.uy()) >= 6.0) {
                 continue;
             }
             const double h_wx = doors_[i].hinge_wx();
@@ -270,7 +283,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
             }
         }
         if (best_idx < doors_.size()) {
-            open_door(best_idx);
+            press_door(best_idx);
         }
     }
 

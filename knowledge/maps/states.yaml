@@ -1223,9 +1223,27 @@ variables:
         decided_at: ["$E581", "$E5C1", "$E5C5", "$E5CB", "$E6E9", "$E727", "$E72B", "$E731"]
         confidence: hypothesis
         evidence: ["$E5BB-$E5D1", "$E721-$E737", "never seen in idle or coin-start; which actor has byte 24 = $38 is not known yet"]
+      - from: 1
+        to: 0
+        when: "The door task steps the door to swing frame 3 (open) or 6 (shut, frame back to 0): the request is served, so each request moves the door one way only"
+        reimpl: "Door::update (opening_ / closing_ end when progress reaches 3 or 0)"
+        writer_pcs: ["$C7A9"]
+        decided_at: ["$C79F", "$C7A5"]
+        confidence: verified
+        evidence: ["$C79B-$C7A9", "idle 2613 ($20E0, opened)", "idle 2628 with a second request poked (shut)"]
+        verified_by: [{scene: idle, frames: "2613"}]
+      - from: any
+        to: 0
+        when: "Round setup clears every door slot ($BEA4)"
+        reimpl: "MansionWorld constructor (doors start closed with no request)"
+        writer_pcs: ["$BF0A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BEC5-$BF10", "coin-start 870"]
+        verified_by: [{scene: coin-start, frames: "870"}]
     level_params: []
-    confidence: partial
-    evidence: ["$EF03-$EFBC", "door task (door sub-phase) reads and clears it"]
+    confidence: verified
+    evidence: ["$EF03-$EFBC", "$C6DB-$C7DB"]
     reimpl:
       object: MansionWorld
       property: null
@@ -1332,6 +1350,14 @@ variables:
         decided_at: ["$E626", "$E68B", "$E692", "$E69C", "$E6A6", "$E677", "$E791", "$E7D6"]
         confidence: hypothesis
         evidence: ["$E672-$E6B9", "$E7D0-$E7E0", "never runs in round 1"]
+      - from: any
+        to: setup
+        when: "Round setup, low nibble of the round index 11-13: both slots cleared, then the slot tiles from the table at $BF94 (bytes 1-2 and 17-18) and routine $CE3C (bytes 14-15 and 30-31)"
+        reimpl: "none: not in reimpl/ yet"
+        writer_pcs: ["$BF6B", "$BF84", "$BF88", "$BF8E", "$BF90"]
+        decided_at: ["$BF5B", "$BF62"]
+        confidence: hypothesis
+        evidence: ["$BF57-$BF93", "not seen: round setup clears the round number ($BC54) in the same frame, so a poke cannot reach it"]
     level_params: []
     confidence: hypothesis
     evidence: ["$E684-$E6B9", "$F1D3-$F233", "$21C0 is listed under sub-phase 2.12 (high rounds) in docs/reimpl-from-states-plan.md: confirm there with a poke of the round number"]
@@ -1710,6 +1736,281 @@ variables:
       note: "MansionWorld::set_frozen stops every actor; reimpl/ does not let the microwave run on (2.5 checks it)"
     params: []
 
+  - id: door.swing
+    kind: game
+    object: door
+    address: "$20E1"
+    size: 1
+    slots:
+      stride: 8
+      end: "byte +$07 of the last slot is $FF"
+    meaning: "Swing frame of a door (byte 1 of a door slot): 0 shut, 1-2 opening, 3 open, 4-5 closing; actors read it to stop, pass or be knocked"
+    values:
+      - {value: 0, name: shut, meaning: "Closed; blocks walking"}
+      - {value: 1, name: opening_1, meaning: "First swing step (tile shape 1)"}
+      - {value: 2, name: opening_2, meaning: "Second swing step (tile shape 2); a power door launches its microwave on the next step"}
+      - {value: 3, name: open, meaning: "Open (tile shape 3); the request is cleared here"}
+      - {value: 4, name: closing_1, meaning: "Shutting again (tile shape 2)"}
+      - {value: 5, name: closing_2, meaning: "Shutting again (tile shape 1); at 6 it is set back to 0"}
+    transitions:
+      - from: n
+        to: n+1
+        when: "The door task runs (every 3 frames while $1449 is set: $13B3 counts to 5 and is cleared) and the slot has a request (byte 0 not 0): one step per run, so a press opens or shuts the door in 3 runs"
+        reimpl: Door::update (opening_ progress 0 -> 3, closing_ progress 3 -> 0)
+        writer_pcs: ["$C79B"]
+        decided_at: ["$C6DE", "$C6E8", "$C6F6"]
+        confidence: verified
+        evidence: ["$C6DB-$C6F6", "$C71C-$C79B", "idle 2607, 2610, 2613 (1, 2, 3 after the request at 2605)", "idle 2622, 2625, 2628 (4, 5, 6) after a second request poked at 2620"]
+        verified_by: [{scene: idle, frames: "2607-2613"}]
+      - from: 6
+        to: 0
+        when: "The step that reaches 6 sets the frame back to 0 (shut) and clears the request"
+        reimpl: Door::update (closing_ ends, progress 0, is_closed)
+        writer_pcs: ["$C7A7"]
+        decided_at: ["$C7A3", "$C7A5"]
+        confidence: partial
+        evidence: ["$C7A3-$C7A9", "not seen in the masters: idle 2628 with a second request poked at 2620"]
+        verified_by: [{scene: idle, frames: "2628", poke: "2620:20E0=01"}]
+      - from: any
+        to: 0
+        when: "Round setup ($BEA4): every door starts shut"
+        reimpl: Door constructor (progress_ 0)
+        writer_pcs: ["$BF0C"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BEC5-$BF10", "coin-start 870"]
+        verified_by: [{scene: coin-start, frames: "870"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$C6DB-$C7DB", "idle 2605-2613", "states.yaml door.push_request"]
+    reimpl:
+      object: Door
+      property: progress_
+      note: "Continuous 0..3 instead of frames 0-5: opening_ runs it up, closing_ (close()) runs it down. A short lead of one step then one swing step per kSwingStepSec; the ROM lead is 1-3 frames, whatever is left until the next task run (2 in idle 2605). MansionWorld::press_door toggles: a closed door opens, an open door closes, a swinging door ignores the press, as a request on a moving slot changes nothing"
+    params:
+      - {name: swing_step, rom: 3, rom_unit: frame, reimpl: 0.0495, reimpl_unit: s, evidence: ["$C6E1-$C6EB", "idle 2607, 2610, 2613"]}
+
+  - id: door.power
+    kind: game
+    object: door
+    address: "$20E5"
+    size: 1
+    slots:
+      stride: 8
+      end: "byte +$07 of the last slot is $FF"
+    meaning: "Power door flag (byte 5 of a door slot): not 0 for a power door; bits 0-1 choose the microwave slot ($1280 + n x $30). Cleared when the door fires, so it is a normal door from then on"
+    values:
+      - {value: 0, name: normal, meaning: "Normal door (or a power door that has fired)"}
+      - {value: "1-7", name: power, meaning: "Power door: flashes while shut and launches a microwave when it opens"}
+    transitions:
+      - from: any
+        to: "layout bits 1-3"
+        when: "Round setup: bits 1-3 of the door's second layout byte"
+        reimpl: "MansionLayout doors (DoorDef::is_power)"
+        writer_pcs: ["$BF08"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BF03-$BF08", "coin-start 870", "round 1 layout: slots 0, 3, 7, 9 are power doors, as reimpl/"]
+        verified_by: [{scene: coin-start, frames: "870"}]
+      - from: power
+        to: 0
+        when: "The door task steps a power door from frame 2 to 3 (it opens): it launches the microwave and clears the flag"
+        reimpl: "Door::update (fire_microwave at kMicrowaveFireSec; fired_microwave_ then close() makes it a normal door)"
+        writer_pcs: ["$C792"]
+        decided_at: ["$C736", "$C74E"]
+        confidence: verified
+        evidence: ["$C734-$C794", "idle 2613 ($20E5 = 0)"]
+        verified_by: [{scene: idle, frames: "2613"}]
+    level_params:
+      - {name: power_doors, meaning: "Which doors of the round are power doors (the layout table, door.position)"}
+    confidence: verified
+    evidence: ["$C6F8-$C70D", "$C734-$C794", "$BF03-$BF08"]
+    reimpl:
+      object: Door
+      property: is_power_
+      note: "Stays true while the door is open after firing (the open picture keeps the power door frames) and becomes false when it is shut again, so the next press opens a normal door that slams"
+    params:
+      - {name: microwave_fire, rom: 8, rom_unit: frame, reimpl: 0.132, reimpl_unit: s, evidence: ["idle 2605 request, 2613 launch"]}
+
+  - id: door.position
+    kind: game
+    object: door
+    address: "$20E2"
+    size: 2
+    slots:
+      stride: 8
+      end: "byte +$07 of the last slot is $FF"
+    meaning: "Tile address of the door's hinge column (bytes 2-3 of a door slot): column = address / 32 (x goes down as the column goes up), row = address mod 32 (the floor)"
+    values: []
+    transitions:
+      - from: any
+        to: layout
+        when: "Round setup: the round's door list ($D8DC indexed by the low nibble of the round index; the attract demo uses $D95B). Byte 1 low nibble x $C0 + high nibble x 4 + $E7, then one column on (+$20) or back (-$20) by bits 4-5 of byte 2"
+        reimpl: "make_round_layout (kRoundDoors, 16 rounds then again)"
+        writer_pcs: ["$BED3", "$BEE3", "$BEFB"]
+        decided_at: ["$BEB4", "$BECC", "$BEE9", "$BEED"]
+        confidence: verified
+        evidence: ["$BEA4-$BF12", "coin-start 870", "the 12 round lists (rounds 1-16 less the bonus rounds) decoded: hinge x = 472 - 8 x column, uy = 8 x row + 16; round 1 equals reimpl/ door for door"]
+        verified_by: [{scene: coin-start, frames: "870"}]
+    level_params:
+      - {name: door_layout, meaning: "Door list per round, 16 rounds then again from round 17; empty for the bonus rounds"}
+    confidence: verified
+    evidence: ["$BEA4-$BF12"]
+    reimpl:
+      object: MansionLayout
+      property: doors
+      note: "DoorDef wx is the left edge of the 24x24 swing box: hinge = wx when it opens right, wx + 16 when it opens left. Rounds 5-14 had guessed layouts before 2.4; they now come from the round lists"
+    params: []
+
+  - id: door.side
+    kind: game
+    object: door
+    address: "$20E4"
+    size: 1
+    slots:
+      stride: 8
+      end: "byte +$07 of the last slot is $FF"
+    meaning: "Which way the door swings (byte 4 of a door slot): 0 swings to the right of the screen (tile tables $DF15/$DF5D, column step $DD), 1 to the left ($DEF1/$DF39, step $1D)"
+    values:
+      - {value: 0, name: opens_right, meaning: "Opens to the right"}
+      - {value: 1, name: opens_left, meaning: "Opens to the left"}
+    transitions:
+      - from: any
+        to: "layout bit 0"
+        when: "Round setup: bit 0 of the door's second layout byte"
+        reimpl: "MansionLayout doors (DoorDef::opens_right = side 0)"
+        writer_pcs: ["$BF01"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$BEFD-$BF01", "coin-start 870"]
+        verified_by: [{scene: coin-start, frames: "870"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$C71C-$C731", "$BEFD-$BF01"]
+    reimpl:
+      object: Door
+      property: opens_right_
+      note: "opens_right_ = (side == 0)"
+    params: []
+
+  - id: microwave.state
+    kind: game
+    object: microwave
+    address: "$1280"
+    size: 1
+    slots:
+      stride: 48
+      count: 4
+    meaning: "Microwave slot state (byte 0): 0 idle; the door task sets 1 or 2 when a power door opens, by the door's side; the microwave task then takes over (3 = flying, microwave sub-phase)"
+    values:
+      - {value: 0, name: idle, meaning: No microwave}
+      - {value: 1, name: launch_side1, meaning: "Launched by a door with side 1"}
+      - {value: 2, name: launch_side0, meaning: "Launched by a door with side 0"}
+    transitions:
+      - from: 0
+        to: "1 or 2"
+        when: "A power door steps from frame 2 to 3: slot = power flag bits 0-1"
+        reimpl: "MansionWorld::step (Door::UpdateEvents::fire_microwave -> MicrowaveBeam::fire, dir by opens_right)"
+        writer_pcs: ["$C781"]
+        decided_at: ["$C736", "$C74E", "$C772"]
+        confidence: verified
+        evidence: ["$C752-$C781", "idle 2613 ($1280 = 1, then 3 at $C876 the same frame)"]
+        verified_by: [{scene: idle, frames: "2613"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$C752-$C781", "the rest of the slot is the microwave sub-phase"]
+    reimpl:
+      object: MicrowaveBeam
+      property: active_
+      note: "One beam in reimpl/; the ROM has slots chosen by the door's power flag"
+    params: []
+
+  - id: microwave.x
+    kind: game
+    object: microwave
+    address: "$1281"
+    size: 2
+    slots:
+      stride: 48
+      count: 4
+    meaning: "Microwave position along the floor (bytes 1-2): ($0760 - door column x 32) / 4, less $11 for a door with side 1"
+    values: []
+    transitions:
+      - from: any
+        to: "from the door column"
+        when: "A power door launches its microwave"
+        reimpl: "MansionWorld::step (wave_wx = door wx + 1 opening right, door wx opening left)"
+        writer_pcs: ["$C76D", "$C779"]
+        decided_at: ["$C772"]
+        confidence: verified
+        evidence: ["$C75C-$C779", "idle 2613 ($1281 = $00B0, then $009F)"]
+        verified_by: [{scene: idle, frames: "2613"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$C75C-$C779"]
+    reimpl:
+      object: MicrowaveBeam
+      property: wx_
+      note: "World x of the beam; its motion is the microwave sub-phase"
+    params: []
+
+  - id: microwave.row
+    kind: game
+    object: microwave
+    address: "$1284"
+    size: 1
+    slots:
+      stride: 48
+      count: 4
+    meaning: "Microwave floor row (byte 4): (door row - 7) / 4 x $20 + $30"
+    values: []
+    transitions:
+      - from: any
+        to: "from the door row"
+        when: "A power door launches its microwave"
+        reimpl: "MansionWorld::step (door.uy() - 8 to MicrowaveBeam::fire)"
+        writer_pcs: ["$C790"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$C783-$C790", "idle 2613 ($1284 = $D0)"]
+        verified_by: [{scene: idle, frames: "2613"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$C783-$C790"]
+    reimpl:
+      object: MicrowaveBeam
+      property: uy_
+      note: "World y of the beam"
+    params: []
+
+  - id: flow.high_object
+    kind: game
+    object: flow
+    address: "$21A0"
+    size: 1
+    slots:
+      stride: 16
+      count: 2
+    meaning: "Two objects set up only when the low nibble of the round index is 7-9 (rounds 8-10, 24-26, ...); task 22 runs them through byte 7 ($CD78)"
+    values: []
+    transitions:
+      - from: any
+        to: setup
+        when: "Round setup, low nibble of the round index 7-9: both slots cleared, then tile $01AB / $000B (bytes 1-2 / 17-18), $20 (bytes 3, 19), $25 (bytes 4, 20), routine $CD78 (bytes 7-8, 23-24) and $FF in byte 25"
+        reimpl: "none: not in reimpl/ yet (high-round sub-phase)"
+        writer_pcs: ["$BF26", "$BF33", "$BF38", "$BF3D", "$BF3F", "$BF44", "$BF46", "$BF4C", "$BF4E", "$BF53"]
+        decided_at: ["$BF18", "$BF1E"]
+        confidence: hypothesis
+        evidence: ["$BF14-$BF56", "not seen: round setup clears the round number ($BC54) in the same frame, so a poke cannot reach it"]
+    level_params: []
+    confidence: hypothesis
+    evidence: ["$BF14-$BF56", "knowledge/maps/code-hints.yaml $CD78"]
+    reimpl:
+      object: MansionWorld
+      property: null
+      note: "Not in reimpl/ yet: the high-round sub-phase decides what these objects are"
+    params: []
+
 draw_rules:
   - id: trampoline.color
     object: trampoline
@@ -1850,6 +2151,32 @@ draw_rules:
       property: null
       note: "set_mappy_only_sprites(true)"
     params: []
+
+  - id: door.tiles
+    object: door
+    derived_from: [door.swing, door.side, door.power]
+    rule: "On each step the door task redraws a 3 x 3 tile block from the hinge column: shape = table $C7DE[frame] (0 1 2 3 2 1, 0 at 6), 9 tiles from $DEF1/$DF15 by side ($DF39/$DF5D for a power door until it fires), next column $1D or $DD on ($13DF); colour $0E for a power door, $0A otherwise ($13E0)"
+    writer_pcs: ["$C7C5", "$C7CA", "$C726", "$C731", "$C73A", "$C798"]
+    confidence: verified
+    evidence: ["$C71C-$C74A", "$C796-$C7DB", "idle 2607-2613 ($13DF = $1D, $13E0 = $0E)", "tables $C7DE, $DEF1, $DF15, $DF39, $DF5D"]
+    reimpl:
+      object: Door
+      property: progress_
+      note: "SdlRenderer::draw_doors draws house/door_normal or house/door_power_open by progress (3 frames, blended between steps); closing runs the same frames backwards"
+    params: []
+  - id: door.power_flash
+    object: door
+    derived_from: [door.power]
+    rule: "Every door task run ($13A6 counts up) a shut power door with no request gets colour $10 + ($13A6 & 7) on its 3 hinge tiles: an 8-colour cycle, one colour per 3 frames"
+    writer_pcs: ["$C6EE", "$C705", "$C709", "$C70D"]
+    confidence: verified
+    evidence: ["$C6EE-$C70D", "idle 2607, 2610 ($13A6 = $55, $56)"]
+    reimpl:
+      object: Door
+      property: closed_color_idx_
+      note: "kPowerDoorColorCycle (8 steps, kFlashStepSec) with the start step set by the scene"
+    params:
+      - {name: flash_step, rom: 3, rom_unit: frame, reimpl: 0.0495, reimpl_unit: s, evidence: ["$C6E1-$C6EB"]}
 
 write_sites:
   - pc: "$C654"
@@ -2017,3 +2344,13 @@ write_sites:
     meaning: "$F383: saves Mappy's sprite high bits ($121A) in $13D5"
     confidence: verified
     evidence: ["$F38F-$F392"]
+  - pc: "$BF12"
+    category: init
+    meaning: "Round setup of the door table ($BEA4): the $FF end marker in byte 7 of the last slot"
+    confidence: verified
+    evidence: ["$BEC8-$BF12", "coin-start 870"]
+  - pc: "$C760"
+    category: temp
+    meaning: "Door task: the door's column ($20E2 & $FFE0) in $13D7 to place the microwave"
+    confidence: verified
+    evidence: ["$C75C-$C766", "idle 2613"]

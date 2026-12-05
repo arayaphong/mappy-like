@@ -67,6 +67,8 @@ constexpr double kScriptedSweepDurationSec = 83.0 * kSimStepSec;
 constexpr double kKnockbackDurationSec = 14.0 * kSimStepSec;
 constexpr double kStunDurationSec = 180.0 * kSimStepSec;
 constexpr double kBlinkDurationSec = 45.0 * kSimStepSec;
+// Hit by a falling bell: 1 step until the sign, 30 with the sign, 180 more, then it drops.
+constexpr double kBellStunSec = 211.0 * kSimStepSec;
 constexpr double kHopDurationSec = 21.0 * kSimStepSec;
 constexpr double kBounceDurationSec = 19.0 * kSimStepSec;
 constexpr double kCeilingBounceDurationSec = 11.0 * kSimStepSec;
@@ -327,6 +329,18 @@ void CatActor::enter_chimney_wait(int slot_index) {
     move_dir_ = 0;
     behind_items_ = false;
     sitting_pose_ = false;
+}
+
+bool CatActor::hit_by_bell() {
+    if (control_mode_ != ControlMode::LiveAi || state_ == State::Inactive ||
+        state_ == State::ChimneyWait || state_ == State::BellStunned) {
+        return false;
+    }
+    frozen_frame_ = select_sprite_frame();
+    state_ = State::BellStunned;
+    state_sec_ = 0.0;
+    waiting_door_idx_ = -1;
+    return true;
 }
 
 void CatActor::nudge_x(double dx) {
@@ -667,6 +681,36 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 facing_right_ = (move_dir_ > 0);
             }
             break;
+
+        case State::BellStunned: {
+            state_sec_ += dt_sec;
+            if (state_sec_ + 1e-9 < kBellStunSec) {
+                break;
+            }
+            // It drops straight down: back onto its floor, or into the shaft under it.
+            for (const FloorSegment& fl : ctx.layout.floors) {
+                const double fx = wx_ - kCatLayoutOffsetX;
+                if (std::abs(uy_ - fl.uy) <= 0.5 && fx >= fl.x_min - 1e-6 && fx <= fl.x_max + 1e-6) {
+                    uy_ = fl.uy;
+                    state_ = State::Walk;
+                    state_sec_ = 0.0;
+                    move_dir_ = facing_right_ ? 1 : -1;
+                    return;
+                }
+            }
+            for (const TrampolineShaftDef& sh : ctx.layout.shafts) {
+                const double center_wx = sh.actor_center_wx + kCatLayoutOffsetX;
+                if (std::abs(wx_ - center_wx) <= sh.tramp_w * 0.5) {
+                    shaft_idx_ = static_cast<std::size_t>(sh.id);
+                    begin_shaft_fall(center_wx, uy_);
+                    return;
+                }
+            }
+            state_ = State::Walk;
+            state_sec_ = 0.0;
+            move_dir_ = facing_right_ ? 1 : -1;
+            break;
+        }
 
         case State::HopOffLedge: {
             state_sec_ += dt_sec;
@@ -1026,7 +1070,7 @@ void CatActor::update_live(double dt_sec, LiveUpdateContext& ctx) {
         return;
     }
 
-    if (!is_swept()) {
+    if (!is_swept() && state_ != State::BellStunned) {
         if (kind_ == Kind::Goro) {
             update_goro_ai(dt_sec, ctx);
         } else {
@@ -1045,6 +1089,9 @@ int CatActor::select_sprite_frame() const {
         return (k == 2) ? 1 : (k < 3 ? 0 : (((k - 3) / 4) & 1));
     }
 
+    if (state_ == State::BellStunned) {
+        return frozen_frame_;
+    }
     if (surprise_sec_ > 1e-9 && state_ == State::Idle) {
         return kGoroSurpriseFrame;
     }
@@ -1104,6 +1151,7 @@ const char* CatActor::state_name() const {
         case State::Blinking: return "blinking";
         case State::SweptByWave: return "swept_by_wave";
         case State::ChimneyWait: return "chimney_wait";
+        case State::BellStunned: return "bell_stunned";
     }
     return "unknown";
 }

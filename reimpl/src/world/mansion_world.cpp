@@ -11,6 +11,12 @@ namespace {
 // A cat knocked by a door that Mappy pushed and that is still moving.
 constexpr int kDoorKnockPoints = 50;
 constexpr int kGoroSurprisePoints = 1000;
+// A falling bell stuns a cat: Goro is worth 1000, a Meowky 300; the sign shows 30 steps.
+constexpr int kGoroBellPoints = 1000;
+constexpr int kMeowkyBellPoints = 300;
+constexpr int kStunSignSteps = 30;
+constexpr double kStunSignOffset = 16.0;
+constexpr double kStunSignSideWx = 129.0;
 }  // namespace
 
 void MansionWorld::load(const MansionLayout& layout) {
@@ -38,6 +44,12 @@ void MansionWorld::load(const MansionLayout& layout) {
         trampolines_.emplace_back(s.tramp_wx, s.tramp_uy, s.tramp_w);
     }
     items_.load(layout_.items);
+    bells_.clear();
+    for (const BellDef& b : layout_.bells) {
+        bells_.emplace_back(b);
+    }
+    stun_signs_.clear();
+    bell_step_sec_ = 0.0;
 }
 
 void MansionWorld::reset_for_respawn() {
@@ -61,6 +73,8 @@ void MansionWorld::reset_for_respawn() {
     for (const TrampolineShaftDef& s : layout_.shafts) {
         trampolines_.emplace_back(s.tramp_wx, s.tramp_uy, s.tramp_w);
     }
+    // A bell that fell stays gone for the rest of the round.
+    stun_signs_.clear();
     items_.clear_popups_for_respawn();
     items_.set_visible(true);
 }
@@ -204,6 +218,46 @@ void MansionWorld::add_door_knock_bonus(int cats) {
     }
 }
 
+void MansionWorld::step_bells(double dt_sec, bool swing_only) {
+    if (bells_.empty()) {
+        return;
+    }
+    bell_step_sec_ += dt_sec;
+    while (bell_step_sec_ + 1e-9 >= kSimStepSec) {
+        bell_step_sec_ -= kSimStepSec;
+        for (StunSign& sign : stun_signs_) {
+            ++sign.age_steps;
+        }
+        stun_signs_.erase(std::remove_if(stun_signs_.begin(), stun_signs_.end(),
+                                         [](const StunSign& s) { return s.age_steps > kStunSignSteps; }),
+                          stun_signs_.end());
+        for (Bell& bell : bells_) {
+            // Before play starts Mappy cannot reach it: it only swings.
+            bell.step(swing_only ? -1000.0 : mappy_.wx(), swing_only ? 1000.0 : mappy_.uy());
+            if (swing_only || bell.state() != Bell::State::Falling) {
+                continue;
+            }
+            // Goro is tested first, then the Meowkies.
+            for (int pass = 0; pass < 2; ++pass) {
+                for (CatActor& cat : cats_) {
+                    if (cat.is_goro() != (pass == 0) || !bell.hits(cat.wx(), cat.uy()) || !cat.hit_by_bell()) {
+                        continue;
+                    }
+                    StunSign sign;
+                    sign.goro = cat.is_goro();
+                    sign.wx = cat.wx() + ((cat.wx() <= kStunSignSideWx) ? kStunSignOffset : -kStunSignOffset);
+                    sign.uy = cat.uy();
+                    stun_signs_.push_back(sign);
+                    if (hud_.score_enabled) {
+                        hud_.score_1up += sign.goro ? kGoroBellPoints : kMeowkyBellPoints;
+                        pending_sfx_.emplace_back("sfx_door");
+                    }
+                }
+            }
+        }
+    }
+}
+
 void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     if (dt_sec <= 0.0) {
         return;
@@ -217,6 +271,9 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     }
 
     if (frozen_ || mappy_caught_) {
+        if (frozen_ && !mappy_caught_) {
+            step_bells(dt_sec, true);
+        }
         return;
     }
 
@@ -259,6 +316,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
             update_cat(cat);
         }
     }
+    step_bells(dt_sec, false);
     add_door_knock_bonus(door_knock_bonus);
     if (goro_surprise_bonus > 0 && hud_.score_enabled) {
         hud_.score_1up += kGoroSurprisePoints * goro_surprise_bonus;
@@ -500,6 +558,25 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
         }
         gosenzo_.emit_draw(out, camera_);
         microwave_.emit_draw(out, camera_);
+        for (const Bell& bell : bells_) {
+            bell.emit_draw(out, camera_);
+        }
+        for (const StunSign& sign : stun_signs_) {
+            if (sign.age_steps < 1) {
+                continue;
+            }
+            const double sx = camera_.world_to_screen_x(sign.wx);
+            if (sx + 16.0 <= 0.0 || sx >= kRefW) {
+                continue;
+            }
+            ImageDrawCmd cmd;
+            cmd.image = sign.goro ? "sprites/bell" : "sprites/item_scores";
+            cmd.frame_index = 2;
+            cmd.frame_w = 16;
+            cmd.rel_x = sx / kRefW;
+            cmd.rel_y = Camera::to_rel_y(sign.uy);
+            out.sprites.push_back(std::move(cmd));
+        }
     }
 
     // 4. Persistent score & credit HUD.

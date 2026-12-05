@@ -127,6 +127,13 @@ struct StateSnapshot {
     };
     std::vector<TrampEntry> trampolines;
 
+    struct BellEntry {
+        std::string state;
+        double x = 0.0;
+        double y = 0.0;
+    };
+    std::vector<BellEntry> bells;
+
     struct DoorEntry {
         double x = 0.0;
         double y = 0.0;
@@ -220,6 +227,9 @@ StateSnapshot capture_snapshot(const GameSession& session) {
     for (const Trampoline& tr : world.trampolines()) {
         snap.trampolines.push_back({tr.wx(), tr.bounce_count(), tr.is_broken()});
     }
+    for (const Bell& bell : world.bells()) {
+        snap.bells.push_back({bell.state_name(), bell.wx(), bell.uy()});
+    }
 
     for (const Door& door : world.doors()) {
         snap.doors.push_back({
@@ -311,6 +321,20 @@ void write_state_jsonl_line(std::ostream& out,
         }
         out << "]";
 
+        out << ",\"bells\":[";
+        for (std::size_t i = 0; i < snap.bells.size(); ++i) {
+            if (i > 0) out << ',';
+            const auto& b = snap.bells[i];
+            out << "{\"state\":";
+            write_json_str(out, b.state.c_str());
+            out << ",\"x\":";
+            write_json_num(out, b.x);
+            out << ",\"y\":";
+            write_json_num(out, b.y);
+            out << "}";
+        }
+        out << "]";
+
         out << ",\"doors\":[";
         for (std::size_t i = 0; i < snap.doors.size(); ++i) {
             if (i > 0) out << ',';
@@ -341,6 +365,7 @@ void write_state_jsonl_line(std::ostream& out,
             << ",\"gosenzo\":null"
             << ",\"microwave\":null"
             << ",\"trampolines\":[]"
+            << ",\"bells\":[]"
             << ",\"doors\":[]";
     }
 

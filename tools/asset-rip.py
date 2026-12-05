@@ -10,6 +10,7 @@ Active runtime assets for `reimpl/` are written to grouped folders in `assets/` 
   sprites/meowky.png         128 x 16 RGBA full Meowky animation sheet (8 frames of 16x16)
   sprites/items.png           80 x 16 RGBA 5 collectible items (Radio, TV, Computer, Painting, Safe; 16x16 each)
   sprites/item_scores.png     80 x 16 RGBA 5 item score popups (100, 200, 300, 400, 500; 16x16 each)
+  sprites/bell.png            48 x 16 RGBA rounds 8-10 bell (2 swing pictures) and the 1000 sign of a Goro it hits
   sprites/multipliers.png    240 x 16 RGBA multiplier badges x2..x6 across 3 color palettes (15 frames of 16x16)
   ui/mappy_logo.png          176 x 48 RGBA full assembled MAPPY title logo (opaque black curtain)
   ui/namco_logo.png           56 x  8 RGBA full assembled red NAMCO mark (transparent background)
@@ -17,6 +18,7 @@ Active runtime assets for `reimpl/` are written to grouped folders in `assets/` 
   ui/life_badge.png           16 x 16 RGBA bottom-left MP reserve life shield ($D0AB tiles $FC..$FF)
   ui/game_over.png            32 x 16 RGBA fixed GAME OVER banner ($37/$35 pal 0)
   house/roof.png             480 x 40 RGBA full foreground mansion roof (shared across rounds)
+  house/roof_bell_*.png      480 x 40 RGBA rounds 8-10 roof with the bell tower (blue, red, green)
   house/top5_roof.png        216 x 40 RGBA compact blue TOP 5 mansion roof (ROM $D524/$D9FB, group 4)
   house/credit_roof.png      216 x 40 RGBA compact red PUSH START mansion roof (ROM $D524/$D9FB, group 5)
   house/walls.png             16 x 208 RGBA outer left & right walls strip (2 frames of 8x208)
@@ -1550,6 +1552,9 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         ("house/roof_attic_blue.png", 0xD5D8, 4),
         ("house/roof_attic_red.png", 0xD5D8, 5),
         ("house/roof_attic_green.png", 0xD5D8, 6),
+        ("house/roof_bell_blue.png", 0xD614, 4),
+        ("house/roof_bell_red.png", 0xD614, 5),
+        ("house/roof_bell_green.png", 0xD614, 6),
     ):
         rw, rh, r_rgba = build_full_roof(tiles, rgb_list, char_lut, roms["mp1_2.1c"], maddr, grp)
         write_rgba_png(out_dir / rname, rw, rh, r_rgba)
@@ -1584,6 +1589,10 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     sc_w, sc_h, sc_rgba = build_anim_strip(sprites, (0x28, 0x29, 0x2A, 0x2B, 0x2C), rgb_list, sprite_lut)
     write_rgba_png(out_dir / "sprites/item_scores.png", sc_w, sc_h, sc_rgba)
 
+    # Bell of rounds 8-10: two swing pictures, then the 1000 sign of a Goro it hits (pal 0).
+    bl_w, bl_h, bl_rgba = build_anim_strip(sprites, (0x25, 0x26, 0x4F), rgb_list, sprite_lut)
+    write_rgba_png(out_dir / "sprites/bell.png", bl_w, bl_h, bl_rgba)
+
     mul_w, mul_h, mul_rgba = build_multipliers_strip(sprites, rgb_list, sprite_lut)
     write_rgba_png(out_dir / "sprites/multipliers.png", mul_w, mul_h, mul_rgba)
 
@@ -1615,6 +1624,7 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "sprites/balloon_goro.png",
         "sprites/items.png",
         "sprites/item_scores.png",
+        "sprites/bell.png",
         "sprites/multipliers.png",
         "sprites/wave_scores.png",
         "ui/mappy_logo.png",
@@ -1633,6 +1643,9 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "house/roof_attic_blue.png",
         "house/roof_attic_red.png",
         "house/roof_attic_green.png",
+        "house/roof_bell_blue.png",
+        "house/roof_bell_red.png",
+        "house/roof_bell_green.png",
         "house/top5_roof.png",
         "house/credit_roof.png",
         "house/walls.png",

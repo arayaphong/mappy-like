@@ -442,6 +442,36 @@ def scenario_goro_surprise(program):
     return {"name": "goro_surprise_r1", "steps": 1560, "violations": violations}
 
 
+def scenario_bell_r8(program):
+    # Round 8: Mappy steps right into the right outer shaft and bounces up under the bell
+    # (states.yaml bell.state): it drops 4 px a step for 55 steps and stuns a Meowky on its way.
+    inp = "240 p1_right press\n262 p1_right release\n"
+    records = run_trace(program, 700, "play", 8, inp)
+    violations = check_universal_invariants(records)
+    start = next((i for i, r in enumerate(records) if r["bells"] and r["bells"][1]["state"] == "falling"), None)
+    if start is None:
+        violations.append({"rule": "SETUP", "step": 699, "detail": "the right bell never fell"})
+        return {"name": "bell_r8", "steps": 700, "violations": violations}
+    if records[start]["mappy"]["y"] > 44.0 + 1e-6 or records[start]["bells"][1]["y"] != 48.0:
+        violations.append({"rule": "BELL_TRIGGER", "step": start,
+                           "detail": f"Mappy y {records[start]['mappy']['y']}, bell y {records[start]['bells'][1]['y']}"})
+    gone = next((i for i in range(start, len(records)) if records[i]["bells"][1]["state"] == "gone"), None)
+    if gone is None or gone - start != 55 or records[start + 1]["bells"][1]["y"] != 52.0:
+        violations.append({"rule": "BELL_FALL", "step": start, "detail": f"fell at {start}, gone at {gone}"})
+    hits = [(i, k) for i in range(1, len(records)) for k, c in enumerate(records[i]["cats"])
+            if c["state"] == "bell_stunned" and records[i - 1]["cats"][k]["state"] != "bell_stunned"]
+    if not hits:
+        violations.append({"rule": "SETUP", "step": start, "detail": "the bell stunned no cat"})
+    for i, k in hits:
+        want = 1000 if records[i]["cats"][k]["kind"] == "goro" else 300
+        gain = records[i]["score"] - records[i - 1]["score"]
+        end = next((j for j in range(i, len(records)) if records[j]["cats"][k]["state"] != "bell_stunned"), None)
+        if gain != want or end is None or end - i != 211 or records[end]["cats"][k]["state"] != "shaft_fall":
+            violations.append({"rule": "BELL_STUN", "step": i,
+                               "detail": f"gain {gain} (want {want}), stunned until {end}"})
+    return {"name": "bell_r8", "steps": 700, "violations": violations}
+
+
 def scenario_goro_no_freeze(program, round_num, seed, steps=2600):
     inp = make_evasive_play_script(240, steps, seed=seed)
     records = run_trace(program, steps, "play", round_num, inp)
@@ -538,6 +568,7 @@ SCENARIOS = {
     "microwave_after_catch_r2": lambda p: scenario_microwave_after_catch(p),
     "door_close_knock_r1": lambda p: scenario_door_close_knock(p),
     "goro_surprise_r1": lambda p: scenario_goro_surprise(p),
+    "bell_r8": lambda p: scenario_bell_r8(p),
     "goro_no_freeze_r1": lambda p: scenario_goro_no_freeze(p, 1, 701),
     "goro_no_freeze_r2": lambda p: scenario_goro_no_freeze(p, 2, 702),
     "goro_no_freeze_r4": lambda p: scenario_goro_no_freeze(p, 4, 711, steps=2000),

@@ -64,6 +64,12 @@ struct ItemDef {
     double mult_phase_sec = 0.0;
 };
 
+// A bell hanging above an outer shaft (rounds 8-10), in the cats' world coordinates.
+struct BellDef {
+    double wx = 0.0;
+    double uy = 48.0;
+};
+
 struct MansionLayout {
     // Reusable architectural asset basenames in `assets/`:
     std::string roof_image = "house/roof";
@@ -86,6 +92,7 @@ struct MansionLayout {
     std::vector<TrampolineShaftDef> shafts;
     std::vector<DoorDef> doors;
     std::vector<ItemDef> items;
+    std::vector<BellDef> bells;
 };
 
 // Build the 3-floor attract `howto` mansion layout (2 shafts, 2 doors, 10 items).

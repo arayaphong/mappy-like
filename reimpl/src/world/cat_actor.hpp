@@ -38,6 +38,7 @@ public:
         Blinking,
         SweptByWave,
         ChimneyWait,
+        BellStunned,
     };
 
     struct LiveUpdateContext {
@@ -73,6 +74,9 @@ public:
     void hit_by_door(int dir);
     void sweep_by_microwave(int dir);
     void enter_chimney_wait(int slot_index);
+    // A falling bell touched it: it freezes for the score sign and the stun, then drops down
+    // the shaft. False when it cannot be hit (not live, not in play, already stunned by a bell).
+    bool hit_by_bell();
     void nudge_x(double dx);
 
     bool is_active() const { return state_ != State::Inactive; }
@@ -81,6 +85,7 @@ public:
     bool is_knockable() const { return state_ == State::Idle || state_ == State::Walk; }
     bool is_swept() const { return state_ == State::SweptByWave || state_ == State::ChimneyWait; }
     bool is_wave_carried() const { return state_ == State::SweptByWave; }
+    bool is_bell_stunned() const { return state_ == State::BellStunned; }
     bool draws_behind_items() const { return behind_items_; }
     bool is_goro() const { return kind_ == Kind::Goro; }
     const char* kind_name() const { return (kind_ == Kind::Goro) ? "goro" : "meowky"; }
@@ -141,6 +146,8 @@ private:
     int move_dir_ = -1;
     double state_sec_ = 0.0;
     double anim_sec_ = 0.0;
+    // The picture it keeps while a bell has it stunned.
+    int frozen_frame_ = 0;
 
     // Scripted microwave sweep origin:
     double sweep_start_wx_ = 0.0;

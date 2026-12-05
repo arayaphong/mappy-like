@@ -4,6 +4,7 @@
 #include "core/draw_commands.hpp"
 #include "core/hud.hpp"
 #include "core/input.hpp"
+#include "world/bell.hpp"
 #include "world/camera.hpp"
 #include "world/cat_actor.hpp"
 #include "world/door.hpp"
@@ -52,6 +53,7 @@ public:
     std::vector<Door>& doors() { return doors_; }
     const std::vector<Door>& doors() const { return doors_; }
     const std::vector<Trampoline>& trampolines() const { return trampolines_; }
+    const std::vector<Bell>& bells() const { return bells_; }
     ItemSystem& items() { return items_; }
     const ItemSystem& items() const { return items_; }
     const MansionLayout& layout() const { return layout_; }
@@ -92,6 +94,15 @@ private:
     // A door Mappy opened knocks the cats in its swing area (swing_dir: the side it opens to).
     void knock_cats_at_door(const Door& door, int swing_dir);
     void add_door_knock_bonus(int cats);
+    // Bells of rounds 8-10: swing, fall when Mappy bounces under one, stun the cats they pass.
+    void step_bells(double dt_sec, bool swing_only);
+    // A cat a falling bell stunned: its score sign shows for a while next to it.
+    struct StunSign {
+        double wx = 0.0;
+        double uy = 0.0;
+        bool goro = false;
+        int age_steps = 0;
+    };
     MansionLayout layout_;
     RoundDifficulty difficulty_ = make_round_difficulty(1);
     Camera camera_;
@@ -100,6 +111,9 @@ private:
     GosenzoActor gosenzo_;
     std::vector<Door> doors_;
     std::vector<Trampoline> trampolines_;
+    std::vector<Bell> bells_;
+    std::vector<StunSign> stun_signs_;
+    double bell_step_sec_ = 0.0;
     MicrowaveBeam microwave_;
     ItemSystem items_;
     HudState hud_;

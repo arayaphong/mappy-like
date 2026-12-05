@@ -21,7 +21,7 @@
 #   - id                dotted name, object.field (e.g. trampoline.bounces)
 #     kind              game | draw
 #     object            mappy | meowky | goro | trampoline | door | microwave |
-#                       item | hurry | gosenzo | bonus | flow | hud | system
+#                       item | hurry | gosenzo | bonus | flow | hud | system | bell
 #     address           RAM address of the field ("$XXXX"); for a table, of slot 0
 #     size              bytes
 #     slots             null for a single variable, else {stride, count | end}
@@ -1924,6 +1924,15 @@ variables:
         confidence: partial
         evidence: ["$ACF7-$ACFA", "coin-start poked: $22CE = $EDAA at 1578, $E82F at 1678"]
         verified_by: [{scene: coin-start, frames: "1578", poke: "1450:13B8=01,13B0=FF"}]
+      - from: any
+        to: "$EDC1"
+        when: "Stunned by a bell (meowky.state $14): 30 frames with the score sign (Goro 1000 and sign $4F, a Meowky 300 and sign $2A, sound $4052), 180 more, then the fall routine $E82D (state 5): it drops down the shaft under it"
+        reimpl: "CatActor::hit_by_bell, step_live_physics (State::BellStunned, 211 steps, then begin_shaft_fall)"
+        writer_pcs: ["$CDDE"]
+        decided_at: ["$CDD5"]
+        confidence: partial
+        evidence: ["$CDDB-$CDDE", "$EDC1-$EE53", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: Goro hit 1963, falls 2174; Meowky 0 hit 1973, falls 2184"]
+        verified_by: [{scene: coin-start, frames: "1963", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
     level_params: []
     confidence: partial
     evidence: ["$ED50-$ED57", "cat routines belong to 2.7-2.9"]
@@ -2266,32 +2275,270 @@ variables:
       note: "World y of the beam"
     params: []
 
-  - id: flow.high_object
+  - id: bell.state
     kind: game
-    object: flow
+    object: bell
     address: "$21A0"
     size: 1
     slots:
       stride: 16
       count: 2
-    meaning: "Two objects set up only when the low nibble of the round index is 7-9 (rounds 8-10, 24-26, ...); task 22 runs them through byte 7 ($CD78)"
-    values: []
+    meaning: "The two bells of rounds 8-10 (low nibble of the round index 7-9: rounds 8-10, 24-26, ...), one above each outer shaft; task 22 runs them through byte 7 ($CD78)"
+    values:
+      - {value: 0, name: hanging, meaning: "Hangs in the tower and swings"}
+      - {value: 1, name: falling, meaning: "Drops down the shaft"}
+      - {value: 2, name: gone, meaning: "Fell to the bottom: hidden for the rest of the round"}
     transitions:
       - from: any
         to: setup
-        when: "Round setup, low nibble of the round index 7-9: both slots cleared, then tile $01AB / $000B (bytes 1-2 / 17-18), $20 (bytes 3, 19), $25 (bytes 4, 20), routine $CD78 (bytes 7-8, 23-24) and $FF in byte 25"
-        reimpl: "none: not in reimpl/ yet (high-round sub-phase)"
+        when: "Round setup ($BE0D, not after a miss), low nibble of the round index 7-9: both slots cleared, then x $01AB / $000B (bytes 1-2 / 17-18), y $20 (bytes 3, 19), picture $25 (bytes 4, 20), routine $CD78 (bytes 7-8, 23-24) and $FF in byte 25"
+        reimpl: "make_round_layout (layout.bells) and MansionWorld::load"
         writer_pcs: ["$BF26", "$BF33", "$BF38", "$BF3D", "$BF3F", "$BF44", "$BF46", "$BF4C", "$BF4E", "$BF53"]
         decided_at: ["$BF18", "$BF1E"]
-        confidence: hypothesis
-        evidence: ["$BF14-$BF56", "not seen: round setup clears the round number ($BC54) in the same frame, so a poke cannot reach it"]
+        confidence: partial
+        evidence: ["$BF14-$BF56", "coin-start with the round index poked to 6 and the clear flag set at 1450: round 8 is set up at 1703"]
+        verified_by: [{scene: coin-start, frames: "1703", poke: "1450:2031=06,2032=01"}]
+      - from: 0
+        to: 1
+        when: "Hanging, Mappy at y $1C or less (the top of a bounce in an outer shaft of an attic house) and within 4 px of its x: byte 0 + 1 and the routine continues at $CDA1 from the next frame (no drop, no hit test this frame)"
+        reimpl: "Bell::step (State::Falling)"
+        writer_pcs: ["$CD9D"]
+        decided_at: ["$CD7C", "$CD89"]
+        confidence: partial
+        evidence: ["$CD78-$CDA1", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: 1950 (left), 1960 (right)"]
+        verified_by: [{scene: coin-start, frames: "1950", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
+      - from: 1
+        to: 2
+        when: "Falling, y reaches $FC or more: byte 0 + 1 and the routine is set to $CDE9 (does nothing); task 22 then hides it (bell.sprite)"
+        reimpl: "Bell::step (State::Gone)"
+        writer_pcs: ["$CDE5"]
+        decided_at: ["$CDA9"]
+        confidence: partial
+        evidence: ["$CDA7-$CDE9", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: 2005, 2015 (55 frames after the trigger)"]
+        verified_by: [{scene: coin-start, frames: "2015", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
     level_params: []
-    confidence: hypothesis
-    evidence: ["$BF14-$BF56", "knowledge/maps/code-hints.yaml $CD78"]
+    confidence: partial
+    evidence: ["$BF14-$BF56", "$CD22-$CDEE", "not in the masters: seen with RAM poked"]
+    reimpl:
+      object: Bell
+      property: state_
+      note: "Hanging, Falling, Gone; reimpl/ keeps a bell that fell gone after a miss too (the miss does not run the round setup)"
+    params: []
+
+  - id: bell.y
+    kind: game
+    object: bell
+    address: "$21A3"
+    size: 1
+    slots: {stride: 16, count: 2}
+    meaning: "A bell's y (x is bytes 1-2, fixed)"
+    values: []
+    transitions:
+      - from: "$20"
+        to: "+4 a frame"
+        when: "Falling: y + 4 every frame from the frame after the trigger, up to $FC"
+        reimpl: "Bell::step (uy_ + 4 a step)"
+        writer_pcs: ["$CDA5"]
+        decided_at: ["$CDA9"]
+        confidence: partial
+        evidence: ["$CDA1-$CDA9", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: $24 at 1951 ... $FC at 2005"]
+        verified_by: [{scene: coin-start, frames: "1951", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$CDA1-$CDA9"]
+    reimpl:
+      object: Bell
+      property: uy_
+      note: "uy = y + 16; wx = x + 1 like a cat (12 and 428)"
+    params: [{name: fall_step, rom: 4, rom_unit: px, reimpl: 4, reimpl_unit: px, evidence: ["$CDA1-$CDA5"]}]
+
+  - id: bell.picture
+    kind: draw
+    object: bell
+    address: "$21A4"
+    size: 1
+    slots: {stride: 16, count: 2}
+    meaning: "A bell's sprite tile while it hangs: $25 and $26, the two swing pictures"
+    values: []
+    transitions:
+      - from: "$25"
+        to: "$26"
+        when: "Hanging, the swing timer reaches 60: the tile flips ($25 <-> $26, EOR 3)"
+        reimpl: "Bell::step (picture_ ^= 1)"
+        writer_pcs: ["$CD9A"]
+        decided_at: ["$CD91"]
+        confidence: partial
+        evidence: ["$CD8B-$CD9C", "coin-start with the round index poked to 6 and the clear flag set at 1450: round 8 is set up at 1703: 1827, 1887, ... (both bells together)"]
+        verified_by: [{scene: coin-start, frames: "1827", poke: "1450:2031=06,2032=01"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$CD8B-$CD9C"]
+    reimpl:
+      object: Bell
+      property: picture_
+      note: "sprites/bell.png frames 0 and 1"
+    params: []
+
+  - id: bell.swing_timer
+    kind: draw
+    object: bell
+    address: "$21A5"
+    size: 1
+    slots: {stride: 16, count: 2}
+    meaning: "Frames since a hanging bell last changed picture"
+    values: []
+    transitions:
+      - from: any
+        to: "+1"
+        when: "Hanging and Mappy not under it: + 1 every frame task 22 runs ($144E set: from the round start display on, stopped by a miss)"
+        reimpl: "Bell::step (swing_steps_)"
+        writer_pcs: ["$CD8B"]
+        decided_at: ["$CD7C", "$CD89"]
+        confidence: partial
+        evidence: ["$CD8B", "coin-start with the round index poked to 6 and the clear flag set at 1450: round 8 is set up at 1703: from 1769"]
+        verified_by: [{scene: coin-start, frames: "1769", poke: "1450:2031=06,2032=01"}]
+      - from: "60"
+        to: 0
+        when: "It reached 60 ($3C): back to 0 as the picture flips"
+        reimpl: "Bell::step"
+        writer_pcs: ["$CD94"]
+        decided_at: ["$CD91"]
+        confidence: partial
+        evidence: ["$CD91-$CD94", "coin-start with the round index poked to 6 and the clear flag set at 1450: round 8 is set up at 1703: 1827"]
+        verified_by: [{scene: coin-start, frames: "1827", poke: "1450:2031=06,2032=01"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$CD8B-$CD94"]
+    reimpl:
+      object: Bell
+      property: swing_steps_
+      note: "Counted in MansionWorld::step_bells, also while the world is frozen for the round start"
+    params: [{name: swing_period, rom: 60, rom_unit: frame, reimpl: 0.99, reimpl_unit: s, evidence: ["$CD8F"]}]
+
+  - id: bell.routine
+    kind: game
+    object: bell
+    address: "$21A7"
+    size: 2
+    slots: {stride: 16, count: 2}
+    meaning: "Where task 22 resumes a bell (JSR [7,X])"
+    values: []
+    transitions:
+      - from: "$CD78"
+        to: "$CDA1"
+        when: "The trigger: $CDEA stores the return address (falling from the next frame)"
+        reimpl: "Bell::State::Falling"
+        writer_pcs: ["$CDEC"]
+        decided_at: ["$CD89"]
+        confidence: partial
+        evidence: ["$CD9F", "$CDEA-$CDEE", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: 1950, 1960"]
+        verified_by: [{scene: coin-start, frames: "1950", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
+      - from: "$CDA1"
+        to: "$CDE9"
+        when: "It reached the bottom ($CDE7): an empty routine"
+        reimpl: "Bell::State::Gone"
+        writer_pcs: ["$CDEC"]
+        decided_at: ["$CDA9"]
+        confidence: partial
+        evidence: ["$CDE7", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: 2005, 2015"]
+        verified_by: [{scene: coin-start, frames: "2005", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$CDEA-$CDEE"]
+    reimpl:
+      object: Bell
+      property: state_
+      note: "The routine is the state in reimpl/"
+    params: []
+
+  - id: bell.sign_position
+    kind: game
+    object: bell
+    address: "$1490"
+    size: 4
+    slots: {stride: 4, count: 10}
+    meaning: "Position of the score sign of a cat a bell (or a trap floor, sub-phase 2.12b) stunned: x (2 bytes), y; slot = the cat's sprite slot ($13D1 = its sprite pointer - $111C, times 2)"
+    values: []
+    transitions:
+      - from: any
+        to: "cat x +- 16, cat y"
+        when: "The stunned cat's next update ($EDC1): y = the cat's y, x = the cat's x + 16 when x <= $80, else - 16"
+        reimpl: "MansionWorld::StunSign"
+        writer_pcs: ["$EE11", "$EE23"]
+        decided_at: ["$EE19"]
+        confidence: partial
+        evidence: ["$EE0C-$EE23", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: $001B,$63 (Goro) at 1964, $019B,$62 (Meowky 0) at 1974"]
+        verified_by: [{scene: coin-start, frames: "1964", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$EE0C-$EE23"]
     reimpl:
       object: MansionWorld
-      property: null
-      note: "Not in reimpl/ yet: the high-round sub-phase decides what these objects are"
+      property: stun_signs_
+      note: "Goro's sign goes to slot $1490 only while his sprite is $111C (in a shaft); at $1100 it would land at $1458, outside the slots task 22 draws"
+    params: []
+
+  - id: bell.sign_count
+    kind: game
+    object: bell
+    address: "$1454"
+    size: 1
+    slots: null
+    meaning: "How many stun score signs are up; task 22 draws the sign slots only while it is not 0"
+    values: []
+    transitions:
+      - from: any
+        to: "+1"
+        when: "A stunned cat's sign goes up ($EE25; trap floors $EECD, sub-phase 2.12b)"
+        reimpl: "MansionWorld::stun_signs_ (push_back)"
+        writer_pcs: ["$EE25"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$EE25", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: 1 at 1964, 2 at 1974"]
+        verified_by: [{scene: coin-start, frames: "1964", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
+      - from: any
+        to: "-1"
+        when: "Its sign comes down 30 frames later ($EE42; trap floors $EEEF)"
+        reimpl: "MansionWorld::step_bells (erase after 30 steps)"
+        writer_pcs: ["$EE42"]
+        decided_at: ["$EE31"]
+        confidence: partial
+        evidence: ["$EE2E-$EE42", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: 1 at 1994, 0 at 2004"]
+        verified_by: [{scene: coin-start, frames: "1994", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$EE25", "$EE42", "$BE09"]
+    reimpl:
+      object: MansionWorld
+      property: stun_signs_
+      note: "The list size"
+    params: []
+
+  - id: meowky.sign_slot
+    kind: game
+    object: meowky
+    address: "$2257"
+    size: 2
+    slots: {stride: 48, end: "Goro at $2227, Meowkies from $2257"}
+    meaning: "A stunned cat's score sign slot in $1490 (byte 39)"
+    values: []
+    transitions:
+      - from: any
+        to: "$1490 + 2 x ($13D1)"
+        when: "The cat's first update after a bell hit it ($EDC1; trap floors $EE7B)"
+        reimpl: "MansionWorld::StunSign"
+        writer_pcs: ["$EDD6"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$EDC6-$EDD6", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: $1490 (Goro) at 1964; $1494 for Meowky 0 (same run with the hit at 1813: 1830)"]
+        verified_by: [{scene: coin-start, frames: "1964", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$EDC6-$EDD6"]
+    reimpl:
+      object: MansionWorld
+      property: stun_signs_
+      note: "One sign per stunned cat"
     params: []
 
   - id: microwave.speed
@@ -2584,6 +2831,15 @@ variables:
         confidence: partial
         evidence: ["$ACCF-$AD00", "coin-start with $13B8 poked to 1 at 1450: $22C0 and $22F0 = $12 at 1578"]
         verified_by: [{scene: coin-start, frames: "1578", poke: "1450:13B8=01,13B0=FF"}]
+      - from: "below $14"
+        to: "$14"
+        when: "A falling bell is within 15 px of the cat in x and y (Goro first, then the Meowkies; the scan stops at the first slot of $FE or more): stunned, routine $EDC1. A stunned cat does not catch Mappy ($C22E)"
+        reimpl: "MansionWorld::step_bells -> CatActor::hit_by_bell (State::BellStunned)"
+        writer_pcs: ["$CDD9"]
+        decided_at: ["$CDB9", "$CDBE", "$CDC8", "$CDD5"]
+        confidence: partial
+        evidence: ["$CDAB-$CDE3", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: Goro at 1963, Meowky 0 at 1973"]
+        verified_by: [{scene: coin-start, frames: "1963", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
     level_params: []
     confidence: partial
     evidence: ["$C8B2-$C8F2", "$ED58-$EDBE", "$EC52-$EC89", "$BD7D-$BD94", "walking states 0-2 and the shaft states are shared with Mappy (mappy.state); the brain sub-phase 2.8 reads the rest"]
@@ -2807,6 +3063,15 @@ variables:
         confidence: partial
         evidence: ["$ACDD-$ACE9", "$EDAA-$EDBE", "coin-start poked: $22D7 = 4, $2307 = 5 at 1578, ticks at 1579 ... 1678, the first falls at 1678"]
         verified_by: [{scene: coin-start, frames: "1578", poke: "1450:13B8=01,13B0=FF"}]
+      - from: any
+        to: "$1E, then $B4"
+        when: "Stunned by a bell: 30 ($1E) for the sign, counted down; then 180 ($B4) for the stun, counted down; at 0 the cat falls ($E82D)"
+        reimpl: "CatActor State::BellStunned (kBellStunSec = 211 steps)"
+        writer_pcs: ["$EDC3", "$EE2E", "$EE47", "$EE4D"]
+        decided_at: ["$EE31", "$EE50"]
+        confidence: partial
+        evidence: ["$EDC1-$EE53", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: Goro $1E at 1964, 0 at 1994, $B4 at 1994, 0 at 2174"]
+        verified_by: [{scene: coin-start, frames: "1964", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
     level_params: []
     confidence: partial
     evidence: ["$ED8C-$EDBE", "$ECAD-$ED22", "walking uses it for the pose ($E63B, mappy.anim_counter)"]
@@ -5014,6 +5279,32 @@ draw_rules:
       note: "goro.png frame 10 ($7E), 11 ($7F colour 0), 12 ($7F colour 3); the sign is drawn while more than one step of surprise_sec_ is left"
     params: []
 
+  - id: bell.sprite
+    object: bell
+    derived_from: [bell.state, bell.y, bell.picture]
+    rule: "Task 22 for each bell: state 2 clears the +$80 byte of its sprite ($114C, $114E); else after its routine the tile (byte 4) goes to the sprite with colour 0 and no flip, y (byte 3) to $13E3 and the position from $F234 with x (bytes 1-2)"
+    writer_pcs: ["$CD48", "$CD57", "$CD59", "$CD5B"]
+    confidence: partial
+    evidence: ["$CD3C-$CD76", "coin-start with the round index poked to 6 and the clear flag set at 1450: round 8 is set up at 1703: $114C/$114E = $25/$26 from 1769", "the bell in the tower matches the reimpl/ picture pixel for pixel at coin-start 1800 (round 8)"]
+    reimpl:
+      object: Bell
+      property: emit_draw()
+      note: "sprites/bell.png frame picture_; nothing once Gone (the frame it reaches the bottom is not drawn in reimpl/)"
+    params: []
+
+  - id: bell.stun_sign
+    object: bell
+    derived_from: [bell.sign_position, bell.sign_count, meowky.sign_slot]
+    rule: "A stunned cat's next update puts the sign tile (Goro $4F, the 1000 sign; a Meowky $2A, 300) with colour 0 in the sprite after the cats' ($1152 + $13D1); while $1454 is not 0 task 22 places every sign sprite with a tile from its $1490 slot (or clears its +$80 byte when the tile is 0); 30 frames later the tile and the +$80 byte are cleared"
+    writer_pcs: ["$CDFF", "$EE04", "$EE06", "$EE08", "$EE3C", "$EE3E"]
+    confidence: partial
+    evidence: ["$CDEF-$CE18", "$EDF8-$EE08", "$EE34-$EE3E", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: $1152 = $4F 1964-1993, $1154 = $2A 1974-2003"]
+    reimpl:
+      object: MansionWorld
+      property: emit_draw()
+      note: "Goro: sprites/bell.png frame 2; a Meowky: sprites/item_scores.png frame 2; drawn 30 steps from the step after the hit"
+    params: []
+
   - id: gosenzo.sprite
     object: gosenzo
     derived_from: [gosenzo.x, gosenzo.y, gosenzo.tile, gosenzo.offscreen]
@@ -5028,6 +5319,21 @@ draw_rules:
     params: []
 
 write_sites:
+  - pc: "$CD61"
+    category: temp
+    meaning: "Bell sprite output: its y in $13E3 for the screen position routine $F234"
+    confidence: partial
+    evidence: ["$CD5F-$CD66", "coin-start round 8 (round index poked)"]
+  - pc: "$CE07"
+    category: temp
+    meaning: "Stun sign sprite output: its y in $13E3 for $F234"
+    confidence: partial
+    evidence: ["$CE05-$CE0C", "coin-start round 8 (round index poked)"]
+  - pc: "$EDCF"
+    category: temp
+    meaning: "A cat stunned by a bell: $13D1 = its sprite pointer - $111C, the offset of its sign sprite and (times 2) its $1490 slot"
+    confidence: partial
+    evidence: ["$EDC9-$EDD6", "$EDFA-$EE00", "coin-start round 8 (round index poked)"]
   - pc: "$C654"
     category: sound
     meaning: "Bounce sound request ($4047 = 3) on frame 3 of every bounce, Mappy's or a cat's"

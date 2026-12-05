@@ -37,8 +37,10 @@ subphases:
   title: Hurry-Up
 - id: '2.11'
   title: Gosenzo
-- id: '2.12'
-  title: กลไกด่านสูง (ด่าน 7–14)
+- id: 2.12a
+  title: 'ด่านสูง: ระฆัง (ด่าน 8–10, $21A0) และแมวสลบ'
+- id: 2.12b
+  title: 'ด่านสูง: พื้นกับดัก (ด่าน 12–14, $21C0) และผังบ้านด่าน 4–14'
 - id: 2.13a
   title: 'Bonus Round: เข้าฉาก ผัง การเล่น ลูกโป่ง Goro'
 - id: 2.13b
@@ -246,10 +248,15 @@ ranges:
   confidence: partial
   why: task 19 items ($CBC6 writes item_table) and task 21 item effects ($CCD3, $1350)
 - from: $CD22
+  to: $CE18
+  subphase: 2.12a
+  confidence: partial
+  why: 'task 22: the two bells of rounds 8-10 ($21A0) and the score signs of stunned cats ($1490); seen with the round index poked to 6 in coin-start'
+- from: $CE19
   to: $CE7F
-  subphase: '2.12'
+  subphase: 2.12b
   confidence: hypothesis
-  why: 'tasks 22 and 15: objects of rounds 7-13 ($21A0) and 11-14 ($21C0); not seen in the masters'
+  why: 'task 15: the trap floors of rounds 12-14 ($21C0)'
 - from: $CE80
   to: $CF80
   subphase: 2.13b
@@ -341,10 +348,15 @@ ranges:
   confidence: partial
   why: cats carried by the microwave wave (idle 2629, 4889)
 - from: $EDC1
+  to: $EE55
+  subphase: 2.12a
+  confidence: partial
+  why: actor routine set by task 22 when a bell hits a cat ($CDDB stores $EDC1)
+- from: $EE56
   to: $EF02
-  subphase: '2.12'
+  subphase: 2.12b
   confidence: hypothesis
-  why: actor routines set by task 22 ($CDDB stores $EDC1) and $EE56 reached from the fall code; not seen
+  why: actor routine reached from the fall code after a fall through a trap floor ($E8CA)
 - from: $EF03
   to: $EFD4
   subphase: '2.1'

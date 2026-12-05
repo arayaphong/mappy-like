@@ -365,8 +365,11 @@ MansionLayout make_round_layout(int round_number) {
     }
 
     const int cycle_idx = ord - 3;
-    const bool has_attic = (cycle_idx % 6) < 3;
     const int color_idx = cycle_idx % 3;
+    // Rounds 8-10 of each 16: the roof with a bell tower over each outer shaft.
+    const int cycle_pos = (round_number - 1) & 15;
+    const bool bell_round = cycle_pos >= 7 && cycle_pos <= 9;
+    const bool has_attic = bell_round || (cycle_idx % 6) < 3;
 
     if (has_attic) {
         static constexpr std::array<const char*, 3> kAtticRoofs = {
@@ -381,6 +384,15 @@ MansionLayout make_round_layout(int round_number) {
         layout.num_floor_levels = 7;
         layout.shafts[0].ceiling_bounce_uy = 44.0;
         layout.shafts[3].ceiling_bounce_uy = 44.0;
+        if (bell_round) {
+            static constexpr std::array<const char*, 3> kBellRoofs = {
+                "house/roof_bell_blue",
+                "house/roof_bell_red",
+                "house/roof_bell_green",
+            };
+            layout.roof_image = kBellRoofs[static_cast<std::size_t>((cycle_pos + 1) & 3)];
+            layout.bells = {{12.0, 48.0}, {428.0, 48.0}};
+        }
     } else {
         static constexpr std::array<const char*, 3> kClassicRoofs = {
             "house/roof_blue",

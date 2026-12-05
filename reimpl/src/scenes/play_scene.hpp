@@ -36,6 +36,7 @@ public:
     const MansionWorld& world() const { return world_; }
     // Test hook (headless MAPPY_TEST_POKE): the world, to put actors where a test needs them.
     MansionWorld& test_world() { return world_; }
+    BonusRoundScene& test_bonus_scene() { return bonus_scene_; }
     const BonusRoundScene& bonus_scene() const { return bonus_scene_; }
     int hurry_stage() const { return hurry_stage_; }
 

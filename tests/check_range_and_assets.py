@@ -2,6 +2,7 @@
 """Tests for Task C (--from/--to/--checkpoint in pixel-diff) and asset-rip outputs."""
 
 import hashlib
+import json
 import math
 import os
 import re
@@ -1096,7 +1097,7 @@ def check_bonus_round():
 
     with tempfile.TemporaryDirectory(prefix="bonus-check-") as tmp_dir:
         inp = Path(tmp_dir) / "bonus_leap.inputs"
-        inp.write_text("315 p1_left press\n330 p1_left release\n")
+        inp.write_text("439 p1_left press\n454 p1_left release\n")
         for label, extra_env in (("normal", None), ("substeps", dict(os.environ, MAPPY_TEST_SUBSTEPS="1"))):
             intro_ok = False
             course_ok = False
@@ -1108,34 +1109,37 @@ def check_bonus_round():
             round4_roses = False
 
             for rf, raster in _iter_reimpl_rasters(
-                ["--scene", "bonus", "--input", str(inp)], 1600, env=extra_env
+                ["--scene", "bonus", "--input", str(inp)], 1724, env=extra_env
             ):
-                if rf == 100:
+                if rf == 98:
+                    # Title (row 8, first colour green), STING with the balloon (row 16, white and red),
+                    # BEFORE ... ENDS (row 19, pink).
                     intro_ok = (
-                        count_rgb(raster, 50, 175, 110, 122, (0, 255, 0)) >= 15
-                        and count_rgb(raster, 50, 175, 132, 150, (222, 0, 0)) >= 15
-                        and count_rgb(raster, 40, 185, 156, 172, (222, 222, 0)) >= 20
+                        count_rgb(raster, 50, 175, 64, 72, (0, 255, 0)) >= 15
+                        and count_rgb(raster, 50, 175, 128, 136, (222, 222, 255)) >= 15
+                        and count_rgb(raster, 50, 175, 120, 140, (222, 0, 0)) >= 15
+                        and count_rgb(raster, 40, 185, 152, 160, (255, 151, 255)) >= 20
                     )
                 elif rf == 200:
                     pre_score = score_1up_band(raster)
-                elif rf == 295:
+                elif rf == 330:
                     course_ok = (
                         count_rgb(raster, 0, 224, 16, 256, (222, 151, 81)) >= 200
                         and count_rgb(raster, 0, 224, 16, 240, (222, 0, 0)) >= 20
                     )
-                elif rf == 1150:
+                elif rf == 1274:
                     tally_ok = (
                         count_rgb(raster, 0, 224, 24, 72, (222, 151, 81)) == 0
                         and count_rgb(raster, 60, 170, 78, 90, (255, 222, 174)) >= 20
                     )
-                elif rf == 1360:
+                elif rf == 1484:
                     post_score = score_1up_band(raster)
-                elif rf == 1460:
+                elif rf == 1584:
                     round4_ready = (
                         count_rgb(raster, 0, 224, 24, 72, (222, 151, 81)) == 0
                         and count_rgb(raster, 70, 160, 158, 170, (255, 222, 174)) >= 15
                     )
-                elif rf == 1560:
+                elif rf == 1684:
                     round4_attic_blue = count_rgb(raster, 20, 200, 26, 58, (33, 104, 255)) >= 50
                     round4_roses = all(
                         count_rgb(raster, 216 - i * 8, 224 - i * 8, 272, 288, (222, 0, 0)) >= 8
@@ -1151,6 +1155,38 @@ def check_bonus_round():
                   f"--scene bonus ({label}) completes intro, course, EARNINGS tally (+score), and Round 4 "
                   f"(intro={intro_ok}, course={course_ok}, tally={tally_ok}, score={score_increased}, "
                   f"r4_ready={round4_ready}, r4_blue={round4_attic_blue}, r4_roses={round4_roses})")
+
+
+def check_bonus_goro_run():
+    """Goro's run after his balloon pops (test poke at step 794, as MAME frame 2500 with the bonus
+    entered at 1706): 1-4 calls by round & 12; climbing his shaft (after a hop right when round & 12
+    is 12) he pops balloon 6 or 7 if he reaches the top during the last call. Steps of the end pause
+    and of the pop are the MAME frames minus 1706 (rounds 11 and 15 measured with the round index
+    poked: pop at 2585 and 2638)."""
+    cases = (
+        # round, step the end pause starts, balloons left after the run (16 - Goro - Mappy's 2 - Goro's)
+        (3, 794 + 27, 13),
+        (7, 794 + 65, 13),
+        (11, 794 + 85, 12),
+        (15, 794 + 138, 12),
+    )
+    results = []
+    with tempfile.TemporaryDirectory(prefix="bonus-goro-") as tmp_dir:
+        for rnd, end_step, left in cases:
+            trace = Path(tmp_dir) / f"r{rnd}.jsonl"
+            env = dict(os.environ, MAPPY_TEST_POKE="794:goro=0,0,0")
+            subprocess.run(
+                [str(REIMPL_BIN), "--scene", "bonus", "--round", str(rnd), "--headless", "960",
+                 "--trace-state", str(trace)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, check=True,
+            )
+            rows = [json.loads(line) for line in trace.read_text().splitlines() if line.strip()]
+            first_pause = next((r["step"] for r in rows if r["scene_phase"] == "bonus_end_pause"), None)
+            after = next((r["items_remaining"] for r in rows if r["step"] == end_step), None)
+            results.append((rnd, first_pause, end_step, after, left))
+    ok = all(fp == es and after == left for _, fp, es, after, left in results)
+    check(ok, "bonus Goro run: end step and balloons left per round "
+          + ", ".join(f"r{r}: {fp}/{es} {a}/{l}" for r, fp, es, a, l in results))
 
 
 def check_reimpl_clean_source():
@@ -1210,6 +1246,7 @@ def main():
     check_play_scene_and_coin_start_gameplay()
     check_hurry_gosenzo_and_rounds()
     check_bonus_round()
+    check_bonus_goro_run()
     if failures:
         print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)
         return 1

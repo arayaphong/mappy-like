@@ -157,9 +157,10 @@ struct StateSnapshot {
 
 // Test pokes (MAPPY_TEST_POKE="STEP:mappy=WX,UY,DIR;STEP:catN=WX,UY,DIR;..."): put an actor
 // somewhere before a step runs, to reach a state the inputs alone do not.
+// "STEP:goro=0,0,0" pops Goro's balloon in the bonus round.
 struct TestPoke {
     uint64_t step = 0;
-    int cat = -1;  // -1 = Mappy
+    int cat = -1;  // -1 = Mappy, -2 = pop Goro's balloon (bonus round)
     double wx = 0.0;
     double uy = 0.0;
     int dir = 1;
@@ -187,6 +188,8 @@ std::vector<TestPoke> parse_test_pokes(const char* spec) {
             const std::string w(who);
             if (w.rfind("cat", 0) == 0) {
                 p.cat = std::atoi(w.c_str() + 3);
+            } else if (w == "goro") {
+                p.cat = -2;
             }
             out.push_back(p);
         }
@@ -197,6 +200,10 @@ std::vector<TestPoke> parse_test_pokes(const char* spec) {
 void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, uint64_t step) {
     for (const TestPoke& p : pokes) {
         if (p.step != step) {
+            continue;
+        }
+        if (p.cat == -2) {
+            session.test_play_scene().test_bonus_scene().test_pop_goro_balloon();
             continue;
         }
         MansionWorld& world = session.test_play_scene().test_world();

@@ -998,7 +998,8 @@ def build_full_roof(tiles, rgb_list, char_lut, rom_c000, map_addr, group):
 
 def build_bonus_stage_bg(tiles, rgb_list, char_lut, rom_c000):
     """Assemble 480 x 256 RGBA static Bonus Round obstacle course (uy 16..272) from ROM
-    $B13D-$B1EB, wall gaps $D9EA, and trampoline bracket posts $D897 (omitting body $78).
+    $B13D-$B1EB, wall gaps $D9EA, the trampolines of $D897 drawn as $E278 does (posts only,
+    body $78 left out) and the brackets of the four in slots 8-11.
     """
     vram = [0x20] * 0x800
     x = 0x007C
@@ -1041,10 +1042,28 @@ def build_bonus_stage_bg(tiles, rgb_list, char_lut, rom_c000):
         for k in range(5):
             vram[u + k] = 0x20
 
+    # Trampolines ($BE64 list $D897, drawn by $E278 with the shapes of $DE09): the two posts,
+    # the body (left out: reimpl draws the line) and the row below cleared.
+    shapes = {}
+    for kind in range(4):
+        q = ((rom_c000[0xDE09 - 0xC000 + kind * 2] << 8) | rom_c000[0xDE09 - 0xC000 + kind * 2 + 1]) - 0xC000
+        shapes[kind] = rom_c000[q:q + 8]
     p = 0xD897 - 0xC000
+    slots = []
     while rom_c000[p] != 0xFF:
+        kind = rom_c000[p]
         u = (rom_c000[p + 1] << 8) | rom_c000[p + 2]
         p += 3
+        slots.append(u)
+        shape = shapes[kind]
+        vram[u] = shape[0]
+        for i in (1, 2, 3):
+            vram[u - 32 * i] = 0x20
+        vram[u - 128] = shape[4]
+        for i in range(3):
+            vram[u - 31 - 32 * i] = shape[5 + i]
+    # Brackets $AC/$A9 on the trampolines of slots 8-11 ($B1C8, table $20E0).
+    for u in slots[8:]:
         vram[u + 0x1F] = 0xAC
         vram[u - 0xA1] = 0xAC
         vram[u + 0x20] = 0xA9

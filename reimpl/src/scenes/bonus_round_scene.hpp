@@ -28,6 +28,10 @@ public:
 
     void set_player_controls(const PlayerInput& raw_input);
     void add_coins(int count);
+    // Test hook: pop Goro's balloon now, as if Mappy had reached it (only while playing).
+    void test_pop_goro_balloon();
+    double goro_wx() const { return goro_wx_; }
+    double goro_uy() const { return goro_uy_; }
 
     int score_1up() const { return hud_.score_1up; }
     int high_score() const { return hud_.high_score; }
@@ -61,6 +65,13 @@ private:
         Tally,
     };
 
+    enum class GoroMotion {
+        Hop,
+        Fall,
+        Dip,
+        Rise,
+    };
+
     enum class MappyState {
         ShaftFall,
         TrampolineDip,
@@ -75,12 +86,18 @@ private:
         double uy = 0.0;
         bool is_goro = false;
         bool popped = false;
+        int first_frame = 0;  // the second set starts on the other picture
     };
 
     void setup_course();
     void step_mappy(double dt_sec);
     void check_balloon_pops();
     void update_camera();
+    void advance_phase(double& remaining);
+    bool label_1up_visible() const;
+    void start_goro_run();
+    void step_goro_run();
+    void end_goro_run();
     void apply_tally_stage(int stage);
     void award_points(int points);
     int select_mappy_sprite() const;
@@ -118,11 +135,18 @@ private:
     int arc_dir_ = -1;
     bool rebound_checked_ = false;
 
-    // Goro reveal when the boss balloon is popped:
+    bool prestart_nudged_ = false;
+    double scene_sec_ = 0.0;
+
+    // Goro's run when his balloon is popped:
     double goro_wx_ = 28.0;
-    double goro_uy_ = 210.0;
-    double goro_reveal_sec_ = 0.0;
-    int goro_pops_remaining_ = 0;
+    double goro_uy_ = 208.0;
+    double goro_step_accum_sec_ = 0.0;
+    int goro_step_ = 0;
+    int goro_calls_ = 1;
+    bool goro_hops_ = false;
+    int goro_target_balloon_ = -1;
+    GoroMotion goro_motion_ = GoroMotion::Rise;
 
     // Tally summary:
     int red_popped_ = 0;

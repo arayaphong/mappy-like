@@ -1,7 +1,6 @@
 #include "scenes/bonus_round_scene.hpp"
 
 #include "core/constants.hpp"
-#include "world/round_difficulty.hpp"
 
 #include <algorithm>
 #include <array>
@@ -20,15 +19,16 @@ struct Vec2d {
 
 constexpr RgbColor kCyan{0x00, 0xDE, 0xFF};
 
+// Title colours: text colours 0..7 in turn (green, blue, yellow, red, blue, red, green, white).
 constexpr std::array<RgbColor, 8> kBonusTitleColors = {{
+    colors::kGreen,
+    colors::kBlue,
     colors::kYellow,
     colors::kRed,
-    colors::kGreen,
-    kCyan,
-    colors::kPink,
-    colors::kOrange,
-    colors::kCream,
     colors::kBlue,
+    colors::kRed,
+    colors::kGreen,
+    colors::kIceWhite,
 }};
 
 constexpr std::array<int, 2> kBonusScoreThresholds = {20000, 70000};
@@ -93,8 +93,9 @@ constexpr std::array<Vec2d, 8> kCommonBalloons = {{
     { 76.0,  48.0},
 }};
 
-// Alternate 8 balloons for odd bonus rounds (Bonus #1, #3, ...) vs even bonus rounds (#2, #4, ...).
-constexpr std::array<Vec2d, 8> kOddBonusBalloons = {{
+// The other 8 balloons: the first set when (round & 12) is 0 (rounds 3, 19, 35, ...),
+// the second for rounds 7, 11, 15, 23, ...
+constexpr std::array<Vec2d, 8> kFirstSetBalloons = {{
     {364.0,  64.0},
     {312.0,  48.0},
     {264.0,  64.0},
@@ -105,7 +106,7 @@ constexpr std::array<Vec2d, 8> kOddBonusBalloons = {{
     { 32.0,  56.0},
 }};
 
-constexpr std::array<Vec2d, 8> kEvenBonusBalloons = {{
+constexpr std::array<Vec2d, 8> kSecondSetBalloons = {{
     {364.0,  40.0},
     {320.0,  72.0},
     {272.0,  40.0},
@@ -141,15 +142,46 @@ constexpr double kWallReboundDurationSec = 6.0 * kSimStepSec;
 constexpr double kCeilingBounceDurationSec = 11.0 * kSimStepSec;
 constexpr double kDipFallStepSpeed = 2.0 / kSimStepSec;
 
-constexpr double kIntroTotalSec = 229.0 * kSimStepSec;
-constexpr double kIntroStingShowSec = 45.0 * kSimStepSec;
-constexpr double kIntroBeforeShowSec = 90.0 * kSimStepSec;
-constexpr double kIntroColorStepSec = 2.0 * kSimStepSec;
-constexpr double kPreStartSec = 60.0 * kSimStepSec;
+// Positions are the course's own x; the pictures sit 1 px left (Mappy, Goro) or right (balloons).
+constexpr double kActorDrawDx = -1.0;
+constexpr double kBalloonDrawDx = 1.0;
+
+// When (round & 8) is set, balloon 3 of the common set moves here (rounds 11, 15, 27, ...).
+constexpr Vec2d kMovedBalloon3 = {220.0, 56.0};
+
+// Intro card (from the step the title appears).
+constexpr double kIntroTotalSec = 256.0 * kSimStepSec;
+constexpr double kIntroStingTextSec = 46.0 * kSimStepSec;
+constexpr double kIntroStingIconSec = 48.0 * kSimStepSec;
+constexpr double kIntroStingTailSec = 48.0 * kSimStepSec;
+constexpr double kIntroBeforeTextSec = 94.0 * kSimStepSec;
+constexpr double kIntroBeforeIconSec = 96.0 * kSimStepSec;
+constexpr double kIntroBeforeTailSec = 96.0 * kSimStepSec;
+constexpr double kIntroColorStartSec = 100.0 * kSimStepSec;
+constexpr double kIntroColorStepSec = 4.0 * kSimStepSec;
+constexpr int kIntroColorSteps = 24;
+// The text goes first, the two pictures one step later.
+constexpr double kIntroTextClearSec = 254.0 * kSimStepSec;
+constexpr double kIntroBlankSec = 255.0 * kSimStepSec;
+// Course shown, Mappy held; he drops one shaft step at kPreStartNudgeSec.
+constexpr double kPreStartSec = 157.0 * kSimStepSec;
+constexpr double kPreStartNudgeSec = 95.0 * kSimStepSec;
+constexpr double kPreStartSpritesSec = 49.0 * kSimStepSec;
+
+// Goro's run after his balloon pops: 1 to 4 calls (by round & 12), one every 38 steps,
+// each 27 steps long. Goro climbs his shaft (hops one shaft right first when round & 12 is 12);
+// reaching the top during the last call, he pops balloon 6 (or 7 after the hop).
+constexpr int kGoroCallSpacingSteps = 38;
+constexpr int kGoroCallLengthSteps = 27;
+constexpr double kGoroStartWx = 28.0;
+constexpr double kGoroStartUy = 208.0;
+constexpr double kGoroTopUy = 40.0;
+constexpr double kGoroHopEndDy = -8.0;
+constexpr double kGoroCatchUy = 225.0;
+constexpr double kGoroHopFloorUy = 231.0;
 constexpr double kBonusPlayMusicSec = 2216.0 * kSimStepSec;
 constexpr double kBlink1UpIntervalSec = 16.0 * kSimStepSec;
 constexpr double kBalloonBobIntervalSec = 40.0 * kSimStepSec;
-constexpr double kGoroPopIntervalSec = 30.0 * kSimStepSec;
 constexpr double kEndPauseSec = 45.0 * kSimStepSec;
 
 constexpr double kTallyStage1Sec = 60.0 * kSimStepSec;
@@ -227,6 +259,8 @@ void BonusRoundScene::start_bonus(int round_number,
     live_move_x_ = 0;
     finished_ = false;
     phase_ = Phase::Intro;
+    prestart_nudged_ = false;
+    scene_sec_ = 0.0;
     phase_sec_ = 0.0;
     play_elapsed_sec_ = 0.0;
     play_remaining_sec_ = kBonusPlayMusicSec;
@@ -259,20 +293,35 @@ void BonusRoundScene::add_coins(int count) {
     pending_sfx_.emplace_back("sfx_coin");
 }
 
+void BonusRoundScene::test_pop_goro_balloon() {
+    if (phase_ != Phase::Playing || balloons_.empty() || balloons_[0].popped) {
+        return;
+    }
+    balloons_[0].popped = true;
+    goro_popped_ = true;
+    goro_count_ = 1;
+    pending_sfx_.emplace_back("sfx_item");
+    pending_sfx_.emplace_back("stop:bgm_bonus_play");
+    start_goro_run();
+}
+
 void BonusRoundScene::setup_course() {
     trampolines_.clear();
     for (const BonusTrampolineDef& def : kBonusTrampolines) {
-        trampolines_.emplace_back(def.wx, def.uy, 40.0);
+        trampolines_.emplace_back(def.wx + 6.0, def.uy, 28.0);
     }
 
     balloons_.clear();
     for (std::size_t i = 0; i < kCommonBalloons.size(); ++i) {
         balloons_.push_back({kCommonBalloons[i].x, kCommonBalloons[i].y, i == 0, false});
     }
-    const int bonus_idx = bonus_round_index(hud_.round_number);
-    const auto& alt_set = ((bonus_idx % 2) == 0) ? kOddBonusBalloons : kEvenBonusBalloons;
+    if ((hud_.round_number & 8) != 0) {
+        balloons_[3].wx = kMovedBalloon3.x;
+        balloons_[3].uy = kMovedBalloon3.y;
+    }
+    const auto& alt_set = ((hud_.round_number & 12) == 0) ? kFirstSetBalloons : kSecondSetBalloons;
     for (const Vec2d& pt : alt_set) {
-        balloons_.push_back({pt.x, pt.y, false, false});
+        balloons_.push_back({pt.x, pt.y, false, false, 1});
     }
 
     shaft_idx_ = 8;
@@ -326,17 +375,7 @@ void BonusRoundScene::check_balloon_pops() {
                 goro_count_ = 1;
                 pending_sfx_.emplace_back("sfx_item");
                 pending_sfx_.emplace_back("stop:bgm_bonus_play");
-
-                goro_wx_ = 28.0;
-                goro_uy_ = 210.0;
-                goro_reveal_sec_ = 0.0;
-                const int unpopped = static_cast<int>(
-                    std::count_if(balloons_.begin(), balloons_.end(), [](const Balloon& q) {
-                        return !q.popped && !q.is_goro;
-                    }));
-                goro_pops_remaining_ = std::min(4, unpopped);
-                phase_ = Phase::GoroReveal;
-                phase_sec_ = 0.0;
+                start_goro_run();
                 return;
             }
         } else {
@@ -525,6 +564,95 @@ void BonusRoundScene::step_mappy(double dt_sec) {
     }
 }
 
+void BonusRoundScene::start_goro_run() {
+    const int sel = hud_.round_number & 12;
+    goro_calls_ = 1 + sel / 4;
+    goro_hops_ = (sel == 12);
+    goro_target_balloon_ = (sel == 0) ? -1 : (goro_hops_ ? 7 : 6);
+    goro_step_ = 0;
+    goro_step_accum_sec_ = 0.0;
+    goro_wx_ = kGoroStartWx;
+    goro_uy_ = kGoroStartUy;
+    goro_motion_ = goro_hops_ ? GoroMotion::Hop : GoroMotion::Rise;
+    pending_sfx_.emplace_back("sfx_bonus_goro");
+    phase_ = Phase::GoroReveal;
+    phase_sec_ = 0.0;
+}
+
+void BonusRoundScene::end_goro_run() {
+    phase_ = Phase::EndPause;
+    phase_sec_ = 0.0;
+}
+
+void BonusRoundScene::step_goro_run() {
+    ++goro_step_;
+    const int last_call_start = kGoroCallSpacingSteps * (goro_calls_ - 1);
+
+    if (goro_step_ < last_call_start) {
+        if (goro_step_ % kGoroCallSpacingSteps == 0) {
+            pending_sfx_.emplace_back("sfx_bonus_goro");
+        }
+    } else {
+        if (goro_step_ == last_call_start && goro_calls_ > 1) {
+            pending_sfx_.emplace_back("sfx_bonus_goro");
+        }
+        if (goro_uy_ <= kGoroTopUy + 1e-6) {
+            const int popped_total = red_popped_ + (goro_popped_ ? 1 : 0);
+            if (goro_target_balloon_ >= 0 && popped_total < 16) {
+                Balloon& target = balloons_[static_cast<std::size_t>(goro_target_balloon_)];
+                if (!target.popped) {
+                    target.popped = true;
+                    ++red_popped_;
+                    pending_sfx_.emplace_back("sfx_item");
+                }
+            }
+            end_goro_run();
+            return;
+        }
+        if (goro_step_ >= last_call_start + kGoroCallLengthSteps) {
+            end_goro_run();
+            return;
+        }
+    }
+
+    const double shaft_step = kShaftSpeedPxPerSec * kSimStepSec;
+    switch (goro_motion_) {
+        case GoroMotion::Hop: {
+            // The hop starts one step after the balloon pops.
+            const int i = goro_step_ - 1;
+            if (i >= 1) {
+                const Vec2d off = kLeapArc[static_cast<std::size_t>(std::min<int>(i, kLeapArc.size() - 1))];
+                goro_wx_ = kGoroStartWx + off.x;
+                goro_uy_ = kGoroStartUy + off.y;
+                if (i >= static_cast<int>(kLeapArc.size()) - 1) {
+                    goro_uy_ = kGoroStartUy + kGoroHopEndDy;
+                    goro_motion_ = GoroMotion::Fall;
+                }
+            }
+            break;
+        }
+        case GoroMotion::Fall:
+            // Caught by the trampoline below: sinks to its floor, holds one step, then climbs.
+            if (goro_uy_ + shaft_step + 1e-6 >= kGoroCatchUy - 1.0) {
+                goro_uy_ = kGoroCatchUy;
+                goro_motion_ = GoroMotion::Dip;
+            } else {
+                goro_uy_ += shaft_step;
+            }
+            break;
+        case GoroMotion::Dip:
+            if (goro_uy_ + 1e-6 >= kGoroHopFloorUy) {
+                goro_motion_ = GoroMotion::Rise;
+            } else {
+                goro_uy_ = std::min(kGoroHopFloorUy, goro_uy_ + shaft_step);
+            }
+            break;
+        case GoroMotion::Rise:
+            goro_uy_ = std::max(kGoroTopUy - 1.0, goro_uy_ - shaft_step);
+            break;
+    }
+}
+
 void BonusRoundScene::apply_tally_stage(int stage) {
     if (tally_stage_ >= stage) {
         return;
@@ -547,6 +675,24 @@ double BonusRoundScene::advance(double dt_sec) {
 
     double remaining = dt_sec;
     while (remaining > kTimeEpsilon && !finished_) {
+        const double before = remaining;
+        advance_phase(remaining);
+        scene_sec_ += before - remaining;
+    }
+
+    return finished_ ? std::max(0.0, remaining) : 0.0;
+}
+
+bool BonusRoundScene::label_1up_visible() const {
+    // The 1UP label blinks on its own 32-step cycle through the whole bonus round.
+    const int steps = static_cast<int>(std::floor(scene_sec_ / kSimStepSec + 1e-6));
+    const int cycle = static_cast<int>(2.0 * kBlink1UpIntervalSec / kSimStepSec + 0.5);
+    const int pos = ((steps - 2) % cycle + cycle) % cycle;
+    return pos < cycle / 2;
+}
+
+void BonusRoundScene::advance_phase(double& remaining) {
+    {
         switch (phase_) {
             case Phase::Intro: {
                 const double step_dt = std::min(remaining, std::max(0.0, kIntroTotalSec - phase_sec_));
@@ -560,9 +706,16 @@ double BonusRoundScene::advance(double dt_sec) {
             }
 
             case Phase::PreStart: {
-                const double step_dt = std::min(remaining, std::max(0.0, kPreStartSec - phase_sec_));
+                double step_dt = std::min(remaining, std::max(0.0, kPreStartSec - phase_sec_));
+                if (!prestart_nudged_ && phase_sec_ + kTimeEpsilon < kPreStartNudgeSec) {
+                    step_dt = std::min(step_dt, kPreStartNudgeSec - phase_sec_);
+                }
                 phase_sec_ += step_dt;
                 remaining -= step_dt;
+                if (!prestart_nudged_ && phase_sec_ + kTimeEpsilon >= kPreStartNudgeSec) {
+                    prestart_nudged_ = true;
+                    mappy_uy_ += kShaftSpeedPxPerSec * kSimStepSec;
+                }
                 if (phase_sec_ + kTimeEpsilon >= kPreStartSec) {
                     camera_.unlock();
                     update_camera();
@@ -576,17 +729,7 @@ double BonusRoundScene::advance(double dt_sec) {
             }
 
             case Phase::Playing: {
-                const bool blink_on =
-                    (static_cast<int>(std::floor(play_elapsed_sec_ / kBlink1UpIntervalSec + 1e-6)) & 1) != 0;
-                hud_.show_1up_label = blink_on;
-
-                const double next_blink =
-                    (std::floor(play_elapsed_sec_ / kBlink1UpIntervalSec + 1e-6) + 1.0) * kBlink1UpIntervalSec;
-                const double step_dt = std::min({
-                    remaining,
-                    std::max(kSimStepSec * 0.1, next_blink - play_elapsed_sec_),
-                    std::max(0.0, play_remaining_sec_),
-                });
+                const double step_dt = std::min(remaining, std::max(0.0, play_remaining_sec_));
 
                 if (step_dt <= kTimeEpsilon) {
                     pending_sfx_.emplace_back("stop:bgm_bonus_play");
@@ -613,30 +756,13 @@ double BonusRoundScene::advance(double dt_sec) {
             }
 
             case Phase::GoroReveal: {
-                const double next_pop = (goro_pops_remaining_ > 0)
-                    ? std::max(0.0, kGoroPopIntervalSec - goro_reveal_sec_)
-                    : std::max(0.0, (goro_uy_ - 32.0) / kShaftSpeedPxPerSec);
-                const double step_dt = std::min(remaining, std::max(kSimStepSec * 0.1, next_pop));
+                const double step_dt = std::min(remaining, kSimStepSec - goro_step_accum_sec_);
                 phase_sec_ += step_dt;
-                goro_reveal_sec_ += step_dt;
+                goro_step_accum_sec_ += step_dt;
                 remaining -= step_dt;
-
-                goro_uy_ = std::max(32.0, goro_uy_ - kShaftSpeedPxPerSec * step_dt);
-                if (goro_pops_remaining_ > 0 && goro_reveal_sec_ + kTimeEpsilon >= kGoroPopIntervalSec) {
-                    goro_reveal_sec_ = 0.0;
-                    --goro_pops_remaining_;
-                    pending_sfx_.emplace_back("sfx_bonus_goro");
-                    for (Balloon& b : balloons_) {
-                        if (!b.popped && !b.is_goro) {
-                            b.popped = true;
-                            ++red_popped_;
-                            break;
-                        }
-                    }
-                }
-                if (goro_pops_remaining_ <= 0 && goro_uy_ <= 32.5) {
-                    phase_ = Phase::EndPause;
-                    phase_sec_ = 0.0;
+                if (goro_step_accum_sec_ + kTimeEpsilon >= kSimStepSec) {
+                    goro_step_accum_sec_ = 0.0;
+                    step_goro_run();
                 }
                 break;
             }
@@ -677,8 +803,6 @@ double BonusRoundScene::advance(double dt_sec) {
             }
         }
     }
-
-    return finished_ ? std::max(0.0, remaining) : 0.0;
 }
 
 int BonusRoundScene::select_mappy_sprite() const {
@@ -739,35 +863,58 @@ int BonusRoundScene::balloons_remaining() const {
 
 void BonusRoundScene::collect_draw_commands(FrameDrawList& out) const {
     out.clear();
-    emit_hud(out, hud_);
+    HudState hud = hud_;
+    if (phase_ != Phase::Tally) {
+        hud.show_1up_label = label_1up_visible();
+    }
+    emit_hud(out, hud);
 
     if (phase_ == Phase::Intro) {
-        const std::size_t col_idx =
-            static_cast<std::size_t>(std::floor(phase_sec_ / kIntroColorStepSec + 1e-6))
-            % kBonusTitleColors.size();
-        put_stage_text(out.fg_texts, 9, 14, kBonusTitleColors[col_idx], "BONUS ROUND");
+        if (phase_sec_ + kTimeEpsilon >= kIntroBlankSec) {
+            return;
+        }
+        const bool text_on = phase_sec_ + kTimeEpsilon < kIntroTextClearSec;
+        int col_step = 0;
+        if (phase_sec_ + kTimeEpsilon >= kIntroColorStartSec) {
+            col_step = std::min(kIntroColorSteps,
+                                1 + static_cast<int>(std::floor(
+                                        (phase_sec_ - kIntroColorStartSec) / kIntroColorStepSec + 1e-6)));
+        }
+        if (text_on) {
+            put_stage_text(out.fg_texts, 9, 8,
+                       kBonusTitleColors[static_cast<std::size_t>(col_step) % kBonusTitleColors.size()],
+                           "BONUS ROUND");
+        }
 
-        if (phase_sec_ + kTimeEpsilon >= kIntroStingShowSec) {
-            put_stage_text(out.fg_texts, 8, 17, kCyan, "STING");
+        if (text_on && phase_sec_ + kTimeEpsilon >= kIntroStingTextSec) {
+            put_stage_text(out.fg_texts, 10, 16, colors::kIceWhite, "STING");
+        }
+        if (phase_sec_ + kTimeEpsilon >= kIntroStingIconSec) {
             ImageDrawCmd b_icon;
             b_icon.image = "sprites/balloon_red";
             b_icon.frame_index = 0;
             b_icon.frame_w = 16;
-            b_icon.rel_x = 116.0 / kRefW;
-            b_icon.rel_y = 132.0 / kRefH;
+            b_icon.rel_x = 126.0 / kRefW;
+            b_icon.rel_y = 124.0 / kRefH;
             out.sprites.push_back(std::move(b_icon));
-            put_stage_text(out.fg_texts, 17, 17, kCyan, "S");
         }
-        if (phase_sec_ + kTimeEpsilon >= kIntroBeforeShowSec) {
-            put_stage_text(out.fg_texts, 5, 20, colors::kYellow, "BEFORE");
+        if (text_on && phase_sec_ + kTimeEpsilon >= kIntroStingTailSec) {
+            put_stage_text(out.fg_texts, 18, 16, colors::kIceWhite, "S");
+        }
+        if (text_on && phase_sec_ + kTimeEpsilon >= kIntroBeforeTextSec) {
+            put_stage_text(out.fg_texts, 8, 19, colors::kPink, "BEFORE");
+        }
+        if (phase_sec_ + kTimeEpsilon >= kIntroBeforeIconSec) {
             ImageDrawCmd note_icon;
             note_icon.image = "ui/music_note";
             note_icon.frame_index = 0;
             note_icon.frame_w = 16;
-            note_icon.rel_x = 96.0 / kRefW;
-            note_icon.rel_y = 156.0 / kRefH;
+            note_icon.rel_x = 115.0 / kRefW;
+            note_icon.rel_y = 145.0 / kRefH;
             out.sprites.push_back(std::move(note_icon));
-            put_stage_text(out.fg_texts, 15, 20, colors::kYellow, "ENDS");
+        }
+        if (text_on && phase_sec_ + kTimeEpsilon >= kIntroBeforeTailSec) {
+            put_stage_text(out.fg_texts, 17, 19, colors::kPink, "ENDS");
         }
         return;
     }
@@ -823,6 +970,9 @@ void BonusRoundScene::collect_draw_commands(FrameDrawList& out) const {
     for (const Trampoline& tr : trampolines_) {
         tr.emit_draw(out, camera_);
     }
+    if (phase_ == Phase::PreStart && phase_sec_ + kTimeEpsilon < kPreStartSpritesSec) {
+        return;
+    }
 
     const int bob =
         static_cast<int>(std::floor(play_elapsed_sec_ / kBalloonBobIntervalSec + 1e-6)) & 1;
@@ -830,22 +980,22 @@ void BonusRoundScene::collect_draw_commands(FrameDrawList& out) const {
         if (b.popped) {
             continue;
         }
-        const double sx = camera_.world_to_screen_x(b.wx);
+        const double sx = camera_.world_to_screen_x(b.wx + kBalloonDrawDx);
         const double w = b.is_goro ? 32.0 : 16.0;
         if (sx + w <= 0.0 || sx >= kRefW) {
             continue;
         }
         ImageDrawCmd cmd;
         cmd.image = b.is_goro ? "sprites/balloon_goro" : "sprites/balloon_red";
-        cmd.frame_index = bob;
+        cmd.frame_index = b.is_goro ? bob : (bob ^ b.first_frame);
         cmd.frame_w = b.is_goro ? 32 : 16;
         cmd.rel_x = sx / kRefW;
         cmd.rel_y = Camera::to_rel_y(b.uy);
         out.sprites.push_back(std::move(cmd));
     }
 
-    if (phase_ == Phase::GoroReveal) {
-        const double gsx = camera_.world_to_screen_x(goro_wx_);
+    if (phase_ == Phase::GoroReveal || (phase_ == Phase::EndPause && goro_popped_)) {
+        const double gsx = camera_.world_to_screen_x(goro_wx_ + kActorDrawDx);
         if (gsx + 16.0 > 0.0 && gsx < kRefW) {
             ImageDrawCmd goro;
             goro.image = "sprites/goro";
@@ -857,7 +1007,7 @@ void BonusRoundScene::collect_draw_commands(FrameDrawList& out) const {
         }
     }
 
-    const double msx = camera_.world_to_screen_x(mappy_wx_);
+    const double msx = camera_.world_to_screen_x(mappy_wx_ + kActorDrawDx);
     if (msx + 16.0 > 0.0 && msx < kRefW) {
         ImageDrawCmd mappy;
         mappy.image = "sprites/mappy";

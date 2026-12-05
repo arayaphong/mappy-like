@@ -490,6 +490,15 @@ variables:
         decided_at: ["$E84E", "$E853"]
         confidence: partial
         evidence: ["$E857-$E85A", "not seen"]
+      - from: any
+        to: "$019C"
+        when: "Bonus round setup: Mappy starts in the right shaft (x $019C, his byte block cleared first)"
+        reimpl: "BonusRoundScene::setup_course (mappy_wx_ = kShaftCenterWx[8])"
+        writer_pcs: ["$B202"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$B1F2-$B202", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1963"]
+        verified_by: [{scene: coin-start, frames: "1963", poke: "1450:2031=01,2032=01"}]
     level_params: ["mappy.walk_speed"]
     confidence: partial
     evidence: ["$BCDC", "$E5F0-$E5F8", "$E75D-$E765", "door/wall blocking: $E56B-$E5EE and $E6CF-$E75B read the tile ahead ($F047) and the door table ($F194); its detail is the door sub-phase"]
@@ -618,6 +627,15 @@ variables:
         decided_at: ["$E84E", "$E853"]
         confidence: partial
         evidence: ["$E85C-$E85E", "not seen"]
+      - from: any
+        to: "$50"
+        when: "Bonus round setup: Mappy starts at y $50, falling"
+        reimpl: "BonusRoundScene::setup_course (mappy_uy_ = 96)"
+        writer_pcs: ["$B206"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$B204-$B206", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1963; one shaft step at 2057 ($52), falls from 2119"]
+        verified_by: [{scene: coin-start, frames: "1963", poke: "1450:2031=01,2032=01"}]
     level_params: []
     confidence: partial
     evidence: ["$BCE3", "$E4E3"]
@@ -675,6 +693,15 @@ variables:
         confidence: verified
         evidence: ["$BCED-$BCF0", "idle 1972, coin-start 875 write $0200"]
         verified_by: [{scene: coin-start, frames: "875"}]
+      - from: any
+        to: "$0200"
+        when: "Bonus round setup: 2 px a frame in the shafts"
+        reimpl: "kShaftSpeedPxPerSec"
+        writer_pcs: ["$B20B"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$B208-$B20B", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1963"]
+        verified_by: [{scene: coin-start, frames: "1963", poke: "1450:2031=01,2032=01"}]
     level_params: ["flow.speed_row"]
     confidence: partial
     evidence: ["$BCED-$BCF0", "used in shafts (sub-phase 2.2)"]
@@ -929,6 +956,15 @@ variables:
         confidence: verified
         evidence: ["$BCF7-$BCFA", "idle 1972", "coin-start 875"]
         verified_by: [{scene: coin-start, frames: "875"}]
+      - from: any
+        to: "$E82D"
+        when: "Bonus round setup: Mappy starts on the fall routine"
+        reimpl: "BonusRoundScene MappyState::ShaftFall"
+        writer_pcs: ["$B215"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$B212-$B215", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1963"]
+        verified_by: [{scene: coin-start, frames: "1963", poke: "1450:2031=01,2032=01"}]
     level_params: []
     confidence: partial
     evidence: ["$BCFA", "$C068 JSR [14,X]", "$F042 stores the resume address (other sub-phases)"]
@@ -1133,6 +1169,24 @@ variables:
         confidence: verified
         evidence: ["$F131-$F178", "idle 2050-5215", "idle 3144-5090"]
         verified_by: [{scene: idle, frames: "2050"}]
+      - from: any
+        to: "$FF"
+        when: "Bonus round intro: the screen is cleared and the scroll set to the left end"
+        reimpl: "BonusRoundScene Phase::Intro (no scroll)"
+        writer_pcs: ["$B059"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$B053-$B059", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1705"]
+        verified_by: [{scene: coin-start, frames: "1705", poke: "1450:2031=01,2032=01"}]
+      - from: any
+        to: "$18"
+        when: "Bonus round course: after the intro card the scroll is set to the right end, where Mappy starts"
+        reimpl: "BonusRoundScene::setup_course (camera_.lock_at)"
+        writer_pcs: ["$B137"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$B128-$B137", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1961"]
+        verified_by: [{scene: coin-start, frames: "1961", poke: "1450:2031=01,2032=01"}]
     level_params: []
     confidence: partial
     evidence: ["$E5FA-$E61C", "$E767-$E787", "ram.yaml scroll_reg_shadow", "only Mappy moves it (byte 24 = 0)"]
@@ -1750,6 +1804,15 @@ variables:
         confidence: verified
         evidence: ["$C492-$C49C", "idle 4291"]
         verified_by: [{scene: idle, frames: "4291"}]
+      - from: any
+        to: "$111C"
+        when: "Bonus round setup: Goro sits in slot $111C (its tile byte set to 8)"
+        reimpl: "BonusRoundScene draws Goro only in his run"
+        writer_pcs: ["$B246"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$B241-$B246", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1964"]
+        verified_by: [{scene: coin-start, frames: "1964", poke: "1450:2031=01,2032=01"}]
     level_params: []
     confidence: partial
     evidence: ["$E7ED", "$E7F4"]
@@ -1849,6 +1912,15 @@ variables:
         decided_at: ["$AED4"]
         confidence: partial
         evidence: ["$AF2B-$AF2D", "not in idle or coin-start (2.14c checks the game over)"]
+      - from: "$60"
+        to: "$70"
+        when: "Bonus round: the course is drawn, 45 + 46 frames later play is set up ($1442 = 1 for one frame, $1448 = 1, $1440 = 0)"
+        reimpl: "BonusRoundScene Phase::PreStart -> Playing (kPreStartSec 157 steps; Mappy one shaft step at 95)"
+        writer_pcs: ["$B2D7"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$B2C2-$B2EA", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 2057"]
+        verified_by: [{scene: coin-start, frames: "2057", poke: "1450:2031=01,2032=01"}]
     level_params: []
     confidence: partial
     evidence: ["$AD8B-$AF2D", "ram.yaml screen_mode_flags", "$AEF9 ($90) and other writers belong to flow sub-phases 2.14b/c"]
@@ -4763,6 +4835,15 @@ variables:
         confidence: partial
         evidence: ["$AC90-$AC97", "$AD31-$AD38", "coin-start poked: 1450 and 1578"]
         verified_by: [{scene: coin-start, frames: "1450", poke: "1450:13B8=01,13B0=FF"}]
+      - from: any
+        to: 0
+        when: "Bonus round play set up: the override is cleared with $1440 = 0, the lever is the player's"
+        reimpl: "BonusRoundScene::set_player_controls"
+        writer_pcs: ["$B2E7"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$B2E2-$B2E7", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 2057"]
+        verified_by: [{scene: coin-start, frames: "2057", poke: "1450:2031=01,2032=01"}]
     level_params: []
     confidence: partial
     evidence: ["$AC97", "$AD38", "the attract demo writers belong to 2.14b"]
@@ -5113,6 +5194,249 @@ variables:
       object: GosenzoActor
       property: null
       note: "Not kept"
+    params: []
+
+  - id: bonus.balloon
+    kind: game
+    object: bonus
+    address: "$2400"
+    size: 8
+    slots: {stride: 8, end: "byte 7 = $FF marks the last slot"}
+    meaning: "The bonus round's balloons: byte 0 popped, 1 tile ($4C, $4D, $50 for Goro's), 3-4 x, 5 y, 6 Goro's flag ($0C), 7 end mark; slot 0 is Goro's balloon"
+    values:
+      - {value: "$4C", name: first_tile, meaning: "Tile of the common balloons ($B6E9) and the intro picture"}
+      - {value: "$4D", name: second_tile, meaning: "Tile of the other set ($B702 or $B71B): drawn on the other picture of the two"}
+      - {value: "$50", name: goro_tile, meaning: "Goro's balloon (slot 0), 32 x 32"}
+    transitions:
+      - from: any
+        to: 0
+        when: "Intro: slots 0-1 cleared; course setup: all 16 slots cleared"
+        reimpl: "BonusRoundScene::setup_course (balloons_.clear)"
+        writer_pcs: ["$B089", "$B25F"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$B083-$B08E", "$B259-$B264", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1753 and 1965"]
+        verified_by: [{scene: coin-start, frames: "1753, 1965", poke: "1450:2031=01,2032=01"}]
+      - from: 0
+        to: picture
+        when: "Intro, with STING: slot 0 is the balloon picture (tile $4C at x $007F y $6C, end mark)"
+        reimpl: "BonusRoundScene::collect_draw_commands (b_icon, from step 48)"
+        writer_pcs: ["$B095", "$B09A", "$B09E", "$B0A2"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$B090-$B0A2", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1753"]
+        verified_by: [{scene: coin-start, frames: "1753", poke: "1450:2031=01,2032=01"}]
+      - from: 0
+        to: placed
+        when: "Course setup: 8 balloons from $B6E9 (x, y, tile $4C), slot 0 made Goro's ($2406 = $0C, tile $50), then 8 from $B71B when (round index + 1) & $0C is 0 (rounds 3, 19, ...) else $B702 (rounds 7, 11, 15, ...) with tile $4D; the last slot's byte 7 = $FF. When (index + 1) & 8 (rounds 11, 15, ...) slot 3 moves to x $00DC y $28"
+        reimpl: "BonusRoundScene::setup_course (kCommonBalloons, kFirstSetBalloons / kSecondSetBalloons by round & 12, kMovedBalloon3 by round & 8)"
+        writer_pcs: ["$B272", "$B276", "$B27A", "$B282", "$B287", "$B29F", "$B2A3", "$B2A7", "$B2AD", "$B2BC", "$B2C0"]
+        decided_at: ["$B26E", "$B28D", "$B29B", "$B2B2"]
+        confidence: partial
+        evidence: ["$B259-$B2C0", "$B6E9, $B702, $B71B", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1965", "coin-start, round 3 entered by poke, the index set to $0E (round 15) at 1900 before the layout, the Goro balloon flags set at 2500 ($2032 = 1, $139F = 1): $2418 = $00DC, $241D = $28 at 1965"]
+        verified_by: [{scene: coin-start, frames: "1965", poke: "1450:2031=01,2032=01"}, {scene: coin-start, frames: "1965", poke: "1450:2031=01,2032=01;1900:2031=0E;2500:2032=01,139F=01"}]
+      - from: 0
+        to: 1
+        when: "Goro's run: Goro reached the top (y <= $18) during his last call, (round index + 1) & $0C is not 0 and fewer than 16 balloons are popped: he pops slot 6 ($2430), or slot 7 ($2438) when it is $0C, if still there; $4048 sounds"
+        reimpl: "BonusRoundScene::step_goro_run (goro_target_balloon_)"
+        writer_pcs: ["$B3EC"]
+        decided_at: ["$B3C2", "$B3C9", "$B3D0", "$B3D4", "$B3DB", "$B3E7"]
+        confidence: partial
+        evidence: ["$B3BD-$B3F4", "coin-start, round 3 entered by poke, the index set to $0A (round 11) at 1900 before the layout, the Goro balloon flags set at 2500 ($2032 = 1, $139F = 1): slot 6 at 2585", "coin-start, round 3 entered by poke, the index set to $0E (round 15) at 1900 before the layout, the Goro balloon flags set at 2500 ($2032 = 1, $139F = 1): slot 7 at 2638"]
+        verified_by: [{scene: coin-start, frames: "2585", poke: "1450:2031=01,2032=01;1900:2031=0A;2500:2032=01,139F=01"}, {scene: coin-start, frames: "2638", poke: "1450:2031=01,2032=01;1900:2031=0E;2500:2032=01,139F=01"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$B083-$B0A2", "$B259-$B2C0", "$B3C4-$B3F4", "task 20 ($CE80-$CF80, 2.13b) pops them and swaps the tiles"]
+    reimpl:
+      object: BonusRoundScene
+      property: balloons_
+      note: "Balloon {wx, uy = y + 16, is_goro, popped, first_frame}; drawn 1 px right of wx"
+    params: []
+
+  - id: bonus.pop_count
+    kind: game
+    object: bonus
+    address: "$139E"
+    size: 1
+    slots: null
+    meaning: "Balloons popped in this bonus round (Goro's included); 16 means all"
+    values: []
+    transitions:
+      - from: any
+        to: 0
+        when: "Course setup, 45 frames after the layout (with $139F and $1452 = 1: the sprites are shown)"
+        reimpl: "BonusRoundScene::start_bonus (red_popped_ = 0)"
+        writer_pcs: ["$B2C7"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$B2C2-$B2CD", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 2011"]
+        verified_by: [{scene: coin-start, frames: "2011", poke: "1450:2031=01,2032=01"}]
+      - from: n
+        to: n+1
+        when: "Goro pops a balloon at the end of his run (task 20 counts Mappy's pops, 2.13b)"
+        reimpl: "BonusRoundScene::step_goro_run (++red_popped_)"
+        writer_pcs: ["$B3EE"]
+        decided_at: ["$B3C9"]
+        confidence: partial
+        evidence: ["$B3EC-$B3F1", "coin-start, round 3 entered by poke, the index set to $0A (round 11) at 1900 before the layout, the Goro balloon flags set at 2500 ($2032 = 1, $139F = 1): 2 -> 3 at 2585"]
+        verified_by: [{scene: coin-start, frames: "2585", poke: "1450:2031=01,2032=01;1900:2031=0A;2500:2032=01,139F=01"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$B2C7", "$B3EE", "$B3C4-$B3C9"]
+    reimpl:
+      object: BonusRoundScene
+      property: red_popped_
+      note: "red_popped_ + goro_popped_"
+    params: []
+
+  - id: bonus.goro_popped
+    kind: game
+    object: bonus
+    address: "$139F"
+    size: 1
+    slots: null
+    meaning: "Goro's balloon popped (set by task 20 with the stage clear flag $2032): at the end of play Goro's run starts"
+    values: []
+    transitions:
+      - from: any
+        to: 0
+        when: "Course setup (with bonus.pop_count)"
+        reimpl: "BonusRoundScene::start_bonus (goro_popped_ = false)"
+        writer_pcs: ["$B2CA"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$B2C2-$B2CD", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 2011"]
+        verified_by: [{scene: coin-start, frames: "2011", poke: "1450:2031=01,2032=01"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$B2CA", "$B355-$B35E: play ends with $2032 set; Goro's run only when this is set too"]
+    reimpl:
+      object: BonusRoundScene
+      property: goro_popped_
+      note: "Set when Mappy reaches Goro's balloon; start_goro_run follows at once"
+    params: []
+
+  - id: bonus.secret_count
+    kind: game
+    object: bonus
+    address: "$1515"
+    size: 1
+    slots: null
+    meaning: "A secret input sequence during bonus play: 3 door-button presses (P1), 3 1P starts, 3 2P starts; a wrong press clears it; 9 on round index $0A at the end prints a text from $4300 (2.13b, $B630)"
+    values:
+      - {value: 9, name: complete, meaning: "Sequence complete (a further 2P start makes 10, cleared the next frame)"}
+    transitions:
+      - from: any
+        to: 0
+        when: "Bonus play starts (music $404B on)"
+        reimpl: "BonusRoundScene: not kept (the text it unlocks is not shown)"
+        writer_pcs: ["$B2FD"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$B2F5-$B2FD", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 2119"]
+        verified_by: [{scene: coin-start, frames: "2119", poke: "1450:2031=01,2032=01"}]
+      - from: n
+        to: n+1
+        when: "The press expected next: $1375 bit 0 (P1 door button) while 0-2, $1375 bit 2 (1P start) while 3-5, $1377 bit 2 (2P start) while 6-9"
+        reimpl: "BonusRoundScene: not kept"
+        writer_pcs: ["$B327"]
+        decided_at: ["$B306", "$B30A", "$B30E", "$B31C", "$B325"]
+        confidence: partial
+        evidence: ["$B303-$B32A", "bonus-secret.inputs on coin-start with the round index poked: 1 at 2200, 2..9 at 2240-2400"]
+        verified_by: [{scene: tests/masters/states/bonus-secret.inputs, frames: "2200, 2240-2400", poke: "1450:2031=01,2032=01;1900:2031=0E;2500:2032=01,139F=01"}]
+      - from: n
+        to: 0
+        when: "Another press of the door button or a start (bits 0/2 of $1375 | $1377), or the count past 9"
+        reimpl: "BonusRoundScene: not kept"
+        writer_pcs: ["$B338"]
+        decided_at: ["$B310", "$B336"]
+        confidence: partial
+        evidence: ["$B32C-$B338", "bonus-secret.inputs: a 2P start at 2220 after one door press clears it"]
+        verified_by: [{scene: tests/masters/states/bonus-secret.inputs, frames: "2220", poke: "1450:2031=01,2032=01;1900:2031=0E;2500:2032=01,139F=01"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$B2FD", "$B303-$B338", "$B630-$B673 (2.13b)"]
+    reimpl:
+      object: BonusRoundScene
+      property: null
+      note: "Not kept: what it unlocks is the text of 2.13b, left out of reimpl"
+    params: []
+
+  - id: goro.routine
+    kind: game
+    object: goro
+    address: "$220E"
+    size: 2
+    slots: null
+    meaning: "Goro's current routine (byte 14 of his block)"
+    values:
+      - {value: "$E4DE", name: bonus_wait, meaning: "Bonus round: Goro waits in his balloon"}
+      - {value: "$EA25", name: bonus_run, meaning: "Bonus round, his balloon popped: climbs his shaft (with a hop right first when $220D = 2)"}
+    transitions:
+      - from: any
+        to: "$E4DE"
+        when: "Bonus round setup: Goro's block cleared, x $001C y $C2, 2 px a frame, byte 24 = 8, slot $111C"
+        reimpl: "BonusRoundScene (Goro is part of his balloon until the run)"
+        writer_pcs: ["$B24E"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$B21E-$B250", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1964"]
+        verified_by: [{scene: coin-start, frames: "1964", poke: "1450:2031=01,2032=01"}]
+      - from: "$E4DE"
+        to: "$EA25"
+        when: "Play ended with Goro's balloon popped ($2032 and $139F set): Goro's run"
+        reimpl: "BonusRoundScene::start_goro_run (Phase::GoroReveal)"
+        writer_pcs: ["$B365"]
+        decided_at: ["$B357", "$B35E"]
+        confidence: partial
+        evidence: ["$B349-$B365", "coin-start, round 3 entered by poke, the index set to $0E (round 15) at 1900 before the layout, the Goro balloon flags set at 2500 ($2032 = 1, $139F = 1): 2500"]
+        verified_by: [{scene: coin-start, frames: "2500", poke: "1450:2031=01,2032=01;1900:2031=0E;2500:2032=01,139F=01"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$B24E", "$B365"]
+    reimpl:
+      object: BonusRoundScene
+      property: goro_motion_
+      note: "Goro's run: Hop, Fall, Dip, Rise"
+    params:
+      - {name: goro_call_spacing, rom: 38, rom_unit: frame, reimpl: 0.627, reimpl_unit: s, evidence: ["$B37E-$B3B7: a call ($4050, 27 frames) then 10 frames: 2500, 2538, 2576, 2614"]}
+      - {name: goro_call_length, rom: 27, rom_unit: frame, reimpl: 0.4455, reimpl_unit: s, evidence: ["$4050 on 2500-2526"]}
+
+  - id: goro.dir_input
+    kind: game
+    object: goro
+    address: "$220D"
+    size: 1
+    slots: null
+    meaning: "Goro's lever (byte 13): 2 = right"
+    values:
+      - {value: 2, name: right, meaning: "Hop into the next shaft right"}
+    transitions:
+      - from: any
+        to: 0
+        when: "Bonus round setup"
+        reimpl: "BonusRoundScene::start_goro_run (goro_hops_ = false)"
+        writer_pcs: ["$B249"]
+        decided_at: []
+        confidence: partial
+        evidence: ["$B249", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1964"]
+        verified_by: [{scene: coin-start, frames: "1964", poke: "1450:2031=01,2032=01"}]
+      - from: 0
+        to: 2
+        when: "Goro's run when (round index + 1) & $0C is $0C (rounds 15, 31, ...): he hops right to the next shaft first (x + 2 a frame for 24 frames), falls onto its trampoline at y $D1, sinks to $D7, holds a frame and climbs"
+        reimpl: "BonusRoundScene::start_goro_run (goro_hops_ when round & 12 is 12)"
+        writer_pcs: ["$B379"]
+        decided_at: ["$B36D", "$B371", "$B375"]
+        confidence: partial
+        evidence: ["$B368-$B379", "coin-start, round 3 entered by poke, the index set to $0E (round 15) at 1900 before the layout, the Goro balloon flags set at 2500 ($2032 = 1, $139F = 1): x $1C -> $4C 2502-2525, y $D7 2540-2541, rising from 2542"]
+        verified_by: [{scene: coin-start, frames: "2500", poke: "1450:2031=01,2032=01;1900:2031=0E;2500:2032=01,139F=01"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$B249", "$B379"]
+    reimpl:
+      object: BonusRoundScene
+      property: goro_hops_
+      note: "Set from round & 12 when the run starts"
     params: []
 
 draw_rules:
@@ -5525,6 +5849,47 @@ draw_rules:
       note: "sprites/gosenzo frame by state"
     params: []
 
+  - id: bonus.intro_card
+    object: bonus
+    derived_from: [flow.mode, bonus.balloon]
+    rule: "Bonus round intro (frame 0 = title): BONUS ROUND (attr 0) and the music $404C; at 46 STING (attr 7), 47 the balloon picture (slot 0), 48 the S after it (tile $53 attr 7); at 94 BEFORE (attr $0C), 95 the music note sprite $4E at $1154 (position $84B9, $6EA7 on a cocktail cabinet with player 2), 96 ENDS; while the music plays the title's attrs step (+1 & 7) every 4 frames from 100 (24 steps); 60 frames after it ends the text, then the pictures, are cleared and the course is drawn"
+    writer_pcs: ["$B0AC", "$B0B1", "$B0CC", "$B0CE", "$B0D8", "$B0E1", "$B0E5", "$B0E9", "$B113"]
+    confidence: partial
+    evidence: ["$B05C-$B137", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): title 1706, STING 1752, picture 1753, S 1754, BEFORE 1800, note 1801, ENDS 1802, attr steps 1806-1898, music off 1899, text cleared 1960, pictures 1961, course 1962", "$B0E1 (cocktail, $1393 set) not run: the cabinet DIP is left as it is"]
+    reimpl:
+      object: BonusRoundScene
+      property: collect_draw_commands()
+      note: "Phase::Intro: kIntroStingTextSec ... kIntroBlankSec, kBonusTitleColors (text colours 0..7: green, blue, yellow, red, blue, red, green, white); pixel-identical with the master frames 1751-1961"
+    params:
+      - {name: intro_total, rom: 256, rom_unit: frame, reimpl: 4.224, reimpl_unit: s, evidence: ["title 1706, course 1962"]}
+      - {name: title_colour_step, rom: 4, rom_unit: frame, reimpl: 0.066, reimpl_unit: s, evidence: ["$0E46 attr 1806, 1810, ... 1898"]}
+
+  - id: bonus.course_tiles
+    object: bonus
+    derived_from: [flow.mode]
+    rule: "Bonus course: 9 wall columns (tiles $1E x 4, $5B, $1D x 25, $AC, $5C x 4, $1F x 4), joints $A7/$A8, floors $19 five tiles every 32, the gaps of $D9EA emptied 5 tiles at a time; the trampolines of $D897 drawn by $E278; then brackets $AC/$A9 beside the four in slots 8-11 ($20E0)"
+    writer_pcs: ["$B144", "$B14D", "$B153", "$B15A", "$B160", "$B16C", "$B17D", "$B181", "$B18B", "$B1C0", "$B1C2", "$B1C4", "$B1D5", "$B1D8", "$B1DE", "$B1E1"]
+    confidence: partial
+    evidence: ["$B13D-$B1EB", "$D9EA", "$D897", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): all at 1962; the tile map at 1966 is the model of tools/asset-rip.py except the trampoline body tiles $78"]
+    reimpl:
+      object: BonusRoundScene
+      property: collect_draw_commands()
+      note: "house/bonus_stage.png (asset-rip build_bonus_stage_bg) with the trampoline lines (wx + 6, 28 px) over it; pixel-identical at 1966-2125"
+    params: []
+
+  - id: bonus.goro_pop
+    object: bonus
+    derived_from: [bonus.balloon]
+    rule: "When Goro pops slot 6 or 7 at the end of his run, that balloon's sprite ($11DE or $11E0) is cleared"
+    writer_pcs: ["$B3DD", "$B3E9"]
+    confidence: partial
+    evidence: ["$B3D6-$B3E9", "coin-start, round 3 entered by poke, the index set to $0A (round 11) at 1900 before the layout, the Goro balloon flags set at 2500 ($2032 = 1, $139F = 1): $B3E9 at 2585", "coin-start, round 3 entered by poke, the index set to $0E (round 15) at 1900 before the layout, the Goro balloon flags set at 2500 ($2032 = 1, $139F = 1): $B3DD at 2638"]
+    reimpl:
+      object: BonusRoundScene
+      property: collect_draw_commands()
+      note: "A popped balloon is not drawn"
+    params: []
+
 write_sites:
   - pc: "$EE74"
     category: temp
@@ -5821,3 +6186,58 @@ write_sites:
     meaning: "The coin's sprite output: its y in $13E3 for $F234"
     confidence: partial
     evidence: ["$C19F-$C1A6", "coin-start poked: 1600-2117"]
+  - pc: "$B1AB"
+    category: temp
+    meaning: "Bonus course gaps: $139C = (high nibble of the $D9EA byte) x $C0, the row part of the gap's tile address"
+    confidence: partial
+    evidence: ["$B19E-$B1B5", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1962"]
+  - pc: "$B1F8"
+    category: init
+    meaning: "Bonus round setup: Mappy's block $2000-$202F cleared"
+    confidence: partial
+    evidence: ["$B1F2-$B1FC", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1963"]
+  - pc: "$B210"
+    category: init
+    meaning: "Bonus round setup: Mappy's sprite slot pointer ($2019) = $111A"
+    confidence: partial
+    evidence: ["$B20D-$B210", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1963"]
+  - pc: "$B219"
+    category: init
+    meaning: "Bonus round setup: Mappy's byte $29 = 1 (read by the bonus course routine $EA25)"
+    confidence: partial
+    evidence: ["$B217-$B219", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1963"]
+  - pc: "$B224"
+    category: init
+    meaning: "Bonus round setup: Goro's block $2200-$222F cleared"
+    confidence: partial
+    evidence: ["$B21E-$B228", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1964"]
+  - pc: "$B231"
+    category: init
+    meaning: "Bonus round setup: Goro's x = $001C (left shaft, in his balloon)"
+    confidence: partial
+    evidence: ["$B22E-$B231", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1964"]
+  - pc: "$B235"
+    category: init
+    meaning: "Bonus round setup: Goro's y = $C2"
+    confidence: partial
+    evidence: ["$B233-$B235", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1964; $C0 when his run starts"]
+  - pc: "$B23A"
+    category: init
+    meaning: "Bonus round setup: Goro's shaft speed (byte 8) = $0200"
+    confidence: partial
+    evidence: ["$B237-$B23A", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1964"]
+  - pc: "$B23E"
+    category: init
+    meaning: "Bonus round setup: Goro's byte 24 = 8 (Goro)"
+    confidence: partial
+    evidence: ["$B23C-$B23E", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1964"]
+  - pc: "$B244"
+    category: init
+    meaning: "Bonus round setup: sprite slot $111C tile byte = 8"
+    confidence: partial
+    evidence: ["$B240-$B244", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1964"]
+  - pc: "$B250"
+    category: init
+    meaning: "Bonus round setup: Goro's byte 27 = 0"
+    confidence: partial
+    evidence: ["$B250", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1964"]

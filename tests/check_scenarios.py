@@ -113,7 +113,8 @@ def check_changed_files_refused():
     with tempfile.TemporaryDirectory() as directory:
         masters = Path(directory)
         for path in MASTERS.iterdir():
-            shutil.copy(path, masters)
+            if path.is_file():  # tests/masters/states/ holds input scripts for states.yaml rows
+                shutil.copy(path, masters)
         status, line = run_diff(masters)
         check(status == 0, f"pixel-diff on an unchanged copy: exit {status} - {line[:80]}")
         (masters / "idle.yaml").write_text((masters / "idle.yaml").read_text() + "# edited\n")

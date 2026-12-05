@@ -79,6 +79,8 @@ constexpr double kChimneySpawnUy = 16.0;
 constexpr double kTopFloorUy = 80.0;
 constexpr double kBottomFloorUy = 240.0;
 constexpr double kFloorSpacing = 32.0;
+// A shaft's ceiling bounce height (TrampolineShaftDef::ceiling_bounce_uy) lies this far above its top floor.
+constexpr double kCeilingToFloorUy = 4.0;
 constexpr double kCeilingTriggerUy = 75.5;
 // MansionLayout floor/shaft coords use Mappy's sprite origin; cat horizontal triggers sit +2 px right.
 constexpr double kCatLayoutOffsetX = 2.0;
@@ -413,6 +415,15 @@ void CatActor::begin_aimed_rise(int dir) {
     rise_exit_ready_ = false;
 }
 
+// The floor right under a shaft's ceiling (the row a ceiling bounce records, mappy.event_y):
+// the top floor, or the attic floor where the shaft opens into the attic.
+double CatActor::ceiling_floor_uy(const MansionLayout& layout, std::size_t shaft_idx) {
+    if (shaft_idx >= layout.shafts.size()) {
+        return kTopFloorUy;
+    }
+    return layout.shafts[shaft_idx].ceiling_bounce_uy + kCeilingToFloorUy;
+}
+
 void CatActor::update_meowky_ai(const LiveUpdateContext& ctx) {
     check_catch_mappy(ctx);
 
@@ -457,7 +468,8 @@ void CatActor::update_meowky_ai(const LiveUpdateContext& ctx) {
         case AiGoal::RecoverFromCeiling:
             if (state_ == State::TrampolineDip) {
                 waiting_for_ceil_dip_ = false;
-            } else if (!waiting_for_ceil_dip_ && state_ == State::TrampolineRise && uy_ <= kTopFloorUy) {
+            } else if (!waiting_for_ceil_dip_ && state_ == State::TrampolineRise &&
+                       uy_ <= ceiling_floor_uy(ctx.layout, shaft_idx_)) {
                 begin_aimed_rise((ctx.mappy_wx < (wx_ - kCatLayoutOffsetX)) ? -1 : 1);
                 ai_goal_ = AiGoal::ChaseMappy;
             }

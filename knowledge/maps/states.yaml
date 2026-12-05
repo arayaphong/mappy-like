@@ -1344,6 +1344,15 @@ variables:
         confidence: verified
         evidence: ["$EC6E-$EC70", "coin-start 1424", "idle 3935"]
         verified_by: [{scene: coin-start, frames: "1424"}]
+      - from: any
+        to: "2 or 8"
+        when: "The brain ($C228): standing (state 0) the first Meowky slot ($13E1 = 0) turns towards Mappy every frame (right when Mappy's x >= its x); the others take a random side: left when $13E4 AND (B) is not 0, where B = $10, plus $08 when the carry left by the event check is set (event 0); rising (state 7) any cat whose y is at or above Mappy's turns towards him for the exit; and the event handler sets the exit side from bit 0 of the event"
+        reimpl: "CatActor::update_meowky_ai (Chaser towards Mappy, others ctx.rng; TrampolineRise uy_ <= mappy_uy + 1 -> begin_aimed_rise)"
+        writer_pcs: ["$C298", "$C29D"]
+        decided_at: ["$C22A", "$C232", "$C239", "$C27C", "$C280", "$C28C", "$C294", "$C2E9"]
+        confidence: verified
+        evidence: ["$C279-$C29F", "$C235-$C239", "coin-start 1404 (all three right, $13E4 = $86)", "coin-start 2122 (slots 1 and 2 left, $13E4 = $2A)", "idle 3766 (slot 0 right, slots 1-2 left, $13E4 = $18)"]
+        verified_by: [{scene: coin-start, frames: "1404"}, {scene: coin-start, frames: "2122"}, {scene: idle, frames: "3766"}]
     level_params: []
     confidence: partial
     evidence: ["$E5D3", "$E739", "Mappy (byte 24 = 0) takes $E5E8/$E755 instead: no turn"]
@@ -1505,9 +1514,18 @@ variables:
         confidence: verified
         evidence: ["$AEC6-$AECB", "coin-start 1868, 2611"]
         verified_by: [{scene: coin-start, frames: "1868"}]
+      - from: any
+        to: "+1"
+        when: "A Meowky walking or thrown (its state 0-2 or $0B up) on Mappy's row (same y) with |x - Mappy's x| <= 4, and Mappy not in state $0B/$0C: the catch (INC, so two cats the same frame give 2)"
+        reimpl: "CatActor::check_catch_mappy (|uy - mappy_uy| <= 2, |(wx - 2) - mappy_wx| <= 4.5)"
+        writer_pcs: ["$C276"]
+        decided_at: ["$C240", "$C247", "$C24B", "$C259", "$C260", "$C264"]
+        confidence: verified
+        evidence: ["$C23C-$C278", "coin-start 1575 (Mappy x $196, Meowky 0 $199)", "coin-start 2319 (Mappy $180, Meowky 0 $183)", "idle 5264 (Mappy $E1, Meowky 1 $DE)"]
+        verified_by: [{scene: coin-start, frames: "1575"}, {scene: coin-start, frames: "2319"}, {scene: idle, frames: "5264"}]
     level_params: []
     confidence: partial
-    evidence: ["$E8FC", "other writers (cat catch, flow) belong to 2.3 and 2.14b"]
+    evidence: ["$E8FC", "$C276 (Meowky touch)", "Goro's touch and the flow writers belong to 2.9, 2.3 and 2.14b"]
     reimpl:
       object: MansionWorld
       property: mappy_caught_
@@ -1801,6 +1819,14 @@ variables:
         confidence: verified
         evidence: ["$BD63-$BD66", "$BDF9-$BDFC", "coin-start 876", "the $176E-$1778 writes logged at $BD66 in coin-start 1133 are an interrupt's pushes"]
         verified_by: [{scene: coin-start, frames: "876"}]
+      - from: any
+        to: "$EC66 / $EC76"
+        when: "The brain's touch check finds Mappy in state $0B or $0C (thrown by a door, or rebounding) instead of walking: the cat is knocked like by a door ($0B left, $0C right) and meowky.bumped is set"
+        reimpl: "none: doors do not knock Mappy in reimpl/"
+        writer_pcs: ["$C26E"]
+        decided_at: ["$C260", "$C264"]
+        confidence: hypothesis
+        evidence: ["$C25C-$C275", "never seen in idle or coin-start"]
     level_params: []
     confidence: partial
     evidence: ["$ED50-$ED57", "cat routines belong to 2.7-2.9"]
@@ -3228,6 +3254,50 @@ variables:
         confidence: verified
         evidence: ["$BD68-$BD6B", "$BDFE-$BE01", "coin-start 876"]
         verified_by: [{scene: coin-start, frames: "876"}]
+      - from: any
+        to: "$C228"
+        when: "The cat task (task 8, $C1E1) finds meowky.event = $FF (it has landed on a floor): the brain starts again, the event and meowky.event_seen are cleared"
+        reimpl: "CatActor BounceToFloor end (ai_goal_ = ChaseMappy)"
+        writer_pcs: ["$C1FE"]
+        decided_at: ["$C1F9"]
+        confidence: verified
+        evidence: ["$C1F4-$C207", "idle 3886-5241", "coin-start 1574 ($2251)"]
+        verified_by: [{scene: idle, frames: "4006"}, {scene: coin-start, frames: "1574"}]
+      - from: any
+        to: "resume address in the event handler"
+        when: "A new event (meowky.event not 0 and not meowky.event_seen) runs the handler $C2A0, which waits a frame at a time by storing where it stops ($C322 pulls its return address into byte 33)"
+        reimpl: "CatActor AiGoal AvoidObstacleFloor / RecoverFromCeiling (the goal stands for the handler)"
+        writer_pcs: ["$C324"]
+        decided_at: ["$C20A", "$C20F", "$C2A5"]
+        confidence: verified
+        evidence: ["$C322-$C327", "idle 3936, 4850 ($2281 = $C2AA)", "idle 4573-4991 ($22B1)", "coin-start 1425, 2292"]
+        verified_by: [{scene: idle, frames: "3936"}, {scene: coin-start, frames: "1425"}]
+      - from: handler
+        to: "$C228"
+        when: "Rising (state 7) the cat has reached the floor it aims at (y <= meowky.event_y): back to the brain, walking out by bit 0 of the event (1 left, 0 right)"
+        reimpl: "CatActor AvoidObstacleFloor (uy_ <= target_floor_uy_ -> begin_aimed_rise(escape_dir_))"
+        writer_pcs: ["$C2E1"]
+        decided_at: ["$C2B6", "$C2DB", "$C2E9"]
+        confidence: verified
+        evidence: ["$C2D6-$C2EB", "idle 4697 ($22B1)"]
+        verified_by: [{scene: idle, frames: "4697"}]
+      - from: handler
+        to: "$C228"
+        when: "After a ceiling bounce (event bit 3): it waits for the trampoline (state 6), then the rise (state 7), then y <= meowky.event_y (the floor under that ceiling); then it turns towards Mappy ($C290)"
+        reimpl: "CatActor RecoverFromCeiling (uy_ <= ceiling_floor_uy -> begin_aimed_rise towards Mappy)"
+        writer_pcs: ["$C30F"]
+        decided_at: ["$C2A5", "$C2F4", "$C2FE", "$C309"]
+        confidence: hypothesis
+        evidence: ["$C2ED-$C312", "never seen in idle or coin-start (no cat bounced on a ceiling)"]
+      - from: handler
+        to: "$C228"
+        when: "When the rise starts Mappy is in a shaft (his state 3 to $0A): the handler gives up, the event and meowky.event_seen are cleared and the brain chases him"
+        reimpl: "CatActor AvoidObstacleFloor (ctx.mappy_in_air -> ChaseMappy)"
+        writer_pcs: ["$C31E"]
+        decided_at: ["$C2BD", "$C2C1"]
+        confidence: verified
+        evidence: ["$C2B9-$C321", "idle 4210, 5157 ($2281)", "idle 5085 ($22B1)"]
+        verified_by: [{scene: idle, frames: "4210"}, {scene: idle, frames: "5085"}]
     level_params: []
     confidence: partial
     evidence: ["$BD6B", "$BE01", "the brain writes it back (sub-phases 2.8 and 2.9)"]
@@ -3403,6 +3473,7 @@ variables:
     values:
       - {value: 4, name: knocked_left, meaning: "Thrown left by a door"}
       - {value: 5, name: knocked_right, meaning: "Thrown right by a door"}
+      - {value: "2 / 3", name: turned, meaning: "Turned back at a door or wall tile on the floor (meowky.turn): 2 walking right, 3 walking left"}
     transitions:
       - from: any
         to: "4 or 5"
@@ -3413,6 +3484,24 @@ variables:
         confidence: verified
         evidence: ["$EC80-$EC84", "idle 2389 ($224B = 5)", "idle 3935 ($227B = 4)", "coin-start 1424"]
         verified_by: [{scene: idle, frames: "2389"}, {scene: idle, frames: "3935"}]
+      - from: "$FF"
+        to: 0
+        when: "The cat task sees the landing: cleared with the brain restart"
+        reimpl: "CatActor BounceToFloor end"
+        writer_pcs: ["$C201"]
+        decided_at: ["$C1F9"]
+        confidence: verified
+        evidence: ["$C1F4-$C201", "idle 3886-5241", "coin-start 1544 ($22AB)"]
+        verified_by: [{scene: idle, frames: "4006"}, {scene: coin-start, frames: "1544"}]
+      - from: any
+        to: 0
+        when: "The handler gives up because Mappy is in a shaft"
+        reimpl: "CatActor AvoidObstacleFloor (ctx.mappy_in_air)"
+        writer_pcs: ["$C315"]
+        decided_at: ["$C2BD", "$C2C1"]
+        confidence: verified
+        evidence: ["$C315", "idle 4210, 5085, 5157"]
+        verified_by: [{scene: idle, frames: "4210"}]
     level_params: []
     confidence: partial
     evidence: ["$EC84", "the other values are mappy.event's; the brain (2.8) reads it at $C12C-$C149"]
@@ -3442,6 +3531,15 @@ variables:
         confidence: verified
         evidence: ["$EC87-$EC89", "idle 2389 ($E0)", "idle 3935, 4849", "coin-start 1424 ($A0)"]
         verified_by: [{scene: idle, frames: "2389"}]
+      - from: "y"
+        to: "y - $20 or y + $20"
+        when: "The event handler sees the rise (state 7) with Mappy on a floor (his state 0-2 or $0B up): the floor to leave by is one floor away from the one it met the event on, up ($20 less) when that was below y $90, else down"
+        reimpl: "CatActor AvoidObstacleFloor (target_floor_uy_ = obstacle_floor_uy_ +/- kFloorSpacing, down when obstacle_floor_uy_ <= 160)"
+        writer_pcs: ["$C2D0"]
+        decided_at: ["$C2B6", "$C2BD", "$C2C1", "$C2C8"]
+        confidence: verified
+        evidence: ["$C2B9-$C2D0", "idle 4659 ($22AF = $A0)"]
+        verified_by: [{scene: idle, frames: "4659"}]
     level_params: []
     confidence: partial
     evidence: ["$EC89", "read by the brain at $C152, $C2D8, $C306, $C400"]
@@ -3513,6 +3611,14 @@ variables:
         confidence: partial
         evidence: ["$ED33-$ED3B", "idle 4174, 5088 ($228B = 0 at $ED35)", "$ED3B not seen"]
         verified_by: [{scene: idle, frames: "4174"}]
+      - from: 0
+        to: 1
+        when: "Knocked through Mappy ($C26E above)"
+        reimpl: "none"
+        writer_pcs: ["$C272"]
+        decided_at: ["$C260", "$C264"]
+        confidence: hypothesis
+        evidence: ["$C270-$C272", "never seen"]
     level_params: []
     confidence: partial
     evidence: ["$ED35", "$ED3B", "set at $C272/$C4E2 (2.8)"]
@@ -3629,6 +3735,44 @@ variables:
       object: CatActor
       property: null
       note: "Not kept: drawing culls by the camera"
+    params: []
+
+  - id: meowky.event_seen
+    kind: game
+    object: meowky
+    address: "$2250"
+    size: 1
+    slots:
+      stride: 48
+      end: "Meowky slots from $2250 up to $2410 or a byte 0 of $FE/$FF"
+    meaning: "The last meowky.event the cat task has handed to the event handler (byte 32), so each event starts the handler once"
+    values: []
+    transitions:
+      - from: any
+        to: 0
+        when: "Landed (event $FF) or the handler gave up"
+        reimpl: "CatActor (waiting_for_rise_ cleared)"
+        writer_pcs: ["$C204", "$C318"]
+        decided_at: ["$C1F9", "$C2BD", "$C2C1"]
+        confidence: verified
+        evidence: ["$C204", "$C318", "idle 4006", "idle 4210"]
+        verified_by: [{scene: idle, frames: "4006"}, {scene: idle, frames: "4210"}]
+      - from: any
+        to: "meowky.event"
+        when: "A new event (not 0 and not equal to this byte): the handler $C2A0 starts"
+        reimpl: "CatActor::hit_by_door and the shaft rebounds (ai_goal_ AvoidObstacleFloor or RecoverFromCeiling, waiting_for_rise_)"
+        writer_pcs: ["$C211"]
+        decided_at: ["$C20A", "$C20F"]
+        confidence: verified
+        evidence: ["$C209-$C214", "idle 3936, 4850 ($2280 = 4, a door knock)", "idle 4573 ($22B0 = 3), 4991 (2)", "coin-start 1425"]
+        verified_by: [{scene: idle, frames: "3936"}, {scene: idle, frames: "4573"}]
+    level_params: []
+    confidence: verified
+    evidence: ["$C1F4-$C214"]
+    reimpl:
+      object: CatActor
+      property: ai_goal_
+      note: "The goal is set once when the event happens"
     params: []
 
 draw_rules:
@@ -4169,3 +4313,13 @@ write_sites:
     meaning: "Cat sprite output: the cat's y in $13E3 for the screen position routine $F234"
     confidence: verified
     evidence: ["$C369-$C370", "idle 2331-5264"]
+  - pc: "$C1EA"
+    category: temp
+    meaning: "Cat task (task 8): $13E1 = 0, the number of the Meowky slot being run (slot 0 chases Mappy)"
+    confidence: verified
+    evidence: ["$C1E7-$C1EA", "idle 3766-5264", "coin-start 1404-2999"]
+  - pc: "$C21C"
+    category: temp
+    meaning: "Cat task: $13E1 + 1 for the next slot"
+    confidence: verified
+    evidence: ["$C21C", "idle 3766-5264 (1-3)"]

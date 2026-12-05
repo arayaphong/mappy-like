@@ -106,6 +106,7 @@ private:
 
     void check_catch_mappy(const LiveUpdateContext& ctx) const;
     void update_meowky_ai(const LiveUpdateContext& ctx);
+    static double ceiling_floor_uy(const MansionLayout& layout, std::size_t shaft_idx);
     void update_goro_ai(double dt_sec, const LiveUpdateContext& ctx);
     void step_live_physics(double dt_sec, LiveUpdateContext& ctx);
     void begin_hop_off_ledge(const TrampolineShaftDef& sh, int dir);

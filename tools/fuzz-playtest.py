@@ -418,10 +418,11 @@ def scenario_door_toggle(program):
 
 
 def scenario_microwave_after_catch(program):
-    # Round 2, evasive seed 24: a cat swept by a wave scores and Mappy is caught at step 1245
+    # Round 2, evasive seed 24: a cat swept by a wave scores and Mappy is caught at step 1244
     # while the score popup still flies. The ROM ($AE47-$AE80) keeps the wave and its popup
     # running and starts the death sequence only when both are gone
-    # (knowledge/maps/states.yaml flow.mode $72).
+    # (knowledge/maps/states.yaml flow.mode $72); from there it runs as after a plain catch,
+    # 296 steps to the dark screen (measured on coin-start: catch at 1575, dark at 1872).
     inp = make_evasive_play_script(240, 2600, seed=24)
     records = run_trace(program, 2600, "play", 2, inp)
     violations = check_universal_invariants(records)
@@ -437,18 +438,18 @@ def scenario_microwave_after_catch(program):
                   and not records[i]["microwave"]["score"]), None)
     end = next((i for i in range(caught, len(records))
                 if records[i]["scene_phase"] in ("game_over", "respawn_ready")), None)
-    if quiet is None or end is None or quiet <= caught + 1 or end - quiet != 294:
+    if quiet is None or end is None or quiet <= caught + 1 or end - quiet != 296:
         violations.append({"rule": "WAVE_BEFORE_DEATH", "step": caught,
-                           "detail": f"caught {caught}, popup gone {quiet}, death sequence over {end} (want 294 after the popup)"})
+                           "detail": f"caught {caught}, popup gone {quiet}, death sequence over {end} (want 296 after the popup)"})
     return {"name": "microwave_after_catch_r2", "steps": 2600, "violations": violations}
 
 
 def scenario_door_close_knock(program):
-    # Round 1, evasive seed 2: Mappy shuts an open door at step 2098 and a cat walking into it
-    # is knocked. The ROM (knowledge/maps/states.yaml meowky.state $0B/$0C) knocks a cat at a
+    # Round 1, evasive seed 59: Mappy shuts an open door and a cat walking into it is knocked
+    # at step 1473. The ROM (knowledge/maps/states.yaml meowky.state $0B/$0C) knocks a cat at a
     # shutting door whichever way it walks, back the way the door shuts, and a door Mappy pushed
     # that is still moving gives 50 points for each cat it knocks ($ECB2-$ECCE, table $D454).
-    records = run_trace(program, 2200, "play", 1, make_evasive_play_script(240, 2600, seed=2))
+    records = run_trace(program, 1600, "play", 1, make_evasive_play_script(240, 2600, seed=59))
     violations = check_universal_invariants(records)
     hits = []
     for i in range(1, len(records)):
@@ -461,30 +462,30 @@ def scenario_door_close_knock(program):
                     and a["cats"][j].get("state") != "door_knockback"):
                 hits.append((i, b["score"] - a["score"]))
     if not hits:
-        violations.append({"rule": "SETUP", "step": 2199, "detail": "no cat knocked by a shutting door"})
+        violations.append({"rule": "SETUP", "step": 1599, "detail": "no cat knocked by a shutting door"})
     elif any(gain != 50 for _, gain in hits):
         violations.append({"rule": "DOOR_KNOCK_BONUS", "step": hits[0][0],
                            "detail": f"score gains at the knocks: {hits}, want 50 each"})
-    return {"name": "door_close_knock_r1", "steps": 2200, "violations": violations}
+    return {"name": "door_close_knock_r1", "steps": 1600, "violations": violations}
 
 
 def scenario_goro_surprise(program):
-    # Round 1, evasive seed 13 up to step 1366 (Goro hides behind an item at x 390, y 144 from
-    # 1346), then Mappy is put on that floor at x 430 and walks left into him. The ROM
+    # Round 1, evasive seed 36 up to step 647 (Goro hides behind an item at x 390, y 144 from
+    # 627), then Mappy is put on that floor at x 430 and walks left into him. The ROM
     # ($C447-$C475) checks Mappy's row and |x| <= 4 every step of the hide: no catch, 1000
     # points (table $D474) and Goro stands 90 more steps holding up the 1000 sign ($C5DB-$C632).
-    base = make_evasive_play_script(240, 3000, seed=13)
-    lines = [ln for ln in base.splitlines() if int(ln.split()[0]) < 1366]
-    lines += ["1366 p1_left release", "1366 p1_right release", "1366 p1_button release",
-              "1367 p1_left press"]
-    records = run_trace(program, 1560, "play", 1, "\n".join(lines) + "\n",
-                        {"MAPPY_TEST_POKE": "1366:mappy=430,144,-1"})
+    base = make_evasive_play_script(240, 3000, seed=36)
+    lines = [ln for ln in base.splitlines() if int(ln.split()[0]) < 647]
+    lines += ["647 p1_left release", "647 p1_right release", "647 p1_button release",
+              "648 p1_left press"]
+    records = run_trace(program, 840, "play", 1, "\n".join(lines) + "\n",
+                        {"MAPPY_TEST_POKE": "647:mappy=430,144,-1"})
     violations = check_universal_invariants(records)
     start = next((i for i, r in enumerate(records)
                   if any(c.get("surprised") for c in r["cats"])), None)
     if start is None:
-        violations.append({"rule": "SETUP", "step": 1559, "detail": "Goro never surprised behind an item"})
-        return {"name": "goro_surprise_r1", "steps": 1560, "violations": violations}
+        violations.append({"rule": "SETUP", "step": 839, "detail": "Goro never surprised behind an item"})
+        return {"name": "goro_surprise_r1", "steps": 840, "violations": violations}
     gain = records[start]["score"] - records[start - 1]["score"]
     item_gain = gain - 1000
     if records[start]["caught"] or item_gain not in (100, 200, 300, 400, 500):
@@ -495,7 +496,7 @@ def scenario_goro_surprise(program):
     if end is None or end - start != 90:
         violations.append({"rule": "GORO_SURPRISE_TIME", "step": start,
                            "detail": f"surprised from {start} to {end}, want 90 steps"})
-    return {"name": "goro_surprise_r1", "steps": 1560, "violations": violations}
+    return {"name": "goro_surprise_r1", "steps": 840, "violations": violations}
 
 
 def scenario_bell_r8(program):

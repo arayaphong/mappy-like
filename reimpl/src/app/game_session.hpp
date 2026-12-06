@@ -32,6 +32,8 @@ public:
     const char* mode_name() const;
     bool in_play_mode() const { return mode_ == Mode::Play; }
     const PlayScene& play_scene() const { return play_scene_; }
+    // The attract demo's world while the demo plays (for state traces), otherwise null.
+    const MansionWorld* demo_world() const;
     PlayScene& test_play_scene() { return play_scene_; }
     int credits() const;
     int high_score() const;

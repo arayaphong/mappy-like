@@ -73,6 +73,15 @@ public:
                                int initial_vdir = 1);
 
     bool is_mappy_caught() const { return mappy_caught_; }
+    // In play a cat's catch lets the world run one more step before everything stops (the other
+    // cats move on, and may catch him too); is_catch_settled() is true once it has.
+    void set_catch_grace(bool on) { catch_grace_enabled_ = on; }
+    bool is_catch_settled() const { return mappy_caught_ && catch_grace_steps_ == 0; }
+    // The cats and trampolines are drawn a step behind; once the world has stopped,
+    // this brings what is shown up to where they stand.
+    void catch_up_shown();
+    // Items are drawn a step after the house when it is redrawn for a new life.
+    void set_items_shown(bool shown) { items_shown_ = shown; }
     void set_mappy_only_sprites(bool only) { mappy_only_sprites_ = only; }
     void set_entry_doorway_open(bool open) {
         entry_doorway_open_ = open;
@@ -130,6 +139,9 @@ private:
     HudState hud_;
     std::mt19937 rng_{0x4D415050u};
     bool mappy_caught_ = false;
+    bool items_shown_ = true;
+    bool catch_grace_enabled_ = false;
+    int catch_grace_steps_ = 0;
     bool mappy_only_sprites_ = false;
     bool entry_doorway_open_ = false;
     bool frozen_ = false;

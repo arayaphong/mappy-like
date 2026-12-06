@@ -56,6 +56,10 @@ def main():
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--program", type=Path, required=True,
                         help="program under test, run with --headless N --trace-av")
+    parser.add_argument("--program-arg", dest="program_args", action="append", default=[],
+                        metavar="ARG",
+                        help="one more argument for --program, after its own (repeatable; "
+                             "use --program-arg=VALUE for one that starts with -)")
     parser.add_argument("--frames", type=int,
                         help="end frame on the master timeline, exclusive (default: --to + 1, the master's, or 7800 live)")
     parser.add_argument("--master-start", type=int, default=0, metavar="FRAME",
@@ -91,10 +95,11 @@ def main():
             from_frame, to_frame = resolve_checkpoint(args.master, args.checkpoint, args.masters)
         if stored:
             result, master = run_stored(args.master, args.program, args.frames, args.store,
-                                        args.masters, from_frame, to_frame, args.master_start)
+                                        args.masters, from_frame, to_frame, args.master_start,
+                                        args.program_args)
         else:
             result = run_live(args.program, args.frames, args.live_mame, args.rom_path,
-                              from_frame, to_frame, args.master_start)
+                              from_frame, to_frame, args.master_start, args.program_args)
     except (TraceError, MasterError, OSError) as error:
         print(error, file=sys.stderr)
         return 2

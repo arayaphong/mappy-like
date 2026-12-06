@@ -5,6 +5,7 @@
 #include "core/control_events.hpp"
 #include "platform/sdl_audio.hpp"
 #include "platform/sdl_renderer.hpp"
+#include "world/cat_side_script.hpp"
 
 #include <SDL.h>
 #include <SDL_ttf.h>
@@ -291,6 +292,11 @@ int main(int argc, char** argv) {
     if (opt.show_help) {
         mappy::print_cli_usage(std::cout, argv[0]);
         return 0;
+    }
+
+    if (!mappy::cat_side_script::load(opt.cat_choices_path, error)) {
+        std::cerr << "mappy-reimpl: " << error << "\n";
+        return 2;
     }
 
     mappy::GameSession session;

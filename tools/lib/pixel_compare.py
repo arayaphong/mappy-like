@@ -192,7 +192,7 @@ def shift_inputs_text(text, master_start, scenario):
 
 
 def run_stored(scenario, program, frames=None, store=STORE, directory=MASTERS,
-               first_frame=None, last_frame=None, master_start=0):
+               first_frame=None, last_frame=None, master_start=0, program_args=()):
     """Stored master on the left, the program under test on the right, raster only.
 
     `master_start` aligns frame 0 of `program` with frame `master_start` of the
@@ -226,12 +226,13 @@ def run_stored(scenario, program, frames=None, store=STORE, directory=MASTERS,
     with tempfile.TemporaryDirectory(prefix="pixel-diff-") as directory:
         inputs = Path(directory) / "inputs.txt"
         inputs.write_text(inputs_data)
-        with ReimplTrace(program, reimpl_frames, arguments=["--input", str(inputs)]) as right:
+        with ReimplTrace(program, reimpl_frames,
+                         arguments=["--input", str(inputs), *program_args]) as right:
             return compare_stored(master, right, cmp_first, cmp_last, master_start), master
 
 
 def run_live(program, frames=None, mame=MAME, rom_path=ROOT, first_frame=None, last_frame=None,
-             master_start=0):
+             master_start=0, program_args=()):
     """Unmodified MAME on the left, the program under test on the right, raster and PCM."""
     if master_start < 0:
         raise MasterError("--master-start must be non-negative")
@@ -245,7 +246,8 @@ def run_live(program, frames=None, mame=MAME, rom_path=ROOT, first_frame=None, l
         raise MasterError(f"Comparison range {cmp_first}..{cmp_last} must lie within "
                           f"{master_start}..{frames - 1}")
     reimpl_frames = frames - master_start
-    with MameTrace(mame, rom_path, frames) as left, ReimplTrace(program, reimpl_frames) as right:
+    with MameTrace(mame, rom_path, frames) as left, \
+            ReimplTrace(program, reimpl_frames, arguments=list(program_args)) as right:
         return compare(left, right, cmp_first, cmp_last, master_start)
 
 

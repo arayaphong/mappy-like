@@ -777,6 +777,15 @@ variables:
         confidence: verified
         evidence: ["$EAAA-$EAB7", "idle 2152 (2)", "coin-start 1206 (0)"]
         verified_by: [{scene: idle, frames: "2152"}, {scene: coin-start, frames: "1206"}]
+      - from: any
+        to: 0
+        when: "The house redrawn after the card ($AC10): Mappy faces left"
+        reimpl: "MappyActor::spawn (facing left)"
+        writer_pcs: ["$AC10"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$AC10", "coin-start 1998, 2741"]
+        verified_by: [{scene: coin-start, frames: "1998"}]
     level_params: []
     confidence: partial
     evidence: ["$E654", "$E7BD", "$EF19", "$F052"]
@@ -974,6 +983,15 @@ variables:
         confidence: partial
         evidence: ["$CEEE-$CEF7", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3), no input: Mappy falls in the pit at 3088, EARNINGS from 3135: 2173 (the pop of slot 1 while rising)"]
         verified_by: [{scene: coin-start, frames: "2173", poke: "1450:2031=01,2032=01"}]
+      - from: any
+        to: "$E4D8"
+        when: "A round starts ($AB3C): Mappy's routine back to the floor routine"
+        reimpl: "MappyActor::spawn"
+        writer_pcs: ["$AB44"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$AB41-$AB44", "coin-start 873 (game start), 1871 and 2614 (after a miss)"]
+        verified_by: [{scene: coin-start, frames: "873"}, {scene: coin-start, frames: "1871"}]
     level_params: []
     confidence: partial
     evidence: ["$BCFA", "$C068 JSR [14,X]", "$F042 stores the resume address (other sub-phases)"]
@@ -1205,6 +1223,24 @@ variables:
         confidence: partial
         evidence: ["$B411-$B413", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3), no input: Mappy falls in the pit at 3088, EARNINGS from 3135: 3136"]
         verified_by: [{scene: coin-start, frames: "3136", poke: "1450:2031=01,2032=01"}]
+      - from: any
+        to: "$FF"
+        when: "The READY card after a miss ($AB78): the view at the left end while the card shows"
+        reimpl: "PlayScene RespawnReady (camera locked for the card)"
+        writer_pcs: ["$AB7A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$AB78-$AB7A", "coin-start 1873, 2616"]
+        verified_by: [{scene: coin-start, frames: "1873"}]
+      - from: any
+        to: "$18"
+        when: "The card over (61 frames after ROUND): the texts erased, the view at the right end where Mappy starts, the house redrawn ($E101)"
+        reimpl: "PlayScene RespawnPrePlay (Mappy at x 383)"
+        writer_pcs: ["$AC06"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$ABF2-$AC0D", "coin-start 1996, 2739"]
+        verified_by: [{scene: coin-start, frames: "1996"}]
     level_params: []
     confidence: partial
     evidence: ["$E5FA-$E61C", "$E767-$E787", "ram.yaml scroll_reg_shadow", "only Mappy moves it (byte 24 = 0)"]
@@ -1340,6 +1376,15 @@ variables:
         confidence: verified
         evidence: ["$EFD5-$F00C", "idle 2389 ($20E8)", "idle 3935 ($2120), 4288 ($2100, Goro), 4355 ($20F0), 4849 ($2108)", "coin-start 1424 ($2108), 2291 ($2120)"]
         verified_by: [{scene: idle, frames: "2389"}, {scene: idle, frames: "4288"}, {scene: coin-start, frames: "1424"}]
+      - from: any
+        to: 0
+        when: "The READY card after a miss ($AB64): bytes 0 and 1 of every door slot cleared up to the $FF end mark"
+        reimpl: "PlayScene RespawnReady (world reload resets the doors)"
+        writer_pcs: ["$AB6A"]
+        decided_at: ["$AB70"]
+        confidence: verified
+        evidence: ["$AB67-$AB76", "coin-start 1873, 2616"]
+        verified_by: [{scene: coin-start, frames: "1873"}]
     level_params: []
     confidence: verified
     evidence: ["$EF03-$EFBC", "$C6DB-$C7DB"]
@@ -1427,12 +1472,12 @@ variables:
       - from: any
         to: "2 or 8"
         when: "The brain ($C228): standing (state 0) the first Meowky slot ($13E1 = 0) turns towards Mappy every frame (right when Mappy's x >= its x); the others take a random side: left when $13E4 AND (B) is not 0, where B = $10, plus $08 when the carry left by the event check is set (event 0); rising (state 7) any cat whose y is at or above Mappy's turns towards him for the exit; and the event handler sets the exit side from bit 0 of the event"
-        reimpl: "CatActor::update_meowky_ai (Chaser towards Mappy, others ctx.rng; TrampolineRise uy_ <= mappy_uy + 1 -> begin_aimed_rise)"
+        reimpl: "CatActor::update_meowky_ai (Idle: choose_side, the Chaser towards Mappy, the others from cat_side_script or ctx.rng; TrampolineRise floor(uy_) <= floor(mappy_uy) -> begin_aimed_rise(mappy_side))"
         writer_pcs: ["$C298", "$C29D"]
         decided_at: ["$C22A", "$C232", "$C239", "$C27C", "$C280", "$C28C", "$C294", "$C2E9"]
         confidence: verified
-        evidence: ["$C279-$C29F", "$C235-$C239", "coin-start 1404 (all three right, $13E4 = $86)", "coin-start 2122 (slots 1 and 2 left, $13E4 = $2A)", "idle 3766 (slot 0 right, slots 1-2 left, $13E4 = $18)"]
-        verified_by: [{scene: coin-start, frames: "1404"}, {scene: coin-start, frames: "2122"}, {scene: idle, frames: "3766"}]
+        evidence: ["$C279-$C29F", "$C235-$C239", "coin-start 1404 (all three right, $13E4 = $86)", "coin-start 2122 (slots 1 and 2 left, $13E4 = $2A)", "idle 3766 (slot 0 right, slots 1-2 left, $13E4 = $18)", "idle 4270, 4272 (rising, y 144 at Mappy's 144: right, before the rise moves)"]
+        verified_by: [{scene: coin-start, frames: "1404"}, {scene: coin-start, frames: "2122"}, {scene: idle, frames: "3766"}, {scene: idle, frames: "4272"}]
       - from: any
         to: "goro.dir_memory AND $0A"
         when: "Goro rising (state 7) with his brain at the start: once y <= meowky.event_y he takes the side he remembers"
@@ -1640,7 +1685,7 @@ variables:
       - from: any
         to: "+1"
         when: "A Meowky walking or thrown (its state 0-2 or $0B up) on Mappy's row (same y) with |x - Mappy's x| <= 4, and Mappy not in state $0B/$0C: the catch (INC, so two cats the same frame give 2)"
-        reimpl: "CatActor::check_catch_mappy (|uy - mappy_uy| <= 2, |(wx - 2) - mappy_wx| <= 4.5)"
+        reimpl: "CatActor::check_catch_mappy (Walk only) -> reaches_mappy: whole-pixel y equal and |floor(wx) - 2 - floor(mappy_wx)| <= 4, before the move"
         writer_pcs: ["$C276"]
         decided_at: ["$C240", "$C247", "$C24B", "$C259", "$C260", "$C264"]
         confidence: verified
@@ -1672,6 +1717,24 @@ variables:
         confidence: partial
         evidence: ["$B67B-$B681", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3), no input: Mappy falls in the pit at 3088, EARNINGS from 3135: 3712"]
         verified_by: [{scene: coin-start, frames: "3712", poke: "1450:2031=01,2032=01"}]
+      - from: 1
+        to: 0
+        when: "Play resumes after the card ($AC50): cleared once more"
+        reimpl: "PlayScene::enter_active_play (MansionWorld reset)"
+        writer_pcs: ["$AC50"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$AC50", "coin-start 1403, 2121, 2864"]
+        verified_by: [{scene: coin-start, frames: "2121"}]
+      - from: any
+        to: 0
+        when: "A round clear ($AE16, after the clear music $4045 is over): cleared with $2032 and $203E, the round index counted on"
+        reimpl: "PlayScene (a fresh round)"
+        writer_pcs: ["$AE18"]
+        decided_at: ["$AE0E"]
+        confidence: partial
+        evidence: ["$AE16-$AE1C", "coin-start with the stage clear poked at 1450 (round index 1): 1703"]
+        verified_by: [{scene: coin-start, frames: "1703", poke: "1450:2031=01,2032=01"}]
     level_params: []
     confidence: partial
     evidence: ["$E8FC", "$C276 (Meowky touch)", "$C4E6 (Goro's touch)", "the flow writers belong to 2.3 and 2.14b"]
@@ -1948,6 +2011,33 @@ variables:
         confidence: partial
         evidence: ["$B2C2-$B2EA", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 2057"]
         verified_by: [{scene: coin-start, frames: "2057", poke: "1450:2031=01,2032=01"}]
+      - from: any
+        to: "$60"
+        when: "A round starts ($AB3C): after the game start, after a miss with lives left, after a round clear; the READY/ROUND card follows"
+        reimpl: "PlayScene RespawnReady (after a miss), FirstRoundEntry (game start)"
+        writer_pcs: ["$AB3E"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$AB3C-$AB58", "coin-start 873 (game start), 1871 and 2614 (after a miss)"]
+        verified_by: [{scene: coin-start, frames: "873"}, {scene: coin-start, frames: "1871"}]
+      - from: "$60"
+        to: "$70"
+        when: "The card is over and the house redrawn: 61 frames after the house ($AC37), the cats placed ($1444, $1445 counted), play mode"
+        reimpl: "PlayScene RespawnPrePlay (kRespawnSpawnSec)"
+        writer_pcs: ["$AC3F"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$AC37-$AC42", "coin-start 1341 (round entry), 2059, 2802"]
+        verified_by: [{scene: coin-start, frames: "2059"}]
+      - from: any
+        to: "$60"
+        when: "A round clear into a bonus round (round index & 3 = 2 after the count, $AE25)"
+        reimpl: "PlayScene RoundClear -> BonusRound (BonusRoundScene::start_bonus)"
+        writer_pcs: ["$B03A"]
+        decided_at: ["$AE23"]
+        confidence: partial
+        evidence: ["$B038-$B044", "coin-start with the stage clear poked at 1450 (round index 1): 1703"]
+        verified_by: [{scene: coin-start, frames: "1703", poke: "1450:2031=01,2032=01"}]
     level_params: []
     confidence: partial
     evidence: ["$AD8B-$AF2D", "ram.yaml screen_mode_flags", "$AEF9 ($90) and other writers belong to flow sub-phases 2.14b/c"]
@@ -2101,6 +2191,15 @@ variables:
         confidence: verified
         evidence: ["$BEC5-$BF10", "coin-start 870"]
         verified_by: [{scene: coin-start, frames: "870"}]
+      - from: any
+        to: 0
+        when: "The READY card after a miss ($AB64): cleared with byte 0"
+        reimpl: "PlayScene RespawnReady (world reload resets the doors)"
+        writer_pcs: ["$AB6C"]
+        decided_at: ["$AB70"]
+        confidence: verified
+        evidence: ["$AB67-$AB76", "coin-start 1873, 2616"]
+        verified_by: [{scene: coin-start, frames: "1873"}]
     level_params: []
     confidence: verified
     evidence: ["$C6DB-$C7DB", "idle 2605-2613", "states.yaml door.push_request"]
@@ -4871,6 +4970,33 @@ variables:
         confidence: partial
         evidence: ["$B2E2-$B2E7", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 2057"]
         verified_by: [{scene: coin-start, frames: "2057", poke: "1450:2031=01,2032=01"}]
+      - from: any
+        to: 0
+        when: "A round starts ($AB3C, with $1440 = 1: the lever held still for the card)"
+        reimpl: "PlayScene (no input outside ActivePlay)"
+        writer_pcs: ["$AB52"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$AB4B-$AB52", "coin-start 873 (game start), 1871 and 2614 (after a miss)"]
+        verified_by: [{scene: coin-start, frames: "873"}, {scene: coin-start, frames: "1871"}]
+      - from: any
+        to: 0
+        when: "Play resumes after the card ($AC50, with $1440 = 0: the player's lever again)"
+        reimpl: "PlayScene::enter_active_play"
+        writer_pcs: ["$AC59"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$AC50-$AC63", "coin-start 1403, 2121, 2864"]
+        verified_by: [{scene: coin-start, frames: "2121"}]
+      - from: any
+        to: 0
+        when: "A round clear into a bonus round ($B038, with $1440 = 1)"
+        reimpl: "PlayScene RoundClear -> BonusRound (BonusRoundScene::start_bonus)"
+        writer_pcs: ["$B044"]
+        decided_at: ["$AE23"]
+        confidence: partial
+        evidence: ["$B03D-$B044", "coin-start with the stage clear poked at 1450 (round index 1): 1703"]
+        verified_by: [{scene: coin-start, frames: "1703", poke: "1450:2031=01,2032=01"}]
     level_params: []
     confidence: partial
     evidence: ["$AC97", "$AD38", "the attract demo writers belong to 2.14b"]
@@ -4899,6 +5025,15 @@ variables:
         confidence: partial
         evidence: ["$AC9A-$ACA1", "$AD3B-$AD42", "coin-start poked: 1450 and 1578"]
         verified_by: [{scene: coin-start, frames: "1450", poke: "1450:13B8=01,13B0=FF"}]
+      - from: any
+        to: 0
+        when: "Play resumes after the card ($AC50, with $1441 = 0)"
+        reimpl: "PlayScene::enter_active_play"
+        writer_pcs: ["$AC63"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$AC5C-$AC63", "coin-start 1403, 2121, 2864"]
+        verified_by: [{scene: coin-start, frames: "2121"}]
     level_params: []
     confidence: partial
     evidence: ["$ACA1", "$AD42"]
@@ -5479,6 +5614,15 @@ variables:
         confidence: partial
         evidence: ["$B67B", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3), no input: Mappy falls in the pit at 3088, EARNINGS from 3135: 2 -> 3 at 3712; the round flags show 4 that frame"]
         verified_by: [{scene: coin-start, frames: "3712", poke: "1450:2031=01,2032=01"}]
+      - from: n
+        to: n+1
+        when: "A round clear ($AE16, 20 frames after the clear music): the round index counted on; (index + 1) & 3 = 3 goes to the bonus round ($B038), else to the round start ($AB3C after $BE0D)"
+        reimpl: "PlayScene RoundClear (++hud.round_number at kClearTotalSec)"
+        writer_pcs: ["$AE1C"]
+        decided_at: ["$AE23"]
+        confidence: partial
+        evidence: ["$AE1C-$AE2C", "coin-start with the stage clear poked at 1450 (round index 1): 1 -> 2 at 1703"]
+        verified_by: [{scene: coin-start, frames: "1703", poke: "1450:2031=01,2032=01"}]
     level_params: []
     confidence: partial
     evidence: ["$B67B", "the other writers are flow (2.14a)"]
@@ -5515,6 +5659,24 @@ variables:
         confidence: partial
         evidence: ["$B681", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3), no input: Mappy falls in the pit at 3088, EARNINGS from 3135: 3712"]
         verified_by: [{scene: coin-start, frames: "3712", poke: "1450:2031=01,2032=01"}]
+      - from: 0
+        to: 1
+        when: "The goods check (task 5, asked for by $1447 when a good is taken): every slot from $2040 to the $FF end mark has byte 0 not 0 (taken, scored or gone)"
+        reimpl: "MansionWorld (ItemSystem all collected -> round clear)"
+        writer_pcs: ["$C102"]
+        decided_at: ["$C0ED", "$C0F5", "$C0FC"]
+        confidence: partial
+        evidence: ["$C0EA-$C107", "coin-start with all ten goods' byte 0 = 3 and $1447 = 1 poked at 1450: 1450"]
+        verified_by: [{scene: coin-start, frames: "1450", poke: "1450:2040=03,2049=03,2052=03,205B=03,2064=03,206D=03,2076=03,207F=03,2088=03,2091=03,1447=01"}]
+      - from: any
+        to: 0
+        when: "A round clear ($AE16): cleared for the next round"
+        reimpl: "PlayScene (a fresh round)"
+        writer_pcs: ["$AE16"]
+        decided_at: ["$AE0E"]
+        confidence: partial
+        evidence: ["$AE16", "coin-start with the stage clear poked at 1450 (round index 1): 1703"]
+        verified_by: [{scene: coin-start, frames: "1703", poke: "1450:2031=01,2032=01"}]
     level_params: []
     confidence: partial
     evidence: ["$CEE8", "$B681", "the round's writers are flow (2.14)"]
@@ -6200,7 +6362,38 @@ draw_rules:
       note: "make_round_layout picks the roof picture and palette by round"
     params: []
 
+
+  - id: flow.ready_card
+    object: flow
+    derived_from: [flow.round, flow.mode]
+    rule: "The card of a round start ($AB5B; frame 0 = the frame after the miss is over, coin-start 1873): the doors' bytes 0-1 cleared and $1389 = $FF (0); when $1396 is set (once after a life is taken) it is cleared and 'PLAYER 1  READY!' printed at $068B with the player number ($1381 + 1) at $07AB (1); 61 later 'ROUND' at $060F (attr 9) and the round number ($138C = index + 1, BCD $138D/$138E by $F4C7) one column a digit: hundreds only if not 0, tens if not 0 or after hundreds, then units (62); 61 later both texts erased, $1389 = $18 and the house redrawn (123), $200C = 0 (125); 61 later $1402 = $70 and the cats placed (186); 62 later $2033, $1440, $1405, $1441, $1408 cleared: play (248). What the original shows trails the RAM by one frame"
+    writer_pcs: ["$AB85", "$AB97", "$ABA3", "$ABBC", "$ABBE", "$ABD9", "$ABDB", "$ABE7", "$ABE9"]
+    confidence: partial
+    evidence: ["$AB5B-$AC66", "coin-start 1873-2121 and 2616-2864 (round 1: units only)", "coin-start with the round index poked at 1800: 9 -> tens at $054F, units $052F; $63 -> hundreds $054F, tens $052F, units $050F (1935)", "pixel-identical with reimpl/ 1134-1995 and 1998-2738 (1996-1997 caught halfway by the original)"]
+    reimpl:
+      object: PlayScene
+      property: phase_
+      note: "Phase RespawnReady (READY, then ROUND 61 steps later), RespawnPrePlay (house at kRespawnHouseSec, goods at kRespawnItemsSec, cats at kRespawnSpawnSec, play at kRespawnPrePlayTotalSec); rounds of 3 digits are not reached (start_round_ up to 99)"
+    params:
+      - {name: card_step, rom: 61, rom_unit: frame, reimpl: 1.0065, reimpl_unit: s, evidence: ["coin-start 1874 -> 1935 -> 1996"]}
+      - {name: pre_play_pause, rom: 62, rom_unit: frame, reimpl: 1.023, reimpl_unit: s, evidence: ["coin-start 2059 -> 2121"]}
+
 write_sites:
+  - pc: "$AB46"
+    category: init
+    meaning: "A round starts ($AB3C): $2029 cleared (read by Mappy's floor routine at $EAA2, the still turn frame of the round entry)"
+    confidence: verified
+    evidence: ["$AB46", "coin-start 873, 1871, 2614"]
+  - pc: "$AE1A"
+    category: init
+    meaning: "A round clear: $203E cleared for the next round (as $B67F after a bonus round)"
+    confidence: partial
+    evidence: ["$AE1A", "coin-start with the stage clear poked at 1450 (round index 1): 1703"]
+  - pc: "$E32C"
+    category: system
+    meaning: "Bookkeeping counters in BCD ($1000-$1015, B bytes from X down, +1 with carry): coins, games, play time ($A079, $A093, $BC91, $BCA5, $F354)"
+    confidence: verified
+    evidence: ["$E327-$E335", "coin-start 870 ($1001, a game started), $100A every 60 frames from 929 (play time), $100D every 60 frames from 848"]
   - pc: "$EE74"
     category: temp
     meaning: "An actor landed after a trap floor: $13D1 = its sprite pointer - $111C, the offset of its sign sprite and (times 2) its $1490 slot"

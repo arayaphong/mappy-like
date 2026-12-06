@@ -30,6 +30,7 @@ public:
     bool is_finished() const override { return finished_; }
     void collect_draw_commands(FrameDrawList& out) const override;
     void drain_sfx(std::vector<std::string>& out) override;
+    const MansionWorld& world() const { return world_; }
 
 private:
     PlayerInput current_script_input();
@@ -48,6 +49,7 @@ private:
     bool play_started_ = false;
     std::size_t script_idx_ = 0;
     double script_step_sec_ = 0.0;
+    double script_delay_sec_ = 0.0;
     bool script_door_pulsed_ = false;
     bool caught_seq_started_ = false;
     double caught_sec_ = 0.0;

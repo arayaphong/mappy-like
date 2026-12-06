@@ -55,6 +55,10 @@ bool parse_cli_options(int argc, char** argv, CliOptions& opt, std::string& erro
             const char* v = need_val("--input");
             if (!v) return false;
             opt.input_path = v;
+        } else if (arg == "--cat-choices") {
+            const char* v = need_val("--cat-choices");
+            if (!v) return false;
+            opt.cat_choices_path = v;
         } else if (arg == "--assets") {
             const char* v = need_val("--assets");
             if (!v) return false;
@@ -109,7 +113,8 @@ void print_cli_usage(std::ostream& out, const char* argv0) {
         << "  --headless <N>               Run N steps offscreen (requires --trace-av or --trace-state)\n"
         << "  --trace-av                   Write raw binary AV trace to stdout (used with --headless)\n"
         << "  --trace-state <path>         Write per-step JSONL telemetry to path (used with --headless)\n"
-        << "  --input <path>               Input event script file (optional)\n\n"
+        << "  --input <path>               Input event script file (optional)\n"
+        << "  --cat-choices <path>         Scripted sides for the Meowkies' random picks, \"<slot> L|R\" per line (optional)\n\n"
         << "Valid --scene names:\n"
         << "  boot-sprite-test, boot-self-test, title, starring, howto, demo-play, top5,\n"
         << "  credit, story-intro, play, bonus\n\n"

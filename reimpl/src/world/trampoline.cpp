@@ -21,6 +21,7 @@ Trampoline::Trampoline(double wx, double uy, double width)
 
 void Trampoline::set_dip(double dip) {
     visual_override_ = true;
+    lag_display_ = false;
     dip_ = std::clamp(dip, -1.0, 1.0);
 }
 
@@ -46,6 +47,21 @@ void Trampoline::trigger_bounce_wave() {
         visual_override_ = false;
         bounce_wave_sec_ = 0.0;
     }
+}
+
+void Trampoline::trigger_bounce_wave_lagged() {
+    if (!bounce_wave_active_) {
+        lag_display_ = true;
+        trigger_bounce_wave();
+        bounce_wave_sec_ = -kSimStepSec;  // the wave starts the step after the landing
+    }
+}
+
+void Trampoline::capture_shown() {
+    if (lag_display_ && !bounce_wave_active_ && shown_dip_ == dip_) {
+        lag_display_ = false;
+    }
+    shown_dip_ = dip_;
 }
 
 double Trampoline::landing_dip_sec() const {
@@ -85,6 +101,9 @@ void Trampoline::update(double dt_sec) {
         visual_override_ = false;
         return;
     }
+    if (bounce_wave_sec_ < 0.0) {
+        return;
+    }
     if (!visual_override_) {
         const double pos = (bounce_wave_sec_ / kDipWaveDurationSec) * static_cast<double>(kDipWave.size() - 1);
         const std::size_t i0 = std::min<std::size_t>(kDipWave.size() - 2, static_cast<std::size_t>(std::floor(pos)));
@@ -112,7 +131,7 @@ void Trampoline::emit_draw(FrameDrawList& out, const Camera& cam) const {
     cmd.rel_y = Camera::to_rel_y(uy_);
     cmd.rel_w = width_ / kRefW;
     cmd.torn = drawn_count_ >= 4;  // states.yaml draw rule trampoline.dip: torn shape, still red
-    cmd.dip = cmd.torn ? 0.0 : dip_;
+    cmd.dip = cmd.torn ? 0.0 : (lag_display_ ? shown_dip_ : dip_);
     cmd.color = current_color();
     out.bg_trampolines.push_back(cmd);
 }

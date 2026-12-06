@@ -222,6 +222,22 @@ void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, 
     }
 }
 
+void append_cats(StateSnapshot& snap, const MansionWorld& world) {
+    for (const CatActor& cat : world.cats()) {
+        snap.cats.push_back({
+            cat.kind_name(),
+            cat.state_name(),
+            cat.wx(),
+            cat.uy(),
+            cat.is_active(),
+            cat.is_swept(),
+            cat.is_hiding(),
+            cat.is_surprised(),
+            cat.move_dir(),
+        });
+    }
+}
+
 StateSnapshot capture_snapshot(const GameSession& session) {
     StateSnapshot snap;
     snap.mode = session.mode_name();
@@ -229,6 +245,17 @@ StateSnapshot capture_snapshot(const GameSession& session) {
     snap.high_score = session.high_score();
 
     if (!session.in_play_mode()) {
+        if (const MansionWorld* demo = session.demo_world()) {
+            snap.scene_phase = "demo";
+            snap.caught = demo->is_mappy_caught();
+            const MappyActor& m = demo->mappy();
+            snap.mappy_state = m.state_name();
+            snap.mappy_x = m.wx();
+            snap.mappy_y = m.uy();
+            snap.mappy_facing_right = m.facing_right();
+            snap.mappy_shaft = m.shaft_idx();
+            append_cats(snap, *demo);
+        }
         return snap;
     }
 
@@ -277,19 +304,7 @@ StateSnapshot capture_snapshot(const GameSession& session) {
     snap.mappy_facing_right = mappy.facing_right();
     snap.mappy_shaft = mappy.shaft_idx();
 
-    for (const CatActor& cat : world.cats()) {
-        snap.cats.push_back({
-            cat.kind_name(),
-            cat.state_name(),
-            cat.wx(),
-            cat.uy(),
-            cat.is_active(),
-            cat.is_swept(),
-            cat.is_hiding(),
-            cat.is_surprised(),
-            cat.move_dir(),
-        });
-    }
+    append_cats(snap, world);
 
     const GosenzoActor& gz = world.gosenzo();
     snap.gosenzo_active = gz.is_active();
@@ -325,6 +340,37 @@ StateSnapshot capture_snapshot(const GameSession& session) {
     return snap;
 }
 
+void write_mappy_and_cats_json(std::ostream& out, const StateSnapshot& snap) {
+    out << ",\"mappy\":{\"state\":";
+    write_json_str(out, snap.mappy_state.c_str());
+    out << ",\"x\":";
+    write_json_num(out, snap.mappy_x);
+    out << ",\"y\":";
+    write_json_num(out, snap.mappy_y);
+    out << ",\"facing_right\":" << (snap.mappy_facing_right ? "true" : "false")
+        << ",\"shaft\":" << snap.mappy_shaft << "}";
+
+    out << ",\"cats\":[";
+    for (std::size_t i = 0; i < snap.cats.size(); ++i) {
+        if (i > 0) out << ',';
+        const auto& c = snap.cats[i];
+        out << "{\"kind\":";
+        write_json_str(out, c.kind.c_str());
+        out << ",\"state\":";
+        write_json_str(out, c.state.c_str());
+        out << ",\"x\":";
+        write_json_num(out, c.x);
+        out << ",\"y\":";
+        write_json_num(out, c.y);
+        out << ",\"active\":" << (c.active ? "true" : "false")
+            << ",\"swept\":" << (c.swept ? "true" : "false")
+            << ",\"hiding\":" << (c.hiding ? "true" : "false")
+            << ",\"surprised\":" << (c.surprised ? "true" : "false")
+            << ",\"dir\":" << c.dir << "}";
+    }
+    out << "]";
+}
+
 void write_state_jsonl_line(std::ostream& out,
                             uint64_t step_idx,
                             const StateSnapshot& snap,
@@ -346,34 +392,7 @@ void write_state_jsonl_line(std::ostream& out,
         write_json_num(out, snap.scroll_px);
         out << ",\"items_remaining\":" << snap.items_remaining;
 
-        out << ",\"mappy\":{\"state\":";
-        write_json_str(out, snap.mappy_state.c_str());
-        out << ",\"x\":";
-        write_json_num(out, snap.mappy_x);
-        out << ",\"y\":";
-        write_json_num(out, snap.mappy_y);
-        out << ",\"facing_right\":" << (snap.mappy_facing_right ? "true" : "false")
-            << ",\"shaft\":" << snap.mappy_shaft << "}";
-
-        out << ",\"cats\":[";
-        for (std::size_t i = 0; i < snap.cats.size(); ++i) {
-            if (i > 0) out << ',';
-            const auto& c = snap.cats[i];
-            out << "{\"kind\":";
-            write_json_str(out, c.kind.c_str());
-            out << ",\"state\":";
-            write_json_str(out, c.state.c_str());
-            out << ",\"x\":";
-            write_json_num(out, c.x);
-            out << ",\"y\":";
-            write_json_num(out, c.y);
-            out << ",\"active\":" << (c.active ? "true" : "false")
-                << ",\"swept\":" << (c.swept ? "true" : "false")
-                << ",\"hiding\":" << (c.hiding ? "true" : "false")
-                << ",\"surprised\":" << (c.surprised ? "true" : "false")
-                << ",\"dir\":" << c.dir << "}";
-        }
-        out << "]";
+        write_mappy_and_cats_json(out, snap);
 
         out << ",\"gosenzo\":{\"active\":" << (snap.gosenzo_active ? "true" : "false")
             << ",\"state\":";
@@ -448,11 +467,16 @@ void write_state_jsonl_line(std::ostream& out,
             << ",\"lives\":null"
             << ",\"credits\":" << snap.credits
             << ",\"hurry_stage\":0"
-            << ",\"caught\":false"
+            << ",\"caught\":" << (snap.caught ? "true" : "false")
             << ",\"scroll_px\":null"
-            << ",\"items_remaining\":null"
-            << ",\"mappy\":null"
-            << ",\"cats\":[]"
+            << ",\"items_remaining\":null";
+        if (snap.scene_phase == "demo") {
+            write_mappy_and_cats_json(out, snap);  // the attract demo's actors
+        } else {
+            out << ",\"mappy\":null"
+                << ",\"cats\":[]";
+        }
+        out
             << ",\"gosenzo\":null"
             << ",\"microwave\":null"
             << ",\"trampolines\":[]"

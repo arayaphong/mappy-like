@@ -1,6 +1,7 @@
 #include "app/game_session.hpp"
 
 #include "app/attract_sequence.hpp"
+#include "scenes/demo_play_scene.hpp"
 
 #include <algorithm>
 #include <string>
@@ -211,6 +212,14 @@ void GameSession::drain_sfx(std::vector<std::string>& out) {
 
 bool GameSession::is_attract_cycle_finished() const {
     return mode_ == Mode::Attract && attract_.is_finished();
+}
+
+const MansionWorld* GameSession::demo_world() const {
+    if (mode_ != Mode::Attract) {
+        return nullptr;
+    }
+    const auto* demo = dynamic_cast<const DemoPlayScene*>(attract_.current_scene());
+    return demo ? &demo->world() : nullptr;
 }
 
 const char* GameSession::mode_name() const {

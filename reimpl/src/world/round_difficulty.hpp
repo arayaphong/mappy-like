@@ -8,7 +8,9 @@ namespace mappy {
 struct MeowkySpawnSpec {
     double wx = 385.0;
     double uy = 80.0;
-    int initial_hdir = 1;
+    // 0: the Meowky stands with no direction and its brain picks one on its first step (the
+    // chaser towards Mappy, the others a random side).
+    int initial_hdir = 0;
 };
 
 struct RoundDifficulty {

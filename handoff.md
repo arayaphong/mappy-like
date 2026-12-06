@@ -19,6 +19,32 @@
 
 ## บันทึก
 
+### 2026-12-06: เฟส 2.14b: ลูปเล่น ผ่านด่าน แมวจับ ฉากตาย และเกิดใหม่ (30/30)
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก `06f68ce` (commit ของเฟสนี้อยู่ถัดไป)
+**ทำอะไรไป**
+- **อ่านโค้ด** `$AB3C–$AC66` (เริ่มด่าน ป้าย READY/ROUND กลับมาเล่น), `$AE16–$AE2C` และ `$B038` (ผ่านด่าน ไปด่านโบนัส), `$C0EA` (ตรวจของครบ), `$C228–$C29F` (แมวจับและเลือกข้าง), `$E327` (ตัวนับ bookkeeping) สรุปใน `knowledge/flow/death-and-respawn.md`
+- **`states.yaml`:** 2.14b = 30/30 (22 จุด `verified` จาก coin-start 873/1871/2614 ฯลฯ, 8 จุด `partial` ด้วยการตั้ง RAM: `1450:2031=01,2032=01` → `$AE16`–`$AE1C`, `$B03A`, `$B044` ที่ 1703; ของทุกช่อง byte 0 = 3 + `$1447 = 1` → `$C102`; `1800:2031=09`/`=63` → เลขด่านหลักสิบ/ร้อย); กฎวาดใหม่ `flow.ready_card`; แก้คำอธิบาย reimpl ของ `mappy.caught` (`$C276`) และ `meowky.dir` (`$C298`)
+- **แก้ `reimpl/`:**
+  - กฎจับตาม ROM (`CatActor::reaches_mappy`: เฉพาะเดิน, y เต็มพิกเซลเท่ากัน, `|floor(wx) − 2 − floor(mappy_wx)| ≤ 4`)
+  - แมวลอยขึ้นถึงระดับ Mappy (`floor(uy) ≤ floor(mappy_uy)`) หันหา Mappy ทุกช่อง (`mappy_side`) ไม่ใช่สุ่ม; สุ่มเฉพาะแมวยืนช่องอื่น (`choose_side`)
+  - ฉากตาย (`update_caught_pose`, หน่วง 1 ขั้นหลังจับ `set_catch_grace`, `catch_up_shown`, รวม 296 ขั้น), ป้าย READY/ROUND, บ้านไม่มีของ 1 ขั้นก่อนของวาง, แมวมา 64 ขั้น, Mappy ปรากฏ/ยืน, ประตูพลังกะพริบบนจังหวะ 3 ขั้นของทั้งเกม (`scene_clock_sec_`)
+  - ชนผนังเด้งกลับ 11 ขั้น, ตรวจประตู/ขอบด้วยพิกเซลเต็ม, แมวเดินชนประตูที่กำลังขยับ, ตัวนับท่าหลังลงพื้น; เดโมเลื่อนแมว/สคริปต์ Mappy ให้ตรง RAM (`kIntroEndSec` 134 + หน่วง 1 ขั้น)
+- **เครื่องมือ:** `tools/cat-choices.py` อ่านผลสุ่มเลือกข้างจาก MAME (ข้ามช่องแรกและแมวสถานะ 7) → `tests/masters/coin-start.cat-choices` (6), `idle.cat-choices` (2); `reimpl/mappy --cat-choices FILE`; `pixel-diff.py --program-arg`; trace ของเดโมมี mappy/cats
+- **ทดสอบ:** `check_coin_start_play_pixels` ใหม่ (coin-start 1134–1995, 1998–2738, 2741–2999 ตรงทุกพิกเซล), เดโมใช้ไฟล์ผลสุ่ม; fuzz `door_close_knock` seed 59 (1600 ขั้น), `goro_surprise` seed 36 (ตัดที่ 647, 840 ขั้น), `microwave_after_catch` 296
+**ตรวจแล้ว** `check_trace_state`, `check_scenarios`, `check_rom_probe`, `check_rom_map`, `check_range_and_assets` ผ่านทั้งหมด, `fuzz-playtest` 15/15, `check_state_catalog` ผ่าน (112/47/86), `check_write_scan --with-mame` ผ่าน (2.14b 30/30)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- coin-start 1996–1997 และ 2739–2740 MAME วาดบ้านค้างครึ่งจอ `reimpl/` ไม่เลียน
+- เดโม (idle) หลัง 3767 ยังไม่ตรงพิกเซล: ของกะพริบทุก 4 เฟรมจาก 3841 (ยังไม่รู้สาเหตุ) และ Mappy ใน `reimpl/` ช้ากว่า RAM ราว 1 ขั้นไม่สม่ำเสมอ (ตกปล่องสูงกว่า 1 px); แมวช่อง Goro ต่างที่ 4056 (y ยุบแทรมโพลีน 241 vs 240), Meowky ต่างจาก 5165 แต่แมวจับที่เวลาเดียวกับ MAME (5264)
+- เลขด่าน 3 หลักไม่มีใน `reimpl/` (`start_round_` ถึง 99); ป้าย ROUND หลักสิบยังไม่ได้เทียบพิกเซล
+**ข้อควรรู้**
+- MAME แสดง RAM ช้า 1 เฟรม: แมวและแทรมโพลีนวาดจาก `shown_` (เก็บต้นขั้น) แต่ Mappy วาดตรงเพราะเส้นเวลาของเขาช้าอยู่แล้ว ตัดสินเงื่อนไขที่ใช้ y ของ Mappy ระวังจุดนี้ (ลอง `+1` แล้วผิดที่ idle 3968)
+- ไฟล์ `*.cat-choices` ต้องสร้างใหม่ด้วย `tools/cat-choices.py` ถ้า master เปลี่ยน; ใช้ในเทสต์เท่านั้น
+- seed ของ fuzz ผูกกับพฤติกรรมแมว แก้ AI แมวแล้วต้องหา seed ใหม่ (สคริปต์ค้นแบบง่าย: วน seed แล้วหา `door_knockback` ตอนประตูปิด / `hiding` ของ Goro)
+**งานถัดไป** เฟส 2.14c flow: สลับผู้เล่น game over คะแนนสูง ป้อนชื่อ
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-06, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-05: เฟส 2.14a: credit, เรื่องเปิด, ฉากเริ่มด่าน, วาดบ้าน (100/100)
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก `ce3ca1f` (commit ของเฟสนี้อยู่ถัดไป)

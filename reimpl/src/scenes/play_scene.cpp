@@ -29,13 +29,30 @@ constexpr double kReadyOnlySec = 63.0 * kSimStepSec;
 constexpr double kReadyTotalSec = 124.0 * kSimStepSec;
 constexpr double kRoundOnlySec = 62.0 * kSimStepSec;
 
-constexpr double kRespawnSpawnSec = 66.0 * kSimStepSec;
-constexpr double kRespawnPrePlayTotalSec = 127.0 * kSimStepSec;
+constexpr double kRespawnSpawnSec = 64.0 * kSimStepSec;
+// The house is redrawn for a new life: dark for a step, the house, then its items.
+constexpr double kRespawnHouseSec = 1.0 * kSimStepSec;
+constexpr double kRespawnItemsSec = 3.0 * kSimStepSec;
+// The power doors stay one steady color until this long into play, then flash from red.
+constexpr double kRespawnDoorFlashSec = 6.0 * kSimStepSec;
+constexpr int kRespawnDoorFlashFirstStep = 2;
+constexpr long long kDoorFlashGridPhase = 2;
+constexpr double kRespawnPrePlayTotalSec = 126.0 * kSimStepSec;
 
 constexpr double kBlink1UpIntervalSec = 16.0 * kSimStepSec;
+// The blink clock restarts the step after play begins:
+// blank for 16 steps from there, then on and off every 16.
+constexpr double kPlayBlinkBaseSec = -1.0 * kSimStepSec;
 
-constexpr double kDeathFreezeSec = 101.0 * kSimStepSec;
-constexpr double kDeathTotalSec = 294.0 * kSimStepSec;
+bool one_up_blink_on(double t) {
+    return t >= 0.0 && (static_cast<int>(std::floor(t / kBlink1UpIntervalSec + 1e-6)) & 1) != 0;
+}
+
+constexpr int kDeathShockStep = 103;
+constexpr double kDeathFreezeSec = kDeathShockStep * kSimStepSec;
+// A reserve life comes off the counter two steps before the house goes dark.
+constexpr double kDeathLifeTakenSec = 294.0 * kSimStepSec;
+constexpr double kDeathTotalSec = 296.0 * kSimStepSec;
 
 constexpr double kClearHideCatsSec = 90.0 * kSimStepSec;
 constexpr double kClearFanfareSec = 100.0 * kSimStepSec;
@@ -59,11 +76,15 @@ void PlayScene::start_new_game(int credits, int high_score, int start_round) {
     next_bonus_idx_ = 0;
     phase_sec_ = 0.0;
     play_elapsed_sec_ = 0.0;
+    scene_clock_sec_ = 0.0;
     pan_scroll_px_ = 256.0;
     show_question_mark_ = false;
     is_respawn_ = false;
     respawn_actors_spawned_ = false;
+    respawn_door_flash_pending_ = false;
+    respawn_mappy_stage_ = 0;
     death_sfx_played_ = false;
+    death_life_taken_ = false;
     clear_cats_hidden_ = false;
     clear_fanfare_played_ = false;
     finished_ = false;
@@ -111,6 +132,7 @@ void PlayScene::setup_round_layout(int round_number,
     hurry_banner_sec_ = 0.0;
 
     world_.set_frozen(true);
+    world_.set_catch_grace(true);
     world_.camera().lock_unclamped(256.0);
     world_.set_entry_doorway_open(true);
     world_.items().set_visible(true);
@@ -137,7 +159,8 @@ void PlayScene::spawn_round_cats() {
     for (int i = 0; i < n; ++i) {
         const MeowkySpawnSpec& sp = difficulty_.meowky_spawns[static_cast<std::size_t>(i)];
         const CatActor::AiRole role = (i == 0) ? CatActor::AiRole::Chaser : CatActor::AiRole::Roamer;
-        world_.spawn_live_cat(CatActor::Kind::Meowky, role, sp.wx, sp.uy, sp.initial_hdir);
+        const std::size_t idx = world_.spawn_live_cat(CatActor::Kind::Meowky, role, sp.wx, sp.uy, sp.initial_hdir);
+        world_.cats()[idx].set_ai_slot(i);
     }
 }
 
@@ -179,7 +202,8 @@ void PlayScene::add_coins(int count) {
 }
 
 void PlayScene::enter_active_play() {
-    blink_base_sec_ = story_entry_ ? std::max(0.0, story_clock_sec_ - kStoryBlinkLagSec) : 0.0;
+    // The 1UP blink restarts with play (blank first), after the story as after a respawn.
+    blink_base_sec_ = kPlayBlinkBaseSec;
     story_entry_ = false;
     phase_ = Phase::ActivePlay;
     phase_sec_ = 0.0;
@@ -199,22 +223,24 @@ void PlayScene::enter_active_play() {
 }
 
 void PlayScene::update_caught_pose() {
-    const int d = static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6));
-    if (d <= 100) {
-        world_.mappy().set_pose_override(9);
+    // Mappy stays shocked among the stopped cats, then alone as the death tune
+    // starts, spins, and flips between two poses.
+    const int d = static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6)) - kDeathShockStep;
+    if (d < 0) {
+        if (phase_sec_ > kTimeEpsilon) {
+            world_.mappy().set_pose_override(9);
+        }
         return;
     }
     world_.set_mappy_only_sprites(true);
-    if (d == 101) {
+    if (d == 0) {
         world_.mappy().set_pose_override(9);
-    } else if (d <= 173) {
-        const int cnt = d - 101;
-        world_.mappy().set_pose_override(12 + ((cnt >> 1) & 7));
-    } else if (d == 174) {
+    } else if (d <= 72) {
+        world_.mappy().set_pose_override(12 + ((d >> 1) & 7));
+    } else if (d == 73) {
         world_.mappy().set_pose_override(16);
-    } else if (d <= 205) {
-        const int cnt = d - 101;
-        world_.mappy().set_pose_override((cnt & 2) ? 10 : 11);
+    } else if (d <= 104) {
+        world_.mappy().set_pose_override((d & 2) ? 10 : 11);
     } else {
         world_.mappy().set_pose_override(11);
     }
@@ -224,6 +250,8 @@ double PlayScene::advance(double dt_sec) {
     if (finished_ || dt_sec <= 0.0) {
         return std::max(0.0, dt_sec);
     }
+    const double advance_start_sec = scene_clock_sec_;
+    scene_clock_sec_ += dt_sec;
     if (phase_ == Phase::FirstRoundEntry && story_entry_) {
         story_clock_sec_ += dt_sec;
     }
@@ -432,9 +460,12 @@ double PlayScene::advance(double dt_sec) {
                         world_.camera().lock_at(232.0);
                         for (Door& door : world_.doors()) {
                             if (door.is_power()) {
-                                door.enable_flashing(true, 1);
+                                door.enable_flashing(false);
+                                door.set_closed_color_idx(0);
                             }
                         }
+                        respawn_door_flash_pending_ = true;
+                        world_.set_items_shown(false);
                         phase_ = Phase::RespawnPrePlay;
                         phase_sec_ = 0.0;
                         respawn_actors_spawned_ = false;
@@ -457,18 +488,27 @@ double PlayScene::advance(double dt_sec) {
                 if (!respawn_actors_spawned_ && phase_sec_ + kTimeEpsilon < kRespawnSpawnSec) {
                     step_dt = std::min(step_dt, kRespawnSpawnSec - phase_sec_);
                 }
+                if (phase_sec_ + kTimeEpsilon < kRespawnItemsSec) {
+                    step_dt = std::min(step_dt, kRespawnItemsSec - phase_sec_);
+                }
                 world_.step(step_dt, PlayerInput{0, false});
                 phase_sec_ += step_dt;
                 remaining -= step_dt;
+                if (phase_sec_ + kTimeEpsilon >= kRespawnItemsSec) {
+                    world_.set_items_shown(true);
+                }
 
                 if (!respawn_actors_spawned_ && phase_sec_ + kTimeEpsilon >= kRespawnSpawnSec) {
                     respawn_actors_spawned_ = true;
-                    world_.mappy().spawn(383.0, 240.0, false, 0);
-                    world_.mappy().set_pose_override(1);
                     spawn_round_cats();
                 }
                 if (phase_sec_ + kTimeEpsilon >= kRespawnPrePlayTotalSec) {
+                    // He is not shown yet, but the cats already go by where he will stand.
+                    world_.mappy().set_position(383.0, 240.0);
                     enter_active_play();
+                    // After a new life the blink clock restarts on the first step of play itself.
+                    blink_base_sec_ = 0.0;
+                    respawn_mappy_stage_ = 1;
                 }
                 break;
             }
@@ -478,7 +518,7 @@ double PlayScene::advance(double dt_sec) {
                     door_pulse_pending_ = false;
                     // The 1UP label keeps blinking on the play clock while the world waits.
                     world_.hud().show_1up_label =
-                        (static_cast<int>(std::floor((play_elapsed_sec_ + blink_base_sec_) / kBlink1UpIntervalSec + 1e-6)) & 1) != 0;
+                        one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
                     const double scr = world_.camera().scroll_px();
                     const double time_to_exit =
                         std::max(0.0, ((hurry_banner_wx_ + 32.0) - scr) / kHurryBannerSpeedPxPerSec);
@@ -520,7 +560,7 @@ double PlayScene::advance(double dt_sec) {
                 }
 
                 const bool blink_on =
-                    (static_cast<int>(std::floor((play_elapsed_sec_ + blink_base_sec_) / kBlink1UpIntervalSec + 1e-6)) & 1) != 0;
+                    one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
                 world_.hud().show_1up_label = blink_on;
 
                 const double next_blink =
@@ -530,12 +570,35 @@ double PlayScene::advance(double dt_sec) {
                 if ((hurry_stage_ == 0 || hurry_stage_ == 2) && hurry_timer_sec_ > kTimeEpsilon) {
                     step_dt = std::min(step_dt, hurry_timer_sec_);
                 }
+                if (respawn_door_flash_pending_ && play_elapsed_sec_ + kTimeEpsilon < kRespawnDoorFlashSec) {
+                    step_dt = std::min(step_dt, kRespawnDoorFlashSec - play_elapsed_sec_);
+                }
                 const bool fire_door = door_pulse_pending_;
                 door_pulse_pending_ = false;
 
                 world_.step(step_dt, PlayerInput{live_move_x_, fire_door});
                 play_elapsed_sec_ += step_dt;
                 remaining -= step_dt;
+                if (respawn_mappy_stage_ == 1) {
+                    // Mappy comes back a step into play, in his walking pose for a step.
+                    world_.mappy().spawn(383.0, 240.0, false, 0);
+                    world_.mappy().set_pose_override(0);
+                    respawn_mappy_stage_ = 2;
+                } else if (respawn_mappy_stage_ == 2) {
+                    world_.mappy().clear_pose_override();
+                    respawn_mappy_stage_ = 0;
+                }
+                const long long grid_step = static_cast<long long>(
+                    std::floor((advance_start_sec + dt_sec - remaining) / kSimStepSec + 1e-6));
+                if (respawn_door_flash_pending_ && play_elapsed_sec_ + kTimeEpsilon >= kRespawnDoorFlashSec
+                    && grid_step % 3 == kDoorFlashGridPhase) {
+                    respawn_door_flash_pending_ = false;
+                    for (Door& door : world_.doors()) {
+                        if (door.is_power()) {
+                            door.enable_flashing(true, kRespawnDoorFlashFirstStep);
+                        }
+                    }
+                }
 
                 HudState& hud = world_.hud();
                 while (next_bonus_idx_ < kBonusScoreThresholds.size()
@@ -545,13 +608,14 @@ double PlayScene::advance(double dt_sec) {
                     world_.queue_sfx("sfx_extra_life");
                 }
 
-                if (world_.is_mappy_caught()) {
+                if (world_.is_catch_settled()) {
                     stop_all_bgm();
-                    hud.show_1up_label = true;
+                    // The label keeps blinking through this step and stays lit from the next.
+                    hud.show_1up_label = one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
                     phase_ = Phase::CaughtAndDeath;
                     phase_sec_ = 0.0;
                     death_sfx_played_ = false;
-                    world_.mappy().set_pose_override(9);
+                    death_life_taken_ = false;
                 } else if (world_.items().all_collected()) {
                     stop_all_bgm();
                     hud.show_1up_label = true;
@@ -582,6 +646,7 @@ double PlayScene::advance(double dt_sec) {
             }
 
             case Phase::CaughtAndDeath: {
+                world_.catch_up_shown();
                 if (phase_sec_ <= kTimeEpsilon && world_.microwave_busy()) {
                     // The end sequence waits until the wave and its score popup are gone.
                     const double wait_dt = std::min(remaining, kSimStepSec);
@@ -594,8 +659,12 @@ double PlayScene::advance(double dt_sec) {
                 if (!death_sfx_played_ && phase_sec_ + kTimeEpsilon < kDeathFreezeSec) {
                     step_dt = std::min(step_dt, kDeathFreezeSec - phase_sec_);
                 }
+                if (!death_life_taken_ && phase_sec_ + kTimeEpsilon < kDeathLifeTakenSec) {
+                    step_dt = std::min(step_dt, kDeathLifeTakenSec - phase_sec_);
+                }
                 phase_sec_ += step_dt;
                 remaining -= step_dt;
+                world_.hud().show_1up_label = true;
 
                 if (!death_sfx_played_ && phase_sec_ + kTimeEpsilon >= kDeathFreezeSec) {
                     death_sfx_played_ = true;
@@ -604,10 +673,15 @@ double PlayScene::advance(double dt_sec) {
                 }
                 update_caught_pose();
 
-                if (phase_sec_ + kTimeEpsilon >= kDeathTotalSec) {
+                if (!death_life_taken_ && phase_sec_ + kTimeEpsilon >= kDeathLifeTakenSec) {
                     HudState& hud = world_.hud();
                     if (hud.reserve_lives > 0) {
                         --hud.reserve_lives;
+                        death_life_taken_ = true;
+                    }
+                }
+                if (phase_sec_ + kTimeEpsilon >= kDeathTotalSec) {
+                    if (death_life_taken_) {
                         is_respawn_ = true;
                         phase_ = Phase::RespawnReady;
                         phase_sec_ = 0.0;
@@ -703,8 +777,7 @@ double PlayScene::advance(double dt_sec) {
             t < 0.0 || (static_cast<int>(std::floor(t / kBlink1UpIntervalSec + 1e-6)) & 1) != 0;
     } else if (phase_ == Phase::ActivePlay) {
         // The label shows the time after this step.
-        const double t = play_elapsed_sec_ + blink_base_sec_;
-        world_.hud().show_1up_label = (static_cast<int>(std::floor(t / kBlink1UpIntervalSec + 1e-6)) & 1) != 0;
+        world_.hud().show_1up_label = one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
     }
 
     return finished_ ? std::max(0.0, remaining) : 0.0;
@@ -748,6 +821,10 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
     if (phase_ == Phase::RespawnReady) {
         emit_hud(out, world_.hud());
         if (is_respawn_) {
+            if (phase_sec_ + kTimeEpsilon < kSimStepSec) {
+                // The house goes dark a step before Mappy does.
+                world_.mappy().emit_draw(out, world_.camera());
+            }
             if (phase_sec_ + kTimeEpsilon >= kReadyBlankSec) {
                 put_stage_text(out.fg_texts, 7, 13, colors::kGreen, "PLAYER 1  READY!");
             }
@@ -759,6 +836,11 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
             put_stage_text(out.fg_texts, 11, 17, colors::kCream,
                            "ROUND " + std::to_string(world_.hud().round_number));
         }
+        return;
+    }
+
+    if (phase_ == Phase::RespawnPrePlay && phase_sec_ + kTimeEpsilon < kRespawnHouseSec) {
+        emit_hud(out, world_.hud());
         return;
     }
 

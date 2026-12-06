@@ -58,6 +58,10 @@ public:
         return false;
     }
 
+    const Scene* current_scene() const {
+        return (current_ < scenes_.size()) ? scenes_[current_].get() : nullptr;
+    }
+
     void advance(double dt_sec) {
         if (dt_sec <= 0.0 || scenes_.empty()) {
             return;

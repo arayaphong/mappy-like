@@ -1,6 +1,7 @@
 #include "world/cat_actor.hpp"
 
 #include "core/constants.hpp"
+#include "world/cat_side_script.hpp"
 
 #include <algorithm>
 #include <array>
@@ -51,9 +52,13 @@ constexpr std::array<double, 12> kCeilingBounceDy = {
     0.0, -2.0, -3.0, -4.0, -5.0, -5.0, -5.0, -5.0, -4.0, -3.0, -2.0, 0.0,
 };
 
-// WallRebound: 5-step arc back toward shaft center (px).
-constexpr std::array<Vec2d, 6> kWallReboundArc = {{
-    {0.0, 0.0}, {1.0, 1.0}, {2.0, 1.0}, {3.0, 2.0}, {4.0, 3.0}, {5.0, 4.0},
+// WallRebound, one point a step from where the rise was caught, toward the wall (px): the
+// start of the floor arc, a step held at the wall, back again, then the fall down the shaft.
+constexpr std::array<Vec2d, 11> kWallReboundPath = {{
+    {0.0, 0.0},
+    {1.0, -1.0}, {2.0, -2.0}, {3.0, -2.0}, {4.0, -3.0}, {5.0, -3.0},
+    {5.0, -3.0},
+    {4.0, -2.0}, {3.0, -2.0}, {2.0, -1.0}, {1.0, 0.0},
 }};
 
 constexpr double kScriptedWalkSpeedPxPerSec = 1.0 / kSimStepSec;
@@ -73,9 +78,10 @@ constexpr double kBellStunSec = 211.0 * kSimStepSec;
 constexpr double kTrapStunSec = 210.0 * kSimStepSec;
 constexpr int kTrapStunnedFrame = 8;
 constexpr double kHopDurationSec = 21.0 * kSimStepSec;
-constexpr double kBounceDurationSec = 19.0 * kSimStepSec;
+constexpr double kBounceDurationSec = 20.0 * kSimStepSec;
 constexpr double kCeilingBounceDurationSec = 11.0 * kSimStepSec;
-constexpr double kWallReboundDurationSec = 5.0 * kSimStepSec;
+constexpr double kDipSinkPxPerSec = 2.0 / kSimStepSec;
+constexpr double kWallReboundDurationSec = 11.0 * kSimStepSec;
 constexpr double kGoroItemHideSec = 120.0 * kSimStepSec;
 // Surprised behind an item: he stands this long, the 1000 sign one step less.
 constexpr double kGoroSurpriseSec = 90.0 * kSimStepSec;
@@ -178,6 +184,12 @@ void CatActor::reset() {
     kind_ = Kind::Meowky;
     control_mode_ = ControlMode::Scripted;
     ai_role_ = AiRole::Chaser;
+    ai_slot_ = 0;
+    shown_ = ShownPose{};
+    anim_count_ = 0;
+    anim_pose_ = 0;
+    anim_flip_ = false;
+    anim_tick_sec_ = 0.0;
     state_ = State::Inactive;
 
     wx_ = 0.0;
@@ -216,11 +228,10 @@ void CatActor::reset() {
     arc_dir_ = 1;
     catch_floor_uy_ = kBottomFloorUy;
     ceil_base_uy_ = kTopFloorUy;
-    wall_rebound_dir_ = 1;
     dip_start_uy_ = kBottomFloorUy;
     dip_duration_sec_ = 0.0;
     aim_latch_done_ = false;
-    rise_exit_ready_ = false;
+    rise_tick_sec_ = 0.0;
     knock_origin_wx_ = 0.0;
     knock_dir_ = -1;
 }
@@ -271,7 +282,7 @@ void CatActor::boost_walk_speed(double add_px_per_sec) {
     walk_speed_px_per_sec_ += add_px_per_sec;
 }
 
-void CatActor::hit_by_door(int dir) {
+void CatActor::hit_by_door(int dir, bool walked_in) {
     if (state_ == State::Inactive || is_swept()) {
         return;
     }
@@ -291,8 +302,12 @@ void CatActor::hit_by_door(int dir) {
     facing_right_ = (knock_dir_ < 0);
     move_dir_ = knock_dir_;
     state_ = State::DoorKnockback;
-    wx_ = knock_origin_wx_ + knock_dir_ * 1.0;
-    state_sec_ = kSimStepSec;
+    if (walked_in) {
+        state_sec_ = 0.0;
+    } else {
+        wx_ = knock_origin_wx_ + knock_dir_ * 1.0;
+        state_sec_ = kSimStepSec;
+    }
     obstacle_floor_uy_ = uy_;
     escape_dir_ = -knock_dir_;
     if (kind_ == Kind::Goro) {
@@ -426,14 +441,24 @@ bool CatActor::touches_mappy(const LiveUpdateContext& ctx) const {
            std::abs((wx_ - kCatLayoutOffsetX) - ctx.mappy_wx) <= 4.5;
 }
 
+// A walking cat (not one standing to choose its way) catches Mappy on his floor when, by
+// whole pixels before this step's move, he is within 4 px of it either side.
+bool CatActor::reaches_mappy(const LiveUpdateContext& ctx) const {
+    if (std::floor(uy_ + 1e-6) != std::floor(ctx.mappy_uy + 1e-6)) {
+        return false;
+    }
+    const double dx = std::floor(wx_ + 1e-6) - kCatLayoutOffsetX - std::floor(ctx.mappy_wx + 1e-6);
+    return std::abs(dx) <= 4.0;
+}
+
 void CatActor::check_catch_mappy(const LiveUpdateContext& ctx) const {
-    if (state_ != State::Idle && state_ != State::Walk) {
+    if (state_ != State::Walk) {
         return;
     }
     if (chimney_rest_sec_ > 0.0) {
         return;
     }
-    if (touches_mappy(ctx)) {
+    if (reaches_mappy(ctx)) {
         ctx.mappy_caught_out = true;
     }
 }
@@ -444,6 +469,7 @@ void CatActor::begin_hop_off_ledge(const TrampolineShaftDef& sh, int dir) {
     arc_origin_uy_ = uy_;
     arc_dir_ = dir;
     facing_right_ = (dir > 0);
+    anim_flip_ = (dir > 0);
     behind_items_ = false;
     sitting_pose_ = false;
     if (kind_ == Kind::Goro && !waiting_for_rise_) {
@@ -460,9 +486,12 @@ void CatActor::begin_shaft_fall(double center_wx, double start_uy) {
     state_sec_ = 0.0;
     anim_sec_ = 0.0;
     aim_latch_done_ = false;
-    rise_exit_ready_ = false;
+    rise_tick_sec_ = 0.0;
     move_dir_ = 0;
     facing_right_ = false;
+    anim_count_ = 0xFF;  // the facing of the hop stays until the first pose step
+    anim_pose_ = 4;
+    anim_tick_sec_ = 0.0;
 }
 
 void CatActor::begin_aimed_rise(int dir) {
@@ -471,7 +500,7 @@ void CatActor::begin_aimed_rise(int dir) {
     state_ = State::AimedRise;
     state_sec_ = 0.0;
     aim_latch_done_ = false;
-    rise_exit_ready_ = false;
+    rise_tick_sec_ = 0.0;
 }
 
 // The floor right under a shaft's ceiling (the row a ceiling bounce records, mappy.event_y):
@@ -483,24 +512,43 @@ double CatActor::ceiling_floor_uy(const MansionLayout& layout, std::size_t shaft
     return layout.shafts[shaft_idx].ceiling_bounce_uy + kCeilingToFloorUy;
 }
 
+// Which side of the cat Mappy is on, in whole pixels: -1 left, 1 right (level counts as right).
+int CatActor::mappy_side(const LiveUpdateContext& ctx) const {
+    const double dx = std::floor(wx_ + 1e-6) - kCatLayoutOffsetX - std::floor(ctx.mappy_wx + 1e-6);
+    return (dx > 0.0) ? -1 : 1;
+}
+
+// A standing cat with no direction: the chaser heads for Mappy's side; the others pick a side
+// at random.
+int CatActor::choose_side(const LiveUpdateContext& ctx) const {
+    if (ai_role_ == AiRole::Chaser) {
+        return mappy_side(ctx);
+    }
+    int side = 0;
+    if (!cat_side_script::pop(ai_slot_, side)) {
+        side = ((ctx.rng() & 1u) != 0u) ? -1 : 1;
+    }
+    return side;
+}
+
 void CatActor::update_meowky_ai(const LiveUpdateContext& ctx) {
     check_catch_mappy(ctx);
 
     switch (ai_goal_) {
         case AiGoal::ChaseMappy:
             if (state_ == State::Idle) {
-                if (ai_role_ == AiRole::Chaser) {
-                    move_dir_ = (ctx.mappy_wx < (wx_ - kCatLayoutOffsetX)) ? -1 : 1;
-                } else if (move_dir_ == 0) {
-                    move_dir_ = ((ctx.rng() & 1u) != 0u) ? -1 : 1;
+                if (ai_role_ == AiRole::Chaser || move_dir_ == 0) {
+                    move_dir_ = choose_side(ctx);
                 }
                 if (move_dir_ != 0) {
                     facing_right_ = (move_dir_ > 0);
                     state_ = State::Walk;
                     state_sec_ = 0.0;
                 }
-            } else if (state_ == State::TrampolineRise && uy_ <= ctx.mappy_uy + 1.0) {
-                begin_aimed_rise((ctx.mappy_wx < (wx_ - kCatLayoutOffsetX)) ? -1 : 1);
+            } else if (state_ == State::TrampolineRise &&
+                       std::floor(uy_ + 1e-6) <= std::floor(ctx.mappy_uy + 1e-6)) {
+                // Any cat rising to Mappy's height (whole pixels) steps off toward his side.
+                begin_aimed_rise(mappy_side(ctx));
             }
             break;
 
@@ -529,7 +577,7 @@ void CatActor::update_meowky_ai(const LiveUpdateContext& ctx) {
                 waiting_for_ceil_dip_ = false;
             } else if (!waiting_for_ceil_dip_ && state_ == State::TrampolineRise &&
                        uy_ <= ceiling_floor_uy(ctx.layout, shaft_idx_)) {
-                begin_aimed_rise((ctx.mappy_wx < (wx_ - kCatLayoutOffsetX)) ? -1 : 1);
+                begin_aimed_rise(mappy_side(ctx));
                 ai_goal_ = AiGoal::ChaseMappy;
             }
             break;
@@ -783,7 +831,9 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             uy_ = arc_origin_uy_ + off.y;
             if (state_sec_ + 1e-9 >= kHopDurationSec) {
                 const TrampolineShaftDef& sh = ctx.layout.shafts[shaft_idx_];
-                begin_shaft_fall(sh.actor_center_wx + kCatLayoutOffsetX,
+                // The hop ends over the shaft; the fall keeps the fraction of x it had walking.
+                const double center_wx = sh.actor_center_wx + kCatLayoutOffsetX;
+                begin_shaft_fall(std::abs(wx_ - center_wx) < 1.0 ? wx_ : center_wx,
                                  arc_origin_uy_ + shaft_speed_px_per_sec_ * kSimStepSec);
             }
             break;
@@ -808,6 +858,11 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
 
             uy_ += shaft_speed_px_per_sec_ * dt_sec;
             anim_sec_ += dt_sec;
+            const int count_before = anim_count_;
+            const int pose_before = anim_pose_;
+            const bool flip_before = anim_flip_;
+            const double tick_before = anim_tick_sec_;
+            advance_fall_anim(dt_sec);
 
             // Dropped down the chimney: it stops on the first floor under it, or falls on
             // into the shaft under it.
@@ -832,18 +887,24 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             const double shaft_bottom_uy = (shaft_idx_ < ctx.layout.shafts.size())
                 ? ctx.layout.shafts[shaft_idx_].bottom_floor_uy : ctx.layout.bottom_floor_uy;
             if (uy_ >= shaft_bottom_uy) {
+                // The step that lands on the trampoline leaves the pose counter alone.
+                anim_count_ = count_before;
+                anim_pose_ = pose_before;
+                anim_flip_ = flip_before;
+                anim_tick_sec_ = tick_before;
                 double dip_sec = 4.0 * kSimStepSec;
                 if (shaft_idx_ < ctx.trampolines.size()) {
                     dip_sec = ctx.trampolines[shaft_idx_].landing_dip_sec();
                     if (dip_sec >= 3.5 * kSimStepSec) {
-                        ctx.trampolines[shaft_idx_].trigger_bounce_wave();
+                        ctx.trampolines[shaft_idx_].trigger_bounce_wave_lagged();
                     }
                 }
                 if (dip_sec <= kTimeEpsilon) {
                     state_ = State::TrampolineRise;
                     state_sec_ = 0.0;
                 } else {
-                    dip_start_uy_ = shaft_bottom_uy;
+                    // The dip goes on from where the fall crossed the floor line.
+                    dip_start_uy_ = uy_;
                     dip_duration_sec_ = dip_sec;
                     state_ = State::TrampolineDip;
                     state_sec_ = 0.0;
@@ -853,9 +914,10 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
         }
 
         case State::TrampolineDip: {
+            // 2 px down a step, the last step of the dip held before the rise.
             state_sec_ += dt_sec;
-            const double t = std::min(1.0, state_sec_ / dip_duration_sec_);
-            uy_ = dip_start_uy_ + 8.0 * t;
+            const double max_sink_sec = std::max(0.0, dip_duration_sec_ - kSimStepSec);
+            uy_ = dip_start_uy_ + kDipSinkPxPerSec * std::min(state_sec_, max_sink_sec);
             if (state_sec_ + 1e-9 >= dip_duration_sec_) {
                 state_ = State::TrampolineRise;
                 state_sec_ = 0.0;
@@ -866,6 +928,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
         case State::TrampolineRise: {
             uy_ -= shaft_speed_px_per_sec_ * dt_sec;
             anim_sec_ += dt_sec;
+            advance_fall_anim(dt_sec);
             const double ceil_trig = (shaft_idx_ < ctx.layout.shafts.size())
                 ? (ctx.layout.shafts[shaft_idx_].ceiling_bounce_uy - 0.5)
                 : kCeilingTriggerUy;
@@ -904,52 +967,54 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                     break;
                 }
             }
-            if (rise_exit_ready_) {
-                state_sec_ += move_dt;
-                if (state_sec_ + 1e-9 >= kSimStepSec) {
-                    const double carry = std::max(0.0, state_sec_ - kSimStepSec);
-                    rise_exit_ready_ = false;
-                    state_sec_ = carry;
-                    if (shaft_has_floor_on_side(sh, arc_dir_)) {
-                        state_ = State::BounceToFloor;
-                    } else {
-                        wall_rebound_dir_ = -arc_dir_;
-                        obstacle_floor_uy_ = catch_floor_uy_;
-                        escape_dir_ = -arc_dir_;
-                        if (kind_ == Kind::Goro) {
-                            patrol_hdir_ = -arc_dir_;
-                            waiting_for_rise_ = true;
-                            target_floor_uy_ = catch_floor_uy_;
-                            ai_goal_ = AiGoal::Patrol;
-                            behind_items_ = false;
-                            sitting_pose_ = false;
-                        } else {
-                            ai_goal_ = AiGoal::AvoidObstacleFloor;
-                            waiting_for_rise_ = true;
-                        }
-                        state_ = State::WallRebound;
+            // A step at a time: the rise is caught on a step that finds the cat 1 to 3 px above a
+            // floor line of the shaft (pulled up to 3 px above it, the fraction kept) and does not
+            // move then; otherwise it rises a step. The arc out starts from the caught position.
+            rise_tick_sec_ += move_dt;
+            bool caught = false;
+            while (rise_tick_sec_ + 1e-9 >= kSimStepSec) {
+                rise_tick_sec_ -= kSimStepSec;
+                for (int f = 0; sh.bottom_floor_uy - kFloorSpacing * f >= sh.top_floor_uy - 1e-6; ++f) {
+                    const double fl_uy = sh.bottom_floor_uy - static_cast<double>(f) * kFloorSpacing;
+                    const double above = fl_uy - std::floor(uy_ + 1e-9);
+                    if (above >= 1.0 - 1e-9 && above <= 3.0 + 1e-9) {
+                        uy_ -= 3.0 - above;
+                        catch_floor_uy_ = fl_uy;
+                        caught = true;
+                        break;
                     }
                 }
-                break;
-            }
-
-            const double prev_uy = uy_;
-            uy_ -= shaft_speed_px_per_sec_ * move_dt;
-
-            // Check landing catch window on floors 0..num_floor_levels-1 before hitting ceiling.
-            for (int f = 0; sh.bottom_floor_uy - kFloorSpacing * f >= sh.top_floor_uy - 1e-6; ++f) {
-                const double fl_uy = sh.bottom_floor_uy - static_cast<double>(f) * kFloorSpacing;
-                const double win_top = fl_uy - 4.0;
-                const double win_bot = fl_uy - 0.5;
-                if ((uy_ >= win_top && uy_ <= win_bot) || (prev_uy > win_bot && uy_ < win_top)) {
-                    uy_ = fl_uy - 3.0;
-                    catch_floor_uy_ = fl_uy;
-                    arc_origin_wx_ = sh.actor_center_wx + kCatLayoutOffsetX;
-                    arc_origin_uy_ = fl_uy - 3.0;
-                    rise_exit_ready_ = true;
-                    state_sec_ = 0.0;
-                    return;
+                if (caught) {
+                    break;
                 }
+                uy_ -= shaft_speed_px_per_sec_ * kSimStepSec;
+                if (uy_ <= sh.ceiling_bounce_uy - 0.5) {
+                    break;
+                }
+            }
+            if (caught) {
+                arc_origin_wx_ = wx_;
+                arc_origin_uy_ = uy_;
+                state_sec_ = std::max(0.0, rise_tick_sec_);
+                if (shaft_has_floor_on_side(sh, arc_dir_)) {
+                    state_ = State::BounceToFloor;
+                } else {
+                    obstacle_floor_uy_ = catch_floor_uy_;
+                    escape_dir_ = -arc_dir_;
+                    if (kind_ == Kind::Goro) {
+                        patrol_hdir_ = -arc_dir_;
+                        waiting_for_rise_ = true;
+                        target_floor_uy_ = catch_floor_uy_;
+                        ai_goal_ = AiGoal::Patrol;
+                        behind_items_ = false;
+                        sitting_pose_ = false;
+                    } else {
+                        ai_goal_ = AiGoal::AvoidObstacleFloor;
+                        waiting_for_rise_ = true;
+                    }
+                    state_ = State::WallRebound;
+                }
+                break;
             }
 
             const double aim_ceil_trig = sh.ceiling_bounce_uy - 0.5;
@@ -986,34 +1051,35 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
 
         case State::WallRebound: {
             state_sec_ += dt_sec;
-            const double t = std::min(1.0, state_sec_ / kWallReboundDurationSec);
-            const Vec2d off = interpolate_2d(kWallReboundArc, t * (kWallReboundArc.size() - 1));
-            wx_ = arc_origin_wx_ + wall_rebound_dir_ * off.x;
+            const double idx = std::min(state_sec_ / kSimStepSec, static_cast<double>(kWallReboundPath.size() - 1));
+            const Vec2d off = interpolate_2d(kWallReboundPath, idx);
+            wx_ = arc_origin_wx_ + arc_dir_ * off.x;
             uy_ = arc_origin_uy_ + off.y;
-            facing_right_ = (wall_rebound_dir_ < 0);
             if (state_sec_ + 1e-9 >= kWallReboundDurationSec) {
-                const TrampolineShaftDef& sh = ctx.layout.shafts[shaft_idx_];
-                begin_shaft_fall(sh.actor_center_wx + kCatLayoutOffsetX,
-                                 uy_ + shaft_speed_px_per_sec_ * kSimStepSec);
+                begin_shaft_fall(arc_origin_wx_, arc_origin_uy_ + 1.0 + shaft_speed_px_per_sec_ * kSimStepSec);
             }
             break;
         }
 
         case State::BounceToFloor: {
+            // One arc point a step, the last one held a step before landing.
             state_sec_ += dt_sec;
-            const double t = std::min(1.0, state_sec_ / kBounceDurationSec);
-            const Vec2d off = interpolate_2d(kBounceArc, t * (kBounceArc.size() - 1));
+            const double idx = std::min(state_sec_ / kSimStepSec, static_cast<double>(kBounceArc.size() - 1));
+            const Vec2d off = interpolate_2d(kBounceArc, idx);
             wx_ = arc_origin_wx_ + arc_dir_ * off.x;
             uy_ = arc_origin_uy_ + off.y;
             if (state_sec_ + 1e-9 >= kBounceDurationSec) {
-                const TrampolineShaftDef& sh = ctx.layout.shafts[shaft_idx_];
-                wx_ = sh.actor_center_wx + kCatLayoutOffsetX + arc_dir_ * 18.0;
+                wx_ = arc_origin_wx_ + arc_dir_ * 18.0;
                 uy_ = catch_floor_uy_;
                 move_dir_ = arc_dir_;
                 facing_right_ = (arc_dir_ > 0);
                 state_ = State::Idle;
                 state_sec_ = 0.0;
                 anim_sec_ = 0.0;
+                // The arc leaves the pose counter at 1 and the standing pose shown.
+                anim_count_ = 1;
+                anim_pose_ = 0;
+                anim_tick_sec_ = 0.0;
                 waiting_for_rise_ = false;
                 waiting_for_ceil_dip_ = false;
                 if (kind_ == Kind::Goro) {
@@ -1039,7 +1105,9 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             facing_right_ = (move_dir_ > 0);
 
             // 1. Door contact along the current floor.
-            const double probe_wx = (move_dir_ < 0) ? (wx_ - 1.0) : (wx_ + 14.0);
+            // The door tests go by whole pixels (the fraction does not count).
+            const double whole_wx = std::floor(wx_ + 1e-6);
+            const double probe_wx = (move_dir_ < 0) ? (whole_wx - 1.0) : (whole_wx + 14.0);
             for (std::size_t i = 0; i < ctx.doors.size(); ++i) {
                 Door& d = ctx.doors[i];
                 if (std::abs(d.floor_uy() - uy_) > 2.0) {
@@ -1056,16 +1124,19 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                             }
                         } else {
                             // Closed power door acts as a barrier: reverse toward a shaft and flank around it.
+                            // The walk animation still steps this step, with the old facing.
+                            advance_walk_anim(dt_sec);
                             const int blocked_dir = move_dir_;
                             move_dir_ = -blocked_dir;
                             facing_right_ = (move_dir_ > 0);
                             obstacle_floor_uy_ = uy_;
                             escape_dir_ = blocked_dir;
                             if (kind_ == Kind::Goro) {
+                                // Turning back keeps him under the items (he comes out from under
+                                // them only after a hide or at a hop).
                                 patrol_hdir_ = move_dir_;
                                 waiting_for_rise_ = true;
                                 ai_goal_ = AiGoal::Patrol;
-                                behind_items_ = false;
                                 sitting_pose_ = false;
                             } else {
                                 ai_goal_ = AiGoal::AvoidObstacleFloor;
@@ -1080,13 +1151,13 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                     const bool swings_against =
                         (move_dir_ < 0 && d.opens_right()) || (move_dir_ > 0 && !d.opens_right());
                     const bool in_swing = (move_dir_ < 0)
-                        ? (wx_ >= hinge - 11.0 && wx_ <= hinge + 13.0)
-                        : (wx_ >= hinge - 18.0 && wx_ <= hinge + 6.0);
+                        ? (whole_wx >= hinge - 11.0 && whole_wx <= hinge + 13.0)
+                        : (whole_wx >= hinge - 18.0 && whole_wx <= hinge + 6.0);
                     if (swings_against && in_swing) {
                         if (d.mappy_request_pending()) {
                             ++ctx.door_knock_bonus_out;
                         }
-                        hit_by_door(d.opens_right() ? 1 : -1);
+                        hit_by_door(d.opens_right() ? 1 : -1, true);
                         return;
                     }
                 }
@@ -1095,13 +1166,13 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 // walks, back the way the door shuts.
                 if (d.is_closing()) {
                     const bool in_swing = (move_dir_ < 0)
-                        ? (wx_ >= hinge + 1.0 && wx_ < hinge + 25.0)
-                        : (wx_ >= hinge - 30.0 && wx_ < hinge - 6.0);
+                        ? (whole_wx >= hinge + 1.0 && whole_wx < hinge + 25.0)
+                        : (whole_wx >= hinge - 30.0 && whole_wx < hinge - 6.0);
                     if (in_swing) {
                         if (d.mappy_request_pending()) {
                             ++ctx.door_knock_bonus_out;
                         }
-                        hit_by_door(d.opens_right() ? -1 : 1);
+                        hit_by_door(d.opens_right() ? -1 : 1, true);
                         return;
                     }
                 }
@@ -1110,6 +1181,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             // 2. Horizontal movement along floor.
             wx_ += move_dir_ * walk_speed_px_per_sec_ * dt_sec;
             anim_sec_ += dt_sec;
+            advance_walk_anim(dt_sec);
 
             // 3. Ledge exit into trampoline shaft.
             for (const FloorSegment& fl : ctx.layout.floors) {
@@ -1121,7 +1193,8 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 if (wx_ < min_wx - 2.0 || wx_ > max_wx + 2.0) {
                     continue;
                 }
-                if ((move_dir_ < 0 && wx_ <= min_wx) || (move_dir_ > 0 && wx_ >= max_wx)) {
+                // Walking left the whole-pixel part decides (the fraction lies behind him).
+                if ((move_dir_ < 0 && std::floor(wx_ + 1e-6) <= min_wx) || (move_dir_ > 0 && wx_ >= max_wx)) {
                     const TrampolineShaftDef* sh = find_ledge_shaft(ctx.layout, wx_, uy_, move_dir_);
                     if (sh != nullptr) {
                         begin_hop_off_ledge(*sh, move_dir_);
@@ -1195,11 +1268,17 @@ int CatActor::select_sprite_frame() const {
         case State::TrapFall:
         case State::TrampolineDip:
         case State::TrampolineRise: {
+            if (control_mode_ == ControlMode::LiveAi && state_ != State::TrapFall && chimney_rest_sec_ <= 0.0) {
+                return anim_pose_;
+            }
             const int step = static_cast<int>(std::floor(anim_sec_ / (4.0 * kSimStepSec) + 1e-6));
             return 4 + (step & 1);
         }
 
         case State::Walk: {
+            if (control_mode_ == ControlMode::LiveAi) {
+                return anim_pose_;
+            }
             const int step = static_cast<int>(std::floor(anim_sec_ / (3.0 * kSimStepSec) + 1e-6));
             return step & 3;
         }
@@ -1251,19 +1330,65 @@ void CatActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
             out.sprites.push_back(std::move(sign));
         }
     }
-    const double sx = cam.world_to_screen_x(wx_);
+    const bool lagged = shown_.valid && control_mode_ == ControlMode::LiveAi;
+    if (lagged && !shown_.visible) {
+        return;
+    }
+    // A live cat's position has a fraction (8.8 fixed point in the original): its sprite sits at the
+    // whole pixel part.
+    const double draw_wx = lagged ? std::floor(shown_.wx + 1e-6) : wx_;
+    const double draw_uy = lagged ? std::floor(shown_.uy + 1e-6) : uy_;
+    const double sx = cam.world_to_screen_x(draw_wx);
     if (sx + 16.0 <= 0.0 || sx >= kRefW) {
         return;
     }
 
     ImageDrawCmd cmd;
     cmd.image = (kind_ == Kind::Goro) ? "sprites/goro" : "sprites/meowky";
-    cmd.frame_index = select_sprite_frame();
+    cmd.frame_index = lagged ? shown_.frame : select_sprite_frame();
     cmd.frame_w = 16;
     cmd.rel_x = sx / kRefW;
-    cmd.rel_y = Camera::to_rel_y(uy_);
-    cmd.flip_h = facing_right_;
+    cmd.rel_y = Camera::to_rel_y(draw_uy);
+    cmd.flip_h = lagged ? shown_.flip : facing_right_;
     out.sprites.push_back(std::move(cmd));
+}
+
+void CatActor::advance_walk_anim(double dt_sec) {
+    anim_tick_sec_ += dt_sec;
+    while (anim_tick_sec_ + 1e-9 >= kSimStepSec) {
+        anim_tick_sec_ -= kSimStepSec;
+        anim_count_ = (anim_count_ + 1) & 0xFF;
+        if ((anim_count_ & 2) != 0) {
+            anim_count_ = (anim_count_ + 4) & 0xFF;
+            anim_pose_ = (anim_count_ & 0x0C) >> 2;
+            anim_flip_ = (move_dir_ > 0);
+        }
+    }
+}
+
+void CatActor::advance_fall_anim(double dt_sec) {
+    anim_tick_sec_ += dt_sec;
+    while (anim_tick_sec_ + 1e-9 >= kSimStepSec) {
+        anim_tick_sec_ -= kSimStepSec;
+        anim_count_ = (anim_count_ - 1) & 0xFF;
+        if ((anim_count_ & 2) != 0) {
+            anim_pose_ = 4 + ((anim_count_ & 4) >> 2);
+            anim_flip_ = false;
+        }
+    }
+}
+
+void CatActor::capture_shown() {
+    shown_.wx = wx_;
+    shown_.uy = uy_;
+    shown_.frame = select_sprite_frame();
+    const bool counted = control_mode_ == ControlMode::LiveAi
+        && (state_ == State::Walk || state_ == State::HopOffLedge || state_ == State::ShaftFall
+            || state_ == State::TrampolineDip || state_ == State::TrampolineRise);
+    shown_.flip = counted ? anim_flip_ : facing_right_;
+    shown_.visible = state_ != State::Inactive && state_ != State::ChimneyWait;
+    shown_.behind_items = behind_items_;
+    shown_.valid = true;
 }
 
 }  // namespace mappy

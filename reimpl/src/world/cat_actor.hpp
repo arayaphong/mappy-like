@@ -67,13 +67,16 @@ public:
                     double uy,
                     int initial_hdir,
                     int initial_vdir = 1);
+    // The Meowky's place in the cat table: the first slot chases Mappy, the others pick a side at random.
+    void set_ai_slot(int slot) { ai_slot_ = slot; }
     void configure_tuning(double walk_px_per_sec, double shaft_px_per_sec, double stun_hide_sec);
     void boost_walk_speed(double add_px_per_sec);
 
     void update_scripted(double dt_sec);
     void update_live(double dt_sec, LiveUpdateContext& ctx);
 
-    void hit_by_door(int dir);
+    // walked_in: the cat met the moving door on its own walk, and is thrown from the next step.
+    void hit_by_door(int dir, bool walked_in = false);
     void sweep_by_microwave(int dir);
     void enter_chimney_wait(int slot_index);
     // A falling bell touched it: it freezes for the score sign and the stun, then drops down
@@ -99,7 +102,9 @@ public:
     bool is_swept() const { return state_ == State::SweptByWave || state_ == State::ChimneyWait; }
     bool is_wave_carried() const { return state_ == State::SweptByWave; }
     bool is_bell_stunned() const { return state_ == State::BellStunned; }
-    bool draws_behind_items() const { return behind_items_; }
+    bool draws_behind_items() const {
+        return (shown_.valid && control_mode_ == ControlMode::LiveAi) ? shown_.behind_items : behind_items_;
+    }
     bool is_goro() const { return kind_ == Kind::Goro; }
     const char* kind_name() const { return (kind_ == Kind::Goro) ? "goro" : "meowky"; }
     State state() const { return state_; }
@@ -116,6 +121,9 @@ public:
     bool is_surprised() const { return ai_goal_ == AiGoal::SurprisedBehindItem; }
 
     void emit_draw(FrameDrawList& out, const Camera& cam) const;
+    // Live cats are drawn as they stood at the start of the step (the screen shows the cat one
+    // step behind its movement): MansionWorld calls this before anything moves in a step.
+    void capture_shown();
 
 private:
     enum class AiGoal {
@@ -130,7 +138,10 @@ private:
     };
 
     bool touches_mappy(const LiveUpdateContext& ctx) const;
+    bool reaches_mappy(const LiveUpdateContext& ctx) const;
     void check_catch_mappy(const LiveUpdateContext& ctx) const;
+    int mappy_side(const LiveUpdateContext& ctx) const;
+    int choose_side(const LiveUpdateContext& ctx) const;
     void update_meowky_ai(const LiveUpdateContext& ctx);
     static double ceiling_floor_uy(const MansionLayout& layout, std::size_t shaft_idx);
     void update_goro_ai(double dt_sec, const LiveUpdateContext& ctx);
@@ -143,6 +154,27 @@ private:
     Kind kind_ = Kind::Meowky;
     ControlMode control_mode_ = ControlMode::Scripted;
     AiRole ai_role_ = AiRole::Chaser;
+    int ai_slot_ = 0;  // the Meowky's place in the cat table (0 = the chaser)
+    struct ShownPose {
+        double wx = 0.0;
+        double uy = 0.0;
+        int frame = 0;
+        bool flip = false;
+        bool visible = false;
+        bool behind_items = false;
+        bool valid = false;
+    };
+    ShownPose shown_;
+    // Live pose counter: walking it goes up each step, and on a step where it has bit 1 set it jumps
+    // 4 more and the pose ((count & 12) / 4) and the facing are written, so both change on two steps
+    // out of four. Falling down a shaft it starts at 255 and goes down each step, writing pose 4 or 5
+    // (bit 2) and facing left on the steps with bit 1 set.
+    int anim_count_ = 0;
+    int anim_pose_ = 0;
+    bool anim_flip_ = false;
+    double anim_tick_sec_ = 0.0;
+    void advance_walk_anim(double dt_sec);
+    void advance_fall_anim(double dt_sec);
     State state_ = State::Inactive;
 
     double wx_ = 0.0;
@@ -190,11 +222,10 @@ private:
     int arc_dir_ = 1;
     double catch_floor_uy_ = 240.0;
     double ceil_base_uy_ = 80.0;
-    int wall_rebound_dir_ = 1;
     double dip_start_uy_ = 240.0;
     double dip_duration_sec_ = 0.0;
     bool aim_latch_done_ = false;
-    bool rise_exit_ready_ = false;
+    double rise_tick_sec_ = 0.0;  // time toward the next whole rise step after the aim latch
     double knock_origin_wx_ = 0.0;
     int knock_dir_ = -1;
 };

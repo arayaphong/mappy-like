@@ -47,13 +47,13 @@ constexpr std::array<TierSpec, 24> kRoundTiers = {{
 }};
 
 constexpr std::array<MeowkySpawnSpec, 7> kDefaultMeowkySpawns = {{
-    {385.0,  80.0,  1},
-    {193.0, 176.0, -1},
-    {246.0, 144.0, -1},
-    {339.0, 240.0, -1},
-    { 65.0,  80.0,  1},
-    {257.0, 240.0, -1},
-    {182.0, 112.0,  1},
+    {385.0,  80.0, 0},
+    {193.0, 176.0, 0},
+    {246.0, 144.0, 0},
+    {339.0, 240.0, 0},
+    { 65.0,  80.0, 0},
+    {257.0, 240.0, 0},
+    {182.0, 112.0, 0},
 }};
 
 double subpixel_speed_px_per_sec(int base_subpx, int add_subpx) {

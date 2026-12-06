@@ -19,7 +19,9 @@ constexpr double kFlashStartSec = 10.0 * kSimStepSec;
 constexpr double kCatsSpawnSec = 72.0 * kSimStepSec;
 constexpr double kMappySpawnSec = 104.0 * kSimStepSec;
 constexpr double kMappyPose1Sec = 105.0 * kSimStepSec;
-constexpr double kIntroEndSec = 135.0 * kSimStepSec;
+constexpr double kIntroEndSec = 134.0 * kSimStepSec;
+// Mappy follows the demo script from a step after the cats start.
+constexpr double kScriptDelaySec = 1.0 * kSimStepSec;
 constexpr double kMaxDemoSec = 2600.0 * kSimStepSec;
 constexpr double kCaughtSeqTotalSec = 267.0 * kSimStepSec;
 constexpr double kGameOverUx = 97.0;
@@ -87,6 +89,7 @@ void DemoPlayScene::reset() {
     play_started_ = false;
     script_idx_ = 0;
     script_step_sec_ = 0.0;
+    script_delay_sec_ = 0.0;
     script_door_pulsed_ = false;
     caught_seq_started_ = false;
     caught_sec_ = 0.0;
@@ -118,9 +121,13 @@ void DemoPlayScene::apply_intro_milestones() {
     if (!cats_spawned_ && scene_sec_ + kTimeEpsilon >= kCatsSpawnSec) {
         cats_spawned_ = true;
         world_.spawn_live_cat(CatActor::Kind::Goro, CatActor::AiRole::Patrol, 385.0, 80.0, -1, +1);
-        world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Chaser, 385.0, 80.0, +1);
-        world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Roamer, 193.0, 176.0, -1);
-        world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Roamer, 246.0, 144.0, -1);
+        // The Meowkies stand with no direction: the chaser takes Mappy's side, the others pick one.
+        world_.cats()[world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Chaser, 385.0, 80.0, 0)]
+            .set_ai_slot(0);
+        world_.cats()[world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Roamer, 193.0, 176.0, 0)]
+            .set_ai_slot(1);
+        world_.cats()[world_.spawn_live_cat(CatActor::Kind::Meowky, CatActor::AiRole::Roamer, 246.0, 144.0, 0)]
+            .set_ai_slot(2);
     }
     if (!mappy_spawned_ && scene_sec_ + kTimeEpsilon >= kMappySpawnSec) {
         mappy_spawned_ = true;
@@ -186,7 +193,9 @@ double DemoPlayScene::advance(double dt_sec) {
             world_.camera().unlock();
             world_.mappy().clear_pose_override();
             world_.mappy().set_walk_anim(0, 1);  // round start: counter cleared, standing pose
+            script_delay_sec_ = kScriptDelaySec;
         }
+        const bool script_waiting = play_started_ && script_delay_sec_ > kTimeEpsilon;
 
         double step_dt = std::min(remaining, std::max(0.0, kMaxDemoSec - scene_sec_));
         if (!play_started_) {
@@ -204,6 +213,8 @@ double DemoPlayScene::advance(double dt_sec) {
                     break;
                 }
             }
+        } else if (script_waiting) {
+            step_dt = std::min(step_dt, script_delay_sec_);
         } else if (script_idx_ < steps_.size()) {
             const double to_script_end = steps_[script_idx_].dur_sec - script_step_sec_;
             if (to_script_end > kTimeEpsilon) {
@@ -218,7 +229,8 @@ double DemoPlayScene::advance(double dt_sec) {
             break;
         }
 
-        const PlayerInput input = play_started_ ? current_script_input() : PlayerInput{0, false};
+        const PlayerInput input =
+            (play_started_ && !script_waiting) ? current_script_input() : PlayerInput{0, false};
         if (scene_sec_ + kTimeEpsilon >= kShowHouseSec) {
             world_.step(step_dt, input);
         }
@@ -231,7 +243,9 @@ double DemoPlayScene::advance(double dt_sec) {
         scene_sec_ += step_dt;
         remaining -= step_dt;
 
-        if (play_started_ && !world_.is_mappy_caught() && script_idx_ < steps_.size()) {
+        if (script_waiting) {
+            script_delay_sec_ = std::max(0.0, script_delay_sec_ - step_dt);
+        } else if (play_started_ && !world_.is_mappy_caught() && script_idx_ < steps_.size()) {
             script_step_sec_ += step_dt;
             while (script_idx_ < steps_.size()
                    && script_step_sec_ + kTimeEpsilon >= steps_[script_idx_].dur_sec) {

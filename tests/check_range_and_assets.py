@@ -401,7 +401,10 @@ def check_demo_play_semantic():
                     cnt += 1
         return cnt
 
-    with ReimplTrace(REIMPL_BIN, total_reimpl_frames) as trace:
+    # The cats keep to the master's random side picks (tools/cat-choices.py), as in the demo it shows.
+    idle_choices = ROOT / "tests" / "masters" / "idle.cat-choices"
+    with ReimplTrace(REIMPL_BIN, total_reimpl_frames,
+                     arguments=["--cat-choices", str(idle_choices)]) as trace:
         for rf, raster, _ in trace:
             mf = 410 + rf
             if mf < 3768:
@@ -736,6 +739,21 @@ def check_top5_scene():
 
     check(transition_blank_seen and transition_top5_settled,
           f"attract sequence transitions DemoPlayScene -> Top5Scene automatically (blank={transition_blank_seen}, settled={transition_top5_settled})")
+
+
+def check_coin_start_play_pixels():
+    """Life 1, the catch and death, life 2 and its death, and life 3 vs Master(coin-start), pixel by
+    pixel, with the cats held to the master's random side picks (tests/masters/coin-start.cat-choices,
+    from tools/cat-choices.py). Left out: the two frame pairs (1996-1997, 2739-2740) where the master
+    caught the house half redrawn for a new life."""
+    choices = ROOT / "tests" / "masters" / "coin-start.cat-choices"
+    for first, last in ((1134, 1995), (1998, 2738), (2741, 2999)):
+        rc, line = run_diff(REIMPL_BIN, "--master", "coin-start", "--master-start", "410",
+                            "--program-arg=--cat-choices", f"--program-arg={choices}",
+                            "--from", str(first), "--to", str(last))
+        n = last - first + 1
+        check(rc == 0 and f"Matched {n} frames (frames {first}-{last}) with master coin-start" in line,
+              f"reimpl/mappy matches Master(coin-start) {first}-{last} with recorded cat picks: {line[:85]}")
 
 
 def check_coin_start_phase1():
@@ -1273,6 +1291,7 @@ def main():
     check_assets()
     check_reimpl_sprite_test()
     check_coin_start_phase1()
+    check_coin_start_play_pixels()
     check_play_scene_and_coin_start_gameplay()
     check_hurry_gosenzo_and_rounds()
     check_bonus_round()

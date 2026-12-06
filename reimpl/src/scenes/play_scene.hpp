@@ -85,6 +85,8 @@ private:
 
     double phase_sec_ = 0.0;
     double play_elapsed_sec_ = 0.0;
+    // Time since the game began: the power doors restart their flashing on its 3-step grid.
+    double scene_clock_sec_ = 0.0;
     double pan_scroll_px_ = 256.0;
     int hurry_stage_ = 0;  // 0=waiting Hurry#1, 1=HURRY banner pause, 2=waiting Gosenzo, 3=Gosenzo active
     double hurry_timer_sec_ = 0.0;
@@ -98,7 +100,10 @@ private:
     double entry_wave_sec_ = -1.0;  // the deferred wave on the entry trampoline, -1 when none
     bool is_respawn_ = false;
     bool respawn_actors_spawned_ = false;
+    bool respawn_door_flash_pending_ = false;
+    int respawn_mappy_stage_ = 0;
     bool death_sfx_played_ = false;
+    bool death_life_taken_ = false;
     bool clear_cats_hidden_ = false;
     bool clear_fanfare_played_ = false;
     bool finished_ = false;

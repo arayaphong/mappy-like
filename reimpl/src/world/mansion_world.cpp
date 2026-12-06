@@ -47,6 +47,7 @@ void MansionWorld::load(const MansionLayout& layout) {
     hud_ = HudState{};
     rng_.seed(0x4D415050u);
     mappy_caught_ = false;
+    catch_grace_steps_ = 0;
     mappy_only_sprites_ = false;
     entry_doorway_open_ = false;
     frozen_ = false;
@@ -82,6 +83,7 @@ void MansionWorld::reset_for_respawn() {
     microwave_.reset();
     apply_difficulty(difficulty_);
     mappy_caught_ = false;
+    catch_grace_steps_ = 0;
     mappy_only_sprites_ = false;
     entry_doorway_open_ = false;
     frozen_ = false;
@@ -125,6 +127,12 @@ void MansionWorld::spawn_hurry_reinforcements() {
         difficulty_.meowky_walk_speed_px_per_sec + difficulty_.meowky_hurry_boost_px_per_sec;
     // Two more Meowkies wait above the chimney, one more wait tick each; they
     // take the next free slots, so neither is the first (chasing) slot.
+    int next_slot = 0;
+    for (const CatActor& cat : cats_) {
+        if (!cat.is_goro()) {
+            ++next_slot;
+        }
+    }
     for (int slot = 0; slot < 2; ++slot) {
         CatActor cat;
         cat.spawn_live(CatActor::Kind::Meowky, CatActor::AiRole::Roamer, 221.0, 16.0, -1, +1);
@@ -132,6 +140,7 @@ void MansionWorld::spawn_hurry_reinforcements() {
                              difficulty_.meowky_shaft_speed_px_per_sec,
                              difficulty_.stun_and_hide_sec);
         cat.enter_chimney_wait(slot);
+        cat.set_ai_slot(next_slot + slot);
         cats_.push_back(cat);
     }
 }
@@ -359,19 +368,41 @@ void MansionWorld::step_trap_floor_timers(double dt_sec) {
     }
 }
 
+void MansionWorld::catch_up_shown() {
+    for (CatActor& cat : cats_) {
+        cat.capture_shown();
+    }
+    for (Trampoline& tr : trampolines_) {
+        tr.capture_shown();
+    }
+}
+
 void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     if (dt_sec <= 0.0) {
         return;
     }
+    for (CatActor& cat : cats_) {
+        cat.capture_shown();
+    }
+    for (Trampoline& tr : trampolines_) {
+        tr.capture_shown();
+    }
 
-    // Power door flashing cycles independently of intro pause, halting on catch.
+    const bool was_caught = mappy_caught_;
+    const bool in_catch_grace = mappy_caught_ && catch_grace_steps_ > 0;
+    if (in_catch_grace) {
+        --catch_grace_steps_;
+    }
+    const bool halted = mappy_caught_ && !in_catch_grace;
+
+    // Power door flashing cycles independently of intro pause, halting on the catch step.
     if (!mappy_caught_) {
         for (Door& door : doors_) {
             door.update_flash(dt_sec);
         }
     }
 
-    if (frozen_ || mappy_caught_) {
+    if (frozen_ || halted) {
         if (frozen_ && !mappy_caught_) {
             step_bells(dt_sec, true);
         }
@@ -431,6 +462,9 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
                     mappy_.uy(),
                     !mappy_.is_on_floor(),
                     mappy_caught_);
+    if (!was_caught && mappy_caught_ && catch_grace_enabled_) {
+        catch_grace_steps_ = 1;
+    }
     check_walkers_on_trap_floors();
     step_trap_floor_timers(dt_sec);
 
@@ -676,7 +710,9 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
                 cat.emit_draw(out, camera_);
             }
         }
-        items_.emit_draw(out, camera_);
+        if (items_shown_) {
+            items_.emit_draw(out, camera_);
+        }
         mappy_.emit_draw(out, camera_);
         for (const CatActor& cat : cats_) {
             if (!cat.draws_behind_items()) {

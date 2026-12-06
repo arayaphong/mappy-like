@@ -24,6 +24,10 @@ public:
 
     // Continuous spring dip-and-rebound oscillation triggered by cat bounces.
     void trigger_bounce_wave();
+    // A wave a cat starts begins the step after the landing and shows a step late, like the cat
+    // itself (MansionWorld calls capture_shown before anything moves in a step).
+    void trigger_bounce_wave_lagged();
+    void capture_shown();
     void update(double dt_sec);
     double landing_dip_sec() const;
 
@@ -42,6 +46,8 @@ private:
     double uy_ = 261.0;
     double width_ = 28.0;
     double dip_ = 0.0;
+    double shown_dip_ = 0.0;
+    bool lag_display_ = false;
     int bounce_count_ = 0;
     int drawn_count_ = 0;  // count the picture was last drawn for
     bool bounce_wave_active_ = false;

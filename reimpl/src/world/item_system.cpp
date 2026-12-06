@@ -145,7 +145,7 @@ bool ItemSystem::badge_on_screen(const Instance& inst, const Camera& cam) const 
     if (!visible_ || !inst.collected || inst.mult_badge < 0 || inst.popup_sec + kTimeEpsilon >= kMultiplierBadgeSec) {
         return false;
     }
-    const double mx = cam.world_to_screen_x(inst.def.score_wx + 16.0);
+    const double mx = cam.sprite_to_screen_x(inst.def.score_wx + 16.0);
     return mx + 16.0 > 0.0 && mx < kRefW;
 }
 
@@ -172,7 +172,7 @@ void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
                     continue;
                 }
             }
-            const double sx = cam.world_to_screen_x(inst.def.wx);
+            const double sx = cam.sprite_to_screen_x(inst.def.wx);
             if (sx + 16.0 > 0.0 && sx < kRefW) {
                 ImageDrawCmd cmd;
                 cmd.image = "sprites/items";
@@ -186,7 +186,7 @@ void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
         }
 
         if (inst.popup_sec + kTimeEpsilon < kScorePopupSec) {
-            const double sx = cam.world_to_screen_x(inst.def.score_wx);
+            const double sx = cam.sprite_to_screen_x(inst.def.score_wx);
             if (sx + 16.0 > 0.0 && sx < kRefW) {
                 ImageDrawCmd cmd;
                 cmd.image = "sprites/item_scores";
@@ -198,7 +198,7 @@ void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
             }
 
             if (inst.mult_badge >= 0 && inst.popup_sec + kTimeEpsilon < kMultiplierBadgeSec) {
-                const double mx = cam.world_to_screen_x(inst.def.score_wx + 16.0);
+                const double mx = cam.sprite_to_screen_x(inst.def.score_wx + 16.0);
                 if (mx + 16.0 > 0.0 && mx < kRefW) {
                     // Colours 0, 1, 2 for 4 steps each, from the first step the clock ran.
                     const int ticks = static_cast<int>(std::floor(badge_colour_sec_ / kSimStepSec + 1e-6));

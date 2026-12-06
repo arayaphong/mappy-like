@@ -69,7 +69,7 @@ void Bell::emit_draw(FrameDrawList& out, const Camera& cam) const {
     if (state_ == State::Gone) {
         return;
     }
-    const double sx = cam.world_to_screen_x(wx_);
+    const double sx = cam.sprite_to_screen_x(wx_);
     if (sx + 16.0 <= 0.0 || sx >= kRefW) {
         return;
     }

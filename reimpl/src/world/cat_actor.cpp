@@ -328,6 +328,9 @@ void CatActor::sweep_by_microwave(int dir) {
         || state_ == State::TrapStunned) {
         return;
     }
+    // The wave carries the cat off in whatever picture it had when it was hit, drawn unflipped.
+    const bool shown_live = shown_.valid && control_mode_ == ControlMode::LiveAi;
+    frozen_frame_ = shown_live ? shown_.frame : select_sprite_frame();
     move_dir_ = (dir >= 0) ? 1 : -1;
     state_sec_ = 0.0;
     behind_items_ = false;
@@ -342,6 +345,11 @@ void CatActor::sweep_by_microwave(int dir) {
     }
 
     state_ = State::SweptByWave;
+    // The wave takes the cat before its move this step: it leaves from where it was last shown.
+    if (shown_live) {
+        wx_ = shown_.wx;
+        uy_ = shown_.uy;
+    }
 }
 
 void CatActor::enter_chimney_wait(int slot_index) {
@@ -1292,9 +1300,12 @@ int CatActor::select_sprite_frame() const {
         return 8;
     }
     switch (state_) {
+        case State::SweptByWave:
+        case State::ChimneyWait:
+            return frozen_frame_;
+
         case State::DoorKnockback:
         case State::Stunned:
-        case State::SweptByWave:
             return 6;
 
         case State::Blinking: {
@@ -1361,12 +1372,12 @@ const char* CatActor::state_name() const {
 }
 
 void CatActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
-    if (state_ == State::Inactive || state_ == State::ChimneyWait) {
+    if (state_ == State::Inactive) {
         return;
     }
     // The 1000 sign: gone one step before Goro stops looking surprised.
     if (surprise_sec_ > kSimStepSec + 1e-9) {
-        const double sign_sx = cam.world_to_screen_x(sign_wx_);
+        const double sign_sx = cam.sprite_to_screen_x(sign_wx_);
         if (sign_sx + 16.0 > 0.0 && sign_sx < kRefW) {
             ImageDrawCmd sign;
             sign.image = "sprites/goro";
@@ -1385,7 +1396,7 @@ void CatActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     // whole pixel part.
     const double draw_wx = lagged ? std::floor(shown_.wx + 1e-6) : wx_;
     const double draw_uy = lagged ? std::floor(shown_.uy + 1e-6) : uy_;
-    const double sx = cam.world_to_screen_x(draw_wx);
+    const double sx = cam.sprite_to_screen_x(draw_wx);
     if (sx + 16.0 <= 0.0 || sx >= kRefW) {
         return;
     }
@@ -1432,8 +1443,12 @@ void CatActor::capture_shown() {
     const bool counted = control_mode_ == ControlMode::LiveAi
         && (state_ == State::Walk || state_ == State::HopOffLedge || state_ == State::ShaftFall
             || state_ == State::TrampolineDip || state_ == State::TrampolineRise);
-    shown_.flip = counted ? anim_flip_ : facing_right_;
-    shown_.visible = state_ != State::Inactive && state_ != State::ChimneyWait;
+    shown_.flip = ((state_ == State::SweptByWave || state_ == State::ChimneyWait)
+                   && control_mode_ == ControlMode::LiveAi)
+        ? false
+        : (counted ? anim_flip_ : facing_right_);
+    // A cat the wave carried off waits on top of the chimney, still in its swept picture.
+    shown_.visible = state_ != State::Inactive;
     shown_.behind_items = behind_items_;
     shown_.valid = true;
 }

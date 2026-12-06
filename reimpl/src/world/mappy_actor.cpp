@@ -814,7 +814,7 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
             flip = false;  // so are they through the bounce that ends a shaft fall
         }
     }
-    const double sx = cam.world_to_screen_x(wx);
+    const double sx = cam.player_to_screen_x(wx);
     if (sx + 16.0 <= 0.0 || sx >= kRefW) {
         return;
     }

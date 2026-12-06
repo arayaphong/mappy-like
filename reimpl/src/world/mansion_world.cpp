@@ -431,7 +431,8 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         mappy_caught_ = true;  // a miss like being caught (states.yaml trampoline.bounces any -> 0)
         return;
     }
-    const MicrowaveBeam::StepResult mw_res = microwave_.update(dt_sec, camera_.scroll_px());
+    // The wave sees the playfield already scrolled by Mappy's walk this step.
+    const MicrowaveBeam::StepResult mw_res = microwave_.update(dt_sec, scroll_after_mappy_px());
 
     int door_knock_bonus = 0;
     int goro_surprise_bonus = 0;
@@ -537,8 +538,22 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
 
     items_.step(dt_sec, mappy_.wx(), mappy_.uy(), mappy_.is_on_floor(), hud_, pending_sfx_);
     items_.step_badge_colour(dt_sec, camera_);
+    follow_mappy();
+}
+
+double MansionWorld::scroll_after_mappy_px() const {
+    Camera next = camera_;
+    if (mappy_.is_visible()) {
+        next.follow(mappy_.wx());
+    }
+    return next.scroll_px();
+}
+
+void MansionWorld::follow_mappy() {
     if (mappy_.is_visible()) {
         camera_.follow(mappy_.wx());
+    } else {
+        camera_.forget_target();
     }
 }
 
@@ -748,7 +763,7 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
             if (sign.age_steps < 1) {
                 continue;
             }
-            const double sx = camera_.world_to_screen_x(sign.wx);
+            const double sx = camera_.sprite_to_screen_x(sign.wx);
             if (sx + 16.0 <= 0.0 || sx >= kRefW) {
                 continue;
             }

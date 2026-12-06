@@ -196,7 +196,7 @@ private:
     int move_dir_ = -1;
     double state_sec_ = 0.0;
     double anim_sec_ = 0.0;
-    // The picture it keeps while a bell has it stunned.
+    // The picture it keeps while a bell has it stunned or the wave carries it.
     int frozen_frame_ = 0;
     double trap_land_uy_ = 240.0;
     bool trap_landed_ = false;

@@ -14,6 +14,7 @@ constexpr std::array<int, 10> kWaveScorePoints = {
 };
 constexpr double kBeamSpeedPxPerSec = 1.25 / kSimStepSec;
 constexpr double kScoreSpeedPxPerSec = 3.0 / kSimStepSec;
+constexpr int kScorePaletteLeadSteps = 7;
 }  // namespace
 
 void MicrowaveBeam::reset() {
@@ -55,8 +56,9 @@ MicrowaveBeam::StepResult MicrowaveBeam::update(double dt_sec, double scroll_px)
         const double v = (speed_px_per_sec_ > 0.0) ? speed_px_per_sec_ : kBeamSpeedPxPerSec;
         age_sec_ += dt_sec;
         wx_ = start_wx_ + dir_ * (age_sec_ * v);
-        // Deactivate once the 16 px beam sprite exits the visible 224 px camera window.
-        if (wx_ + 15.5 < scroll_px || wx_ > scroll_px + kRefW) {
+        // It ends once it has gone off the screen: past the left edge by its width, or a pixel
+        // past the right edge.
+        if (wx_ + 15.5 < scroll_px || wx_ >= scroll_px + kRefW + 1.0) {
             active_ = false;
             res.beam_finished = true;
         }
@@ -143,14 +145,13 @@ void MicrowaveBeam::start_score_popup(int swept_count,
     score_scroll_px_ = scroll_px;
     score_slot1_active_ = false;
     score_slot2_active_ = false;
-    // Initial lead tile spawns just inside the exited screen edge and takes its first -3/+3 step.
-    score_wx_ = (score_dir_ < 0) ? (scroll_px + kRefW - 7.0)
-                                 : (scroll_px - 1.0);
+    // The score sets off from where the wave ended.
+    score_wx_ = wx_ - 1.0;
 }
 
 void MicrowaveBeam::emit_draw(FrameDrawList& out, const Camera& cam) const {
     if (active_) {
-        const double sx = cam.world_to_screen_x(wx_);
+        const double sx = cam.sprite_to_screen_x(wx_);
         if (sx + 16.0 > 0.0 && sx < kRefW) {
             // One 16x32 picture in three colours, 4 steps each, facing the way it travels.
             const int age_steps = static_cast<int>(std::floor(age_sec_ / kSimStepSec + 1e-6));
@@ -168,9 +169,10 @@ void MicrowaveBeam::emit_draw(FrameDrawList& out, const Camera& cam) const {
 
     if (score_active_) {
         const int age_int = static_cast<int>(std::floor(score_age_sec_ / kSimStepSec + 1e-6));
-        const int pal = (age_int / 4) % 3;
+        // Three colours, four steps each, starting a step into the second.
+        const int pal = ((age_int + kScorePaletteLeadSteps) / 4) % 3;
         auto emit_tile = [&](int sprite_slot, double tile_wx) {
-            const double sx = cam.world_to_screen_x(tile_wx);
+            const double sx = cam.sprite_to_screen_x(tile_wx);
             if (sx + 16.0 <= 0.0 || sx >= kRefW) {
                 return;
             }

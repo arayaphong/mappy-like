@@ -8,36 +8,71 @@
 namespace mappy {
 
 // Horizontal follow-camera for a 480-px-wide mansion viewed through the 224-px portrait window.
-// Standard follow formula: scroll_px = clamp(target_wx - 104, 1, max_scroll_px).
+// Follow-camera: scroll_px stays at target_wx - 104 within [1, max_scroll_px], moved step by step.
 class Camera {
 public:
+    static constexpr double kFollowColumnPx = 104.0;
+    static constexpr double kSpriteMinScrollPx = 2.0;
+    static constexpr double kPlayerMinScrollPx = -1.0;
+
     explicit Camera(double max_scroll_px = 232.0) : max_scroll_px_(max_scroll_px) {}
 
     void reset(double max_scroll_px = 232.0) {
         max_scroll_px_ = max_scroll_px;
         scroll_px_ = 1.0;
+        player_scroll_px_ = 1.0;
+        has_target_ = false;
         locked_ = false;
     }
 
     void lock_at(double scroll_px) {
         locked_ = true;
         scroll_px_ = std::clamp(scroll_px, 1.0, max_scroll_px_);
+        player_scroll_px_ = scroll_px_;
+        has_target_ = false;
     }
 
     void lock_unclamped(double scroll_px) {
         locked_ = true;
         scroll_px_ = scroll_px;
+        player_scroll_px_ = scroll_px_;
+        has_target_ = false;
     }
 
     void unlock() { locked_ = false; }
 
     void set_scroll(double scroll_px) {
         scroll_px_ = std::clamp(scroll_px, 1.0, max_scroll_px_);
+        player_scroll_px_ = scroll_px_;
+        has_target_ = false;
     }
 
+    // The follow moves the playfield by the target's own step while the target is between the
+    // two scroll stops, and snaps to a stop once the target reaches it. The left stop holds
+    // through the target's first pixel back out, so the playfield comes back a pixel further
+    // along than it went in.
     void follow(double target_wx) {
         if (!locked_) {
-            scroll_px_ = std::clamp(target_wx - 104.0, 1.0, max_scroll_px_);
+            const double left_stop_wx = kFollowColumnPx + 1.0;
+            const double right_stop_wx = max_scroll_px_ + kFollowColumnPx;
+            if (!has_target_) {
+                scroll_px_ = std::clamp(target_wx - kFollowColumnPx, 1.0, max_scroll_px_);
+            } else if (target_wx < target_wx_) {
+                if (target_wx <= left_stop_wx) {
+                    scroll_px_ = 1.0;
+                } else if (target_wx < right_stop_wx) {
+                    scroll_px_ = std::max(1.0, scroll_px_ + (target_wx - target_wx_));
+                }
+            } else if (target_wx > target_wx_) {
+                if (target_wx >= right_stop_wx) {
+                    scroll_px_ = max_scroll_px_;
+                } else if (target_wx > left_stop_wx) {
+                    scroll_px_ = std::min(max_scroll_px_, scroll_px_ + (target_wx - target_wx_));
+                }
+            }
+            target_wx_ = target_wx;
+            has_target_ = true;
+            player_scroll_px_ = std::clamp(target_wx - kFollowColumnPx, kPlayerMinScrollPx, max_scroll_px_);
         }
     }
 
@@ -45,12 +80,26 @@ public:
     double scroll_rel_x() const { return scroll_px_ / kRefW; }
 
     double world_to_screen_x(double wx) const { return wx - scroll_px_; }
+    // Sprites: when the follow runs into the far left, the playfield stops a pixel before
+    // the sprites do; a camera held in place moves both together.
+    double sprite_to_screen_x(double wx) const {
+        return wx - (locked_ ? scroll_px_ : std::max(scroll_px_, kSpriteMinScrollPx));
+    }
+    // The followed player holds its fixed screen column a little past where the playfield
+    // stops scrolling at the far left.
+    double player_to_screen_x(double wx) const {
+        return (has_target_ && wx == target_wx_) ? wx - player_scroll_px_ : wx - scroll_px_;
+    }
+    void forget_target() { has_target_ = false; }
     double to_rel_x(double wx) const { return (wx - scroll_px_) / kRefW; }
     static double to_rel_y(double uy) { return uy / kRefH; }
 
 private:
     double max_scroll_px_ = 232.0;
     double scroll_px_ = 1.0;
+    double player_scroll_px_ = 1.0;
+    double target_wx_ = 0.0;
+    bool has_target_ = false;
     bool locked_ = false;
 };
 

@@ -107,6 +107,8 @@ public:
 
 private:
     void resolve_microwave(const MicrowaveBeam::StepResult& mw_res);
+    void follow_mappy();
+    double scroll_after_mappy_px() const;
     // A door Mappy opened knocks the cats in its swing area (swing_dir: the side it opens to).
     void knock_cats_at_door(const Door& door, int swing_dir);
     void add_door_knock_bonus(int cats);

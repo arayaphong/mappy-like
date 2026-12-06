@@ -572,6 +572,8 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
     };
 
     // 1. Reusable outer walls, horizontal beams, brick foundations & foreground roof.
+    constexpr int kWallFoundationSrcY = 192;  // the wall picture's last two rows: the ground floor
+    constexpr int kWallFoundationH = 16;
     if (!layout_.walls_image.empty()) {
         emit_piece(layout_.walls_image, 0, 8, layout_.left_wall_wx, layout_.walls_uy, 8.0);
         const double rw_sx = camera_.world_to_screen_x(layout_.right_wall_wx);
@@ -588,6 +590,20 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
             rwall.rel_y = Camera::to_rel_y(layout_.walls_uy);
             rwall.rel_w = 8.0 / kRefW;
             out.bg_images.push_back(std::move(rwall));
+            if (entry_doorway_open_) {
+                // The doorway opens the wall above the ground floor only: its foundation tile stays.
+                ImageDrawCmd base;
+                base.image = layout_.walls_image;
+                base.frame_index = 1;
+                base.frame_w = 8;
+                base.src_y = kWallFoundationSrcY;
+                base.src_h = kWallFoundationH;
+                base.rel_x = rw_sx / kRefW;
+                base.rel_y = Camera::to_rel_y(layout_.walls_uy + kWallFoundationSrcY);
+                base.rel_w = 8.0 / kRefW;
+                base.rel_h = static_cast<double>(kWallFoundationH) / kRefH;
+                out.bg_images.push_back(std::move(base));
+            }
         }
     }
     if (!layout_.beam_image.empty()) {

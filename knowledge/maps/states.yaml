@@ -6093,6 +6093,113 @@ draw_rules:
       note: "balloons_ drawn 1 px right of wx when on screen and not popped; the tally pictures in emit_tally"
     params: []
 
+  - id: flow.credit_screen
+    object: flow
+    derived_from: [flow.mode, flow.scroll]
+    rule: "A coin in attract mode (coin-start: coin at 805): at 806 $1402 = $20 and the screen is cleared; at 807 $1389 = $FF and the credit mansion is drawn ($E10D with A = 5: the roof from $D524, then in attr 0 $A7 at $0066 and every 32 to $0386 ending in $A8 at $03A6, $1D at $0067-$007F and $03A7-$03BF, $5C5C at $007E and every 32 to $03BE, $1F1F at $03DE, $1E1E at $005E); from 809 $1389 goes down 4 a frame until $13 (866), then $1402 = $30 and the credit text waits for a start button"
+    writer_pcs: ["$A99C", "$A9B2", "$AA2E", "$AA58", "$E11C", "$E11F", "$E128", "$E12A", "$E139", "$E13B", "$E144", "$E146", "$E152", "$E154", "$E163", "$E170", "$E175"]
+    confidence: verified
+    evidence: ["$A99A-$AA58", "$E10D-$E175", "coin-start 806 ($1402), 807 ($1389, $1391), 808 (the mansion tiles), 809-866 (the scroll, 59 writes), 866 ($1402 = $30); pixel-identical with reimpl/ from 806 to 1132", "idle 5534 (the same mansion drawn by the demo's game over)"]
+    reimpl:
+      object: CreditScene
+      property: scroll_offset_px_
+      note: "kScrollStartPx 232 down 4 px a step (kScrollSpeedPxPerSec) to 0; the mansion is the round's house picture"
+    params:
+      - {name: credit_scroll_speed, rom: 4, rom_unit: px, reimpl: 4.0, reimpl_unit: px, evidence: ["$AA29-$AA2E"]}
+
+  - id: flow.game_start
+    object: flow
+    derived_from: [flow.mode, flow.round]
+    rule: "Start 1 with credits (coin-start 870): $1380 = 0 (one player), $1402 = $40, the credit text is blanked ($20 at $07C5-$07C7, $07E4-$07EA, $07F8-$07FD); $BC49 clears the active player $1381 and $2030-$203F ($2030 = lives from $1364, $2039 = 1 and $203B = the first bonus from table $D403 by the bonus DIP), $1A30 = 0 (no second player) and $1014 counts the game on; at 871 a life starts ($AAF5: $1402 = $50, the pair count $1392, items' flash bytes 2 and 3 cleared, $209A points at itself, the badge $1350 cleared); at 872 the reserve row $0793-$079D and $07B3-$07BD is blanked, a life is taken from $2030 and $1396 counts up. The same life start runs after a miss (coin-start 2612-2613)"
+    writer_pcs: ["$AAC5", "$AACA", "$AAD2", "$AAD4", "$AAD6", "$AADD", "$AAE7", "$AAEC", "$BC49", "$BC6E", "$BC70", "$BC98", "$BCA8", "$AAF7", "$AAFA", "$AB00", "$AB02", "$AB16", "$AB19", "$AB27", "$AB2A", "$AB31", "$AB36"]
+    confidence: verified
+    evidence: ["$AA7E-$AAF2", "$AAF5-$AB36", "$BC49-$BCA8", "coin-start 870 (start), 871-872 (life start), 2612-2613 (after the miss)", "idle 1972, 3639 ($BC49 by the demo)"]
+    reimpl:
+      object: CreditScene
+      property: null
+      note: "kStartCountdownSec then GameSession starts PlayScene (lives, round 1); a life start is PlayScene::start_new_game / the respawn"
+    params: []
+
+  - id: flow.two_player_start
+    object: flow
+    derived_from: [flow.mode]
+    rule: "Start 2 with two credits ($1371 = 2): $1380 = 1, $1402 = $40, the text from $C816 is written at $07C7, $07E4-$07E5 get 0 and $07E6-$07EA blanks; $BC49 then copies $2030-$214F (144 words) to $1A30 for player 2"
+    writer_pcs: ["$AAA1", "$AAA6", "$AAB6", "$AAB8", "$AABE", "$BC86"]
+    confidence: partial
+    evidence: ["$AA9F-$AAC3", "$BC75-$BC8A", "tests/masters/states/two-player.inputs on coin-start (two coins, start 2 at 870): all at 870"]
+    reimpl:
+      object: CreditScene
+      property: null
+      note: "Not made: reimpl/ has one player only (2.14c)"
+    params: []
+
+  - id: flow.item_reset
+    object: flow
+    derived_from: [item.state]
+    rule: "At a life start every item whose state byte is 2 becomes 3 ($AB04-$AB0A)"
+    writer_pcs: ["$AB0A"]
+    confidence: partial
+    evidence: ["$AB04-$AB0A", "coin-start with $2040 = 2 poked at 2600: 3 at 2612 (the life start after the miss)"]
+    reimpl:
+      object: ItemSystem
+      property: null
+      note: "Items keep their state through a miss in reimpl/; state 2 is not reached there (2.14b)"
+    params: []
+
+  - id: flow.extend_table
+    object: flow
+    derived_from: [flow.mode]
+    rule: "$BC49: when the first entry of the bonus life table for the DIP setting ($D403 by $1365) is 0, $2039 = $FF (no bonus life) instead of 1"
+    writer_pcs: ["$BC68"]
+    confidence: hypothesis
+    evidence: ["$BC5B-$BC70", "not run: the bonus DIP is left as it is (default 20000/70000)"]
+    reimpl:
+      object: PlayScene
+      property: null
+      note: "No bonus lives in reimpl/ yet (2.16)"
+    params: []
+
+  - id: flow.story_intro
+    object: flow
+    derived_from: [flow.round, mappy.x]
+    rule: "Round 1 of a game ($B748: round index 0, not a second player's turn): at 874 $1389 = $FF; at 875 $5C5C at $041E and every 32 to $075E, the story text $B949 at $06EB and 'PLAYER' $AC26 at $06AF with the player number at $05CF; at 876 the parade is set: Mappy y $E0 x $00C8, Goro x $00A8 and the Meowkys x $0070, $0058, $0040 all at y $E0 with event 8, the fourth Meowky slot $22F0 off ($FE), the lever override $1405 = 8 (left); the last Meowky slots are turned off ($FE) as they leave (969, 996) and when Mappy's x passes -24 the sprite $119A is cleared (1101)"
+    writer_pcs: ["$B750", "$B93A", "$B762", "$B786", "$B79C", "$B7A4", "$B7A6", "$B7A8", "$B7AB", "$B7AE", "$B7B5", "$B7BA", "$B7C1", "$B7C7", "$B7CD", "$B7D1", "$B7D3", "$B7D6", "$B7D9", "$B7E4", "$B801", "$B811", "$B843"]
+    confidence: verified
+    evidence: ["$B734-$B843", "$B938", "coin-start 874-876, 969, 996, 1101; pixel-identical with reimpl/ from 874 to 1132"]
+    reimpl:
+      object: StoryIntroScene
+      property: null
+      note: "kTotalSec 259 steps; the parade from kWalkStartSec, Mappy at kFastSpeedPxPerSec, cats at kSlowSpeedPxPerSec"
+    params: []
+
+  - id: flow.round_entry
+    object: flow
+    derived_from: [flow.round, mappy.x, flow.scroll, flow.lever_override]
+    rule: "Round start (round 1 after the story, frame 0 = coin-start 1133): Mappy x $01C8, $1389 = 0 and the house is drawn (0); the doorway $007B-$007D opened ($20) at 1; the power doors flash from 8 (cycle step 1), the 1UP label blinks from 10; at 33 the round music $4041 and $1405 = 8: Mappy walks left from x $01C8, at $1BA hops onto the right shaft's trampoline ($18 sprite), rises ($19 sprite while the music plays) and lands at x $19A at 100 (the trampoline left as it is); at 83 $1405 = 0; at 101 the doorway is closed ($1D); 102-125 $1389 and Mappy's x go up 1 a frame (the view pans right, Mappy stays on screen); at 125 the '?' $3F at $00BC (attr 9) and Mappy turned ($200C = 2); 21 later the trampoline gives under the jump (its wave, then the count goes up), 31 after that the power doors' attrs are reset ($087E-$08FE, $089F-$08DF); 31 after that the sign goes, $200C = 0, x - $17, $1402 = $70, the trampoline count cleared, $203E/$203F counted and $1396 cleared (208); play starts 62 later. Everything the original shows trails the RAM by one frame"
+    writer_pcs: ["$B85C", "$B85E", "$B869", "$B86C", "$B86F", "$B899", "$B8AC", "$B8BC", "$B8BE", "$B8C0", "$B8CA", "$B8CD", "$B8D7", "$B8DB", "$B8E0", "$B8FC", "$B90A", "$B919", "$B91C", "$B923", "$B927", "$B92E", "$B930", "$B932"]
+    confidence: verified
+    evidence: ["$B849-$B937", "coin-start 1133, 1134, 1166, 1216, 1234, 1235-1258, 1258, 1310, 1341; Mappy x/y/state $2000-$2004 and the sprite code $179A every frame 1164-1236", "pixel-identical with reimpl/ from 1134 to 1402 (1133 is drawn halfway by the original)"]
+    reimpl:
+      object: PlayScene
+      property: entry_stage_
+      note: "EntryStage WaitOutside (kWaitOutsideSec 33), WalkAndBounce (kWalkLeftInputSec 50, MappyActor entry_jump_ and entry_shown_), PanCamera (one frame held), QuestionDelay 21, DoorFlashDelay 31 (entry_wave_sec_), TrampolineResetDelay 31, PrePlayPause 62"
+    params:
+      - {name: question_delay, rom: 21, rom_unit: frame, reimpl: 0.34650000000000003, reimpl_unit: s, evidence: ["coin-start 1258 -> 1279"]}
+      - {name: pre_play_pause, rom: 62, rom_unit: frame, reimpl: 1.023, reimpl_unit: s, evidence: ["coin-start 1341 -> 1403"]}
+
+  - id: flow.roof
+    object: flow
+    derived_from: [flow.round]
+    rule: "The roof (rows 0-5, 10 shapes of 6 tiles from $D9FB) comes from the list at $D51C by (round + 1) >> 2 & 3 ($D524 for the credit mansion), in attr $40 + $1391; $1391 = (round + 1) & 3 + 4 for a round, 5 for the credit screen ($E10D)"
+    writer_pcs: ["$E10D", "$E182", "$E1A6", "$E1AD"]
+    confidence: verified
+    evidence: ["$E179-$E1B5", "$E10D", "coin-start 807 (credit), 1133 and 2739 (round starts), idle 1974-5534"]
+    reimpl:
+      object: MansionLayout
+      property: roof_image
+      note: "make_round_layout picks the roof picture and palette by round"
+    params: []
+
 write_sites:
   - pc: "$EE74"
     category: temp

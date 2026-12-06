@@ -142,9 +142,9 @@ void SdlRenderer::draw_images(const SDL_Rect& viewport, const std::vector<ImageD
             continue;
         }
         const int src_w = (cmd.frame_w > 0) ? cmd.frame_w : entry->w;
-        const int src_h = (cmd.src_h > 0) ? cmd.src_h : entry->h;
+        const int src_h = (cmd.src_h > 0) ? cmd.src_h : entry->h - cmd.src_y;
         const int src_x = (cmd.frame_w > 0) ? (cmd.frame_index * cmd.frame_w) : 0;
-        SDL_Rect src{src_x, 0, src_w, src_h};
+        SDL_Rect src{src_x, cmd.src_y, src_w, src_h};
 
         const double rel_w = (cmd.rel_w > 0.0) ? cmd.rel_w : (static_cast<double>(src_w) / kRefW);
         const double rel_h = (cmd.rel_h > 0.0) ? cmd.rel_h : (static_cast<double>(src_h) / kRefH);

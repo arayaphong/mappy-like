@@ -896,14 +896,14 @@ def check_play_scene_and_coin_start_gameplay():
                 )
             elif mf == 1885:
                 checks_a["ready1"] = (
-                    has_rgb(raster, 40, 185, 126, 138, (0, 255, 0), 20)
-                    and not has_rgb(raster, 70, 150, 158, 170, (255, 222, 174), 5)
+                    has_rgb(raster, 40, 185, 102, 114, (0, 255, 0), 20)
+                    and not has_rgb(raster, 70, 150, 134, 146, (255, 222, 174), 5)
                     and count_badges(raster) == 1
                 )
             elif mf == 1950:
                 checks_a["round1"] = (
-                    has_rgb(raster, 40, 185, 126, 138, (0, 255, 0), 20)
-                    and has_rgb(raster, 70, 150, 158, 170, (255, 222, 174), 15)
+                    has_rgb(raster, 40, 185, 102, 114, (0, 255, 0), 20)
+                    and has_rgb(raster, 70, 150, 134, 146, (255, 222, 174), 15)
                     and count_badges(raster) == 1
                 )
             elif mf == 2135:
@@ -913,12 +913,12 @@ def check_play_scene_and_coin_start_gameplay():
                 )
             elif mf == 2630:
                 checks_a["ready_life3"] = (
-                    has_rgb(raster, 40, 185, 126, 138, (0, 255, 0), 20)
+                    has_rgb(raster, 40, 185, 102, 114, (0, 255, 0), 20)
                     and count_badges(raster) == 0
                 )
             elif mf == 2695:
                 checks_a["round_life3"] = (
-                    has_rgb(raster, 70, 150, 158, 170, (255, 222, 174), 15)
+                    has_rgb(raster, 70, 150, 134, 146, (255, 222, 174), 15)
                     and count_badges(raster) == 0
                 )
             elif mf == 2880:
@@ -1019,17 +1019,18 @@ def check_hurry_gosenzo_and_rounds():
 
         # 3. Round 5 (normal ordinal 4): Attic Red roof, Round 5 blue balloon flag, and Attic Floor 6 walk.
         attic_inp = tmp_path / "attic.inputs"
-        attic_inp.write_text("256 p1_right press\n268 p1_right release\n378 p1_left press\n490 p1_left release\n")
+        # Play begins at step 270 (the walk-in, hop and pan of the original), 31 after 239.
+        attic_inp.write_text("287 p1_right press\n299 p1_right release\n409 p1_left press\n521 p1_left release\n")
         r5_attic_roof = False
         r5_flag = False
         r5_attic_walk = 0
         for rf, raster in _iter_reimpl_rasters(
-            ["--scene", "play", "--round", "5", "--input", str(attic_inp)], 520
+            ["--scene", "play", "--round", "5", "--input", str(attic_inp)], 551
         ):
-            if rf == 260:
+            if rf == 291:
                 r5_attic_roof = count_rgb(raster, 20, 200, 26, 58, (222, 0, 0)) >= 50
                 r5_flag = count_rgb(raster, 208, 224, 272, 288, (33, 104, 255)) >= 10
-            if 375 <= rf <= 510 and count_rgb(raster, 0, 224, 48, 64, (222, 222, 255)) >= 8:
+            if 406 <= rf <= 541 and count_rgb(raster, 0, 224, 48, 64, (222, 222, 255)) >= 8:
                 r5_attic_walk += 1
         check(r5_attic_roof and r5_flag and r5_attic_walk >= 12,
               f"--scene play --round 5 renders Attic Red roof, Round 5 flag, and Attic Floor 6 walk "
@@ -1065,7 +1066,7 @@ def check_hurry_gosenzo_and_rounds():
                     if count_rgb(raster, 0, 224, 64, 256, (0, 184, 81)) >= base_emerald + 25:
                         gosenzo_seen = True
                 elif rf >= 4300 and not caught_ready:
-                    if count_rgb(raster, 40, 185, 126, 138, (0, 255, 0)) >= 20:
+                    if count_rgb(raster, 40, 185, 102, 114, (0, 255, 0)) >= 20:
                         caught_ready = True
 
             ok = h_yellow and h_orange and h_green and gosenzo_seen and caught_ready
@@ -1140,7 +1141,7 @@ def check_bonus_round():
                 elif rf == 1764:
                     round4_ready = (
                         count_rgb(raster, 0, 224, 24, 72, (222, 151, 81)) == 0
-                        and count_rgb(raster, 70, 160, 158, 170, (255, 222, 174)) >= 15
+                        and count_rgb(raster, 70, 160, 134, 146, (255, 222, 174)) >= 15
                     )
                 elif rf == 1864:
                     round4_attic_blue = count_rgb(raster, 20, 200, 26, 58, (33, 104, 255)) >= 50

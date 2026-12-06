@@ -60,6 +60,10 @@ public:
     }
     void set_facing_right(bool right) { facing_right_ = right; }
     void set_entry_ledge_enabled(bool enabled) { entry_ledge_enabled_ = enabled; }
+    // What is shown on the way in until his first step there (see entry_shown_).
+    void set_entry_shown(double wx, double uy, int pose) {
+        entry_shown_ = ShownPose{wx, uy, pose, facing_right_, true};
+    }
 
     State state() const { return state_; }
     const char* state_name() const;
@@ -125,6 +129,19 @@ private:
     int walk_dir_ = 0;
     double trap_land_uy_ = 240.0;
     bool entry_ledge_enabled_ = false;
+    bool entry_jump_ = false;  // in the jump into the mansion: its own sprites until he lands
+    // On the way in he is shown as he was one frame before.
+    struct ShownPose {
+        double wx = 0.0;
+        double uy = 0.0;
+        int sp = 0;
+        bool flip = false;
+        bool valid = false;
+    };
+    ShownPose entry_shown_;
+    std::vector<Trampoline> entry_trampolines_;
+    int pose_index() const;
+    double rise_latch_sec_ = 0.0;
     double ceiling_base_uy_ = 64.0;
     double walk_speed_px_per_sec_ = 0.0;
     double shaft_speed_px_per_sec_ = 0.0;

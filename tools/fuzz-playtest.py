@@ -38,7 +38,63 @@ class FuzzError(Exception):
     """Raised on harness/execution error (exit code 2)."""
 
 
+# The scenarios below were written when play began at step 239 of --scene play.
+# The round's walk-in now follows the original (hop, trampoline, landing, pan), so play
+# begins later; run_trace moves inputs and pokes by the difference and drops the extra
+# steps, so the step numbers in the scenarios keep their meaning.
+SCENARIO_PLAY_START = 239
+_play_start_cache = {}
+
+
+def play_start_step(program, start_round):
+    key = (str(program), start_round)
+    if key not in _play_start_cache:
+        recs = _run_trace_raw(program, 400, "play", start_round, "")
+        start = next((i for i, r in enumerate(recs) if r.get("scene_phase") == "active_play"), None)
+        if start is None:
+            raise FuzzError(f"--scene play --round {start_round}: no active play in 400 steps")
+        _play_start_cache[key] = start
+    return _play_start_cache[key]
+
+
+def _shift_inputs(text, shift):
+    out = []
+    for line in text.splitlines():
+        parts = line.split()
+        if parts and parts[0].isdigit():
+            parts[0] = str(int(parts[0]) + shift)
+            line = " ".join(parts)
+        out.append(line)
+    return "\n".join(out) + ("\n" if text.endswith("\n") else "")
+
+
+def _shift_pokes(text, shift):
+    items = []
+    for item in text.split(";"):
+        step, sep, rest = item.partition(":")
+        if sep and step.strip().isdigit():
+            item = f"{int(step) + shift}:{rest}"
+        items.append(item)
+    return ";".join(items)
+
+
 def run_trace(program, steps, scene, start_round, input_text, extra_env=None):
+    shift = 0
+    if scene == "play":
+        shift = max(0, play_start_step(program, start_round) - SCENARIO_PLAY_START)
+    if shift == 0:
+        return _run_trace_raw(program, steps, scene, start_round, input_text, extra_env)
+    env = dict(extra_env or {})
+    if env.get("MAPPY_TEST_POKE"):
+        env["MAPPY_TEST_POKE"] = _shift_pokes(env["MAPPY_TEST_POKE"], shift)
+    records = _run_trace_raw(program, steps + shift, scene, start_round,
+                             _shift_inputs(input_text, shift), env)[shift:]
+    for r in records:
+        r["step"] = r["step"] - shift
+    return records
+
+
+def _run_trace_raw(program, steps, scene, start_round, input_text, extra_env=None):
     if not Path(program).exists():
         raise FuzzError(f"program not found: {program}")
     with tempfile.TemporaryDirectory(prefix="fuzz-playtest-") as td:
@@ -362,11 +418,11 @@ def scenario_door_toggle(program):
 
 
 def scenario_microwave_after_catch(program):
-    # Round 2, evasive seed 13: a cat swept by a wave scores and Mappy is caught at step 1493
+    # Round 2, evasive seed 24: a cat swept by a wave scores and Mappy is caught at step 1245
     # while the score popup still flies. The ROM ($AE47-$AE80) keeps the wave and its popup
     # running and starts the death sequence only when both are gone
     # (knowledge/maps/states.yaml flow.mode $72).
-    inp = make_evasive_play_script(240, 2600, seed=13)
+    inp = make_evasive_play_script(240, 2600, seed=24)
     records = run_trace(program, 2600, "play", 2, inp)
     violations = check_universal_invariants(records)
     caught = next((i for i in range(1, len(records))
@@ -413,16 +469,16 @@ def scenario_door_close_knock(program):
 
 
 def scenario_goro_surprise(program):
-    # Round 1, evasive seed 13 up to step 1333, then Mappy rides shaft 3 up to the floor where
-    # Goro hides behind an item (x 390, y 144) and walks into him. The ROM ($C447-$C475) checks
-    # Mappy's row and |x| <= 4 every step of the hide: no catch, 1000 points (table $D474) and
-    # Goro stands 90 more steps holding up the 1000 sign ($C5DB-$C632).
+    # Round 1, evasive seed 13 up to step 1366 (Goro hides behind an item at x 390, y 144 from
+    # 1346), then Mappy is put on that floor at x 430 and walks left into him. The ROM
+    # ($C447-$C475) checks Mappy's row and |x| <= 4 every step of the hide: no catch, 1000
+    # points (table $D474) and Goro stands 90 more steps holding up the 1000 sign ($C5DB-$C632).
     base = make_evasive_play_script(240, 3000, seed=13)
-    lines = [ln for ln in base.splitlines() if int(ln.split()[0]) < 1333]
-    lines += ["1333 p1_left release", "1333 p1_right release", "1333 p1_button release",
-              "1334 p1_right press", "1337 p1_right release", "1409 p1_left press",
-              "1458 p1_left release", "1458 p1_right press"]
-    records = run_trace(program, 1560, "play", 1, "\n".join(lines) + "\n")
+    lines = [ln for ln in base.splitlines() if int(ln.split()[0]) < 1366]
+    lines += ["1366 p1_left release", "1366 p1_right release", "1366 p1_button release",
+              "1367 p1_left press"]
+    records = run_trace(program, 1560, "play", 1, "\n".join(lines) + "\n",
+                        {"MAPPY_TEST_POKE": "1366:mappy=430,144,-1"})
     violations = check_universal_invariants(records)
     start = next((i for i, r in enumerate(records)
                   if any(c.get("surprised") for c in r["cats"])), None)
@@ -538,7 +594,8 @@ def scenario_stacked_r8(program):
     env = {"MAPPY_TEST_POKE": "200:mappy=183,176,1;" + cats}
     recs = run_trace(program, 330, "play", 8, "230 p1_right press\n", env)
     out += check_universal_invariants(recs)
-    hop = next((i for i, r in enumerate(recs) if r["mappy"]["state"] == "hop_off_ledge"), None)
+    # From the poke on: the round's walk-in has its own hop.
+    hop = next((i for i in range(200, len(recs)) if recs[i]["mappy"]["state"] == "hop_off_ledge"), None)
     land = next((i for i in range(hop or 0, len(recs)) if hop and recs[i]["mappy"]["state"] == "on_floor"), None)
     if hop is None or land is None or land - hop not in (53, 54) or abs(recs[land]["mappy"]["x"] - 237.0) > 1.0 \
             or recs[land]["mappy"]["y"] != 176.0:

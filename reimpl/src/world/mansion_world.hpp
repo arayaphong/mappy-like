@@ -54,6 +54,7 @@ public:
     std::vector<Door>& doors() { return doors_; }
     const std::vector<Door>& doors() const { return doors_; }
     const std::vector<Trampoline>& trampolines() const { return trampolines_; }
+    std::vector<Trampoline>& trampolines() { return trampolines_; }
     const std::vector<Bell>& bells() const { return bells_; }
     const std::vector<TrapFloor>& trap_floors() const { return trap_floors_; }
     ItemSystem& items() { return items_; }

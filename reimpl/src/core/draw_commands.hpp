@@ -25,6 +25,7 @@ struct ImageDrawCmd {
     int frame_index = 0;  // horizontal frame index when frame_w > 0
     int frame_w = 0;      // source frame width in pixels (0 = entire image)
     int src_h = 0;        // source crop height in pixels (0 = full image height)
+    int src_y = 0;        // source crop top in pixels
     double rel_x = 0.0;
     double rel_y = 0.0;
     double rel_w = 0.0;

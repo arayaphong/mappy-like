@@ -92,6 +92,10 @@ private:
     double hurry_banner_uy_ = 120.0;
     double hurry_banner_sec_ = 0.0;
     bool show_question_mark_ = false;
+    bool story_entry_ = false;
+    double story_clock_sec_ = 0.0;
+    double blink_base_sec_ = 0.0;
+    double entry_wave_sec_ = -1.0;  // the deferred wave on the entry trampoline, -1 when none
     bool is_respawn_ = false;
     bool respawn_actors_spawned_ = false;
     bool death_sfx_played_ = false;

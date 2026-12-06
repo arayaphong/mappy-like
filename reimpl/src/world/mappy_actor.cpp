@@ -158,6 +158,8 @@ void MappyActor::reset() {
     landing_reset_done_ = false;
     fell_through_ = false;
     entry_ledge_enabled_ = false;
+    entry_jump_ = false;
+    entry_shown_ = ShownPose{};
     ceiling_base_uy_ = 64.0;
     walk_speed_px_per_sec_ = kWalkSpeedPxPerSec;
     shaft_speed_px_per_sec_ = kShaftSpeedPxPerSec;
@@ -260,11 +262,16 @@ void MappyActor::update(double dt_sec,
                         const PlayerInput& input,
                         const MansionLayout& layout,
                         const std::vector<Door>& doors,
-                        std::vector<Trampoline>& trampolines,
+                        std::vector<Trampoline>& mansion_trampolines,
                         std::vector<std::string>& sfx_out) {
+    // On the way in his jump leaves the trampoline as it is (a copy takes it).
+    std::vector<Trampoline>& trampolines = entry_jump_ ? entry_trampolines_ : mansion_trampolines;
     walk_dir_ = 0;
     if (state_ == State::Hidden || dt_sec <= 0.0) {
         return;
+    }
+    if (entry_ledge_enabled_) {
+        entry_shown_ = ShownPose{wx_, uy_, pose_index(), facing_right_, true};
     }
 
     switch (state_) {
@@ -302,12 +309,14 @@ void MappyActor::update(double dt_sec,
 
             // Entry doorway ledge hop off right outer foundation into rightmost shaft.
             if (entry_ledge_enabled_ && input.move_x < 0 && std::abs(uy_ - layout.bottom_floor_uy) <= 2.0
-                && !layout.shafts.empty() && wx_ >= 441.0 - 1e-6 && next_wx <= 441.0 + 1e-6) {
+                && !layout.shafts.empty() && wx_ >= 442.0 - 1e-6 && next_wx <= 442.0 + 1e-6) {
                 shaft_idx_ = static_cast<std::size_t>(layout.entry_shaft);
-                arc_origin_wx_ = 441.0;
+                arc_origin_wx_ = 442.0;
                 arc_origin_uy_ = uy_;
                 arc_dir_ = -1;
                 wx_ = arc_origin_wx_;
+                entry_jump_ = true;
+                entry_trampolines_ = mansion_trampolines;
                 state_ = State::HopOffLedge;
                 state_sec_ = 0.0;
                 return;
@@ -425,12 +434,21 @@ void MappyActor::update(double dt_sec,
                 state_sec_ = 0.0;
                 rise_stall_sec_ = 0.0;
                 rise_aim_dir_ = 0;
+                rise_latch_sec_ = 0.0;
                 rise_exit_ready_ = false;
                 rise_bounced_ = false;
-                uy_ = (dip_from_floor0_ ? 249.0 : 247.0) + dip_shift_uy_;
                 facing_right_ = sh.has_right_floors && !sh.has_left_floors;
                 trampolines[shaft_idx_].set_dip(kTrampolineRiseDip[0]);
                 sfx_out.emplace_back("sfx_trampoline");
+                if (entry_jump_ && input.move_x != 0) {
+                    // On the way in, the first rise step latches the held direction
+                    // instead of moving.
+                    rise_aim_dir_ = (input.move_x > 0) ? 1 : -1;
+                    facing_right_ = (rise_aim_dir_ > 0);
+                    rise_latch_sec_ = kSimStepSec;
+                    return;
+                }
+                uy_ = (dip_from_floor0_ ? 249.0 : 247.0) + dip_shift_uy_;
                 return;
             }
             if (dip_from_floor0_) {
@@ -460,13 +478,14 @@ void MappyActor::update(double dt_sec,
             const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
 
             if (!rise_exit_ready_) {
+
                 if (rise_aim_dir_ == 0 && input.move_x != 0) {
                     rise_aim_dir_ = (input.move_x > 0) ? 1 : -1;
                     facing_right_ = (rise_aim_dir_ > 0);
                 }
 
                 const double base_uy = (dip_from_floor0_ ? 249.0 : 247.0) + dip_shift_uy_;
-                const double candidate_uy = base_uy - shaft_speed_px_per_sec_ * state_sec_;
+                const double candidate_uy = base_uy - shaft_speed_px_per_sec_ * (state_sec_ - rise_latch_sec_);
 
                 // With a direction held and a floor on that side of the trampoline's own floor,
                 // Mappy bounces out onto it even when a ceiling is just above (a shaft open to
@@ -624,7 +643,13 @@ void MappyActor::update(double dt_sec,
                 state_ = State::OnFloor;
                 floor_index_ = target_floor_idx_;
                 uy_ = fl.uy;
-                wx_ = sh.actor_center_wx + arc_dir_ * 18.0;
+                if (entry_jump_) {
+                    // Into the mansion he stays where the arc ended.
+                    wx_ = arc_origin_wx_ + arc_dir_ * sample_curve(kBounceArc, kBounceDurationSec).x;
+                    entry_jump_ = false;
+                } else {
+                    wx_ = sh.actor_center_wx + arc_dir_ * 18.0;
+                }
                 facing_right_ = (arc_dir_ > 0);
                 moving_visual_ = false;
                 walk_counter_ = kWalkCounterAfterLanding;
@@ -665,22 +690,16 @@ const char* MappyActor::state_name() const {
     return "unknown";
 }
 
-void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
-    if (state_ == State::Hidden) {
-        return;
-    }
-    const double sx = cam.world_to_screen_x(wx_);
-    if (sx + 16.0 <= 0.0 || sx >= kRefW) {
-        return;
-    }
-
+int MappyActor::pose_index() const {
     int sp = 1;
     if (pose_override_ >= 0) {
         sp = pose_override_;
+    } else if (entry_jump_ && state_ != State::TrampolineDip) {
+        sp = (state_ == State::HopOffLedge) ? 8 : 9;
     } else {
         switch (state_) {
             case State::Hidden:
-                return;
+                return sp;
 
             case State::OnFloor:
                 sp = moving_visual_ ? walk_pose_ : kStandPose;
@@ -717,13 +736,42 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
         }
     }
 
+    return sp;
+}
+
+void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
+    if (state_ == State::Hidden) {
+        return;
+    }
+    double wx = wx_;
+    double uy = uy_;
+    int sp = 0;
+    bool flip = facing_right_;
+    if (entry_ledge_enabled_) {
+        // Outside the mansion, until he stands inside, he is shown a frame late
+        // and 2 px further right.
+        if (!entry_shown_.valid) {
+            return;
+        }
+        wx = entry_shown_.wx + 2.0;
+        uy = entry_shown_.uy;
+        sp = entry_shown_.sp;
+        flip = entry_shown_.flip;
+    } else {
+        sp = pose_index();
+    }
+    const double sx = cam.world_to_screen_x(wx);
+    if (sx + 16.0 <= 0.0 || sx >= kRefW) {
+        return;
+    }
+
     ImageDrawCmd cmd;
     cmd.image = "sprites/mappy";
     cmd.frame_index = sp;
     cmd.frame_w = 16;
     cmd.rel_x = sx / kRefW;
-    cmd.rel_y = Camera::to_rel_y(uy_);
-    cmd.flip_h = (sp >= 12) ? false : facing_right_;
+    cmd.rel_y = Camera::to_rel_y(uy);
+    cmd.flip_h = (sp >= 12) ? false : flip;
     out.sprites.push_back(std::move(cmd));
 }
 

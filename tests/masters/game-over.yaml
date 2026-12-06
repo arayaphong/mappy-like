@@ -1,0 +1,10 @@
+# Insert a coin, start a one-player game and leave the controls alone: the cats
+# catch Mappy three times (1575, 2319, 3062), GAME OVER from 3354, no name entry
+# (score 0) and back to the attract loop (3811).
+name: game-over
+frames: 3900
+steps:
+  - on: title
+    do: insert-coin
+  - on: credit
+    do: press start1

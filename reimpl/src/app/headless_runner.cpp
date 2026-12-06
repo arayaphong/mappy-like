@@ -80,6 +80,7 @@ void write_json_num(std::ostream& out, double v) {
 }
 
 struct StateSnapshot {
+    std::vector<std::string> top5;  // "SCORE ROUND NAME" per row
     std::string mode;
     std::string scene_phase;
     bool in_play = false;
@@ -158,6 +159,7 @@ struct StateSnapshot {
 // Test pokes (MAPPY_TEST_POKE="STEP:mappy=WX,UY,DIR;STEP:catN=WX,UY,DIR;..."): put an actor
 // somewhere before a step runs, to reach a state the inputs alone do not.
 // "STEP:goro=0,0,0" pops Goro's balloon in the bonus round.
+// "STEP:hud=SCORE,LIVES,0" sets the score and the lives in reserve.
 struct TestPoke {
     uint64_t step = 0;
     int cat = -1;  // -1 = Mappy, -2 = pop Goro's balloon (bonus round)
@@ -192,6 +194,8 @@ std::vector<TestPoke> parse_test_pokes(const char* spec) {
                 p.cat = -2;
             } else if (w == "reds") {
                 p.cat = -3;  // wx = red balloons to pop, dir 1 = count Goro's too
+            } else if (w == "hud") {
+                p.cat = -4;  // wx = score, uy = lives in reserve
             }
             out.push_back(p);
         }
@@ -210,6 +214,12 @@ void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, 
         }
         if (p.cat == -3) {
             session.test_play_scene().test_bonus_scene().test_pop_red_balloons(static_cast<int>(p.wx), p.dir > 0);
+            continue;
+        }
+        if (p.cat == -4) {
+            HudState& hud = session.test_play_scene().test_world().hud();
+            hud.score_1up = static_cast<int>(p.wx);
+            hud.reserve_lives = static_cast<int>(p.uy);
             continue;
         }
         MansionWorld& world = session.test_play_scene().test_world();
@@ -241,6 +251,9 @@ void append_cats(StateSnapshot& snap, const MansionWorld& world) {
 StateSnapshot capture_snapshot(const GameSession& session) {
     StateSnapshot snap;
     snap.mode = session.mode_name();
+    for (const HighScoreEntry& e : session.top5()) {
+        snap.top5.push_back(std::to_string(e.score) + " " + std::to_string(e.round) + " " + e.name);
+    }
     snap.credits = session.credits();
     snap.high_score = session.high_score();
 
@@ -483,6 +496,13 @@ void write_state_jsonl_line(std::ostream& out,
             << ",\"bells\":[]"
             << ",\"doors\":[]";
     }
+
+    out << ",\"top5\":[";
+    for (std::size_t i = 0; i < snap.top5.size(); ++i) {
+        if (i > 0) out << ',';
+        write_json_str(out, snap.top5[i].c_str());
+    }
+    out << "]";
 
     out << ",\"sfx\":[";
     for (std::size_t i = 0; i < sfx.size(); ++i) {

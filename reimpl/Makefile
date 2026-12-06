@@ -43,6 +43,7 @@ SRCS    := \
 	src/scenes/howto_scene.cpp \
 	src/scenes/demo_play_scene.cpp \
 	src/scenes/top5_scene.cpp \
+	src/scenes/name_entry_scene.cpp \
 	src/scenes/credit_scene.cpp \
 	src/scenes/story_intro_scene.cpp \
 	src/scenes/bonus_round_scene.cpp \

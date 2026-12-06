@@ -173,8 +173,28 @@ void Top5Scene::collect_draw_commands(FrameDrawList& out) const {
         return;
     }
 
-    const double dx = scroll_offset_px_;
+    RgbColor colors_by_row[5];
+    for (int i = 0; i < 5; ++i) {
+        colors_by_row[i] = entry_color(i);
+    }
+    emit_top5_board(out, entries_, scroll_offset_px_, colors_by_row);
+}
 
+int insert_high_score(std::array<HighScoreEntry, 5>& entries, int score, int round) {
+    if (score < entries[4].score) {
+        return -1;
+    }
+    int rank = 4;
+    while (rank > 0 && score >= entries[rank - 1].score) {
+        entries[rank] = entries[rank - 1];
+        --rank;
+    }
+    entries[rank] = HighScoreEntry{score, round, "..."};
+    return rank;
+}
+
+void emit_top5_board(FrameDrawList& out, const std::array<HighScoreEntry, 5>& entries, double dx,
+                     const RgbColor (&row_colors)[5], int skip_name_row) {
     // Compact blue mansion roof (foreground layer, 216x40).
     {
         ImageDrawCmd roof;
@@ -255,16 +275,18 @@ void Top5Scene::collect_draw_commands(FrameDrawList& out) const {
     put_top5_text(8, 12, colors::kRed, "\xE2\x94\x80\xE2\x94\x80 TOP 5 \xE2\x94\x80\xE2\x94\x80");
     put_top5_text(7, 15, colors::kCream, "SCORE  RND  NAME");
 
-    for (int i = 0; i < static_cast<int>(entries_.size()); ++i) {
+    for (int i = 0; i < static_cast<int>(entries.size()); ++i) {
         const int row = 17 + i * 3;
-        const RgbColor col = entry_color(i);
-        const std::string score_str = std::to_string(entries_[i].score);
-        const std::string rnd_str = std::to_string(entries_[i].round);
+        const RgbColor col = row_colors[i];
+        const std::string score_str = std::to_string(entries[i].score);
+        const std::string rnd_str = std::to_string(entries[i].round);
 
         put_top5_text(3, row, col, std::to_string(i + 1));
         put_top5_text(std::max(4, 12 - static_cast<int>(score_str.size())), row, col, score_str);
         put_top5_text(std::max(13, 17 - static_cast<int>(rnd_str.size())), row, col, rnd_str);
-        put_top5_text(20, row, col, entries_[i].name);
+        if (i != skip_name_row) {
+            put_top5_text(20, row, col, entries[i].name);
+        }
     }
 }
 

@@ -286,13 +286,21 @@ def cmd_trace(args):
     out_dir = Path(args.out_dir) / "trace"
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = f"{args.scenario}_{args.cpu}_{args.from_frame}_{args.to_frame}"
+    pokes = parse_pokes(args.poke)
+    if pokes:
+        stem += "_poke" + "_".join(str(f) for f in sorted(pokes))
     raw_trace = out_dir / f"{stem}.tr"
     meta_out = out_dir / f"{stem}.meta.txt"
-    inputs_str, master, vframe = prepare_scenario(args.scenario, args.to_frame, not args.no_verify)
+    raw_trace.parent.mkdir(parents=True, exist_ok=True)
+    # After a poke the run leaves the master on purpose: verify the raster only before it.
+    verify_at = args.to_frame if not pokes else min(pokes) - 1
+    inputs_str, master, vframe = prepare_scenario(args.scenario, verify_at, not args.no_verify and verify_at >= 0)
 
     with tempfile.TemporaryDirectory(prefix="rom-probe-v-") as vdir:
         vraster = str(Path(vdir) / "verify.raw") if vframe is not None else ""
         env = {
+            "PROBE_POKE": ";".join(f"{f}:" + ",".join(f"{a:x}={v:x}" for a, v in items)
+                                   for f, items in sorted(pokes.items())),
             "PROBE_MODE": "trace",
             "PROBE_CPU": args.cpu,
             "PROBE_FROM": args.from_frame,
@@ -557,6 +565,8 @@ def build_parser():
     p_trace.add_argument("--from", dest="from_frame", type=int, required=True)
     p_trace.add_argument("--to", dest="to_frame", type=int, required=True)
     p_trace.add_argument("--top", type=int, default=20)
+    p_trace.add_argument("--poke", action="append", metavar="FRAME:ADDR=VAL[,ADDR=VAL]",
+                         help="write bytes (hex) just before FRAME runs (as for watch)")
     p_trace.set_defaults(func=cmd_trace)
 
     p_watch = sub.add_parser("watch", parents=[common], help="watch memory reads/writes over frames")

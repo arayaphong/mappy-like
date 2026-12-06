@@ -756,6 +756,20 @@ def check_coin_start_play_pixels():
               f"reimpl/mappy matches Master(coin-start) {first}-{last} with recorded cat picks: {line[:85]}")
 
 
+def check_game_over_pixels():
+    """Life 3 to the end: the last catch, the GAME OVER screen with the cats walking off (and the
+    stunned one blinking, then walking), the cleared screen, CREDIT 0 and the title again, vs
+    Master(game-over) pixel by pixel with the master's random side picks."""
+    choices = ROOT / "tests" / "masters" / "game-over.cat-choices"
+    first, last = 2741, 3899
+    rc, line = run_diff(REIMPL_BIN, "--master", "game-over", "--master-start", "410",
+                        "--program-arg=--cat-choices", f"--program-arg={choices}",
+                        "--from", str(first), "--to", str(last))
+    n = last - first + 1
+    check(rc == 0 and f"Matched {n} frames (frames {first}-{last}) with master game-over" in line,
+          f"reimpl/mappy matches Master(game-over) {first}-{last} with recorded cat picks: {line[:85]}")
+
+
 def check_coin_start_phase1():
     """Verify coin insert, CreditScene (PUSH START), and StoryIntroScene vs Master(coin-start) 410-1132."""
     rc, line = run_diff(REIMPL_BIN, "--master", "coin-start", "--master-start", "410", "--to", "1132")
@@ -1237,6 +1251,56 @@ def check_bonus_goro_run():
           + ", ".join(f"r{r}: {fp}/{es} {a}/{l}" for r, fp, es, a, l in results))
 
 
+def check_name_entry():
+    """Game over with a TOP 5 score (MAME: tests/masters/states/name-entry.inputs with the lives and
+    score poked, 1300:2030=00,2037=25; reimpl: the same inputs 410 steps earlier, score 25000 and no
+    lives poked at step 1000). The score goes in at rank 1 at 2323 as in MAME ($B97A), the lever
+    changes the letters at 2614, 2641, 2658, 2675 and 2692 (MAME $BB24/$BB10 on the same frames),
+    the name is ZD. and the title follows; with no button the entry times out and keeps '...'."""
+    inputs = ROOT / "tests" / "masters" / "states" / "name-entry.inputs"
+    lines = []
+    for raw in inputs.read_text().splitlines():
+        parts = raw.split()
+        if parts and not parts[0].startswith("#"):
+            lines.append(" ".join([str(int(parts[0]) - 410)] + parts[1:]))
+
+    def run(input_lines, steps):
+        with tempfile.TemporaryDirectory(prefix="name-entry-") as tmp_dir:
+            inp = Path(tmp_dir) / "in.txt"
+            inp.write_text("\n".join(input_lines) + "\n")
+            trace = Path(tmp_dir) / "t.jsonl"
+            env = dict(os.environ, MAPPY_TEST_POKE="1000:hud=25000,-1,0")
+            subprocess.run([str(REIMPL_BIN), "--input", str(inp), "--headless", str(steps),
+                            "--trace-state", str(trace)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, check=True)
+            return [json.loads(line) for line in trace.read_text().splitlines() if line.strip()]
+
+    rows = run(lines, 3100)
+    changes = []
+    prev = None
+    for r in rows:
+        key = (r["mode"], r["top5"][0] if r["top5"] else None)
+        if key != prev:
+            changes.append((r["step"] + 410, key))
+        prev = key
+    want = [
+        (2323, ("name_entry", "25000 1 ...")),
+        (2614, ("name_entry", "25000 1 Z..")),
+        (2641, ("name_entry", "25000 1 ZA.")),
+        (2658, ("name_entry", "25000 1 ZB.")),
+        (2675, ("name_entry", "25000 1 ZC.")),
+        (2692, ("name_entry", "25000 1 ZD.")),
+        (3429, ("attract", "25000 1 ZD.")),
+    ]
+    check(changes[-len(want):] == want,
+          f"name entry: rank 1 at 2323, letters as MAME, ZD. then the title ({changes[-len(want):]})")
+
+    rows = run(lines[:4], 4800)
+    end = next((r["step"] + 410 for r in rows if r["step"] > 2000 and r["mode"] == "attract"), None)
+    check(end == 2323 + 2019 + 688 and rows[-1]["top5"][0] == "25000 1 ...",
+          f"name entry times out at 4342 and keeps the blank initials (title at {end})")
+
+
 def check_reimpl_clean_source():
     """Guard against hardware/MAME/VBlank/frame-counter terminology leaking back into reimpl/src/."""
     reimpl_src = ROOT / "reimpl" / "src"
@@ -1292,6 +1356,8 @@ def main():
     check_reimpl_sprite_test()
     check_coin_start_phase1()
     check_coin_start_play_pixels()
+    check_game_over_pixels()
+    check_name_entry()
     check_play_scene_and_coin_start_gameplay()
     check_hurry_gosenzo_and_rounds()
     check_bonus_round()

@@ -1,0 +1,285 @@
+#include "scenes/name_entry_scene.hpp"
+
+#include "core/constants.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+
+namespace mappy {
+
+namespace {
+
+// Steps from the hand-over (the score just put in the table).
+constexpr int kBoardStep = 1;           // board drawn off to the right, Goro on its roof
+constexpr double kBoardStartDx = 236.0;
+constexpr double kScrollInPxPerStep = 2.0;
+constexpr int kEntryStartStep = 228;    // prompt, cursor; Goro starts walking
+constexpr int kEntryTimeoutStep = 2019; // the name-entry tune is over: the entry ends as it is
+// A free-running countdown, as it stands at the hand-over in the recorded game; the lever moves
+// the letter on steps where its bit 4 is clear (17 steps apart while held, as a change clears it),
+// and after the entry the new row changes colour every step its bit 3 is clear.
+constexpr int kTickAtHandOver = 0x32;
+
+// Steps from the end of the entry.
+constexpr int kGoroLeaveStep = 405;
+constexpr int kScrollOutStartStep = 406;
+constexpr int kBoardGoneStep = 674;
+constexpr int kSceneEndStep = 688;
+
+// Goro on the roof (the original's coordinates: screen x = x - 236 + dx, top = y + 16).
+constexpr double kGoroHomeX = 340.0;
+constexpr double kGoroRoofY = 32.0;
+constexpr double kGoroTurnLeftX = 272.0;
+constexpr double kGoroTurnRightX = 408.0;
+constexpr double kGoroHopX = 235.0;
+constexpr int kGoroHopSteps = 21;
+constexpr double kGoroHopDropX = 15.0;
+constexpr double kGoroFallPxPerStep = 2.5;
+constexpr double kGoroGoneY = 232.0;
+constexpr int kGoroWalkCountStart = 8;
+constexpr int kGoroStandFrame = 8;
+constexpr int kGoroHopFrame = 7;
+
+constexpr const char* kPrompt = "ENTER YOUR INITIALS!";
+
+char next_letter(char c, int dir) {
+    // A-Z then '.', round again.
+    static const std::string kLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ.";
+    const std::size_t pos = kLetters.find(c);
+    const int n = static_cast<int>(kLetters.size());
+    const int idx = (pos == std::string::npos) ? n - 1 : static_cast<int>(pos);
+    return kLetters[static_cast<std::size_t>(((idx + dir) % n + n) % n)];
+}
+
+}  // namespace
+
+void NameEntryScene::begin(const std::array<HighScoreEntry, 5>& entries, int rank, const HudState& hud) {
+    entries_ = entries;
+    rank_ = std::clamp(rank, 0, 4);
+    hud_ = hud;
+    hud_.show_lives = false;
+    reset();
+}
+
+void NameEntryScene::reset() {
+    step_ = 0;
+    carry_sec_ = 0.0;
+    finished_ = false;
+    cursor_ = 0;
+    entry_done_step_ = -1;
+    tick_ = kTickAtHandOver;
+    prompt_alt_ = false;
+    row_alt_ = true;
+    input_ = PlayerInput{};
+    button_pressed_ = false;
+    goro_mode_ = GoroMode::Stand;
+    goro_x_ = kGoroHomeX;
+    goro_y_ = kGoroRoofY;
+    goro_dir_ = -1;
+    goro_count_ = kGoroWalkCountStart;
+    goro_pose_ = kGoroStandFrame;
+    goro_flip_ = false;
+    goro_mode_steps_ = 0;
+}
+
+void NameEntryScene::set_controls(const PlayerInput& input, bool button_pressed) {
+    input_ = input;
+    button_pressed_ = button_pressed_ || button_pressed;
+}
+
+double NameEntryScene::advance(double dt_sec) {
+    if (dt_sec <= 0.0 || finished_) {
+        return std::max(0.0, dt_sec);
+    }
+    carry_sec_ += dt_sec;
+    while (carry_sec_ + kTimeEpsilon >= kSimStepSec && !finished_) {
+        carry_sec_ -= kSimStepSec;
+        step_once();
+    }
+    if (finished_) {
+        const double rem = std::max(0.0, carry_sec_);
+        carry_sec_ = 0.0;
+        return rem;
+    }
+    return 0.0;
+}
+
+char NameEntryScene::current_letter() const {
+    const std::string& name = entries_[static_cast<std::size_t>(rank_)].name;
+    return (cursor_ < static_cast<int>(name.size())) ? name[static_cast<std::size_t>(cursor_)] : '.';
+}
+
+void NameEntryScene::step_once() {
+    ++step_;
+    tick_ = (tick_ - 1) & 0xFF;
+    const bool pressed = button_pressed_;
+    button_pressed_ = false;
+
+    if (entry_done_step_ < 0 && step_ >= kEntryStartStep) {
+        // The prompt changes colour every step while bit 3 of a countdown from 255 is clear.
+        const int k = step_ - kEntryStartStep;
+        if (((0xFF - k) & 8) == 0) {
+            prompt_alt_ = !prompt_alt_;
+        }
+        std::string& name = entries_[static_cast<std::size_t>(rank_)].name;
+        if (step_ >= kEntryTimeoutStep) {
+            entry_done_step_ = step_;
+        } else if (k > 0 && pressed) {
+            ++cursor_;
+            if (cursor_ >= 3) {
+                entry_done_step_ = step_;
+            }
+        } else if (k > 0 && input_.move_x != 0 && (tick_ & 0x10) == 0) {
+            name[static_cast<std::size_t>(cursor_)] = next_letter(current_letter(), input_.move_x);
+            tick_ = 0;
+        }
+        if (entry_done_step_ >= 0 && goro_mode_ == GoroMode::Walk) {
+            goro_mode_ = GoroMode::Settle;
+        }
+    } else if (entry_done_step_ >= 0) {
+        const int k = step_ - entry_done_step_;
+        if ((tick_ & 8) == 0) {
+            row_alt_ = !row_alt_;
+        }
+        if (k == kGoroLeaveStep) {
+            goro_mode_ = GoroMode::Leave;
+            goro_dir_ = -1;
+            goro_count_ = kGoroWalkCountStart;
+        }
+        if (k >= kSceneEndStep) {
+            finished_ = true;
+        }
+    }
+
+    if (step_ == kEntryStartStep) {
+        goro_mode_ = GoroMode::Walk;
+        goro_dir_ = -1;
+        goro_count_ = kGoroWalkCountStart;
+    }
+    step_goro();
+}
+
+void NameEntryScene::step_goro() {
+    auto walk = [&](bool turn) {
+        if (turn && (goro_x_ <= kGoroTurnLeftX || goro_x_ >= kGoroTurnRightX)) {
+            goro_dir_ = -goro_dir_;
+        }
+        goro_x_ += goro_dir_;
+        goro_count_ = (goro_count_ + 1) & 0xFF;
+        if ((goro_count_ & 2) != 0) {
+            goro_count_ = (goro_count_ + 4) & 0xFF;
+            goro_pose_ = (goro_count_ & 0x0C) >> 2;
+            goro_flip_ = (goro_dir_ > 0);
+        }
+    };
+
+    switch (goro_mode_) {
+        case GoroMode::Stand:
+        case GoroMode::Gone:
+            break;
+        case GoroMode::Walk:
+            walk(true);
+            break;
+        case GoroMode::Settle:
+            if (std::abs(goro_x_ - kGoroHomeX) < 0.5) {
+                goro_mode_ = GoroMode::Stand;
+                goro_pose_ = kGoroStandFrame;
+                goro_flip_ = false;
+            } else {
+                walk(true);
+            }
+            break;
+        case GoroMode::Leave:
+            walk(false);
+            if (goro_x_ <= kGoroHopX) {
+                goro_mode_ = GoroMode::Hop;
+                goro_mode_steps_ = 0;
+                goro_pose_ = kGoroHopFrame;
+            }
+            break;
+        case GoroMode::Hop:
+            ++goro_mode_steps_;
+            goro_x_ -= kGoroHopDropX / kGoroHopSteps;
+            if (goro_mode_steps_ >= kGoroHopSteps) {
+                goro_mode_ = GoroMode::Fall;
+                goro_mode_steps_ = 0;
+                goro_pose_ = 4;
+            }
+            break;
+        case GoroMode::Fall: {
+            ++goro_mode_steps_;
+            goro_y_ += kGoroFallPxPerStep;
+            const int n = goro_mode_steps_;
+            goro_pose_ = ((n / 4) & 1) ? 4 : 5;
+            if (goro_y_ > kGoroGoneY) {
+                goro_mode_ = GoroMode::Gone;
+            }
+            break;
+        }
+    }
+}
+
+double NameEntryScene::board_dx() const {
+    if (entry_done_step_ >= 0) {
+        const int k = step_ - entry_done_step_;
+        if (k >= kScrollOutStartStep) {
+            return std::min(kBoardStartDx, static_cast<double>(k - kScrollOutStartStep + 1));
+        }
+        return 0.0;
+    }
+    if (step_ < 2) {
+        return kBoardStartDx;
+    }
+    return std::max(0.0, kBoardStartDx - kScrollInPxPerStep * (step_ - 1));
+}
+
+void NameEntryScene::collect_draw_commands(FrameDrawList& out) const {
+    out.clear();
+    const bool board_gone = entry_done_step_ >= 0 && step_ - entry_done_step_ >= kBoardGoneStep;
+    HudState hud = hud_;
+    if (board_gone) {
+        hud.round_number = 0;
+    }
+    emit_hud(out, hud);
+    if (step_ < kBoardStep || board_gone) {
+        return;
+    }
+
+    const double dx = board_dx();
+    const bool entering = entry_done_step_ < 0 && step_ >= kEntryStartStep;
+    const RgbColor new_row = (entry_done_step_ < 0) ? colors::kYellow : (row_alt_ ? colors::kBlue : colors::kGreen);
+    RgbColor row_colors[5];
+    for (int i = 0; i < 5; ++i) {
+        row_colors[i] = (i == rank_) ? new_row : colors::kIceWhite;
+    }
+    emit_top5_board(out, entries_, dx, row_colors, rank_);
+
+    const std::string& name = entries_[static_cast<std::size_t>(rank_)].name;
+    for (int i = 0; i < 3 && i < static_cast<int>(name.size()); ++i) {
+        const RgbColor c = (entering && i == cursor_) ? colors::kCyan : new_row;
+        out.bg_texts.push_back(TextDrawCmd{std::string(1, name[static_cast<std::size_t>(i)]),
+                                           (3.0 + (20.0 + i) * 8.0 + dx) / kRefW,
+                                           (static_cast<double>(17 + 3 * rank_) * 8.0) / kRefH, c});
+    }
+    if (entering) {
+        out.bg_texts.push_back(TextDrawCmd{kPrompt, (3.0 + 3.0 * 8.0 + dx) / kRefW, (10.0 * 8.0) / kRefH,
+                                           prompt_alt_ ? colors::kBlue : colors::kGreen});
+    }
+
+    if (goro_mode_ != GoroMode::Gone) {
+        const double sx = std::floor(goro_x_ + 1e-6) - kBoardStartDx + dx;
+        if (sx > -16.0 && sx < kRefW) {
+            ImageDrawCmd cmd;
+            cmd.image = "sprites/goro";
+            cmd.frame_index = goro_pose_;
+            cmd.frame_w = 16;
+            cmd.rel_x = sx / kRefW;
+            cmd.rel_y = (std::floor(goro_y_ + 1e-6) + 16.0) / kRefH;
+            cmd.flip_h = goro_flip_;
+            out.sprites.push_back(std::move(cmd));
+        }
+    }
+}
+
+}  // namespace mappy

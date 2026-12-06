@@ -21,7 +21,35 @@ void GameSession::set_start_round(int round_number) {
     play_scene_.set_start_round(start_round_);
 }
 
+void GameSession::sync_top5() {
+    high_score_ = std::max(high_score_, top5_[0].score);
+    play_scene_.set_high_score_cutoff(top5_[4].score);
+    if (auto* top5 = dynamic_cast<Top5Scene*>(attract_.find_scene("top5"))) {
+        top5->set_entries(top5_);
+    }
+}
+
+void GameSession::leave_game(double rem_sec) {
+    if (credits_ > 0) {
+        credit_scene_.set_high_score(high_score_);
+        credit_scene_.set_credits(credits_);
+        credit_scene_.reset();
+        mode_ = Mode::Credit;
+        if (rem_sec > 1e-12) {
+            credit_scene_.advance(rem_sec);
+        }
+    } else {
+        // Game over: the attract mode starts again from its title.
+        mode_ = Mode::Attract;
+        attract_.seek_scene("title");
+        if (rem_sec > 1e-12) {
+            attract_.advance(rem_sec);
+        }
+    }
+}
+
 void GameSession::reset() {
+    sync_top5();
     mode_ = Mode::Attract;
     credits_ = 0;
     attract_.reset();
@@ -82,6 +110,7 @@ void GameSession::skip_to_next_scene() {
             break;
 
         case Mode::Play:
+        case Mode::NameEntry:
             pending_sfx_.emplace_back("stop_all");
             high_score_ = std::max(high_score_, play_scene_.high_score());
             credits_ = play_scene_.credits();
@@ -157,22 +186,36 @@ void GameSession::step(double dt_sec, const ControlStepEvents& ev) {
             high_score_ = std::max(high_score_, play_scene_.high_score());
             credits_ = play_scene_.credits();
             if (play_scene_.is_finished()) {
-                pending_sfx_.emplace_back("stop_all");
-                if (credits_ > 0) {
-                    credit_scene_.set_high_score(high_score_);
-                    credit_scene_.set_credits(credits_);
-                    credit_scene_.reset();
-                    mode_ = Mode::Credit;
+                const HudState& hud = play_scene_.final_hud();
+                const int rank = play_scene_.name_entry_due()
+                    ? insert_high_score(top5_, hud.score_1up, std::max(1, hud.round_number))
+                    : -1;
+                if (rank >= 0) {
+                    name_entry_scene_.begin(top5_, rank, hud);
+                    mode_ = Mode::NameEntry;
                     if (rem > 1e-12) {
-                        credit_scene_.advance(rem);
+                        name_entry_scene_.advance(rem);
                     }
-                } else {
-                    mode_ = Mode::Attract;
-                    attract_.seek_scene("top5");
-                    if (rem > 1e-12) {
-                        attract_.advance(rem);
-                    }
+                    break;
                 }
+                pending_sfx_.emplace_back("stop_all");
+                leave_game(rem);
+            }
+            break;
+        }
+
+        case Mode::NameEntry: {
+            if (ev.coins_inserted > 0) {
+                credits_ = std::clamp(credits_ + ev.coins_inserted, 0, 99);
+                pending_sfx_.emplace_back("sfx_coin");
+            }
+            name_entry_scene_.set_controls(ev.p1_input, ev.p1_door_pressed);
+            const double rem = name_entry_scene_.advance(dt_sec);
+            if (name_entry_scene_.is_finished()) {
+                top5_ = name_entry_scene_.entries();
+                sync_top5();
+                pending_sfx_.emplace_back("stop_all");
+                leave_game(rem);
             }
             break;
         }
@@ -195,6 +238,10 @@ void GameSession::collect_draw_commands(FrameDrawList& out) const {
 
         case Mode::Play:
             play_scene_.collect_draw_commands(out);
+            break;
+
+        case Mode::NameEntry:
+            name_entry_scene_.collect_draw_commands(out);
             break;
     }
 }
@@ -228,6 +275,7 @@ const char* GameSession::mode_name() const {
         case Mode::Credit: return "credit";
         case Mode::StoryIntro: return "story_intro";
         case Mode::Play: return "play";
+        case Mode::NameEntry: return "name_entry";
     }
     return "unknown";
 }

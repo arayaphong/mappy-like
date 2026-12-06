@@ -74,6 +74,9 @@ public:
 
     void update_scripted(double dt_sec);
     void update_live(double dt_sec, LiveUpdateContext& ctx);
+    // After the last life: no brain, a walking Meowky keeps its way along its floor at the
+    // game-over speed, a stunned one comes round first; Goro and the rest stand still.
+    void update_game_over(double dt_sec);
 
     // walked_in: the cat met the moving door on its own walk, and is thrown from the next step.
     void hit_by_door(int dir, bool walked_in = false);

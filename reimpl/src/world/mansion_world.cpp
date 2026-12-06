@@ -377,6 +377,22 @@ void MansionWorld::catch_up_shown() {
     }
 }
 
+void MansionWorld::step_game_over(double dt_sec) {
+    for (CatActor& cat : cats_) {
+        cat.capture_shown();
+        cat.update_game_over(dt_sec);
+    }
+}
+
+void MansionWorld::emit_cats(FrameDrawList& out, const Camera& view) const {
+    for (const CatActor& cat : cats_) {
+        if (cat.is_goro()) {
+            continue;  // Goro's task is stopped: his sprite is not drawn
+        }
+        cat.emit_draw(out, view);
+    }
+}
+
 void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     if (dt_sec <= 0.0) {
         return;

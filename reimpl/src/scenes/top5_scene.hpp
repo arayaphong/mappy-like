@@ -16,6 +16,16 @@ struct HighScoreEntry {
 
 std::array<HighScoreEntry, 5> default_top5_entries();
 
+// Puts a finished game's score into the table: at or above the fifth score it goes in, above
+// every entry it is not below, with the round and blank initials ("..."). Returns its rank (0-4),
+// or -1 when the score is below the table.
+int insert_high_score(std::array<HighScoreEntry, 5>& entries, int score, int round);
+
+// The TOP 5 board (blue-roof mansion, headings, the five rows) shifted right by dx pixels.
+// row_color gives each row's colour; skip_name_row's initials are left for the caller to draw.
+void emit_top5_board(FrameDrawList& out, const std::array<HighScoreEntry, 5>& entries, double dx,
+                     const RgbColor (&row_colors)[5], int skip_name_row = -1);
+
 // High-score table attract scene (`top5`):
 //   - Blank pause (with persistent HUD + Round 1 rose flag)
 //   - Smooth horizontal scroll-in of compact blue-roof mansion containing the TOP 5 table
@@ -26,6 +36,7 @@ public:
     explicit Top5Scene(std::array<HighScoreEntry, 5> entries = default_top5_entries());
 
     const char* name() const override { return "top5"; }
+    void set_entries(const std::array<HighScoreEntry, 5>& entries) { entries_ = entries; }
 
     void reset() override;
     double advance(double dt_sec) override;

@@ -63,6 +63,7 @@ constexpr std::array<Vec2d, 11> kWallReboundPath = {{
 
 constexpr double kScriptedWalkSpeedPxPerSec = 1.0 / kSimStepSec;
 constexpr double kMeowkyWalkSpeedPxPerSec = 0.875 / kSimStepSec;
+constexpr double kGameOverWalkSpeedPxPerSec = 1.5 / kSimStepSec;
 constexpr double kMeowkyShaftSpeedPxPerSec = 1.875 / kSimStepSec;
 constexpr double kGoroWalkSpeedPxPerSec = 1.0 / kSimStepSec;
 constexpr double kGoroShaftSpeedPxPerSec = 2.0 / kSimStepSec;
@@ -1225,6 +1226,43 @@ void CatActor::update_live(double dt_sec, LiveUpdateContext& ctx) {
     step_live_physics(dt_sec, ctx);
 }
 
+void CatActor::update_game_over(double dt_sec) {
+    if (control_mode_ != ControlMode::LiveAi || kind_ == Kind::Goro || dt_sec <= 0.0) {
+        return;
+    }
+    switch (state_) {
+        case State::Walk:
+            wx_ += move_dir_ * kGameOverWalkSpeedPxPerSec * dt_sec;
+            anim_sec_ += dt_sec;
+            advance_walk_anim(dt_sec);
+            break;
+        case State::Stunned:
+            state_sec_ += dt_sec;
+            if (state_sec_ + 1e-9 >= stun_duration_sec_) {
+                state_ = State::Blinking;
+                state_sec_ = 0.0;
+            }
+            break;
+        case State::Blinking:
+            // The cat walks off when the blink ends; the stunned pose and facing stay until the
+            // walk's first pose step.
+            state_sec_ += dt_sec;
+            if (state_sec_ + 1e-9 >= kBlinkDurationSec) {
+                state_ = State::Walk;
+                state_sec_ = 0.0;
+                anim_count_ = 0;
+                anim_pose_ = 6;
+                anim_flip_ = facing_right_;
+                anim_tick_sec_ = 0.0;
+                move_dir_ = knock_dir_;
+                facing_right_ = (move_dir_ > 0);
+            }
+            break;
+        default:
+            break;
+    }
+}
+
 int CatActor::select_sprite_frame() const {
     if (control_mode_ == ControlMode::Scripted) {
         if (state_ == State::DoorKnockback || state_ == State::Stunned || state_ == State::SweptByWave) {
@@ -1254,7 +1292,9 @@ int CatActor::select_sprite_frame() const {
 
         case State::Blinking: {
             const int blink_ticks = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
-            return ((blink_ticks & 4) != 0) ? 9 : 6;
+            // The blink count runs down from 45; the cat is hidden while bit 2 of the count is clear.
+            const int count = 45 - blink_ticks;
+            return (blink_ticks > 0 && count > 0 && (count & 4) == 0) ? 9 : 6;
         }
 
         case State::HopOffLedge:

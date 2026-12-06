@@ -36,6 +36,10 @@ public:
     bool is_frozen() const { return frozen_; }
 
     void step(double dt_sec, const PlayerInput& input);
+    // Game over: only the Meowkies move (CatActor::update_game_over).
+    void step_game_over(double dt_sec);
+    // Only the cats, for the game-over screen.
+    void emit_cats(FrameDrawList& out, const Camera& view) const;
 
     // Emit the house background, doors, trampolines, actors/items/wave sprites, and roof fg.
     void emit_draw(FrameDrawList& out, bool include_hud = true) const;

@@ -58,7 +58,25 @@ constexpr double kClearHideCatsSec = 90.0 * kSimStepSec;
 constexpr double kClearFanfareSec = 100.0 * kSimStepSec;
 constexpr double kClearTotalSec = 249.0 * kSimStepSec;
 
-constexpr double kGameOverTotalSec = 421.0 * kSimStepSec;
+// Game over, counted in steps from the end of the death sequence: with no life left the
+// sequence ends three steps sooner than for a respawn (no new life is set up). Step 0 shows the
+// house cleared; 1 the PLAYER / GAME OVER text drawn before the view moved; from 2 the text and
+// the cats in the moved view (the cats walk from 1); 422 everything cleared; 455 the CREDIT line
+// of the attract mode, whose title follows at 468.
+constexpr double kDeathGameOverSec = 293.0 * kSimStepSec;
+constexpr int kGameOverCatsStep = 0;
+constexpr int kGameOverViewStep = 2;
+constexpr int kGameOverClearStep = 422;
+constexpr int kGameOverCreditStep = 455;
+constexpr int kGameOverTotalSteps = 468;
+constexpr double kGameOverTotalSec = kGameOverTotalSteps * kSimStepSec;
+// With a score for the TOP 5, the name entry follows the cleared screen instead of CREDIT.
+constexpr int kGameOverEntrySteps = 454;
+constexpr double kGameOverEntrySec = kGameOverEntrySteps * kSimStepSec;
+// The view during game over: 116 px left of the play view.
+constexpr double kGameOverViewShiftPx = 116.0;
+// The PLAYER / GAME OVER text: x of its first cell in the moved view, text rows 16 and 18.
+constexpr double kGameOverTextX = 84.0;
 constexpr double kHurrySfxDurationSec = 121.0 * kSimStepSec;
 constexpr double kHurryBannerSpeedPxPerSec = 2.0 / kSimStepSec;
 constexpr double kHurryBannerAnimStepSec = 4.0 * kSimStepSec;
@@ -662,6 +680,10 @@ double PlayScene::advance(double dt_sec) {
                 if (!death_life_taken_ && phase_sec_ + kTimeEpsilon < kDeathLifeTakenSec) {
                     step_dt = std::min(step_dt, kDeathLifeTakenSec - phase_sec_);
                 }
+                const bool last_life = !death_life_taken_ && world_.hud().reserve_lives <= 0;
+                if (last_life) {
+                    step_dt = std::min(step_dt, std::max(0.0, kDeathGameOverSec - phase_sec_));
+                }
                 phase_sec_ += step_dt;
                 remaining -= step_dt;
                 world_.hud().show_1up_label = true;
@@ -680,7 +702,11 @@ double PlayScene::advance(double dt_sec) {
                         death_life_taken_ = true;
                     }
                 }
-                if (phase_sec_ + kTimeEpsilon >= kDeathTotalSec) {
+                if (last_life && phase_sec_ + kTimeEpsilon >= kDeathGameOverSec) {
+                    phase_ = Phase::GameOver;
+                    phase_sec_ = 0.0;
+                    world_.queue_sfx("bgm_game_over");
+                } else if (phase_sec_ + kTimeEpsilon >= kDeathTotalSec) {
                     if (death_life_taken_) {
                         is_respawn_ = true;
                         phase_ = Phase::RespawnReady;
@@ -759,10 +785,16 @@ double PlayScene::advance(double dt_sec) {
             }
 
             case Phase::GameOver: {
-                const double step_dt = std::min(remaining, std::max(0.0, kGameOverTotalSec - phase_sec_));
+                const double total_sec = name_entry_due() ? kGameOverEntrySec : kGameOverTotalSec;
+                const double step_dt =
+                    std::min({remaining, kSimStepSec, std::max(0.0, total_sec - phase_sec_)});
+                const int g = static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6));
+                if (g >= kGameOverCatsStep && g < kGameOverClearStep) {
+                    world_.step_game_over(step_dt);
+                }
                 phase_sec_ += step_dt;
                 remaining -= step_dt;
-                if (phase_sec_ + kTimeEpsilon >= kGameOverTotalSec) {
+                if (phase_sec_ + kTimeEpsilon >= total_sec) {
                     finished_ = true;
                 }
                 break;
@@ -845,9 +877,31 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
     }
 
     if (phase_ == Phase::GameOver) {
+        const int g = static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6));
+        if (g >= kGameOverCreditStep) {
+            HudState hud = world_.hud();
+            hud.show_lives = false;
+            hud.round_number = 0;
+            emit_hud(out, hud);
+            return;
+        }
         emit_hud(out, world_.hud());
-        put_stage_text(out.fg_texts, 10, 14, colors::kCream, "PLAYER 1");
-        put_stage_text(out.fg_texts, 9, 16, colors::kCream, "GAME OVER");
+        if (g <= 0) {
+            world_.mappy().emit_draw(out, world_.camera());
+            return;
+        }
+        if (g >= kGameOverClearStep) {
+            return;
+        }
+        const double shift = (g >= kGameOverViewStep) ? 0.0 : -kGameOverViewShiftPx;
+        out.fg_texts.push_back(TextDrawCmd{"PLAYER 1", (kGameOverTextX + shift) / kRefW, 16.0 / kGridRows, colors::kGreen});
+        out.fg_texts.push_back(TextDrawCmd{"GAME OVER", (kGameOverTextX + shift) / kRefW, 18.0 / kGridRows, colors::kGreen});
+        if (g < kGameOverViewStep) {
+            return;
+        }
+        Camera view = world_.camera();
+        view.lock_unclamped(view.scroll_px() - kGameOverViewShiftPx);
+        world_.emit_cats(out, view);
         return;
     }
 

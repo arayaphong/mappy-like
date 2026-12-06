@@ -32,6 +32,10 @@ public:
     int high_score() const {
         return (phase_ == Phase::BonusRound) ? bonus_scene_.high_score() : world_.hud().high_score;
     }
+    // Game over: a score at or above the cutoff (the fifth best) goes to the name entry instead.
+    void set_high_score_cutoff(int score) { high_score_cutoff_ = score; }
+    bool name_entry_due() const { return world_.hud().score_1up >= high_score_cutoff_; }
+    const HudState& final_hud() const { return world_.hud(); }
     const char* phase_name() const;
     bool in_bonus_round() const { return phase_ == Phase::BonusRound; }
     const MansionWorld& world() const { return world_; }
@@ -111,6 +115,7 @@ private:
     int live_move_x_ = 0;
     bool door_pulse_pending_ = false;
     std::size_t next_bonus_idx_ = 0;
+    int high_score_cutoff_ = 0x7FFFFFFF;
 };
 
 }  // namespace mappy

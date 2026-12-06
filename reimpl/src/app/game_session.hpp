@@ -4,8 +4,12 @@
 #include "core/control_events.hpp"
 #include "core/scene.hpp"
 #include "scenes/credit_scene.hpp"
+#include "scenes/name_entry_scene.hpp"
 #include "scenes/play_scene.hpp"
 #include "scenes/story_intro_scene.hpp"
+#include "scenes/top5_scene.hpp"
+
+#include <array>
 
 #include <filesystem>
 #include <string>
@@ -37,6 +41,10 @@ public:
     PlayScene& test_play_scene() { return play_scene_; }
     int credits() const;
     int high_score() const;
+    // The TOP 5 table (during the name entry, with the new row as it is being entered).
+    const std::array<HighScoreEntry, 5>& top5() const {
+        return (mode_ == Mode::NameEntry) ? name_entry_scene_.entries() : top5_;
+    }
 
 private:
     enum class Mode {
@@ -44,14 +52,20 @@ private:
         Credit,
         StoryIntro,
         Play,
+        NameEntry,
     };
 
     bool can_interrupt_attract() const;
+    // After the game (and the name entry): the credit screen with credits left, else the title.
+    void leave_game(double rem_sec);
+    void sync_top5();
 
     SceneSequence attract_;
     CreditScene credit_scene_;
     StoryIntroScene story_intro_scene_;
     PlayScene play_scene_;
+    NameEntryScene name_entry_scene_;
+    std::array<HighScoreEntry, 5> top5_ = default_top5_entries();
     Mode mode_ = Mode::Attract;
     int start_round_ = 1;
     int credits_ = 0;

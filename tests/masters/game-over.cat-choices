@@ -1,0 +1,7 @@
+# states/game-over frames 0-3400: random side picks of the Meowkies other than the chaser, by slot, in order (tools/cat-choices.py)
+1 R  # frame 1404
+2 R  # frame 1404
+1 L  # frame 2122
+2 L  # frame 2122
+1 L  # frame 2865
+2 L  # frame 2865

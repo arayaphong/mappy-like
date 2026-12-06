@@ -58,6 +58,15 @@ public:
         return false;
     }
 
+    Scene* find_scene(const std::string& scene_name) {
+        for (auto& scene : scenes_) {
+            if (scene->name() == scene_name) {
+                return scene.get();
+            }
+        }
+        return nullptr;
+    }
+
     const Scene* current_scene() const {
         return (current_ < scenes_.size()) ? scenes_[current_].get() : nullptr;
     }

@@ -19,6 +19,31 @@
 
 ## บันทึก
 
+### 2026-12-06: เฟส 2.14c: game over, TOP 5, ป้อนชื่อ, สลับผู้เล่น (65/65)
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก `2799850` (commit ของเฟสนี้อยู่ถัดไป)
+**ทำอะไรไป**
+- **อ่านโค้ด** `$AEF9–$AF25` (สลับผู้เล่น), `$AF2B–$B021` (game over, จบเกม), `$B95D–$BC1E` (แทรกตาราง TOP 5, หน้าป้อนชื่อ, Goro บนหลังคา) สรุปใน `knowledge/flow/game-over-and-name-entry.md`
+- **master ใหม่** `tests/masters/game-over` (coin-start ไม่กดอะไรจนหมด 3 ชีวิต 3900 เฟรม) พร้อม `game-over.cat-choices`; ฉาก `tests/masters/states/name-entry.inputs` (ใช้กับ poke `1300:2030=00,2037=25` ได้อันดับ 1 ชื่อ `ZD_`); `tools/rom-probe.py trace` รับ `--poke`
+- **`states.yaml`:** 2.14c = 65/65: กฎวาดใหม่ `flow.game_over` (verified), `flow.game_end` (verified), `flow.player_swap`, `flow.high_score_insert`, `flow.name_entry_screen`, `flow.name_entry`, `flow.name_entry_end` (partial: ตั้ง RAM หรือ `reimpl/` ไม่มี 2 คน); `flow.mode` เพิ่ม `$A0→$90`, `$A0→$B0` และ `$73→$A0` เป็น verified; หมายเหตุ `meowky.stun_blink`
+- **แก้ `reimpl/`:**
+  - `PlayScene` `Phase::GameOver` (เริ่มที่ขั้น 293 ของฉากตายเมื่อไม่มีชีวิต, ตัวหนังสือเฟรมแรกยังอยู่มุมมองเก่า, ไม่วาดสไปรต์เฟรมนั้น, จอว่างที่ 422, CREDIT 0 ที่ 455, จบ 468 ไปหน้าชื่อเกม); แมวเดิน 1.5 px/ขั้น (`CatActor::update_game_over`)
+  - แมวกะพริบหลังสลบตามเลขนับของ ROM (ซ่อนเมื่อบิต 2 ของ 45 − ขั้นเป็น 0) ใช้ทั้งเกม; หลังกะพริบใน game over ค้างท่าสลบ 1 ขั้นตามตัวนับท่าที่เริ่ม 0
+  - `NameEntryScene` ใหม่ + `GameSession` โหมด `NameEntry`: `insert_high_score` (กฎ ROM: เท่ากันขึ้นบน), กระดานเลื่อนเข้า/ออก (`emit_top5_board` ใช้ร่วมกับ `Top5Scene`), ป้ายกะพริบ, เคอร์เซอร์สีฟ้า (`colors::kCyan`), คันโยกด้วยตัวนับ `tick_` แบบ `$13B5`, หมดเวลา 2019 ขั้น, Goro เดินในหลังคาและตกออก; ตาราง TOP 5 ใหม่ส่งต่อให้ `Top5Scene` ของ attract
+  - poke ทดสอบ `STEP:hud=SCORE,LIVES,0`; trace-state มี `top5`
+- **ทดสอบ:** `check_game_over_pixels` (game-over 2741–3899 ตรงทุกพิกเซล), `check_name_entry` (แทรกที่ 2323, ตัวอักษรเปลี่ยน 2614/2641/2658/2675/2692 ตรง MAME, ชื่อ `ZD.`, หน้าชื่อเกม 3429; หมดเวลาที่ 4342)
+**ตรวจแล้ว** `check_trace_state`, `check_scenarios`, `check_rom_probe`, `check_rom_map`, `check_range_and_assets` (รวม `check_game_over_pixels`, `check_name_entry`) ผ่านทั้งหมด, `fuzz-playtest` 15/15, `check_state_catalog` ผ่าน (112/54/86), `check_write_scan --with-mame` ผ่าน (2.14c 65/65)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- หน้าป้อนชื่อยังไม่ได้เทียบภาพ (ไม่มี master เพราะต้องตั้ง RAM): สีป้าย/แถวกะพริบ, ตำแหน่ง Goro (สมมติจอ x = x − 236 + dx, บน = y + 16), ทางกระโดดของ Goro เป็นเส้นตรงโดยประมาณ, `tick_` เริ่มที่ค่าของเกมที่บันทึก ($32) ซึ่งในเกมจริงขึ้นกับประวัติ
+- ไม่มีเพลงป้อนชื่อ (`$404D`, `$404E`) ในชุดเสียง; 2 คนยังไม่มีใน `reimpl/`; หน้าป้อนชื่อตอนมีเครดิตไปหน้า credit (ยังไม่ได้เทียบกับ MAME)
+- คะแนนใน `reimpl/` เป็นแต้มเต็ม (MAME เก็บ BCD ไม่มีหลักหน่วย) poke `2037=25` = 25000
+**ข้อควรรู้**
+- กระโดดคะแนนไป 25000 ด้วย poke จะได้ชีวิตเพิ่ม (20000) ใน `reimpl/`: เทสต์จึงตั้งชีวิต −1
+- ทางที่ติด TOP 5 PlayScene จบที่ขั้น 454 ของ game over (ไม่มี CREDIT) แล้วส่งให้ `NameEntryScene` ที่เฟรมเดียวกับ `$B97A`
+**งานถัดไป** เฟส 2.15a attract: title, starring, how-to
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-06, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-06: เฟส 2.14b: ลูปเล่น ผ่านด่าน แมวจับ ฉากตาย และเกิดใหม่ (30/30)
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก `06f68ce` (commit ของเฟสนี้อยู่ถัดไป)

@@ -9,46 +9,89 @@
 namespace mappy {
 
 namespace {
-// Power-door color cycle: 8 steps [cyan, cyan, red, red, gold, pink, pink, gold] advancing every kFlashStepSec.
+// Power-door color cycle: 8 steps [cyan, cyan, red, red, gold, pink, pink, gold] advancing one step on each door clock beat.
 constexpr std::array<int, 8> kPowerDoorColorCycle = {1, 1, 2, 2, 3, 4, 4, 3};
-constexpr double kFlashStepSec = 3.0 * kSimStepSec;
-constexpr double kSwingLeadSec = 1.0 * kSimStepSec;
-constexpr double kSwingStepSec = 3.0 * kSimStepSec;
-constexpr double kMicrowaveFireSec = 8.0 * kSimStepSec;
-constexpr double kMicrowaveSfxSec = 10.0 * kSimStepSec;
+// The door clock counter at the first step, its beat value, and the mask that reads it.
+constexpr int kClockStartCount = 0xB8;
+constexpr int kClockBeatValue = 5;
+constexpr int kClockBeatMask = 7;
+// The beat count the colour cycle reads before the first beat of the game.
+constexpr long kFlashBeatBase = 0;
+// The palette a swinging power door's leaf takes on a beat (a game-wide count of beats).
+constexpr long kLeafBeatBase = 6;
+// The power door sends its wave on the beat that swings it fully open; the sound follows later.
+constexpr double kMicrowaveSfxLagSec = 2.0 * kSimStepSec;
 
-// Swing progress 0..3 after sec seconds of moving: a short lead to step 1, then one step every kSwingStepSec.
-double swing_progress(double sec) {
-    if (sec <= 0.0) {
-        return 0.0;
-    }
-    if (sec <= kSwingLeadSec) {
-        return sec / kSwingLeadSec;
-    }
-    return std::min(3.0, 1.0 + (sec - kSwingLeadSec) / kSwingStepSec);
-}
+struct DoorClockState {
+    int count = kClockStartCount;
+    bool running = false;
+    long beats = 0;
+    double carry_sec = 0.0;
+    // The count just before this step's beat, while the beat is still this step's.
+    int count_before_beat = -1;
+};
+DoorClockState g_clock;
 }  // namespace
+
+void DoorClock::reset() {
+    g_clock = DoorClockState{};
+}
+
+void DoorClock::advance(double dt_sec) {
+    g_clock.carry_sec += dt_sec;
+    while (g_clock.carry_sec + kTimeEpsilon >= kSimStepSec) {
+        g_clock.carry_sec -= kSimStepSec;
+        g_clock.count = (g_clock.count + 255) & 255;
+        g_clock.count_before_beat = -1;
+        if (g_clock.running && (g_clock.count & kClockBeatMask) == kClockBeatValue) {
+            g_clock.count_before_beat = g_clock.count;
+            g_clock.count = 0;
+            ++g_clock.beats;
+        }
+    }
+}
+
+void DoorClock::set_running(bool running) {
+    if (!running && g_clock.running && g_clock.count_before_beat >= 0) {
+        // Stopping the doors comes first within a step, so this step had no beat.
+        g_clock.count = g_clock.count_before_beat;
+        --g_clock.beats;
+    }
+    g_clock.count_before_beat = -1;
+    g_clock.running = running;
+}
+
+bool DoorClock::running() {
+    return g_clock.running;
+}
+
+long DoorClock::beats() {
+    return g_clock.beats;
+}
+
+long DoorClock::beats_before_step() {
+    return g_clock.beats - (g_clock.count_before_beat >= 0 ? 1 : 0);
+}
 
 Door::Door(double wx, double uy, bool is_power, bool opens_right)
     : wx_(wx), uy_(uy), is_power_(is_power), opens_right_(opens_right) {}
 
-void Door::enable_flashing(bool enabled, int initial_step) {
+void Door::enable_flashing(bool enabled) {
     if (enabled && !flashing_) {
+        // The colour holds until the next beat.
         flashing_ = true;
-        flash_sec_ = 0.0;
-        flash_initial_step_ = ((initial_step % 8) + 8) % 8;
-        closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>(flash_initial_step_)];
+        flash_start_beats_ = DoorClock::beats();
     } else if (!enabled) {
         flashing_ = false;
     }
 }
 
 void Door::update_flash(double dt_sec) {
-    if (!is_power_ || !flashing_ || dt_sec <= 0.0) {
+    if (!is_power_ || !flashing_ || dt_sec <= 0.0 || DoorClock::beats() == flash_start_beats_) {
         return;
     }
-    flash_sec_ += dt_sec;
-    const int idx = (static_cast<int>(std::floor(flash_sec_ / kFlashStepSec + 1e-6)) + flash_initial_step_) % 8;
+    // The colour follows the game-wide beat count, so every power door shows the same colour.
+    const int idx = static_cast<int>((DoorClock::beats() + kFlashBeatBase) & 7);
     closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>(idx)];
 }
 
@@ -58,6 +101,8 @@ bool Door::open() {
     }
     opening_ = true;
     open_sec_ = 0.0;
+    microwave_due_ = false;
+    swing_seen_beats_ = DoorClock::beats_before_step();
     mappy_request_ = false;
     return true;
 }
@@ -77,7 +122,7 @@ bool Door::close() {
     }
     opening_ = false;
     closing_ = true;
-    close_sec_ = 0.0;
+    swing_seen_beats_ = DoorClock::beats_before_step();
     mappy_request_ = false;
     if (fired_microwave_) {
         is_power_ = false;
@@ -90,9 +135,11 @@ Door::UpdateEvents Door::update(double dt_sec) {
     if (dt_sec <= 0.0) {
         return ev;
     }
+    // One swing step for each beat of the door clock since the last update.
+    const long new_beats = DoorClock::beats() - swing_seen_beats_;
+    swing_seen_beats_ = DoorClock::beats();
     if (closing_) {
-        close_sec_ += dt_sec;
-        progress_ = 3.0 - swing_progress(close_sec_);
+        progress_ = std::max(0.0, progress_ - static_cast<double>(new_beats));
         if (progress_ <= kTimeEpsilon) {
             // Shut: the next open() swings it again from the start.
             progress_ = 0.0;
@@ -111,18 +158,26 @@ Door::UpdateEvents Door::update(double dt_sec) {
     }
 
     open_sec_ += dt_sec;
-    progress_ = swing_progress(open_sec_);
+    progress_ = std::min(3.0, progress_ + static_cast<double>(new_beats));
+    if (new_beats > 0) {
+        leaf_palette_ = static_cast<int>((DoorClock::beats() + kLeafBeatBase) & 7);
+    }
 
-    if (!is_power_ && !emitted_slam_ && open_sec_ + kTimeEpsilon >= kSwingLeadSec) {
+    if (!is_power_ && !emitted_slam_ && progress_ >= 1.0) {
         emitted_slam_ = true;
         ev.slammed = true;
     }
-    if (is_power_ && !emitted_microwave_ && open_sec_ + kTimeEpsilon >= kMicrowaveFireSec) {
+    // The wave is a sprite: it shows from the step after the beat that opened the door fully.
+    const bool fully_open_before = microwave_due_;
+    microwave_due_ = progress_ >= 3.0 - kTimeEpsilon;
+    if (is_power_ && !emitted_microwave_ && fully_open_before) {
         emitted_microwave_ = true;
         fired_microwave_ = true;
         ev.fire_microwave = true;
+        microwave_fired_sec_ = open_sec_;
     }
-    if (is_power_ && !emitted_microwave_sfx_ && open_sec_ + kTimeEpsilon >= kMicrowaveSfxSec) {
+    if (is_power_ && emitted_microwave_ && !emitted_microwave_sfx_
+        && open_sec_ + kTimeEpsilon >= microwave_fired_sec_ + kMicrowaveSfxLagSec) {
         emitted_microwave_sfx_ = true;
         ev.microwave_sfx = true;
     }
@@ -144,10 +199,11 @@ void Door::emit_draw(FrameDrawList& out, const Camera& cam) const {
     cmd.rel_x = sx / kRefW;
     cmd.rel_y = Camera::to_rel_y(uy_);
     // The door is drawn only at its swing steps: it holds each step until the next one.
-    cmd.progress = closing_ ? std::ceil(progress_ - kTimeEpsilon) : std::floor(progress_ + kTimeEpsilon);
+    cmd.progress = progress_;
     cmd.is_power = is_power_;
     cmd.opens_right = opens_right_;
     cmd.closed_color_idx = closed_color_idx_;
+    cmd.leaf_palette = leaf_palette_;
     out.bg_doors.push_back(cmd);
 }
 

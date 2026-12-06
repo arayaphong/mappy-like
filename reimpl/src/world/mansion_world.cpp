@@ -444,6 +444,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         mappy_.wx(),
         mappy_.uy(),
         !mappy_.is_on_floor(),
+        mappy_.shaft_lead_uy(dt_sec),
         mappy_caught_,
         door_knock_bonus,
         goro_surprise_bonus,
@@ -488,18 +489,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         tr.update(dt_sec);
     }
 
-    for (Door& door : doors_) {
-        const Door::UpdateEvents ev = door.update(dt_sec);
-        if (ev.fire_microwave) {
-            const int wave_dir = door.opens_right() ? 1 : -1;
-            const double wave_wx = door.opens_right() ? (door.wx() + 1.0) : door.wx();
-            microwave_.fire(wave_wx, door.uy() - 8.0, wave_dir);
-        }
-        if (ev.microwave_sfx) {
-            pending_sfx_.emplace_back("sfx_microwave");
-        }
-    }
-
+    // Mappy's press comes before the door work of the step, so the door can take this step's beat.
     if (input.action_door && mappy_.is_visible() && mappy_.is_on_floor()) {
         // The nearest door in front of Mappy within camera view on the current floor, open or closed:
         // a closed door opens, an open door closes, a swinging door ignores the press.
@@ -531,9 +521,22 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         }
     }
 
+    for (Door& door : doors_) {
+        const Door::UpdateEvents ev = door.update(dt_sec);
+        if (ev.fire_microwave) {
+            const int wave_dir = door.opens_right() ? 1 : -1;
+            const double wave_wx = door.opens_right() ? (door.wx() + 1.0) : door.wx();
+            microwave_.fire(wave_wx, door.uy() - 8.0, wave_dir);
+        }
+        if (ev.microwave_sfx) {
+            pending_sfx_.emplace_back("sfx_microwave");
+        }
+    }
+
     resolve_microwave(mw_res);
 
     items_.step(dt_sec, mappy_.wx(), mappy_.uy(), mappy_.is_on_floor(), hud_, pending_sfx_);
+    items_.step_badge_colour(dt_sec, camera_);
     if (mappy_.is_visible()) {
         camera_.follow(mappy_.wx());
     }
@@ -585,6 +588,7 @@ void MansionWorld::step_microwave_only(double dt_sec) {
         mappy_.wx(),
         mappy_.uy(),
         !mappy_.is_on_floor(),
+        mappy_.shaft_lead_uy(dt_sec),
         mappy_caught_,
         door_knock_bonus,
         goro_surprise_bonus,

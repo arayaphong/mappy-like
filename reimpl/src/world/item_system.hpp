@@ -47,15 +47,22 @@ public:
               HudState& hud,
               std::vector<std::string>& sfx_out);
 
+    // The pair badge's colour clock runs only while a badge is on the screen, and it is one
+    // clock for the whole game: a new badge goes on from where the last one stopped.
+    void step_badge_colour(double dt_sec, const Camera& cam);
+
     void emit_draw(FrameDrawList& out, const Camera& cam) const;
 
 private:
+    bool badge_on_screen(const Instance& inst, const Camera& cam) const;
+
     int count_uncollected_in_pair(int pair_id) const;
 
     std::vector<Instance> items_;
     bool visible_ = true;
     int active_blink_pair_ = -1;
     int completed_pairs_ = 0;
+    static double badge_colour_sec_;
 };
 
 }  // namespace mappy

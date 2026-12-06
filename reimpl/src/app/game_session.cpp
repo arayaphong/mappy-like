@@ -1,7 +1,7 @@
 #include "app/game_session.hpp"
 
 #include "app/attract_sequence.hpp"
-#include "scenes/demo_play_scene.hpp"
+#include "world/door.hpp"
 
 #include <algorithm>
 #include <string>
@@ -49,6 +49,7 @@ void GameSession::leave_game(double rem_sec) {
 }
 
 void GameSession::reset() {
+    DoorClock::reset();
     sync_top5();
     mode_ = Mode::Attract;
     credits_ = 0;
@@ -126,6 +127,7 @@ bool GameSession::can_interrupt_attract() const {
 }
 
 void GameSession::step(double dt_sec, const ControlStepEvents& ev) {
+    DoorClock::advance(dt_sec);
     switch (mode_) {
         case Mode::Attract:
             if (ev.coins_inserted > 0 && can_interrupt_attract()) {
@@ -265,8 +267,8 @@ const MansionWorld* GameSession::demo_world() const {
     if (mode_ != Mode::Attract) {
         return nullptr;
     }
-    const auto* demo = dynamic_cast<const DemoPlayScene*>(attract_.current_scene());
-    return demo ? &demo->world() : nullptr;
+    const auto* demo = dynamic_cast<const PlayScene*>(attract_.current_scene());
+    return (demo != nullptr && demo->is_demo()) ? &demo->world() : nullptr;
 }
 
 const char* GameSession::mode_name() const {

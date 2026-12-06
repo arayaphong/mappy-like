@@ -31,7 +31,8 @@ Active runtime assets for `reimpl/` are written to grouped folders in `assets/` 
   house/foundation_caps.png   16 x 16 RGBA brick foundation endcaps (2 frames of 8x16: left, right)
   house/door_normal.png       96 x 48 RGBA normal wooden door (row 0 opens right, row 1 opens left)
   house/door_power.png        40 x 48 RGBA power/microwave door (row 0 opens left, row 1 opens right)
-  house/door_power_open.png   72 x 48 RGBA open cyan power door (row 0 opens left, row 1 opens right)
+  house/door_power_open.png   72 x 384 RGBA open cyan power door, a pair of rows per palette 0..7
+                             (row 2p opens left, row 2p+1 opens right; the leaf in group 16+p)
   fonts/mappy.ttf            TrueType 8x8 pixel-outline font extracted from monochrome glyphs in mp1_5.3b
   data/boot_sprite_test.tsv  keyframe sprite placements (STEP hold_sec + SPRITE in [0..1] screen coords)
                              for the boot sprite-test stretch, verified bit-for-bit against master
@@ -1197,34 +1198,36 @@ def build_door_power_strip(tiles, rgb_list, char_lut):
 
 
 def build_door_power_open_strip(tiles, rgb_list, char_lut):
-    """Assemble 72 x 48 RGBA open power door strip (2 rows x 3 frames of 24x24):
-      Row 0 (opens_right=False, $DF39-$DF5C): swing1 ($9D/$9C), swing2 ($9F/$A6/$9E), open ($A6/$A6/$A0)
-      Row 1 (opens_right=True,  $DF5D-$DF80): swing1 ($A1/$A2), swing2 ($A3/$A6/$A4), open ($A5/$A6/$A6)
+    """Assemble 72 x 384 RGBA open power door strip (8 palettes x 2 rows x 3 frames of 24x24):
+      Row 2p   (opens_right=False, $DF39-$DF5C): swing1 ($9D/$9C), swing2 ($9F/$A6/$9E), open ($A6/$A6/$A0)
+      Row 2p+1 (opens_right=True,  $DF5D-$DF80): swing1 ($A1/$A2), swing2 ($A3/$A6/$A4), open ($A5/$A6/$A6)
+    The cyan body is group 14; the leaf takes the power door's flashing group 16+p.
     """
     variants = (
         (
-            (None, (0x9D, 14), (0x9C, 19)),
-            ((0x9F, 14), (0xA6, 14), (0x9E, 16)),
+            (None, (0x9D, 14), (0x9C, None)),
+            ((0x9F, 14), (0xA6, 14), (0x9E, None)),
             ((0xA6, 14), (0xA6, 14), (0xA0, 14)),
         ),
         (
-            ((0xA1, 19), (0xA2, 14), None),
-            ((0xA3, 16), (0xA6, 14), (0xA4, 14)),
+            ((0xA1, None), (0xA2, 14), None),
+            ((0xA3, None), (0xA6, 14), (0xA4, 14)),
             ((0xA5, 14), (0xA6, 14), (0xA6, 14)),
         ),
     )
-    width, height = 3 * 24, 2 * 24
+    width, height = 3 * 24, 8 * 2 * 24
     rgba = bytearray(width * height * 4)
-    for vi, frames_spec in enumerate(variants):
-        y_off = vi * 24
-        for fi, cols in enumerate(frames_spec):
-            for r in range(3):
-                for c, cell in enumerate(cols):
-                    if cell is None:
-                        continue
-                    tid, grp = cell
-                    _blit_tile_rgba(rgba, width, fi * 24 + c * 8, y_off + r * 8,
-                                    tiles[tid], grp, rgb_list, char_lut)
+    for pal in range(8):
+        for vi, frames_spec in enumerate(variants):
+            y_off = (pal * 2 + vi) * 24
+            for fi, cols in enumerate(frames_spec):
+                for r in range(3):
+                    for c, cell in enumerate(cols):
+                        if cell is None:
+                            continue
+                        tid, grp = cell
+                        _blit_tile_rgba(rgba, width, fi * 24 + c * 8, y_off + r * 8,
+                                        tiles[tid], 16 + pal if grp is None else grp, rgb_list, char_lut)
     return width, height, rgba
 
 

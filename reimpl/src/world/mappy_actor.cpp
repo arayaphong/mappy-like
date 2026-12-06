@@ -52,9 +52,9 @@ double fall_out_uy_for(const TrampolineShaftDef& sh) {
 // Hopping straight from Floor 0 the fall starts one step above the contact height.
 constexpr double kDeepContactDy = 2.0;
 
-// Shallow trampoline dip after falling down a shaft (5 steps from uy=241).
-constexpr std::array<double, 5> kShallowDipY = {241.0, 243.0, 245.0, 247.0, 247.0};
-constexpr std::array<double, 5> kShallowDipLevel = {0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0, 2.0 / 3.0};
+// Shallow trampoline dip after falling down a shaft (4 steps from uy=241; the rise starts at 247).
+constexpr std::array<double, 4> kShallowDipY = {241.0, 243.0, 245.0, 247.0};
+constexpr std::array<double, 4> kShallowDipLevel = {0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0};
 
 // Deep trampoline dip when hopping off Floor 0 directly onto the trampoline (6 steps from uy=242).
 constexpr std::array<double, 6> kDeepDipY = {242.0, 245.0, 247.0, 249.0, 251.0, 251.0};
@@ -63,11 +63,16 @@ constexpr std::array<double, 6> kDeepDipLevel = {0.0, 0.0, 1.0 / 3.0, 2.0 / 3.0,
 constexpr std::array<double, 6> kTrampolineRiseDip = {
     1.0 / 3.0, 0.0, -1.0 / 3.0, -2.0 / 3.0, -1.0 / 3.0, 0.0
 };
-
-// CeilingBounce: 11-step cumulative dy from ceiling trigger uy.
-constexpr std::array<double, 11> kCeilingBounceDy = {
-    -2.0, -3.0, -4.0, -5.0, -5.0, -5.0, -5.0, -4.0, -3.0, -2.0, 0.0
+// After a shallow dip the rise starts one level lower.
+constexpr std::array<double, 7> kShallowRiseDip = {
+    2.0 / 3.0, 1.0 / 3.0, 0.0, -1.0 / 3.0, -2.0 / 3.0, -1.0 / 3.0, 0.0
 };
+
+// CeilingBounce: 12-step cumulative dy from ceiling trigger uy; the fall then starts 1 px lower.
+constexpr std::array<double, 12> kCeilingBounceDy = {
+    -2.0, -4.0, -5.0, -6.0, -7.0, -7.0, -7.0, -7.0, -6.0, -5.0, -4.0, -2.0
+};
+constexpr double kCeilingFallDy = 1.0;
 
 // WallRebound: 5-step arc back toward shaft center after blocked outer-wall aim.
 constexpr std::array<Vec2, 5> kWallReboundArc = {{
@@ -85,6 +90,7 @@ constexpr double kShallowDipDurationSec = static_cast<double>(kShallowDipY.size(
 constexpr double kDeepDipDurationSec = static_cast<double>(kDeepDipY.size()) * kSimStepSec;
 constexpr double kWaveTriggerSec = 2.0 * kSimStepSec;
 constexpr double kRiseReboundSec = 5.0 * kSimStepSec;
+constexpr double kShallowRiseReboundSec = 6.0 * kSimStepSec;
 constexpr double kRiseStallDurationSec = 2.5 * kSimStepSec;
 // Standing pose and the counter a landing leaves (states.yaml draw rule mappy.stand_pose,
 // variable mappy.anim_counter).
@@ -385,6 +391,7 @@ void MappyActor::update(double dt_sec,
                 } else {
                     state_ = State::ShaftFall;
                     dip_from_floor0_ = false;
+                    fall_pose_base_ = 0;
                     fall_start_uy_ = arc_origin_uy_ + 2.0;
                     uy_ = fall_start_uy_;
                 }
@@ -410,6 +417,8 @@ void MappyActor::update(double dt_sec,
                 fall_contact_step_ = 0;
                 uy_ = fall_through_uy(0);
             } else if (next_uy + 1e-6 >= contact_uy) {
+                fall_pose_count_ =
+                    fall_pose_base_ + static_cast<int>(std::floor((state_sec_ - dt_sec) / kSimStepSec + 1e-6));
                 state_ = State::TrampolineDip;
                 dip_from_floor0_ = false;
                 state_sec_ = 0.0;
@@ -438,7 +447,7 @@ void MappyActor::update(double dt_sec,
                 rise_exit_ready_ = false;
                 rise_bounced_ = false;
                 facing_right_ = sh.has_right_floors && !sh.has_left_floors;
-                trampolines[shaft_idx_].set_dip(kTrampolineRiseDip[0]);
+                trampolines[shaft_idx_].set_dip(dip_from_floor0_ ? kTrampolineRiseDip[0] : kShallowRiseDip[0]);
                 sfx_out.emplace_back("sfx_trampoline");
                 if (entry_jump_ && input.move_x != 0) {
                     // On the way in, the first rise step latches the held direction
@@ -465,14 +474,14 @@ void MappyActor::update(double dt_sec,
             state_sec_ += dt_sec;
 
             // Update trampoline rebound parabola for the first 5 steps, then increment bounce fatigue.
-            if (state_sec_ + kTimeEpsilon < kRiseReboundSec) {
-                trampolines[shaft_idx_].set_dip(sample_scalar(kTrampolineRiseDip, state_sec_));
-            } else {
+            if (state_sec_ + kTimeEpsilon < (dip_from_floor0_ ? kRiseReboundSec : kShallowRiseReboundSec)) {
+                trampolines[shaft_idx_].set_dip(dip_from_floor0_ ? sample_scalar(kTrampolineRiseDip, state_sec_)
+                                                                 : sample_scalar(kShallowRiseDip, state_sec_));
+            } else if (!rise_bounced_) {
+                // The rebound is over: the trampoline is left to anyone else who lands on it.
                 trampolines[shaft_idx_].set_dip(0.0);
-                if (!rise_bounced_) {
-                    rise_bounced_ = true;
-                    trampolines[shaft_idx_].increment_bounce();
-                }
+                rise_bounced_ = true;
+                trampolines[shaft_idx_].increment_bounce();
             }
 
             const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
@@ -480,8 +489,10 @@ void MappyActor::update(double dt_sec,
             if (!rise_exit_ready_) {
 
                 if (rise_aim_dir_ == 0 && input.move_x != 0) {
+                    // Taking a direction costs the step: he holds his height on it.
                     rise_aim_dir_ = (input.move_x > 0) ? 1 : -1;
                     facing_right_ = (rise_aim_dir_ > 0);
+                    rise_latch_sec_ += dt_sec;
                 }
 
                 const double base_uy = (dip_from_floor0_ ? 249.0 : 247.0) + dip_shift_uy_;
@@ -494,6 +505,7 @@ void MappyActor::update(double dt_sec,
                     && find_exit_floor_segment(layout, sh, rise_aim_dir_, sh.bottom_floor_uy) >= 0
                     && candidate_uy >= sh.bottom_floor_uy - 7.0 - 1e-6;
                 if (!own_floor_exit && candidate_uy <= sh.ceiling_bounce_uy + 1e-6) {
+                    ceiling_pose_count_ = rise_pose_count();
                     state_ = State::CeilingBounce;
                     state_sec_ = 0.0;
                     ceiling_base_uy_ = uy_;
@@ -580,9 +592,11 @@ void MappyActor::update(double dt_sec,
                 state_ = State::ShaftFall;
                 state_sec_ = 0.0;
                 wx_ = sh.actor_center_wx;
-                fall_start_uy_ = std::round(uy_) + 2.0;
+                fall_start_uy_ = std::round(uy_) + kCeilingFallDy;
                 uy_ = fall_start_uy_;
                 facing_right_ = false;
+                // The falling poses go on from the count the bounce held.
+                fall_pose_base_ = ceiling_pose_count_;
                 return;
             }
             uy_ = ceiling_base_uy_ + sample_scalar(kCeilingBounceDy, state_sec_);
@@ -599,6 +613,7 @@ void MappyActor::update(double dt_sec,
                 fall_start_uy_ = std::round(uy_) + 2.0;
                 uy_ = fall_start_uy_;
                 facing_right_ = false;
+                fall_pose_base_ = 0;
                 return;
             }
             const Vec2 off = sample_curve(kWallReboundArc, state_sec_);
@@ -651,7 +666,9 @@ void MappyActor::update(double dt_sec,
                     wx_ = sh.actor_center_wx + arc_dir_ * 18.0;
                 }
                 facing_right_ = (arc_dir_ > 0);
-                moving_visual_ = false;
+                // The landing step shows the first walk pose, then he stands or walks on.
+                moving_visual_ = true;
+                walk_pose_ = 0;
                 walk_counter_ = kWalkCounterAfterLanding;
                 walk_step_accum_sec_ = 0.0;
                 state_sec_ = 0.0;
@@ -690,6 +707,29 @@ const char* MappyActor::state_name() const {
     return "unknown";
 }
 
+namespace {
+// Falling pose for a count of steps: 4 and 5 by turns every 4 steps.
+int fall_pose(int step) {
+    return (step == 0) ? 4 : (((step / 4) & 1) ? 4 : 5);
+}
+}  // namespace
+
+double MappyActor::shaft_lead_uy(double dt_sec) const {
+    if (state_ == State::ShaftFall) {
+        return uy_ + shaft_speed_px_per_sec_ * dt_sec;
+    }
+    if (state_ == State::TrampolineRise && !rise_exit_ready_ && rise_aim_dir_ == 0) {
+        return uy_ - shaft_speed_px_per_sec_ * dt_sec;
+    }
+    return uy_;
+}
+
+int MappyActor::rise_pose_count() const {
+    const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
+    // From a shaft fall the count goes on from where the dip held it.
+    return dip_from_floor0_ ? step + 1 : fall_pose_count_ + step;
+}
+
 int MappyActor::pose_index() const {
     int sp = 1;
     if (pose_override_ >= 0) {
@@ -711,28 +751,33 @@ int MappyActor::pose_index() const {
                 sp = 7;
                 break;
 
-            case State::ShaftFall:
+            case State::ShaftFall: {
+                const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
+                sp = fall_pose(fall_pose_base_ + step);
+                break;
+            }
+
             case State::FallThrough:
             case State::TrapFall: {
                 const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
-                sp = (step == 0) ? 4 : (((step / 4) & 1) ? 4 : 5);
+                sp = fall_pose(step);
                 break;
             }
 
             case State::TrampolineDip:
-            case State::CeilingBounce:
-                sp = 4;
+                sp = dip_from_floor0_ ? 4 : fall_pose(fall_pose_count_);
                 break;
 
-            case State::TrampolineRise: {
-                const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
-                if (!dip_from_floor0_) {
-                    sp = 7;
-                } else {
-                    sp = (rise_exit_ready_ || step >= 22) ? 7 : ((((step + 1) / 4) & 1) ? 4 : 5);
-                }
+            case State::CeilingBounce:
+                // The count holds through the bounce.
+                sp = fall_pose(ceiling_pose_count_);
                 break;
-            }
+
+            case State::TrampolineRise:
+                // With a direction taken he is leaving the shaft (7); with none the falling
+                // poses go on, 4 and 5 by turns every 4 steps.
+                sp = (rise_exit_ready_ || rise_aim_dir_ != 0) ? 7 : fall_pose(rise_pose_count());
+                break;
         }
     }
 
@@ -759,6 +804,15 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
         flip = entry_shown_.flip;
     } else {
         sp = pose_index();
+        if ((state_ == State::ShaftFall || state_ == State::FallThrough || state_ == State::TrapFall)
+            && state_sec_ + kTimeEpsilon >= kSimStepSec) {
+            flip = false;  // the falling poses are drawn unflipped after the first step
+        }
+        if ((sp == 4 || sp == 5)
+            && ((!dip_from_floor0_ && (state_ == State::TrampolineDip || state_ == State::TrampolineRise))
+                || state_ == State::CeilingBounce)) {
+            flip = false;  // so are they through the bounce that ends a shaft fall
+        }
     }
     const double sx = cam.world_to_screen_x(wx);
     if (sx + 16.0 <= 0.0 || sx >= kRefW) {

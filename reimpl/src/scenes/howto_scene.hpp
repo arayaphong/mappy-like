@@ -52,7 +52,6 @@ private:
     Stage stage_ = Stage::IntroHold;
     double stage_sec_ = 0.0;
     bool finished_ = false;
-    bool power_flash_started_ = false;
     bool microwave_stepped_back_ = false;
     bool floor1_pause_applied_ = false;
     bool items_revealed_ = false;

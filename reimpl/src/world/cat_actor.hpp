@@ -52,6 +52,8 @@ public:
         double mappy_wx = 0.0;
         double mappy_uy = 240.0;
         bool mappy_in_air = false;
+        // Mappy's height a step on while he rides a shaft: the cats move a step ahead of him.
+        double mappy_shaft_lead_uy = 240.0;
         bool& mappy_caught_out;
         // Cats knocked this step by a door Mappy pushed (50 points each).
         int& door_knock_bonus_out;
@@ -213,6 +215,7 @@ private:
     bool waiting_for_ceil_dip_ = false;
     bool behind_items_ = false;
     bool sitting_pose_ = false;
+    bool sitting_until_next_step_ = false;
     double hide_timer_sec_ = 0.0;
     double chimney_rest_sec_ = 0.0;
     double chimney_wait_sec_ = 0.0;

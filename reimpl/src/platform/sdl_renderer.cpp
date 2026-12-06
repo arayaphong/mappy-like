@@ -253,12 +253,14 @@ void SdlRenderer::draw_doors(const SDL_Rect& viewport,
             if (!open_tex || !open_tex->tex) {
                 continue;
             }
+            // A pair of rows (opens left, opens right) for each leaf palette.
+            const int open_src_y = (cmd.leaf_palette * 2 + (cmd.opens_right ? 1 : 0)) * 24;
             bool snapped = false;
             for (int kf = 1; kf <= 3; ++kf) {
                 if (std::abs(u - static_cast<double>(kf)) < kSnap) {
                     const int x0 = static_cast<int>(std::lround(cmd.rel_x * viewport.w));
                     const int x1 = static_cast<int>(std::lround((cmd.rel_x + 24.0 / kRefW) * viewport.w));
-                    SDL_Rect src{(kf - 1) * 24, src_y, 24, 24};
+                    SDL_Rect src{(kf - 1) * 24, open_src_y, 24, 24};
                     SDL_Rect dst{x0, y0, x1 - x0, y1 - y0};
                     SDL_RenderCopy(renderer_, open_tex->tex, &src, &dst);
                     snapped = true;
@@ -278,7 +280,7 @@ void SdlRenderer::draw_doors(const SDL_Rect& viewport,
             const double cur_x = ax + (bx - ax) * t;
             const double cur_w = a.w + (b.w - a.w) * t;
 
-            SDL_Rect src{seg * 24 + static_cast<int>(bx), src_y, static_cast<int>(b.w), 24};
+            SDL_Rect src{seg * 24 + static_cast<int>(bx), open_src_y, static_cast<int>(b.w), 24};
             const int x0 = static_cast<int>(std::lround((cmd.rel_x + cur_x / kRefW) * viewport.w));
             const int x1 = static_cast<int>(std::lround((cmd.rel_x + (cur_x + cur_w) / kRefW) * viewport.w));
             SDL_Rect dst{x0, y0, std::max(1, x1 - x0), y1 - y0};

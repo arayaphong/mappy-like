@@ -4,6 +4,7 @@
 #include "core/input.hpp"
 #include "core/scene.hpp"
 #include "scenes/bonus_round_scene.hpp"
+#include "scenes/demo_script.hpp"
 #include "world/mansion_world.hpp"
 #include "world/round_difficulty.hpp"
 
@@ -15,10 +16,14 @@ namespace mappy {
 
 // Interactive playable Round 1+ gameplay scene supporting initial right-wall entry,
 // live player control, scoring, bonus lives, multi-life respawn, Hurry-Up & Gosenzo,
-// round progression, round clear, and game over.
+// round progression, round clear, and game over. The attract demo is the same game on round 1
+// with its own entry, the controls from a DemoScript and a shorter end when Mappy is caught.
 class PlayScene : public Scene {
 public:
     void start_new_game(int credits, int high_score, int start_round = 1);
+    // The attract demo, played with this script.
+    void start_demo(const DemoScript& script);
+    bool is_demo() const { return demo_; }
     void set_start_round(int round_number);
     void reset() override;
 
@@ -49,10 +54,11 @@ public:
     void collect_draw_commands(FrameDrawList& out) const override;
     void drain_sfx(std::vector<std::string>& out) override;
     bool is_finished() const override { return finished_; }
-    const char* name() const override { return "play"; }
+    const char* name() const override { return demo_ ? "demo-play" : "play"; }
 
 private:
     enum class Phase {
+        DemoEntry,
         FirstRoundEntry,
         RespawnReady,
         RespawnPrePlay,
@@ -79,6 +85,8 @@ private:
     void enter_active_play();
     void stop_all_bgm();
     void update_caught_pose();
+    void step_demo_entry(double& remaining);
+    void restart_demo();
 
     MansionWorld world_;
     BonusRoundScene bonus_scene_;
@@ -116,6 +124,14 @@ private:
     bool door_pulse_pending_ = false;
     std::size_t next_bonus_idx_ = 0;
     int high_score_cutoff_ = 0x7FFFFFFF;
+
+    // The attract demo.
+    bool demo_ = false;
+    DemoScript demo_script_;
+    DemoScriptPlayer demo_player_;
+    double demo_script_delay_sec_ = 0.0;
+    bool demo_game_over_shown_ = false;
+    int death_shock_step_ = 0;
 };
 
 }  // namespace mappy

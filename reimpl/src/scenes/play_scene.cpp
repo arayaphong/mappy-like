@@ -2,6 +2,7 @@
 
 #include "core/constants.hpp"
 #include "core/hud.hpp"
+#include "world/door.hpp"
 #include "world/mansion_layout.hpp"
 
 #include <algorithm>
@@ -14,7 +15,6 @@ namespace {
 
 constexpr double kBlackIntroSec = 1.0 * kSimStepSec;
 constexpr double kWaitOutsideSec = 33.0 * kSimStepSec;
-constexpr double kStoryDoorFlashSec = 7.0 * kSimStepSec;
 constexpr double kStoryItemsSec = 1.0 * kSimStepSec;
 constexpr double kStoryBlinkLagSec = 10.0 * kSimStepSec;  // the label's first blank, from the black step  // first colour change, from the end of the black step
 constexpr double kWalkLeftInputSec = 50.0 * kSimStepSec;
@@ -34,9 +34,7 @@ constexpr double kRespawnSpawnSec = 64.0 * kSimStepSec;
 constexpr double kRespawnHouseSec = 1.0 * kSimStepSec;
 constexpr double kRespawnItemsSec = 3.0 * kSimStepSec;
 // The power doors stay one steady color until this long into play, then flash from red.
-constexpr double kRespawnDoorFlashSec = 6.0 * kSimStepSec;
-constexpr int kRespawnDoorFlashFirstStep = 2;
-constexpr long long kDoorFlashGridPhase = 2;
+constexpr double kRespawnDoorFlashSec = 0.0;
 constexpr double kRespawnPrePlayTotalSec = 126.0 * kSimStepSec;
 
 constexpr double kBlink1UpIntervalSec = 16.0 * kSimStepSec;
@@ -83,6 +81,24 @@ constexpr double kHurryBannerAnimStepSec = 4.0 * kSimStepSec;
 
 constexpr std::array<int, 2> kBonusScoreThresholds = {20000, 70000};
 
+// The attract demo, in steps from its start: the house (and the world clock) from 9, the power
+// doors flash and GAME OVER is shown from 10, the cats come out at 72, Mappy at 104 in his
+// walking pose and a step later standing; play from 134, the script a step after that.
+constexpr int kDemoHouseStep = 9;
+constexpr int kDemoFlashStep = 10;
+constexpr int kDemoCatsStep = 72;
+constexpr int kDemoMappyStep = 104;
+constexpr int kDemoMappyStandStep = 105;
+constexpr int kDemoPlayStep = 134;
+constexpr double kDemoScriptDelaySec = 1.0 * kSimStepSec;
+// Caught in the demo: shocked among the stopped cats until 101 steps, then the same spin as in
+// a game; the demo ends 267 steps after the catch, with no tune and no life taken.
+constexpr int kDemoDeathShockStep = 101;
+constexpr double kDemoDeathTotalSec = 267.0 * kSimStepSec;
+// The GAME OVER sign over the demo.
+constexpr double kDemoGameOverX = 97.0;
+constexpr double kDemoGameOverY = 171.0;
+
 }  // namespace
 
 void PlayScene::set_start_round(int round_number) {
@@ -90,6 +106,8 @@ void PlayScene::set_start_round(int round_number) {
 }
 
 void PlayScene::start_new_game(int credits, int high_score, int start_round) {
+    demo_ = false;
+    death_shock_step_ = kDeathShockStep;
     set_start_round(start_round);
     next_bonus_idx_ = 0;
     phase_sec_ = 0.0;
@@ -132,7 +150,90 @@ void PlayScene::start_new_game(int credits, int high_score, int start_round) {
 }
 
 void PlayScene::reset() {
+    if (demo_) {
+        restart_demo();
+        return;
+    }
     start_new_game(0, 20000, start_round_);
+}
+
+void PlayScene::start_demo(const DemoScript& script) {
+    demo_script_ = script;
+    restart_demo();
+}
+
+void PlayScene::restart_demo() {
+    start_new_game(0, 20000, 1);
+    demo_ = true;
+    death_shock_step_ = kDemoDeathShockStep;
+    demo_player_.start(&demo_script_);
+    demo_script_delay_sec_ = 0.0;
+    demo_game_over_shown_ = false;
+    story_entry_ = false;
+    phase_ = Phase::DemoEntry;
+    phase_sec_ = 0.0;
+
+    world_.set_catch_grace(false);
+    world_.set_entry_doorway_open(false);
+    world_.camera().lock_at(232.0);
+    world_.items().set_visible(true);
+    for (Door& door : world_.doors()) {
+        if (door.is_power()) {
+            door.set_closed_color_idx(3);
+        }
+    }
+    HudState& hud = world_.hud();
+    hud = HudState{};
+    hud.score_enabled = false;
+    hud.round_number = 1;
+}
+
+void PlayScene::step_demo_entry(double& remaining) {
+    const double before = phase_sec_;
+    double step_dt = remaining;
+    for (int b : {kDemoHouseStep, kDemoFlashStep, kDemoCatsStep, kDemoMappyStep, kDemoMappyStandStep, kDemoPlayStep}) {
+        const double at = b * kSimStepSec;
+        if (before + kTimeEpsilon < at) {
+            step_dt = std::min(step_dt, at - before);
+            break;
+        }
+    }
+    if (before + kTimeEpsilon >= kDemoHouseStep * kSimStepSec) {
+        world_.step(step_dt, PlayerInput{0, false});
+    }
+    phase_sec_ += step_dt;
+    remaining -= step_dt;
+
+    auto reached = [&](int b) {
+        const double at = b * kSimStepSec;
+        return before + kTimeEpsilon < at && phase_sec_ + kTimeEpsilon >= at;
+    };
+    if (reached(kDemoHouseStep)) {
+        // The doors kept running from the how-to: the redrawn power doors take the next beat's colour.
+        for (Door& door : world_.doors()) {
+            if (door.is_power()) {
+                door.enable_flashing(true);
+            }
+        }
+        DoorClock::set_running(true);
+    }
+    if (reached(kDemoFlashStep)) {
+        demo_game_over_shown_ = true;
+    }
+    if (reached(kDemoCatsStep)) {
+        spawn_round_cats();
+    }
+    if (reached(kDemoMappyStep)) {
+        world_.mappy().spawn(411.0, 240.0, false, 0);
+        world_.mappy().set_pose_override(0);
+    }
+    if (reached(kDemoMappyStandStep)) {
+        world_.mappy().set_pose_override(1);
+    }
+    if (phase_sec_ + kTimeEpsilon >= kDemoPlayStep * kSimStepSec) {
+        enter_active_play();
+        demo_script_delay_sec_ = kDemoScriptDelaySec;
+    }
 }
 
 void PlayScene::setup_round_layout(int round_number,
@@ -235,6 +336,11 @@ void PlayScene::enter_active_play() {
     world_.set_entry_doorway_open(false);
     world_.camera().unlock();
     world_.mappy().clear_pose_override();
+    if (demo_) {
+        // The demo has no tune, and its 1UP label stays as drawn.
+        world_.mappy().set_walk_anim(0, 1);
+        return;
+    }
     world_.mappy().set_walk_anim(1, 0);  // round setup clears the counter (the first step in here counts once more)
     world_.hud().show_1up_label = false;
     world_.queue_sfx("loop:bgm_main");
@@ -243,7 +349,7 @@ void PlayScene::enter_active_play() {
 void PlayScene::update_caught_pose() {
     // Mappy stays shocked among the stopped cats, then alone as the death tune
     // starts, spins, and flips between two poses.
-    const int d = static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6)) - kDeathShockStep;
+    const int d = static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6)) - death_shock_step_;
     if (d < 0) {
         if (phase_sec_ > kTimeEpsilon) {
             world_.mappy().set_pose_override(9);
@@ -268,7 +374,6 @@ double PlayScene::advance(double dt_sec) {
     if (finished_ || dt_sec <= 0.0) {
         return std::max(0.0, dt_sec);
     }
-    const double advance_start_sec = scene_clock_sec_;
     scene_clock_sec_ += dt_sec;
     if (phase_ == Phase::FirstRoundEntry && story_entry_) {
         story_clock_sec_ += dt_sec;
@@ -277,6 +382,10 @@ double PlayScene::advance(double dt_sec) {
     double remaining = dt_sec;
     while (remaining > kTimeEpsilon && !finished_) {
         switch (phase_) {
+            case Phase::DemoEntry:
+                step_demo_entry(remaining);
+                break;
+
             case Phase::FirstRoundEntry: {
                 switch (entry_stage_) {
                     case EntryStage::Black: {
@@ -291,11 +400,17 @@ double PlayScene::advance(double dt_sec) {
                     }
 
                     case EntryStage::WaitOutside: {
-                        double step_dt = std::min(remaining, std::max(0.0, kWaitOutsideSec - phase_sec_));
-                        if (story_entry_ && phase_sec_ + kTimeEpsilon < kStoryDoorFlashSec) {
-                            step_dt = std::min(step_dt, kStoryDoorFlashSec - phase_sec_);
+                        const double step_dt = std::min(remaining, std::max(0.0, kWaitOutsideSec - phase_sec_));
+                        if (story_entry_ && phase_sec_ <= kTimeEpsilon) {
+                            // The doors start running as the round comes up.
+                            for (Door& door : world_.doors()) {
+                                if (door.is_power()) {
+                                    door.enable_flashing(true);
+                                }
+                            }
+                            DoorClock::set_running(true);
                         }
-                        if (story_entry_ && phase_sec_ + kTimeEpsilon >= kStoryDoorFlashSec) {
+                        if (story_entry_) {
                             for (Door& door : world_.doors()) {
                                 door.update_flash(step_dt);
                             }
@@ -304,14 +419,6 @@ double PlayScene::advance(double dt_sec) {
                         remaining -= step_dt;
                         if (story_entry_ && phase_sec_ + kTimeEpsilon >= kStoryItemsSec) {
                             world_.items().set_visible(true);
-                        }
-                        if (story_entry_ && phase_sec_ + kTimeEpsilon >= kStoryDoorFlashSec
-                            && phase_sec_ - step_dt + kTimeEpsilon < kStoryDoorFlashSec) {
-                            for (Door& door : world_.doors()) {
-                                if (door.is_power()) {
-                                    door.enable_flashing(true, 1);
-                                }
-                            }
                         }
                         if (phase_sec_ + kTimeEpsilon >= kWaitOutsideSec) {
                             world_.mappy().spawn(454.0, 240.0, false, 0);
@@ -399,9 +506,10 @@ double PlayScene::advance(double dt_sec) {
                             }
                             for (Door& door : world_.doors()) {
                                 if (door.is_power()) {
-                                    door.enable_flashing(true, 0);
+                                    door.enable_flashing(true);
                                 }
                             }
+                            DoorClock::set_running(true);
                             entry_stage_ = EntryStage::DoorFlashDelay;
                             phase_sec_ = 0.0;
                         }
@@ -577,9 +685,9 @@ double PlayScene::advance(double dt_sec) {
                     break;
                 }
 
-                const bool blink_on =
-                    one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
-                world_.hud().show_1up_label = blink_on;
+                if (!demo_) {
+                    world_.hud().show_1up_label = one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
+                }
 
                 const double next_blink =
                     (std::floor((play_elapsed_sec_ + blink_base_sec_) / kBlink1UpIntervalSec + 1e-6) + 1.0) * kBlink1UpIntervalSec
@@ -591,12 +699,31 @@ double PlayScene::advance(double dt_sec) {
                 if (respawn_door_flash_pending_ && play_elapsed_sec_ + kTimeEpsilon < kRespawnDoorFlashSec) {
                     step_dt = std::min(step_dt, kRespawnDoorFlashSec - play_elapsed_sec_);
                 }
-                const bool fire_door = door_pulse_pending_;
+                PlayerInput controls{live_move_x_, door_pulse_pending_};
                 door_pulse_pending_ = false;
+                const bool demo_waiting = demo_ && demo_script_delay_sec_ > kTimeEpsilon;
+                if (demo_) {
+                    // The script holds the lever until its next change.
+                    if (demo_waiting) {
+                        step_dt = std::min(step_dt, demo_script_delay_sec_);
+                        controls = PlayerInput{0, false};
+                    } else {
+                        const double to_change = demo_player_.time_to_next_change();
+                        if (to_change > kTimeEpsilon) {
+                            step_dt = std::min(step_dt, to_change);
+                        }
+                        controls = demo_player_.current();
+                    }
+                }
 
-                world_.step(step_dt, PlayerInput{live_move_x_, fire_door});
+                world_.step(step_dt, controls);
                 play_elapsed_sec_ += step_dt;
                 remaining -= step_dt;
+                if (demo_waiting) {
+                    demo_script_delay_sec_ = std::max(0.0, demo_script_delay_sec_ - step_dt);
+                } else if (demo_ && !world_.is_mappy_caught()) {
+                    demo_player_.advance(step_dt);
+                }
                 if (respawn_mappy_stage_ == 1) {
                     // Mappy comes back a step into play, in his walking pose for a step.
                     world_.mappy().spawn(383.0, 240.0, false, 0);
@@ -606,20 +733,18 @@ double PlayScene::advance(double dt_sec) {
                     world_.mappy().clear_pose_override();
                     respawn_mappy_stage_ = 0;
                 }
-                const long long grid_step = static_cast<long long>(
-                    std::floor((advance_start_sec + dt_sec - remaining) / kSimStepSec + 1e-6));
-                if (respawn_door_flash_pending_ && play_elapsed_sec_ + kTimeEpsilon >= kRespawnDoorFlashSec
-                    && grid_step % 3 == kDoorFlashGridPhase) {
+                if (respawn_door_flash_pending_ && play_elapsed_sec_ + kTimeEpsilon >= kRespawnDoorFlashSec) {
                     respawn_door_flash_pending_ = false;
                     for (Door& door : world_.doors()) {
                         if (door.is_power()) {
-                            door.enable_flashing(true, kRespawnDoorFlashFirstStep);
+                            door.enable_flashing(true);
                         }
                     }
+                    DoorClock::set_running(true);
                 }
 
                 HudState& hud = world_.hud();
-                while (next_bonus_idx_ < kBonusScoreThresholds.size()
+                while (!demo_ && next_bonus_idx_ < kBonusScoreThresholds.size()
                        && hud.score_1up >= kBonusScoreThresholds[next_bonus_idx_]) {
                     ++hud.reserve_lives;
                     ++next_bonus_idx_;
@@ -627,6 +752,13 @@ double PlayScene::advance(double dt_sec) {
                 }
 
                 if (world_.is_catch_settled()) {
+                    DoorClock::set_running(false);
+                }
+                if (demo_ && world_.is_catch_settled()) {
+                    world_.mappy().set_pose_override(9);
+                    phase_ = Phase::CaughtAndDeath;
+                    phase_sec_ = 0.0;
+                } else if (world_.is_catch_settled()) {
                     stop_all_bgm();
                     // The label keeps blinking through this step and stays lit from the next.
                     hud.show_1up_label = one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
@@ -664,6 +796,18 @@ double PlayScene::advance(double dt_sec) {
             }
 
             case Phase::CaughtAndDeath: {
+                if (demo_) {
+                    const double step_dt = std::min(remaining, std::max(0.0, kDemoDeathTotalSec - phase_sec_));
+                    phase_sec_ += step_dt;
+                    remaining -= step_dt;
+                    if (phase_sec_ + kTimeEpsilon >= kDemoDeathTotalSec) {
+                        finished_ = true;
+                        DoorClock::set_running(false);
+                        break;
+                    }
+                    update_caught_pose();
+                    break;
+                }
                 world_.catch_up_shown();
                 if (phase_sec_ <= kTimeEpsilon && world_.microwave_busy()) {
                     // The end sequence waits until the wave and its score popup are gone.
@@ -807,7 +951,7 @@ double PlayScene::advance(double dt_sec) {
         const double t = story_clock_sec_ - kStoryBlinkLagSec;
         world_.hud().show_1up_label =
             t < 0.0 || (static_cast<int>(std::floor(t / kBlink1UpIntervalSec + 1e-6)) & 1) != 0;
-    } else if (phase_ == Phase::ActivePlay) {
+    } else if (phase_ == Phase::ActivePlay && !demo_) {
         // The label shows the time after this step.
         world_.hud().show_1up_label = one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
     }
@@ -825,6 +969,7 @@ const char* PlayScene::phase_name() const {
         return bonus_scene_.phase_name();
     }
     switch (phase_) {
+        case Phase::DemoEntry: return "demo_entry";
         case Phase::FirstRoundEntry: return "first_round_entry";
         case Phase::RespawnReady: return "respawn_ready";
         case Phase::RespawnPrePlay: return "respawn_pre_play";
@@ -843,6 +988,31 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
     if (phase_ == Phase::BonusRound) {
         bonus_scene_.collect_draw_commands(out);
         return;
+    }
+
+    if (phase_ == Phase::DemoEntry) {
+        const int k = static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6));
+        if (k == 0) {
+            // The how-to's last picture stays a step: its logo and Mappy over the cleared house.
+            ImageDrawCmd logo;
+            logo.image = "ui/mappy_logo";
+            logo.rel_x = 25.0 / kRefW;
+            logo.rel_y = 80.0 / kRefH;
+            out.sprites.push_back(std::move(logo));
+            ImageDrawCmd mappy;
+            mappy.image = "sprites/mappy";
+            mappy.frame_index = 3;
+            mappy.frame_w = 16;
+            mappy.rel_x = 104.0 / kRefW;
+            mappy.rel_y = 208.0 / kRefH;
+            out.sprites.push_back(std::move(mappy));
+            emit_hud(out, HudState{});
+            return;
+        }
+        if (k < kDemoHouseStep) {
+            emit_hud(out, HudState{});
+            return;
+        }
     }
 
     if (phase_ == Phase::FirstRoundEntry && entry_stage_ == EntryStage::Black) {
@@ -906,6 +1076,17 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
     }
 
     world_.emit_draw(out, true);
+    if (demo_ && demo_game_over_shown_) {
+        const bool spinning = phase_ == Phase::CaughtAndDeath
+            && static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6)) >= death_shock_step_;
+        if (!spinning) {
+            ImageDrawCmd go;
+            go.image = "ui/game_over";
+            go.rel_x = kDemoGameOverX / kRefW;
+            go.rel_y = kDemoGameOverY / kRefH;
+            out.sprites.push_back(std::move(go));
+        }
+    }
     if (phase_ == Phase::ActivePlay && hurry_stage_ == 1) {
         const double sx = world_.camera().world_to_screen_x(hurry_banner_wx_);
         if (sx + 32.0 > 0.0 && sx < kRefW) {

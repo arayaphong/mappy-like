@@ -1,8 +1,9 @@
 #include "app/attract_sequence.hpp"
 
 #include "scenes/boot_self_test_scene.hpp"
-#include "scenes/demo_play_scene.hpp"
+#include "scenes/demo_script.hpp"
 #include "scenes/howto_scene.hpp"
+#include "scenes/play_scene.hpp"
 #include "scenes/sprite_test_scene.hpp"
 #include "scenes/starring_scene.hpp"
 #include "scenes/title_scene.hpp"
@@ -30,11 +31,14 @@ bool build_attract_sequence(const std::filesystem::path& assets_dir,
     sequence.add_scene(std::make_unique<StarringScene>());
     sequence.add_scene(std::make_unique<HowtoScene>());
 
-    auto demo_play = std::make_unique<DemoPlayScene>();
-    if (!demo_play->load(assets_dir / "data" / "demo_play_inputs.tsv", error)) {
+    // The demo is a game on round 1 played by a script.
+    DemoScript script;
+    if (!script.load(assets_dir / "data" / "demo_play_inputs.tsv", error)) {
         error += " (run `python3 tools/asset-rip.py` first)";
         return false;
     }
+    auto demo_play = std::make_unique<PlayScene>();
+    demo_play->start_demo(script);
     sequence.add_scene(std::move(demo_play));
     sequence.add_scene(std::make_unique<Top5Scene>());
     return true;

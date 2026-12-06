@@ -77,6 +77,8 @@ public:
     void begin_trap_fall(double land_uy);
     double wx() const { return wx_; }
     double uy() const { return uy_; }
+    // Height after one more step of a plain shaft fall or rise (otherwise the height now).
+    double shaft_lead_uy(double dt_sec) const;
     bool facing_right() const { return facing_right_; }
     std::size_t shaft_idx() const { return shaft_idx_; }
 
@@ -118,6 +120,11 @@ private:
     double dip_shift_uy_ = 0.0;      // the current shaft's bottom floor minus the ground floor
     int fall_contact_step_ = 0;
     bool dip_from_floor0_ = false;
+    // The falling-pose count shown last before a shaft fall met the trampoline: it holds through the dip.
+    int fall_pose_count_ = 0;
+    // Where the falling-pose count starts in a shaft fall, and where a ceiling bounce holds it.
+    int fall_pose_base_ = 0;
+    int ceiling_pose_count_ = 0;
     int target_floor_idx_ = 0;
     double bounce_base_uy_ = 240.0;
     int rise_aim_dir_ = 0;
@@ -141,6 +148,7 @@ private:
     ShownPose entry_shown_;
     std::vector<Trampoline> entry_trampolines_;
     int pose_index() const;
+    int rise_pose_count() const;
     double rise_latch_sec_ = 0.0;
     double ceiling_base_uy_ = 64.0;
     double walk_speed_px_per_sec_ = 0.0;

@@ -218,6 +218,7 @@ void CatActor::reset() {
     waiting_for_ceil_dip_ = false;
     behind_items_ = false;
     sitting_pose_ = false;
+    sitting_until_next_step_ = false;
     hide_timer_sec_ = 0.0;
     chimney_rest_sec_ = 0.0;
     chimney_wait_sec_ = 0.0;
@@ -547,7 +548,7 @@ void CatActor::update_meowky_ai(const LiveUpdateContext& ctx) {
                     state_sec_ = 0.0;
                 }
             } else if (state_ == State::TrampolineRise &&
-                       std::floor(uy_ + 1e-6) <= std::floor(ctx.mappy_uy + 1e-6)) {
+                       std::floor(uy_ + 1e-6) <= std::floor(ctx.mappy_shaft_lead_uy + 1e-6)) {
                 // Any cat rising to Mappy's height (whole pixels) steps off toward his side.
                 begin_aimed_rise(mappy_side(ctx));
             }
@@ -680,7 +681,8 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
         case AiGoal::SurprisedBehindItem:
             hide_timer_sec_ -= dt_sec;
             if (hide_timer_sec_ <= 1e-9) {
-                sitting_pose_ = false;
+                // The first step out still shows him sitting; the walk poses start on the next.
+                sitting_until_next_step_ = true;
                 move_dir_ = patrol_hdir_;
                 facing_right_ = (move_dir_ > 0);
                 state_ = State::Walk;
@@ -887,7 +889,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
 
             const double shaft_bottom_uy = (shaft_idx_ < ctx.layout.shafts.size())
                 ? ctx.layout.shafts[shaft_idx_].bottom_floor_uy : ctx.layout.bottom_floor_uy;
-            if (uy_ >= shaft_bottom_uy) {
+            if (uy_ + 1e-6 >= shaft_bottom_uy) {
                 // The step that lands on the trampoline leaves the pose counter alone.
                 anim_count_ = count_before;
                 anim_pose_ = pose_before;
@@ -904,7 +906,8 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                     state_ = State::TrampolineRise;
                     state_sec_ = 0.0;
                 } else {
-                    // The dip goes on from where the fall crossed the floor line.
+                    // The dip goes on from where the fall crossed the floor line, at least 1 px under it.
+                    uy_ = std::max(uy_, shaft_bottom_uy + 1.0);
                     dip_start_uy_ = uy_;
                     dip_duration_sec_ = dip_sec;
                     state_ = State::TrampolineDip;
@@ -1213,6 +1216,10 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
 void CatActor::update_live(double dt_sec, LiveUpdateContext& ctx) {
     if (control_mode_ != ControlMode::LiveAi || state_ == State::Inactive || dt_sec <= 0.0) {
         return;
+    }
+    if (sitting_until_next_step_) {
+        sitting_until_next_step_ = false;
+        sitting_pose_ = false;
     }
 
     if (!is_swept() && state_ != State::BellStunned && state_ != State::TrapFall

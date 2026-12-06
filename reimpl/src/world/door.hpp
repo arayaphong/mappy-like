@@ -6,13 +6,30 @@
 
 namespace mappy {
 
+// Game-wide door clock. One counter for the whole game counts down every step; while the doors run,
+// the door work happens each time its low three bits read 5, and the counter starts over from 0.
+// Every door swing step and every power-door colour change waits for this beat.
+class DoorClock {
+public:
+    static void reset();
+    static void advance(double dt_sec);
+    static void set_running(bool running);
+    static bool running();
+    // Number of beats since the game started.
+    static long beats();
+    // Beats before this step's door work: a door asked to move during a step still takes
+    // that step's beat (the door work runs after everyone else).
+    static long beats_before_step();
+};
+
 // Mansion door (normal wooden door or flashing power microwave door).
 // Uses continuous progress [0..3] for Hybrid Smooth rendering.
 class Door {
 public:
     Door(double wx, double uy, bool is_power, bool opens_right);
 
-    void enable_flashing(bool enabled, int initial_step = 1);
+    // Power doors take the game-wide colour on every door clock beat from now on.
+    void enable_flashing(bool enabled);
     void set_closed_color_idx(int idx) { closed_color_idx_ = idx; }
     void update_flash(double dt_sec);
 
@@ -59,16 +76,18 @@ private:
 
     bool opening_ = false;
     double open_sec_ = 0.0;
+    double microwave_fired_sec_ = 0.0;
+    bool microwave_due_ = false;
     double progress_ = 0.0;
     bool closing_ = false;
-    double close_sec_ = 0.0;
     bool fired_microwave_ = false;
     bool mappy_request_ = false;
 
+    long swing_seen_beats_ = 0;
     bool flashing_ = false;
-    double flash_sec_ = 0.0;
-    int flash_initial_step_ = 1;
+    long flash_start_beats_ = 0;
     int closed_color_idx_ = 0;
+    int leaf_palette_ = 0;
 
     bool emitted_slam_ = false;
     bool emitted_microwave_ = false;

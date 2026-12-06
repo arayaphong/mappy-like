@@ -11,7 +11,6 @@ namespace {
 constexpr double kScorePopupSec = 121.0 * kSimStepSec;
 constexpr double kMultiplierBadgeSec = 120.0 * kSimStepSec;
 constexpr double kBlinkToggleSec = 4.0 * kSimStepSec;
-constexpr double kMultColorStepSec = 4.0 * kSimStepSec;
 constexpr int kMaxMultiplier = 6;
 }  // namespace
 
@@ -114,9 +113,13 @@ void ItemSystem::step(double dt_sec,
         } else {
             if (count_uncollected_in_pair(inst.def.pair_id) > 0) {
                 active_blink_pair_ = inst.def.pair_id;
-                for (Instance& other : items_) {
+                // The goods are counted in list order: a partner after the taken one has its
+                // first blink step counted on this step, one before it only from the next.
+                const std::size_t taken = static_cast<std::size_t>(&inst - items_.data());
+                for (std::size_t j = 0; j < items_.size(); ++j) {
+                    Instance& other = items_[j];
                     if (!other.collected && other.def.pair_id == inst.def.pair_id) {
-                        other.blink_sec = 0.0;
+                        other.blink_sec = (j > taken) ? 0.0 : -kSimStepSec;
                     }
                 }
             } else {
@@ -136,6 +139,25 @@ void ItemSystem::step(double dt_sec,
     }
 }
 
+double ItemSystem::badge_colour_sec_ = 0.0;
+
+bool ItemSystem::badge_on_screen(const Instance& inst, const Camera& cam) const {
+    if (!visible_ || !inst.collected || inst.mult_badge < 0 || inst.popup_sec + kTimeEpsilon >= kMultiplierBadgeSec) {
+        return false;
+    }
+    const double mx = cam.world_to_screen_x(inst.def.score_wx + 16.0);
+    return mx + 16.0 > 0.0 && mx < kRefW;
+}
+
+void ItemSystem::step_badge_colour(double dt_sec, const Camera& cam) {
+    for (const Instance& inst : items_) {
+        if (badge_on_screen(inst, cam)) {
+            badge_colour_sec_ += dt_sec;
+            return;
+        }
+    }
+}
+
 void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
     if (!visible_) {
         return;
@@ -143,10 +165,10 @@ void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
 
     for (const Instance& inst : items_) {
         if (!inst.collected) {
-            if (active_blink_pair_ == inst.def.pair_id
-                && inst.blink_sec + kTimeEpsilon >= inst.def.blink_delay_sec) {
-                const double phase_sec = std::max(0.0, inst.blink_sec - inst.def.blink_delay_sec);
-                if ((static_cast<int>(std::floor(phase_sec / kBlinkToggleSec + 1e-6)) & 1) != 0) {
+            if (active_blink_pair_ == inst.def.pair_id) {
+                // Shown for 4 steps, hidden for 4 (a partner earlier in the list starts a step late).
+                if (inst.blink_sec > -kTimeEpsilon
+                    && (static_cast<int>(std::floor(inst.blink_sec / kBlinkToggleSec + 1e-6)) & 1) != 0) {
                     continue;
                 }
             }
@@ -178,8 +200,9 @@ void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
             if (inst.mult_badge >= 0 && inst.popup_sec + kTimeEpsilon < kMultiplierBadgeSec) {
                 const double mx = cam.world_to_screen_x(inst.def.score_wx + 16.0);
                 if (mx + 16.0 > 0.0 && mx < kRefW) {
-                    const double total_phase_sec = inst.popup_sec + inst.def.mult_phase_sec;
-                    const int pal = static_cast<int>(std::floor(total_phase_sec / kMultColorStepSec + 1e-6)) % 3;
+                    // Colours 0, 1, 2 for 4 steps each, from the first step the clock ran.
+                    const int ticks = static_cast<int>(std::floor(badge_colour_sec_ / kSimStepSec + 1e-6));
+                    const int pal = ((((ticks - 1) % 12) + 12) % 12) / 4;
                     ImageDrawCmd mcmd;
                     mcmd.image = "sprites/multipliers";
                     mcmd.frame_index = inst.mult_badge * 3 + pal;

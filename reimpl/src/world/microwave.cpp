@@ -40,10 +40,10 @@ void MicrowaveBeam::reset() {
 void MicrowaveBeam::fire(double wx, double uy, int dir) {
     active_ = true;
     start_wx_ = wx;
-    wx_ = wx;
     uy_ = uy;
     dir_ = (dir >= 0) ? 1 : -1;
     age_sec_ = 0.0;
+    wx_ = wx;
 }
 
 MicrowaveBeam::StepResult MicrowaveBeam::update(double dt_sec, double scroll_px) {
@@ -160,7 +160,8 @@ void MicrowaveBeam::emit_draw(FrameDrawList& out, const Camera& cam) const {
             cmd.frame_w = 16;
             cmd.rel_x = std::floor(sx + 1e-6) / kRefW;
             cmd.rel_y = Camera::to_rel_y(uy_);
-            cmd.flip_h = (dir_ > 0);
+            // Its first step is drawn unflipped whichever way it goes.
+            cmd.flip_h = (dir_ > 0) && age_steps > 0;
             out.sprites.push_back(std::move(cmd));
         }
     }

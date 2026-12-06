@@ -62,8 +62,6 @@ struct ItemDef {
     double score_uy = 0.0;
     double pickup_left_ext = 5.0;
     double pickup_right_ext = 2.0;
-    double blink_delay_sec = 0.0;
-    double mult_phase_sec = 0.0;
 };
 
 // A bell hanging above an outer shaft (rounds 8-10), in the cats' world coordinates.

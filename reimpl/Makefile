@@ -41,7 +41,7 @@ SRCS    := \
 	src/scenes/title_scene.cpp \
 	src/scenes/starring_scene.cpp \
 	src/scenes/howto_scene.cpp \
-	src/scenes/demo_play_scene.cpp \
+	src/scenes/demo_script.cpp \
 	src/scenes/top5_scene.cpp \
 	src/scenes/name_entry_scene.cpp \
 	src/scenes/credit_scene.cpp \

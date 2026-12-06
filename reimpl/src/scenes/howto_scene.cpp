@@ -2,6 +2,7 @@
 
 #include "core/constants.hpp"
 #include "core/hud.hpp"
+#include "world/door.hpp"
 #include "world/mansion_layout.hpp"
 
 #include <algorithm>
@@ -91,7 +92,6 @@ void HowtoScene::reset() {
     stage_ = Stage::IntroHold;
     stage_sec_ = 0.0;
     finished_ = false;
-    power_flash_started_ = false;
     microwave_stepped_back_ = false;
     floor1_pause_applied_ = false;
     items_revealed_ = false;
@@ -127,6 +127,9 @@ void HowtoScene::on_enter_stage(Stage s) {
             break;
 
         case Stage::DoorIntro:
+            // The power door flashes on the door clock from the moment the text shows.
+            world_.doors()[1].enable_flashing(true);
+            DoorClock::set_running(true);
             break;
 
         case Stage::MeowkyApproach:
@@ -185,8 +188,10 @@ PlayerInput HowtoScene::current_input() const {
         case Stage::WalkToLeftShaft:
             return PlayerInput{(stage_sec_ + kTimeEpsilon < 13.0 * kSimStepSec) ? -1 : 0, false};
 
+        case Stage::TrampolineTextHold:
         case Stage::LeftTrampBounce:
-            return PlayerInput{(stage_sec_ + kTimeEpsilon >= 5.0 * kSimStepSec) ? +1 : 0, false};
+            // Right from the step the world moves again (the hold's last step), through the dip.
+            return PlayerInput{+1, false};
 
         case Stage::PostDoorWalk:
             return PlayerInput{(stage_sec_ + kTimeEpsilon < 74.0 * kSimStepSec) ? +1 : 0, false};
@@ -226,11 +231,6 @@ void HowtoScene::advance_step(double step_sec) {
         if (next_sec + kTimeEpsilon >= 1.0 * kSimStepSec) {
             world_.mappy().clear_pose_override();
         }
-    } else if (stage_ == Stage::DoorIntro) {
-        if (!power_flash_started_ && next_sec + kTimeEpsilon >= 1.0 * kSimStepSec) {
-            power_flash_started_ = true;
-            world_.doors()[1].enable_flashing(true);
-        }
     } else if (stage_ == Stage::PostDoorWalk) {
         if (next_sec + kTimeEpsilon >= 75.0 * kSimStepSec) {
             world_.mappy().set_pose_override(0);
@@ -267,12 +267,6 @@ void HowtoScene::advance_step(double step_sec) {
 
     const PlayerInput in = current_input();
     world_.step(step_sec, in);
-
-    // Keep power door closed-color flash aligned with start of DoorIntro phase.
-    if (stage_ == Stage::DoorIntro && power_flash_started_ && stage_sec_ + kTimeEpsilon < 1.0 * kSimStepSec) {
-        world_.doors()[1].enable_flashing(false);
-        world_.doors()[1].enable_flashing(true);
-    }
 
     stage_sec_ += step_sec;
 }

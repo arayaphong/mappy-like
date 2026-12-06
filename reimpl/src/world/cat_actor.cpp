@@ -94,6 +94,8 @@ constexpr double kGoroChimneyRestSec = 256.0 * kSimStepSec;
 
 constexpr double kChimneyDropWx = 221.0;
 constexpr double kChimneySpawnUy = 16.0;
+// The falling-pose count a cat drops from the chimney with.
+constexpr int kChimneyDropPoseCount = 0x01;
 constexpr double kTopFloorUy = 80.0;
 constexpr double kBottomFloorUy = 240.0;
 constexpr double kFloorSpacing = 32.0;
@@ -356,9 +358,15 @@ void CatActor::enter_chimney_wait(int slot_index) {
     if (control_mode_ != ControlMode::LiveAi || state_ == State::Inactive) {
         return;
     }
+    if (state_ == State::SweptByWave) {
+        // The wave's last step, the one it ends in, carries no cat.
+        wx_ -= move_dir_ * kWaveCarrySpeedPxPerSec * kSimStepSec;
+    }
     state_ = State::ChimneyWait;
+    state_sec_ = 0.0;
     chimney_wait_sec_ = static_cast<double>(4 + std::max(0, slot_index)) * 33.0 * kSimStepSec;
-    wx_ = kChimneyDropWx;
+    // Only the whole pixel moves to the chimney: the fraction of a pixel stays.
+    wx_ = kChimneyDropWx + (wx_ - std::floor(wx_ + 1e-9));
     uy_ = kChimneySpawnUy;
     move_dir_ = 0;
     behind_items_ = false;
@@ -729,12 +737,16 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             break;
 
         case State::ChimneyWait:
+            state_sec_ += dt_sec;
             chimney_wait_sec_ -= dt_sec;
             if (chimney_wait_sec_ <= 0.0) {
-                begin_shaft_fall(kChimneyDropWx, kChimneySpawnUy);
+                begin_shaft_fall(wx_, kChimneySpawnUy);
+                anim_count_ = kChimneyDropPoseCount;
                 ai_goal_ = (kind_ == Kind::Goro) ? AiGoal::Patrol : AiGoal::ChaseMappy;
                 waiting_for_rise_ = false;
                 waiting_for_ceil_dip_ = false;
+                step_live_physics(dt_sec, ctx);  // it drops at once
+                return;
             }
             break;
 
@@ -883,6 +895,11 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             }
             if (chimney_floor_uy > 0.0 && uy_ >= chimney_floor_uy) {
                 uy_ = chimney_floor_uy;
+                // The landing step leaves the pose counter alone.
+                anim_count_ = count_before;
+                anim_pose_ = pose_before;
+                anim_flip_ = flip_before;
+                anim_tick_sec_ = tick_before;
                 if (kind_ == Kind::Goro) {
                     sitting_pose_ = true;
                     facing_right_ = false;
@@ -1333,6 +1350,10 @@ int CatActor::select_sprite_frame() const {
             return 4 + (step & 1);
         }
 
+        case State::Idle:
+            // A live cat that has just landed still shows the pose it fell in.
+            return (control_mode_ == ControlMode::LiveAi) ? anim_pose_ : 0;
+
         case State::Walk: {
             if (control_mode_ == ControlMode::LiveAi) {
                 return anim_pose_;
@@ -1447,8 +1468,10 @@ void CatActor::capture_shown() {
                    && control_mode_ == ControlMode::LiveAi)
         ? false
         : (counted ? anim_flip_ : facing_right_);
-    // A cat the wave carried off waits on top of the chimney, still in its swept picture.
-    shown_.visible = state_ != State::Inactive;
+    // A cat the wave carried off waits on top of the chimney, still in its swept picture,
+    // from the step after it is put there.
+    shown_.visible = state_ != State::Inactive
+        && !(state_ == State::ChimneyWait && state_sec_ < kTimeEpsilon);
     shown_.behind_items = behind_items_;
     shown_.valid = true;
 }

@@ -15,6 +15,7 @@ constexpr std::array<int, 10> kWaveScorePoints = {
 constexpr double kBeamSpeedPxPerSec = 1.25 / kSimStepSec;
 constexpr double kScoreSpeedPxPerSec = 3.0 / kSimStepSec;
 constexpr int kScorePaletteLeadSteps = 7;
+constexpr double kScoreColourStopPx = -20.0;
 }  // namespace
 
 void MicrowaveBeam::reset() {
@@ -66,7 +67,10 @@ MicrowaveBeam::StepResult MicrowaveBeam::update(double dt_sec, double scroll_px)
 
     if (score_active_) {
         score_scroll_px_ = scroll_px;
-        score_age_sec_ += dt_sec;
+        // Its colours stop cycling once the lead number is well past the left edge.
+        if (!(score_dir_ < 0 && score_wx_ - scroll_px <= kScoreColourStopPx)) {
+            score_age_sec_ += dt_sec;
+        }
         score_wx_ += score_dir_ * kScoreSpeedPxPerSec * dt_sec;
 
         if (score_dir_ < 0) {

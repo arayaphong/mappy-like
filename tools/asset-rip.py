@@ -6,6 +6,7 @@
 
 Active runtime assets for `reimpl/` are written to grouped folders in `assets/` (tracked in Git):
   sprites/mappy.png          320 x 16 RGBA full Mappy animation sheet (20 frames of 16x16)
+  sprites/microwave.png      48 x 32 RGBA microwave wave ($32 over $33) in its 3 colours
   sprites/goro.png           208 x 16 RGBA full Goro (boss cat) sheet (13 frames of 16x16, 10-12 the item bonus)
   sprites/meowky.png         128 x 16 RGBA full Meowky animation sheet (8 frames of 16x16)
   sprites/items.png           80 x 16 RGBA 5 collectible items (Radio, TV, Computer, Painting, Safe; 16x16 each)
@@ -1521,6 +1522,20 @@ def build_meowky_strip(sprites, rgb_list, sprite_lut):
     ])
 
 
+def build_microwave_strip(sprites, rgb_list, sprite_lut):
+    """48 x 32 RGBA microwave wave: $32 over $33 in palettes 0, 1, 2 (one 16 x 32 frame each)."""
+    width, height = 48, 32
+    rgba = bytearray(width * height * 4)
+    for pal in (0, 1, 2):
+        for half, sid in enumerate((0x32, 0x33)):
+            _, _, part = build_anim_strip(sprites, (sid,), rgb_list, sprite_lut, palette=pal)
+            for py in range(16):
+                src = py * 16 * 4
+                dst = ((half * 16 + py) * width + pal * 16) * 4
+                rgba[dst:dst + 64] = part[src:src + 64]
+    return width, height, rgba
+
+
 def build_wave_scores_strip(sprites, rgb_list, sprite_lut):
     # 0x40..0x4B (00, 2, 4, 8, 12, 16, 20, 30, 40, 50, 60, x2) x palettes 0..2 = 36 frames
     strips = []
@@ -1667,6 +1682,9 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     ws_w, ws_h, ws_rgba = build_wave_scores_strip(sprites, rgb_list, sprite_lut)
     write_rgba_png(out_dir / "sprites/wave_scores.png", ws_w, ws_h, ws_rgba)
 
+    mw_w, mw_h, mw_rgba = build_microwave_strip(sprites, rgb_list, sprite_lut)
+    write_rgba_png(out_dir / "sprites/microwave.png", mw_w, mw_h, mw_rgba)
+
     # Unused raw reference dumps in tmp/:
     sw, sh, s_rgba = build_sprite_sheet(sprites, rgb_list, sprite_lut)
     write_rgba_png(tmp_dir / "sprites.png", sw, sh, s_rgba)
@@ -1695,6 +1713,7 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "sprites/bell.png",
         "sprites/multipliers.png",
         "sprites/wave_scores.png",
+        "sprites/microwave.png",
         "ui/mappy_logo.png",
         "ui/namco_logo.png",
         "ui/round_rose.png",

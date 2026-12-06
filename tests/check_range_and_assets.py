@@ -143,9 +143,12 @@ def check_assets():
     flat_leftovers = [p.name for p in ASSETS_DIR.iterdir() if p.is_file()]
     check(not flat_leftovers,
           f"assets/ files are grouped into subdirectories without flat leftovers ({flat_leftovers})")
+    microwave_img = Image.open(ASSETS_DIR / "sprites/microwave.png")
+    check(microwave_img.size == (48, 32),
+          f"sprites/microwave.png holds the 3 colour frames of the 16x32 microwave ({microwave_img.size})")
     check(not (ASSETS_DIR / "house/microwave.png").exists()
           and not (ASSETS_DIR / "house/house_howto_bg.png").exists(),
-          "procedural microwave & single-scene house_howto_* PNGs are not generated")
+          "no house/microwave.png and no single-scene house_howto_* PNGs")
     check(spr_img.size == (2048, 256) and til_img.size == (2048, 512),
           f"raw reference sheets in tmp/: sprites={spr_img.size}, tiles={til_img.size}")
     check(not (ASSETS_DIR / "sprites.png").exists() and not (ASSETS_DIR / "tiles.png").exists(),
@@ -247,109 +250,18 @@ def check_reimpl_sprite_test():
     check(rc == 0 and "Matched 957 frames (frames 1017-1973)" in line,
           f"reimpl/mappy matches master on starring (1017-1973): {line[:85]}")
 
-    # Frames 2392-2393 and 2395-2396 intentionally render smooth hybrid in-between door widths
-    # while all 4 door keyframes (2390, 2391, 2394, 2397+) match master bit-for-bit.
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "1975", "--to", "2391")
-    check(rc == 0 and "Matched 417 frames (frames 1975-2391)" in line,
-          f"reimpl/mappy matches master on howto-house..door-swing1 (1975-2391): {line[:85]}")
+    # How-to (doors, power door, microwave sprite) through the demo-play clear, all pixel-exact.
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "1975", "--to", "3639")
+    check(rc == 0 and "Matched 1665 frames (frames 1975-3639)" in line,
+          f"reimpl/mappy matches master on how-to..demo-play clear (1975-3639): {line[:85]}")
 
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "2394", "--to", "2394")
-    check(rc == 0 and "Matched 1 frame (frame 2394)" in line or "Matched 1 frames (frames 2394-2394)" in line,
-          f"reimpl/mappy matches master on door-swing2 keyframe (2394): {line[:85]}")
-
-    # Power door swing also uses hybrid smooth interpolation on frames 2608-2609 and 2611-2612,
-    # while all 4 keyframes (2606, 2607, 2610, 2613+) match master bit-for-bit.
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "2397", "--to", "2607")
-    check(rc == 0 and "Matched 211 frames (frames 2397-2607)" in line,
-          f"reimpl/mappy matches master on door-open..power-swing1 (2397-2607): {line[:85]}")
-
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "2610", "--to", "2610")
-    check(rc == 0 and ("Matched 1 frame (frame 2610)" in line or "Matched 1 frames (frames 2610-2610)" in line),
-          f"reimpl/mappy matches master on power-swing2 keyframe (2610): {line[:85]}")
-
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "2613", "--to", "2613")
-    check(rc == 0 and ("Matched 1 frame (frame 2613)" in line or "Matched 1 frames (frames 2613-2613)" in line),
-          f"reimpl/mappy matches master on power-open keyframe (2613): {line[:85]}")
-
-    check_procedural_microwave_window()
-
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "2725", "--to", "3631")
-    check(rc == 0 and "Matched 907 frames (frames 2725-3631)" in line,
-          f"reimpl/mappy matches master on post-microwave..howto-copyright (2725-3631): {line[:85]}")
-
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "3632", "--to", "3639")
-    check(rc == 0 and "Matched 8 frames (frames 3632-3639)" in line,
-          f"reimpl/mappy matches master on demo-play transition clear (3632-3639): {line[:85]}")
-
+    # 3640: MAME shows the house half drawn (the same as coin-start 1996-1997); not compared.
     rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "3641", "--to", "3767")
     check(rc == 0 and "Matched 127 frames (frames 3641-3767)" in line,
           f"reimpl/mappy matches master on demo-play Round 1 & intro (3641-3767): {line[:85]}")
 
     check_demo_play_semantic()
     check_top5_scene()
-
-
-def check_procedural_microwave_window():
-    """Semantic + masked pixel check on 2614-2724 where procedural radiating vector microwave sweeps."""
-    master = Master("idle")
-    total_reimpl_frames = (2724 - 410) + 1  # 2315
-    outside_mismatch = None
-    min_wave_pixels = None
-    checked_frames = 0
-    onscreen_wave_frames = 0
-
-    with ReimplTrace(REIMPL_BIN, total_reimpl_frames) as trace:
-        for rf, raster, _ in trace:
-            mf = 410 + rf
-            if mf < 2614:
-                continue
-            checked_frames += 1
-            age = mf - 2614
-            beam_sx = 160.0 - age * 1.25 - 37.0
-            ux0 = max(0, math.floor(beam_sx) - 2)
-            ux1 = min(224, math.ceil(beam_sx) + 18)
-
-            # Raw 288x224 raster maps upright (ux, uy) -> raw row ry = 223 - ux, col rx = uy.
-            ref = master.raster(mf)
-            if ref is not None and outside_mismatch is None:
-                row_stride = 288 * 4
-                c_start = 224 * 4
-                c_end = 256 * 4
-                r_mv = memoryview(raster)
-                m_mv = memoryview(ref)
-                for ry in range(224):
-                    ux = 223 - ry
-                    base = ry * row_stride
-                    if ux0 <= ux < ux1:
-                        if r_mv[base:base + c_start] != m_mv[base:base + c_start] or \
-                           r_mv[base + c_end:base + row_stride] != m_mv[base + c_end:base + row_stride]:
-                            outside_mismatch = (mf, ux)
-                            break
-                    else:
-                        if r_mv[base:base + row_stride] != m_mv[base:base + row_stride]:
-                            outside_mismatch = (mf, ux)
-                            break
-
-            if beam_sx >= 0.0 and beam_sx + 16.0 <= 224.0:
-                onscreen_wave_frames += 1
-                bx0 = max(0, math.floor(beam_sx))
-                bx1 = min(224, math.ceil(beam_sx) + 16)
-                wave_px = 0
-                for ux in range(bx0, bx1):
-                    ry = 223 - ux
-                    base = ry * 288 * 4
-                    for uy in range(224, 256):
-                        off = base + uy * 4
-                        if max(raster[off], raster[off + 1], raster[off + 2]) >= 120:
-                            wave_px += 1
-                if min_wave_pixels is None or wave_px < min_wave_pixels:
-                    min_wave_pixels = wave_px
-        trace.finish()
-
-    check(checked_frames == 111 and outside_mismatch is None,
-          f"2614-2724 pixels outside beam box match master bit-for-bit ({checked_frames} frames, mismatch={outside_mismatch})")
-    check(onscreen_wave_frames == 99 and min_wave_pixels is not None and min_wave_pixels >= 20,
-          f"2614-2712 procedural vector microwave renders >=20 wave pixels/frame (frames={onscreen_wave_frames}, min_px={min_wave_pixels})")
 
 
 def check_demo_play_semantic():
@@ -505,7 +417,7 @@ def check_demo_play_semantic():
     check(tramp_blue_seen and tramp_yellow_seen,
           f"demo-play shaft trampoline fatigue colors seen: blue={tramp_blue_seen}, yellow={tramp_yellow_seen}")
     check(wave_frames >= 80,
-          f"demo-play 4620+ rightward procedural microwave renders across beam window (frames={wave_frames})")
+          f"demo-play 4620+ rightward microwave sprite renders across beam window (frames={wave_frames})")
 
     # Regression check: uneven variable dt_sec substeps (0.37+0.41+0.22) must preserve
     # real-time pacing across all semantic milestones without tick accumulators.

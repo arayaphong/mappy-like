@@ -67,17 +67,9 @@ struct DoorDrawCmd {
     int closed_color_idx = 0;  // closed color frame index for power door (0..4)
 };
 
-// Procedural radiating vector microwave beam drawn in sprite layer (no sprite PNG).
-struct MicrowaveDrawCmd {
-    double rel_x = 0.0;       // left edge of 16x32 reference beam box as fraction of 224
-    double rel_y = 0.0;       // top edge as fraction of 288
-    double age_sec = 0.0;     // continuous seconds elapsed since fired
-    bool dir_right = false;   // false = fires left, true = fires right
-};
-
 // Layered draw list:
-//   1. background images, hybrid doors, procedural trampolines & text
-//   2. sprites, logos & procedural microwave beams
+//   1. background images, doors, procedural trampolines & text
+//   2. sprites & logos
 //   3. foreground high-priority images & text
 struct FrameDrawList {
     std::vector<ImageDrawCmd> bg_images;
@@ -85,7 +77,6 @@ struct FrameDrawList {
     std::vector<TrampolineDrawCmd> bg_trampolines;
     std::vector<TextDrawCmd> bg_texts;
     std::vector<ImageDrawCmd> sprites;
-    std::vector<MicrowaveDrawCmd> sprite_microwaves;
     std::vector<ImageDrawCmd> fg_images;
     std::vector<TextDrawCmd> fg_texts;
 
@@ -95,7 +86,6 @@ struct FrameDrawList {
         bg_trampolines.clear();
         bg_texts.clear();
         sprites.clear();
-        sprite_microwaves.clear();
         fg_images.clear();
         fg_texts.clear();
     }

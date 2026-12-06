@@ -5959,7 +5959,7 @@ draw_rules:
     reimpl:
       object: MicrowaveBeam
       property: null
-      note: "emit_draw: the wave is a procedural MicrowaveDrawCmd, the popup sprites/wave_scores tiles"
+      note: "emit_draw: the wave is sprites/microwave (16x32, tile $32 over $33, not flipped going left), the popup sprites/wave_scores tiles"
     params: []
   - id: microwave.palette
     object: microwave
@@ -5971,7 +5971,7 @@ draw_rules:
     reimpl:
       object: MicrowaveBeam
       property: null
-      note: "emit_draw: pal = (age frames / 4) % 3 for the popup; the procedural wave blends the three colours"
+      note: "emit_draw: frame (age steps / 4) % 3 of sprites/microwave (palettes 0, 1, 2) and of the popup"
     params:
       - {name: colour_step, rom: 4, rom_unit: frame, reimpl: 0.066, reimpl_unit: s, evidence: ["$C9F0-$C9F2"]}
   - id: microwave.popup_sprites
@@ -6491,6 +6491,77 @@ draw_rules:
       property: goro_mode_
       note: "kGoroLeaveStep, kScrollOutStartStep, kBoardGoneStep (the recorded run's end), kSceneEndStep; Goro's hop is a straight line (kGoroHopSteps, kGoroHopDropX)"
     params: []
+
+  - id: flow.title_screen
+    object: flow
+    derived_from: [flow.mode, flow.scroll]
+    rule: "Title (idle): the first pass after power-on starts at $A12C and fills the bottom row $0780-$07BF with spaces ($20, 789); then ($A185, 790) $1402 = 0 and the title tune; 801-802 the scroll area $0000-$077F is filled with $5D (blank) and $1389 = $FF, 'NAMCO PRESENTS' at $0683; 30 frames later (833) the MAPPY logo is put in the sprites from $A275 (5 bytes each: tile and attr at $1152 + 2n, y and x at +$80, the high bits at +$100, up to a zero word); 60 frames later the copyright lines and 'STARRING' to the right of the tilemap; 120 frames later (1016) $1389 goes down 2 a frame until it is 1 or less (1142). Later passes start at $A185, so the bottom row keeps the round flag the demo drew"
+    writer_pcs: ["$A13F", "$A189", "$A19C", "$A1A5", "$A1C5", "$A1C9", "$A1CF", "$A21A"]
+    confidence: verified
+    evidence: ["$A12C-$A225", "idle 789 ($A13F), 790 ($A189), 801-802 ($A19C), 802 ($A1A5), 833 (logo sprites), 1016-1142 ($A21A, 127 frames)", "pixel-identical with reimpl/ from 410 to 1973 (check_range_and_assets)"]
+    reimpl:
+      object: TitleScene
+      property: phase_
+      note: "kPhaseHoldSec (NAMCO PRESENTS, the logo, the copyright); the scroll is StarringScene Phase::ScrollToStarring (kScrollSpeedRelX, 2 px a step)"
+    params:
+      - {name: title_scroll_speed, rom: 2, rom_unit: px, reimpl: 2.0, reimpl_unit: px, evidence: ["$A215-$A21A"]}
+
+  - id: flow.starring
+    object: flow
+    derived_from: [flow.scroll]
+    rule: "Starring ($A2AE, 60 frames after the title scroll): $A42D moves the 11 logo sprites (y at $11D3 + 2n, the high bit at $1253 + 2n) down 2 px a frame (1203-1230, 1291-1299, 1360-1382, 1443-1451, 1512-1535, 1596-1611, 1673-1706, 1918-1941) and the script waits on the logo's y $11D3: at $7A (1211) Mappy at sprite $111A (tile $07, attr 0, y $79, x $84) and his name; at $A0 'AS MICRO POLICE', 60 frames; at $B2 (1299) Goro at $111C (tile $0F, y $7A, x $C2) and 'GORO'; 60 frames; at $E0 'AS BOSS THE BIG BIT'; 60 frames; at $F2 (1451) a Meowky at $111E (tile $17, y $78, x $0102) and 'MEOWKY'; 60 frames; at $22 'AS NAUGHTY FOLKS'; 60 frames; at $42 60 frames, then (1672) every logo y + $C2 with its high bit cleared (the logo goes back over the top); at $48 210 frames, then (1917) the three cast sprites hidden (y cleared) and the screen cleared; at $78 30 frames, then the how-to ($A496)"
+    writer_pcs: ["$A2C4", "$A2C6", "$A2CA", "$A2D0", "$A2D4", "$A2D8", "$A322", "$A324", "$A328", "$A32E", "$A332", "$A336", "$A382", "$A384", "$A388", "$A38E", "$A392", "$A398", "$A3EA", "$A3EC", "$A407", "$A40A", "$A40D", "$A43D", "$A441"]
+    confidence: verified
+    evidence: ["$A2AE-$A448", "idle 1211, 1299, 1451 (the cast sprites), 1672 ($A3EA), 1917 ($A407), $A43D on 167 frames", "pixel-identical with reimpl/ from 1017 to 1973"]
+    reimpl:
+      object: StarringScene
+      property: phase_
+      note: "Phase::SlideTo*/Hold* with kLogoSpeedRelY (2 px a step), the hold of 60 steps and the logo stops (kLogoRevealMappyRelY ... kLogoHowtoRelY)"
+    params:
+      - {name: starring_hold, rom: 60, rom_unit: frame, reimpl: 0.99, reimpl_unit: s, evidence: ["$A30C", "$A345", "$A36C", "$A3A7", "$A3CE"]}
+      - {name: starring_cast_hold, rom: 210, rom_unit: frame, reimpl: 3.465, reimpl_unit: s, evidence: ["$A402"]}
+
+  - id: flow.howto_setup
+    object: flow
+    derived_from: [flow.mode, flow.lever_override, flow.button_override]
+    rule: "How-to start ($A496, idle 1972): $1380 = 0, $1389 = $FF, the game state set as for a start ($BC49, $BCB1), Mappy at x $0028, y $A0 with speed $0100 and $2008 = $0200, the lever override on ($1440 = 1) with $1405 = 0 and the button override on ($1441 = 1) with $1408 = 0; 1 frame later (1974) the round index $2031 = 0 and the how-to house from $D712 is drawn ($E179, $E1D5, $E278, $E2CD); 60 frames later Mappy's task and the trampoline are turned on"
+    writer_pcs: ["$A49E", "$A496", "$A4AA", "$A4AE", "$A4B3", "$A4B8", "$A4C1", "$A4CB", "$A4D3"]
+    confidence: verified
+    evidence: ["$A496-$A4E7", "idle 1972, 1974", "pixel-identical with reimpl/ from 1975 to 3639"]
+    reimpl:
+      object: HowtoScene
+      property: stage_
+      note: "Stage::IntroHold; the house is MansionWorld's how-to layout"
+    params: []
+
+  - id: flow.howto_script
+    object: flow
+    derived_from: [flow.lever_override, flow.button_override, mappy.x, mappy.y]
+    rule: "The how-to moves Mappy through the lever and button overrides, each step waiting on Mappy or a timer: 2036 left ($1405 = 8); when Mappy's state $2000 is 6 'JUMP ON TRAMPOLINE' at $06D1 and Mappy's task off, 45 frames; 2148 right ($1405 = 2) with the task on; when the state is 2 or less (2178) lever 0, 'PTS' at $05D3 with the tiles $0613 = $00, $0633 = $01 in attr 2 (the '10' in front of it); 90 frames, the texts erased, 30 frames, 'WHEN HIT BY DOOR' at $06D1 and the power door blink on ($1449), 30 frames, a cat (flow.howto_cat); when it is knocked (state $0B or $0C) 10 frames, then (2401) $0633 = $35, $0613 = $30 in attr 2 ('50') and 'PTS'; 90 frames, the texts erased, (2492) right; when Mappy's x is over $8D (2604) lever 0 and the microwave tasks on ($144A); 2605 the button ($1408 = 1); when the door's byte 0 is 0 (2606) 'MICROWAVE' at $05B1 and left; 2607 lever 0; when the microwave's state $1280 is 5 or more the microwave tasks off, 'MYSTERY SCORE' at $05F3, the cat's task off, next frame (2729) the cat's sprite hidden ($119E = 0); 90 frames, the texts erased, 30 frames, the items' tasks on ($1446, $1447), 20 frames, (2872) $2027 = $2040 and right; when Mappy's state $2000 is 6 (3166) lever 0; when his y is $C0 or less (3192) left; when the round is clear ($2032) Mappy's task off, 30 frames, the copyright lines at $04F0, $0552, $0494, 180 frames, then (3632) $2032 cleared and the demo play starts ($A773)"
+    writer_pcs: ["$A4F7", "$A51F", "$A537", "$A545", "$A54A", "$A54F", "$A552", "$A5E3", "$A5E8", "$A5ED", "$A5F0", "$A61C", "$A633", "$A643", "$A663", "$A670", "$A693", "$A6C0", "$A6C9", "$A6DE", "$A6F3", "$A72D"]
+    confidence: verified
+    evidence: ["$A4EA-$A72F", "idle 2036, 2148, 2178, 2401, 2492, 2604, 2605, 2606, 2607, 2729, 2872, 3166, 3192, 3632", "pixel-identical with reimpl/ from 1975 to 3639"]
+    reimpl:
+      object: HowtoScene
+      property: stage_
+      note: "The stages are timed (kMilestones) rather than waiting on Mappy, which gives the same steps because nothing in the how-to is random"
+    params:
+      - {name: howto_text_hold, rom: 90, rom_unit: frame, reimpl: 1.485, reimpl_unit: s, evidence: ["$A555", "$A5FE", "$A696"]}
+      - {name: howto_copyright_hold, rom: 180, rom_unit: frame, reimpl: 2.97, reimpl_unit: s, evidence: ["$A728"]}
+
+  - id: flow.howto_cat
+    object: flow
+    derived_from: [meowky.x, meowky.y, meowky.state, meowky.stun_time]
+    rule: "The how-to's cat ($A584, idle 2331): the cat table $2230-$225F cleared and $2260 = $FE (the end of the table), then slot 0: x $0090, y $E0, speed $0100, $2238 = $01E0, $223A = $10, $223D = 8 (left), $223E = $E4D8, $2248 = $10, sprite $111E ($2249), brain $C228 ($2251); the stun time $13DD = $F0 (240 frames) and the cats' task on ($1444)"
+    writer_pcs: ["$A590", "$A597", "$A59A", "$A59F", "$A5A5", "$A5AA", "$A5B0", "$A5B4", "$A5B9", "$A5BE", "$A5C2", "$A5C6"]
+    confidence: verified
+    evidence: ["$A584-$A5C9", "idle 2331", "pixel-identical with reimpl/ from 1975 to 3639"]
+    reimpl:
+      object: HowtoScene
+      property: meowky_idx_
+      note: "world_.spawn_cat(Meowky, 144, 240, facing left) at the door stage"
+    params:
+      - {name: howto_stun_time, rom: 240, rom_unit: frame, reimpl: 3.96, reimpl_unit: s, evidence: ["$A5C4-$A5C6"]}
 
 write_sites:
   - pc: "$AB46"

@@ -152,12 +152,16 @@ void MicrowaveBeam::emit_draw(FrameDrawList& out, const Camera& cam) const {
     if (active_) {
         const double sx = cam.world_to_screen_x(wx_);
         if (sx + 16.0 > 0.0 && sx < kRefW) {
-            MicrowaveDrawCmd cmd;
-            cmd.rel_x = sx / kRefW;
+            // One 16x32 picture in three colours, 4 steps each, facing the way it travels.
+            const int age_steps = static_cast<int>(std::floor(age_sec_ / kSimStepSec + 1e-6));
+            ImageDrawCmd cmd;
+            cmd.image = "sprites/microwave";
+            cmd.frame_index = (age_steps / 4) % 3;
+            cmd.frame_w = 16;
+            cmd.rel_x = std::floor(sx + 1e-6) / kRefW;
             cmd.rel_y = Camera::to_rel_y(uy_);
-            cmd.age_sec = age_sec_;
-            cmd.dir_right = (dir_ > 0);
-            out.sprite_microwaves.push_back(cmd);
+            cmd.flip_h = (dir_ > 0);
+            out.sprites.push_back(std::move(cmd));
         }
     }
 

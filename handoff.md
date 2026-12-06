@@ -19,6 +19,24 @@
 
 ## บันทึก
 
+### 2026-12-06: เฟส 2.15a: attract title, starring, how-to (76/76) และ how-to ตรงทุกพิกเซล
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก `3f9b73a` (commit ของเฟสนี้อยู่ถัดไป)
+**ทำอะไรไป**
+- **อ่านโค้ด** `$A12C–$A72F` และหาเฟรมของทุกจุดเขียนด้วย `rom-probe.py trace` บน idle (ตารางเฟรมอยู่ท้าย `knowledge/flow/scheduler-and-attract-mode.md`)
+- **`states.yaml`:** 2.15a = 76/76 ใน 5 กฎวาดใหม่ `flow.title_screen`, `flow.starring`, `flow.howto_setup`, `flow.howto_script`, `flow.howto_cat` ทุกจุดเห็นใน idle จึงเป็น `verified`; หมายเหตุ `microwave.sprite` และ `microwave.palette` เปลี่ยนเป็นสไปรต์
+- **แก้ `reimpl/`:**
+  - ประตู (`door.cpp`) วาดเฉพาะขั้นเหวี่ยงของ ROM (ค้างขั้นจนถึงขั้นถัดไป) แทนขั้นกลางแบบลื่น
+  - คลื่นไมโครเวฟเป็นสไปรต์ `sprites/microwave.png` ใหม่ (`asset-rip.py` `build_microwave_strip`: `$32` บน `$33` พาเลต 0, 1, 2) เฟรม `(อายุ/4) % 3`, x ปัดลงของ `เริ่ม − 1.25 × อายุ`, ไม่กลับด้านเมื่อไปซ้าย; ลบ `MicrowaveDrawCmd` และ `SdlRenderer::draw_microwaves`
+- **เทสต์:** `check_range_and_assets.py` รวมช่วง how-to เป็น 1975–3639 ช่วงเดียว (เดิมแยก 8 ช่วงและตรวจ mask ไมโครเวฟ) ลบ `check_procedural_microwave_window` เพิ่มตรวจขนาด `sprites/microwave.png`
+- แผน (สถานะ, แถว 2.15a, แถว 2.5), roadmap 2 ที่, `knowledge/logic/microwave-and-items.md`
+**ตรวจแล้ว** `runchecks.sh` (trace_state, scenarios, rom_probe, rom_map, range_and_assets, fuzz-playtest) ผ่านทั้งหมด, `check_state_catalog` ผ่าน (59 กฎวาด), `check_write_scan --with-mame` ผ่าน (2.15a: 76 referenced)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** เฟรม 3640 ของ idle ไม่เทียบ (MAME วาดบ้านค้างครึ่งจอ เหมือน coin-start 1996–1997); โค้ดแทรกขั้นประตูแบบลื่นใน `SdlRenderer` ยังอยู่แต่ไม่ถูกใช้แล้ว (progress เป็นจำนวนเต็มเสมอ); งานค้างที่จดไว้ในแผน (master ป้อนชื่อ + เพลง, เครดิตหลังป้อนชื่อ) ยังไม่ทำ
+**ข้อควรรู้** ฉาก how-to ใน `reimpl/` ใช้เวลาคงที่ (`kMilestones`) แทนการรอสถานะ Mappy แบบ ROM ได้ผลเดียวกันเพราะไม่มีสุ่ม ถ้าเปลี่ยนฟิสิกส์ Mappy อาจต้องปรับเวลา
+**งานถัดไป** เฟส 2.15b (attract: demo play และ top 5, 59 จุด)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-06, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-06: เฟส 2.14c: game over, TOP 5, ป้อนชื่อ, สลับผู้เล่น (65/65)
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก `2799850` (commit ของเฟสนี้อยู่ถัดไป)

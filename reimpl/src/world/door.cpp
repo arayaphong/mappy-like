@@ -143,7 +143,8 @@ void Door::emit_draw(FrameDrawList& out, const Camera& cam) const {
     DoorDrawCmd cmd;
     cmd.rel_x = sx / kRefW;
     cmd.rel_y = Camera::to_rel_y(uy_);
-    cmd.progress = progress_;
+    // The door is drawn only at its swing steps: it holds each step until the next one.
+    cmd.progress = closing_ ? std::ceil(progress_ - kTimeEpsilon) : std::floor(progress_ + kTimeEpsilon);
     cmd.is_power = is_power_;
     cmd.opens_right = opens_right_;
     cmd.closed_color_idx = closed_color_idx_;

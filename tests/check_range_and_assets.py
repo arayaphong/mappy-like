@@ -256,9 +256,14 @@ def check_reimpl_sprite_test():
           f"reimpl/mappy matches master on how-to..demo-play clear (1975-3639): {line[:85]}")
 
     # 3640: MAME shows the house half drawn (the same as coin-start 1996-1997); not compared.
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "3641", "--to", "3767")
-    check(rc == 0 and "Matched 127 frames (frames 3641-3767)" in line,
-          f"reimpl/mappy matches master on demo-play Round 1 & intro (3641-3767): {line[:85]}")
+    # From there the demo (a PlayScene fed the lever script, the cats held to the master's random
+    # side picks), its catch and spin, the hand-over and the TOP 5 table, all pixel-exact.
+    idle_choices = ROOT / "tests" / "masters" / "idle.cat-choices"
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410",
+                        "--program-arg=--cat-choices", f"--program-arg={idle_choices}",
+                        "--from", "3641", "--to", "6311")
+    check(rc == 0 and "Matched 2671 frames (frames 3641-6311)" in line,
+          f"reimpl/mappy matches master on demo-play and the TOP 5 table (3641-6311): {line[:85]}")
 
     check_demo_play_semantic()
     check_top5_scene()
@@ -537,14 +542,15 @@ def _iter_reimpl_rasters(extra_args, total_frames, env=None):
 
 
 def check_top5_scene():
-    """Verify Top5Scene bit-for-bit vs Master(idle) 5535-6311, substeps, and DemoPlay -> Top5 transition."""
+    """Verify Top5Scene bit-for-bit vs Master(idle) 5534-6311, substeps, and demo -> Top5 transition.
+    The scene opens with the half-written table seen through the demo's view (5534)."""
     master = Master("idle")
-    total_frames = (6311 - 5535) + 1  # 777
+    total_frames = (6311 - 5534) + 1  # 778
     first_mismatch = None
     matched = 0
 
     for rf, raster in _iter_reimpl_rasters(["--scene", "top5"], total_frames):
-        mf = 5535 + rf
+        mf = 5534 + rf
         digest = hashlib.sha256(raster).hexdigest()
         if digest == master.digest(mf):
             matched += 1
@@ -565,7 +571,7 @@ def check_top5_scene():
             first_mismatch = (rf, mf, digest[:12], master.digest(mf)[:12], diff_pos)
 
     check(matched == total_frames and first_mismatch is None,
-          f"Top5Scene matches Master(idle) 5535-6311 bit-for-bit ({matched}/{total_frames}, mismatch={first_mismatch})")
+          f"Top5Scene matches Master(idle) 5534-6311 bit-for-bit ({matched}/{total_frames}, mismatch={first_mismatch})")
 
     def has_rgb(buf, ux0, ux1, uy0, uy1, target_rgb, min_px=10):
         tr, tg, tb = target_rgb
@@ -600,7 +606,8 @@ def check_top5_scene():
     scroll_out_seen = False
     blank_end_with_rose = False
 
-    for rf, raster in _iter_reimpl_rasters(["--scene", "top5"], total_frames, env=sub_env):
+    for rf1, raster in _iter_reimpl_rasters(["--scene", "top5"], total_frames, env=sub_env):
+        rf = rf1 - 1  # from the blank after the glimpse (5535)
         if rf == 0:
             blank_start = playfield_empty(raster)
         elif rf == 80:
@@ -636,7 +643,7 @@ def check_top5_scene():
     check(sub_top5_ok,
           f"Top5Scene continuous variable dt substeps preserve milestones (start={blank_start}, in={scroll_in_seen}, rest={rest_roof_and_title}, blink={row1_green and row1_blue}, yellow={all_rows_yellow}, out={scroll_out_seen}, end={blank_end_with_rose})")
 
-    # Sequential attract transition DemoPlayScene -> Top5Scene:
+    # Sequential attract transition demo PlayScene -> Top5Scene:
     transition_blank_seen = False
     transition_top5_settled = False
     for rf, raster in _iter_reimpl_rasters(["--scene", "demo-play"], 2800):
@@ -650,7 +657,7 @@ def check_top5_scene():
                 break
 
     check(transition_blank_seen and transition_top5_settled,
-          f"attract sequence transitions DemoPlayScene -> Top5Scene automatically (blank={transition_blank_seen}, settled={transition_top5_settled})")
+          f"attract sequence transitions demo PlayScene -> Top5Scene automatically (blank={transition_blank_seen}, settled={transition_top5_settled})")
 
 
 def check_coin_start_play_pixels():

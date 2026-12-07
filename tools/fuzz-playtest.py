@@ -445,11 +445,11 @@ def scenario_microwave_after_catch(program):
 
 
 def scenario_door_close_knock(program):
-    # Round 1, evasive seed 59: Mappy shuts an open door and a cat walking into it is knocked
-    # at step 1473. The ROM (knowledge/maps/states.yaml meowky.state $0B/$0C) knocks a cat at a
+    # Round 1, evasive seed 135: Mappy shuts an open door and a cat walking into it is knocked
+    # at step 1059. The ROM (knowledge/maps/states.yaml meowky.state $0B/$0C) knocks a cat at a
     # shutting door whichever way it walks, back the way the door shuts, and a door Mappy pushed
     # that is still moving gives 50 points for each cat it knocks ($ECB2-$ECCE, table $D454).
-    records = run_trace(program, 1600, "play", 1, make_evasive_play_script(240, 2600, seed=59))
+    records = run_trace(program, 1600, "play", 1, make_evasive_play_script(240, 2600, seed=135))
     violations = check_universal_invariants(records)
     hits = []
     for i in range(1, len(records)):

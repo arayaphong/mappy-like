@@ -19,6 +19,25 @@
 
 ## บันทึก
 
+### 2026-12-07: เฟส 2.15b: เดโมเป็น PlayScene ที่รับคันโยกจากสคริปต์ (59/59) และ idle ตรงทุกพิกเซลถึงจบตาราง TOP 5
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก `f83c6ab` (commit ของเฟสนี้อยู่ถัดไป; WIP ก่อนหน้า `6721358`, `b6b7ed2`, `bde781f`, `13d7f18`, `f83c6ab`)
+**ทำอะไรไป**
+- **สถาปัตยกรรม (ตามที่เจ้าของงานสั่ง):** เดโมเป็น `PlayScene` ตัวเดียวกับเกมจริง (`start_demo(DemoScript)`) ที่รับคันโยกและปุ่มจากสคริปต์ `$A88E` (`assets/data/demo_play_inputs.tsv`) ผ่านทางเดียวกับคีย์บอร์ด ลบ `DemoPlayScene` แล้ว แก้ฟิสิกส์ที่เดียวได้ทั้งเกมจริงและเดโม
+- **แก้ `reimpl/` ให้ตรง master (ใช้ทั้งเกม):** นาฬิกาประตูเดียวทั้งเกม, กล้องเลื่อนแบบสะสมของ ROM (`Camera::follow`, ระยะค้าง 1 px หลังชนขอบซ้าย, `sprite_to_screen_x`/`player_to_screen_x`), แมวที่ถูกคลื่นพัด (ท่าค้าง, เศษ x, รอที่ปล่องไฟ, ตก Meowky 1.875 Goro 2 px), คลื่นจบเมื่อพ้นจอและป้ายคะแนนคลื่น, Mappy หันช้าบนพื้น (`turn_shows_late_`), เด้งเพดานตรวจจากความสูงก่อนขยับแล้วเล่นตาราง `$EAE0` เดิม (11 ขั้น), ฉากตายของเดโม (หมุนที่ขั้น 102, ล้างบ้านที่ 268, ท่าสุดท้ายค้าง 1 ขั้น), `Top5Scene::set_after_demo` แสดงตารางครึ่งเดียว 1 ขั้นผ่านมุมกล้องของเดโม (5534)
+- **`states.yaml`:** 2.15b = 59/59 ใน 4 กฎวาด `flow.demo_setup`, `flow.demo_script`, `flow.demo_caught` (`verified`), `flow.top5_table` (`partial`: 8 จุดของหลักนำหน้าคะแนนไม่ได้รัน); ตารางเฟรมอยู่ท้าย `knowledge/flow/scheduler-and-attract-mode.md` พร้อมสิ่งที่พบ
+- **เทสต์:** `check_range_and_assets.py` เทียบ idle 3641–6311 ทุกพิกเซลด้วยไฟล์ผลสุ่มของแมว (แทน 3641–3767), `Top5Scene` เทียบ 5534–6311 (เริ่มที่ภาพครึ่งตาราง); fuzz `door_close_knock` seed ใหม่ 135 (ชนที่ 1059)
+- แผน (สถานะ, แถว 2.15b), roadmap 2 ที่, README
+**ตรวจแล้ว** `runchecks.sh` (trace_state, scenarios, rom_probe, rom_map, range_and_assets รวม idle 3641–6311, coin-start และ game-over ทุกพิกเซล, fuzz-playtest 15/15) ผ่านทั้งหมด, `check_state_catalog` ผ่าน (112/63/86), `check_write_scan --with-mame` ผ่าน (2.15b: 59 referenced)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** เฟรม 3640 ของ idle ยังไม่เทียบ (MAME วาดบ้านค้างครึ่งจอ); `check_demo_play_semantic` ยังอยู่แม้ซ้ำกับการเทียบพิกเซล; งานค้างที่จดไว้ในแผนยังไม่ทำ
+**ข้อควรรู้**
+- เวลาใน `reimpl/`: ขั้น s = เฟรม master s + 410; พื้นหลังแสดง RAM เฟรมเดียวกัน สไปรต์แสดง RAM ของเฟรมก่อน (แมวใน `reimpl/` เก็บภาพไว้ใน `shown_`)
+- กล้องใช้ scroll สองค่า: ของ Mappy (`player_scroll_px_`) กับของสไปรต์อื่น (ไม่ต่ำกว่า 2 เมื่อไม่ล็อก) ถ้าเปลี่ยน `Camera::follow` ต้องเทียบ how-to, เดโม และ coin-start ใหม่ทั้งหมด
+- seed ของ fuzz ผูกกับพฤติกรรมแมว แก้ AI แมวแล้วต้องหา seed ใหม่
+**งานถัดไป** เฟส 2.16 (HUD คะแนน และกล้อง, 56 จุด)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-07, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-06: เฟส 2.15a: attract title, starring, how-to (76/76) และ how-to ตรงทุกพิกเซล
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก `3f9b73a` (commit ของเฟสนี้อยู่ถัดไป)

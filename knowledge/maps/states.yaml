@@ -6563,6 +6563,64 @@ draw_rules:
     params:
       - {name: howto_stun_time, rom: 240, rom_unit: frame, reimpl: 3.96, reimpl_unit: s, evidence: ["$A5C4-$A5C6"]}
 
+  - id: flow.demo_setup
+    object: flow
+    derived_from: [flow.mode, flow.lever_override, flow.button_override, flow.scroll, mappy.x]
+    rule: "Demo start ($A773, idle 3632 after the how-to): $1402 = $10, the game state set as for a start, the lever override on ($1440 = 1) with $1405 = 0 and the button override on ($1441 = 1) with $1408 = 0 (3633); round 1 is built with the demo's parameter table $D303 put in $13AA for $BCAC and the old pointer put back, the scroll $1389 = $18 and Mappy's x $2001 = $019C (3639); the round's rose ($E068) and the GAME OVER sprite at $1172 (tile $35, y/x $72D3, attr $0800) stay over the whole demo (3641)"
+    writer_pcs: ["$A775", "$A789", "$A793", "$A79D", "$A7AB", "$A7B3", "$A7B9", "$A7CA", "$A7CF", "$A7D6"]
+    confidence: verified
+    evidence: ["$A773-$A7D8", "idle 3632, 3633, 3639, 3641", "pixel-identical with reimpl/ from 3641 to 6311 (check_range_and_assets)"]
+    reimpl:
+      object: PlayScene
+      property: demo_
+      note: "start_demo(script): the same PlayScene as a game, Phase::DemoEntry for the house and the cast (kDemoHouseStep ... kDemoPlayStep), the GAME OVER sign at kDemoGameOverX/Y"
+    params: []
+
+  - id: flow.demo_script
+    object: flow
+    derived_from: [flow.lever_override, flow.button_override, mappy.dir_input, mappy.button]
+    rule: "The demo's lever script ($A81A): pairs [input, frames] from $A88E, the pointer in $13A3 and the frame count in $13A2; an input with bit 0 clear goes to the lever $1405 (25 times, 3767-5186), with bit 0 set to the button $1408 (once, 4611); $FF ends the script ($A8F7: the screen cleared and the scroll $1389 = $FF, 5534). Task 2 ($C013) hands $1408 to the player's button slot ($1375 + 2 x player) and clears it each frame while the button override is on (789-6310). The demo is a game played by these inputs: the cats' side picks come from the random byte, which differs from loop to loop"
+    writer_pcs: ["$A833", "$A838", "$A8FF", "$C025"]
+    confidence: verified
+    evidence: ["$A81A-$A8FF", "$C013-$C025", "idle 3767-5186 ($A833), 4611 ($A838), 5534 ($A8FF)", "pixel-identical with reimpl/ from 3641 to 6311 with the master's cat picks (tests/masters/idle.cat-choices)"]
+    reimpl:
+      object: DemoScript
+      property: null
+      note: "Loaded from assets/data/demo_play_inputs.tsv (tools/asset-rip.py); PlayScene feeds it to MansionWorld as the lever and button after kDemoScriptDelaySec, the same path as the keyboard in a game"
+    params: []
+
+  - id: flow.demo_caught
+    object: flow
+    derived_from: [mappy.caught, mappy.state]
+    rule: "Caught in the demo: when the caught flag $2033 is set the script stops and Mappy's sprite $111A = $19, the shocked pose (5265); 101 frames later (5366) $2017 = 0 and only Mappy is drawn; $2017 + 1 each frame and while it is $48 or less the pose is $58 + ($2017 / 2 and 7), the spin (5367-5438); then $2017 + 1 to $69 with the pose $1A or $1B by bit 1 (5440-5470); at 5533, 268 frames after the catch, $2033 is cleared and the demo ends ($A8F7) with no tune and no life taken. In reimpl/ the spin starts 102 steps after the step the catch shows, the sprites being a frame behind the background"
+    writer_pcs: ["$A848", "$A856", "$A85B", "$A868", "$A871", "$A87E", "$A88A"]
+    confidence: verified
+    evidence: ["$A840-$A88C", "idle 5265, 5366, 5367-5438, 5440-5470, 5533", "pixel-identical with reimpl/ from 3641 to 6311"]
+    reimpl:
+      object: PlayScene
+      property: death_shock_step_
+      note: "update_caught_pose with kDemoDeathShockStep; the house is cleared at kDemoClearStep and Mappy's last pose stays one step over the empty screen"
+    params:
+      - {name: demo_caught_length, rom: 268, rom_unit: frame, reimpl: 4.422, reimpl_unit: s, evidence: ["$A88A", "idle 5265-5533"]}
+
+  - id: flow.top5_table
+    object: flow
+    derived_from: [flow.scroll, flow.mode]
+    rule: "TOP 5 table ($E383 after the demo): the roof and the headings, then each row's rank ($E3A4), score and round from $1460 + 8n ($E403: leading zeros left blank, the paths $E40B-$E429 and $E467-$E478 not seen with the default table) and the name, in attr 7; written over two frames (5534: rows 1-3, 5535: rows 4-5) while the scroll still holds the demo's view, so the half-written table shows for one frame at 5534. 32 frames later the scroll $1389 - 2 a frame (5567-5684, 118 frames) brings it in; at $13 each row in turn ($148C from $0B4F, + 3 a row, $1398 = 1) blinks for 75 frames and is coloured yellow ($A93C, attr 2), 5684-6059; 62 frames later the scroll + 2 a frame takes it out (6121-6238) and 73 frames later the attract loop starts again"
+    writer_pcs: ["$A911", "$A91B", "$A920", "$A93C", "$A949", "$A95D", "$E3A4", "$E3A6", "$E3B8", "$E3BA", "$E3CC", "$E3CE", "$E3E0", "$E3E2", "$E3F4", "$E3F6", "$E40B", "$E40F", "$E425", "$E429", "$E43A", "$E43E", "$E449", "$E44D", "$E458", "$E45A", "$E467", "$E469", "$E476", "$E478", "$E493", "$E495", "$E49E", "$E4A0", "$E4A9", "$E4AB", "$E4B4", "$E4B6"]
+    confidence: partial
+    evidence: ["$A90C-$A95F", "$E383-$E4B8", "idle 5534-5535 (the table written), 5567-5684, 5684-5984 ($A91B), 5759-6059 ($A949), 6121-6238", "pixel-identical with reimpl/ from 5534 to 6311", "partial: $E40B-$E429 and $E467-$E478 not seen running"]
+    reimpl:
+      object: Top5Scene
+      property: phase_
+      note: "Phase::AfterDemoGlimpse (the half-written board, kAfterDemoBoardDx and kAfterDemoRowsDrawn), PreScrollHold, ScrollIn (2 px a step), HighlightRows, PostHighlightHold, ScrollOut, PostScrollHold"
+    params:
+      - {name: top5_pre_scroll_hold, rom: 32, rom_unit: frame, reimpl: 0.528, reimpl_unit: s, evidence: ["idle 5535-5567"]}
+      - {name: top5_scroll_speed, rom: 2, rom_unit: px, reimpl: 2.0, reimpl_unit: px, evidence: ["$A90F", "$A95B"]}
+      - {name: top5_row_highlight, rom: 75, rom_unit: frame, reimpl: 1.2375, reimpl_unit: s, evidence: ["$A91B, $A949 every 75 frames"]}
+      - {name: top5_post_highlight_hold, rom: 62, rom_unit: frame, reimpl: 1.023, reimpl_unit: s, evidence: ["idle 6059-6121"]}
+      - {name: top5_post_scroll_hold, rom: 73, rom_unit: frame, reimpl: 1.2045, reimpl_unit: s, evidence: ["idle 6238-6311"]}
+
 write_sites:
   - pc: "$AB46"
     category: init

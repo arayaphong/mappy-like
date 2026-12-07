@@ -68,9 +68,10 @@ constexpr std::array<double, 7> kShallowRiseDip = {
     2.0 / 3.0, 1.0 / 3.0, 0.0, -1.0 / 3.0, -2.0 / 3.0, -1.0 / 3.0, 0.0
 };
 
-// CeilingBounce: 12-step cumulative dy from ceiling trigger uy; the fall then starts 1 px lower.
-constexpr std::array<double, 12> kCeilingBounceDy = {
-    -2.0, -4.0, -5.0, -6.0, -7.0, -7.0, -7.0, -7.0, -6.0, -5.0, -4.0, -2.0
+// CeilingBounce: 11-step cumulative dy from the height where the ceiling was met; the fall
+// then starts 1 px lower.
+constexpr std::array<double, 11> kCeilingBounceDy = {
+    -2.0, -3.0, -4.0, -5.0, -5.0, -5.0, -5.0, -4.0, -3.0, -2.0, 0.0
 };
 constexpr double kCeilingFallDy = 1.0;
 
@@ -513,7 +514,9 @@ void MappyActor::update(double dt_sec,
                 const bool own_floor_exit = rise_aim_dir_ != 0
                     && find_exit_floor_segment(layout, sh, rise_aim_dir_, sh.bottom_floor_uy) >= 0
                     && candidate_uy >= sh.bottom_floor_uy - 7.0 - 1e-6;
-                if (!own_floor_exit && candidate_uy <= sh.ceiling_bounce_uy + 1e-6) {
+                // The ceiling is looked for from where he is, before this step's rise: it is met
+                // once his head is in the tile row under it, less than a pixel below the bounce height.
+                if (!own_floor_exit && uy_ < sh.ceiling_bounce_uy + 1.0 - 1e-6) {
                     ceiling_pose_count_ = rise_pose_count();
                     state_ = State::CeilingBounce;
                     state_sec_ = 0.0;
@@ -604,8 +607,8 @@ void MappyActor::update(double dt_sec,
                 fall_start_uy_ = std::round(uy_) + kCeilingFallDy;
                 uy_ = fall_start_uy_;
                 facing_right_ = false;
-                // The falling poses go on from the count the bounce held.
-                fall_pose_base_ = ceiling_pose_count_;
+                // The falling poses go on from the count before the bounce's first step.
+                fall_pose_base_ = ceiling_pose_count_ - 1;
                 return;
             }
             uy_ = ceiling_base_uy_ + sample_scalar(kCeilingBounceDy, state_sec_);

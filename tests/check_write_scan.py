@@ -112,6 +112,22 @@ def check_tables():
     check(tables.get("$DE11", {}).get("pointed_by") == ["$DE09"], "tile shapes $DE11 are pointed to by $DE09")
 
 
+def check_coverage():
+    check(ws.scene_name("tests/masters/states/bonus-secret.inputs") == "states/bonus-secret"
+          and ws.scene_name("states/two-player") == "states/two-player",
+          "counter 4: a scene cited as a file path and as a name is the same scene")
+    runs = ws.coverage_runs()
+    plays = {scene for kind, scene, _p, _a, _b in runs if kind == "play"}
+    pokes = [(scene, poke) for kind, scene, poke, _a, _b in runs if kind == "poke"]
+    check("game-over" in plays and "states/two-player" in plays and "idle" not in plays,
+          "counter 4: game-over and the state scripts are played runs (idle and coin-start already are)")
+    check(len(pokes) >= 20 and all(poke for _s, poke in pokes), "counter 4: every cited poke is a poke run")
+    blocked = ws.BLOCKED_RE.search
+    check(bool(blocked("needs a DIP change (off limits)")) and bool(blocked("an unmodified MAME has no failing chip"))
+          and not blocked("bit 3 of the DSW0 port, not on the SW1/SW2 DIP banks: allowed in scripts"),
+          "counter 4: DIP changes and failing chips are blocked; the Service Mode switch is not")
+
+
 def check_real(with_mame):
     if not (ROOT / "mappy.zip").exists():
         print("[skip] mappy.zip not present: static list not checked")
@@ -127,6 +143,9 @@ def check_real(with_mame):
     check("Write sites: " in out and "Left for the AI: " in out, "report prints the workload figures")
     if with_mame:
         check("Two-way check: 0 PCs wrote but are not write sites" in out, "every PC that wrote is a write site")
+        m4 = re.search(r"counter 4: (\d+)/(\d+) = [\d.]+% \(seen (\d+) \+ seen with a RAM poke (\d+)", out)
+        check(bool(m4) and int(m4.group(3)) >= 1495 and int(m4.group(4)) > 0 and "INCOMPLETE" not in out,
+              "counter 4 counts every played and poke run, in separate figures")
         report = (ROOT / "build" / "probe" / "writes" / "report.md").read_text()
         for n in range(1, 6):
             check(f"\n{n}. " in report, f"report.md has workload figure {n}")
@@ -149,6 +168,7 @@ def main():
     check_window()
     check_drafts()
     check_tables()
+    check_coverage()
     check_real(args.with_mame)
     if failures:
         print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)

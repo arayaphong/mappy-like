@@ -7506,7 +7506,7 @@ write_sites:
     category: system
     meaning: "Main loop: the rack test switch ($4814 bit 2) sets the stage clear flag $2032 every frame, ending the round (a test switch, off by default)"
     confidence: hypothesis
-    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
+    unverified_because: "Runs only with the Rack Test switch, which is DIP SW1:7 on this board: DIP changes are off limits (owner, 2026-12-06)"
     evidence: ["$A03A", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$A042"
     category: system
@@ -7527,7 +7527,7 @@ write_sites:
     category: init
     meaning: "Warm restart ($F576, entered when the service switch is on at $A02B): the RAM test of $1020-$10FF keeps the bookkeeping counters $1000-$101F"
     confidence: hypothesis
-    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
+    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
     evidence: ["$F5A2", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$F778"
     category: system
@@ -7563,7 +7563,7 @@ write_sites:
     category: system
     meaning: "Service loop: the scroll shown $138B = $1389 when the scroll test starts"
     confidence: hypothesis
-    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
+    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
     evidence: ["$F9D3", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FA7F"
     category: system
@@ -7574,79 +7574,79 @@ write_sites:
     category: system
     meaning: "Service loop: the secret key sequence step $1514 + 1 when the next input matches"
     confidence: hypothesis
-    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
+    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
     evidence: ["$FAC4", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FAF6"
     category: system
     meaning: "Service loop: the debounced inputs $1500-$1513 cleared when the key sequence is broken"
     confidence: hypothesis
-    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
+    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
     evidence: ["$FAF6", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FAFD"
     category: system
     meaning: "Service loop: the key sequence step $1514 cleared when it is broken"
     confidence: hypothesis
-    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
+    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
     evidence: ["$FAFD", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FB28"
     category: system
     meaning: "Service loop ($FB26): input history shifted, newest last (4 frames per port at $1500, $1505, $150A, $150F)"
     confidence: hypothesis
-    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
+    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
     evidence: ["$FB28", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FB2D"
     category: system
     meaning: "Service loop: input history (inverted copy)"
     confidence: hypothesis
-    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
+    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
     evidence: ["$FB2D", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FB31"
     category: system
     meaning: "Service loop: input history"
     confidence: hypothesis
-    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
+    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
     evidence: ["$FB31", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FB33"
     category: system
     meaning: "Service loop: this frame's input nibble"
     confidence: hypothesis
-    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
+    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
     evidence: ["$FB33", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FB3B"
     category: system
     meaning: "Service loop: the input held for 4 frames (AND of the history)"
     confidence: hypothesis
-    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
+    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
     evidence: ["$FB3B", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FBDB"
     category: system
     meaning: "Service loop: the scroll test moves $1389 by 2 a frame with P1 left/right"
     confidence: hypothesis
-    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
+    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
     evidence: ["$FBDB", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FBFF"
     category: sound
     meaning: "Service loop: the sound test stops the sound in play ($4040 + $1366)"
     confidence: hypothesis
-    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
+    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
     evidence: ["$FBFF", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FC01"
     category: system
     meaning: "Service loop: the sound test goes to the next sound ($1366 + 1)"
     confidence: hypothesis
-    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
+    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
     evidence: ["$FC01", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FC0B"
     category: system
     meaning: "Service loop: the sound test wraps to sound 00 after $16"
     confidence: hypothesis
-    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
+    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
     evidence: ["$FC0B", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FC0F"
     category: sound
     meaning: "Service loop: the sound test plays sound $1366 ($4040 + $1366 + 1)"
     confidence: hypothesis
-    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
+    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
     evidence: ["$FC0F", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FC1E"
     category: system
@@ -7697,7 +7697,7 @@ write_sites:
     category: temp
     meaning: "Sound test: the sound number $1366 + 1 to $138C for the BCD routine $F4C7"
     confidence: hypothesis
-    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
+    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
     evidence: ["$FE6D", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FEB3"
     category: system

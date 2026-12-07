@@ -252,9 +252,34 @@ def check_logic_tables():
         check(f"`{row.get('id')}`" in text, f"{row.get('id')}: listed in a knowledge/logic state table")
 
 
+def check_state_watch():
+    """tools/state-watch.py: address map, change detection and verdicts, on rows like states.yaml's."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("state_watch", ROOT / "tools" / "state-watch.py")
+    sw = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sw)
+    mappy = {"id": "mappy.state", "object": "mappy", "address": "$2000", "size": 1, "slots": None,
+             "transitions": [{"to": "$05", "writer_pcs": ["$E000"]}, {"to": "n + 1", "writer_pcs": ["$E010"]}]}
+    cat = {"id": "meowky.state", "object": "meowky", "address": "$2230", "size": 1,
+           "slots": {"stride": 48, "count": 2}, "transitions": [{"to": "$10", "writer_pcs": ["$C000"]}]}
+    amap, by_id = sw.build_map([mappy, cat])
+    check(amap.get(0x2200) == ("meowky.state", "goro", 0) and amap.get(0x2260) == ("meowky.state", 1, 0),
+          "state-watch: the cat rows cover Goro's block and every cat slot")
+    events = [(1, 0xE000, 0x2000, 0x05), (2, 0xE000, 0x2000, 0x05), (3, 0xE000, 0x2000, 0x06),
+              (4, 0xE010, 0x2230, 0x01), (5, 0xF000, 0x2260, 0x02), (6, 0xB000, 0x2260, 0x03)]
+    changes = sw.changes_of(events, amap, 0)
+    check([c[0] for c in changes] == [1, 3, 4, 5, 6], "state-watch: a write of the value already there is no change")
+    cache = {}
+    elsewhere = {0xF000: ["write site (init)"], 0xB000: ["draw rule flow.x"]}
+    got = [sw.judge(c, by_id, cache, [mappy, cat], elsewhere) for c in changes]
+    check(got == ["ok", "value differs", "ok", "init", "no transition"],
+          f"state-watch: verdicts ok / value differs / shared actor code / init / no transition (got {got})")
+
+
 def main():
     variables, rules, sites = check_states()
     check_logic_tables()
+    check_state_watch()
     check_hints()
     subphases = check_subphases()
     if failures:

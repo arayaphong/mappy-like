@@ -24,6 +24,13 @@ How it works:
    recognised by the stack address and the PC not being a write site. A
    direct-page site that wrote outside $20xx is also an error. Write sites
    never seen writing are listed: they need an input script or a reason.
+   Counter 4 (phase 4) puts every site in one of four groups, from more
+   runs: seen (masters and the input scripts in tests/masters/states, no
+   RAM poke), seen with a RAM poke (every scene and poke that states.yaml
+   cites in a verified_by), blocked (a hypothesis row whose reason needs a
+   DIP change, a failing chip or the cocktail flip; left out of the
+   denominator) and not seen. These logs live in coverage/ and are
+   checked two ways as well.
 4. Pre-sorting (provisional, for phase 3). Sites whose category follows from
    the destination alone are sorted by script: stack, temp (S-relative
    locals), sound ($4000-$43FF), system I/O (custom I/O, latch, watchdog),
@@ -63,11 +70,13 @@ Outputs (derived from ROM, outside Git), in build/probe/writes/:
   subphases/ID.asm the windows of one sub-phase (knowledge/maps/subphases.yaml)
   drafts.yaml      draft transitions per group
   RUN.tsv          write logs; RUN-reads.tsv read logs
+  coverage/*.tsv   write logs of the other runs counter 4 counts
 
 Exit status: 0 consistent; 1 a two-way check failed; 2 setup or usage error.
 """
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import re
@@ -99,6 +108,18 @@ WATCH_RANGES = "0000:5FFF,8000:8000"
 DP_VALUE = 0x20  # LDA #$20 / TFR A,DP at $A098; no other instruction sets DP
 STACK_RANGE = (0x1000, 0x17FF)  # system stack (LDS #$1780) and task stacks below it
 MASTER_RUNS = (("idle", 0, 6311), ("coin-start", 0, 2999))
+# Counter 4 (phase 4) also counts these runs, each with its own write log under coverage/:
+# - played runs: the masters below and every tests/masters/states/*.inputs (no RAM poke),
+#   from frame 0 to the last input plus STATE_SCRIPT_TAIL, or later if states.yaml cites a later frame;
+# - poke runs: every (scene, poke) cited in a verified_by of states.yaml, to its last cited frame
+#   plus POKE_TAIL. Sites seen only here are counted apart ("seen with a RAM poke").
+EXTRA_PLAY_RUNS = (("game-over", 0, 3899),)
+STATE_SCRIPT_TAIL = 1500
+POKE_TAIL = 60
+# A hypothesis row whose unverified_because matches this cannot run under the owner's rules
+# (no DIP change, no failing chip; the cocktail flip needs a DIP). Its sites are left out of
+# counter 4's denominator.
+BLOCKED_RE = re.compile(r"\bDIP (change|SW)|failing chip|cocktail", re.I)
 WINDOW_MAX = 16
 YIELDS = (0xD08A, 0xD093, 0xA96B)  # coroutine yield, sleep, sleep with coin check (knowledge/flow/scheduler-and-attract-mode.md)
 
@@ -434,8 +455,9 @@ def runs():
     return list(MASTER_RUNS)
 
 
-def ensure_log(out_dir, name, a, b, refresh, no_mame, op="w"):
-    path = out_dir / (f"{name}.tsv" if op == "w" else f"{name}-reads.tsv")
+def ensure_log(out_dir, name, a, b, refresh, no_mame, op="w", poke="", path=None):
+    if path is None:
+        path = out_dir / (f"{name}.tsv" if op == "w" else f"{name}-reads.tsv")
     if path.exists() and not refresh:
         return path
     if no_mame:
@@ -444,15 +466,101 @@ def ensure_log(out_dir, name, a, b, refresh, no_mame, op="w"):
     env = {"PROBE_MODE": "watch", "PROBE_CPU": "maincpu", "PROBE_WATCH_OP": op,
            "PROBE_RANGES": WATCH_RANGES, "PROBE_FROM": a, "PROBE_TO": b,
            "PROBE_MAX_EVENTS": 0, "PROBE_OUT": str(path.resolve()), "PROBE_VERIFY_RASTER": "",
-           "PROBE_VERIFY_FRAME": b}
+           "PROBE_VERIFY_FRAME": b, "PROBE_POKE": poke}
     inputs = MASTERS / f"{name}.inputs"
     env["PROBE_INPUT"] = str(inputs.resolve()) if inputs.exists() else ""
-    print(f"  running MAME ({'writes' if op == 'w' else 'reads'}): {name} frames {a}-{b} ...", flush=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    print(f"  running MAME ({'writes' if op == 'w' else 'reads'}): {name} frames {a}-{b}"
+          f"{' poke ' + poke if poke else ''} ...", flush=True)
     try:
         probe.run_mame_probe(env, timeout=3600)
     except probe.ProbeError as exc:
         raise ScanError(str(exc)) from exc
     return path
+
+
+def scene_name(scene):
+    """'tests/masters/states/x.inputs' and 'states/x' both name the scene 'states/x'."""
+    scene = str(scene).strip()
+    if scene.startswith("tests/masters/"):
+        scene = scene[len("tests/masters/"):]
+    return scene[:-len(".inputs")] if scene.endswith(".inputs") else scene
+
+
+def cited_runs():
+    """{(scene, poke): last cited frame} from every verified_by entry of states.yaml."""
+    data = yaml.safe_load(STATES.read_text()) or {}
+    out = {}
+
+    def walk(o):
+        if isinstance(o, dict):
+            if "scene" in o and "frames" in o:
+                frames = [int(x) for x in re.findall(r"\d+", str(o["frames"]))]
+                key = (scene_name(o["scene"]), str(o.get("poke") or ""))
+                if frames:
+                    out[key] = max(out.get(key, 0), max(frames))
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk(data)
+    return out
+
+
+def last_input_frame(path):
+    last = 0
+    for line in path.read_text().splitlines():
+        parts = line.split("#", 1)[0].split()
+        if parts and parts[0].isdigit():
+            last = max(last, int(parts[0]))
+    return last
+
+
+def coverage_runs():
+    """[(kind, scene, poke, first, last)] for counter 4 besides MASTER_RUNS; kind 'play' or 'poke'."""
+    cited = cited_runs()
+    plays = {name: (a, b) for name, a, b in EXTRA_PLAY_RUNS}
+    for path in sorted((MASTERS / "states").glob("*.inputs")):
+        name = f"states/{path.stem}"
+        plays[name] = (0, last_input_frame(path) + STATE_SCRIPT_TAIL)
+    master_names = {name for name, _a, _b in MASTER_RUNS}
+    out = []
+    for (scene, poke), frame in sorted(cited.items()):
+        if poke:
+            out.append(("poke", scene, poke, 0, frame + POKE_TAIL))
+        elif scene not in master_names:
+            a, b = plays.get(scene, (0, 0))
+            plays[scene] = (a, max(b, frame + POKE_TAIL))
+    out += [("play", name, "", a, b) for name, (a, b) in sorted(plays.items())]
+    return out
+
+
+def coverage_log_path(out_dir, kind, scene, poke):
+    safe = scene.replace("/", "_")
+    if poke:
+        safe += "_" + hashlib.sha1(f"{scene}|{poke}".encode()).hexdigest()[:10]
+    return out_dir / "coverage" / f"{safe}.tsv"
+
+
+def hypothesis_reasons():
+    """{pc: unverified_because} of every hypothesis row in states.yaml."""
+    data = yaml.safe_load(STATES.read_text()) or {}
+    out = {}
+    for var in data.get("variables") or []:
+        for tr in var.get("transitions") or []:
+            for p in tr.get("writer_pcs") or []:
+                if tr.get("unverified_because"):
+                    out[int(p[1:], 16)] = tr["unverified_because"]
+    for rule in data.get("draw_rules") or []:
+        for p in rule.get("writer_pcs") or []:
+            if rule.get("unverified_because"):
+                out[int(p[1:], 16)] = rule["unverified_because"]
+    for site in data.get("write_sites") or []:
+        for p in [site["pc"]] if "pc" in site else site.get("pcs") or []:
+            if site.get("unverified_because"):
+                out[int(p[1:], 16)] = site["unverified_because"]
+    return out
 
 
 def read_log(path):
@@ -622,6 +730,16 @@ def main():
             path = ensure_log(args.out_dir, name, a, b, args.refresh, args.no_mame, op="r")
             if path is not None:
                 read_logs[name] = read_log(path)
+        cov_logs = []  # (kind, label, log) for counter 4
+        cov_missing = []
+        for kind, scene, poke, a, b in coverage_runs():
+            label = scene + (f" poke {poke}" if poke else "")
+            path = ensure_log(args.out_dir, scene, a, b, args.refresh, args.no_mame, poke=poke,
+                              path=coverage_log_path(args.out_dir, kind, scene, poke))
+            if path is None:
+                cov_missing.append(label)
+                continue
+            cov_logs.append((kind, label, read_log(path)))
     except (ScanError, rom_map.MapError, OSError, yaml.YAMLError, KeyError, ValueError) as exc:
         print(f"write-scan: {exc}", file=sys.stderr)
         return 2
@@ -666,6 +784,29 @@ def main():
                 continue
             where = "not code" if pc not in romap.ins else f"not a write site ({rom_map.text_of(romap.ins[pc])})"
             errors.append(f"${pc:04X} wrote ${addr:04X} in {run} at frame {f0}: {where}")
+    for _kind, label, log in cov_logs:
+        for (pc, addr), (_cnt, f0, _f1) in log.items():
+            if pc in sites or (STACK_RANGE[0] <= addr <= STACK_RANGE[1] and pc in romap.ins):
+                continue
+            where = "not code" if pc not in romap.ins else f"not a write site ({rom_map.text_of(romap.ins[pc])})"
+            errors.append(f"${pc:04X} wrote ${addr:04X} in {label} at frame {f0}: {where}")
+
+    # Counter 4: seen (played) > seen with a RAM poke > blocked by the owner's rules > not seen.
+    reasons = hypothesis_reasons()
+    cov_pcs = [(kind, label, {pc for pc, _ in log}) for kind, label, log in cov_logs]
+    for pc, site in sites.items():
+        plays = sorted(label for kind, label, pcs in cov_pcs if kind == "play" and pc in pcs)
+        pokes = sorted(label for kind, label, pcs in cov_pcs if kind == "poke" and pc in pcs)
+        if site["runs"] or plays:
+            site["coverage"] = "seen"
+        elif pokes:
+            site["coverage"] = "poke"
+        elif BLOCKED_RE.search(reasons.get(pc, "")):
+            site["coverage"] = "blocked"
+        else:
+            site["coverage"] = "unseen"
+        site["coverage_runs"] = sorted(site["runs"]) + plays + pokes
+        site["blocked_because"] = reasons.get(pc) if site["coverage"] == "blocked" else None
     for site in sites.values():
         if site["static_addr"] is not None and site["observed"]:
             span = site["bytes"] or 1
@@ -691,7 +832,7 @@ def main():
 
     referenced = referenced_pcs()
     write_outputs(args.out_dir, romap, sites, symbols, logs, irq_pushes, errors, compares,
-                  cond_branches, referenced, entries, owner, read_logs, subphases)
+                  cond_branches, referenced, entries, owner, read_logs, subphases, cov_logs, cov_missing)
     return 1 if errors else 0
 
 
@@ -700,8 +841,14 @@ def fmt_pc(pc):
 
 
 def write_outputs(out_dir, romap, sites, symbols, logs, irq_pushes, errors, compares, cond_branches,
-                  referenced, entries, owner, read_logs, subphases):
+                  referenced, entries, owner, read_logs, subphases, cov_logs=(), cov_missing=()):
     total = len(sites)
+    cov = Counter(s.get("coverage", "unseen") for s in sites.values())
+    reachable = total - cov["blocked"]
+    c4_done = cov["seen"] + cov["poke"]
+    c4_line = (f"{c4_done}/{reachable} = {100.0 * c4_done / max(reachable, 1):.1f}% "
+               f"(seen {cov['seen']} + seen with a RAM poke {cov['poke']}; not seen {cov['unseen']}; "
+               f"left out, blocked by the rules: {cov['blocked']})")
     data_sites = [s for s in sites.values() if s["kind"] != "stack"]
     stack_sites = total - len(data_sites)
     seen = [s for s in sites.values() if s["runs"]]
@@ -734,6 +881,8 @@ def write_outputs(out_dir, romap, sites, symbols, logs, irq_pushes, errors, comp
             "window": [fmt_pc(p) for p in s["window"]], "deciders": [fmt_pc(p) for p in s["deciders"]],
             "referenced_in_states": s["pc"] in referenced,
             "subphase": s["subphase"],
+            "coverage": s.get("coverage"), "coverage_runs": s.get("coverage_runs", [])[:8],
+            "blocked_because": s.get("blocked_because"),
         })
     (out_dir / "sites.json").write_text(json.dumps(doc, indent=1) + "\n")
 
@@ -820,7 +969,16 @@ def write_outputs(out_dir, romap, sites, symbols, logs, irq_pushes, errors, comp
     r.append(f"- Counter 2 (write sites referenced in states.yaml): {ref_count}/{total} = {100.0 * ref_count / total:.1f}%")
     r.append(f"- Counter 3 (work RAM $1000-$27FF bytes with a ram.yaml entry): {ram_cov}/{ram_total} = "
              f"{100.0 * ram_cov / ram_total:.1f}%")
-    r.append(f"- Counter 4 (write sites seen running on MAME): {len(seen)}/{total} = {100.0 * len(seen) / total:.1f}%\n")
+    r.append(f"- Counter 4 (write sites seen running on MAME, of those the rules allow): {c4_line}")
+    r.append(f"  - masters idle and coin-start alone: {len(seen)}/{total} = {100.0 * len(seen) / total:.1f}%")
+    if cov_missing:
+        r.append(f"  - INCOMPLETE: {len(cov_missing)} coverage logs missing (--no-mame): "
+                 + ", ".join(cov_missing[:6]) + (" ..." if len(cov_missing) > 6 else ""))
+    r.append("")
+    r.append("## Counter 4 runs\n")
+    for kind, label, log in cov_logs:
+        r.append(f"- {kind}: {label}: {len({pc for pc, _ in log})} PCs")
+    r.append("")
     r.append("## Drafts\n")
     r.append(f"- drafts.yaml: {sum(len(v) for v in drafts.values())} rows from instruction patterns")
     r.append(f"- Against states.yaml transitions (writer PCs with a draft): `to` matches {to_ok}/{draft_rows}, "
@@ -862,14 +1020,29 @@ def write_outputs(out_dir, romap, sites, symbols, logs, irq_pushes, errors, comp
         r.append("## Sub-phases (knowledge/maps/subphases.yaml)\n")
         r.append("Counter per sub-phase: sites left for the AI that states.yaml references. "
                  "Sites sorted by script (stack, system, sound, init, temp) are listed apart.\n")
-        r.append("| sub-phase | title | AI sites referenced | sorted by script | seen running |")
-        r.append("| --- | --- | ---: | ---: | ---: |")
+        r.append("| sub-phase | title | AI sites referenced | sorted by script | seen running | "
+                 "counter 4: seen | with poke | not seen | blocked |")
+        r.append("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
         for sp, title in subphases:
             ss = [s for s in sites.values() if s["subphase"] == sp]
             ai = [s for s in ss if not s["category"]]
             done = sum(1 for s in ai if s["pc"] in referenced)
+            c = Counter(s.get("coverage") for s in ss)
             r.append(f"| {sp} | {title} | {done}/{len(ai)} | {len(ss) - len(ai)} | "
-                     f"{sum(1 for s in ss if s['runs'])}/{len(ss)} |")
+                     f"{sum(1 for s in ss if s['runs'])}/{len(ss)} | {c['seen']} | {c['poke']} | "
+                     f"{c['unseen']} | {c['blocked']} |")
+        r.append("")
+        r.append("## Counter 4: sites not seen, by sub-phase\n")
+        for sp, title in subphases:
+            ss = sorted((s for s in sites.values() if s["subphase"] == sp and s.get("coverage") == "unseen"),
+                        key=lambda s: s["pc"])
+            if ss:
+                r.append(f"- {sp} {title} ({len(ss)}): " + ", ".join(
+                    f"{fmt_pc(s['pc'])} -> {s['dest']}" for s in ss))
+        r.append("")
+        r.append("## Counter 4: sites left out (blocked by the rules)\n")
+        for s in sorted((s for s in sites.values() if s.get("coverage") == "blocked"), key=lambda s: s["pc"]):
+            r.append(f"- {fmt_pc(s['pc'])} ({s['subphase']}): {s['blocked_because']}")
         r.append("")
     r.append("## Groups for the AI (largest first)\n")
     r.append("| group | sites | seen running | routines | readers | file |")
@@ -890,7 +1063,7 @@ def write_outputs(out_dir, romap, sites, symbols, logs, irq_pushes, errors, comp
     print(f"Seen running: {len(seen)}/{total}; never seen: {total - len(seen)}")
     print(f"Counter 2: {ref_count}/{total} = {100.0 * ref_count / total:.1f}%; "
           f"counter 3: {ram_cov}/{ram_total} = {100.0 * ram_cov / ram_total:.1f}%; "
-          f"counter 4: {len(seen)}/{total} = {100.0 * len(seen) / total:.1f}%")
+          f"counter 4: {c4_line}" + (f" INCOMPLETE ({len(cov_missing)} logs missing)" if cov_missing else ""))
     print(f"Drafts: {sum(len(v) for v in drafts.values())} rows; against states.yaml: to matches "
           f"{to_ok}/{draft_rows}, decided_at overlaps {dec_ok}/{draft_rows}")
     if subphases:

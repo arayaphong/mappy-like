@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-07: แจกแจงงานเฟส 4 ของแผนสำรวจสถานะ (ตัวนับ 4)
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Phase 3 close: Thai state tables in knowledge/logic for every variable and draw rule"
+**ทำอะไรไป** วัดจุดเขียน 851 จุดที่ตัวนับ 4 ยังไม่นับ กับ master ทุกฉาก (`game-over`, `states/two-player`, `states/name-entry`) และ 22 รันที่ตั้งค่า RAM ใน `verified_by`: เห็นใน master อื่น 60, เห็นเฉพาะตอนตั้งค่า RAM 518, ทำไม่ได้ตามกติกา 30, ยังไม่เคยเห็น 243 แล้วเขียนตารางงาน 4.0–4.8 และข้อตัดสิน 4 ข้อลง `docs/state-catalog-plan.md` (หัวข้อ "แจกแจงงานเฟส 4")
+**ตรวจแล้ว** ผลรวมในตารางตรงกับการวัด (93 + 77 + 26 + 47 = 243, 432 + 86 = 518) ไม่ได้แก้โค้ด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** สคริปต์วัดอยู่นอก repo (scratchpad ของ session นี้) งาน 4.0 จะย้ายเข้า `tools/write-scan.py`
+**ข้อควรรู้** ตัวนับ 4 ใน `write-scan.py` นับแค่ `idle` กับ `coin-start` (`MASTER_RUNS`); การรัน MAME เฝ้าการเขียนทั้ง ROM ใช้ราว 10 วินาทีต่อ 3,000 เฟรม
+**งานถัดไป** รอเจ้าของงานตัดสิน 4 ข้อ (นับรันที่ตั้งค่า RAM หรือไม่, กดสวิตช์ service ได้หรือไม่, ทำหน้าป้อนชื่อในเฟสนี้หรือไม่, ด่านสูงต้องเล่นผ่านจริงหรือไม่) แล้วเริ่ม 4.0
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-07, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-07: เฟส 3 เก็บกวาด (แผนเขียน `reimpl/`) และตารางสถานะภาษาไทย (เฟส 5 แผนสำรวจสถานะ)
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Phase 3 cleanup: no random play in fuzz-playtest, --scripted-play, reasons on hypothesis rows"

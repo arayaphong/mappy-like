@@ -697,6 +697,29 @@ def scenario_monkey_multi_seed(program):
 # listed rule in that scenario is reported as XFAIL and does not fail the run, so
 # a red run always means a new problem. When the bug is fixed the scenario reports
 # XPASS and fails the run until the entry is removed here.
+def scenario_bonus_life_r1(program):
+    # Round 1, evasive seed 4, the score set to 19900 at step 200: the first item (step 621)
+    # takes it to 20100. The ROM ($F263, states.yaml hud.bonus_life and hud.high_score) gives a
+    # life once the score reaches 20000 and moves the high score only once it is passed; then
+    # 70000 is the next and last bonus life (not reached here).
+    recs = run_trace(program, 1000, "play", 1, make_evasive_play_script(240, 2600, seed=4),
+                     {"MAPPY_TEST_POKE": "200:hud=19900,2,0"})
+    out = check_universal_invariants(recs)
+    cross = next((i for i in range(201, len(recs)) if recs[i]["score"] >= 20000), None)
+    if cross is None:
+        out.append({"rule": "SETUP", "step": 999, "detail": "the score never reached 20000"})
+    else:
+        a, b = recs[cross - 1], recs[cross]
+        if b["lives"] != a["lives"] + 1 or b["high_score"] != b["score"]:
+            out.append({"rule": "BONUS_LIFE", "step": cross,
+                        "detail": f"score {a['score']} -> {b['score']}, lives {a['lives']} -> {b['lives']}, "
+                                  f"high {b['high_score']} (want one life and the high score = the score)"})
+        later = [r for r in recs[cross + 1:] if r["lives"] > b["lives"]]
+        if later:
+            out.append({"rule": "BONUS_LIFE", "step": later[0]["step"], "detail": "a second life before 70000"})
+    return {"name": "bonus_life_r1", "steps": 1000, "violations": out}
+
+
 # Empty since 2026-12-04: goro_no_freeze_r4 no longer shows the Goro freeze (handoff
 # 2026-12-03, bug 1) after Mappy falls through red trampolines as the ROM does; the bug
 # itself is not confirmed fixed, the run just takes another course now.
@@ -719,6 +742,7 @@ SCENARIOS = {
     "hurry_gosenzo_r18": lambda p: scenario_hurry_gosenzo(p),
     "bonus_round_fuzz": lambda p: scenario_bonus_round(p),
     "monkey_play_multi_seed": lambda p: scenario_monkey_multi_seed(p),
+    "bonus_life_r1": lambda p: scenario_bonus_life_r1(p),
 }
 
 

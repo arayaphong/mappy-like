@@ -245,8 +245,14 @@ void MansionWorld::knock_cats_at_door(const Door& door, int swing_dir) {
 }
 
 void MansionWorld::add_door_knock_bonus(int cats) {
-    if (cats > 0 && hud_.score_enabled) {
-        hud_.score_1up += kDoorKnockPoints * cats;
+    if (cats > 0) {
+        award_points(kDoorKnockPoints * cats);
+    }
+}
+
+void MansionWorld::award_points(int points) {
+    if (add_score(hud_, points)) {
+        pending_sfx_.emplace_back("sfx_extra_life");
     }
 }
 
@@ -278,7 +284,7 @@ void MansionWorld::step_bells(double dt_sec, bool swing_only) {
                     sign.uy = cat.uy();
                     stun_signs_.push_back(sign);
                     if (hud_.score_enabled) {
-                        hud_.score_1up += sign.goro ? kGoroBellPoints : kMeowkyBellPoints;
+                        award_points(sign.goro ? kGoroBellPoints : kMeowkyBellPoints);
                         pending_sfx_.emplace_back("sfx_door");
                     }
                 }
@@ -342,7 +348,7 @@ void MansionWorld::check_walkers_on_trap_floors() {
             sign.age_steps = 1;
             stun_signs_.push_back(sign);
             if (hud_.score_enabled) {
-                hud_.score_1up += kMeowkyTrapPoints;
+                award_points(kMeowkyTrapPoints);
                 pending_sfx_.emplace_back("sfx_door");
             }
         }
@@ -469,8 +475,8 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     }
     step_bells(dt_sec, false);
     add_door_knock_bonus(door_knock_bonus);
-    if (goro_surprise_bonus > 0 && hud_.score_enabled) {
-        hud_.score_1up += kGoroSurprisePoints * goro_surprise_bonus;
+    if (goro_surprise_bonus > 0) {
+        award_points(kGoroSurprisePoints * goro_surprise_bonus);
     }
     gosenzo_.update(dt_sec,
                     layout_,
@@ -582,7 +588,7 @@ void MansionWorld::resolve_microwave(const MicrowaveBeam::StepResult& mw_res) {
             }
         }
         if (swept_count > 0) {
-            microwave_.start_score_popup(swept_count, goro_swept, camera_.scroll_px(), hud_);
+            award_points(microwave_.start_score_popup(swept_count, goro_swept, camera_.scroll_px()));
         }
     }
 }

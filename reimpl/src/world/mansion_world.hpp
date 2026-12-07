@@ -112,6 +112,8 @@ private:
     // A door Mappy opened knocks the cats in its swing area (swing_dir: the side it opens to).
     void knock_cats_at_door(const Door& door, int swing_dir);
     void add_door_knock_bonus(int cats);
+    // Points through add_score; a bonus life plays its jingle.
+    void award_points(int points);
     // Bells of rounds 8-10: swing, fall when Mappy bounces under one, stun the cats they pass.
     void step_bells(double dt_sec, bool swing_only);
     // Trap floors of rounds 12-14: Mappy's marks, the holes the walkers drop through.

@@ -1,8 +1,34 @@
 #include "core/hud.hpp"
 
 #include <algorithm>
+#include <array>
 
 namespace mappy {
+
+namespace {
+
+// Bonus lives at 20000 and 70000 (the default bonus-life setting); none after that.
+constexpr std::array<int, 2> kBonusLifeScores = {20000, 70000};
+constexpr int kMaxFlaggedRound = 49;
+
+}  // namespace
+
+bool add_score(HudState& hud, int points) {
+    if (!hud.score_enabled || points <= 0) {
+        return false;
+    }
+    hud.score_1up += points;
+    if (hud.score_1up > hud.high_score) {
+        hud.high_score = hud.score_1up;
+    }
+    const auto given = static_cast<std::size_t>(std::max(0, hud.bonus_lives_given));
+    if (given < kBonusLifeScores.size() && hud.score_1up >= kBonusLifeScores[given]) {
+        ++hud.bonus_lives_given;
+        ++hud.reserve_lives;
+        return true;
+    }
+    return false;
+}
 
 void put_grid_text(std::vector<TextDrawCmd>& dst,
                    int col,
@@ -62,8 +88,10 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
     }
 
     if (hud.round_number > 0) {
+        // From round 50 on the flags are not redrawn: they stay as for round 49.
+        const int shown_round = std::min(hud.round_number, kMaxFlaggedRound);
         double right_x = 224.0;
-        const int tens = hud.round_number / 10;
+        const int tens = shown_round / 10;
         for (int i = 0; i < tens; ++i) {
             right_x -= 16.0;
             if (right_x < 0.0) {
@@ -75,7 +103,7 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
             ten.rel_y = 272.0 / kRefH;
             out.fg_images.push_back(std::move(ten));
         }
-        if ((hud.round_number % 10) >= 5 && right_x >= 16.0) {
+        if ((shown_round % 10) >= 5 && right_x >= 16.0) {
             right_x -= 16.0;
             ImageDrawCmd five;
             five.image = "ui/round_five";
@@ -83,7 +111,7 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
             five.rel_y = 272.0 / kRefH;
             out.fg_images.push_back(std::move(five));
         }
-        const int unit_roses = hud.round_number % 5;
+        const int unit_roses = shown_round % 5;
         for (int i = 0; i < unit_roses && right_x >= 8.0; ++i) {
             right_x -= 8.0;
             ImageDrawCmd rose;

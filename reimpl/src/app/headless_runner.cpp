@@ -159,7 +159,7 @@ struct StateSnapshot {
 // Test pokes (MAPPY_TEST_POKE="STEP:mappy=WX,UY,DIR;STEP:catN=WX,UY,DIR;..."): put an actor
 // somewhere before a step runs, to reach a state the inputs alone do not.
 // "STEP:goro=0,0,0" pops Goro's balloon in the bonus round.
-// "STEP:hud=SCORE,LIVES,0" sets the score and the lives in reserve.
+// "STEP:hud=SCORE,LIVES,HIGH" sets the score, the lives in reserve and (unless 0) the high score.
 struct TestPoke {
     uint64_t step = 0;
     int cat = -1;  // -1 = Mappy, -2 = pop Goro's balloon (bonus round)
@@ -220,6 +220,9 @@ void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, 
             HudState& hud = session.test_play_scene().test_world().hud();
             hud.score_1up = static_cast<int>(p.wx);
             hud.reserve_lives = static_cast<int>(p.uy);
+            if (p.dir > 0) {
+                hud.high_score = p.dir;
+            }
             continue;
         }
         MansionWorld& world = session.test_play_scene().test_world();

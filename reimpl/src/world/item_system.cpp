@@ -127,12 +127,9 @@ void ItemSystem::step(double dt_sec,
             }
         }
 
-        if (hud.score_enabled) {
-            const int base_pts = (inst.def.item_type + 1) * 100;
-            hud.score_1up += base_pts * inst.multiplier;
-            if (hud.score_1up > hud.high_score) {
-                hud.high_score = hud.score_1up;
-            }
+        const int base_pts = (inst.def.item_type + 1) * 100;
+        if (add_score(hud, base_pts * inst.multiplier)) {
+            sfx_out.emplace_back("sfx_extra_life");
         }
 
         sfx_out.emplace_back("sfx_item");

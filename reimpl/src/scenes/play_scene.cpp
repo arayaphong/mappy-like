@@ -79,7 +79,6 @@ constexpr double kHurrySfxDurationSec = 121.0 * kSimStepSec;
 constexpr double kHurryBannerSpeedPxPerSec = 2.0 / kSimStepSec;
 constexpr double kHurryBannerAnimStepSec = 4.0 * kSimStepSec;
 
-constexpr std::array<int, 2> kBonusScoreThresholds = {20000, 70000};
 
 // The attract demo, in steps from its start: the house (and the world clock) from 9, the power
 // doors flash and GAME OVER is shown from 10, the cats come out at 72, Mappy at 104 in his
@@ -111,7 +110,6 @@ void PlayScene::start_new_game(int credits, int high_score, int start_round) {
     demo_ = false;
     death_shock_step_ = kDeathShockStep;
     set_start_round(start_round);
-    next_bonus_idx_ = 0;
     phase_sec_ = 0.0;
     play_elapsed_sec_ = 0.0;
     scene_clock_sec_ = 0.0;
@@ -132,7 +130,7 @@ void PlayScene::start_new_game(int credits, int high_score, int start_round) {
     if (is_bonus_round(start_round_)) {
         setup_round_layout(start_round_, 0, high_score, credits, 2);
         phase_ = Phase::BonusRound;
-        bonus_scene_.start_bonus(start_round_, 0, high_score, credits, 2, next_bonus_idx_);
+        bonus_scene_.start_bonus(start_round_, 0, high_score, credits, 2, 0);
         return;
     }
 
@@ -242,7 +240,8 @@ void PlayScene::setup_round_layout(int round_number,
                                    int score_1up,
                                    int high_score,
                                    int credits,
-                                   int reserve_lives) {
+                                   int reserve_lives,
+                                   int bonus_lives_given) {
     world_.load(make_round_layout(round_number));
     difficulty_ = make_round_difficulty(round_number);
     world_.apply_difficulty(difficulty_);
@@ -269,6 +268,7 @@ void PlayScene::setup_round_layout(int round_number,
     hud.credits = std::clamp(credits, 0, 99);
     hud.round_number = round_number;
     hud.reserve_lives = reserve_lives;
+    hud.bonus_lives_given = bonus_lives_given;
     hud.show_lives = true;
     hud.show_1up_label = true;
     hud.score_enabled = true;
@@ -603,7 +603,8 @@ double PlayScene::advance(double dt_sec) {
                         respawn_actors_spawned_ = false;
                     } else {
                         const HudState& h = world_.hud();
-                        setup_round_layout(h.round_number, h.score_1up, h.high_score, h.credits, h.reserve_lives);
+                        setup_round_layout(h.round_number, h.score_1up, h.high_score, h.credits, h.reserve_lives,
+                                           h.bonus_lives_given);
                         phase_ = Phase::FirstRoundEntry;
                         entry_stage_ = EntryStage::WaitOutside;
                         story_entry_ = false;
@@ -750,13 +751,6 @@ double PlayScene::advance(double dt_sec) {
                 }
 
                 HudState& hud = world_.hud();
-                while (!demo_ && next_bonus_idx_ < kBonusScoreThresholds.size()
-                       && hud.score_1up >= kBonusScoreThresholds[next_bonus_idx_]) {
-                    ++hud.reserve_lives;
-                    ++next_bonus_idx_;
-                    world_.queue_sfx("sfx_extra_life");
-                }
-
                 if (world_.is_catch_settled()) {
                     DoorClock::set_running(false);
                 }
@@ -906,7 +900,7 @@ double PlayScene::advance(double dt_sec) {
                                                  hud.high_score,
                                                  hud.credits,
                                                  hud.reserve_lives,
-                                                 next_bonus_idx_);
+                                                 hud.bonus_lives_given);
                     } else {
                         is_respawn_ = false;
                         phase_ = Phase::RespawnReady;
@@ -926,7 +920,7 @@ double PlayScene::advance(double dt_sec) {
                     hud.high_score = bonus_scene_.high_score();
                     hud.credits = bonus_scene_.credits();
                     hud.reserve_lives = bonus_scene_.reserve_lives();
-                    next_bonus_idx_ = bonus_scene_.next_bonus_life_idx();
+                    hud.bonus_lives_given = bonus_scene_.bonus_lives_given();
                     ++hud.round_number;
                     is_respawn_ = false;
                     phase_ = Phase::RespawnReady;

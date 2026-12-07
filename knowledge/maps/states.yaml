@@ -5782,6 +5782,126 @@ variables:
       note: "Set from round & 12 when the run starts"
     params: []
 
+  - id: hud.score
+    kind: game
+    object: hud
+    address: "$2036"
+    size: 3
+    slots: null
+    meaning: "Player 1's score in BCD, in tens (00 20 00 is 20000; the last 0 on the screen is fixed)"
+    values: []
+    transitions:
+      - from: n
+        to: n+points
+        when: "Points are scored ($F263, X at 2 BCD bytes of points in tens): only while the mode $1402 is $70-$7F (a game being played); the points go to $2034 and are added with DAA into $2038, $2037, $2036, and $144D is set so task 24 redraws the score"
+        reimpl: "add_score (core/hud.cpp): the one path every score takes"
+        writer_pcs: ["$F277", "$F281", "$F288", "$F28F"]
+        decided_at: ["$F266", "$F26B"]
+        confidence: partial
+        evidence: ["$F263-$F290", "coin-start with the bonus round reached by poke and the score set to 19990 (1450:2031=01,2032=01,2036=00,2037=19,2038=99): +10 for each bounce at 2129-3073"]
+        verified_by: [{scene: coin-start, frames: "2129-3073", poke: "1450:2031=01,2032=01,2036=00,2037=19,2038=99"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$F263-$F290", "never scored in the masters (idle, coin-start, game-over stay at 00)"]
+    reimpl:
+      object: HudState
+      property: score_1up
+      note: "Points, not tens"
+    params: []
+
+  - id: hud.high_score
+    kind: game
+    object: hud
+    address: "$1385"
+    size: 3
+    slots: null
+    meaning: "The high score in BCD tens, shown at the top"
+    values: []
+    transitions:
+      - from: n
+        to: hud.score
+        when: "After points are added: when the score is above the high score (equal is not enough) it is copied ($F2A4, $F2A8) and drawn"
+        reimpl: "add_score: hud.score_1up > hud.high_score"
+        writer_pcs: ["$F2A4", "$F2A8"]
+        decided_at: ["$F298", "$F29A", "$F2A0"]
+        confidence: partial
+        evidence: ["$F291-$F2A8", "the same run: the score reaches 20000 at 2129 and the high score stays; from 20010 (2210) it follows"]
+        verified_by: [{scene: coin-start, frames: "2129, 2210-3073", poke: "1450:2031=01,2032=01,2036=00,2037=19,2038=99"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$F291-$F2F3"]
+    reimpl:
+      object: HudState
+      property: high_score
+      note: "GameSession keeps it between games"
+    params: []
+
+  - id: hud.lives
+    kind: game
+    object: hud
+    address: "$2030"
+    size: 1
+    slots: null
+    meaning: "Lives in reserve; the badges at the bottom left follow it at once"
+    values: []
+    transitions:
+      - from: n
+        to: n+1
+        when: "A bonus life (hud.bonus_life): $F336, or $F31E when the table has no more entries"
+        reimpl: "add_score: ++hud.reserve_lives"
+        writer_pcs: ["$F31E", "$F336"]
+        decided_at: ["$F31C"]
+        confidence: partial
+        evidence: ["$F318-$F336", "coin-start with the bonus round reached by poke and the score set to 19990 (1450:2031=01,2032=01,2036=00,2037=19,2038=99): +10 for each bounce at 2129-3073: 2 -> 3 at 2129, the third badge shows at once", "with the second bonus life set up (1450:2031=01,2032=01,2036=00,2037=69,2038=99,2039=02,203A=00,203B=70,203C=00): 2 -> 3 at 2129 by $F31E"]
+        verified_by: [{scene: coin-start, frames: "2129", poke: "1450:2031=01,2032=01,2036=00,2037=19,2038=99"}, {scene: coin-start, frames: "2129", poke: "1450:2031=01,2032=01,2036=00,2037=69,2038=99,2039=02,203A=00,203B=70,203C=00"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$F318-$F336", "the other writers are the game start and the death (flow 2.14a, 2.14b)"]
+    reimpl:
+      object: HudState
+      property: reserve_lives
+      note: "Badges drawn by emit_hud"
+    params: []
+
+  - id: hud.bonus_life
+    kind: game
+    object: hud
+    address: "$2039"
+    size: 4
+    slots: null
+    meaning: "Bonus lives: $2039 the index of the next entry in the table for the DIP setting ($D403 by $1365; $FF = no more), $203A-$203C the next score that gives one (BCD tens)"
+    values:
+      - {value: "$FF", name: none_left, meaning: "No more bonus lives"}
+    transitions:
+      - from: n
+        to: n+1
+        when: "After points are added, when the score is at or above $203A-$203C (equal is enough): the table entry at the index is added to $203B (carry into $203A), the index + 1, a life, and the jingle ($4044); with the default setting ($D423: 20, 50, 0) the lives come at 20000 and 70000"
+        reimpl: "add_score with kBonusLifeScores {20000, 70000}"
+        writer_pcs: ["$F334", "$F33B", "$F344"]
+        decided_at: ["$F2F9", "$F303", "$F305", "$F30C", "$F31C", "$F32B"]
+        confidence: partial
+        evidence: ["$F2F5-$F344", "coin-start with the bonus round reached by poke and the score set to 19990 (1450:2031=01,2032=01,2036=00,2037=19,2038=99): +10 for each bounce at 2129-3073: at 2129 (the score 20000) $2039 1 -> 2 and $203B $20 -> $70"]
+        verified_by: [{scene: coin-start, frames: "2129", poke: "1450:2031=01,2032=01,2036=00,2037=19,2038=99"}]
+      - from: n
+        to: "$FF"
+        when: "The table entry is 0: a life and no more ($F322); an entry $FF steps the index back and adds the entry after the table's end each time ($F32D, other DIP settings only)"
+        reimpl: "add_score (bonus_lives_given reaches the end of kBonusLifeScores)"
+        writer_pcs: ["$F322", "$F32D"]
+        decided_at: ["$F31C", "$F32B"]
+        confidence: partial
+        evidence: ["$F318-$F32F", "with 1450:2031=01,2032=01,2036=00,2037=69,2038=99,2039=02,203A=00,203B=70,203C=00: the score 70000 at 2129, $2039 -> $FF", "$F32D not run: the bonus DIP is left as it is"]
+        verified_by: [{scene: coin-start, frames: "2129", poke: "1450:2031=01,2032=01,2036=00,2037=69,2038=99,2039=02,203A=00,203B=70,203C=00"}]
+    level_params: []
+    confidence: partial
+    evidence: ["$F2F5-$F344", "$BC6E-$BC70 (game start: index 1, $203B = the first entry)"]
+    reimpl:
+      object: HudState
+      property: bonus_lives_given
+      note: "Only the default setting (20000 and 70000); the DIP is not changed"
+    params:
+      - {name: first_bonus_life, rom: 20000, rom_unit: value, reimpl: 20000, reimpl_unit: value, evidence: ["$D423"]}
+      - {name: second_bonus_life, rom: 70000, rom_unit: value, reimpl: 70000, reimpl_unit: value, evidence: ["$D423-$D424"]}
+
 draw_rules:
   - id: trampoline.color
     object: trampoline
@@ -6337,7 +6457,7 @@ draw_rules:
     reimpl:
       object: PlayScene
       property: null
-      note: "No bonus lives in reimpl/ yet (2.16)"
+      note: "reimpl/ has the default setting only (add_score, kBonusLifeScores; 2.16)"
     params: []
 
   - id: flow.story_intro
@@ -6621,7 +6741,85 @@ draw_rules:
       - {name: top5_post_highlight_hold, rom: 62, rom_unit: frame, reimpl: 1.023, reimpl_unit: s, evidence: ["idle 6059-6121"]}
       - {name: top5_post_scroll_hold, rom: 73, rom_unit: frame, reimpl: 1.2045, reimpl_unit: s, evidence: ["idle 6238-6311"]}
 
+  - id: hud.view_bounds
+    object: hud
+    derived_from: [flow.scroll]
+    rule: "Task 6 ($C108, every frame): the view's left edge $13CC = (NOT $1389), but 1 when that is 0, and its right edge $13CE = (NOT $1389) + 224; sprites are placed and kept on screen against these edges, so a sprite sits as if the scroll were never below 2 while Mappy's own sprite follows the scroll itself"
+    writer_pcs: ["$C110", "$C11F"]
+    confidence: verified
+    evidence: ["$C108-$C122", "idle 789-6310, coin-start 789-2999 (every frame)", "pixel-identical with reimpl/ in the how-to, the demo and coin-start"]
+    reimpl:
+      object: Camera
+      property: sprite_to_screen_x
+      note: "kSpriteMinScrollPx (the left edge at least 1, a scroll of 2 in reimpl/'s units) when the camera is not locked; player_to_screen_x for Mappy"
+    params: []
+
+  - id: hud.one_up_blink
+    object: hud
+    derived_from: [flow.mode]
+    rule: "Task 23 ($C7E5, while $144C is on): '1UP' (or '2UP' at $07C7 for player 2) is written ($F3C3) while bit 4 of the frame counter $13B0 is set and blanked ($C80B-$C80F) while it is clear: 16 frames on, 16 off"
+    writer_pcs: ["$C80B", "$C80D", "$C80F"]
+    confidence: verified
+    evidence: ["$C7E5-$C811", "coin-start 1143-2999", "pixel-identical with reimpl/ in coin-start"]
+    reimpl:
+      object: PlayScene
+      property: null
+      note: "one_up_blink_on (play time and blink_base_sec_) sets hud.show_1up_label"
+    params:
+      - {name: one_up_blink_half, rom: 16, rom_unit: frame, reimpl: 0.264, reimpl_unit: s, evidence: ["$C801 (bit 4 of $13B0)"]}
+
+  - id: hud.score_digits
+    object: hud
+    derived_from: [hud.score, hud.high_score]
+    rule: "Task 24 ($CF81, when $144D is set by a score): the 6 BCD digits of $2036-$2038 from $07FE leftwards, leading zeros blank, the last digit always drawn, then the fixed '0'; the high score the same way from $07F4 ($F2AC) with its top two tiles copied to $07E0 (the score row is drawn twice)"
+    writer_pcs: ["$CFA6", "$CFB4", "$CFC2", "$CFC8", "$F2BE", "$F2CC", "$F2DA", "$F2E0", "$F2EA", "$F2F0"]
+    confidence: partial
+    evidence: ["$CF81-$CFCE", "$F2AA-$F2F3", "coin-start 1404, 2865 (the score 00 redrawn at a round start)", "coin-start with the bonus round reached by poke and the score set to 19990 (1450:2031=01,2032=01,2036=00,2037=19,2038=99): +10 for each bounce at 2129-3073: 2129 (20000 with the high score 20000) and 2210-3073 (20010-20070, both)", "pixel-identical with reimpl/ (MAME frames 2150 and 3080 of that run vs reimpl/ with the same score and high score)"]
+    reimpl:
+      object: HudState
+      property: score_1up
+      note: "emit_hud draws both numbers right-aligned"
+    params: []
+
+  - id: hud.round_flags
+    object: hud
+    derived_from: [flow.round]
+    rule: "Round flags ($E068 at a round start, the demo start and after a bonus round): when the round index is $30 or less, $138C = index + 1 (the round) and its BCD; the bottom bar $0782-$078F is blanked, then from the right one big flag (tiles $27-$2A, attr $1A) per ten, one '5' flag (tiles $23-$26, attr $19) when the units are 5 or more, and a rose (tiles $21/$22, attr $18) per unit left; above $30 (round 50 on) nothing is redrawn and the flags of round 49 stay"
+    writer_pcs: ["$E070", "$E07B", "$E07E", "$E094", "$E097", "$E09A", "$E09E", "$E0A3", "$E0A7", "$E0AB", "$E0AF", "$E0C5", "$E0C8", "$E0CB", "$E0CF", "$E0D4", "$E0D8", "$E0DC", "$E0E0", "$E0EC", "$E0EF", "$E0F4", "$E0F8"]
+    confidence: partial
+    evidence: ["$E068-$E100", "idle 3641, coin-start 873, 1871, 2614 (round 1)", "coin-start with the stage clear poked at 1450: index 5 (round 7, a '5' and 2 roses, 1706), index $0A (round 12, a ten and 2 roses, 1703), index $2F (round 49), index $30 (round 50: the old flags stay)", "pixel-identical with reimpl/ for rounds 7, 12 and 49 (MAME frame 1760)"]
+    reimpl:
+      object: HudState
+      property: round_number
+      note: "emit_hud draws the flags from the round, capped at kMaxFlaggedRound (49)"
+    params: []
+
 write_sites:
+  - pc: "$E342"
+    category: system
+    meaning: "Bookkeeping at a game's end ($AF95-$AFC1): $E337 adds a BCD number from X (backwards) into the counters at U ($1014: rounds, $1008: score), with the carry"
+    confidence: verified
+    evidence: ["$E337-$E35F", "game-over 3357 ($1013)"]
+  - pc: "$E356"
+    category: system
+    meaning: "Bookkeeping: $E337 carries into the higher bytes of a counter, stopping at $1005"
+    confidence: hypothesis
+    evidence: ["$E346-$E358", "not run: no carry in the game-over master"]
+  - pc: "$E365"
+    category: system
+    meaning: "Bookkeeping at a game's end: $E360 turns a BCD number into its ten's complement in place (the round $138D-$138F, the score copy $1017-$1019) for $E337"
+    confidence: verified
+    evidence: ["$E360-$E382", "game-over 3357"]
+  - pc: "$E373"
+    category: system
+    meaning: "Bookkeeping: $E360 fixes a low digit of 10 (+$10, the digit 0)"
+    confidence: verified
+    evidence: ["$E36D-$E373", "game-over 3357"]
+  - pc: "$E37D"
+    category: system
+    meaning: "Bookkeeping: $E360 clears a byte whose high digit came out as 10"
+    confidence: verified
+    evidence: ["$E375-$E37D", "game-over 3357"]
   - pc: "$AB46"
     category: init
     meaning: "A round starts ($AB3C): $2029 cleared (read by Mappy's floor routine at $EAA2, the still turn frame of the round entry)"

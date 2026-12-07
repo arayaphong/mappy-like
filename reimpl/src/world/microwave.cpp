@@ -124,21 +124,14 @@ bool MicrowaveBeam::hits_cat(double cat_wx, double cat_uy, double scroll_px) con
     return cat_uy >= uy_ - 12.0 && cat_uy <= uy_ + 28.0 && std::abs(wx_ - cat_wx) <= 13.0;
 }
 
-void MicrowaveBeam::start_score_popup(int swept_count,
-                                      bool goro_included,
-                                      double scroll_px,
-                                      HudState& hud) {
+int MicrowaveBeam::start_score_popup(int swept_count,
+                                     bool goro_included,
+                                     double scroll_px) {
     if (swept_count <= 0) {
-        return;
+        return 0;
     }
     const int idx = std::min(swept_count, static_cast<int>(kWaveScorePoints.size()) - 1);
     const int pts = kWaveScorePoints[static_cast<std::size_t>(idx)] * (goro_included ? 2 : 1);
-    if (hud.score_enabled) {
-        hud.score_1up += pts;
-        if (hud.score_1up > hud.high_score) {
-            hud.high_score = hud.score_1up;
-        }
-    }
 
     score_active_ = true;
     score_dir_ = (dir_ >= 0) ? -1 : 1;
@@ -151,6 +144,7 @@ void MicrowaveBeam::start_score_popup(int swept_count,
     score_slot2_active_ = false;
     // The score sets off from where the wave ended.
     score_wx_ = wx_ - 1.0;
+    return pts;
 }
 
 void MicrowaveBeam::emit_draw(FrameDrawList& out, const Camera& cam) const {

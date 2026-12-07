@@ -80,7 +80,8 @@ private:
         PrePlayPause,
     };
 
-    void setup_round_layout(int round_number, int score_1up, int high_score, int credits, int reserve_lives);
+    void setup_round_layout(int round_number, int score_1up, int high_score, int credits, int reserve_lives,
+                            int bonus_lives_given = 0);
     void spawn_round_cats();
     void enter_active_play();
     void stop_all_bgm();
@@ -123,7 +124,6 @@ private:
 
     int live_move_x_ = 0;
     bool door_pulse_pending_ = false;
-    std::size_t next_bonus_idx_ = 0;
     int high_score_cutoff_ = 0x7FFFFFFF;
 
     // The attract demo.

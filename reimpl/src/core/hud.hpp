@@ -18,7 +18,14 @@ struct HudState {
     bool show_lives = false;
     bool show_1up_label = true;
     bool score_enabled = true;
+    // How many of the bonus-life scores have been reached (kBonusLifeScores in hud.cpp).
+    int bonus_lives_given = 0;
 };
+
+// Adds points to the score the one way the game does: only while scoring is on; the high
+// score follows once it is passed; reaching the next bonus-life score gives a life. Returns
+// true when a life was given (the caller plays sfx_extra_life).
+bool add_score(HudState& hud, int points);
 
 // Place UTF-8 text on the upright 28x36 portrait character grid.
 void put_grid_text(std::vector<TextDrawCmd>& dst,

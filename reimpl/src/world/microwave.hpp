@@ -27,10 +27,8 @@ public:
     double uy() const { return uy_; }
 
     bool hits_cat(double cat_wx, double cat_uy, double scroll_px) const;
-    void start_score_popup(int swept_count,
-                           bool goro_included,
-                           double scroll_px,
-                           HudState& hud);
+    // Starts the wave's score sign and returns its points.
+    int start_score_popup(int swept_count, bool goro_included, double scroll_px);
 
     void emit_draw(FrameDrawList& out, const Camera& cam) const;
 

@@ -23,7 +23,7 @@ public:
                      int high_score,
                      int credits,
                      int reserve_lives,
-                     std::size_t next_bonus_life_idx);
+                     int bonus_lives_given);
     void reset() override;
 
     void set_player_controls(const PlayerInput& raw_input);
@@ -39,7 +39,7 @@ public:
     int high_score() const { return hud_.high_score; }
     int credits() const { return hud_.credits; }
     int reserve_lives() const { return hud_.reserve_lives; }
-    std::size_t next_bonus_life_idx() const { return next_bonus_life_idx_; }
+    int bonus_lives_given() const { return hud_.bonus_lives_given; }
     const char* phase_name() const;
     const char* mappy_state_name() const;
     double mappy_wx() const { return mappy_wx_; }
@@ -111,7 +111,6 @@ private:
 
     Camera camera_;
     HudState hud_;
-    std::size_t next_bonus_life_idx_ = 0;
 
     std::vector<Trampoline> trampolines_;
     std::vector<Balloon> balloons_;

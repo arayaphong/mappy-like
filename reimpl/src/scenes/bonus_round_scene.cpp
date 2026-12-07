@@ -31,7 +31,6 @@ constexpr std::array<RgbColor, 8> kBonusTitleColors = {{
     colors::kIceWhite,
 }};
 
-constexpr std::array<int, 2> kBonusScoreThresholds = {20000, 70000};
 
 // 9 trampoline shafts across Bonus Round (48 px pitch).
 constexpr std::array<double, 9> kShaftCenterWx = {
@@ -265,7 +264,7 @@ void BonusRoundScene::start_bonus(int round_number,
                                   int high_score,
                                   int credits,
                                   int reserve_lives,
-                                  std::size_t next_bonus_life_idx) {
+                                  int bonus_lives_given) {
     hud_ = HudState{};
     hud_.score_1up = score_1up;
     hud_.high_score = std::max(high_score, score_1up);
@@ -276,7 +275,7 @@ void BonusRoundScene::start_bonus(int round_number,
     hud_.show_1up_label = true;
     hud_.score_enabled = true;
 
-    next_bonus_life_idx_ = next_bonus_life_idx;
+    hud_.bonus_lives_given = bonus_lives_given;
     live_move_x_ = 0;
     finished_ = false;
     phase_ = Phase::Intro;
@@ -405,12 +404,7 @@ void BonusRoundScene::award_points(int points) {
     if (points <= 0) {
         return;
     }
-    hud_.score_1up += points;
-    hud_.high_score = std::max(hud_.high_score, hud_.score_1up);
-    while (next_bonus_life_idx_ < kBonusScoreThresholds.size()
-           && hud_.score_1up >= kBonusScoreThresholds[next_bonus_life_idx_]) {
-        ++hud_.reserve_lives;
-        ++next_bonus_life_idx_;
+    if (add_score(hud_, points)) {
         pending_sfx_.emplace_back("sfx_extra_life");
     }
 }

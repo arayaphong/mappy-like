@@ -19,6 +19,25 @@
 
 ## บันทึก
 
+### 2026-12-07: เฟส 3 เก็บกวาด (แผนเขียน `reimpl/`) และตารางสถานะภาษาไทย (เฟส 5 แผนสำรวจสถานะ)
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Phase 3 cleanup: no random play in fuzz-playtest, --scripted-play, reasons on hypothesis rows"
+**ทำอะไรไป**
+- **`tools/fuzz-playtest.py` ไม่สุ่มแล้ว:** ถอด `attic_fuzz_r4`, `bonus_round_fuzz`, `monkey_play_multi_seed` และตัวสร้างสุ่มทั้งสองตัว `goro_no_freeze_*` ใช้ `patrol_script` (เดินซ้ายขวาตามรอบตายตัว กดปุ่มทุกครั้งที่หัน) สถานการณ์ที่ต้องใช้เส้นทางเดิม (`microwave_after_catch_r2`, `door_close_knock_r1`, `goro_surprise_r1`, `bonus_life_r1`) อ่านไฟล์ปุ่มคงที่ `tests/inputs/r*.inputs` (บันทึกจากตัวสร้างเดิมครั้งเดียว)
+- **บั๊กที่สคริปต์ใหม่เจอ:** ด่าน 2 แมวถูกประตูฟาดเลยปลายพื้นแล้วเดินต่อกลางอากาศถึง x 513 แก้ `CatActor` DoorKnockback: เลยปลายพื้นเหนือปล่องก้าวลงปล่องทางที่ถูกฟาด ปลายที่ไม่มีปล่องหยุดแล้วเริ่มมึน (ตามโค้ดกระเด็น `$ECD9–$ED4D`) แก้ช่อง `reimpl` สองแถวใน `states.yaml` (ยัง `hypothesis` เพราะ master ไม่เคยเห็น)
+- **`--monkey-play` → `--scripted-play`** ทั้ง `master-record.py`, `tools/lib`, `trace.lua`, เทสต์และเอกสาร (ไม่แก้บันทึกเก่าใน handoff)
+- **ช่อง `unverified_because`** ทุกแถว `hypothesis` 118 แถวใน `states.yaml` พร้อมเหตุผล และ `check_state_catalog` ตรวจ (มีครบ และมีเฉพาะแถว `hypothesis`)
+- **ตารางสถานะภาษาไทย 6 ไฟล์** `knowledge/logic/state-table-*.md` ครบตัวแปร 116 และกฎวาด 73 (`check_state_catalog` ตรวจ) คอลัมน์ "ดูบน master" เป็นคำสั่ง `rom-probe.py watch` จาก `verified_by` และหัวข้อ "ถ้า...แล้วเกิดอะไร" ตอบคำถามตัวอย่างสามข้อของแผนสำรวจสถานะ ลงสารบัญใน `knowledge/README.md`
+- แผนเขียน `reimpl/` (สถานะ "เฟส 3 เสร็จ แผนนี้จบ" และผล), แผนสำรวจสถานะ (สถานะ, ผลเฟส 5), roadmap 2 ที่
+**ตรวจแล้ว** `check_trace_state`, `check_scenarios`, `check_rom_probe`, `check_rom_map`, `check_range_and_assets` และ `fuzz-playtest` (13/13) ผ่านหลังแก้ `CatActor`; `master-record.py --scripted-play coin-start` ตรง master; `check_state_catalog`, `check_write_scan` ผ่าน; คำสั่งที่อ้างในหัวข้อ "ถ้า..." รันกับ MAME แล้วได้ค่าตามที่เขียน (แทรมโพลีนขาด 2,148 ล้าง 2,154; Hurry 1,450/1,578; เหรียญ 1,600; ถูกจับ 1,576/1,868; แมวถูกฟาด 2,389)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** คำสั่ง "ดูบน master" รายแถวในตารางสร้างจาก `verified_by` อัตโนมัติ รันจริงแค่บางแถว; การแก้แมวกระเด็นถึงขอบปล่องยังไม่มีหลักฐานจาก master (กรณีไทล์ `$68–$6F` ที่หยุดการกระเด็นทำแบบประมาณ: ปลายพื้นที่ไม่มีปล่อง)
+**ข้อควรรู้**
+- ตารางสถานะเขียนมือ ถ้าเพิ่มตัวแปรหรือกฎวาดใน `states.yaml` ต้องเพิ่มแถวในไฟล์ `state-table-*.md` ไม่งั้น `check_state_catalog` ล้ม
+- `tests/inputs/r*.inputs` เป็นไฟล์คงที่ อย่าสร้างใหม่ด้วยการสุ่ม
+**งานถัดไป** เฟส 4 ของแผนสำรวจสถานะ (ตัวนับ 4 = 62.6%: สคริปต์ปุ่มหรือการตั้งค่า RAM ให้แถว `hypothesis` เกิดใน master) หรืองานค้างที่รอเจ้าของงานสั่ง
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-07, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-07: ปิดเฟส 2: ตัวนับ 3 = 100% (`ram.yaml` ครบ `$1000–$27FF`) และทุกเส้นมี `reimpl`
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit ของเฟส 2.17b

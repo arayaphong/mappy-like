@@ -242,8 +242,19 @@ def check_subphases():
     return len(ids)
 
 
+def check_logic_tables():
+    """Every variable and draw rule is in a Thai state table (knowledge/logic/state-table-*.md)."""
+    data = yaml.safe_load(STATES.read_text())
+    tables = sorted((ROOT / "knowledge" / "logic").glob("state-table-*.md"))
+    check(bool(tables), "knowledge/logic has state-table-*.md files")
+    text = "\n".join(path.read_text() for path in tables)
+    for row in (data.get("variables") or []) + (data.get("draw_rules") or []):
+        check(f"`{row.get('id')}`" in text, f"{row.get('id')}: listed in a knowledge/logic state table")
+
+
 def main():
     variables, rules, sites = check_states()
+    check_logic_tables()
     check_hints()
     subphases = check_subphases()
     if failures:

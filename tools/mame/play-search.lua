@@ -50,6 +50,7 @@ local TARGET = env_int("SEARCH_TARGET", 10330)
 local MAXSTEP = env_int("SEARCH_MAXSTEP", 2000)
 local SEG = env_int("SEARCH_SEG", 12)
 local BEAM = env_int("SEARCH_BEAM", 10)
+local KEY_PX = env_int("SEARCH_KEY_PX", 8)   -- kept nodes differ by at least this in x or y
 local ACTIONS = {}
 for a in (os.getenv("SEARCH_ACTIONS") or "N,L,R,B,BL,BR"):gmatch("[^,]+") do ACTIONS[#ACTIONS + 1] = a end
 local OUT = os.getenv("SEARCH_OUT") or fail("SEARCH_OUT is required")
@@ -110,14 +111,18 @@ local function items()
     end
     return taken, best or 0
 end
-local function lost(start_lives)
-    return rd(0x2033) ~= 0 or rd(0x2030) < start_lives or rd(0x1402) == 0x72
+local DEATH = env_int("SEARCH_DEATH", 30000)  -- value lost per life
+local function deaths(start_lives)
+    local out = rd(0x2033) ~= 0 or rd(0x1402) == 0x72
+    return start_lives - rd(0x2030) + ((out and rd(0x2030) == start_lives) and 1 or 0), out
 end
 local function value(start_lives, start_round)
-    if lost(start_lives) then return nil end
+    local d, out = deaths(start_lives)
+    if out and rd(0x2030) == 0 then return nil end      -- the last life: game over
+    if rd(0x1402) == 0xA0 then return nil end
     local taken, dist = items()
     local round = rd(0x2031)
-    return score() + 1500 * taken + 100000 * (round - start_round) - 3 * dist
+    return score() + 1500 * taken + 100000 * (round - start_round) - 3 * dist - DEATH * d
 end
 
 -- Search state.
@@ -137,7 +142,7 @@ local function set_action(a, k)
 end
 
 local function key_of(node)
-    return string.format("%d:%d:%d:%d:%d", node.x // 4, node.y // 4, node.state, node.taken, node.round)
+    return string.format("%d:%d:%d:%d:%d", node.x // KEY_PX, node.y // KEY_PX, node.state, node.taken, node.round)
 end
 
 local function write_result(node, why)

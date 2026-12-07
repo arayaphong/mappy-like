@@ -96,7 +96,7 @@ def run_search(args, prefix_path, result_path, log_path):
             "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy",
             "SEARCH_PREFIX": str(prefix_path), "SEARCH_START": str(args.start),
             "SEARCH_TARGET": str(args.target), "SEARCH_MAXSTEP": str(args.max_steps),
-            "SEARCH_SEG": str(args.seg), "SEARCH_BEAM": str(args.beam), "SEARCH_ACTIONS": args.actions,
+            "SEARCH_SEG": str(args.seg), "SEARCH_BEAM": str(args.beam), "SEARCH_KEY_PX": str(args.key_px), "SEARCH_DEATH": str(args.death), "SEARCH_ACTIONS": args.actions,
             "SEARCH_OUT": str(result_path), "SEARCH_LOG": str(log_path), "SEARCH_STATES": str(tmp / "sta"),
         })
         cmd = [str(MAME.resolve()), "mappy", "-rompath", str(ROOT), "-video", "none", "-sound", "none",
@@ -141,7 +141,9 @@ def main():
     parser.add_argument("--start", type=int, required=True, help="frame where the search starts")
     parser.add_argument("--target", type=int, default=10330, help="score (points) to reach")
     parser.add_argument("--seg", type=int, default=12, help="frames per segment")
-    parser.add_argument("--beam", type=int, default=10)
+    parser.add_argument("--beam", type=int, default=16)
+    parser.add_argument("--key-px", type=int, default=8, help="kept nodes differ by this many px")
+    parser.add_argument("--death", type=int, default=30000, help="value lost per life")
     parser.add_argument("--actions", default="N,L,R,B,BL,BR")
     parser.add_argument("--max-steps", type=int, default=3000)
     parser.add_argument("--timeout", type=int, default=6 * 3600)

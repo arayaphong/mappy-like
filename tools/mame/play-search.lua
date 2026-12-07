@@ -91,6 +91,26 @@ local function bcd(b) return (b >> 4) * 10 + (b & 15) end
 local function score()
     return (bcd(rd(0x2036)) * 10000 + bcd(rd(0x2037)) * 100 + bcd(rd(0x2038))) * 10
 end
+-- Shaft columns, learnt during the search: Mappy's x whenever he falls, bounces or rises
+-- (states 5-7). The distance to a good on another floor goes through the nearest known shaft.
+local SHAFTS = {}
+local function learn_shaft()
+    local st = rd(0x2000)
+    if st >= 5 and st <= 7 then
+        local x = (rd(0x2001) * 256 + rd(0x2002)) // 8 * 8
+        SHAFTS[x] = true
+    end
+end
+local function path_dist(mx, my, ix, iy)
+    if math.abs(iy - my) <= 4 then return math.abs(ix - mx) end
+    local best = nil
+    for sx in pairs(SHAFTS) do
+        local d = math.abs(mx - sx) + math.abs(iy - my) + math.abs(sx - ix)
+        if best == nil or d < best then best = d end
+    end
+    return best or (math.abs(ix - mx) + 3 * math.abs(iy - my))
+end
+
 local function items()
     local taken, best, bx, by, flash = 0, nil, 0, 0, false
     local mx, my = rd(0x2001) * 256 + rd(0x2002), rd(0x2004)
@@ -101,7 +121,7 @@ local function items()
             taken = taken + 1
         else
             local ix, iy = rd(base + 5) * 256 + rd(base + 6), rd(base + 7)
-            local d = math.abs(ix - mx) + 3 * math.abs(iy - my)
+            local d = path_dist(mx, my, ix, iy)
             local f = rd(base + 3) ~= 0
             if f and not flash then best = nil end  -- a blinking partner completes a pair: go for it
             if (f or not flash) and (best == nil or d < best) then best, bx, by = d, ix, iy end
@@ -122,7 +142,7 @@ local function value(start_lives, start_round)
     if rd(0x1402) == 0xA0 then return nil end
     local taken, dist = items()
     local round = rd(0x2031)
-    return score() + 1500 * taken + 100000 * (round - start_round) - 3 * dist - DEATH * d
+    return score() + 1500 * taken + 100000 * (round - start_round) - 4 * dist - DEATH * d
 end
 
 -- Search state.
@@ -226,6 +246,7 @@ local function on_frame()
         next_task()
         return
     end
+    learn_shaft()
     local k = index - task.node.frame
     if index < task_end then
         set_action(task.action, k)

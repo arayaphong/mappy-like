@@ -19,6 +19,30 @@
 
 ## บันทึก
 
+### 2026-12-07: เฟส 2.16: คะแนน คะแนนสูง ชีวิตเพิ่ม ธงด่าน และขอบมุมกล้อง (56/56)
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก `5e87aee` (โค้ดและเอกสารของเฟสนี้; บันทึกนี้อยู่ใน commit ถัดไป)
+**ทำอะไรไป**
+- **อ่านโค้ด** `$C108`, `$C7E5`, `$CF81`, `$E068`, `$E337–$E382`, `$F263–$F344` (รายละเอียดใน `knowledge/flow/score-hud-and-camera.md` ไฟล์ใหม่)
+- **หาเฟรม:** master ทั้งสามฉากไม่เคยได้คะแนน จึงตั้ง RAM ใน coin-start: ผ่านด่านที่ 1450 เข้ารอบโบนัสพร้อมคะแนน 19,990 (`1450:2031=01,2032=01,2036=00,2037=19,2038=99`) และ 69,990 กับสถานะ extend ครั้งที่สอง; ธงด่านด้วยดัชนี 5, `$0A`, `$2F`, `$30`; บัญชีจบเกมเห็นใน game-over 3357
+- **`states.yaml`:** ตัวแปรใหม่ `hud.score`, `hud.high_score`, `hud.lives`, `hud.bonus_life` (`partial`), กฎ `hud.view_bounds`, `hud.one_up_blink` (`verified`), `hud.score_digits`, `hud.round_flags` (`partial`), write site บัญชี 5 จุด (`$E356` เป็น `hypothesis`)
+- **แก้ `reimpl/`:**
+  - `add_score()` ใน `core/hud.cpp` เป็นทางบวกคะแนนเดียว (เหมือน `$F263`) แทนโค้ด 7 ที่ ทำให้ประตูฟาด ระฆัง กับดัก และ Goro อัปเดตคะแนนสูงด้วย (เดิมไม่อัปเดต)
+  - extend ย้ายเข้า `add_score` (`kBonusLifeScores` 20,000/70,000) ลบโค้ดซ้ำใน `PlayScene` กับ `BonusRoundScene`; ลำดับอยู่ใน `HudState::bonus_lives_given` ส่งต่อข้ามด่าน (`setup_round_layout`) และรอบโบนัส
+  - ธงด่านค้างที่ด่าน 49 (`kMaxFlaggedRound`)
+  - poke ทดสอบ `hud=SCORE,LIVES,HIGH` ตั้งคะแนนสูงได้
+- **เทสต์:** fuzz `bonus_life_r1` ใหม่ (คะแนน 19,900 แล้วเก็บของ: ชีวิต +1 ครั้งเดียว คะแนนสูงตาม)
+- แผน (สถานะ, แถว 2.16), roadmap 2 ที่, ดัชนี `knowledge/README.md`
+**ตรวจแล้ว** `runchecks.sh` (trace_state, scenarios, rom_probe, rom_map, range_and_assets, fuzz-playtest 16/16) ผ่านทั้งหมด, `check_state_catalog` ผ่าน (116/67/91), `check_write_scan --with-mame` ผ่าน (2.16: 56 referenced); HUD คะแนน (20,000/20,000 และ 20,070/20,070) และแถบธงด่าน 7, 12, 49 ตรงทุกพิกเซลกับภาพ MAME ที่ตั้ง RAM (ภาพจาก `probe.lua` `PROBE_VERIFY_RASTER`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** `$F32D` (ตารางชีวิตแบบได้ซ้ำของ DIP อื่น) ไม่ได้รัน; `reimpl/` ไม่มีตัวนับบัญชี; คะแนนผู้เล่น 2 (`$07EB`) ไม่ได้ทำเพราะ `reimpl/` เล่นคนเดียว
+**ข้อควรรู้**
+- คะแนนสูงเปลี่ยนเมื่อ **เกิน** แต่ชีวิตเพิ่มเมื่อ **ถึง** (20,000 พอดีได้ชีวิต แต่คะแนนสูงยังไม่เปลี่ยน)
+- ขอบซ้ายของมุมกล้อง `$13CC` ไม่ต่ำกว่า 1 คือที่มาของ `kSpriteMinScrollPx = 2` ใน `Camera`
+- ภาพ MAME ของฉากที่ตั้ง RAM เอาได้จาก `probe.lua` (`PROBE_VERIFY_RASTER`, `PROBE_VERIFY_FRAME` พร้อม `PROBE_POKE`) ใช้เทียบเฉพาะบางส่วนของจอ
+**งานถัดไป** เฟส 2.17a (ระบบ: ตัวช่วยวาดและ scheduler, 41 จุด)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-07, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-07: เฟส 2.15b: เดโมเป็น PlayScene ที่รับคันโยกจากสคริปต์ (59/59) และ idle ตรงทุกพิกเซลถึงจบตาราง TOP 5
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก `f83c6ab` (commit ของเฟสนี้อยู่ถัดไป; WIP ก่อนหน้า `6721358`, `b6b7ed2`, `bde781f`, `13d7f18`, `f83c6ab`)

@@ -91,10 +91,12 @@ constexpr int kDemoMappyStep = 104;
 constexpr int kDemoMappyStandStep = 105;
 constexpr int kDemoPlayStep = 134;
 constexpr double kDemoScriptDelaySec = 1.0 * kSimStepSec;
-// Caught in the demo: shocked among the stopped cats until 101 steps, then the same spin as in
-// a game; the demo ends 267 steps after the catch, with no tune and no life taken.
-constexpr int kDemoDeathShockStep = 101;
-constexpr double kDemoDeathTotalSec = 267.0 * kSimStepSec;
+// Caught in the demo: shocked among the stopped cats until 102 steps, then the same spin as in
+// a game, with no tune and no life taken. 268 steps after the catch the house is cleared; Mappy's
+// last pose stays one more step over the empty screen, then the demo ends.
+constexpr int kDemoDeathShockStep = 102;
+constexpr int kDemoClearStep = 268;
+constexpr double kDemoDeathTotalSec = (kDemoClearStep + 1) * kSimStepSec;
 // The GAME OVER sign over the demo.
 constexpr double kDemoGameOverX = 97.0;
 constexpr double kDemoGameOverY = 171.0;
@@ -344,6 +346,10 @@ void PlayScene::enter_active_play() {
     world_.mappy().set_walk_anim(1, 0);  // round setup clears the counter (the first step in here counts once more)
     world_.hud().show_1up_label = false;
     world_.queue_sfx("loop:bgm_main");
+}
+
+int PlayScene::caught_step() const {
+    return static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6));
 }
 
 void PlayScene::update_caught_pose() {
@@ -755,7 +761,6 @@ double PlayScene::advance(double dt_sec) {
                     DoorClock::set_running(false);
                 }
                 if (demo_ && world_.is_catch_settled()) {
-                    world_.mappy().set_pose_override(9);
                     phase_ = Phase::CaughtAndDeath;
                     phase_sec_ = 0.0;
                 } else if (world_.is_catch_settled()) {
@@ -805,7 +810,9 @@ double PlayScene::advance(double dt_sec) {
                         DoorClock::set_running(false);
                         break;
                     }
-                    update_caught_pose();
+                    if (caught_step() < kDemoClearStep) {
+                        update_caught_pose();
+                    }
                     break;
                 }
                 world_.catch_up_shown();
@@ -1072,6 +1079,14 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
         Camera view = world_.camera();
         view.lock_unclamped(view.scroll_px() - kGameOverViewShiftPx);
         world_.emit_cats(out, view);
+        return;
+    }
+
+    if (demo_ && phase_ == Phase::CaughtAndDeath && caught_step() >= kDemoClearStep) {
+        FrameDrawList last;
+        world_.emit_draw(last, true);
+        out.sprites = std::move(last.sprites);
+        emit_hud(out, world_.hud());
         return;
     }
 

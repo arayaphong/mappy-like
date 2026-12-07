@@ -84,6 +84,7 @@ private:
     void spawn_round_cats();
     void enter_active_play();
     void stop_all_bgm();
+    int caught_step() const;
     void update_caught_pose();
     void step_demo_entry(double& remaining);
     void restart_demo();

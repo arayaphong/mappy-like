@@ -40,7 +40,9 @@ bool build_attract_sequence(const std::filesystem::path& assets_dir,
     auto demo_play = std::make_unique<PlayScene>();
     demo_play->start_demo(script);
     sequence.add_scene(std::move(demo_play));
-    sequence.add_scene(std::make_unique<Top5Scene>());
+    auto top5 = std::make_unique<Top5Scene>();
+    top5->set_after_demo(true);
+    sequence.add_scene(std::move(top5));
     return true;
 }
 

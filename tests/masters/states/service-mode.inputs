@@ -1,0 +1,61 @@
+# Test mode with the cabinet's Service Mode switch (task 4.7; owner decision 2: the switch may be
+# pressed in scripts, reimpl/ has no test mode). No RAM poke, no DIP change.
+#   1          switch on at power-on: ROM/RAM tests, then the service loop ($F916) from about 900
+#   950-1200   scroll test: P1 right (stays at $FF), P1 left down to 0
+#   1250       bookkeeping display: the service coin with the P1 button
+#   1350-2150  sound test: P2 left held, the next sound every 33 frames, past $16 back to 0
+#   2250       switch off: the game restarts ($A000) into the attract mode
+#   3000       switch on in attract: the warm restart ($F576, RAM test keeping the bookkeeping)
+#   3950-4150  scroll to 0 again (the key sequence runs only at scroll 0)
+#   4200-4360  the key sequence ($1514, one step per press edge): service x3, P1 button held with
+#              P1 left x4, start 1 x6, P1 left x3, then start 2: the hidden picture ($FB02), after
+#              which the program loops for good
+1 service_mode press
+950 p1_right press
+970 p1_right release
+980 p1_left press
+1200 p1_left release
+1250 service1 press
+1250 p1_button press
+1300 service1 release
+1300 p1_button release
+1350 p2_left press
+2150 p2_left release
+2250 service_mode release
+3000 service_mode press
+3950 p1_left press
+4150 p1_left release
+4200 service1 press
+4204 service1 release
+4208 service1 press
+4212 service1 release
+4216 service1 press
+4220 service1 release
+4236 p1_button press
+4244 p1_left press
+4248 p1_left release
+4252 p1_left press
+4256 p1_left release
+4260 p1_left press
+4264 p1_left release
+4268 p1_left press
+4272 p1_left release
+4280 start1 press
+4284 start1 release
+4288 start1 press
+4292 start1 release
+4296 start1 press
+4300 start1 release
+4304 start1 press
+4308 start1 release
+4312 start1 press
+4316 start1 release
+4320 start1 press
+4324 start1 release
+4332 p1_left press
+4336 p1_left release
+4340 p1_left press
+4344 p1_left release
+4348 p1_left press
+4352 p1_left release
+4360 start2 press

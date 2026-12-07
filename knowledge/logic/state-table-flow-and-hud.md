@@ -40,6 +40,7 @@ updated: 2026-12-07
 | `flow.item_reset` | `item.state` | เริ่มชีวิตใหม่: ของที่กำลังแสดงคะแนนหายไปทันที | บางส่วน |
 | `flow.extend_table` | `flow.mode` | ถ้ารายการแรกของตารางชีวิตพิเศษตาม DIP เป็น 0 ไม่มีชีวิตพิเศษเลย | สันนิษฐาน |
 | `flow.bonus_life_text` | `hud.bonus_life` | บรรทัดชีวิตพิเศษบนหน้าเครดิตและหน้าทดสอบตัวเองจากตารางตาม DIP | บางส่วน |
+| `flow.bonus_life_text_high` | `hud.bonus_life` | เลข 1 หลักแสนของบรรทัดชีวิตพิเศษเมื่อค่าถึง 100,000 (มีเฉพาะตาราง DIP อื่น จึงทำไม่ได้) | สมมติฐาน |
 | `flow.game_over` | `flow.mode`, `flow.scroll`, `flow.round` | จบเกม: ล้างจอ แสดง GAME OVER และ PLAYER | ยืนยันแล้ว |
 | `flow.game_end` | `flow.mode` | ไม่มีผู้เล่นเหลือชีวิต: กลับโหมดสาธิต แถบล่างแสดง CREDIT | ยืนยันแล้ว |
 | `flow.player_swap` | `flow.mode` | สองผู้เล่น: เก็บสถานะของคนที่ชีวิตจบ แล้วเปลี่ยนเป็นอีกคน | บางส่วน |
@@ -56,7 +57,8 @@ updated: 2026-12-07
 | `flow.demo_script` | `flow.lever_override`, `flow.button_override`, `mappy.dir_input`, `mappy.button` | สคริปต์คันโยกของเดโมเป็นคู่ [ค่าคันโยก, จำนวนเฟรม] | ยืนยันแล้ว |
 | `flow.demo_caught` | `mappy.caught`, `mappy.state` | Mappy ถูกจับในเดโม: สคริปต์หยุด ท่าตกใจ แล้วจบเดโม | ยืนยันแล้ว |
 | `flow.top5_table` | `flow.scroll`, `flow.mode` | ตาราง TOP 5 หลังเดโม: อันดับ คะแนน และด่าน | บางส่วน |
-| `flow.self_test_screen` | `flow.mode` | หน้าทดสอบตัวเองตอนเปิดเครื่อง: ทดสอบ RAM, ROM, ชิป แล้วแสดงผล | บางส่วน |
+| `flow.self_test_failure` | `flow.mode` | เลขของ RAM/ROM/ชิป I/O ที่เสียในหน้าทดสอบตัวเอง แล้ววนค้าง (ต้องมีชิปเสีย จึงทำไม่ได้) | สมมติฐาน |
+| `flow.self_test_screen` | `flow.mode` | หน้าทดสอบตัวเองตอนเปิดเครื่อง: ทดสอบ RAM, ROM, ชิป แล้วแสดงผล; โหมด service: นับเงิน ทดสอบเลื่อนจอ ทดสอบเสียง และภาพลับหลังกดลำดับปุ่ม | ยืนยันแล้ว |
 | `flow.hurry_banner_sprite` | `flow.hurry_banner` | ป้าย HURRY เป็นสไปรต์กว้างสองไทล์ สีวน 0, 1, 2 ทุก 4 เฟรม | บางส่วน |
 
 ## HUD

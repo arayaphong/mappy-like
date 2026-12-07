@@ -98,6 +98,10 @@ local BUTTONS = {
     start1 = {":BUTTONS", "1 Player Start"}, start2 = {":BUTTONS", "2 Players Start"},
     p1_left = {":P1", "P1 Left"}, p1_right = {":P1", "P1 Right"}, p1_button = {":BUTTONS", "P1 Button 1"},
     p2_left = {":P2", "P2 Left"}, p2_right = {":P2", "P2 Right"}, p2_button = {":BUTTONS", "P2 Button 1"},
+    -- The cabinet's Service Mode switch (bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP
+    -- banks): a toggle, so it is set through user_value (active low) and the game sees it from
+    -- the next port read, one frame sooner than a button set with set_value.
+    service_mode = {":DSW0", "Service Mode"},
 }
 local fields = {}
 for name, where in pairs(BUTTONS) do
@@ -155,7 +159,11 @@ local function apply(button, down, index)
                            down and "pressed" or "released"))
     end
     held[button] = down
-    field:set_value(down and 1 or 0)
+    if button == "service_mode" then
+        field.user_value = down and 0 or field.defvalue
+    else
+        field:set_value(down and 1 or 0)
+    end
     if events_out then
         events_out:write(string.format("%d %s %s\n", index and index + 2 or 1, button,
                                        down and "press" or "release"))

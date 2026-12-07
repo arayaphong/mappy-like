@@ -19,6 +19,24 @@
 
 ## บันทึก
 
+### 2026-12-07: งาน 4.7 เสร็จ — สคริปต์ service mode, จุดระบบไม่เหลือที่ไม่เห็น, ตัวนับ 4 = 96.8%
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Task 4.1: state-watch over every unpoked run, 110 transitions added, 46 promoted to verified"
+**ทำอะไรไป**
+- ปุ่มใหม่ `service_mode` (สวิตช์ Service Mode ของตู้, `:DSW0` บิต 3, ไม่ใช่ DIP SW1/SW2) ใน `tools/mame/trace.lua`, `tools/mame/probe.lua`, `tools/lib/play.py` และตารางปุ่มใน `docs/roadmap.md`; ตั้งด้วย `user_value` (press = เปิด, release = ปิด)
+- สคริปต์ `tests/masters/states/service-mode.inputs`: หน้าทดสอบตอนเปิดเครื่อง, เลื่อนจอ, bookkeeping (service1 + ปุ่ม P1), ทดสอบเสียง (คันโยก P2), ปิดสวิตช์ (`$FC3E`), เปิดระหว่าง attract (`$A02B` → `$F576`), ลำดับปุ่มลับ `$1514` 16 ขั้นถึงภาพซ่อน `$FB02` (เฟรม 4360)
+- `states.yaml`: ยก 23 จุดเขียนของ 2.17b และ `flow.self_test_screen` เป็น `verified`; กฎวาดใหม่ `flow.self_test_failure`, `flow.bonus_life_text_high` (สมมติฐาน, เหตุผลชิปเสีย/DIP); แถว stack ใหม่สำหรับ push ของทางที่ต้องเปลี่ยน DIP; `$FF1F` = สวิตช์ Freeze (DIP SW1:8); `$C042` เป็นทาง cocktail (`$1360` = DIP ชนิดตู้); เส้น `hud.bonus_life` แยกรายการ `$FF` (`$F32D`) เป็นเส้นสมมติฐาน DIP
+- หัว `states.yaml` อนุญาต `verified_by` บนกฎวาดและจุดเขียนแล้ว และอ้างรันตั้งค่า RAM: `flow.ready_card` (`1800:2031=63`, หลักร้อย `$ABBC`/`$ABBE`), `flow.high_score_insert`, `flow.name_entry` (หมดเวลา `$BA98`), `flow.item_reset`, จุดเขียน `$E356` (ตัวนับ bookkeeping ยืม, `partial`), การทด `$F344` ใน `hud.bonus_life`
+- ผล 4.7 ใน `docs/state-catalog-plan.md`, แถวใหม่ใน `knowledge/logic/state-table-flow-and-hud.md`
+**ตรวจแล้ว** `check_state_catalog`, `check_write_scan` (ทั้งไม่มีและมี MAME), `check_scenarios --with-mame`, `check_range_and_assets`, `check_rom_probe`, `check_mame_trace` ผ่าน; `write-scan`: ตัวนับ 4 = 2,181/2,253 = 96.8% (เห็นจริง 1,738, ตั้งค่า RAM 443, ไม่เห็น 72, ทำไม่ได้ 23) และ 2.14a–c, 2.16, 2.17a–b ไม่เหลือจุดไม่เห็น
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ไม่มี master (ภาพ/เสียง) ของ `service-mode` และ `reimpl/` ไม่ทำโหมดทดสอบ (ตามข้อตัดสิน) งานเฟส 4 ที่เหลือ: 4.5, 4.6 (รวม `$E5CF`/`$E735` เหรียญ Gosenzo), 4.8
+**ข้อควรรู้**
+- ประวัติอินพุต `$FB26` ในโหมดทดสอบเป็นตัวจับขอบกด (พัลส์เดียวบนเฟรมที่สองของการกด) ต้องกดเป็นจังหวะแยก ไม่ใช่กดค้าง; ลำดับปุ่มลับทำงานเฉพาะเมื่อเลื่อนจอ `$1389` = 0 (โยกซ้ายค้างให้ถึง 0 ก่อน)
+- `dip_bonus_index` (`$1365`) เป็นสำเนา DIP ใน RAM: การตั้งค่าตัวนี้ถือเป็นการเปลี่ยน DIP จึงไม่ใช้ (`$F32D` จึงอยู่กลุ่มทำไม่ได้)
+- ตัวนับ bookkeeping `$1000–$1013` นับถอยหลังแบบ 99s-complement (99 → 98 ต่อเกม)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-07, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-07: งาน 4.1 เสร็จ — state-watch บน 8 รันไม่มีเส้นขาด, เพิ่ม 110 เส้น, ยก 46 เส้นเป็น verified
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Name entry: reimpl matches the name-entry master pixel for pixel, name-entry tunes cut"

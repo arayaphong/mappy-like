@@ -76,6 +76,8 @@
 # reach the row (rom-probe.py watch --poke); such a run is not the master itself,
 # so a row seen only that way stays `partial`.
 # A transition is `verified` only with writer_pcs and verified_by.
+# Draw rules and write sites may carry verified_by as well (the same form): a
+# poke run cited there counts for tools/write-scan.py's counter 4.
 #
 # The trampoline entries below are the pilot of docs/reimpl-from-states-plan.md
 # (phase 0): read from the code windows of build/probe/writes/groups/
@@ -931,7 +933,7 @@ variables:
     transitions:
       - from: any
         to: "input AND $0A"
-        when: "Every frame (task 3): from $1374 when playing, or from the demo script at $1374 + 2 x $1381 when $1360 is set"
+        when: "Every frame (task 3): from $1374 (the demo writes its script into $1374 through task 1); on a cocktail cabinet ($1360 set) from $1374 + 2 x $1381, the active player's lever"
         reimpl: PlayerInput move_x (from the input script or the demo STEP list)
         writer_pcs: ["$C048"]
         decided_at: ["$C02C"]
@@ -996,12 +998,13 @@ variables:
         verified_by: [{scene: idle, frames: "2605"}]
       - from: any
         to: script
-        when: "Every frame of the attract demo ($1360 set): byte 1 of the demo script entry"
-        reimpl: DemoPlayScene STEP action_door
+        when: "Every frame on a cocktail cabinet ($1360, the Cabinet DIP copied at $FB4A, set): the button of the active player, $1375 + 2 x $1381"
+        reimpl: "Not made: reimpl/ is an upright cabinet"
         writer_pcs: ["$C042"]
         decided_at: ["$C02C"]
-        confidence: partial
-        evidence: ["$C038-$C042", "not seen in the write logs of idle/coin-start: the attract demo of the master does not take this path"]
+        confidence: hypothesis
+        unverified_because: "Only a cocktail cabinet takes this path: a DIP change, which is off limits (owner, 2026-12-06)"
+        evidence: ["$C038-$C042", "$1360 is the Cabinet DIP (ram.yaml dip_cabinet), not the demo"]
     level_params: []
     confidence: partial
     evidence: ["$C029-$C044"]
@@ -1651,7 +1654,7 @@ variables:
         writer_pcs: ["$E5CF", "$E735"]
         decided_at: ["$E581", "$E5C1", "$E5C5", "$E5CB", "$E6E9", "$E727", "$E72B", "$E731"]
         confidence: hypothesis
-        unverified_because: "Which actor carries byte 24 = $38 is not known, so there is no situation to set up yet; the masters never show it"
+        unverified_because: "Byte 24 = $38 is the Gosenzo coin ($AD76-$AD7A, Hurry-Up): no run has shown it walking into a door tile yet (task 4.6)"
         evidence: ["$E5BB-$E5D1", "$E721-$E737", "never seen in idle or coin-start; which actor has byte 24 = $38 is not known yet"]
       - from: 1
         to: 0
@@ -6910,17 +6913,26 @@ variables:
         writer_pcs: ["$F334", "$F33B", "$F344"]
         decided_at: ["$F2F9", "$F303", "$F305", "$F30C", "$F31C", "$F32B"]
         confidence: partial
-        evidence: ["$F2F5-$F344", "coin-start with the bonus round reached by poke and the score set to 19990 (1450:2031=01,2032=01,2036=00,2037=19,2038=99): +10 for each bounce at 2129-3073: at 2129 (the score 20000) $2039 1 -> 2 and $203B $20 -> $70"]
-        verified_by: [{scene: coin-start, frames: "2129", poke: "1450:2031=01,2032=01,2036=00,2037=19,2038=99"}]
+        evidence: ["$F2F5-$F344", "coin-start with the bonus round reached by poke and the score set to 19990 (1450:2031=01,2032=01,2036=00,2037=19,2038=99): +10 for each bounce at 2129-3073: at 2129 (the score 20000) $2039 1 -> 2 and $203B $20 -> $70", "the carry into $203A ($F344): with the score 89990 and the next bonus at 90000 (index 1, entry 50) poked at 1450, at 2129 $203B $90 -> $40 and $203A 0 -> 1 (140000; task 4.7)"]
+        verified_by: [{scene: coin-start, frames: "2129", poke: "1450:2031=01,2032=01,2036=00,2037=19,2038=99"}, {scene: coin-start, frames: "2129", poke: "1450:2031=01,2032=01,2036=00,2037=89,2038=99,2039=01,203A=00,203B=90,203C=00"}]
       - from: n
         to: "$FF"
-        when: "The table entry is 0: a life and no more ($F322); an entry $FF steps the index back and adds the entry after the table's end each time ($F32D, other DIP settings only)"
+        when: "The table entry is 0: a life and no more ($F322)"
         reimpl: "add_score (bonus_lives_given reaches the end of kBonusLifeScores)"
-        writer_pcs: ["$F322", "$F32D"]
+        writer_pcs: ["$F322"]
         decided_at: ["$F31C", "$F32B"]
         confidence: partial
         evidence: ["$F318-$F32F", "with 1450:2031=01,2032=01,2036=00,2037=69,2038=99,2039=02,203A=00,203B=70,203C=00: the score 70000 at 2129, $2039 -> $FF", "$F32D not run: the bonus DIP is left as it is"]
         verified_by: [{scene: coin-start, frames: "2129", poke: "1450:2031=01,2032=01,2036=00,2037=69,2038=99,2039=02,203A=00,203B=70,203C=00"}]
+      - from: n
+        to: n
+        when: "The table entry is $FF: the index steps back ($F32D) and the entry after the $FF is added each time ($F334 puts the index back), a life every so many points (table 5 at $D431: 20000, 70000, then every 70000)"
+        reimpl: "not made: add_score has the default table only (kBonusLifeScores)"
+        writer_pcs: ["$F32D", "$F334"]
+        decided_at: ["$F329", "$F32B"]
+        confidence: hypothesis
+        unverified_because: "Only bonus-life settings with a $FF entry take this path: a DIP change, which is off limits (owner, 2026-12-06); poking dip_bonus_index ($1365) would stand in for that DIP change, so it is not done"
+        evidence: ["$F329-$F334", "$D403-$D450 (the tables by $1365)"]
       - from: "any"
         to: "$01"
         when: "Game state set for a start ($BC49): the next bonus life is entry 1 of the table (draw rule flow.game_start)"
@@ -7481,6 +7493,7 @@ draw_rules:
     writer_pcs: ["$AB0A"]
     confidence: partial
     evidence: ["$AB04-$AB0A", "coin-start with $2040 = 2 poked at 2600: 3 at 2612 (the life start after the miss)"]
+    verified_by: [{scene: coin-start, frames: "2612", poke: "2600:2040=02"}]
     reimpl:
       object: ItemSystem
       property: null
@@ -7550,6 +7563,7 @@ draw_rules:
     writer_pcs: ["$AB85", "$AB97", "$ABA3", "$ABBC", "$ABBE", "$ABD9", "$ABDB", "$ABE7", "$ABE9"]
     confidence: partial
     evidence: ["$AB5B-$AC66", "coin-start 1873-2121 and 2616-2864 (round 1: units only)", "coin-start with the round index poked at 1800: 9 -> tens at $054F, units $052F; $63 -> hundreds $054F, tens $052F, units $050F (1935)", "pixel-identical with reimpl/ 1134-1995 and 1998-2738 (1996-1997 caught halfway by the original)"]
+    verified_by: [{scene: coin-start, frames: "1935", poke: "1800:2031=63"}]
     reimpl:
       object: PlayScene
       property: phase_
@@ -7606,6 +7620,7 @@ draw_rules:
     writer_pcs: ["$B97A", "$B982", "$B9A1", "$B9B4", "$B9C2", "$B9CB", "$B9D7", "$B9DC", "$B9DE", "$B9E2"]
     confidence: partial
     evidence: ["$B95D-$B9E5", "game-over with 1300:2030=00,2037=18 (rank 3): 2323", "states/name-entry with 1300:2030=00,2037=25 (rank 1, $B9C2): 2323"]
+    verified_by: [{scene: states/name-entry, frames: "2323", poke: "1300:2030=00,2037=25"}]
     reimpl:
       object: GameSession
       property: top5_
@@ -7633,6 +7648,7 @@ draw_rules:
     writer_pcs: ["$BA98", "$BAAB", "$BAB1", "$BAC9", "$BACD", "$BAD2", "$BADE", "$BAE3", "$BB10", "$BB24"]
     confidence: verified
     evidence: ["$BA8C-$BB26", "$FF6F decrements $13B5 in the interrupt every frame from power-on ($A2 at the hand-over in name-entry, $32 in states/name-entry)", "name-entry (real play, no poke): left 14264-14279, button 14284/14384/14404, right 14304-14364 -> ZD. at TOP 5 row 5; $BAF5 14265-14348, $BB2A at 14405", "states/name-entry with 1300:2030=00,2037=25: left 2600-2615 -> $BB24 at 2614 ($13B5 $10 -> $0F), button 2620/2720/2740 -> $BAC9 at 2621, 2721, 2741, right 2640-2700 -> $BB10 at 2641, 2658, 2675, 2692 (ZD_)", "game-over with 1300:2030=00,2037=18 (no input): $BA98 at 4342"]
+    verified_by: [{scene: game-over, frames: "4342", poke: "1300:2030=00,2037=18"}]
     reimpl:
       object: NameEntryScene
       property: entries_
@@ -7880,7 +7896,7 @@ draw_rules:
     object: flow
     derived_from: [hud.bonus_life]
     rule: "The bonus-life lines of the coin screen ($A9D3-$A9FF) and the self test ($FE48-$FE65) from the extend table chosen by the DIP ($D403 + 2 x $1365): 'BONUS NOTHING' ($F3E2) when its first byte is 0, else '1ST BONUS FOR' ($F3EB), '2ND BONUS FOR' ($F3F9, the first plus the second byte) and 'AND FOR EVERY' ($F430, a repeating table) with the thousands in BCD drawn over the string's '000 PTS.': '1' in the hundred-thousands column when the value is $A0 or more, then the tens and units digits"
-    writer_pcs: ["$F413", "$F422", "$F42B", "$F444", "$F452", "$F45A"]
+    writer_pcs: ["$F422", "$F42B", "$F452", "$F45A"]
     confidence: partial
     evidence: ["$F3E2-$F45E", "$A9D3-$A9FF", "$FE48-$FE70", "coin-start 780 (self test: 1ST BONUS FOR 20000, 2ND BONUS FOR 70000), 802 (the coin screen)", "pixel-identical with reimpl/ in coin-start 806-1132", "$F413, $F444 (100,000 or more) and the other tables not run: they need a DIP change"]
     reimpl:
@@ -7889,13 +7905,41 @@ draw_rules:
       note: "bonus_life_line() in core/hud builds the lines from kBonusLifeScores, the table add_score uses; the self test uses it too"
     params: []
 
+  - id: flow.self_test_failure
+    object: flow
+    derived_from: [flow.mode]
+    rule: "A failing check of the power-on test: the number 1-7 of the failing RAM ($F6F9 at $06A0), the failing ROM 1-3 ($F760 at $06A2), or 1/2 for the I/O chip whose self-check answer ($F7D9-$F7FD) is wrong ($F84C at $06A4); then an endless loop kicking the watchdog ($F6FC, $F763, $F84F)"
+    writer_pcs: ["$F6F9", "$F760", "$F84C"]
+    confidence: hypothesis
+    unverified_because: "Needs a failing RAM, ROM or I/O chip; an unmodified MAME has no failing chip"
+    evidence: ["$F6F4-$F6FF", "$F75B-$F766", "$F7D9-$F84F"]
+    reimpl:
+      object: BootSelfTestScene
+      property: null
+      note: "Not made: reimpl/ shows the passing self test only"
+    params: []
+
+  - id: flow.bonus_life_text_high
+    object: flow
+    derived_from: [hud.bonus_life]
+    rule: "The '1' in the hundred-thousands column of a bonus-life line when its value is $A0 (100,000) or more: $F413 for the second bonus (the first plus the second byte), $F444 for the first bonus and 'AND FOR EVERY'"
+    writer_pcs: ["$F413", "$F444"]
+    confidence: hypothesis
+    unverified_because: "Only extend tables of other bonus-life settings reach 100,000: a DIP change, which is off limits (owner, 2026-12-06); the default table is 20000/70000"
+    evidence: ["$F40A-$F417", "$F43C-$F448"]
+    reimpl:
+      object: CreditScene
+      property: bonus_life_line
+      note: "bonus_life_line() in core/hud draws the default table only"
+    params: []
+
   - id: flow.self_test_screen
     object: flow
     derived_from: [flow.mode]
     rule: "Power-on test ($F504-$FCAC): the attributes cleared during the first RAM test (13), set to $09 black (287), the first sprite bank cleared (407), the screen blanked and the sprites hidden (746-747); 'RAM OK' (747, or the number 1-7 of the failing RAM at $06A0 and a hang), 'ROM OK' (769, the three ROM sums $11, $22, $33, or the failing ROM 1-3 at $06A2), 'I/O OK' (775, or '2' at $06A4 for a failing I/O chip); the crosshatch of tiles $3A-$3D over $0000-$03A1 and the settings (779-780): cabinet, coin A and B with an 'S' for plurals ($FDC2, $FDD9), rank letter ($FE17), lives ($FE20), 'SOUND 00', 'SCROLL' with the scroll in hex ($FD99), ATS, RND and the bonus lines (flow.bonus_life_text). With the service switch on the loop $F916 stays: bookkeeping counters ($F95B), a scroll test ($FBC0, crosshatch on the bars), a sound test ($FBF9) and a hidden picture after a key sequence ($FB02)"
-    writer_pcs: ["$F5DE", "$F615", "$F634", "$F6A0", "$F6A9", "$F6B6", "$F6C6", "$F6D6", "$F6E2", "$F6E7", "$F6EC", "$F6F1", "$F6F9", "$F703", "$F708", "$F70D", "$F712", "$F760", "$F76A", "$F76F", "$F801", "$F806", "$F84C", "$F86A", "$F87E", "$F892", "$F8A6", "$F8EA", "$F8ED", "$FDA3", "$FDAA", "$FDFC", "$FE00", "$FE0E", "$FE12", "$FE1C", "$FE23", "$FE7A", "$FE82", "$F986", "$F9E1", "$F9F5", "$FA09", "$FA1D", "$FB15"]
-    confidence: partial
-    evidence: ["$F504-$F6A0", "$F6A0-$F916", "$F916-$FCAC", "$FD99-$FE98", "idle and coin-start 13, 287, 407, 746-747, 769, 775, 779-780", "pixel-identical with reimpl/ from 410 to 801 (idle and coin-start)", "failure codes, the sound test number and the service screens not run: they need a failing chip or the service switch"]
+    writer_pcs: ["$F5DE", "$F615", "$F634", "$F6A0", "$F6A9", "$F6B6", "$F6C6", "$F6D6", "$F6E2", "$F6E7", "$F6EC", "$F6F1", "$F703", "$F708", "$F70D", "$F712", "$F76A", "$F76F", "$F801", "$F806", "$F86A", "$F87E", "$F892", "$F8A6", "$F8EA", "$F8ED", "$FDA3", "$FDAA", "$FDFC", "$FE00", "$FE0E", "$FE12", "$FE1C", "$FE23", "$FE7A", "$FE82", "$F986", "$F9E1", "$F9F5", "$FA09", "$FA1D", "$FB15"]
+    confidence: verified
+    evidence: ["$F504-$F6A0", "$F6A0-$F916", "$F916-$FCAC", "$FD99-$FE98", "idle and coin-start 13, 287, 407, 746-747, 769, 775, 779-780", "pixel-identical with reimpl/ from 410 to 801 (idle and coin-start)", "states/service-mode (the Service Mode switch, task 4.7): scroll test 950-1200, bookkeeping 1250, sound test 1250-2150 (the number at $0651/$0631), switch off 2250 (restart), warm restart 3000, the hidden picture after the key sequence 4361", "the failure codes are flow.self_test_failure"]
     reimpl:
       object: BootSelfTestScene
       property: phase_
@@ -7923,10 +7967,10 @@ write_sites:
     evidence: ["$E337-$E35F", "game-over 3357 ($1013)"]
   - pc: "$E356"
     category: system
-    meaning: "Bookkeeping: $E337 carries into the higher bytes of a counter, stopping at $1005"
-    confidence: hypothesis
-    unverified_because: "Needs a bookkeeping counter byte to pass 99, far longer than any master runs"
-    evidence: ["$E346-$E358", "not run: no carry in the game-over master"]
+    meaning: "Bookkeeping: the counters count down in 99s-complement BCD (a game takes one off); when a byte goes below 00 with no carry out of the add, $E337 borrows from the higher bytes (each 00 -> 99, the first that is not 00 - 1), stopping at $1005"
+    confidence: partial
+    evidence: ["$E337-$E358", "game-over with $1012-$1013 poked to 00 at 3300: $E342, $E346 and $E356 at 3357 (task 4.7)"]
+    verified_by: [{scene: game-over, frames: "3357", poke: "3300:1012=00,1013=00"}]
   - pc: "$E365"
     category: system
     meaning: "Bookkeeping at a game's end: $E360 turns a BCD number into its ten's complement in place (the round $138D-$138F, the score copy $1017-$1019) for $E337"
@@ -8517,9 +8561,8 @@ write_sites:
   - pc: "$F5A2"
     category: init
     meaning: "Warm restart ($F576, entered when the service switch is on at $A02B): the RAM test of $1020-$10FF keeps the bookkeeping counters $1000-$101F"
-    confidence: hypothesis
-    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
-    evidence: ["$F5A2", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+    confidence: verified
+    evidence: ["$F5A2", "not run: needs the service or rack test switch, a DIP change or a failing chip", "states/service-mode 3000 (the Service Mode switch, task 4.7)"]
   - pc: "$F778"
     category: system
     meaning: "Self test: $136D = 1 while the settings are shown (the IRQ then skips the service-switch pause, $FF13)"
@@ -8553,9 +8596,8 @@ write_sites:
   - pc: "$F9D3"
     category: system
     meaning: "Service loop: the scroll shown $138B = $1389 when the scroll test starts"
-    confidence: hypothesis
-    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
-    evidence: ["$F9D3", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+    confidence: verified
+    evidence: ["$F9D3", "not run: needs the service or rack test switch, a DIP change or a failing chip", "states/service-mode 1109 (the Service Mode switch, task 4.7)"]
   - pc: "$FA7F"
     category: system
     meaning: "Service loop: the secret key sequence step $1514 cleared after the bookkeeping screen"
@@ -8564,81 +8606,68 @@ write_sites:
   - pc: "$FAC4"
     category: system
     meaning: "Service loop: the secret key sequence step $1514 + 1 when the next input matches"
-    confidence: hypothesis
-    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
-    evidence: ["$FAC4", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+    confidence: verified
+    evidence: ["$FAC4", "not run: needs the service or rack test switch, a DIP change or a failing chip", "states/service-mode 1251 (the Service Mode switch, task 4.7)"]
   - pc: "$FAF6"
     category: system
-    meaning: "Service loop: the debounced inputs $1500-$1513 cleared when the key sequence is broken"
-    confidence: hypothesis
-    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
-    evidence: ["$FAF6", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+    meaning: "Service loop: the edge inputs $1500-$1513 cleared when the key sequence is broken"
+    confidence: verified
+    evidence: ["$FAF6", "not run: needs the service or rack test switch, a DIP change or a failing chip", "states/service-mode 1351 (the Service Mode switch, task 4.7)"]
   - pc: "$FAFD"
     category: system
     meaning: "Service loop: the key sequence step $1514 cleared when it is broken"
-    confidence: hypothesis
-    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
-    evidence: ["$FAFD", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+    confidence: verified
+    evidence: ["$FAFD", "not run: needs the service or rack test switch, a DIP change or a failing chip", "states/service-mode 1351 (the Service Mode switch, task 4.7)"]
   - pc: "$FB28"
     category: system
     meaning: "Service loop ($FB26): input history shifted, newest last (4 frames per port at $1500, $1505, $150A, $150F)"
-    confidence: hypothesis
-    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
-    evidence: ["$FB28", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+    confidence: verified
+    evidence: ["$FB28", "not run: needs the service or rack test switch, a DIP change or a failing chip", "states/service-mode 1109 (the Service Mode switch, task 4.7)"]
   - pc: "$FB2D"
     category: system
     meaning: "Service loop: input history (inverted copy)"
-    confidence: hypothesis
-    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
-    evidence: ["$FB2D", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+    confidence: verified
+    evidence: ["$FB2D", "not run: needs the service or rack test switch, a DIP change or a failing chip", "states/service-mode 1109 (the Service Mode switch, task 4.7)"]
   - pc: "$FB31"
     category: system
     meaning: "Service loop: input history"
-    confidence: hypothesis
-    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
-    evidence: ["$FB31", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+    confidence: verified
+    evidence: ["$FB31", "not run: needs the service or rack test switch, a DIP change or a failing chip", "states/service-mode 1109 (the Service Mode switch, task 4.7)"]
   - pc: "$FB33"
     category: system
     meaning: "Service loop: this frame's input nibble"
-    confidence: hypothesis
-    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
-    evidence: ["$FB33", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+    confidence: verified
+    evidence: ["$FB33", "not run: needs the service or rack test switch, a DIP change or a failing chip", "states/service-mode 1109 (the Service Mode switch, task 4.7)"]
   - pc: "$FB3B"
     category: system
-    meaning: "Service loop: the input held for 4 frames (AND of the history)"
-    confidence: hypothesis
-    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
-    evidence: ["$FB3B", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+    meaning: "Service loop: the press edge of this port (pressed this frame and the last, released the two before: new AND h3 AND NOT h2 AND NOT h1, the history keeping one entry inverted); one frame per press"
+    confidence: verified
+    evidence: ["$FB3B", "not run: needs the service or rack test switch, a DIP change or a failing chip", "states/service-mode 1109 (the Service Mode switch, task 4.7)"]
   - pc: "$FBDB"
     category: system
     meaning: "Service loop: the scroll test moves $1389 by 2 a frame with P1 left/right"
-    confidence: hypothesis
-    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
-    evidence: ["$FBDB", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+    confidence: verified
+    evidence: ["$FBDB", "not run: needs the service or rack test switch, a DIP change or a failing chip", "states/service-mode 950 (the Service Mode switch, task 4.7)"]
   - pc: "$FBFF"
     category: sound
     meaning: "Service loop: the sound test stops the sound in play ($4040 + $1366)"
-    confidence: hypothesis
-    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
-    evidence: ["$FBFF", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+    confidence: verified
+    evidence: ["$FBFF", "not run: needs the service or rack test switch, a DIP change or a failing chip", "states/service-mode 1250 (the Service Mode switch, task 4.7)"]
   - pc: "$FC01"
     category: system
     meaning: "Service loop: the sound test goes to the next sound ($1366 + 1)"
-    confidence: hypothesis
-    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
-    evidence: ["$FC01", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+    confidence: verified
+    evidence: ["$FC01", "not run: needs the service or rack test switch, a DIP change or a failing chip", "states/service-mode 1250 (the Service Mode switch, task 4.7)"]
   - pc: "$FC0B"
     category: system
     meaning: "Service loop: the sound test wraps to sound 00 after $16"
-    confidence: hypothesis
-    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
-    evidence: ["$FC0B", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+    confidence: verified
+    evidence: ["$FC0B", "not run: needs the service or rack test switch, a DIP change or a failing chip", "states/service-mode 1250 (the Service Mode switch, task 4.7)"]
   - pc: "$FC0F"
     category: sound
     meaning: "Service loop: the sound test plays sound $1366 ($4040 + $1366 + 1)"
-    confidence: hypothesis
-    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
-    evidence: ["$FC0F", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+    confidence: verified
+    evidence: ["$FC0F", "not run: needs the service or rack test switch, a DIP change or a failing chip", "states/service-mode 1250 (the Service Mode switch, task 4.7)"]
   - pc: "$FC1E"
     category: system
     meaning: "Self test: $136B = the ATS DIP bit ($137C bit 1), redrawn when it changes"
@@ -8687,9 +8716,8 @@ write_sites:
   - pc: "$FE6D"
     category: temp
     meaning: "Sound test: the sound number $1366 + 1 to $138C for the BCD routine $F4C7"
-    confidence: hypothesis
-    unverified_because: "Runs only in test mode (the Service Mode switch, bit 3 of the 56XX DSW0 port, not on the SW1/SW2 DIP banks): no input script turns it on yet; allowed in scripts since the owner decision of 2026-12-07 (state-catalog plan task 4.7)"
-    evidence: ["$FE6D", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+    confidence: verified
+    evidence: ["$FE6D", "not run: needs the service or rack test switch, a DIP change or a failing chip", "states/service-mode 1250 (the Service Mode switch, task 4.7)"]
   - pc: "$FEB3"
     category: system
     meaning: "Erase a string's cells ($FEAA: B = space for each character up to '/', one column a character): the how-to captions, the round start card, the self test bonus lines"
@@ -9785,39 +9813,33 @@ write_sites:
   - pc: "$F578"
     category: system
     meaning: "Latch: IRQ off and acknowledged (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
-    confidence: hypothesis
-    unverified_because: "Runs only on the warm restart after the service switch ($F576); the masters never press it"
-    evidence: ["$F578: STA    $5002", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$F578: STA    $5002", "states/service-mode 3000 (the Service Mode switch, task 4.7)"]
   - pc: "$F57B"
     category: system
     meaning: "Latch: screen not flipped (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
-    confidence: hypothesis
-    unverified_because: "Runs only on the warm restart after the service switch ($F576); the masters never press it"
-    evidence: ["$F57B: STA    $5004", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$F57B: STA    $5004", "states/service-mode 3000 (the Service Mode switch, task 4.7)"]
   - pc: "$F57E"
     category: system
     meaning: "Latch: sound CPU held in reset (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
-    confidence: hypothesis
-    unverified_because: "Runs only on the warm restart after the service switch ($F576); the masters never press it"
-    evidence: ["$F57E: STA    $500A", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$F57E: STA    $500A", "states/service-mode 3000 (the Service Mode switch, task 4.7)"]
   - pc: "$F581"
     category: system
     meaning: "Latch: I/O chips held in reset (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
-    confidence: hypothesis
-    unverified_because: "Runs only on the warm restart after the service switch ($F576); the masters never press it"
-    evidence: ["$F581: STA    $5008", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$F581: STA    $5008", "states/service-mode 3000 (the Service Mode switch, task 4.7)"]
   - pc: "$F584"
     category: system
     meaning: "Latch: sound output off (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
-    confidence: hypothesis
-    unverified_because: "Runs only on the warm restart after the service switch ($F576); the masters never press it"
-    evidence: ["$F584: STA    $5006", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$F584: STA    $5006", "states/service-mode 3000 (the Service Mode switch, task 4.7)"]
   - pc: "$F5A4"
     category: system
     meaning: "Watchdog kick (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
-    confidence: hypothesis
-    unverified_because: "Runs only on the warm restart after the service switch ($F576); the masters never press it"
-    evidence: ["$F5A4: STB    $8000", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$F5A4: STB    $8000", "states/service-mode 3000 (the Service Mode switch, task 4.7)"]
   - pc: "$F67A"
     category: system
     meaning: "I/O chip 0: nibbles from $4800 = B (TFR    Y,D) (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
@@ -10038,9 +10060,8 @@ write_sites:
   - pc: "$FBF6"
     category: system
     meaning: "The sound test repeat timer $13B4 cleared (0) (routine $FB3E, sub-phase 2.17b)"
-    confidence: hypothesis
-    unverified_because: "Sound test of the service mode; the masters never press the service switch"
-    evidence: ["$FBF6: CLR    $13B4", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$FBF6: CLR    $13B4", "states/service-mode 1250 (the Service Mode switch, task 4.7)"]
   - pc: "$FC3F"
     category: system
     meaning: "io0_mode_cmd (Mode command sent to 58XX) = 0 (routine $FB3E, sub-phase 2.17b)"
@@ -10158,9 +10179,9 @@ write_sites:
     evidence: ["$FF10: STA    $4818", "idle 770-6311", "coin-start 770-2999", "game-over 770-3899"]
   - pc: "$FF1F"
     category: system
-    meaning: "Latch: IRQ on (routine $FF01 main_vblank_irq, sub-phase 2.17b)"
+    meaning: "Latch: IRQ on, then an early return (routine $FF01 main_vblank_irq): while $136D is 0 and $4814 bit 3 is set the IRQ does nothing else, so the game stands still"
     confidence: hypothesis
-    unverified_because: "The IRQ returns early here only while the service switch pauses the game ($4814 bit 3); the masters never press it"
+    unverified_because: "$4814 bit 3 is the Freeze switch, DIP SW1:8 (next to the Rack Test SW1:7 at bit 2): a DIP change, which is off limits (owner, 2026-12-06)"
     evidence: ["$FF1F: STA    $5003", "not seen in idle, coin-start or game-over"]
   - pc: "$FF64"
     category: system
@@ -10232,7 +10253,7 @@ write_sites:
       "$A7E4", "$A7ED", "$A7F8", "$A800", "$A803", "$A817", "$A84B", "$A850", "$A853", "$A858",
       "$A86C", "$A882", "$A887", "$A8F7", "$A8FA", "$A902", "$A907", "$A909", "$A92B", "$A92E",
       "$A953", "$A955", "$A966", "$A973", "$A994", "$A997", "$A9A5", "$A9A8", "$A9AD", "$A9B5",
-      "$A9BA", "$A9C5", "$A9D0", "$A9E3", "$A9ED", "$A9F7", "$A9FF", "$AA0A", "$AA15", "$AA20",
+      "$A9BA", "$A9C5", "$A9D0", "$A9E3", "$A9ED", "$AA0A", "$AA15", "$AA20",
       "$AA23", "$AA26", "$AA60", "$AA63", "$AA75", "$AA78", "$AA7B", "$AAAF", "$AAEF", "$AAF2",
       "$AB1C", "$AB1F", "$AB33", "$AB39", "$AB48", "$AB55", "$AB5B", "$AB5E", "$AB61", "$AB64",
       "$AB7D", "$AB90", "$AB9D", "$ABA6", "$ABB1", "$ABEF", "$ABF8", "$AC01", "$AC0A", "$AC0D",
@@ -10262,7 +10283,7 @@ write_sites:
       "$C9C1", "$CA0C", "$CA28", "$CA46", "$CA55", "$CA6A", "$CA8B", "$CA99", "$CAAD", "$CAE2",
       "$CAFE", "$CB24", "$CB34", "$CB4B", "$CB6C", "$CB7B", "$CB91", "$CC6A", "$CCB4", "$CD09",
       "$CD50", "$CD66", "$CD9F", "$CDE7", "$CE0C", "$CE30", "$CE62", "$CE7C", "$CF1B", "$D015",
-      "$D09B", "$E029", "$E033", "$E073", "$E101", "$E104", "$E107", "$E114", "$E323", "$E385",
+      "$D09B", "$E033", "$E073", "$E101", "$E104", "$E107", "$E114", "$E323", "$E385",
       "$E390", "$E39B", "$E3B0", "$E3C4", "$E3D8", "$E3EC", "$E400", "$E4E5", "$E509", "$E50C",
       "$E56B", "$E578", "$E61F", "$E638", "$E672", "$E6CF", "$E6DE", "$E78A", "$E79F", "$E7D0",
       "$E81D", "$E820", "$E843", "$E865", "$E910", "$E932", "$E96E", "$E977", "$E982", "$E98B",
@@ -10270,13 +10291,13 @@ write_sites:
       "$EA1F", "$EA29", "$EA2C", "$EA67", "$EAF0", "$EB44", "$EB51", "$EBB1", "$EBB4", "$EBCC",
       "$EBCF", "$ECCE", "$ECD3", "$ECD6", "$ECDF", "$ED09", "$ED1C", "$ED54", "$ED5E", "$ED91",
       "$EDA7", "$EDE5", "$EDF1", "$EE2B", "$EE4A", "$EE95", "$EED8", "$EEF7", "$EF47", "$EF57",
-      "$EF93", "$EFA0", "$EFD5", "$F354", "$F357", "$F395", "$F3E7", "$F3F2", "$F405", "$F437",
+      "$EF93", "$EFA0", "$EFD5", "$F354", "$F357", "$F395", "$F3F2", "$F405",
       "$F5EB", "$F5FD", "$F609", "$F60C", "$F622", "$F63E", "$F650", "$F662", "$F677", "$F686",
       "$F77B", "$F7A4", "$F8B9", "$F8C2", "$F8CB", "$F8D4", "$F8DD", "$F8E6", "$F8FB", "$F904",
       "$F952", "$F957", "$F966", "$F96E", "$F972", "$FA30", "$FA39", "$FA42", "$FA4B", "$FA79",
       "$FA7C", "$FB02", "$FB05", "$FB4D", "$FB5D", "$FB75", "$FB85", "$FB9C", "$FBBD", "$FC11",
       "$FC21", "$FC31", "$FC4F", "$FD56", "$FD64", "$FD8D", "$FD96", "$FDBE", "$FE2D", "$FE36",
-      "$FE48", "$FE4F", "$FE5A", "$FE65", "$FE70", "$FE94", "$FEA6"]
+      "$FE4F", "$FE5A", "$FE70", "$FE94", "$FEA6"]
     category: stack
     meaning: "A call (JSR, BSR): the return address pushed on the system stack (the scheduler's yield $D08A reads it back as the task's next pointer)"
     confidence: verified
@@ -10285,8 +10306,14 @@ write_sites:
       "$A05F", "$A432", "$A7A6", "$AEFE", "$B78D", "$B98B", "$B9A9", "$C45A", "$C663", "$C7AB",
       "$C7BF", "$C830", "$C91A", "$CC11", "$CC61", "$CD4E", "$D0B9", "$E196", "$E1DA", "$E205",
       "$E346", "$E69E", "$E92D", "$EC06", "$ECC9", "$EDE0", "$EDEC", "$EDF8", "$EE90", "$EEA0",
-      "$F1F4", "$F2AA", "$F3EB", "$F3FE", "$F430", "$FD9D"]
+      "$F1F4", "$F2AA", "$F3EB", "$F3FE", "$FD9D"]
     category: stack
     meaning: "PSHS: registers saved on the system stack for a loop or a call, pulled back by the matching PULS"
     confidence: verified
     evidence: ["tools/write-scan.py: every PSHS is a stack write site"]
+  - pcs: ["$A9F7", "$A9FF", "$E029", "$F3E7", "$F430", "$F437", "$FE48", "$FE65"]
+    category: stack
+    meaning: "Calls (JSR) and a register save (PSHS X at $F430) on paths that only other DIP settings take: the bonus-life lines 'BONUS NOTHING' ($F3E2 from $A9FF and $FE48; $F3E7 inside) and 'AND FOR EVERY' ($F430 from $A9F7 and $FE65; $F437 inside) of the coin screen and the self test, and 'FREE PLAY' in place of the credits ($E029, when the credit count reads $F)"
+    confidence: hypothesis
+    unverified_because: "Needs a DIP change (the bonus-life or the coinage setting), which is off limits (owner, 2026-12-06): the default table and coinage never take these paths"
+    evidence: ["$A9DC-$A9FF", "$FE41-$FE65", "$E01A-$E02C", "$E05E: 'FREE PLAY'"]

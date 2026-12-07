@@ -136,6 +136,7 @@ steps:
 | `start1`, `start2` | `:BUTTONS` 1 Player Start, 2 Players Start |
 | `p1_left`, `p1_right`, `p1_button` | `:P1` P1 Left, P1 Right และ `:BUTTONS` P1 Button 1 |
 | `p2_left`, `p2_right`, `p2_button` | `:P2` P2 Left, P2 Right และ `:BUTTONS` P2 Button 1 |
+| `service_mode` | `:DSW0` Service Mode (สวิตช์ของตู้ ไม่อยู่บนแผง DIP: `press` เปิด, `release` ปิด ตั้งผ่าน `user_value` เกมเห็นตั้งแต่การอ่านพอร์ตครั้งถัดไป เร็วกว่าปุ่มอื่นหนึ่งเฟรม) |
 
 - **จังหวะ** VBlank เป็นตัวคุม การกดที่เฟรม F มีผลตั้งแต่ VBlank F − 1 (tick 25,344 × F) MAME ตั้งค่าปุ่มด้วย `field:set_value` ใน callback ของ VBlank ซึ่งเกิดก่อนชิป I/O อ่านปุ่ม 50 µs หลัง VBlank ต้องพิสูจน์ตอนทำว่าเกมเห็นปุ่มในเฟรมที่กำหนดพอดี DIP switch ใช้ค่าเริ่มต้นตลอด
 - **ตรวจสคริปต์** ปฏิเสธเมื่อชื่อปุ่มหรือสถานการณ์ไม่รู้จัก รูปแบบผิด หรือสถานการณ์ที่รอไม่เกิดขึ้นภายในจำนวนเฟรมของฉาก

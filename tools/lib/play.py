@@ -52,7 +52,7 @@ SCREEN_WIDTH, SCREEN_HEIGHT = 224, 288  # upright, as the cabinet shows it
 SITUATIONS = MASTERS / "situations.yaml"
 PRESS_FRAMES = 4
 BUTTONS = ("coin1", "coin2", "service1", "start1", "start2",
-           "p1_left", "p1_right", "p1_button", "p2_left", "p2_right", "p2_button")
+           "p1_left", "p1_right", "p1_button", "p2_left", "p2_right", "p2_button", "service_mode")
 
 
 def _on_key(value):

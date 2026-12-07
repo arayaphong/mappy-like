@@ -121,7 +121,7 @@ def check_coverage():
     pokes = [(scene, poke) for kind, scene, poke, _a, _b in runs if kind == "poke"]
     check("game-over" in plays and "states/two-player" in plays and "idle" not in plays,
           "counter 4: game-over and the state scripts are played runs (idle and coin-start already are)")
-    check(len(pokes) >= 20 and all(poke for _s, poke in pokes), "counter 4: every cited poke is a poke run")
+    check(len(pokes) >= 15 and all(poke for _s, poke in pokes), "counter 4: every cited poke is a poke run")
     blocked = ws.BLOCKED_RE.search
     check(bool(blocked("needs a DIP change (off limits)")) and bool(blocked("an unmodified MAME has no failing chip"))
           and not blocked("bit 3 of the DSW0 port, not on the SW1/SW2 DIP banks: allowed in scripts"),

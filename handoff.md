@@ -19,6 +19,23 @@
 
 ## บันทึก
 
+### 2026-12-07: งาน 4.1 เสร็จ — state-watch บน 8 รันไม่มีเส้นขาด, เพิ่ม 110 เส้น, ยก 46 เส้นเป็น verified
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Name entry: reimpl matches the name-entry master pixel for pixel, name-entry tunes cut"
+**ทำอะไรไป**
+- รัน `tools/state-watch.py` บน 8 รันที่ไม่ตั้งค่า RAM (`idle` 0–19999, `coin-start` 0–2999, `game-over` 0–3899, `name-entry` 0–15299, `states/*` ถึงปุ่มสุดท้าย + 1500) พบ 138 คู่ตัวแปร/PC แบบ no transition (ไม่มี value differs หรือ not in table)
+- `states.yaml`: เพิ่ม 109 เส้นในแถวตัวแปร (ฉากสคริปต์, การสลับผู้เล่น `$AF1A` 31 ตัวแปร, โค้ดท่าทางร่วมของ actor ใน `meowky.tile`, เส้นหลายไบต์) + เส้น yield `$F044` ใน `meowky.routine`; ยก 46 เส้นจาก `partial`/`hypothesis` เป็น `verified` (ส่วนใหญ่จากการเล่นจริงใน `name-entry`) และย้าย poke ของแถวที่ยกจาก `verified_by` ไป `evidence`
+- เส้นรวม 384 → 494: `verified` 220 → 376, `partial` 143 → 108, `hypothesis` 21 → 10
+- `tests/check_write_scan.py`: เกณฑ์ขั้นต่ำของจำนวนรันที่ตั้งค่า RAM ที่ถูกอ้าง 20 → 15 (เหลือ 18 เพราะแถวที่ยกแล้วไม่อ้าง poke)
+- ผล 4.1 ใน `docs/state-catalog-plan.md`
+**ตรวจแล้ว** ตัดสินใหม่จาก log ทั้ง 8 รันหลังแก้ตาราง: ok/init ทั้งหมด ไม่มี not ok; `check_state_catalog`, `check_scenarios`, `check_write_scan --with-mame`, `check_range_and_assets` ผ่าน; ตัวนับ 4 คงที่ 2,125/2,269 = 93.7%
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ยังไม่มี check อัตโนมัติที่รัน state-watch บนทุก master (รันละหลายนาที); สั่งซ้ำได้ด้วย `python3 tools/state-watch.py --scenario NAME --from 0 --to LAST --show 0` งานเฟส 4 ที่เหลือ: 4.5, 4.6, 4.7, 4.8
+**ข้อควรรู้**
+- `$F044` อยู่ในโค้ด yield ร่วม `$F042` (PULS A,B; STD 14,X) ทุก actor ใช้บันทึกจุดทำต่อ: state-watch เห็นการเขียน routine ผ่าน `$F044` เป็น ok เสมอ แถวที่อ้าง `$F044` (เช่น `meowky.routine` → `$EE56` หลังพื้นกับดัก) จึงแยกกรณีไม่ได้ด้วย PC
+- `mappy.y` เส้นกระโดดเข้าแทรมโพลีนที่กำลังเด้ง (`$E968-$E98E`, `$E9D5`) ยังไม่เห็นในทุกรัน
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-07, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-07: งาน 4.4 เสร็จ — master ป้อนชื่อจากการเล่นจริง, `reimpl` ตรงทุกพิกเซล 1,345 เฟรม, ตัดเพลงป้อนชื่อสองเพลง
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Master name-entry"

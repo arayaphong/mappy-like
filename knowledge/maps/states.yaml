@@ -108,7 +108,7 @@ variables:
         reimpl: MappyActor TrampolineDip (calls into the trampoline through set_dip / trigger_bounce_wave)
         writer_pcs: ["$E9C9", "$EA02"]
         decided_at: ["$E9B6", "$E9FA"]
-        confidence: partial
+        confidence: verified
         evidence: ["$E9B0-$E9CD", "$E9F7-$EA04", "idle 2149 (E9C9 writes 1 at $20A8)"]
         verified_by: [{scene: idle, frames: "2149"}]
       - from: 0
@@ -117,7 +117,7 @@ variables:
         reimpl: "Trampoline::trigger_bounce_wave_lagged (CatActor, landing in a shaft); the wave is the cat's bounce"
         writer_pcs: ["$E9C9"]
         decided_at: ["$E9B6", "$E9BE", "$E9C4"]
-        confidence: partial
+        confidence: verified
         evidence: ["$E9BC-$E9C9", "idle 3856 (E9C9 writes $10 at $20B0)"]
         verified_by: [{scene: idle, frames: "3856"}]
       - from: any
@@ -126,16 +126,16 @@ variables:
         reimpl: MappyActor::lands_on_broken -> FallThrough
         writer_pcs: ["$EA1D"]
         decided_at: ["$E93D", "$E943"]
-        confidence: partial
-        evidence: ["$E937-$E945", "$EA05-$EA22", "idle with $20AA poked to 3 at 2080: $EA1D writes 1 at 2148"]
-        verified_by: [{scene: idle, frames: "2148", poke: "2080:20aa=3"}]
+        confidence: verified
+        evidence: ["$E937-$E945", "$EA05-$EA22", "idle with $20AA poked to 3 at 2080: $EA1D writes 1 at 2148", "name-entry 11337: real play onto a red trampoline: $EA1D writes 1", "poke run idle 2148 (2080:20aa=3)"]
+        verified_by: [{scene: name-entry, frames: "11337"}]
       - from: any
         to: 0
         when: The bounce animation ends (trampoline.frame reaches 10)
         reimpl: "Trampoline::update (bounce_wave_active_ false when the wave ends)"
         writer_pcs: ["$C6C0"]
         decided_at: ["$C68E"]
-        confidence: partial
+        confidence: verified
         evidence: ["$C68A-$C6C0", "idle 2158"]
         verified_by: [{scene: idle, frames: "2158"}]
       - from: any
@@ -177,7 +177,7 @@ variables:
         reimpl: "Trampoline::trigger_bounce_wave / MappyActor TrampolineDip (state_sec_ from 0)"
         writer_pcs: ["$E9CD"]
         decided_at: ["$E9B6", "$E9BE", "$E9C4"]
-        confidence: partial
+        confidence: verified
         evidence: ["$E9C9-$E9CD", "idle 2149"]
         verified_by: [{scene: idle, frames: "2149"}]
       - from: n
@@ -186,7 +186,7 @@ variables:
         reimpl: "Trampoline::update (bounce_wave_sec_ += dt) / MappyActor TrampolineDip, TrampolineRise (state_sec_)"
         writer_pcs: ["$C6C5"]
         decided_at: ["$C643", "$C68E"]
-        confidence: partial
+        confidence: verified
         evidence: ["$C638-$C6C7", "idle 2149-2158 (C6C5 writes 2..10)"]
         verified_by: [{scene: idle, frames: "2149-2158"}]
       - from: any
@@ -195,16 +195,16 @@ variables:
         reimpl: MappyActor::lands_on_broken -> FallThrough
         writer_pcs: ["$EA19"]
         decided_at: ["$E93D", "$E943"]
-        confidence: partial
-        evidence: ["$EA14-$EA19", "idle with $20AA poked to 3 at 2080: $EA19 writes $0B at 2148, $C6BE clears it the same frame"]
-        verified_by: [{scene: idle, frames: "2148", poke: "2080:20aa=3"}]
+        confidence: verified
+        evidence: ["$EA14-$EA19", "idle with $20AA poked to 3 at 2080: $EA19 writes $0B at 2148, $C6BE clears it the same frame", "name-entry 11337: real play: $EA19 writes $0B", "poke run idle 2148 (2080:20aa=3)"]
+        verified_by: [{scene: name-entry, frames: "11337"}]
       - from: any
         to: 0
         when: The bounce ends (frame >= 10), or the round (re)starts
         reimpl: "Trampoline::update (bounce_wave_sec_ = 0 at the end), Trampoline::reset_bounce from MansionWorld::reset_trampolines"
         writer_pcs: ["$C6BE", "$E28D"]
         decided_at: ["$C68E", "$E283"]
-        confidence: partial
+        confidence: verified
         evidence: ["$C6BE", "$E278-$E28F", "idle 2158", "idle 1975"]
         verified_by: [{scene: idle, frames: "2158"}]
     level_params: []
@@ -241,7 +241,7 @@ variables:
         reimpl: MappyActor TrampolineRise -> Trampoline::increment_bounce()
         writer_pcs: ["$C696"]
         decided_at: ["$C68E", "$C694"]
-        confidence: partial
+        confidence: verified
         evidence: ["$C68A-$C696", "idle 2158 (writes 1 at $20AA)", "coin-start 1288 (writes 1 at $20A2)"]
         verified_by: [{scene: idle, frames: "2158"}]
       - from: 3
@@ -250,16 +250,16 @@ variables:
         reimpl: "MappyActor::lands_on_broken decides on contact (the count cannot change while he falls, so contact is the same as shaft entry); FallThrough counts it one step later"
         writer_pcs: ["$C696"]
         decided_at: ["$E93D", "$E943", "$C68E", "$C694"]
-        confidence: partial
-        evidence: ["$E937-$E945", "$EA05-$EA22", "idle poked $20AA=3 at 2080: Mappy state 6 at 2101, $C696 writes 4 at 2148, state 5 at 2149", "poked at 2140 (after he entered the shaft) he bounces normally and $C696 writes 4 at 2158"]
-        verified_by: [{scene: idle, frames: "2148", poke: "2080:20aa=3"}]
+        confidence: verified
+        evidence: ["$E937-$E945", "$EA05-$EA22", "idle poked $20AA=3 at 2080: Mappy state 6 at 2101, $C696 writes 4 at 2148, state 5 at 2149", "poked at 2140 (after he entered the shaft) he bounces normally and $C696 writes 4 at 2158", "name-entry 11337: real play: $C696 writes 3 -> 4", "poke run idle 2148 (2080:20aa=3)"]
+        verified_by: [{scene: name-entry, frames: "11337"}]
       - from: any
         to: 0
         when: Mappy lands on a floor after bouncing (cats landing do not reset it)
         reimpl: "MappyActor::update (trampolines[shaft_idx_].reset_bounce() on landing on a floor)"
         writer_pcs: ["$EC2B"]
         decided_at: ["$EBFB"]
-        confidence: partial
+        confidence: verified
         evidence: ["$EBF6-$EC2B", "idle 2177 (EC2B at $20AA)", "EC00 reads byte 21 of Mappy only ($2015)"]
         verified_by: [{scene: idle, frames: "2177"}]
       - from: any
@@ -268,9 +268,9 @@ variables:
         reimpl: MappyActor FallThrough -> Trampoline::clear_count_keep_picture(); MansionWorld sets mappy_caught_
         writer_pcs: ["$E900"]
         decided_at: ["$E84E", "$E853"]
-        confidence: partial
-        evidence: ["$E846-$E853", "$E8FA-$E902", "idle poked $20AA=3 at 2080: $E8FC sets $2033 and $E900 writes 0 at 2154"]
-        verified_by: [{scene: idle, frames: "2154", poke: "2080:20aa=3"}]
+        confidence: verified
+        evidence: ["$E846-$E853", "$E8FA-$E902", "idle poked $20AA=3 at 2080: $E8FC sets $2033 and $E900 writes 0 at 2154", "name-entry 11343: real play: $E900 writes 0 after the fall through", "poke run idle 2154 (2080:20aa=3)"]
+        verified_by: [{scene: name-entry, frames: "11343"}]
       - from: 0-3
         to: 0
         when: "The round (re)starts; a value of 4 is kept, but 4 lasts only 6 frames before $E900, so in play every trampoline restarts green"
@@ -286,7 +286,7 @@ variables:
         reimpl: "none needed: reimpl/ intro bounce does not call increment_bounce()"
         writer_pcs: ["$B92C"]
         decided_at: []
-        confidence: partial
+        confidence: verified
         evidence: ["$B8D5-$B935 (intro coroutine: sleeps $D093, no branch before the write)", "coin-start: $E9C9 at 1203, $B8E8 turns the task on at 1279, $C696 writes 1 at 1288, $B92C writes 0 at 1341"]
         verified_by: [{scene: coin-start, frames: "1341"}]
     level_params: []
@@ -409,9 +409,9 @@ variables:
         reimpl: MappyActor TrampolineRise -> WallRebound (when no floor is on that side)
         writer_pcs: ["$EB9B"]
         decided_at: ["$EB58", "$EB5C", "$EB60", "$EBDE", "$EBE4"]
-        confidence: partial
-        evidence: ["$EB51-$EB9B", "$EBD8-$EBE4", "idle 3987 (Goro $2200: 10 -> 11)"]
-        verified_by: [{scene: idle, frames: "3987"}]
+        confidence: verified
+        evidence: ["$EB51-$EB9B", "$EBD8-$EBE4", "idle 3987 (Goro $2200: 10 -> 11)", "name-entry 1596: Mappy himself: $0A -> $0B"]
+        verified_by: [{scene: idle, frames: "3987"}, {scene: name-entry, frames: "1596"}]
       - from: 9-10
         to: 0
         when: "The exit table ends ($2F): on the floor (outside the bonus round)"
@@ -438,6 +438,15 @@ variables:
         decided_at: ["$E84E", "$E853"]
         confidence: partial
         evidence: ["$E850-$E862", "not seen: needs a cat on a torn trampoline (6 frames)"]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
     evidence: ["$E4D8-$E7E2", "$C04B-$C06B", "round setup clears $2000-$202F at $BCB7 (init)"]
@@ -511,6 +520,33 @@ variables:
         confidence: partial
         evidence: ["$B1F2-$B202", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1963"]
         verified_by: [{scene: coin-start, frames: "1963", poke: "1450:2031=01,2032=01"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
+      - from: "any"
+        to: "$00"
+        when: "How-to start: Mappy at x $0028 (draw rule flow.howto_setup)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A4AA"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_setup: $A496-$A4E7", "idle 1972", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "1972"}]
+      - from: "any"
+        to: "$00"
+        when: "Story intro: Mappy at x $00C8 for the parade (draw rule flow.story_intro)"
+        reimpl: "StoryIntroScene"
+        writer_pcs: ["$B7B5"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.story_intro: $B734-$B843", "coin-start 876", "game-over 876", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "876"}, {scene: game-over, frames: "876"}]
     level_params: ["mappy.walk_speed"]
     confidence: partial
     evidence: ["$BCDC", "$E5F0-$E5F8", "$E75D-$E765", "door/wall blocking: $E56B-$E5EE and $E6CF-$E75B read the tile ahead ($F047) and the door table ($F194); its detail is the door sub-phase"]
@@ -593,9 +629,9 @@ variables:
         reimpl: MappyActor FallThrough (fall_through_uy)
         writer_pcs: ["$EA09", "$EA12"]
         decided_at: ["$E93D", "$E943"]
-        confidence: partial
-        evidence: ["$EA05-$EA22", "idle poked $20AA=3 at 2080: E0 at 2101, E3, E5 (2148), E6, E8 ... F0 at 2154", "coin-start poked all bounces = 3 at 1150, hop from Floor 0: E2 1200, E7, E9, EA, EC, EE, F0 at 1206"]
-        verified_by: [{scene: idle, frames: "2101-2154", poke: "2080:20aa=3"}, {scene: coin-start, frames: "1200-1206", poke: "1150:20a2=3,20aa=3,20b2=3,20ba=3"}]
+        confidence: verified
+        evidence: ["$EA05-$EA22", "idle poked $20AA=3 at 2080: E0 at 2101, E3, E5 (2148), E6, E8 ... F0 at 2154", "coin-start poked all bounces = 3 at 1150, hop from Floor 0: E2 1200, E7, E9, EA, EC, EE, F0 at 1206", "name-entry 11336-11337: real play: $EA09 $E0 -> $E3, $EA12 -> $E5", "poke run idle 2101-2154 (2080:20aa=3)", "poke run coin-start 1200-1206 (1150:20a2=3,20aa=3,20b2=3,20ba=3)"]
+        verified_by: [{scene: name-entry, frames: "11336-11337"}]
       - from: n
         to: n - shaft speed
         when: "Every frame of a rise (state 7) with no direction held, and while waiting to reach a floor's height with one held (states 9/10)"
@@ -649,6 +685,33 @@ variables:
         confidence: partial
         evidence: ["$B204-$B206", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1963; one shaft step at 2057 ($52), falls from 2119"]
         verified_by: [{scene: coin-start, frames: "1963", poke: "1450:2031=01,2032=01"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
+      - from: "any"
+        to: "$A0"
+        when: "How-to start: Mappy at y $A0 (draw rule flow.howto_setup)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A4AE"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_setup: $A496-$A4E7", "idle 1972", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "1972"}]
+      - from: "any"
+        to: "$F0"
+        when: "Game over: Mappy is put at y $F0, off the screen (draw rule flow.game_over)"
+        reimpl: "PlayScene"
+        writer_pcs: ["$AF64"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.game_over: $AF2B-$AFF6", "game-over 3356", "name-entry 13534", "state-watch (task 4.1)"]
+        verified_by: [{scene: game-over, frames: "3356"}, {scene: name-entry, frames: "13534"}]
     level_params: []
     confidence: partial
     evidence: ["$BCE3", "$E4E3"]
@@ -677,6 +740,15 @@ variables:
         confidence: verified
         evidence: ["$BCBE-$BCEB", "idle 1972 and coin-start 875 write $0100"]
         verified_by: [{scene: coin-start, frames: "875"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: ["flow.speed_row"]
     confidence: partial
     evidence: ["$BCB1-$BCF0", "knowledge doc: walk 1 px a frame"]
@@ -715,6 +787,15 @@ variables:
         confidence: partial
         evidence: ["$B208-$B20B", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): 1963"]
         verified_by: [{scene: coin-start, frames: "1963", poke: "1450:2031=01,2032=01"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: ["flow.speed_row"]
     confidence: partial
     evidence: ["$BCED-$BCF0", "used in shafts (sub-phase 2.2)"]
@@ -799,6 +880,33 @@ variables:
         confidence: verified
         evidence: ["$AC10", "coin-start 1998, 2741"]
         verified_by: [{scene: coin-start, frames: "1998"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
+      - from: "$00"
+        to: "$02"
+        when: "Round entry: Mappy turned right under the '?' sign (frame 125; draw rule flow.round_entry)"
+        reimpl: "PlayScene"
+        writer_pcs: ["$B8D7"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.round_entry: $B849-$B937", "coin-start 1258", "game-over 1258", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "1258"}, {scene: game-over, frames: "1258"}]
+      - from: "$02"
+        to: "$00"
+        when: "Round entry: the sign goes and Mappy faces left again (draw rule flow.round_entry)"
+        reimpl: "PlayScene"
+        writer_pcs: ["$B91C"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.round_entry: $B849-$B937", "coin-start 1341", "game-over 1341", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "1341"}, {scene: game-over, frames: "1341"}]
     level_params: []
     confidence: partial
     evidence: ["$E654", "$E7BD", "$EF19", "$F052"]
@@ -848,6 +956,15 @@ variables:
         confidence: hypothesis
         unverified_because: "Goro has to be surprised behind an item and then leave his stand while the sign is up; no master does it and it needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$C62C-$C637", "never seen"]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: verified
     evidence: ["$C029-$C04A"]
@@ -923,6 +1040,15 @@ variables:
         confidence: verified
         evidence: ["$C054-$C063", "idle 2614", "coin-start 1415"]
         verified_by: [{scene: idle, frames: "2614"}, {scene: coin-start, frames: "1415"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
     evidence: ["$C054-$C068", "$EF03-$EFBC"]
@@ -1007,6 +1133,15 @@ variables:
         confidence: verified
         evidence: ["$AB41-$AB44", "coin-start 873 (game start), 1871 and 2614 (after a miss)"]
         verified_by: [{scene: coin-start, frames: "873"}, {scene: coin-start, frames: "1871"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
     evidence: ["$BCFA", "$C068 JSR [14,X]", "$F042 stores the resume address (other sub-phases)"]
@@ -1071,6 +1206,15 @@ variables:
         confidence: partial
         evidence: ["$EB9D-$EBA9", "idle 3987 (Goro)"]
         verified_by: [{scene: idle, frames: "3987"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
     evidence: ["$E66C", "$E7CA", "$F11E-$F193"]
@@ -1145,6 +1289,33 @@ variables:
         confidence: verified
         evidence: ["$AE96-$AEB2", "coin-start 1679-1782"]
         verified_by: [{scene: coin-start, frames: "1679-1782"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
+      - from: "any"
+        to: "$00"
+        when: "Caught in the demo: 101 frames after the catch the spin count starts at 0 (draw rule flow.demo_caught)"
+        reimpl: "PlayScene"
+        writer_pcs: ["$A856"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.demo_caught: $A840-$A88C", "idle 5366", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "5366"}]
+      - from: "n"
+        to: "n + 1"
+        when: "Caught in the demo: the spin ($48 or less) and the last poses (up to $69) count 1 a frame (draw rule flow.demo_caught)"
+        reimpl: "PlayScene"
+        writer_pcs: ["$A85B", "$A871"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.demo_caught: $A840-$A88C", "idle 5367", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "5367"}]
     level_params: []
     confidence: partial
     evidence: ["$E63B", "$E7A2", "landing leaves 1 ($F18B, idle 2177)"]
@@ -1256,6 +1427,132 @@ variables:
         confidence: verified
         evidence: ["$ABF2-$AC0D", "coin-start 1996, 2739"]
         verified_by: [{scene: coin-start, frames: "1996"}]
+      - from: "n"
+        to: "n - 2"
+        when: "Title: 120 frames after the copyright lines the view scrolls 2 a frame until 1 or less (draw rule flow.title_screen)"
+        reimpl: "TitleScene"
+        writer_pcs: ["$A21A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.title_screen: $A12C-$A225", "idle 1016", "states/name-entry 4037", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "1016"}, {scene: states/name-entry, frames: "4037"}]
+      - from: "n"
+        to: "n - 4"
+        when: "Credit screen: the mansion scrolls in 4 a frame until $13 (draw rule flow.credit_screen)"
+        reimpl: "CreditScene"
+        writer_pcs: ["$AA2E"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.credit_screen: $A99A-$AA58", "coin-start 809", "game-over 809", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "809"}, {scene: game-over, frames: "809"}]
+      - from: "any"
+        to: "$FF"
+        when: "Story intro of round 1: the view is put at $FF (draw rule flow.story_intro)"
+        reimpl: "StoryIntroScene"
+        writer_pcs: ["$B750"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.story_intro: $B734-$B843", "coin-start 874", "game-over 874", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "874"}, {scene: game-over, frames: "874"}]
+      - from: "$FF"
+        to: "$00"
+        when: "Round entry: the view starts at 0 with the house drawn (draw rule flow.round_entry)"
+        reimpl: "PlayScene"
+        writer_pcs: ["$B85E"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.round_entry: $B849-$B937", "coin-start 1133", "game-over 1133", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "1133"}, {scene: game-over, frames: "1133"}]
+      - from: "n"
+        to: "n + 1"
+        when: "Round entry: the view pans right 1 a frame with Mappy (frames 102-125; draw rule flow.round_entry)"
+        reimpl: "PlayScene"
+        writer_pcs: ["$B8CA"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.round_entry: $B849-$B937", "coin-start 1235", "game-over 1235", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "1235"}, {scene: game-over, frames: "1235"}]
+      - from: "any"
+        to: "$FF"
+        when: "How-to start: the view at $FF (draw rule flow.howto_setup)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A49E"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_setup: $A496-$A4E7", "idle 1972", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "1972"}]
+      - from: "any"
+        to: "$18"
+        when: "Demo start: the view at $18 for Mappy's x $019C (draw rule flow.demo_setup)"
+        reimpl: "PlayScene"
+        writer_pcs: ["$A79D"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.demo_setup: $A773-$A7D8", "idle 3639", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "3639"}]
+      - from: "any"
+        to: "$FF"
+        when: "The demo script ends ($A8F7): the screen cleared and the view at $FF (draw rule flow.demo_script)"
+        reimpl: "DemoScript"
+        writer_pcs: ["$A8FF"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.demo_script: $A81A-$A8FF", "idle 5534", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "5534"}]
+      - from: "n"
+        to: "n - 2"
+        when: "TOP 5 table: scrolled in 2 a frame until $13 (draw rule flow.top5_table)"
+        reimpl: "Top5Scene"
+        writer_pcs: ["$A911"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.top5_table: $A90C-$A95F", "idle 5567", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "5567"}]
+      - from: "n"
+        to: "n + 2"
+        when: "TOP 5 table: scrolled out 2 a frame (draw rule flow.top5_table)"
+        reimpl: "Top5Scene"
+        writer_pcs: ["$A95D"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.top5_table: $A90C-$A95F", "idle 6121", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "6121"}]
+      - from: "any"
+        to: "$8C"
+        when: "Game over: the view at $8C for the 'GAME OVER' text (draw rule flow.game_over)"
+        reimpl: "PlayScene"
+        writer_pcs: ["$AF3E"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.game_over: $AF2B-$AFF6", "game-over 3356", "name-entry 13534", "state-watch (task 4.1)"]
+        verified_by: [{scene: game-over, frames: "3356"}, {scene: name-entry, frames: "13534"}]
+      - from: "$8C"
+        to: "$FF"
+        when: "Game over: the tune is over, the view at $FF (draw rule flow.game_over)"
+        reimpl: "PlayScene"
+        writer_pcs: ["$AFE7"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.game_over: $AF2B-$AFF6", "game-over 3777", "name-entry 13955", "state-watch (task 4.1)"]
+        verified_by: [{scene: game-over, frames: "3777"}, {scene: name-entry, frames: "13955"}]
+      - from: "n"
+        to: "n - 2"
+        when: "Name entry: the TOP 5 board scrolls in 2 a frame until $13 (draw rule flow.name_entry_screen)"
+        reimpl: "NameEntryScene"
+        writer_pcs: ["$BA3D"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.name_entry_screen: $B9E8-$BA89", "name-entry 13989", "state-watch (task 4.1)"]
+        verified_by: [{scene: name-entry, frames: "13989"}]
+      - from: "n"
+        to: "n + 1"
+        when: "After the entry: the board scrolls out 1 a frame up to $FF while Goro leaves (draw rule flow.name_entry_end)"
+        reimpl: "NameEntryScene"
+        writer_pcs: ["$BBB6", "$BBD4"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.name_entry_end: $BB27-$BC05", "name-entry 14811", "state-watch (task 4.1)"]
+        verified_by: [{scene: name-entry, frames: "14811"}]
     level_params: []
     confidence: partial
     evidence: ["$E5FA-$E61C", "$E767-$E787", "ram.yaml scroll_reg_shadow", "only Mappy moves it (byte 24 = 0)"]
@@ -1401,6 +1698,15 @@ variables:
         confidence: verified
         evidence: ["$AB67-$AB76", "coin-start 1873, 2616"]
         verified_by: [{scene: coin-start, frames: "1873"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: verified
     evidence: ["$EF03-$EFBC", "$C6DB-$C7DB"]
@@ -1429,7 +1735,7 @@ variables:
         reimpl: CatActor (turns at a closed door)
         writer_pcs: ["$E5DA", "$E5DE", "$E5E3"]
         decided_at: ["$E576", "$E593", "$E597", "$E5D6"]
-        confidence: partial
+        confidence: verified
         evidence: ["$E5D3-$E5E6", "idle 3776 (Goro $220D)", "idle 4572 ($229D)", "coin-start 1413"]
         verified_by: [{scene: idle, frames: "3776"}]
       - from: right
@@ -1438,7 +1744,7 @@ variables:
         reimpl: CatActor (turns at a closed door)
         writer_pcs: ["$E740", "$E744", "$E749"]
         decided_at: ["$E6DC", "$E6F9", "$E6FD", "$E73C"]
-        confidence: partial
+        confidence: verified
         evidence: ["$E739-$E74C", "idle 4990 ($229D)"]
         verified_by: [{scene: idle, frames: "4990"}]
       - from: any
@@ -1447,7 +1753,7 @@ variables:
         reimpl: CatActor (wall rebound)
         writer_pcs: ["$EBC7"]
         decided_at: ["$EBC1"]
-        confidence: partial
+        confidence: verified
         evidence: ["$EBBE-$EBC7", "idle 3992 (Goro $220D = 8)"]
         verified_by: [{scene: idle, frames: "3992"}]
       - from: any
@@ -1530,6 +1836,69 @@ variables:
         confidence: verified
         evidence: ["$C527-$C52E", "idle 3979 (2), 4113 (8)"]
         verified_by: [{scene: idle, frames: "3979"}, {scene: idle, frames: "4113"}]
+      - from: "any"
+        to: "$08"
+        when: "Story intro: Goro and the Meowkies walk left (draw rule flow.story_intro)"
+        reimpl: "StoryIntroScene"
+        writer_pcs: ["$B7D1", "$B7D3", "$B7D6", "$B7D9"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.story_intro: $B734-$B843", "coin-start 876", "game-over 876", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "876"}, {scene: game-over, frames: "876"}]
+      - from: "any"
+        to: "$08"
+        when: "How-to cat: walks left (draw rule flow.howto_cat)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A5C2"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_cat: $A584-$A5C9", "idle 2331", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "2331"}]
+      - from: "any"
+        to: "$00"
+        when: "Name entry: Goro stands (Goro's block; draw rule flow.name_entry_screen)"
+        reimpl: "NameEntryScene"
+        writer_pcs: ["$BA22"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.name_entry_screen: $B9E8-$BA89", "name-entry 13989", "state-watch (task 4.1)"]
+        verified_by: [{scene: name-entry, frames: "13989"}]
+      - from: "$00"
+        to: "$08"
+        when: "Name entry: with the prompt Goro walks left (Goro's block; draw rule flow.name_entry_screen)"
+        reimpl: "NameEntryScene"
+        writer_pcs: ["$BA57"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.name_entry_screen: $B9E8-$BA89", "name-entry 14215", "state-watch (task 4.1)"]
+        verified_by: [{scene: name-entry, frames: "14215"}]
+      - from: "n"
+        to: "$02 or $08"
+        when: "Name entry: Goro turns round at x $0110 or $0198 ($BC06; Goro's block; draw rule flow.name_entry_screen)"
+        reimpl: "NameEntryScene"
+        writer_pcs: ["$BC1B"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.name_entry_screen: $B9E8-$BA89", "name-entry 14283", "state-watch (task 4.1)"]
+        verified_by: [{scene: name-entry, frames: "14283"}]
+      - from: "any"
+        to: "$00"
+        when: "After the entry: Goro stands at x $0154 (Goro's block; draw rule flow.name_entry_end)"
+        reimpl: "NameEntryScene"
+        writer_pcs: ["$BB83"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.name_entry_end: $BB27-$BC05", "name-entry 14487", "state-watch (task 4.1)"]
+        verified_by: [{scene: name-entry, frames: "14487"}]
+      - from: "$00"
+        to: "$08"
+        when: "After the entry: 405 frames on, Goro walks left out of the roof (Goro's block; draw rule flow.name_entry_end)"
+        reimpl: "NameEntryScene"
+        writer_pcs: ["$BBA3"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.name_entry_end: $BB27-$BC05", "name-entry 14810", "state-watch (task 4.1)"]
+        verified_by: [{scene: name-entry, frames: "14810"}]
     level_params: []
     confidence: partial
     evidence: ["$E5D3", "$E739", "Mappy (byte 24 = 0) takes $E5E8/$E755 instead: no turn"]
@@ -1597,6 +1966,15 @@ variables:
         confidence: partial
         evidence: ["$BF57-$BF93", "coin-start with the round index poked to 10 and the clear flag set at 1450: round 12 is set up at 1703: tiles $028A and $0696 at 1703"]
         verified_by: [{scene: coin-start, frames: "1703", poke: "1450:2031=0A,2032=01"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
     evidence: ["$E684-$E6B9", "$F1D3-$F233", "$BF57-$BF93", "$CE19-$CE7F", "not in the masters: seen with RAM poked"]
@@ -1632,6 +2010,15 @@ variables:
         confidence: verified
         evidence: ["$E89B-$E8A1", "idle 2101", "coin-start 1201"]
         verified_by: [{scene: idle, frames: "2101"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
     evidence: ["$E8A1", "read by $E937, $E9FD, $EA14, $EC00 and $E8FE (<$15)"]
@@ -1660,6 +2047,15 @@ variables:
         confidence: verified
         evidence: ["$F194-$F1D2", "idle 2527-4648"]
         verified_by: [{scene: idle, frames: "2527"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
     evidence: ["$F194", "read at $E50F, $E57B, $E6E1"]
@@ -1686,9 +2082,9 @@ variables:
         reimpl: "MappyActor FallThrough -> fell_through(); MansionWorld sets mappy_caught_. A trap floor fall (byte 42 set, more than 16 px): MappyActor TrapFall -> fell_through()"
         writer_pcs: ["$E8FC"]
         decided_at: ["$E84E", "$E853", "$E8B5", "$E8C8", "$E8D0"]
-        confidence: partial
-        evidence: ["$E8FA-$E902", "idle poked $20AA=3 at 2080: 2154", "coin-start poked bounces 3 at 1150: 1206"]
-        verified_by: [{scene: idle, frames: "2154", poke: "2080:20aa=3"}, {scene: coin-start, frames: "1206", poke: "1150:20a2=3,20aa=3,20b2=3,20ba=3"}, {scene: coin-start, frames: "1943", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:1405=08,2001=00,2002=48,2004=A0"}]
+        confidence: verified
+        evidence: ["$E8FA-$E902", "idle poked $20AA=3 at 2080: 2154", "coin-start poked bounces 3 at 1150: 1206", "name-entry 11343: real play: falls through the red trampoline, $E8FC sets it", "poke run idle 2154 (2080:20aa=3)", "poke run coin-start 1206 (1150:20a2=3,20aa=3,20b2=3,20ba=3)", "poke run coin-start 1943 (1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:1405=08,2001=00,2002=48,2004=A0)"]
+        verified_by: [{scene: name-entry, frames: "11343"}]
       - from: 1
         to: 0
         when: "The death sequence is over ($AECB, with flow.mode $73)"
@@ -1752,6 +2148,15 @@ variables:
         confidence: partial
         evidence: ["$AE16-$AE1C", "coin-start with the stage clear poked at 1450 (round index 1): 1703"]
         verified_by: [{scene: coin-start, frames: "1703", poke: "1450:2031=01,2032=01"}]
+      - from: "$01"
+        to: "$00"
+        when: "Caught in the demo: 268 frames after the catch the flag is cleared and the demo ends, no life taken (draw rule flow.demo_caught)"
+        reimpl: "PlayScene"
+        writer_pcs: ["$A88A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.demo_caught: $A840-$A88C", "idle 5533", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "5533"}]
     level_params: []
     confidence: partial
     evidence: ["$E8FC", "$C276 (Meowky touch)", "$C4E6 (Goro's touch)", "the flow writers belong to 2.3 and 2.14b"]
@@ -1790,9 +2195,9 @@ variables:
         reimpl: MappyActor WallRebound
         writer_pcs: ["$EB80", "$EB8B"]
         decided_at: ["$EB58", "$EB5C", "$EBDE", "$EBE4"]
-        confidence: partial
-        evidence: ["$EB78-$EB8B", "idle 3987 (Goro, $21)", "$EB8B not seen"]
-        verified_by: [{scene: idle, frames: "3987"}]
+        confidence: verified
+        evidence: ["$EB78-$EB8B", "idle 3987 (Goro, $21)", "$EB8B not seen", "name-entry 1596: $EB80 writes $21"]
+        verified_by: [{scene: idle, frames: "3987"}, {scene: name-entry, frames: "1596"}]
       - from: any
         to: "$FF"
         when: "Landed on a floor from the exit table, or a cat landed from a fall"
@@ -1802,6 +2207,15 @@ variables:
         confidence: verified
         evidence: ["$EBEF-$EBF1", "$E8D8-$E8DA", "idle 2177", "idle 5022 ($224B)"]
         verified_by: [{scene: idle, frames: "2177"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
     evidence: ["$EA5C", "$EB80", "$EB8B", "$EBF1", "$E8DA", "cat brain reads byte 27 (sub-phase 2.8)"]
@@ -1843,9 +2257,9 @@ variables:
         reimpl: MappyActor WallRebound
         writer_pcs: ["$EB94"]
         decided_at: ["$EB58", "$EB5C"]
-        confidence: partial
-        evidence: ["$EB8E-$EB94", "idle 3987 (Goro $60)"]
-        verified_by: [{scene: idle, frames: "3987"}]
+        confidence: verified
+        evidence: ["$EB8E-$EB94", "idle 3987 (Goro $60)", "name-entry 1596: $EB94 writes $E0"]
+        verified_by: [{scene: idle, frames: "3987"}, {scene: name-entry, frames: "1596"}]
       - from: any
         to: y
         when: "Goro (byte 24 = 8) starts a hop"
@@ -1855,6 +2269,15 @@ variables:
         confidence: verified
         evidence: ["$E811-$E81A", "idle 3814", "coin-start 1451"]
         verified_by: [{scene: coin-start, frames: "1451"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
     evidence: ["$EA57", "$EB2E", "$EB94", "$E81A"]
@@ -1953,9 +2376,18 @@ variables:
         reimpl: CatActor (Goro floor landing)
         writer_pcs: ["$E913"]
         decided_at: ["$E915"]
-        confidence: partial
+        confidence: verified
         evidence: ["$E910-$E917", "idle 5053-5264: $2025 counts down from $FF"]
         verified_by: [{scene: idle, frames: "5053-5264"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
     evidence: ["$E905-$E921", "addressing looks like a slip in the ROM (DEC <$25 instead of 37,X); Goro sub-phase 2.9 checks what reimpl/ should copy"]
@@ -1991,8 +2423,9 @@ variables:
         reimpl: PlayScene Phase::RoundClear
         writer_pcs: ["$AD9D"]
         decided_at: ["$AD92"]
-        confidence: partial
-        evidence: ["$AD8B-$ADAB", "no round clear in idle or coin-start"]
+        confidence: verified
+        evidence: ["$AD8B-$ADAB", "no round clear in idle or coin-start", "name-entry 5979: round 1 cleared in real play: $70 -> $71"]
+        verified_by: [{scene: name-entry, frames: "5979"}]
       - from: play
         to: "$72"
         when: "Mappy caught ($2033 set, no stage clear): Mappy stops, his sprite shows tile $19"
@@ -2026,7 +2459,7 @@ variables:
         reimpl: "Not made: reimpl/ has one player only"
         writer_pcs: ["$AEFB"]
         decided_at: ["$AFF8"]
-        confidence: partial
+        confidence: verified
         evidence: ["$AEF9-$AF25", "states/two-player (start 2, both players lose their lives in turn): 1869, 2867, 3610"]
         verified_by: [{scene: states/two-player, frames: "1869"}]
       - from: "$A0"
@@ -2074,6 +2507,78 @@ variables:
         confidence: partial
         evidence: ["$B038-$B044", "coin-start with the stage clear poked at 1450 (round index 1): 1703"]
         verified_by: [{scene: coin-start, frames: "1703", poke: "1450:2031=01,2032=01"}]
+      - from: "any"
+        to: "$00"
+        when: "The title screen starts ($A185): attract mode (draw rule flow.title_screen)"
+        reimpl: "TitleScene"
+        writer_pcs: ["$A189"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.title_screen: $A12C-$A225", "coin-start 790", "game-over 790", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "790"}, {scene: game-over, frames: "790"}]
+      - from: "$00"
+        to: "$20"
+        when: "A coin in attract mode: the credit screen (draw rule flow.credit_screen)"
+        reimpl: "CreditScene"
+        writer_pcs: ["$A99C"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.credit_screen: $A99A-$AA58", "coin-start 806", "game-over 806", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "806"}, {scene: game-over, frames: "806"}]
+      - from: "$20"
+        to: "$30"
+        when: "The credit mansion has scrolled in ($1389 at $13): wait for a start button (draw rule flow.credit_screen)"
+        reimpl: "CreditScene"
+        writer_pcs: ["$AA58"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.credit_screen: $A99A-$AA58", "coin-start 866", "game-over 866", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "866"}, {scene: game-over, frames: "866"}]
+      - from: "$30"
+        to: "$40"
+        when: "Start 1 with a credit: one-player game (draw rule flow.game_start)"
+        reimpl: "CreditScene"
+        writer_pcs: ["$AACA"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.game_start: $AA7E-$AAF2", "coin-start 870", "game-over 870", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "870"}, {scene: game-over, frames: "870"}]
+      - from: "$30"
+        to: "$40"
+        when: "Start 2 with two credits: two-player game (draw rule flow.two_player_start)"
+        reimpl: "CreditScene"
+        writer_pcs: ["$AAA6"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.two_player_start: $AA9F-$AAC3", "states/two-player 870", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "870"}]
+      - from: "$40, $80 or $90"
+        to: "$50"
+        when: "A life starts ($AAF5): after the game start, a miss with lives left, or the player swap (draw rule flow.game_start)"
+        reimpl: "CreditScene"
+        writer_pcs: ["$AAF7"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.game_start: $AA7E-$AAF2", "coin-start 871", "game-over 871", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "871"}, {scene: game-over, frames: "871"}]
+      - from: "$60"
+        to: "$70"
+        when: "The round entry is over: the sign goes and play starts 62 frames later (draw rule flow.round_entry)"
+        reimpl: "PlayScene"
+        writer_pcs: ["$B927"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.round_entry: $B849-$B937", "coin-start 1341", "game-over 1341", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "1341"}, {scene: game-over, frames: "1341"}]
+      - from: "$00"
+        to: "$10"
+        when: "The how-to has ended: the demo play starts (draw rule flow.demo_setup)"
+        reimpl: "PlayScene"
+        writer_pcs: ["$A775"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.demo_setup: $A773-$A7D8", "idle 3632", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "3632"}]
     level_params: []
     confidence: partial
     evidence: ["$AD8B-$AF2D", "ram.yaml screen_mode_flags", "$AEF9 ($90) and other writers belong to flow sub-phases 2.14b/c"]
@@ -2137,9 +2642,9 @@ variables:
         reimpl: "none: doors do not knock Mappy in reimpl/"
         writer_pcs: ["$C26E"]
         decided_at: ["$C260", "$C264"]
-        confidence: hypothesis
-        unverified_because: "Mappy has to be thrown by a door or rebounding at the moment a cat touches him; the masters never line this up and it needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$C25C-$C275", "never seen in idle or coin-start"]
+        confidence: verified
+        evidence: ["$C25C-$C275", "never seen in idle or coin-start", "name-entry 3727: a Meowky touches Mappy while he is thrown"]
+        verified_by: [{scene: name-entry, frames: "3727"}]
       - from: any
         to: "$EC66 / $EC76"
         when: "Goro's touch check finds Mappy in state $0B or $0C: Goro is knocked instead of catching, and meowky.bumped is set"
@@ -2155,9 +2660,9 @@ variables:
         reimpl: "CatActor State::ChimneyWait"
         writer_pcs: ["$ACFA"]
         decided_at: []
-        confidence: partial
-        evidence: ["$ACF7-$ACFA", "coin-start poked: $22CE = $EDAA at 1578, $E82F at 1678"]
-        verified_by: [{scene: coin-start, frames: "1578", poke: "1450:13B8=01,13B0=FF"}]
+        confidence: verified
+        evidence: ["$ACF7-$ACFA", "coin-start poked: $22CE = $EDAA at 1578, $E82F at 1678", "name-entry 10390: real Hurry-Up: slots 3 and 4", "poke run coin-start 1578 (1450:13B8=01,13B0=FF)"]
+        verified_by: [{scene: name-entry, frames: "10390"}]
       - from: any
         to: "$EDC1"
         when: "Stunned by a bell (meowky.state $14): 30 frames with the score sign (Goro 1000 and sign $4F, a Meowky 300 and sign $2A, sound $4052), 180 more, then the fall routine $E82D (state 5): it drops down the shaft under it"
@@ -2168,6 +2673,15 @@ variables:
         evidence: ["$CDDB-$CDDE", "$EDC1-$EE53", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: Goro hit 1963, falls 2174; Meowky 0 hit 1973, falls 2184"]
         verified_by: [{scene: coin-start, frames: "1963", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
       - from: any
+        to: "the address after the caller's JSR $F042"
+        when: "The actor yield ($F042: PULS A,B then STD 14,X): an actor routine that stops for this frame saves where it goes on next frame. Shared by Mappy, Goro, the Meowkies and other tasks; most routine changes go through it, so the rows below that name $F044 give only the address it saves"
+        reimpl: "No routine pointers in reimpl/: each actor's State enum and update step"
+        writer_pcs: ["$F044"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$F042-$F044", "coin-start 1424 (Meowky 1 $E4 -> $EC)", "idle 2389 (the how-to cat)", "state-watch (task 4.1): $F044 writes $E4-$ED to the routine bytes in every master"]
+        verified_by: [{scene: coin-start, frames: "1424"}, {scene: idle, frames: "2389"}]
+      - from: any
         to: "$EE56"
         when: "Landed after a trap floor: a Meowky: 300 points (table $D466), tile $7B, sign $2A, sound $4052; 30 frames with the sign, 180 more, then the floor routine $E4DE (it walks on from where it landed)"
         reimpl: "CatActor State::TrapStunned (210 steps); the sign and the points in MansionWorld::check_walkers_on_trap_floors"
@@ -2176,6 +2690,24 @@ variables:
         confidence: partial
         evidence: ["$EE90-$EF00", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696), then at 1912 Meowky 0 put at x $0034 y $A0 (on the hole, walking right): landed 1926, walks 2136"]
         verified_by: [{scene: coin-start, frames: "1926", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:2231=00,2232=34,2234=A0"}]
+      - from: "any"
+        to: "$E4"
+        when: "How-to cat: the update starts at $E4D8 (draw rule flow.howto_cat)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A5A5"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_cat: $A584-$A5C9", "idle 2331", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "2331"}]
+      - from: "any"
+        to: "$E4"
+        when: "Name entry: Goro's update restarts at the walk (Goro's block; draw rule flow.name_entry_screen)"
+        reimpl: "NameEntryScene"
+        writer_pcs: ["$BA27"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.name_entry_screen: $B9E8-$BA89", "name-entry 13989", "state-watch (task 4.1)"]
+        verified_by: [{scene: name-entry, frames: "13989"}]
     level_params: []
     confidence: partial
     evidence: ["$ED50-$ED57", "cat routines belong to 2.7-2.9"]
@@ -2217,9 +2749,9 @@ variables:
         reimpl: Door::update (closing_ ends, progress 0, is_closed)
         writer_pcs: ["$C7A7"]
         decided_at: ["$C7A3", "$C7A5"]
-        confidence: partial
-        evidence: ["$C7A3-$C7A9", "not seen in the masters: idle 2628 with a second request poked at 2620"]
-        verified_by: [{scene: idle, frames: "2628", poke: "2620:20E0=01"}]
+        confidence: verified
+        evidence: ["$C7A3-$C7A9", "idle 2628 with a second request poked at 2620", "name-entry 1822: real play: $C7A7 writes 6 -> 0", "poke run idle 2628 (2620:20E0=01)"]
+        verified_by: [{scene: name-entry, frames: "1822"}]
       - from: any
         to: 0
         when: "Round setup ($BEA4): every door starts shut"
@@ -2238,6 +2770,15 @@ variables:
         confidence: verified
         evidence: ["$AB67-$AB76", "coin-start 1873, 2616"]
         verified_by: [{scene: coin-start, frames: "1873"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: verified
     evidence: ["$C6DB-$C7DB", "idle 2605-2613", "states.yaml door.push_request"]
@@ -2279,6 +2820,15 @@ variables:
         confidence: verified
         evidence: ["$C734-$C794", "idle 2613 ($20E5 = 0)"]
         verified_by: [{scene: idle, frames: "2613"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params:
       - {name: power_doors, meaning: "Which doors of the round are power doors (the layout table, door.position)"}
     confidence: verified
@@ -2310,6 +2860,15 @@ variables:
         confidence: verified
         evidence: ["$BEA4-$BF12", "coin-start 870", "the 12 round lists (rounds 1-16 less the bonus rounds) decoded: hinge x = 472 - 8 x column, uy = 8 x row + 16; round 1 equals reimpl/ door for door"]
         verified_by: [{scene: coin-start, frames: "870"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params:
       - {name: door_layout, meaning: "Door list per round, 16 rounds then again from round 17; empty for the bonus rounds"}
     confidence: verified
@@ -2342,6 +2901,15 @@ variables:
         confidence: verified
         evidence: ["$BEFD-$BF01", "coin-start 870"]
         verified_by: [{scene: coin-start, frames: "870"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: verified
     evidence: ["$C71C-$C731", "$BEFD-$BF01"]
@@ -2413,9 +2981,9 @@ variables:
         reimpl: "MicrowaveBeam::start_score_popup (score_dir_ +1)"
         writer_pcs: ["$C985"]
         decided_at: ["$C912", "$C934"]
-        confidence: hypothesis
-        unverified_because: "The only wave to lower x in the masters (howto, idle 2727) carries no counted cat and its task stops at 2727, so a poke of the count does not reach it; needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$C983-$C9CB", "not seen: the only wave to lower x in the masters (howto, idle 2727) carries no counted cat, and its task stops at 2727, so a poke of the count does not reach it"]
+        confidence: verified
+        evidence: ["$C983-$C9CB", "not seen: the only wave to lower x in the masters (howto, idle 2727) carries no counted cat, and its task stops at 2727, so a poke of the count does not reach it", "name-entry 5042: a wave to lower x: 5 -> 8"]
+        verified_by: [{scene: name-entry, frames: "5042"}]
       - from: "5-8"
         to: 0
         when: "No cat was carried (5/6 straight to 0), or the popup head is off the screen: state 0 and the coroutine back to $C872"
@@ -2570,6 +3138,15 @@ variables:
         confidence: partial
         evidence: ["$CDA7-$CDE9", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: 2005, 2015 (55 frames after the trigger)"]
         verified_by: [{scene: coin-start, frames: "2015", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
     evidence: ["$BF14-$BF56", "$CD22-$CDEE", "not in the masters: seen with RAM poked"]
@@ -2597,6 +3174,15 @@ variables:
         confidence: partial
         evidence: ["$CDA1-$CDA9", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: $24 at 1951 ... $FC at 2005"]
         verified_by: [{scene: coin-start, frames: "1951", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
     evidence: ["$CDA1-$CDA9"]
@@ -2624,6 +3210,15 @@ variables:
         confidence: partial
         evidence: ["$CD8B-$CD9C", "coin-start with the round index poked to 6 and the clear flag set at 1450: round 8 is set up at 1703: 1827, 1887, ... (both bells together)"]
         verified_by: [{scene: coin-start, frames: "1827", poke: "1450:2031=06,2032=01"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
     evidence: ["$CD8B-$CD9C"]
@@ -2660,6 +3255,15 @@ variables:
         confidence: partial
         evidence: ["$CD91-$CD94", "coin-start with the round index poked to 6 and the clear flag set at 1450: round 8 is set up at 1703: 1827"]
         verified_by: [{scene: coin-start, frames: "1827", poke: "1450:2031=06,2032=01"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
     evidence: ["$CD8B-$CD94"]
@@ -2696,6 +3300,15 @@ variables:
         confidence: partial
         evidence: ["$CDE7", "coin-start, round 8 as above, the other Meowkies removed at 1900, Mappy put under the left bell at 1950 and the right one at 1960 for one frame, Goro put at x $000B y $60 at 1963 and Meowky 0 at x $01AB y $60 at 1973: 2005, 2015"]
         verified_by: [{scene: coin-start, frames: "2005", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
     evidence: ["$CDEA-$CDEE"]
@@ -2858,6 +3471,15 @@ variables:
         confidence: partial
         evidence: ["$CE62-$CE69", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696): $B3 at 1911 ... 0 at 2090"]
         verified_by: [{scene: coin-start, frames: "1911-2090", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
     evidence: ["$CE3C-$CE7F"]
@@ -3087,6 +3709,15 @@ variables:
         confidence: verified
         evidence: ["$C878", "idle 2613 ($1280)", "idle 4617 ($1310)"]
         verified_by: [{scene: idle, frames: "4617"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: verified
     evidence: ["$C878", "$AE47-$AE80", "$ADAE-$ADE1"]
@@ -3183,9 +3814,9 @@ variables:
         reimpl: "MansionWorld::spawn_hurry_reinforcements (two Meowkies, CatActor::enter_chimney_wait)"
         writer_pcs: ["$ACEE"]
         decided_at: ["$ACC0", "$ACCC", "$ACD6"]
-        confidence: partial
-        evidence: ["$ACCF-$AD00", "coin-start with $13B8 poked to 1 at 1450: $22C0 and $22F0 = $12 at 1578"]
-        verified_by: [{scene: coin-start, frames: "1578", poke: "1450:13B8=01,13B0=FF"}]
+        confidence: verified
+        evidence: ["$ACCF-$AD00", "coin-start with $13B8 poked to 1 at 1450: $22C0 and $22F0 = $12 at 1578", "name-entry 10390: real Hurry-Up: slots 3 and 4 $FE -> $12", "poke run coin-start 1578 (1450:13B8=01,13B0=FF)"]
+        verified_by: [{scene: name-entry, frames: "10390"}]
       - from: "below $14"
         to: "$14"
         when: "A falling bell is within 15 px of the cat in x and y (Goro first, then the Meowkies; the scan stops at the first slot of $FE or more): stunned, routine $EDC1. A stunned cat does not catch Mappy ($C22E)"
@@ -3213,6 +3844,24 @@ variables:
         confidence: partial
         evidence: ["$EE7E-$EE8D", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696), then at 1912 Goro put at x $0030 y $A0 (on the hole, walking left): 1925"]
         verified_by: [{scene: coin-start, frames: "1925", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:2201=00,2202=30,2204=A0"}]
+      - from: "any"
+        to: "$FE"
+        when: "Story intro: the last Meowky slots are turned off as they leave (draw rule flow.story_intro)"
+        reimpl: "StoryIntroScene"
+        writer_pcs: ["$B801", "$B811"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.story_intro: $B734-$B843", "coin-start 969", "game-over 969", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "969"}, {scene: game-over, frames: "969"}]
+      - from: "any"
+        to: "$FE"
+        when: "How-to cat: the slot after the one cat ends the table (draw rule flow.howto_cat)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A590"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_cat: $A584-$A5C9", "idle 2331", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "2331"}]
     level_params: []
     confidence: partial
     evidence: ["$C8B2-$C8F2", "$ED58-$EDBE", "$EC52-$EC89", "$BD7D-$BD94", "walking states 0-2 and the shaft states are shared with Mappy (mappy.state); the brain sub-phase 2.8 reads the rest"]
@@ -3288,6 +3937,24 @@ variables:
         confidence: partial
         evidence: ["$ACF0-$ACF3", "coin-start poked: $22C1 = $00DC at 1578"]
         verified_by: [{scene: coin-start, frames: "1578", poke: "1450:13B8=01,13B0=FF"}]
+      - from: "any"
+        to: "$00"
+        when: "Story intro: the parade x high bytes (Goro $00A8, Meowkies $0070-$0040; draw rule flow.story_intro)"
+        reimpl: "StoryIntroScene"
+        writer_pcs: ["$B7C7", "$B7CD"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.story_intro: $B734-$B843", "coin-start 876", "game-over 876", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "876"}, {scene: game-over, frames: "876"}]
+      - from: "any"
+        to: "$01"
+        when: "Name entry: Goro at x $0154 in the roof (Goro's block; draw rule flow.name_entry_screen)"
+        reimpl: "NameEntryScene"
+        writer_pcs: ["$BA17"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.name_entry_screen: $B9E8-$BA89", "name-entry 13989", "state-watch (task 4.1)"]
+        verified_by: [{scene: name-entry, frames: "13989"}]
     level_params: []
     confidence: partial
     evidence: ["$ED61-$EDA0", "$BD96-$BDDF", "knocked by a door: table $D146 through $F11E (meowky.move_table)"]
@@ -3344,6 +4011,33 @@ variables:
         confidence: partial
         evidence: ["$ACF5", "coin-start poked: $22C4 = 0 at 1578"]
         verified_by: [{scene: coin-start, frames: "1578", poke: "1450:13B8=01,13B0=FF"}]
+      - from: "any"
+        to: "$E0"
+        when: "Story intro: Goro and the Meowkies of the parade at y $E0 (draw rule flow.story_intro)"
+        reimpl: "StoryIntroScene"
+        writer_pcs: ["$B7A6", "$B7A8", "$B7AB", "$B7AE"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.story_intro: $B734-$B843", "coin-start 876", "game-over 876", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "876"}, {scene: game-over, frames: "876"}]
+      - from: "any"
+        to: "$E0"
+        when: "How-to cat: y $E0 (draw rule flow.howto_cat)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A5B4"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_cat: $A584-$A5C9", "idle 2331", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "2331"}]
+      - from: "any"
+        to: "$20"
+        when: "Name entry: Goro at y $20 (Goro's block; draw rule flow.name_entry_screen)"
+        reimpl: "NameEntryScene"
+        writer_pcs: ["$BA1B"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.name_entry_screen: $B9E8-$BA89", "name-entry 13989", "state-watch (task 4.1)"]
+        verified_by: [{scene: name-entry, frames: "13989"}]
     level_params: []
     confidence: partial
     evidence: ["$EDA2", "$BDA9", "$BDE3"]
@@ -3433,9 +4127,9 @@ variables:
         reimpl: "CatActor::enter_chimney_wait ((4 + slot) x 33 steps)"
         writer_pcs: ["$ACE9"]
         decided_at: []
-        confidence: partial
-        evidence: ["$ACDD-$ACE9", "$EDAA-$EDBE", "coin-start poked: $22D7 = 4, $2307 = 5 at 1578, ticks at 1579 ... 1678, the first falls at 1678"]
-        verified_by: [{scene: coin-start, frames: "1578", poke: "1450:13B8=01,13B0=FF"}]
+        confidence: verified
+        evidence: ["$ACDD-$ACE9", "$EDAA-$EDBE", "coin-start poked: $22D7 = 4, $2307 = 5 at 1578, ticks at 1579 ... 1678, the first falls at 1678", "name-entry 10390: real Hurry-Up: 4 and 5", "poke run coin-start 1578 (1450:13B8=01,13B0=FF)"]
+        verified_by: [{scene: name-entry, frames: "10390"}]
       - from: any
         to: "$1E, then $B4"
         when: "Stunned by a bell: 30 ($1E) for the sign, counted down; then 180 ($B4) for the stun, counted down; at 0 the cat falls ($E82D)"
@@ -3602,6 +4296,15 @@ variables:
         confidence: verified
         evidence: ["$BE4D", "coin-start 870"]
         verified_by: [{scene: coin-start, frames: "870"}]
+      - from: "any"
+        to: "$00"
+        when: "A life starts ($AAF5): the items' flash bytes are cleared (draw rule flow.game_start)"
+        reimpl: "CreditScene"
+        writer_pcs: ["$AB00"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.game_start: $AA7E-$AAF2", "name-entry 11637", "state-watch (task 4.1)"]
+        verified_by: [{scene: name-entry, frames: "11637"}]
     level_params: []
     confidence: verified
     evidence: ["$CC09-$CC5C"]
@@ -3789,6 +4492,15 @@ variables:
         confidence: verified
         evidence: ["$CC09-$CC31", "idle 3014, 3227, 3371 (1, 2, 3)", "tables $D462 ($D456[0]) 100-500, $D46C x2 ... $D494 x6"]
         verified_by: [{scene: idle, frames: "3014"}]
+      - from: "any"
+        to: "$00"
+        when: "A life starts ($AAF5): the pair count is cleared (draw rule flow.game_start)"
+        reimpl: "CreditScene"
+        writer_pcs: ["$AAFA"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.game_start: $AA7E-$AAF2", "name-entry 11637", "state-watch (task 4.1)"]
+        verified_by: [{scene: name-entry, frames: "11637"}]
     level_params: []
     confidence: verified
     evidence: ["$CC09-$CC31", "$D456-$D49D"]
@@ -3864,6 +4576,24 @@ variables:
         confidence: verified
         evidence: ["$F034", "idle 2918-3419"]
         verified_by: [{scene: idle, frames: "2918"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
+      - from: "any"
+        to: "$20"
+        when: "How-to script: $2027 = $2040 before Mappy walks right to the items (draw rule flow.howto_script)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A6C0"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_script: $A4EA-$A72F", "idle 2872", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "2872"}]
     level_params: []
     confidence: partial
     evidence: ["$F034", "no reader found in this sub-phase"]
@@ -3908,9 +4638,9 @@ variables:
         reimpl: "PlayScene ActivePlay (hurry_stage_ 1, world_.set_frozen(true))"
         writer_pcs: ["$ACB7"]
         decided_at: ["$AC80"]
-        confidence: partial
-        evidence: ["$AC7D-$ACBA", "coin-start poked: $1340 = 1 at 1450, gone at 1576 ($D01D), cats added 1578"]
-        verified_by: [{scene: coin-start, frames: "1450", poke: "1450:13B8=01,13B0=FF"}]
+        confidence: verified
+        evidence: ["$AC7D-$ACBA", "coin-start poked: $1340 = 1 at 1450, gone at 1576 ($D01D), cats added 1578", "name-entry 10262: real Hurry-Up", "poke run coin-start 1450 (1450:13B8=01,13B0=FF)"]
+        verified_by: [{scene: name-entry, frames: "10262"}]
     level_params: []
     confidence: partial
     evidence: ["$AC9A-$ACC8", "$CFD0-$D01F", "the hurry-up sub-phase owns the rest"]
@@ -3952,6 +4682,15 @@ variables:
         confidence: verified
         evidence: ["$BDE5-$BDE9", "coin-start 876"]
         verified_by: [{scene: coin-start, frames: "876"}]
+      - from: "any"
+        to: "$10"
+        when: "How-to cat: a Meowky (draw rule flow.howto_cat)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A597"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_cat: $A584-$A5C9", "idle 2331", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "2331"}]
     level_params: []
     confidence: verified
     evidence: ["$BD55", "$BDE9", "read at $E4F5, $E526, $E59D, $ECB2, $ED01, $ED12 (0 = Mappy: no stun, no door bonus)"]
@@ -3998,9 +4737,9 @@ variables:
         reimpl: "CatActor DoorKnockback: past the floor end over a shaft -> begin_hop_off_ledge (the way it is knocked); at an end with no shaft the knock stops and the stun starts"
         writer_pcs: ["$ED45"]
         decided_at: ["$ECE6", "$ECEA", "$ECEE", "$ECF2"]
-        confidence: hypothesis
-        unverified_because: "No master knocks a cat over a shaft edge (seen only in reimpl/, fuzz-playtest goro_no_freeze_r2); needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$ED3B-$ED4D", "never seen in idle or coin-start", "reimpl: fuzz-playtest goro_no_freeze_r2 steps 1521-1529 (knocked right at x 385, hops at the floor end 414)"]
+        confidence: verified
+        evidence: ["$ED3B-$ED4D", "never seen in idle or coin-start", "reimpl: fuzz-playtest goro_no_freeze_r2 steps 1521-1529 (knocked right at x 385, hops at the floor end 414)", "name-entry 2040: a thrown Meowky lands on a shaft edge"]
+        verified_by: [{scene: name-entry, frames: "2040"}]
       - from: any
         to: "$7B"
         when: "A Meowky landed after a trap floor ($EE9C): the stunned pose"
@@ -4010,6 +4749,33 @@ variables:
         confidence: partial
         evidence: ["$EE9A-$EE9C", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696), then at 1912 Meowky 0 put at x $0034 y $A0 (on the hole, walking right): 1926"]
         verified_by: [{scene: coin-start, frames: "1926", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:2231=00,2232=34,2234=A0"}]
+      - from: "any"
+        to: "$10"
+        when: "How-to cat: the standing picture (draw rule flow.howto_cat)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A59A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_cat: $A584-$A5C9", "idle 2331", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "2331"}]
+      - from: "any"
+        to: "kind + pose"
+        when: "Shared actor code: the walk, hop, shaft and standing poses (draw rules mappy.walk_pose, mappy.hop_pose, mappy.shaft_pose, mappy.stand_pose) run for Goro and the Meowkies too, on the cat's kind ($10 Meowky, $08 Goro)"
+        reimpl: "CatActor"
+        writer_pcs: ["$E652", "$E7B9", "$E667", "$E7C5", "$E841", "$E8F4", "$EA9C", "$EACD", "$EBF9", "$E539"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule mappy.walk_pose: $E641-$E656", "draw rule mappy.hop_pose: $E657-$E667", "draw rule mappy.shaft_pose: $E83C-$E841", "draw rule mappy.stand_pose: $E4F3-$E53B", "coin-start 878", "game-over 878", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "878"}, {scene: game-over, frames: "878"}]
+      - from: "any"
+        to: "$27"
+        when: "Goro lands on a floor from a fall: tile $27 while he waits (draw rule goro.floor_pose)"
+        reimpl: "CatActor"
+        writer_pcs: ["$E909"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule goro.floor_pose: $E905-$E909", "idle 5052", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "5052"}]
     level_params: []
     confidence: partial
     evidence: ["$BD58", "$ECA5", "$ED45", "walking poses $E652/$E7B9 (mappy.walk_pose)"]
@@ -4039,6 +4805,15 @@ variables:
         confidence: verified
         evidence: ["$BD5A-$BD60", "coin-start 876 ($224A = $1E ... $23FA = $30)"]
         verified_by: [{scene: coin-start, frames: "876"}]
+      - from: "any"
+        to: "$11"
+        when: "How-to cat: sprite $111E (draw rule flow.howto_cat)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A59F"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_cat: $A584-$A5C9", "idle 2331", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "2331"}]
     level_params: []
     confidence: partial
     evidence: ["$BD60", "moved for hops like goro.sprite_slot ($E7ED)"]
@@ -4105,9 +4880,9 @@ variables:
         reimpl: "CatActor RecoverFromCeiling (uy_ <= ceiling_floor_uy -> begin_aimed_rise towards Mappy)"
         writer_pcs: ["$C30F"]
         decided_at: ["$C2A5", "$C2F4", "$C2FE", "$C309"]
-        confidence: hypothesis
-        unverified_because: "No cat bounces on a ceiling in idle or coin-start; needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$C2ED-$C312", "never seen in idle or coin-start (no cat bounced on a ceiling)"]
+        confidence: verified
+        evidence: ["$C2ED-$C312", "never seen in idle or coin-start (no cat bounced on a ceiling)", "name-entry 7381: $C30F: back to $C228"]
+        verified_by: [{scene: name-entry, frames: "7381"}]
       - from: handler
         to: "$C228"
         when: "When the rise starts Mappy is in a shaft (his state 3 to $0A): the handler gives up, the event and meowky.event_seen are cleared and the brain chases him"
@@ -4162,6 +4937,15 @@ variables:
         confidence: partial
         evidence: ["$EE85-$EE88", "coin-start, round 12 as above, the demo lever poked to right at 1900 ($1440 = 1, $1405 = 2) and Mappy put at x $0030 y $A0, just left of slot 1 (tiles $06B6 and $0696), then at 1912 Goro put at x $0030 y $A0 (on the hole, walking left): 1925"]
         verified_by: [{scene: coin-start, frames: "1925", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:2201=00,2202=30,2204=A0"}]
+      - from: "any"
+        to: "$C2"
+        when: "How-to cat: brain $C228 (draw rule flow.howto_cat)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A5AA"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_cat: $A584-$A5C9", "idle 2331", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "2331"}]
     level_params: []
     confidence: partial
     evidence: ["$BD6B", "$BE01", "the brain writes it back (sub-phases 2.8 and 2.9)"]
@@ -4208,9 +4992,27 @@ variables:
         reimpl: "MansionWorld::spawn_hurry_reinforcements (boost_walk_speed, and the new cats start boosted)"
         writer_pcs: ["$AD15"]
         decided_at: ["$AD09", "$AD0E"]
-        confidence: partial
-        evidence: ["$AD02-$AD1F", "coin-start poked: $2236, $2266, $2296, $22C6, $22F6 = $0110 at 1578"]
-        verified_by: [{scene: coin-start, frames: "1578", poke: "1450:13B8=01,13B0=FF"}]
+        confidence: verified
+        evidence: ["$AD02-$AD1F", "coin-start poked: $2236, $2266, $2296, $22C6, $22F6 = $0110 at 1578", "name-entry 10390: real Hurry-Up: slots 0-4", "poke run coin-start 1578 (1450:13B8=01,13B0=FF)"]
+        verified_by: [{scene: name-entry, frames: "10390"}]
+      - from: "any"
+        to: "$01"
+        when: "How-to cat: speed $0100 (draw rule flow.howto_cat)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A5B9"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_cat: $A584-$A5C9", "idle 2331", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "2331"}]
+      - from: "any"
+        to: "$01"
+        when: "Game over: every Meowky's speed = $0180, the walk off (draw rule flow.game_over)"
+        reimpl: "PlayScene"
+        writer_pcs: ["$AF6C"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.game_over: $AF2B-$AFF6", "game-over 3356", "name-entry 13534", "state-watch (task 4.1)"]
+        verified_by: [{scene: game-over, frames: "3356"}, {scene: name-entry, frames: "13534"}]
     level_params: ["flow.speed_row"]
     confidence: verified
     evidence: ["$BDB7-$BDDA", "table $D173 byte 1 (knowledge/logic/hurry-up-gosenzo-and-rounds.md c_add)"]
@@ -4253,6 +5055,15 @@ variables:
         confidence: verified
         evidence: ["$BDBF-$BDC2", "coin-start 876 ($0200)"]
         verified_by: [{scene: coin-start, frames: "876"}]
+      - from: "any"
+        to: "$01"
+        when: "How-to cat: $2238 = $01E0 (draw rule flow.howto_cat)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A5BE"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_cat: $A584-$A5C9", "idle 2331", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "2331"}]
     level_params: ["flow.speed_row"]
     confidence: verified
     evidence: ["$BDBF-$BDD5"]
@@ -4284,6 +5095,15 @@ variables:
         confidence: verified
         evidence: ["$BE04-$BE06", "coin-start 876 ($B4)", "idle 3639 ($B4)"]
         verified_by: [{scene: coin-start, frames: "876"}]
+      - from: "any"
+        to: "$F0"
+        when: "How-to cat: the stun time 240 frames (draw rule flow.howto_cat)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A5C6"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_cat: $A584-$A5C9", "idle 2331", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "2331"}]
     level_params: ["flow.speed_row"]
     confidence: partial
     evidence: ["$BE06", "$A5C6 (attract, its sub-phase)", "read at $ED03"]
@@ -4393,6 +5213,33 @@ variables:
         confidence: verified
         evidence: ["$C4A5", "idle 4291"]
         verified_by: [{scene: idle, frames: "4291"}]
+      - from: "any"
+        to: "$03"
+        when: "A cat walking left meets tile $1D, $8A or $8B ahead (the meowky.turn transition at $E5DA): byte 27 = 3"
+        reimpl: "CatActor"
+        writer_pcs: ["$E5DE"]
+        decided_at: []
+        confidence: verified
+        evidence: ["meowky.turn ($E5DE): $E5D3-$E5E6", "coin-start 1413", "game-over 1413", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "1413"}, {scene: game-over, frames: "1413"}]
+      - from: "any"
+        to: "$02"
+        when: "The same walking right (the meowky.turn transition at $E740): byte 27 = 2"
+        reimpl: "CatActor"
+        writer_pcs: ["$E744"]
+        decided_at: []
+        confidence: verified
+        evidence: ["meowky.turn ($E744): $E739-$E74C", "idle 4990", "name-entry 3520", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "4990"}, {scene: name-entry, frames: "3520"}]
+      - from: "any"
+        to: "$00"
+        when: "The chimney wait (meowky.timer) reaches 0: byte 27 is cleared and the cat falls in ($E82D)"
+        reimpl: "CatActor"
+        writer_pcs: ["$EDBB"]
+        decided_at: []
+        confidence: verified
+        evidence: ["meowky.timer ($EDBB): $EDA4-$EDBE", "name-entry 3978", "state-watch (task 4.1)"]
+        verified_by: [{scene: name-entry, frames: "3978"}]
     level_params: []
     confidence: partial
     evidence: ["$EC84", "the other values are mappy.event's; the brain (2.8) reads it at $C12C-$C149"]
@@ -4431,6 +5278,15 @@ variables:
         confidence: verified
         evidence: ["$C2B9-$C2D0", "idle 4659 ($22AF = $A0)"]
         verified_by: [{scene: idle, frames: "4659"}]
+      - from: "any"
+        to: "the cat's y"
+        when: "With meowky.event 3 or 2 at a tile ahead: byte 31 = the y it met it on"
+        reimpl: "CatActor"
+        writer_pcs: ["$E5E3", "$E749"]
+        decided_at: []
+        confidence: verified
+        evidence: ["meowky.turn ($E5E3): $E5D3-$E5E6", "meowky.turn ($E749): $E739-$E74C", "coin-start 1413", "game-over 1413", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "1413"}, {scene: game-over, frames: "1413"}]
     level_params: []
     confidence: partial
     evidence: ["$EC89", "read by the brain at $C152, $C2D8, $C306, $C400"]
@@ -4467,9 +5323,9 @@ variables:
         reimpl: "CatActor DoorKnockback: past the floor end over a shaft -> begin_hop_off_ledge (the way it is knocked); at an end with no shaft the knock stops and the stun starts"
         writer_pcs: ["$ED4A"]
         decided_at: ["$ECE6", "$ECEA", "$ECEE", "$ECF2"]
-        confidence: hypothesis
-        unverified_because: "No master knocks a cat over a shaft edge (seen only in reimpl/, fuzz-playtest goro_no_freeze_r2); needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$ED47-$ED4D", "never seen in idle or coin-start", "reimpl: fuzz-playtest goro_no_freeze_r2 steps 1521-1529 (knocked right at x 385, hops at the floor end 414)"]
+        confidence: verified
+        evidence: ["$ED47-$ED4D", "never seen in idle or coin-start", "reimpl: fuzz-playtest goro_no_freeze_r2 steps 1521-1529 (knocked right at x 385, hops at the floor end 414)", "name-entry 2040: $ED4A writes the hop table"]
+        verified_by: [{scene: name-entry, frames: "2040"}]
     level_params: []
     confidence: partial
     evidence: ["$ECAA", "$ED4A", "the walk and shaft tables are mappy.move_table's"]
@@ -4500,18 +5356,18 @@ variables:
         reimpl: "none: reimpl/ has no such knock"
         writer_pcs: ["$ED35", "$ED3B"]
         decided_at: ["$ED22", "$ECE6"]
-        confidence: partial
-        evidence: ["$ED33-$ED3B", "idle 4174, 5088 ($228B = 0 at $ED35)", "$ED3B not seen"]
-        verified_by: [{scene: idle, frames: "4174"}]
+        confidence: verified
+        evidence: ["$ED33-$ED3B", "idle 4174, 5088 ($228B = 0 at $ED35)", "$ED3B not seen", "name-entry 4052: the throw drops into a shaft: $ED3B"]
+        verified_by: [{scene: idle, frames: "4174"}, {scene: name-entry, frames: "4052"}]
       - from: 0
         to: 1
         when: "Knocked through Mappy ($C26E above)"
         reimpl: "none"
         writer_pcs: ["$C272"]
         decided_at: ["$C260", "$C264"]
-        confidence: hypothesis
-        unverified_because: "A cat has to be knocked into Mappy; never happens in the masters and it needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$C270-$C272", "never seen"]
+        confidence: verified
+        evidence: ["$C270-$C272", "never seen", "name-entry 3727: $C272 writes 1"]
+        verified_by: [{scene: name-entry, frames: "3727"}]
       - from: 0
         to: 1
         when: "Goro knocked through Mappy ($C4DE above)"
@@ -4840,9 +5696,9 @@ variables:
         reimpl: "CatActor HidingBehindItem (touches_mappy -> goro_surprise_bonus_out, SurprisedBehindItem, hide_timer_sec_ = kGoroSurpriseSec)"
         writer_pcs: ["$C466"]
         decided_at: ["$C44B", "$C458"]
-        confidence: hypothesis
-        unverified_because: "Goro hiding behind an item while Mappy takes it never happens in the masters (only in reimpl/, fuzz-playtest goro_surprise_r1); needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$C447-$C475", "$D474 = 01 00 (x 10 = 1000)", "never seen in idle or coin-start; reimpl/ fuzz goro_surprise_r1"]
+        confidence: verified
+        evidence: ["$C447-$C475", "$D474 = 01 00 (x 10 = 1000)", "never seen in idle or coin-start; reimpl/ fuzz goro_surprise_r1", "name-entry 3998: Mappy takes the item Goro hides behind: $5A"]
+        verified_by: [{scene: name-entry, frames: "3998"}]
       - from: n
         to: n-1
         when: "Every frame of the hide; at 0 he walks on (meowky.turn), and once no item is within 16 px his slot and brain are restored"
@@ -4852,6 +5708,15 @@ variables:
         confidence: verified
         evidence: ["$C478-$C47D", "idle 4155-4274 ($77 down to 0)"]
         verified_by: [{scene: idle, frames: "4155-4274"}]
+      - from: "any"
+        to: "$B4"
+        when: "Goro falls onto a floor: the wait $B4 is put in his byte 37 (this byte), but the wait counted is $2025 (goro.floor_wait)"
+        reimpl: "CatActor"
+        writer_pcs: ["$E90D"]
+        decided_at: []
+        confidence: verified
+        evidence: ["goro.floor_wait ($E90D): $E905-$E90D", "idle 5052", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "5052"}]
     level_params: []
     confidence: verified
     evidence: ["$C43F-$C486"]
@@ -4878,18 +5743,18 @@ variables:
         reimpl: "CatActor HidingBehindItem (surprise_sec_ = kGoroSurpriseSec)"
         writer_pcs: ["$C46C"]
         decided_at: ["$C44B", "$C458"]
-        confidence: hypothesis
-        unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$C464-$C46C", "never seen"]
+        confidence: verified
+        evidence: ["$C464-$C46C", "never seen", "name-entry 3998: the Goro bonus"]
+        verified_by: [{scene: name-entry, frames: "3998"}]
       - from: n
         to: n-1
         when: "Every frame after the sign's routine, the bonus frame included; at 0 the sign's sprite is hidden ($1182 +$80 byte), $1451 cleared and the routine reset to $C60A"
         reimpl: "CatActor::update_goro_ai (surprise_sec_ -= dt; the sign is drawn while more than one step is left)"
         writer_pcs: ["$C5EE"]
         decided_at: ["$C5F0"]
-        confidence: hypothesis
-        unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$C5DB-$C609", "never seen"]
+        confidence: verified
+        evidence: ["$C5DB-$C609", "never seen", "name-entry 3998-4087: counted down $5A to 0"]
+        verified_by: [{scene: name-entry, frames: "3998-4087"}]
     level_params: []
     confidence: hypothesis
     unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
@@ -4918,9 +5783,9 @@ variables:
         reimpl: "CatActor HidingBehindItem (sign_wx_, sign_uy_ set)"
         writer_pcs: ["$C472"]
         decided_at: ["$C44B", "$C458"]
-        confidence: hypothesis
-        unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$C46F-$C472", "never seen"]
+        confidence: verified
+        evidence: ["$C46F-$C472", "never seen", "name-entry 3998: the Goro bonus"]
+        verified_by: [{scene: name-entry, frames: "3998"}]
       - from: any
         to: "$C60A"
         when: "The sign's time is up: reset for the next bonus"
@@ -4955,9 +5820,9 @@ variables:
         reimpl: "CatActor::update_goro_ai (sign_wx_ = wx_ - kGoroSignOffset, sign_uy_ = uy_ - kGoroSignOffset while State::Idle)"
         writer_pcs: ["$C613", "$C619"]
         decided_at: ["$C60C"]
-        confidence: hypothesis
-        unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$C60A-$C619", "never seen"]
+        confidence: verified
+        evidence: ["$C60A-$C619", "never seen", "name-entry 3998: the Goro bonus"]
+        verified_by: [{scene: name-entry, frames: "3998"}]
     level_params: []
     confidence: hypothesis
     unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
@@ -4984,9 +5849,18 @@ variables:
         reimpl: "PlayScene (hurry_banner_wx_ = scroll + width - 4, hurry_banner_uy_ = Mappy uy - 10)"
         writer_pcs: ["$ACAD", "$ACB3"]
         decided_at: ["$AC80"]
-        confidence: partial
-        evidence: ["$ACA4-$ACB3", "coin-start poked: $1341 = $01C3, $1344 = $D6 (Mappy $E0) at 1450"]
-        verified_by: [{scene: coin-start, frames: "1450", poke: "1450:13B8=01,13B0=FF"}]
+        confidence: verified
+        evidence: ["$ACA4-$ACB3", "coin-start poked: $1341 = $01C3, $1344 = $D6 (Mappy $E0) at 1450", "name-entry 10262: real Hurry-Up", "poke run coin-start 1450 (1450:13B8=01,13B0=FF)"]
+        verified_by: [{scene: name-entry, frames: "10262"}]
+      - from: "n"
+        to: "n - 2 (x high byte with the borrow)"
+        when: "Every frame of the HURRY banner: its 16-bit x - $0200 (flow.hurry_banner)"
+        reimpl: "PlayScene"
+        writer_pcs: ["$CFE2"]
+        decided_at: []
+        confidence: verified
+        evidence: ["flow.hurry_banner ($CFE2): $CFD8-$CFE4", "name-entry 10312", "state-watch (task 4.1)"]
+        verified_by: [{scene: name-entry, frames: "10312"}]
     level_params: []
     confidence: partial
     evidence: ["$ACA4-$ACB3", "moved by task 25 (flow.hurry_banner)"]
@@ -5053,6 +5927,60 @@ variables:
         confidence: partial
         evidence: ["$B03D-$B044", "coin-start with the stage clear poked at 1450 (round index 1): 1703"]
         verified_by: [{scene: coin-start, frames: "1703", poke: "1450:2031=01,2032=01"}]
+      - from: "any"
+        to: "$08"
+        when: "Story intro: the parade walks left (draw rule flow.story_intro)"
+        reimpl: "StoryIntroScene"
+        writer_pcs: ["$B7E4"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.story_intro: $B734-$B843", "coin-start 876", "game-over 876", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "876"}, {scene: game-over, frames: "876"}]
+      - from: "$08"
+        to: "$00"
+        when: "Round entry: Mappy stops after the hop (frame 83; draw rule flow.round_entry)"
+        reimpl: "PlayScene"
+        writer_pcs: ["$B8AC"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.round_entry: $B849-$B937", "coin-start 1216", "game-over 1216", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "1216"}, {scene: game-over, frames: "1216"}]
+      - from: "any"
+        to: "$00"
+        when: "How-to start: the lever override on with Mappy held still (draw rule flow.howto_setup)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A4C1"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_setup: $A496-$A4E7", "idle 1972", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "1972"}]
+      - from: "any"
+        to: "left $08, right $02 or 0 by the step"
+        when: "How-to script: each step sets the lever when Mappy's state, position or a timer allows (draw rule flow.howto_script)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A4F7", "$A51F", "$A537", "$A61C", "$A633", "$A663", "$A670", "$A6C9", "$A6DE", "$A6F3"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_script: $A4EA-$A72F", "idle 2036", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "2036"}]
+      - from: "any"
+        to: "$00"
+        when: "Demo start: the lever override on with Mappy held still (draw rule flow.demo_setup)"
+        reimpl: "PlayScene"
+        writer_pcs: ["$A789"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.demo_setup: $A773-$A7D8", "idle 3633", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "3633"}]
+      - from: "any"
+        to: "the script input ($08, $02 or 0)"
+        when: "Demo script: an input with bit 0 clear goes to the lever for its frame count (draw rule flow.demo_script)"
+        reimpl: "DemoScript"
+        writer_pcs: ["$A833"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.demo_script: $A81A-$A8FF", "idle 3767", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "3767"}]
     level_params: []
     confidence: partial
     evidence: ["$AC97", "$AD38", "the attract demo writers belong to 2.14b"]
@@ -5090,6 +6018,33 @@ variables:
         confidence: verified
         evidence: ["$AC5C-$AC63", "coin-start 1403, 2121, 2864"]
         verified_by: [{scene: coin-start, frames: "2121"}]
+      - from: "any"
+        to: "$00"
+        when: "Task 2, while the button override is on: the button is handed to the player's button slot and cleared (draw rule flow.demo_script)"
+        reimpl: "DemoScript"
+        writer_pcs: ["$C025"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.demo_script: $A81A-$A8FF", "coin-start 789", "game-over 789", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "789"}, {scene: game-over, frames: "789"}]
+      - from: "$00"
+        to: "$01"
+        when: "How-to script: the button is pressed for the microwave (draw rule flow.howto_script)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A643"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_script: $A4EA-$A72F", "idle 2605", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "2605"}]
+      - from: "$00"
+        to: "$01"
+        when: "Demo script: an input with bit 0 set is the button (draw rule flow.demo_script)"
+        reimpl: "DemoScript"
+        writer_pcs: ["$A838"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.demo_script: $A81A-$A8FF", "idle 4611", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "4611"}]
     level_params: []
     confidence: partial
     evidence: ["$ACA1", "$AD42"]
@@ -5678,9 +6633,9 @@ variables:
         reimpl: "PlayScene RoundClear (++hud.round_number at kClearTotalSec)"
         writer_pcs: ["$AE1C"]
         decided_at: ["$AE23"]
-        confidence: partial
-        evidence: ["$AE1C-$AE2C", "coin-start with the stage clear poked at 1450 (round index 1): 1 -> 2 at 1703"]
-        verified_by: [{scene: coin-start, frames: "1703", poke: "1450:2031=01,2032=01"}]
+        confidence: verified
+        evidence: ["$AE1C-$AE2C", "coin-start with the stage clear poked at 1450 (round index 1): 1 -> 2 at 1703", "name-entry 6232: round 1 cleared in real play", "poke run coin-start 1703 (1450:2031=01,2032=01)"]
+        verified_by: [{scene: name-entry, frames: "6232"}]
     level_params: []
     confidence: partial
     evidence: ["$B67B", "the other writers are flow (2.14a)"]
@@ -5723,18 +6678,27 @@ variables:
         reimpl: "MansionWorld (ItemSystem all collected -> round clear)"
         writer_pcs: ["$C102"]
         decided_at: ["$C0ED", "$C0F5", "$C0FC"]
-        confidence: partial
-        evidence: ["$C0EA-$C107", "coin-start with all ten goods' byte 0 = 3 and $1447 = 1 poked at 1450: 1450"]
-        verified_by: [{scene: coin-start, frames: "1450", poke: "1450:2040=03,2049=03,2052=03,205B=03,2064=03,206D=03,2076=03,207F=03,2088=03,2091=03,1447=01"}]
+        confidence: verified
+        evidence: ["$C0EA-$C107", "coin-start with all ten goods' byte 0 = 3 and $1447 = 1 poked at 1450: 1450", "idle 3419: the how-to takes every good", "name-entry 5978: real play", "poke run coin-start 1450 (1450:2040=03,2049=03,2052=03,205B=03,2064=03,206D=03,2076=03,207F=03,2088=03,2091=03,1447=01)"]
+        verified_by: [{scene: idle, frames: "3419"}, {scene: name-entry, frames: "5978"}]
       - from: any
         to: 0
         when: "A round clear ($AE16): cleared for the next round"
         reimpl: "PlayScene (a fresh round)"
         writer_pcs: ["$AE16"]
         decided_at: ["$AE0E"]
-        confidence: partial
-        evidence: ["$AE16", "coin-start with the stage clear poked at 1450 (round index 1): 1703"]
-        verified_by: [{scene: coin-start, frames: "1703", poke: "1450:2031=01,2032=01"}]
+        confidence: verified
+        evidence: ["$AE16", "coin-start with the stage clear poked at 1450 (round index 1): 1703", "name-entry 6232: real play", "poke run coin-start 1703 (1450:2031=01,2032=01)"]
+        verified_by: [{scene: name-entry, frames: "6232"}]
+      - from: "$01"
+        to: "$00"
+        when: "How-to end: the round-clear flag is cleared before the demo (draw rule flow.howto_script)"
+        reimpl: "HowtoScene"
+        writer_pcs: ["$A72D"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.howto_script: $A4EA-$A72F", "idle 3632", "state-watch (task 4.1)"]
+        verified_by: [{scene: idle, frames: "3632"}]
     level_params: []
     confidence: partial
     evidence: ["$CEE8", "$B681", "the round's writers are flow (2.14)"]
@@ -5902,6 +6866,24 @@ variables:
         confidence: partial
         evidence: ["$F318-$F336", "coin-start with the bonus round reached by poke and the score set to 19990 (1450:2031=01,2032=01,2036=00,2037=19,2038=99): +10 for each bounce at 2129-3073: 2 -> 3 at 2129, the third badge shows at once", "with the second bonus life set up (1450:2031=01,2032=01,2036=00,2037=69,2038=99,2039=02,203A=00,203B=70,203C=00): 2 -> 3 at 2129 by $F31E"]
         verified_by: [{scene: coin-start, frames: "2129", poke: "1450:2031=01,2032=01,2036=00,2037=19,2038=99"}, {scene: coin-start, frames: "2129", poke: "1450:2031=01,2032=01,2036=00,2037=69,2038=99,2039=02,203A=00,203B=70,203C=00"}]
+      - from: "any"
+        to: "the other player's saved copy"
+        when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
+        reimpl: "Not made: reimpl/ has one player only"
+        writer_pcs: ["$AF1A"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
+        verified_by: [{scene: states/two-player, frames: "1869"}]
+      - from: "n"
+        to: "n - 1"
+        when: "A life starts ($AAF5, a frame later): one life taken from the reserve (draw rule flow.game_start)"
+        reimpl: "CreditScene"
+        writer_pcs: ["$AB31"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.game_start: $AA7E-$AAF2", "coin-start 872", "game-over 872", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "872"}, {scene: game-over, frames: "872"}]
     level_params: []
     confidence: partial
     evidence: ["$F318-$F336", "the other writers are the game start and the death (flow 2.14a, 2.14b)"]
@@ -5939,6 +6921,15 @@ variables:
         confidence: partial
         evidence: ["$F318-$F32F", "with 1450:2031=01,2032=01,2036=00,2037=69,2038=99,2039=02,203A=00,203B=70,203C=00: the score 70000 at 2129, $2039 -> $FF", "$F32D not run: the bonus DIP is left as it is"]
         verified_by: [{scene: coin-start, frames: "2129", poke: "1450:2031=01,2032=01,2036=00,2037=69,2038=99,2039=02,203A=00,203B=70,203C=00"}]
+      - from: "any"
+        to: "$01"
+        when: "Game state set for a start ($BC49): the next bonus life is entry 1 of the table (draw rule flow.game_start)"
+        reimpl: "CreditScene"
+        writer_pcs: ["$BC6E"]
+        decided_at: []
+        confidence: verified
+        evidence: ["draw rule flow.game_start: $AA7E-$AAF2", "coin-start 870", "game-over 870", "state-watch (task 4.1)"]
+        verified_by: [{scene: coin-start, frames: "870"}, {scene: game-over, frames: "870"}]
     level_params: []
     confidence: partial
     evidence: ["$F2F5-$F344", "$BC6E-$BC70 (game start: index 1, $203B = the first entry)"]

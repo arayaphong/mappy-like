@@ -1,5 +1,6 @@
 # Machine-readable RAM map of Mappy (US) for tools/rom-probe.py and the state catalog tools.
-# Every address is verified against MAME driver sources or ROM execution in scenario `idle`.
+# Entries marked verified were checked against MAME driver sources or ROM execution; partial ones come from reading the code
+# (unused ranges: no write site in the ROM scan touches them apart from the power-on RAM clear and test).
 
 entries:
   # --- Video RAM ($0000-$0FFF) ---
@@ -104,12 +105,12 @@ entries:
     confidence: verified
     description: Shadow sprite flip/size and X-MSB/disable (copied to $2780 in VBlank IRQ)
   - address: "$1280"
-    size: 48
+    size: 192
     cpu: maincpu
     name: microwave_wave_state
-    type: struct
+    type: struct_array
     confidence: partial
-    description: Active microwave beam state and 3 wave sub-slots
+    description: Microwave slots, 4 x 48 bytes (states.yaml microwave.*; $BD09/$BD1E-$BD35 set them up); each holds the beam and 3 wave sub-slots
 
   # --- Decoded DIP, Custom I/O Mirror & System State ($1360-$13EF) ---
   - address: "$1360"
@@ -511,12 +512,12 @@ entries:
     confidence: verified
     description: Active trampolines x 8 bytes ($FF terminator at +7)
   - address: "$20E0"
-    size: 80
+    size: 192
     cpu: maincpu
     name: door_table
     type: struct_array
     confidence: verified
-    description: Normal and microwave doors x 8 bytes ($FF terminator at +7; +2..3 VRAM addr, +4 dir, +5 power id)
+    description: Normal and microwave doors x 8 bytes (to $219F, $EF1F scans back from $2198 for the $FF terminator at +7; +2..3 VRAM addr, +4 dir, +5 power id)
   - address: "$2200"
     size: 48
     cpu: maincpu
@@ -531,6 +532,820 @@ entries:
     type: struct_array
     confidence: verified
     description: 10 Meowky cat slots x 48 ($30) bytes (+0 = $FE when inactive)
+
+  # --- The rest of $1000-$27FF (phase 2 close-out, counter 3) ---
+  - address: "$1000"
+    size: 11
+    cpu: maincpu
+    name: bookkeeping_counters
+    type: bcd_array
+    confidence: verified
+    description: "Bookkeeping counters in BCD ($99 at reset, raised by $E327/$E337), shown on the service-mode bookkeeping screen ($F95B)"
+  - address: "$1011"
+    size: 3
+    cpu: maincpu
+    name: bookkeeping_counters_2
+    type: bcd_array
+    confidence: partial
+    description: "More bookkeeping counters cleared at power-on ($F52D) and read by the bookkeeping screen"
+  - address: "$1017"
+    size: 3
+    cpu: maincpu
+    name: bookkeeping_score_copy
+    type: bcd_array
+    confidence: partial
+    description: "Score copy kept for the bookkeeping screen; cleared at power-on"
+  - address: "$101A"
+    size: 4
+    cpu: maincpu
+    name: service_input_debounce
+    type: u8_array
+    confidence: verified
+    description: "Service-mode input debounce ($F921-$F937 shift the last inputs through these bytes)"
+  - address: "$101E"
+    size: 2
+    cpu: maincpu
+    name: unused_101e
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$1020"
+    size: 4
+    cpu: maincpu
+    name: ram_test_bounds
+    type: u16_array
+    confidence: verified
+    description: "RAM test block start/end pointers ($FD45/$FD4A write, $FD51-$FD6A read)"
+  - address: "$1024"
+    size: 216
+    cpu: maincpu
+    name: unused_1024
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test; the boot stack grows down into its top"
+  - address: "$10FC"
+    size: 4
+    cpu: maincpu
+    name: boot_stack
+    type: stack
+    confidence: verified
+    description: "Top of the boot stack (LDS #$1100): return addresses of the RAM test ($FD73/$FD8C) and the clear helpers ($F368/$F382)"
+  - address: "$1340"
+    size: 8
+    cpu: maincpu
+    name: hurry_banner
+    type: struct
+    confidence: verified
+    description: "The HURRY banner object: $1340 state, $1341-$1344 position (states.yaml flow.hurry_banner, flow.hurry_banner_position); the rest unused"
+  - address: "$1348"
+    size: 8
+    cpu: maincpu
+    name: unused_1348
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$1350"
+    size: 10
+    cpu: maincpu
+    name: pair_badge
+    type: struct
+    confidence: verified
+    description: "Pair-score badge object (states.yaml item.badge)"
+  - address: "$135A"
+    size: 6
+    cpu: maincpu
+    name: unused_135a
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$1366"
+    size: 1
+    cpu: maincpu
+    name: sound_test_index
+    type: u8
+    confidence: verified
+    description: "Sound-test entry on the service screen"
+  - address: "$1367"
+    size: 4
+    cpu: maincpu
+    name: coin_rates
+    type: u8_array
+    confidence: verified
+    description: "Coins/credits per coin slot decoded from the DIP switches ($F916-)"
+  - address: "$136B"
+    size: 1
+    cpu: maincpu
+    name: service_ats_shown
+    type: u8
+    confidence: partial
+    description: "ATS (attract sound) DIP value as shown on the settings screen"
+  - address: "$136C"
+    size: 1
+    cpu: maincpu
+    name: service_rnd_shown
+    type: u8
+    confidence: partial
+    description: "Round-select DIP value as shown on the settings screen"
+  - address: "$136D"
+    size: 1
+    cpu: maincpu
+    name: service_settings_flag
+    type: u8
+    confidence: partial
+    description: "Set while the service settings screen is up"
+  - address: "$136E"
+    size: 2
+    cpu: maincpu
+    name: unused_136e
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$1380"
+    size: 1
+    cpu: maincpu
+    name: two_player_game
+    type: u8
+    confidence: verified
+    description: "Non-zero in a two-player game: $BC7A swaps $2030-$214F with the player 2 copy at $1A30"
+  - address: "$1385"
+    size: 3
+    cpu: maincpu
+    name: high_score
+    type: bcd
+    confidence: verified
+    description: "High score in BCD tens (states.yaml hud.high_score; written at power-on by $A0D4/$A0D7/$A0DA)"
+  - address: "$1388"
+    size: 1
+    cpu: maincpu
+    name: second_bonus_value
+    type: u8
+    confidence: partial
+    description: "Temporary: the second bonus-life value while the bonus-life text is drawn ($F3E2-$F45E)"
+  - address: "$138A"
+    size: 1
+    cpu: maincpu
+    name: scroll_low
+    type: u8
+    confidence: verified
+    description: "Low byte of flow.scroll ($1389 high)"
+  - address: "$138B"
+    size: 1
+    cpu: maincpu
+    name: service_scroll_shown
+    type: u8
+    confidence: partial
+    description: "Scroll value shown by the service scroll test"
+  - address: "$138C"
+    size: 5
+    cpu: maincpu
+    name: bcd_conversion_temp
+    type: u8_array
+    confidence: verified
+    description: "Binary-to-BCD temporaries of $F4C7 ($138C in, $138D-$138E out)"
+  - address: "$1391"
+    size: 1
+    cpu: maincpu
+    name: roof_attr_base
+    type: u8
+    confidence: partial
+    description: "Colour/attribute base of the roof row drawn by the house builder"
+  - address: "$1392"
+    size: 1
+    cpu: maincpu
+    name: item_pairs
+    type: u8
+    confidence: verified
+    description: "Pairs completed this round (states.yaml item.pairs)"
+  - address: "$1394"
+    size: 1
+    cpu: maincpu
+    name: table_round
+    type: u8
+    confidence: verified
+    description: "Round number capped at 31, index into per-round tables (states.yaml flow.table_round)"
+  - address: "$1395"
+    size: 1
+    cpu: maincpu
+    name: unused_1395
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$1396"
+    size: 1
+    cpu: maincpu
+    name: life_taken_count
+    type: u8
+    confidence: partial
+    description: "Count of lives taken this game (miss sequence)"
+  - address: "$1397"
+    size: 1
+    cpu: maincpu
+    name: new_high_rank
+    type: u8
+    confidence: verified
+    description: "Rank of the new high-score entry during name entry"
+  - address: "$1398"
+    size: 1
+    cpu: maincpu
+    name: name_entry_done
+    type: u8
+    confidence: verified
+    description: "Set when the name entry finishes"
+  - address: "$139B"
+    size: 1
+    cpu: maincpu
+    name: goods_slot_counter
+    type: u8
+    confidence: partial
+    description: "Slot counter used while goods are laid out"
+  - address: "$139C"
+    size: 1
+    cpu: maincpu
+    name: bonus_gap_row
+    type: u8
+    confidence: partial
+    description: "Bonus round: row of the gap used by the course setup"
+  - address: "$139D"
+    size: 1
+    cpu: maincpu
+    name: unused_139d
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$139E"
+    size: 1
+    cpu: maincpu
+    name: bonus_pop_count
+    type: u8
+    confidence: verified
+    description: "Balloons popped this bonus round (states.yaml bonus.pop_count)"
+  - address: "$139F"
+    size: 1
+    cpu: maincpu
+    name: bonus_goro_popped
+    type: u8
+    confidence: verified
+    description: "Goro's balloon popped (states.yaml bonus.goro_popped)"
+  - address: "$13A0"
+    size: 2
+    cpu: maincpu
+    name: task0_resume
+    type: ptr
+    confidence: verified
+    description: "Task 0 resume address saved by the sleep without the coin check ($D093)"
+  - address: "$13A6"
+    size: 1
+    cpu: maincpu
+    name: door_flash_counter
+    type: u8
+    confidence: partial
+    description: "Door flash counter"
+  - address: "$13A7"
+    size: 3
+    cpu: maincpu
+    name: unused_13a7
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$13AA"
+    size: 2
+    cpu: maincpu
+    name: rank_table_ptr
+    type: ptr
+    confidence: partial
+    description: "Pointer into the high-score rank table"
+  - address: "$13AC"
+    size: 2
+    cpu: maincpu
+    name: speed_row_ptr
+    type: ptr
+    confidence: verified
+    description: "Pointer to this round's speed row at $D173 (states.yaml flow.speed_row)"
+  - address: "$13AE"
+    size: 2
+    cpu: maincpu
+    name: unused_13ae
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$13B9"
+    size: 7
+    cpu: maincpu
+    name: unused_13b9
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$13C0"
+    size: 12
+    cpu: maincpu
+    name: tile_addr_temps
+    type: u16_array
+    confidence: partial
+    description: "Tile-address temporaries of the movement and door-button routines"
+  - address: "$13D0"
+    size: 1
+    cpu: maincpu
+    name: tile_step_temp
+    type: u8
+    confidence: partial
+    description: "Temporary: tile step"
+  - address: "$13D1"
+    size: 6
+    cpu: maincpu
+    name: sprite_slot_temps
+    type: u8_array
+    confidence: partial
+    description: "Sprite-slot counter and Mappy's saved sprite while sprites are rebuilt"
+  - address: "$13D7"
+    size: 1
+    cpu: maincpu
+    name: door_column_temp
+    type: u8
+    confidence: partial
+    description: "Temporary: door column"
+  - address: "$13D8"
+    size: 1
+    cpu: maincpu
+    name: unused_13d8
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$13D9"
+    size: 1
+    cpu: maincpu
+    name: chimney_order_base
+    type: u8
+    confidence: partial
+    description: "Base of the chimney order"
+  - address: "$13DA"
+    size: 2
+    cpu: maincpu
+    name: door_slot
+    type: ptr
+    confidence: verified
+    description: "Door slot of the pending door request (states.yaml mappy.door_slot)"
+  - address: "$13DC"
+    size: 1
+    cpu: maincpu
+    name: trampoline_row_temp
+    type: u8
+    confidence: partial
+    description: "Temporary: trampoline row"
+  - address: "$13DD"
+    size: 1
+    cpu: maincpu
+    name: stun_time
+    type: u8
+    confidence: verified
+    description: "Frames a knocked cat stays stunned (states.yaml meowky.stun_time)"
+  - address: "$13DE"
+    size: 1
+    cpu: maincpu
+    name: hurry_count
+    type: u8
+    confidence: partial
+    description: "Hurry counter"
+  - address: "$13DF"
+    size: 2
+    cpu: maincpu
+    name: door_tile_temps
+    type: u8_array
+    confidence: partial
+    description: "Temporaries: door tile step and door colour"
+  - address: "$13E1"
+    size: 1
+    cpu: maincpu
+    name: cat_slot_number
+    type: u8
+    confidence: partial
+    description: "Cat slot number being updated"
+  - address: "$13E2"
+    size: 1
+    cpu: maincpu
+    name: unused_13e2
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$13E3"
+    size: 1
+    cpu: maincpu
+    name: sprite_y_temp
+    type: u8
+    confidence: partial
+    description: "Temporary: sprite y"
+  - address: "$13E6"
+    size: 1
+    cpu: maincpu
+    name: prng_feedback
+    type: u8
+    confidence: verified
+    description: "PRNG feedback bit used by the IRQ with $13E4"
+  - address: "$13E7"
+    size: 1
+    cpu: maincpu
+    name: unused_13e7
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$13E8"
+    size: 1
+    cpu: maincpu
+    name: trap_floor_found
+    type: u8
+    confidence: partial
+    description: "Set when a trap floor is found under the actor"
+  - address: "$13E9"
+    size: 23
+    cpu: maincpu
+    name: unused_13e9
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$1403"
+    size: 2
+    cpu: maincpu
+    name: task1_resume
+    type: ptr
+    confidence: verified
+    description: "Task 1 resume pointer (task list $D020)"
+  - address: "$1406"
+    size: 2
+    cpu: maincpu
+    name: task2_resume
+    type: ptr
+    confidence: verified
+    description: "Task 2 resume pointer"
+  - address: "$1409"
+    size: 46
+    cpu: maincpu
+    name: task_resume_3_25
+    type: ptr_array
+    confidence: verified
+    description: "Resume pointers of tasks 3-25: 3 $1409, 4 $140B, 5 $140D, 6 $140F, 8 $1411, 9 $1413, 10 $1415, 11 $1417, 16 $1419, 17 $141B, 18 $141D, 19 $141F, 20 $1421, 21 $1423, 13 $1425, 14 $1427, 23 $1429, 24 $142B, 25 $142D, 22 $142F, 7 $1431, 12 $1433, 15 $1435"
+  - address: "$1437"
+    size: 9
+    cpu: maincpu
+    name: unused_1437
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$1454"
+    size: 1
+    cpu: maincpu
+    name: bell_sign_count
+    type: u8
+    confidence: partial
+    description: "Count of bell signs shown"
+  - address: "$1455"
+    size: 11
+    cpu: maincpu
+    name: unused_1455
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$1488"
+    size: 2
+    cpu: maincpu
+    name: name_entry_initial_ptr
+    type: ptr
+    confidence: partial
+    description: "Pointer to the initial being entered"
+  - address: "$148A"
+    size: 1
+    cpu: maincpu
+    name: table_round_copy
+    type: u8
+    confidence: partial
+    description: "Round shown in the high-score table"
+  - address: "$148B"
+    size: 1
+    cpu: maincpu
+    name: unused_148b
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$148C"
+    size: 2
+    cpu: maincpu
+    name: cursor_attr_ptr
+    type: ptr
+    confidence: verified
+    description: "Cursor/attribute pointer ($A91B/$A949)"
+  - address: "$148E"
+    size: 2
+    cpu: maincpu
+    name: unused_148e
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$1490"
+    size: 40
+    cpu: maincpu
+    name: sign_positions
+    type: struct_array
+    confidence: verified
+    description: "Sign positions, 10 x 4 bytes (states.yaml bell.sign_position)"
+  - address: "$14B8"
+    size: 8
+    cpu: maincpu
+    name: unused_14b8
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$14C0"
+    size: 48
+    cpu: maincpu
+    name: gosenzo_object
+    type: struct
+    confidence: verified
+    description: "Hurry coin / Gosenzo object (states.yaml gosenzo.*)"
+  - address: "$14F0"
+    size: 16
+    cpu: maincpu
+    name: goro_sign_object
+    type: struct
+    confidence: verified
+    description: "Goro's 1000-point sign (states.yaml goro.sign_*)"
+  - address: "$1500"
+    size: 21
+    cpu: maincpu
+    name: service_key_sequence
+    type: u8_array
+    confidence: verified
+    description: "Service-mode secret key sequence ($FA7F); complete shows the picture at $FB02"
+  - address: "$1515"
+    size: 1
+    cpu: maincpu
+    name: bonus_secret_count
+    type: u8
+    confidence: verified
+    description: "states.yaml bonus.secret_count"
+  - address: "$1516"
+    size: 597
+    cpu: maincpu
+    name: unused_1516
+    type: pad
+    confidence: partial
+    description: "Unused below the system stack (the deepest stack write seen is $176C)"
+  - address: "$176B"
+    size: 21
+    cpu: maincpu
+    name: system_stack
+    type: stack
+    confidence: verified
+    description: "System stack (top $1780); PSHS/JSR writes of $BD66, $E49E and 587 calls (states.yaml stack rows)"
+  - address: "$1800"
+    size: 560
+    cpu: maincpu
+    name: unused_1800
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$1A30"
+    size: 288
+    cpu: maincpu
+    name: player2_saved_block
+    type: struct
+    confidence: verified
+    description: "Player 2's copy of $2030-$214F, swapped by $BC7A in a two-player game; $BC98 clears $1A30 for one player"
+  - address: "$1B50"
+    size: 1072
+    cpu: maincpu
+    name: unused_1b50
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$2005"
+    size: 1
+    cpu: maincpu
+    name: mappy_y_fraction
+    type: u8
+    confidence: verified
+    description: "Fraction of mappy.y"
+  - address: "$2008"
+    size: 2
+    cpu: maincpu
+    name: mappy_shaft_speed
+    type: u16
+    confidence: verified
+    description: "states.yaml mappy.shaft_speed"
+  - address: "$200B"
+    size: 1
+    cpu: maincpu
+    name: unused_200b
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$200E"
+    size: 2
+    cpu: maincpu
+    name: mappy_routine
+    type: ptr
+    confidence: verified
+    description: "states.yaml mappy.routine"
+  - address: "$2010"
+    size: 2
+    cpu: maincpu
+    name: mappy_move_table
+    type: ptr
+    confidence: verified
+    description: "states.yaml mappy.move_table"
+  - address: "$2012"
+    size: 2
+    cpu: maincpu
+    name: mappy_door_ahead
+    type: ptr
+    confidence: verified
+    description: "states.yaml mappy.door_ahead"
+  - address: "$2014"
+    size: 1
+    cpu: maincpu
+    name: mappy_door_row
+    type: u8
+    confidence: partial
+    description: "Row of the door ahead"
+  - address: "$2015"
+    size: 2
+    cpu: maincpu
+    name: mappy_trampoline_slot
+    type: ptr
+    confidence: verified
+    description: "states.yaml mappy.trampoline_slot"
+  - address: "$2017"
+    size: 1
+    cpu: maincpu
+    name: mappy_anim_counter
+    type: u8
+    confidence: verified
+    description: "states.yaml mappy.anim_counter"
+  - address: "$2018"
+    size: 1
+    cpu: maincpu
+    name: mappy_kind
+    type: u8
+    confidence: verified
+    description: "Actor kind byte (0 for Mappy)"
+  - address: "$2019"
+    size: 2
+    cpu: maincpu
+    name: mappy_sprite_slot
+    type: u8_array
+    confidence: partial
+    description: "Sprite slot of the actor"
+  - address: "$201B"
+    size: 1
+    cpu: maincpu
+    name: mappy_event
+    type: u8
+    confidence: verified
+    description: "states.yaml mappy.event"
+  - address: "$201C"
+    size: 2
+    cpu: maincpu
+    name: mappy_microwave_current
+    type: ptr
+    confidence: verified
+    description: "states.yaml microwave.current"
+  - address: "$201E"
+    size: 1
+    cpu: maincpu
+    name: mappy_door_push
+    type: u8
+    confidence: verified
+    description: "states.yaml mappy.door_push"
+  - address: "$201F"
+    size: 1
+    cpu: maincpu
+    name: mappy_event_y
+    type: u8
+    confidence: verified
+    description: "states.yaml mappy.event_y"
+  - address: "$2020"
+    size: 5
+    cpu: maincpu
+    name: unused_2020
+    type: pad
+    confidence: partial
+    description: "Unused actor bytes in Mappy's slot"
+  - address: "$2025"
+    size: 1
+    cpu: maincpu
+    name: mappy_floor_wait
+    type: u8
+    confidence: partial
+    description: "Floor wait byte (goro.floor_wait in Goro's slot)"
+  - address: "$2026"
+    size: 1
+    cpu: maincpu
+    name: unused_2026
+    type: pad
+    confidence: partial
+    description: "Unused actor byte"
+  - address: "$2027"
+    size: 2
+    cpu: maincpu
+    name: mappy_item_slot
+    type: ptr
+    confidence: verified
+    description: "states.yaml mappy.item_slot"
+  - address: "$2029"
+    size: 1
+    cpu: maincpu
+    name: mappy_still_turn
+    type: u8
+    confidence: partial
+    description: "Frame count of the still turn"
+  - address: "$202A"
+    size: 6
+    cpu: maincpu
+    name: unused_202a
+    type: pad
+    confidence: partial
+    description: "Unused actor bytes"
+  - address: "$2034"
+    size: 2
+    cpu: maincpu
+    name: points_pending
+    type: u16
+    confidence: partial
+    description: "Points being added to the score"
+  - address: "$2039"
+    size: 4
+    cpu: maincpu
+    name: bonus_life
+    type: struct
+    confidence: verified
+    description: "states.yaml hud.bonus_life"
+  - address: "$203E"
+    size: 1
+    cpu: maincpu
+    name: rounds_counter
+    type: u8
+    confidence: partial
+    description: "Rounds counter"
+  - address: "$203F"
+    size: 1
+    cpu: maincpu
+    name: round_entry_counter
+    type: u8
+    confidence: partial
+    description: "Round entry counter"
+  - address: "$209B"
+    size: 1
+    cpu: maincpu
+    name: item_last_taken_lo
+    type: u8
+    confidence: verified
+    description: "Low byte of item.last_taken ($209A)"
+  - address: "$209C"
+    size: 2
+    cpu: maincpu
+    name: item_flash
+    type: u8_array
+    confidence: partial
+    description: "Item flash bytes"
+  - address: "$209E"
+    size: 2
+    cpu: maincpu
+    name: unused_209e
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$21A0"
+    size: 32
+    cpu: maincpu
+    name: bell_table
+    type: struct_array
+    confidence: verified
+    description: "Bells, 2 x 16 bytes (states.yaml bell.*)"
+  - address: "$21C0"
+    size: 32
+    cpu: maincpu
+    name: trap_floor_table
+    type: struct_array
+    confidence: verified
+    description: "Trap floors, 2 x 16 bytes (states.yaml trap_floor.*)"
+  - address: "$21E0"
+    size: 32
+    cpu: maincpu
+    name: unused_21e0
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
+  - address: "$2410"
+    size: 112
+    cpu: maincpu
+    name: bonus_balloons
+    type: struct_array
+    confidence: verified
+    description: "Balloon slots 2-15 of the bonus round (16 x 8 from $2400; states.yaml bonus.balloon)"
+  - address: "$2480"
+    size: 768
+    cpu: maincpu
+    name: unused_2480
+    type: pad
+    confidence: partial
+    description: "unused: no write site in the ROM scan touches it except the power-on RAM clear/test"
 
   # --- Shared Sound RAM ($4000-$43FF on maincpu / $0000-$03FF on sub) ---
   - address: "$4000"

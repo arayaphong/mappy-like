@@ -111,6 +111,7 @@ variables:
       - from: 0
         to: cat
         when: A cat lands on a trampoline that is not broken and has no bounce in progress
+        reimpl: "Trampoline::trigger_bounce_wave_lagged (CatActor, landing in a shaft); the wave is the cat's bounce"
         writer_pcs: ["$E9C9"]
         decided_at: ["$E9B6", "$E9BE", "$E9C4"]
         confidence: partial
@@ -128,6 +129,7 @@ variables:
       - from: any
         to: 0
         when: The bounce animation ends (trampoline.frame reaches 10)
+        reimpl: "Trampoline::update (bounce_wave_active_ false when the wave ends)"
         writer_pcs: ["$C6C0"]
         decided_at: ["$C68E"]
         confidence: partial
@@ -169,6 +171,7 @@ variables:
       - from: 0
         to: 1
         when: An actor lands on the trampoline (same condition as trampoline.bouncer 0 -> 1 or cat)
+        reimpl: "Trampoline::trigger_bounce_wave / MappyActor TrampolineDip (state_sec_ from 0)"
         writer_pcs: ["$E9CD"]
         decided_at: ["$E9B6", "$E9BE", "$E9C4"]
         confidence: partial
@@ -177,6 +180,7 @@ variables:
       - from: n
         to: n+1
         when: Every frame of a bounce while frame < 10 (trampoline task, enabled by $1448)
+        reimpl: "Trampoline::update (bounce_wave_sec_ += dt) / MappyActor TrampolineDip, TrampolineRise (state_sec_)"
         writer_pcs: ["$C6C5"]
         decided_at: ["$C643", "$C68E"]
         confidence: partial
@@ -194,6 +198,7 @@ variables:
       - from: any
         to: 0
         when: The bounce ends (frame >= 10), or the round (re)starts
+        reimpl: "Trampoline::update (bounce_wave_sec_ = 0 at the end), Trampoline::reset_bounce from MansionWorld::reset_trampolines"
         writer_pcs: ["$C6BE", "$E28D"]
         decided_at: ["$C68E", "$E283"]
         confidence: partial
@@ -248,6 +253,7 @@ variables:
       - from: any
         to: 0
         when: Mappy lands on a floor after bouncing (cats landing do not reset it)
+        reimpl: "MappyActor::update (trampolines[shaft_idx_].reset_bounce() on landing on a floor)"
         writer_pcs: ["$EC2B"]
         decided_at: ["$EBFB"]
         confidence: partial
@@ -527,6 +533,7 @@ variables:
       - from: any
         to: "$E0"
         when: Round setup
+        reimpl: "MappyActor::spawn (uy from the round's start floor)"
         writer_pcs: ["$BCE3"]
         decided_at: []
         confidence: verified
@@ -935,6 +942,7 @@ variables:
       - from: any
         to: slot
         when: "Found a door on Mappy's row while looking for one (also when it is then out of reach and the scan goes on)"
+        reimpl: "MansionWorld::step (best_idx: the door hinge nearest Mappy on his row, either side)"
         writer_pcs: ["$EF3D", "$EF89"]
         decided_at: ["$EF39", "$EF80"]
         confidence: verified

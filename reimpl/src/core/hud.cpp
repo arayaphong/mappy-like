@@ -74,6 +74,18 @@ void put_stage_text(std::vector<TextDrawCmd>& dst,
     });
 }
 
+namespace {
+HudState g_attract_hud;
+}  // namespace
+
+const HudState& attract_hud() {
+    return g_attract_hud;
+}
+
+void set_attract_score(int score) {
+    g_attract_hud.score_1up = std::max(0, score);
+}
+
 void emit_hud(FrameDrawList& out, const HudState& hud) {
     if (hud.show_1up_label) {
         put_grid_text(out.fg_texts, 3, 0, colors::kRed, "1UP   HIGH SCORE");
@@ -101,7 +113,7 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
             badge.rel_y = 272.0 / kRefH;
             out.fg_images.push_back(std::move(badge));
         }
-    } else {
+    } else if (hud.show_credit_line) {
         put_grid_text(out.fg_texts, 2, 35, colors::kYellow, "CREDIT " + std::to_string(hud.credits));
     }
 

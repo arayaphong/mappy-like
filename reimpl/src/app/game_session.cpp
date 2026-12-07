@@ -30,6 +30,7 @@ void GameSession::sync_top5() {
 }
 
 void GameSession::leave_game(double rem_sec) {
+    set_attract_score(play_scene_.final_hud().score_1up);
     if (credits_ > 0) {
         credit_scene_.set_high_score(high_score_);
         credit_scene_.set_credits(credits_);
@@ -50,6 +51,7 @@ void GameSession::leave_game(double rem_sec) {
 
 void GameSession::reset() {
     DoorClock::reset();
+    set_attract_score(0);
     sync_top5();
     mode_ = Mode::Attract;
     credits_ = 0;
@@ -193,7 +195,7 @@ void GameSession::step(double dt_sec, const ControlStepEvents& ev) {
                     ? insert_high_score(top5_, hud.score_1up, std::max(1, hud.round_number))
                     : -1;
                 if (rank >= 0) {
-                    name_entry_scene_.begin(top5_, rank, hud);
+                    name_entry_scene_.begin(top5_, rank, hud, play_scene_.goro_anim_count());
                     mode_ = Mode::NameEntry;
                     if (rem > 1e-12) {
                         name_entry_scene_.advance(rem);
@@ -253,6 +255,7 @@ void GameSession::drain_sfx(std::vector<std::string>& out) {
     credit_scene_.drain_sfx(out);
     story_intro_scene_.drain_sfx(out);
     play_scene_.drain_sfx(out);
+    name_entry_scene_.drain_sfx(out);
     for (std::string& sfx : pending_sfx_) {
         out.push_back(std::move(sfx));
     }

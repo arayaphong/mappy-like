@@ -111,6 +111,7 @@ public:
         return (shown_.valid && control_mode_ == ControlMode::LiveAi) ? shown_.behind_items : behind_items_;
     }
     bool is_goro() const { return kind_ == Kind::Goro; }
+    int anim_count() const { return anim_count_; }
     const char* kind_name() const { return (kind_ == Kind::Goro) ? "goro" : "meowky"; }
     State state() const { return state_; }
     const char* state_name() const;

@@ -160,6 +160,9 @@ struct StateSnapshot {
 // somewhere before a step runs, to reach a state the inputs alone do not.
 // "STEP:goro=0,0,0" pops Goro's balloon in the bonus round.
 // "STEP:hud=SCORE,LIVES,HIGH" sets the score, the lives in reserve and (unless 0) the high score.
+// "STEP:goroanim=N,0,0" sets Goro's walk animation counter in the name entry (the game leaves it
+// as Goro's last walk in play, which a poked game does not reach the same way).
+// "STEP:nametick=N,0,0" sets the name entry's free-running countdown (it runs from power-on).
 struct TestPoke {
     uint64_t step = 0;
     int cat = -1;  // -1 = Mappy, -2 = pop Goro's balloon (bonus round)
@@ -196,6 +199,10 @@ std::vector<TestPoke> parse_test_pokes(const char* spec) {
                 p.cat = -3;  // wx = red balloons to pop, dir 1 = count Goro's too
             } else if (w == "hud") {
                 p.cat = -4;  // wx = score, uy = lives in reserve
+            } else if (w == "nametick") {
+                p.cat = -6;  // wx = the name entry's countdown
+            } else if (w == "goroanim") {
+                p.cat = -5;  // wx = Goro's walk animation counter in the name entry
             }
             out.push_back(p);
         }
@@ -214,6 +221,14 @@ void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, 
         }
         if (p.cat == -3) {
             session.test_play_scene().test_bonus_scene().test_pop_red_balloons(static_cast<int>(p.wx), p.dir > 0);
+            continue;
+        }
+        if (p.cat == -6) {
+            session.test_name_entry_scene().test_set_tick(static_cast<int>(p.wx));
+            continue;
+        }
+        if (p.cat == -5) {
+            session.test_name_entry_scene().test_set_goro_count(static_cast<int>(p.wx));
             continue;
         }
         if (p.cat == -4) {

@@ -192,7 +192,7 @@ def shift_inputs_text(text, master_start, scenario):
 
 
 def run_stored(scenario, program, frames=None, store=STORE, directory=MASTERS,
-               first_frame=None, last_frame=None, master_start=0, program_args=()):
+               first_frame=None, last_frame=None, master_start=0, program_args=(), input_file=None):
     """Stored master on the left, the program under test on the right, raster only.
 
     `master_start` aligns frame 0 of `program` with frame `master_start` of the
@@ -222,7 +222,10 @@ def run_stored(scenario, program, frames=None, store=STORE, directory=MASTERS,
         raise MasterError(f"Comparison range {cmp_first}..{cmp_last} must lie within "
                           f"recorded frames {master.first}..{frames - 1}")
     reimpl_frames = frames - master_start
-    inputs_data = shift_inputs_text(master.inputs_text(), master_start, scenario)
+    if input_file is not None:
+        inputs_data = Path(input_file).read_text()  # already in the program's frame numbers
+    else:
+        inputs_data = shift_inputs_text(master.inputs_text(), master_start, scenario)
     with tempfile.TemporaryDirectory(prefix="pixel-diff-") as directory:
         inputs = Path(directory) / "inputs.txt"
         inputs.write_text(inputs_data)

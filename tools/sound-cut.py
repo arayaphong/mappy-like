@@ -67,6 +67,10 @@ MAILBOX_CLIPS = (
     ("audio/sfx_gosenzo.wav", "850:404F:01", 852, 1014),
     ("audio/sfx_bonus_goro.wav", "850:4050:01", 852, 878),
     ("audio/sfx_door.wav", "4052", 852, 866),
+    # The name entry's tune ($404D, as long as the entry may last) and the tune after it ($404E);
+    # both heard in Master(name-entry) from 13989 and 14406.
+    ("audio/bgm_name_entry.wav", "850:404D:01", 852, 2868),
+    ("audio/bgm_name_entry_end.wav", "850:404E:01", 852, 1524),
 )
 
 

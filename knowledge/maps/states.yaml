@@ -6626,12 +6626,12 @@ draw_rules:
     derived_from: [flow.scroll]
     rule: "Name entry screen (frame 0 = the TOP 5 insert, 2323): at 1 ($B9E8) $20A0-$20A6 cleared and $20A7 = $FF (no cats), the TOP 5 board drawn off to the right ($1389 = $FF, as the attract TOP 5) with the new row's attrs 2 (yellow; the others 7), Goro at x $0154, y $20 standing (tile $27) in the roof, his speed $0100 and the name-entry tune $404D; from 2 $1389 goes down 2 a frame to $13 (119); $6C frames later (228) 'ENTER YOUR INITIALS!' at $0348 (cell 3,10), Goro walks left ($220D = 8), the cursor $148C = $012F + 3 x rank with attr $0D (cyan), $1398 and the lever/button overrides cleared. Goro walks 1 px a frame in the roof and turns at x $0110 or $0198 ($BC06; seen through the roof windows)"
     writer_pcs: ["$B9EB", "$B9F4", "$BA07", "$BA17", "$BA1B", "$BA20", "$BA22", "$BA27", "$BA29", "$BA3D", "$BA57", "$BA69", "$BA6E", "$BA72", "$BA7C", "$BA86", "$BC1B"]
-    confidence: partial
-    evidence: ["$B9E8-$BA89", "$BC06-$BC1E", "game-over with 1300:2030=00,2037=18: 2324-2551, $BC1B at 2619 and 2755", "states/name-entry with 1300:2030=00,2037=25: the tiles at 2640 (rows 10, 12, 15, 17-29), Goro $2200 every frame 2320-3420"]
+    confidence: verified
+    evidence: ["$B9E8-$BA89", "$BC06-$BC1E", "$E622-$E656 (Goro's walk pose: counter +$17 goes on from play, $2217 = 2 at the hand-over in name-entry)", "game-over with 1300:2030=00,2037=18: 2324-2551, $BC1B at 2619 and 2755", "states/name-entry with 1300:2030=00,2037=25: the tiles at 2640 (rows 10, 12, 15, 17-29), Goro $2200 every frame 2320-3420", "name-entry (real play, no poke): hand-over 13987, $BA2C/$BA2F at 13989, prompt and Goro's walk from 14215 ($2200 = 1, x $0153); the screen shows each frame's sprites and scroll one frame later"]
     reimpl:
       object: NameEntryScene
       property: step_
-      note: "kBoardStep, kScrollInPxPerStep, kEntryStartStep; emit_top5_board shared with Top5Scene; Goro in step_goro (kGoroTurnLeftX/RightX). Not compared on the screen (no master: the score needs a poke); the name-entry tune is not in the assets"
+      note: "kBoardStep, kScrollInStartStep, kScrollInPxPerStep, kEntryStartStep; emit_top5_board shared with Top5Scene; Goro in step_goro (kGoroTurnLeftX/RightX), his walk counter from PlayScene::goro_anim_count; no CREDIT line (show_credit_line). Matches Master(name-entry) 13955-15299 pixel for pixel (check_name_entry_pixels); the tunes bgm_name_entry ($404D, from step 2) and bgm_name_entry_end ($404E, the step after the entry), cut by tools/sound-cut.py"
     params:
       - {name: entry_wait, rom: 108, rom_unit: frame, reimpl: 1.782, reimpl_unit: s, evidence: ["$BA40-$BA48", "2443 -> 2551"]}
 
@@ -6640,12 +6640,12 @@ draw_rules:
     derived_from: [flow.lever_override, flow.button_override]
     rule: "Entering the initials ($BA8C, each frame): when the tune $404D has ended the cursor's letter is kept and the entry ends; while bit 3 of the countdown $13B2 (from $FF at 228) is clear the prompt's attrs flip 0/1 every frame; the button stores the cursor's letter at $1488 (+1), puts the cell back to attr 2 and moves the cursor one cell (attr $0D), the entry ends after the third; the lever moves the letter when bit 4 of the free-running countdown $13B5 is clear (after its decrement), and clears $13B5: right = next, left = previous, through A-Z and $5F (dots), round again; held, it moves every 17 frames"
     writer_pcs: ["$BA98", "$BAAB", "$BAB1", "$BAC9", "$BACD", "$BAD2", "$BADE", "$BAE3", "$BB10", "$BB24"]
-    confidence: partial
-    evidence: ["$BA8C-$BB26", "states/name-entry with 1300:2030=00,2037=25: left 2600-2615 -> $BB24 at 2614 ($13B5 $10 -> $0F), button 2620/2720/2740 -> $BAC9 at 2621, 2721, 2741, right 2640-2700 -> $BB10 at 2641, 2658, 2675, 2692 (ZD_)", "game-over with 1300:2030=00,2037=18 (no input): $BA98 at 4342"]
+    confidence: verified
+    evidence: ["$BA8C-$BB26", "$FF6F decrements $13B5 in the interrupt every frame from power-on ($A2 at the hand-over in name-entry, $32 in states/name-entry)", "name-entry (real play, no poke): left 14264-14279, button 14284/14384/14404, right 14304-14364 -> ZD. at TOP 5 row 5; $BAF5 14265-14348, $BB2A at 14405", "states/name-entry with 1300:2030=00,2037=25: left 2600-2615 -> $BB24 at 2614 ($13B5 $10 -> $0F), button 2620/2720/2740 -> $BAC9 at 2621, 2721, 2741, right 2640-2700 -> $BB10 at 2641, 2658, 2675, 2692 (ZD_)", "game-over with 1300:2030=00,2037=18 (no input): $BA98 at 4342"]
     reimpl:
       object: NameEntryScene
       property: entries_
-      note: "step_once: tick_ (kTickAtHandOver, the countdown's value in the recorded game), kEntryTimeoutStep; the letter changes land on the same frames as MAME (tests/check_range_and_assets.py check_name_entry)"
+      note: "step_once: tick_ (kTickAtHandOver, the countdown's value in states/name-entry; it runs from power-on, so a test sets it with MAPPY_TEST_POKE nametick), kEntryTimeoutStep; the letter changes land on the same frames as MAME (check_name_entry) and on the screen of Master(name-entry) (check_name_entry_pixels)"
     params:
       - {name: entry_timeout, rom: 1791, rom_unit: frame, reimpl: 29.5515, reimpl_unit: s, evidence: ["2551 -> 4342", "kEntryTimeoutStep - kEntryStartStep"]}
 
@@ -6654,12 +6654,12 @@ draw_rules:
     derived_from: [flow.scroll]
     rule: "After the entry ($BB27, frame 0 = the third letter or the timeout): the prompt cells blanked ($20), $148C = $0B4F + 3 x rank (the new row's attrs) and $1398 = 1; the tune $404E, $13B2 = $E0; while bit 3 of $13B5 is clear the row's attrs flip 0/1 every frame (green/blue, $BBE8); Goro walks on until x $0154 and stands ($220D = 0); $E0 + $B4 + 1 = 405 frames after the entry he walks left ($220D = 8, fall speed $0280), from 406 $1389 goes up 1 a frame; at x $EB he hops out of the roof and falls 2.5 px a frame; when his y passes $E8 his sprite is cleared ($119C, $1180) and Goro stopped ($1445); $1389 goes on up to $FF (641); when the tune is over -> flow.game_end (674)"
     writer_pcs: ["$BB32", "$BB3C", "$BB4B", "$BB50", "$BB83", "$BBA3", "$BBA9", "$BBB6", "$BBC4", "$BBC7", "$BBD4", "$BBF5", "$BBFB"]
-    confidence: partial
-    evidence: ["$BB27-$BC05", "states/name-entry with 1300:2030=00,2037=25: $BB32 at 2741, $BB83 2823, $BBA3/$BBA9 3146, $BBB6 3147-3352, $BBC4/$BBC7 3352, $BBD4 3353-3382, $B015 3415", "game-over with 1300:2030=00,2037=18: $BB32 at 4342, $BB83 4455, $BBF5/$BBFB from 4350"]
+    confidence: verified
+    evidence: ["$BB27-$BC05", "name-entry (real play, no poke): entry ends 14405, $BB5E/$BB63 14406, Goro at $0154 at 14486 and standing at 14487 when $BBE8 (the row blink) does not run, $BB93 14630, hop from x $EB at 14914 along the ledge-hop arc to $DC, fall from 14935 ($2204 + 2.5 a frame, tiles $0C/$0D), $BBC1 15016, CREDIT 0 at 15080, the title at 15093 with 1UP 10840", "states/name-entry with 1300:2030=00,2037=25: $BB32 at 2741, $BB83 2823, $BBA3/$BBA9 3146, $BBB6 3147-3352, $BBC4/$BBC7 3352, $BBD4 3353-3382, $B015 3415", "game-over with 1300:2030=00,2037=18: $BB32 at 4342, $BB83 4455, $BBF5/$BBFB from 4350"]
     reimpl:
       object: NameEntryScene
       property: goro_mode_
-      note: "kGoroLeaveStep, kScrollOutStartStep, kBoardGoneStep (the recorded run's end), kSceneEndStep; Goro's hop is a straight line (kGoroHopSteps, kGoroHopDropX)"
+      note: "kGoroLeaveStep, kScrollOutStartStep, kBoardGoneStep, kSceneEndStep (from the entry's end; the step Goro gets home is lost for the blink and the timers, not for the scene's end, which waits for the tune); Goro's hop kGoroHopArc (the cats' ledge hop), his fall poses; CREDIT back when the board is gone; the title keeps the last score (attract_hud)"
     params: []
 
   - id: flow.title_screen
@@ -8516,63 +8516,53 @@ write_sites:
   - pc: "$BA2C"
     category: system
     meaning: "Task switch for Goro movement (task 11) +1 (on) (routine $B9E8, sub-phase 2.14c)"
-    confidence: hypothesis
-    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
-    evidence: ["$BA2C: INC    $1445", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$BA2C: INC    $1445", "name-entry 13989"]
   - pc: "$BA2F"
     category: sound
     meaning: "Sound: the name entry tune (0D) +1 (on) (routine $B9E8, sub-phase 2.14c)"
-    confidence: hypothesis
-    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
-    evidence: ["$BA2F: INC    $404D", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$BA2F: INC    $404D", "name-entry 13989"]
   - pc: "$BA77"
     category: system
     meaning: "Task switch for the demo lever override (task 1) = $00 (routine $BA4A, sub-phase 2.14c)"
-    confidence: hypothesis
-    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
-    evidence: ["$BA77: STA    $1440", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$BA77: STA    $1440", "name-entry 14215"]
   - pc: "$BA81"
     category: system
     meaning: "Task switch for the demo button override (task 2) = $00 (routine $BA4A, sub-phase 2.14c)"
-    confidence: hypothesis
-    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
-    evidence: ["$BA81: STA    $1441", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$BA81: STA    $1441", "name-entry 14215"]
   - pc: "$BAF5"
     category: system
     meaning: "The frame timer $13B5 cleared (0) (routine $BA8C, sub-phase 2.14c)"
-    confidence: hypothesis
-    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
-    evidence: ["$BAF5: CLR    $13B5", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$BAF5: CLR    $13B5", "name-entry 14265-14348"]
   - pc: "$BB2A"
     category: sound
     meaning: "Sound: the name entry tune (0D) cleared (0) (routine $BB27, sub-phase 2.14c)"
-    confidence: hypothesis
-    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
-    evidence: ["$BB2A: CLR    $404D", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$BB2A: CLR    $404D", "name-entry 14405"]
   - pc: "$BB5E"
     category: sound
     meaning: "Sound: the tune after the name entry (0E) = $01 (routine $BB56, sub-phase 2.14c)"
-    confidence: hypothesis
-    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
-    evidence: ["$BB5E: STA    $404E", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$BB5E: STA    $404E", "name-entry 14406"]
   - pc: "$BB63"
     category: system
     meaning: "The sleep timer $13B2 = $E0 (routine $BB56, sub-phase 2.14c)"
-    confidence: hypothesis
-    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
-    evidence: ["$BB63: STA    $13B2", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$BB63: STA    $13B2", "name-entry 14406"]
   - pc: "$BB93"
     category: system
     meaning: "The sleep timer $13B2 = $B4 (routine $BB89, sub-phase 2.14c)"
-    confidence: hypothesis
-    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
-    evidence: ["$BB93: STA    $13B2", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$BB93: STA    $13B2", "name-entry 14630"]
   - pc: "$BBC1"
     category: system
     meaning: "Task switch for Goro movement (task 11) cleared (0) (routine $BBAF, sub-phase 2.14c)"
-    confidence: hypothesis
-    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
-    evidence: ["$BBC1: CLR    $1445", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$BBC1: CLR    $1445", "name-entry 15016"]
   - pc: "$BC40"
     category: system
     meaning: "Task switch for Mappy's task (4) = A (routine $BC34, sub-phase 2.14a)"

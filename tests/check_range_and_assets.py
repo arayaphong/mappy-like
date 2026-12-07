@@ -1220,6 +1220,37 @@ def check_name_entry():
           f"name entry times out at 4342 and keeps the blank initials (title at {end})")
 
 
+def check_name_entry_pixels():
+    """Master(name-entry) is real play to TOP 5 row 5 (10840, round 2) with no RAM poke. reimpl
+    reaches the same name entry from a round-2 game with the score poked and no life in reserve
+    (its own play differs, so its GAME OVER and cats are not compared): from the cleared screen
+    after GAME OVER (13955) the board scrolling in, Goro's walk, ENTER YOUR INITIALS!, the letters
+    ZD. from the lever and button, the blinking row (with the frame lost as Goro gets home), Goro's
+    hop and fall, the board scrolling out, CREDIT 0 and the title with the last score, frame for
+    frame to 15299. Two values the game carries over from play are poked at the hand-over: Goro's
+    walk counter ($2217 = 2) and the free-running countdown ($13B5 = $A2 at the hand-over)."""
+    master_start = 11767   # reimpl frame 0 = master frame 11767 (13955 - 2188: the cleared screen)
+    events = []
+    for raw in (ROOT / "tests" / "masters" / "name-entry.inputs").read_text().splitlines():
+        parts = raw.split("#", 1)[0].split()
+        if parts and int(parts[0]) >= 14000:  # the name entry's lever and button
+            events.append(f"{int(parts[0]) - master_start} {parts[1]} {parts[2]}")
+    with tempfile.TemporaryDirectory(prefix="name-entry-px-") as tmp_dir:
+        inp = Path(tmp_dir) / "in.txt"
+        inp.write_text("395 coin1 press\n399 coin1 release\n460 start1 press\n464 start1 release\n"
+                       + "\n".join(events) + "\n")
+        env = dict(os.environ, MAPPY_TEST_POKE="1000:hud=10840,-1,0;2222:goroanim=2,0,0;2222:nametick=160,0,0")
+        proc = subprocess.run(
+            [sys.executable, str(COMPARE), "--program", str(REIMPL_BIN), "--master", "name-entry",
+             "--master-start", str(master_start), "--input", str(inp), "--program-arg=--round",
+             "--program-arg=2", "--from", "13955", "--to", "15299"],
+            capture_output=True, text=True, timeout=300, env=env)
+    out = (proc.stderr.strip() or proc.stdout.strip()).splitlines()
+    line = out[0] if out else ""
+    check(proc.returncode == 0 and "Matched 1345 frames (frames 13955-15299) with master name-entry" in line,
+          f"reimpl/mappy matches Master(name-entry) 13955-15299, the name entry to the title: {line[:90]}")
+
+
 def check_reimpl_clean_source():
     """Guard against hardware/MAME/VBlank/frame-counter terminology leaking back into reimpl/src/."""
     reimpl_src = ROOT / "reimpl" / "src"
@@ -1277,6 +1308,7 @@ def main():
     check_coin_start_play_pixels()
     check_game_over_pixels()
     check_name_entry()
+    check_name_entry_pixels()
     check_play_scene_and_coin_start_gameplay()
     check_hurry_gosenzo_and_rounds()
     check_bonus_round()

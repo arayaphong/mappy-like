@@ -12,8 +12,10 @@ namespace {
 
 // Steps from the hand-over (the score just put in the table).
 constexpr int kBoardStep = 1;           // board drawn off to the right, Goro on its roof
+constexpr int kTuneStartStep = 2;       // the name-entry tune starts (the one after it, the step after the entry)
 constexpr double kBoardStartDx = 236.0;
 constexpr double kScrollInPxPerStep = 2.0;
+constexpr int kScrollInStartStep = 3;   // the first step the board moves in
 constexpr int kEntryStartStep = 228;    // prompt, cursor; Goro starts walking
 constexpr int kEntryTimeoutStep = 2019; // the name-entry tune is over: the entry ends as it is
 // A free-running countdown, as it stands at the hand-over in the recorded game; the lever moves
@@ -34,6 +36,13 @@ constexpr double kGoroTurnLeftX = 272.0;
 constexpr double kGoroTurnRightX = 408.0;
 constexpr double kGoroHopX = 235.0;
 constexpr int kGoroHopSteps = 21;
+// The hop off a ledge (the same arc as a cat's, CatActor kHopArc), mirrored to the left: px from
+// where the hop starts, one point a step.
+constexpr double kGoroHopArc[kGoroHopSteps][2] = {
+    {0, 0},   {1, 0},   {1, -1},  {1, -2},  {2, -3},  {2, -4},  {3, -5},
+    {4, -6},  {5, -6},  {6, -7},  {7, -7},  {8, -7},  {9, -7},  {10, -7},
+    {11, -6}, {12, -6}, {13, -5}, {14, -4}, {14, -3}, {15, -2}, {15, -1},
+};
 constexpr double kGoroHopDropX = 15.0;
 constexpr double kGoroFallPxPerStep = 2.5;
 constexpr double kGoroGoneY = 232.0;
@@ -54,11 +63,14 @@ char next_letter(char c, int dir) {
 
 }  // namespace
 
-void NameEntryScene::begin(const std::array<HighScoreEntry, 5>& entries, int rank, const HudState& hud) {
+void NameEntryScene::begin(const std::array<HighScoreEntry, 5>& entries, int rank, const HudState& hud,
+                           int goro_anim_count) {
+    goro_count_at_hand_over_ = goro_anim_count & 0xFF;
     entries_ = entries;
     rank_ = std::clamp(rank, 0, 4);
     hud_ = hud;
     hud_.show_lives = false;
+    hud_.show_credit_line = false;  // the bottom line stays clear until the title
     reset();
 }
 
@@ -68,6 +80,8 @@ void NameEntryScene::reset() {
     finished_ = false;
     cursor_ = 0;
     entry_done_step_ = -1;
+    entry_end_step_ = -1;
+    pending_sfx_.clear();
     tick_ = kTickAtHandOver;
     prompt_alt_ = false;
     row_alt_ = true;
@@ -77,10 +91,17 @@ void NameEntryScene::reset() {
     goro_x_ = kGoroHomeX;
     goro_y_ = kGoroRoofY;
     goro_dir_ = -1;
-    goro_count_ = kGoroWalkCountStart;
+    goro_count_ = goro_count_at_hand_over_;
     goro_pose_ = kGoroStandFrame;
     goro_flip_ = false;
     goro_mode_steps_ = 0;
+}
+
+void NameEntryScene::drain_sfx(std::vector<std::string>& out) {
+    for (std::string& sfx : pending_sfx_) {
+        out.push_back(std::move(sfx));
+    }
+    pending_sfx_.clear();
 }
 
 void NameEntryScene::set_controls(const PlayerInput& input, bool button_pressed) {
@@ -113,6 +134,12 @@ char NameEntryScene::current_letter() const {
 void NameEntryScene::step_once() {
     ++step_;
     tick_ = (tick_ - 1) & 0xFF;
+    if (step_ == kTuneStartStep) {
+        pending_sfx_.emplace_back("bgm_name_entry");
+    }
+    if (entry_end_step_ >= 0 && step_ == entry_end_step_ + 1) {
+        pending_sfx_.emplace_back("bgm_name_entry_end");
+    }
     const bool pressed = button_pressed_;
     button_pressed_ = false;
 
@@ -125,10 +152,14 @@ void NameEntryScene::step_once() {
         std::string& name = entries_[static_cast<std::size_t>(rank_)].name;
         if (step_ >= kEntryTimeoutStep) {
             entry_done_step_ = step_;
+            entry_end_step_ = step_;
+            pending_sfx_.emplace_back("stop:bgm_name_entry");
         } else if (k > 0 && pressed) {
             ++cursor_;
             if (cursor_ >= 3) {
                 entry_done_step_ = step_;
+                entry_end_step_ = step_;
+                pending_sfx_.emplace_back("stop:bgm_name_entry");
             }
         } else if (k > 0 && input_.move_x != 0 && (tick_ & 0x10) == 0) {
             name[static_cast<std::size_t>(cursor_)] = next_letter(current_letter(), input_.move_x);
@@ -138,24 +169,30 @@ void NameEntryScene::step_once() {
             goro_mode_ = GoroMode::Settle;
         }
     } else if (entry_done_step_ >= 0) {
-        const int k = step_ - entry_done_step_;
-        if ((tick_ & 8) == 0) {
+        // On the step Goro walks onto his home spot the row does not blink (the original's work for
+        // that frame ends early; Goro stands on the next).
+        const bool goro_stands_now = goro_mode_ == GoroMode::Settle &&
+                                     std::abs(goro_x_ + goro_dir_ - kGoroHomeX) < 0.5;
+        if ((tick_ & 8) == 0 && !goro_stands_now) {
             row_alt_ = !row_alt_;
         }
+        if (goro_stands_now) {
+            ++entry_done_step_;  // the lost step: the timers counted from the entry's end wait too
+        }
+        const int k = step_ - entry_done_step_;
         if (k == kGoroLeaveStep) {
             goro_mode_ = GoroMode::Leave;
-            goro_dir_ = -1;
-            goro_count_ = kGoroWalkCountStart;
+            goro_dir_ = -1;  // the walk counter goes on as it was
         }
-        if (k >= kSceneEndStep) {
+        // The scene ends with the tune, which the lost step does not hold up.
+        if (step_ - entry_end_step_ >= kSceneEndStep) {
             finished_ = true;
         }
     }
 
-    if (step_ == kEntryStartStep) {
+    if (step_ == kEntryStartStep + 1) {  // Goro sets off the step after the prompt
         goro_mode_ = GoroMode::Walk;
-        goro_dir_ = -1;
-        goro_count_ = kGoroWalkCountStart;
+        goro_dir_ = -1;  // the walk counter goes on from where the game left it
     }
     step_goro();
 }
@@ -200,21 +237,27 @@ void NameEntryScene::step_goro() {
             break;
         case GoroMode::Hop:
             ++goro_mode_steps_;
-            goro_x_ -= kGoroHopDropX / kGoroHopSteps;
-            if (goro_mode_steps_ >= kGoroHopSteps) {
-                goro_mode_ = GoroMode::Fall;
-                goro_mode_steps_ = 0;
-                goro_pose_ = 4;
+            if (goro_mode_steps_ < kGoroHopSteps) {
+                goro_x_ = kGoroHopX - kGoroHopArc[goro_mode_steps_][0];
+                goro_y_ = kGoroRoofY + kGoroHopArc[goro_mode_steps_][1];
+                break;
             }
-            break;
+            // The hop ends where the fall starts: from the roof's height, falling at once.
+            goro_x_ = kGoroHopX - kGoroHopDropX;
+            goro_y_ = kGoroRoofY;
+            goro_mode_ = GoroMode::Fall;
+            goro_mode_steps_ = 0;
+            [[fallthrough]];
         case GoroMode::Fall: {
+            if (goro_y_ > kGoroGoneY) {
+                goro_mode_ = GoroMode::Gone;  // shown the step he passed the bottom, gone the next
+                break;
+            }
             ++goro_mode_steps_;
             goro_y_ += kGoroFallPxPerStep;
             const int n = goro_mode_steps_;
-            goro_pose_ = ((n / 4) & 1) ? 4 : 5;
-            if (goro_y_ > kGoroGoneY) {
-                goro_mode_ = GoroMode::Gone;
-            }
+            // First step 4, then 5 for three steps, then 4 and 5 by turns every four.
+            goro_pose_ = (n == 1 || (((n - 1) / 4) & 1) != 0) ? 4 : 5;
             break;
         }
     }
@@ -228,10 +271,10 @@ double NameEntryScene::board_dx() const {
         }
         return 0.0;
     }
-    if (step_ < 2) {
+    if (step_ < kScrollInStartStep) {
         return kBoardStartDx;
     }
-    return std::max(0.0, kBoardStartDx - kScrollInPxPerStep * (step_ - 1));
+    return std::max(0.0, kBoardStartDx - kScrollInPxPerStep * (step_ - kScrollInStartStep + 1));
 }
 
 void NameEntryScene::collect_draw_commands(FrameDrawList& out) const {
@@ -240,6 +283,7 @@ void NameEntryScene::collect_draw_commands(FrameDrawList& out) const {
     HudState hud = hud_;
     if (board_gone) {
         hud.round_number = 0;
+        hud.show_credit_line = true;  // the game's end puts the CREDIT line back
     }
     emit_hud(out, hud);
     if (step_ < kBoardStep || board_gone) {
@@ -248,7 +292,9 @@ void NameEntryScene::collect_draw_commands(FrameDrawList& out) const {
 
     const double dx = board_dx();
     const bool entering = entry_done_step_ < 0 && step_ >= kEntryStartStep;
-    const RgbColor new_row = (entry_done_step_ < 0) ? colors::kYellow : (row_alt_ ? colors::kBlue : colors::kGreen);
+    // The row keeps the entry colour on the step the entry ends; its blinking shows from the next.
+    const bool row_blinks = entry_done_step_ >= 0 && step_ > entry_done_step_;
+    const RgbColor new_row = row_blinks ? (row_alt_ ? colors::kBlue : colors::kGreen) : colors::kYellow;
     RgbColor row_colors[5];
     for (int i = 0; i < 5; ++i) {
         row_colors[i] = (i == rank_) ? new_row : colors::kIceWhite;

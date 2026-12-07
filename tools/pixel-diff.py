@@ -75,6 +75,10 @@ def main():
                       help="stored master scenario for the left side (default: idle)")
     left.add_argument("--live-mame", type=Path, nargs="?", const=MAME, metavar="MAME",
                       help="run MAME on the left instead (default: third_party/mame/mappy)")
+    parser.add_argument("--input", dest="input_file", type=Path,
+                        help="stored master only: give the program this input file (its own frame "
+                             "numbers) instead of the master's events, for a program that reaches the "
+                             "master's state another way (a test poke, --round)")
     parser.add_argument("--masters", type=Path, default=MASTERS, help=argparse.SUPPRESS)
     parser.add_argument("--store", type=Path, default=STORE,
                         help="stored master images (default: build/master)")
@@ -96,8 +100,10 @@ def main():
         if stored:
             result, master = run_stored(args.master, args.program, args.frames, args.store,
                                         args.masters, from_frame, to_frame, args.master_start,
-                                        args.program_args)
+                                        args.program_args, args.input_file)
         else:
+            if args.input_file is not None:
+                raise MasterError("--input goes with a stored master")
             result = run_live(args.program, args.frames, args.live_mame, args.rom_path,
                               from_frame, to_frame, args.master_start, args.program_args)
     except (TraceError, MasterError, OSError) as error:

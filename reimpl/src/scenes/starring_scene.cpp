@@ -267,7 +267,7 @@ double StarringScene::advance(double dt_sec) {
 
 void StarringScene::collect_draw_commands(FrameDrawList& out) const {
     // Persistent top & bottom HUD:
-    emit_hud(out);
+    emit_hud(out, attract_hud());
 
     // During horizontal camera scroll, Title screen text & red NAMCO mark slide out left:
     if (phase_ == Phase::ScrollToStarring) {

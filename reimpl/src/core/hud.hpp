@@ -16,6 +16,8 @@ struct HudState {
     int round_number = 0;
     int reserve_lives = 0;
     bool show_lives = false;
+    // Without the lives, the CREDIT line is drawn in their place unless this is off (name entry).
+    bool show_credit_line = true;
     bool show_1up_label = true;
     bool score_enabled = true;
     // How many of the bonus-life scores have been reached (kBonusLifeScores in hud.cpp).
@@ -49,6 +51,11 @@ void put_stage_text(std::vector<TextDrawCmd>& dst,
 
 // Emit the persistent top ("1UP   HIGH SCORE" + values) and bottom ("CREDIT N") HUD.
 void emit_hud(FrameDrawList& out, const HudState& hud = HudState{});
+
+// The HUD of the attract screens between games: the last game's score stays on show after it
+// ends (00 from power-on). GameSession sets it when a game ends.
+const HudState& attract_hud();
+void set_attract_score(int score);
 
 }  // namespace mappy
 

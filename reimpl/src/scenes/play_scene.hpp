@@ -41,6 +41,13 @@ public:
     void set_high_score_cutoff(int score) { high_score_cutoff_ = score; }
     bool name_entry_due() const { return world_.hud().score_1up >= high_score_cutoff_; }
     const HudState& final_hud() const { return world_.hud(); }
+    // Goro's walk animation counter (0 when the round has no Goro).
+    int goro_anim_count() const {
+        for (const CatActor& c : world_.cats()) {
+            if (c.is_goro()) return c.anim_count();
+        }
+        return 0;
+    }
     const char* phase_name() const;
     bool in_bonus_round() const { return phase_ == Phase::BonusRound; }
     const MansionWorld& world() const { return world_; }

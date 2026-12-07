@@ -8,6 +8,7 @@
 
 #include <array>
 #include <string>
+#include <vector>
 
 namespace mappy {
 
@@ -17,7 +18,14 @@ namespace mappy {
 class NameEntryScene final : public Scene {
 public:
     // entries already hold the new score at rank (insert_high_score).
-    void begin(const std::array<HighScoreEntry, 5>& entries, int rank, const HudState& hud);
+    // goro_anim_count: Goro's walk animation counter as the game left it (it carries over).
+    // Test hook (headless MAPPY_TEST_POKE "goroanim"): Goro's walk animation counter.
+    void drain_sfx(std::vector<std::string>& out) override;
+    void test_set_goro_count(int count) { goro_count_ = count & 0xFF; }
+    // Test hook ("nametick"): the free-running countdown the lever is read against.
+    void test_set_tick(int tick) { tick_ = tick & 0xFF; }
+    void begin(const std::array<HighScoreEntry, 5>& entries, int rank, const HudState& hud,
+               int goro_anim_count);
 
     const char* name() const override { return "name-entry"; }
     void reset() override;
@@ -60,6 +68,9 @@ private:
     double goro_y_ = 0.0;
     int goro_dir_ = -1;
     int goro_count_ = 0;
+    int goro_count_at_hand_over_ = 0;
+    int entry_end_step_ = -1;
+    std::vector<std::string> pending_sfx_;  // the step the entry ended (entry_done_step_ also counts the lost step)
     int goro_pose_ = 8;
     bool goro_flip_ = false;
     int goro_mode_steps_ = 0;

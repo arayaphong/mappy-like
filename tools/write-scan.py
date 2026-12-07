@@ -113,7 +113,7 @@ MASTER_RUNS = (("idle", 0, 6311), ("coin-start", 0, 2999))
 #   from frame 0 to the last input plus STATE_SCRIPT_TAIL, or later if states.yaml cites a later frame;
 # - poke runs: every (scene, poke) cited in a verified_by of states.yaml, to its last cited frame
 #   plus POKE_TAIL. Sites seen only here are counted apart ("seen with a RAM poke").
-EXTRA_PLAY_RUNS = (("game-over", 0, 3899),)
+EXTRA_PLAY_RUNS = (("game-over", 0, 3899), ("name-entry", 0, 15299))
 STATE_SCRIPT_TAIL = 1500
 POKE_TAIL = 60
 # A hypothesis row whose unverified_because matches this cannot run under the owner's rules

@@ -19,6 +19,26 @@
 
 ## บันทึก
 
+### 2026-12-07: งาน 4.4 เสร็จ — master ป้อนชื่อจากการเล่นจริง, `reimpl` ตรงทุกพิกเซล 1,345 เฟรม, ตัดเพลงป้อนชื่อสองเพลง
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Master name-entry"
+**ทำอะไรไป**
+- **master `name-entry`** (`tests/masters/name-entry.{yaml,inputs,sha256}`, เก็บเฟรม 13200–15299) จากสคริปต์ปุ่มคงที่ `tests/inputs/name-entry-play.inputs` (ไม่สุ่ม ไม่ตั้ง RAM): ได้ 10800 ในด่าน 2 แล้วให้แมวจับ GAME OVER 13532 ป้อนชื่อ ZD. ได้แถว 5 (10840) สถานการณ์ใช้คำสั่งใหม่ `play FILE` ใน `tools/lib/play.py` (ต้องเป็นคำสั่งแรก)
+- **ตัวค้นหา** `tools/play-search.py`: เพิ่ม `--stay/--stay-free` (ลงโทษการวนบนแทรมโพลีนเพื่อปั่นคะแนน), `--from-result` และ `--cut` (ทำต่อจากผลค้างเมื่อ worker รีสตาร์ต)
+- **`reimpl`:** `NameEntryScene` ตรงทุกพิกเซล 13955–15299 (`check_name_entry_pixels` ใน `tests/check_range_and_assets.py`); Goro เดินต่อจากตัวนับท่าเดินที่ได้จากการเล่น, กระโดดตามโค้งเดียวกับแมวแล้วตกลง, เพลงเปิด/จบ, หน้า title หลังจบแสดงคะแนน 1UP ของเกมล่าสุด (`attract_hud`) poke ทดสอบใหม่ `goroanim` และ `nametick` ใน `headless_runner.cpp`
+- **เสียง:** `bgm_name_entry` (`$404D`) และ `bgm_name_entry_end` (`$404E`) ตัดด้วย `sound-cut` แล้ว เพิ่มใน `tests/masters/sounds.sha256`
+- **`states.yaml`:** แถวเขียน 10 จุดของหน้าป้อนชื่อ และ `flow.name_entry_screen/name_entry/name_entry_end` เป็น `verified`
+- **ตัวนับ 4** (รวมรันป้อนชื่อใน `EXTRA_PLAY_RUNS`): 2,125/2,269 = 93.7% (เห็นจริง 1,694 + ตั้ง RAM 431; ยังไม่เห็น 144; ทำไม่ได้ 7)
+- เอกสาร: ผล 4.4 ใน `docs/state-catalog-plan.md`, ขีดงานใน `docs/reimpl-from-states-plan.md`
+**ตรวจแล้ว** `check_range_and_assets`, `check_state_catalog`, `check_scenarios`, `check_master_av`, `check_write_scan` ผ่านทั้งหมด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ช่วง GAME OVER 13200–13954 ของ master นี้ไม่ได้เทียบภาพ (ตำแหน่งแมวมาจากการเล่นจริง) งานเฟส 4 ที่เหลือ: 4.1, 4.5, 4.6, 4.7, 4.8
+**ข้อควรรู้**
+- ปุ่มถูก latch เข้าพอร์ตเฟรมละครั้ง และ `machine:load` ไม่คืนค่านี้: ต้องตั้งปุ่มก่อน load หนึ่งเฟรม (`load_next` ใน `play-search.lua`)
+- `$13B5` เป็นตัวนับถอยหลังอิสระตั้งแต่เปิดเครื่อง (IRQ `$FF6F`) ค่าตอนส่งต่อเข้าหน้าป้อนชื่อจึงขึ้นกับประวัติการเล่น
+- เฟรมหน่วง: เฟรมที่ Goro ยืนนิ่ง (14487) การกะพริบแถว (`$BBE8`) และตัวจับเวลาของ main loop ข้ามไปหนึ่งเฟรม แต่การจบฉากที่ผูกกับเพลงไม่ข้าม
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-07, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-07: ข้อตัดสินเฟส 4 ครบ, งาน 4.0 (ตัวนับ 4 สี่กลุ่ม + `state-watch.py`) และเริ่ม 4.4 (ตัวค้นหาการเล่นจริง)
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "play-search: latch inputs a frame before each load, keep the root state, per-segment RAM hash check in verify"

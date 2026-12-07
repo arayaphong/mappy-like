@@ -39,6 +39,7 @@ public:
     // The attract demo's world while the demo plays (for state traces), otherwise null.
     const MansionWorld* demo_world() const;
     PlayScene& test_play_scene() { return play_scene_; }
+    NameEntryScene& test_name_entry_scene() { return name_entry_scene_; }
     int credits() const;
     int high_score() const;
     // The TOP 5 table (during the name entry, with the new row as it is being entered).

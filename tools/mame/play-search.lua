@@ -61,6 +61,7 @@ local OUT = os.getenv("SEARCH_OUT") or fail("SEARCH_OUT is required")
 local LOG = io.open(os.getenv("SEARCH_LOG") or "/dev/null", "w")
 local STATES = (os.getenv("SEARCH_STATES") or fail("SEARCH_STATES is required")) .. "/mappy/"
 local next_id = 0
+local root_name = nil      -- declared before drop_state, which must see it
 local function new_state_name()
     next_id = next_id + 1
     return "n" .. next_id
@@ -70,7 +71,9 @@ local function state_saved(name)
     if f then f:close() return true end
     return false
 end
-local function drop_state(name) os.remove(STATES .. name .. ".sta") end
+local function drop_state(name)
+    if name ~= root_name then os.remove(STATES .. name .. ".sta") end  -- the root is kept for the verify run
+end
 
 -- Prefix inputs (probe.lua format: FRAME BUTTON press|release).
 local prefix = {}
@@ -155,7 +158,7 @@ local phase = "prefix"
 local beam, children, tasks = {}, {}, {}
 local task, task_end = nil, 0
 local pending = nil            -- a child whose state file is being written
-local verify, root_name = nil, nil
+local verify = nil
 old_beam = nil
 local step = 0
 local start_lives, start_round = 0, 0
@@ -165,12 +168,22 @@ CUR = {0, 0, 0}
 -- pending, so the next frame callback may still belong to the old run. A load is seen to have
 -- happened when the emulated time goes back; callbacks before that are skipped.
 local load_wait, load_from = false, 0
+-- MAME latches the button fields into the input ports once a frame and a load does not undo
+-- that latch, so the inputs for a node are set one frame before its load is scheduled
+-- (load_next); otherwise the game would see the previous branch's buttons for a frame.
+local load_next = nil
 function schedule_load(name)
     machine:load(name)
     load_wait, load_from = true, machine.time:as_double()
 end
 local late_saves = 0
 local save_cb = 0
+
+local function ram_hash()
+    local h = 0
+    for a = 0x1000, 0x27FF do h = (h * 31 + rd(a)) % 4294967291 end
+    return h
+end
 
 local function set_action(a, k)
     CUR = {(a == "L" or a == "BL") and 1 or 0, (a == "R" or a == "BR") and 1 or 0,
@@ -232,7 +245,7 @@ local function next_task()
             -- check that it reaches the same score: the loads must not change the game.
             verify = {best = best, why = best.score >= TARGET and "target" or "maxstep"}
             phase = "verify"
-            schedule_load(root_name)
+            load_next = root_name
             index = START
             set_action("N", SEG - 1)
             return
@@ -242,7 +255,7 @@ local function next_task()
         end
     end
     task = table.remove(tasks, 1)
-    schedule_load(task.node.state_name)
+    load_next = task.node.state_name
     index = task.node.frame
     task_end = index + SEG
     set_action(task.node.last, SEG - 1)
@@ -251,6 +264,12 @@ end
 local function on_frame()
     if phase == "done" then return end
     index = index + 1
+    if load_next then
+        index = index - 1         -- the old run's frame that latched the inputs: it does not count
+        schedule_load(load_next)
+        load_next = nil
+        return
+    end
     if load_wait then
         if machine.time:as_double() > load_from + 1e-6 then
             index = index - 1     -- still the old run: this callback does not count
@@ -270,7 +289,7 @@ local function on_frame()
                 local h = 0 for a = 0x1000, 0x27FF do h = (h * 31 + rd(a)) % 4294967291 end
                 LOG:write("root hash " .. h .. "\n")
             end
-            local root = {state_name = new_state_name(), frame = index, path = {}, value = 0, score = score(), last = "N",
+            local root = {state_name = new_state_name(), frame = index, path = {}, hashes = {}, value = 0, score = score(), last = "N",
                           taken = 0, round = start_round, x = 0, y = 0, state = 0, order = 0}
             machine:save(root.state_name)
             save_cb = index
@@ -290,6 +309,21 @@ local function on_frame()
         if os.getenv("SEARCH_TRACE") then
             TRACEF = TRACEF or io.open(os.getenv("SEARCH_TRACE"), "w")
             TRACEF:write(string.format("%d %d %d %d\n", index, CUR[1], CUR[2], CUR[3]))
+        end
+        if (index - START) % SEG == 0 and index > START then
+            local n = (index - START) // SEG
+            local h = ram_hash()
+            if h ~= verify.best.hashes[n] and not verify.split then
+                verify.split = n
+                LOG:write(string.format("verify: RAM first differs from the search after segment %d (frame %d)\n", n, index))
+                if verify.best.dump and tonumber(os.getenv("SEARCH_DUMP_DEPTH")) == n then
+                    for a = 0x1000, 0x27FF do
+                        if rd(a) ~= verify.best.dump[a] then
+                            LOG:write(string.format("  %04X search %02X plain %02X\n", a, verify.best.dump[a], rd(a)))
+                        end
+                    end
+                end
+            end
         end
         if index == verify.best.frame then
             local again = score()
@@ -314,12 +348,19 @@ local function on_frame()
     local v = value(start_lives, start_round)
     if v then
         local path = {}
-        for i, a in ipairs(task.node.path) do path[i] = a end
+        local hashes = {}
+        for i, a in ipairs(task.node.path) do path[i] = a; hashes[i] = task.node.hashes[i] end
         path[#path + 1] = task.action
+        hashes[#hashes + 1] = ram_hash()
+        local dump = task.node.dump
+        if tonumber(os.getenv("SEARCH_DUMP_DEPTH") or "-1") == #path then
+            dump = {}
+            for a = 0x1000, 0x27FF do dump[a] = rd(a) end
+        end
         local child = {
             state_name = new_state_name(), frame = index, path = path, value = v, score = score(),
             taken = (items()), round = rd(0x2031), x = rd(0x2001) * 256 + rd(0x2002), y = rd(0x2004),
-            state = rd(0x2000), order = task.order, last = task.action,
+            state = rd(0x2000), order = task.order, last = task.action, hashes = hashes, dump = dump,
         }
         machine:save(child.state_name)
         save_cb = index

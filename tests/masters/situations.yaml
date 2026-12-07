@@ -1,4 +1,4 @@
-# Screen situations for scenarios and monkey-play (tools/lib/play.py).
+# Screen situations for scenarios and scripted-play (tools/lib/play.py).
 # `screen` is a box (x, y, w, h) on the upright screen as the cabinet shows it,
 # 224 x 288, 8-pixel text rows. `fnv1a64` is the 64-bit FNV-1a hash of the same
 # region of the raster (unrotated, 0xAARRGGBB little-endian) while the situation

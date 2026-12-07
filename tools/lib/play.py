@@ -1,4 +1,4 @@
-"""Scenarios, buttons, screen situations and monkey-play plans.
+"""Scenarios, buttons, screen situations and scripted-play plans.
 
 A scenario is a YAML file tests/masters/NAME.yaml:
 
@@ -8,7 +8,7 @@ A scenario is a YAML file tests/masters/NAME.yaml:
     from: 0                    # first frame kept (optional)
     to: 6311                   # last frame kept (optional; replaces `stop`)
 
-    name: coin-start           # monkey-play: `steps`
+    name: coin-start           # scripted-play: `steps`
     frames: 3000
     steps:
       - on: title
@@ -141,7 +141,7 @@ class Scenario:
     text: str = ""              # the file as written, for its digest
 
     @property
-    def monkey(self):
+    def scripted(self):
         return bool(self.steps)
 
     @property

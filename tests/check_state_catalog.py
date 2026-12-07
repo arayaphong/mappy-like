@@ -55,6 +55,15 @@ def reimpl_classes():
     return names
 
 
+def check_unverified(entry, where):
+    """A `hypothesis` row says why it could not be verified (`unverified_because`); no other row does."""
+    reason = entry.get("unverified_because")
+    if entry.get("confidence") == "hypothesis":
+        check(isinstance(reason, str) and len(reason) >= 20, f"{where}: hypothesis has unverified_because")
+    else:
+        check(reason is None, f"{where}: unverified_because only on hypothesis rows")
+
+
 def check_reimpl(entry, where, classes):
     """`reimpl` and `params` (docs/reimpl-from-states-plan.md)."""
     ri = entry.get("reimpl")
@@ -97,6 +106,7 @@ def check_states():
         check(isinstance(var.get("size"), int) and var["size"] > 0, f"{where}: size is a positive int")
         check(bool(var.get("meaning")), f"{where}: has meaning")
         check(var.get("confidence") in CONFIDENCE, f"{where}: confidence is valid")
+        check_unverified(var, where)
         check(bool(var.get("evidence")), f"{where}: has evidence")
         check_reimpl(var, where, classes)
         slots = var.get("slots")
@@ -108,6 +118,7 @@ def check_states():
             for key in ("from", "to", "when", "confidence", "evidence"):
                 check(key in tr, f"{twhere}: has {key}")
             check(tr.get("confidence") in CONFIDENCE, f"{twhere}: confidence is valid")
+            check_unverified(tr, twhere)
             for key in ("writer_pcs", "decided_at"):
                 pcs = tr.get(key)
                 check(isinstance(pcs, list) and all(in_rom(pc) for pc in pcs),
@@ -142,6 +153,7 @@ def check_states():
         check(isinstance(pcs, list) and all(in_rom(pc) for pc in pcs),
               f"{where}: writer_pcs is a list of ROM addresses")
         check(rule.get("confidence") in CONFIDENCE, f"{where}: confidence is valid")
+        check_unverified(rule, where)
         check_reimpl(rule, where, classes)
 
     pcs = set()
@@ -160,6 +172,7 @@ def check_states():
         check(site.get("category") in CATEGORIES, f"{where}: category is sound, system, init, temp or stack")
         check(bool(site.get("meaning")), f"{where}: has meaning")
         check(site.get("confidence") in CONFIDENCE, f"{where}: confidence is valid")
+        check_unverified(site, where)
     return len(ids), len(rule_ids), len(pcs)
 
 

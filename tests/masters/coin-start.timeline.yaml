@@ -1,4 +1,4 @@
-# Timeline of the coin-start scenario (monkey-play). Frames 0-805 are the
+# Timeline of the coin-start scenario (scripted-play). Frames 0-805 are the
 # same as idle. Button events are in coin-start.inputs; boundaries were found
 # from the stored master (situations and scene cuts) on 2026-12-01. Render with:
 #   python3 tools/timeline-sheet.py coin-start

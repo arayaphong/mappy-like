@@ -36,7 +36,7 @@
 --   MAPPY_FROM        first frame to write; earlier frames run but are not written
 --   MAPPY_INPUT       fixed button events, one per line: FRAME BUTTON press|release
 --   MAPPY_SITUATIONS  screen detectors, one per line: NAME X Y W H FNV1A64-HEX
---   MAPPY_PLAN        monkey-play instructions, one per line:
+--   MAPPY_PLAN        scripted-play instructions, one per line:
 --                       until [!]NAME LIMIT | down BUTTON | up BUTTON | wait N
 --                     (until !NAME waits until the situation is no longer seen)
 --   MAPPY_STOP        NAME COUNT: end the trace just before the COUNT-th time
@@ -58,7 +58,7 @@
 --
 -- Situations: a detector hashes a region of the raster (unrotated
 -- coordinates) with 64-bit FNV-1a. The raster read in callback c is the frame
--- of VBlank c - 1, so a monkey-play step that waits for a situation acts in
+-- of VBlank c - 1, so a scripted-play step that waits for a situation acts in
 -- callback c and its events take effect from frame c + 2.
 
 local MAGIC, VERSION = "MPNF", 2
@@ -201,11 +201,11 @@ local function seen(name, pixels)
     return fnv(pixels, d) == d.hash
 end
 
-local plan = lines("MAPPY_PLAN") or {}  -- monkey-play instructions
+local plan = lines("MAPPY_PLAN") or {}  -- scripted-play instructions
 local step = 1  -- the next instruction to run
 local wait_left, waiting_since = nil, nil
 
--- Run monkey-play instructions in callback `index`, seeing the raster of frame index - 1.
+-- Run scripted-play instructions in callback `index`, seeing the raster of frame index - 1.
 local function play(index, pixels)
     while step <= #plan do
         local words = plan[step]

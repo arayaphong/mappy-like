@@ -5,7 +5,7 @@ For each scenario `NAME` (see tools/lib/play.py):
   tests/masters/NAME.yaml       what to run (in Git)
   tests/masters/NAME.sha256     what the MAME master showed (in Git)
   tests/masters/NAME.inputs     the button events that were applied (in Git;
-                                monkey-play scenarios only)
+                                scripted-play scenarios only)
   build/master/NAME/HASH.png    each distinct raster as a lossless PNG (not in Git)
 
 The digest file holds the SHA-256 of every recorded frame's raster (288 x 224

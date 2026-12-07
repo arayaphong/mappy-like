@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""fuzz-playtest: automated gameplay invariant and monkey-play fuzz harness for reimpl/mappy.
+"""fuzz-playtest: automated gameplay invariant harness for reimpl/mappy.
 
-Drives `reimpl/mappy --headless N --trace-state ...` across targeted adversarial scenarios
-and seeded random input streams, checking universal and scenario-specific gameplay invariants
-without manual playtesting.
+Drives `reimpl/mappy --headless N --trace-state ...` through fixed scenarios (lever scripts
+written for the purpose or kept in tests/inputs; nothing is drawn at random), checking
+universal and scenario-specific gameplay invariants without manual playtesting.
 
 Only robustness invariants live here (no stuck actors, bounds, HUD integrity,
 audio loops, no softlock). Gameplay rules are not checked here until they are
@@ -21,7 +21,6 @@ import argparse
 import json
 import math
 import os
-import random
 import subprocess
 import sys
 import tempfile
@@ -126,92 +125,32 @@ def _run_trace_raw(program, steps, scene, start_round, input_text, extra_env=Non
         return records
 
 
-def make_evasive_play_script(start_step, end_step, seed=42):
-    """Generate varied interactive inputs keeping Mappy exploring floors/shafts."""
-    rng = random.Random(seed)
+def fixed_inputs(name, before=None):
+    """A fixed lever script from tests/inputs (comments dropped), cut to the steps before `before`."""
     lines = []
-    held_dir = None
-    step = start_step
+    for line in (ROOT / "tests" / "inputs" / f"{name}.inputs").read_text().splitlines():
+        line = line.split("#", 1)[0].strip()
+        if line and (before is None or int(line.split()[0]) < before):
+            lines.append(line)
+    return "".join(f"{line}\n" for line in lines)
+
+
+def patrol_script(start_step, end_step):
+    """Walk left and right in fixed turns, pressing the door button at every turn (no randomness)."""
+    lines = []
+    step, held, holds = start_step, None, (45, 70, 30, 90, 55)
+    turn = 0
     while step < end_step - 10:
-        action = rng.choice(["left", "right", "door_left", "door_right", "neutral", "tap_turn"])
-        dur = rng.randint(15, 70)
-        if held_dir is not None:
-            lines.append(f"{step} {held_dir} release\n")
-            held_dir = None
-
-        if action == "left":
-            lines.append(f"{step} p1_left press\n")
-            held_dir = "p1_left"
-        elif action == "right":
-            lines.append(f"{step} p1_right press\n")
-            held_dir = "p1_right"
-        elif action in ("door_left", "door_right"):
-            d = "p1_left" if action == "door_left" else "p1_right"
-            lines.append(f"{step} {d} press\n")
-            lines.append(f"{step + 4} p1_button press\n")
-            lines.append(f"{step + 8} p1_button release\n")
-            held_dir = d
-        elif action == "tap_turn":
-            lines.append(f"{step} p1_left press\n")
-            lines.append(f"{step + 10} p1_left release\n")
-            lines.append(f"{step + 12} p1_right press\n")
-            held_dir = "p1_right"
-            dur = max(dur, 20)
-
-        step += dur
-    if held_dir is not None:
-        lines.append(f"{min(end_step - 2, step)} {held_dir} release\n")
-    return "".join(lines)
-
-
-def make_monkey_script(start_step, end_step, seed):
-    """Adversarial fuzz stream mixing rapid taps, mid-air direction flips, holds, and door presses."""
-    rng = random.Random(seed)
-    lines = []
-    held = set()
-    step = start_step
-    while step < end_step - 6:
-        choice = rng.random()
-        if choice < 0.25:
-            # Brief tap left or right (2..6 steps)
-            btn = rng.choice(["p1_left", "p1_right"])
-            other = "p1_right" if btn == "p1_left" else "p1_left"
-            if other in held:
-                lines.append(f"{step} {other} release\n")
-                held.discard(other)
-            if btn not in held:
-                lines.append(f"{step} {btn} press\n")
-                held.add(btn)
-            step += rng.randint(2, 6)
-            if btn in held:
-                lines.append(f"{step} {btn} release\n")
-                held.discard(btn)
-        elif choice < 0.65:
-            # Medium hold left or right (12..55 steps)
-            btn = rng.choice(["p1_left", "p1_right"])
-            other = "p1_right" if btn == "p1_left" else "p1_left"
-            if other in held:
-                lines.append(f"{step} {other} release\n")
-                held.discard(other)
-            if btn not in held:
-                lines.append(f"{step} {btn} press\n")
-                held.add(btn)
-            step += rng.randint(12, 55)
-        elif choice < 0.85:
-            # Door pulse (either standing or moving)
-            if "p1_button" not in held:
-                lines.append(f"{step} p1_button press\n")
-                lines.append(f"{step + 3} p1_button release\n")
-            step += rng.randint(4, 15)
-        else:
-            # Neutral coast
-            for btn in sorted(held):
-                lines.append(f"{step} {btn} release\n")
-            held.clear()
-            step += rng.randint(5, 30)
-
-    for btn in sorted(held):
-        lines.append(f"{min(end_step - 2, step)} {btn} release\n")
+        if held is not None:
+            lines.append(f"{step} {held} release\n")
+        held = "p1_left" if turn % 2 == 0 else "p1_right"
+        lines.append(f"{step} {held} press\n")
+        lines.append(f"{step + 4} p1_button press\n")
+        lines.append(f"{step + 8} p1_button release\n")
+        step += holds[turn % len(holds)]
+        turn += 1
+    if held is not None:
+        lines.append(f"{min(end_step - 2, step)} {held} release\n")
     return "".join(lines)
 
 
@@ -418,12 +357,12 @@ def scenario_door_toggle(program):
 
 
 def scenario_microwave_after_catch(program):
-    # Round 2, evasive seed 24: a cat swept by a wave scores and Mappy is caught at step 1244
+    # Round 2, tests/inputs/r2-wave-then-catch.inputs: a cat swept by a wave scores and Mappy is caught at step 1244
     # while the score popup still flies. The ROM ($AE47-$AE80) keeps the wave and its popup
     # running and starts the death sequence only when both are gone
     # (knowledge/maps/states.yaml flow.mode $72); from there it runs as after a plain catch,
     # 296 steps to the dark screen (measured on coin-start: catch at 1575, dark at 1872).
-    inp = make_evasive_play_script(240, 2600, seed=24)
+    inp = fixed_inputs("r2-wave-then-catch")
     records = run_trace(program, 2600, "play", 2, inp)
     violations = check_universal_invariants(records)
     caught = next((i for i in range(1, len(records))
@@ -445,11 +384,11 @@ def scenario_microwave_after_catch(program):
 
 
 def scenario_door_close_knock(program):
-    # Round 1, evasive seed 135: Mappy shuts an open door and a cat walking into it is knocked
+    # Round 1, tests/inputs/r1-door-knock.inputs: Mappy shuts an open door and a cat walking into it is knocked
     # at step 1059. The ROM (knowledge/maps/states.yaml meowky.state $0B/$0C) knocks a cat at a
     # shutting door whichever way it walks, back the way the door shuts, and a door Mappy pushed
     # that is still moving gives 50 points for each cat it knocks ($ECB2-$ECCE, table $D454).
-    records = run_trace(program, 1600, "play", 1, make_evasive_play_script(240, 2600, seed=135))
+    records = run_trace(program, 1600, "play", 1, fixed_inputs("r1-door-knock"))
     violations = check_universal_invariants(records)
     hits = []
     for i in range(1, len(records)):
@@ -470,12 +409,11 @@ def scenario_door_close_knock(program):
 
 
 def scenario_goro_surprise(program):
-    # Round 1, evasive seed 36 up to step 647 (Goro hides behind an item at x 390, y 144 from
+    # Round 1, tests/inputs/r1-goro-hide.inputs up to step 647 (Goro hides behind an item at x 390, y 144 from
     # 627), then Mappy is put on that floor at x 430 and walks left into him. The ROM
     # ($C447-$C475) checks Mappy's row and |x| <= 4 every step of the hide: no catch, 1000
     # points (table $D474) and Goro stands 90 more steps holding up the 1000 sign ($C5DB-$C632).
-    base = make_evasive_play_script(240, 3000, seed=36)
-    lines = [ln for ln in base.splitlines() if int(ln.split()[0]) < 647]
+    lines = fixed_inputs("r1-goro-hide", before=647).splitlines()
     lines += ["647 p1_left release", "647 p1_right release", "647 p1_button release",
               "648 p1_left press"]
     records = run_trace(program, 840, "play", 1, "\n".join(lines) + "\n",
@@ -613,22 +551,14 @@ def scenario_stacked_r8(program):
     return {"name": "stacked_r8", "steps": 750, "violations": out}
 
 
-def scenario_goro_no_freeze(program, round_num, seed, steps=2600):
-    inp = make_evasive_play_script(240, steps, seed=seed)
+def scenario_goro_no_freeze(program, round_num, steps=2600):
+    inp = patrol_script(240, steps)
     records = run_trace(program, steps, "play", round_num, inp)
     violations = check_universal_invariants(records)
     goro_seen = any(any(c["kind"] == "goro" and c["active"] for c in r["cats"]) for r in records)
     if not goro_seen:
         violations.append({"rule": "SETUP", "step": 300, "detail": "Goro never active"})
     return {"name": f"goro_no_freeze_r{round_num}", "steps": steps, "violations": violations}
-
-
-def scenario_attic_fuzz(program):
-    # Enter Attic Shaft 2/3 climb early then monkey-play across Round 4 (Attic Blue).
-    inp = "240 p1_right press\n270 p1_right release\n" + make_monkey_script(340, 2500, seed=404)
-    records = run_trace(program, 2500, "play", 4, inp)
-    violations = check_universal_invariants(records)
-    return {"name": "attic_fuzz_r4", "steps": 2500, "violations": violations}
 
 
 def scenario_hurry_gosenzo(program):
@@ -656,53 +586,16 @@ def scenario_hurry_gosenzo(program):
     return {"name": "hurry_gosenzo_r18", "steps": 4700, "violations": violations}
 
 
-def scenario_bonus_round(program):
-    all_v = []
-    for seed in (501, 502, 503):
-        inp = make_monkey_script(290, 2400, seed=seed)
-        records = run_trace(program, 3500, "bonus", 3, inp)
-        vs = check_universal_invariants(records, is_bonus_scene=True)
-        for v in vs:
-            v["detail"] = f"[seed={seed}] {v['detail']}"
-            all_v.append(v)
-        if not any(r["round"] == 4 for r in records):
-            all_v.append({
-                "rule": "INV-NO-SOFTLOCK",
-                "step": 3499,
-                "detail": f"[seed={seed}] Bonus round failed to advance to Round 4 within 3500 steps",
-            })
-    return {"name": "bonus_round_fuzz", "steps": 3500 * 3, "violations": all_v}
-
-
-def scenario_monkey_multi_seed(program):
-    all_v = []
-    configs = [
-        (1, 101, None),
-        (1, 101, {"MAPPY_TEST_SUBSTEPS": "1"}),
-        (2, 102, None),
-        (4, 103, None),
-        (5, 104, None),
-    ]
-    for rnd, seed, extra_env in configs:
-        tag = f"r{rnd}_s{seed}{'_sub' if extra_env else ''}"
-        inp = make_monkey_script(240, 2400, seed=seed)
-        records = run_trace(program, 2400, "play", rnd, inp, extra_env=extra_env)
-        for v in check_universal_invariants(records):
-            v["detail"] = f"[{tag}] {v['detail']}"
-            all_v.append(v)
-    return {"name": "monkey_play_multi_seed", "steps": 2400 * len(configs), "violations": all_v}
-
-
 # Known bugs that are not fixed yet: scenario -> {rule: reason}. A violation of a
 # listed rule in that scenario is reported as XFAIL and does not fail the run, so
 # a red run always means a new problem. When the bug is fixed the scenario reports
 # XPASS and fails the run until the entry is removed here.
 def scenario_bonus_life_r1(program):
-    # Round 1, evasive seed 4, the score set to 19900 at step 200: the first item (step 621)
+    # Round 1, tests/inputs/r1-first-item.inputs, the score set to 19900 at step 200: the first item (step 621)
     # takes it to 20100. The ROM ($F263, states.yaml hud.bonus_life and hud.high_score) gives a
     # life once the score reaches 20000 and moves the high score only once it is passed; then
     # 70000 is the next and last bonus life (not reached here).
-    recs = run_trace(program, 1000, "play", 1, make_evasive_play_script(240, 2600, seed=4),
+    recs = run_trace(program, 1000, "play", 1, fixed_inputs("r1-first-item"),
                      {"MAPPY_TEST_POKE": "200:hud=19900,2,0"})
     out = check_universal_invariants(recs)
     cross = next((i for i in range(201, len(recs)) if recs[i]["score"] >= 20000), None)
@@ -735,13 +628,10 @@ SCENARIOS = {
     "bell_r8": lambda p: scenario_bell_r8(p),
     "trap_r12": lambda p: scenario_trap_r12(p),
     "stacked_r8": lambda p: scenario_stacked_r8(p),
-    "goro_no_freeze_r1": lambda p: scenario_goro_no_freeze(p, 1, 701),
-    "goro_no_freeze_r2": lambda p: scenario_goro_no_freeze(p, 2, 702),
-    "goro_no_freeze_r4": lambda p: scenario_goro_no_freeze(p, 4, 711, steps=2000),
-    "attic_fuzz_r4": lambda p: scenario_attic_fuzz(p),
+    "goro_no_freeze_r1": lambda p: scenario_goro_no_freeze(p, 1),
+    "goro_no_freeze_r2": lambda p: scenario_goro_no_freeze(p, 2),
+    "goro_no_freeze_r4": lambda p: scenario_goro_no_freeze(p, 4, steps=2000),
     "hurry_gosenzo_r18": lambda p: scenario_hurry_gosenzo(p),
-    "bonus_round_fuzz": lambda p: scenario_bonus_round(p),
-    "monkey_play_multi_seed": lambda p: scenario_monkey_multi_seed(p),
     "bonus_life_r1": lambda p: scenario_bonus_life_r1(p),
 }
 

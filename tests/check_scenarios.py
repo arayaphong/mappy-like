@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Task B: scenarios, monkey-play and the input they record.
+"""Task B: scenarios, scripted-play and the input they record.
 
 Without MAME (stored master and digests only):
 1. The situation detectors fire exactly where expected on the idle master.
@@ -16,7 +16,7 @@ With MAME (--with-mame, about two minutes):
 8. A no-input scenario with `from` and `to` records exactly those frames of idle.
 
 Needs the stored images (python3 tools/master-record.py idle and
-python3 tools/master-record.py --monkey-play coin-start).
+python3 tools/master-record.py --scripted-play coin-start).
 """
 
 import argparse
@@ -138,7 +138,7 @@ def record(arguments, masters=None, store=None):
 
 
 def check_rerecord():
-    for arguments in (["idle"], ["--monkey-play", "coin-start"]):
+    for arguments in (["idle"], ["--scripted-play", "coin-start"]):
         status, lines = record(arguments)
         check(status == 0 and lines[-1].startswith("Matches"),
               f"master-record {' '.join(arguments)}: exit {status} - {lines[-1]}")
@@ -169,7 +169,7 @@ def check_missing_situation():
         shutil.copy(MASTERS / "situations.yaml", masters)
         (masters / "nocoin.yaml").write_text(
             "name: nocoin\nframes: 1200\nsteps:\n  - on: credit\n    do: press start1\n")
-        status, lines = record(["--monkey-play", "nocoin"], masters, masters / "store")
+        status, lines = record(["--scripted-play", "nocoin"], masters, masters / "store")
         reason = next((l for l in lines if "had not run" in l or "not seen within" in l), lines[-1])
         check(status == 2 and ("had not run" in reason or "not seen within" in reason),
               f"waiting for a situation that never comes fails: exit {status} - {reason[:110]}")

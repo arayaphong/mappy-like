@@ -759,6 +759,32 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             const double t = std::min(1.0, state_sec_ / kKnockbackDurationSec);
             const double dx = interpolate_1d(kLiveKnockbackDx, t * (kLiveKnockbackDx.size() - 1));
             wx_ = knock_origin_wx_ + knock_dir_ * dx;
+            // The knock reads the floor under the cat's feet each step: past the end of
+            // its floor over a shaft it hops off the ledge the way it is knocked; at an end
+            // with no shaft the knock stops there and the stun starts.
+            for (const FloorSegment& fl : ctx.layout.floors) {
+                if (std::abs(fl.uy - uy_) > 2.0) {
+                    continue;
+                }
+                const double min_wx = fl.x_min + kCatLayoutOffsetX;
+                const double max_wx = fl.x_max + kCatLayoutOffsetX;
+                const double from_wx = knock_origin_wx_;
+                if (from_wx < min_wx - 2.0 || from_wx > max_wx + 2.0) {
+                    continue;
+                }
+                if ((knock_dir_ < 0 && wx_ <= min_wx) || (knock_dir_ > 0 && wx_ >= max_wx)) {
+                    const double edge_wx = (knock_dir_ < 0) ? min_wx : max_wx;
+                    const TrampolineShaftDef* sh = find_ledge_shaft(ctx.layout, edge_wx, uy_, knock_dir_);
+                    wx_ = edge_wx;
+                    if (sh != nullptr) {
+                        move_dir_ = knock_dir_;
+                        begin_hop_off_ledge(*sh, knock_dir_);
+                        return;
+                    }
+                    state_sec_ = kKnockbackDurationSec;
+                }
+                break;
+            }
             if (state_sec_ + 1e-9 >= kKnockbackDurationSec) {
                 state_ = State::Stunned;
                 state_sec_ = 0.0;

@@ -119,7 +119,7 @@ MAPPY_FRAMES=7800 timeout -s KILL 300 third_party/mame/mappy mappy -rompath . \
 
 ```bash
 python3 tools/master-record.py idle                      # ไม่ถึง 2 นาทีครั้งแรก ถ้ามีภาพอยู่แล้วราว 15 วินาที
-python3 tools/master-record.py --monkey-play coin-start  # ไม่ถึง 1 นาที
+python3 tools/master-record.py --scripted-play coin-start  # ไม่ถึง 1 นาที
 ```
 
 ทั้งสองคำสั่งต้องจบด้วย `Matches .../tests/masters/<ชื่อ>.sha256` ภาพอยู่ที่ `build/master/idle/` และ `build/master/coin-start/`
@@ -148,7 +148,7 @@ python3 tools/master-record.py --monkey-play coin-start  # ไม่ถึง 1 
 | คำสั่ง | ทำอะไร |
 | --- | --- |
 | `python3 tools/pixel-diff.py --program PROGRAM [--master NAME]` | เทียบภาพของโปรแกรมที่ทดสอบกับ master ที่บันทึกไว้ทีละเฟรม `PROGRAM` ต้องรับ `--headless N --trace-av --input FILE` (ดู `docs/master.md`) |
-| `python3 tools/master-record.py NAME` / `--monkey-play NAME` | สร้างหรือตรวจ master ของฉาก |
+| `python3 tools/master-record.py NAME` / `--scripted-play NAME` | สร้างหรือตรวจ master ของฉาก |
 | `python3 tools/timeline-sheet.py NAME` | สร้างตารางและภาพ timeline จาก `tests/masters/NAME.timeline.yaml` |
 | `python3 tools/master-replay.py --headless N --trace-av` | ตัวแทนโปรแกรมที่ทดสอบ ใช้ลองตัวเปรียบเทียบ |
 

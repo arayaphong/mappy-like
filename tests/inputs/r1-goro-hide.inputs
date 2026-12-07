@@ -1,0 +1,31 @@
+# Fixed lever and button script (one line per step event). Recorded once from the old evasive-play
+# generator and kept as is: tools/fuzz-playtest.py replays it, nothing is drawn at random.
+240 p1_left press
+244 p1_button press
+248 p1_button release
+258 p1_left release
+258 p1_left press
+324 p1_left release
+324 p1_left press
+328 p1_button press
+332 p1_button release
+344 p1_left release
+344 p1_left press
+391 p1_left release
+391 p1_left press
+401 p1_left release
+403 p1_right press
+417 p1_right release
+417 p1_right press
+449 p1_right release
+449 p1_left press
+459 p1_left release
+461 p1_right press
+505 p1_right release
+505 p1_right press
+509 p1_button press
+513 p1_button release
+543 p1_right release
+635 p1_right press
+639 p1_button press
+643 p1_button release

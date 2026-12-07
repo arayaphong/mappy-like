@@ -37,6 +37,9 @@
 #     level_params      round-dependent parameters that change the outcome but
 #                       add no new state (speed, count, layout)
 #     confidence        verified | partial | hypothesis (as in knowledge/README.md)
+#     unverified_because  on hypothesis rows only (variables, transitions, draw rules and
+#                       write sites): why the row could not be verified yet; tests/check_state_catalog.py
+#                       requires it
 #     evidence          list of sources: knowledge ids, ROM addresses, scene frames
 #     reimpl            where reimpl/ keeps this state (docs/reimpl-from-states-plan.md):
 #                       {object, property, note}; object is a class in reimpl/src/,
@@ -843,6 +846,7 @@ variables:
         writer_pcs: ["$C62E"]
         decided_at: ["$C60C"]
         confidence: hypothesis
+        unverified_because: "Goro has to be surprised behind an item and then leave his stand while the sign is up; no master does it and it needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$C62C-$C637", "never seen"]
     level_params: []
     confidence: verified
@@ -1350,6 +1354,7 @@ variables:
         writer_pcs: ["$E5CF", "$E735"]
         decided_at: ["$E581", "$E5C1", "$E5C5", "$E5CB", "$E6E9", "$E727", "$E72B", "$E731"]
         confidence: hypothesis
+        unverified_because: "Which actor carries byte 24 = $38 is not known, so there is no situation to set up yet; the masters never show it"
         evidence: ["$E5BB-$E5D1", "$E721-$E737", "never seen in idle or coin-start; which actor has byte 24 = $38 is not known yet"]
       - from: 1
         to: 0
@@ -1709,6 +1714,7 @@ variables:
         writer_pcs: ["$C4E6"]
         decided_at: ["$C4AE", "$C4B7", "$C4BB", "$C4C9", "$C4D0", "$C4D4"]
         confidence: hypothesis
+        unverified_because: "Goro catches no one in idle or coin-start (the demo and the coin-start play always meet a Meowky first); needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$C4AC-$C4E8", "never seen: Goro catches no one in idle or coin-start"]
       - from: any
         to: "+1"
@@ -2132,6 +2138,7 @@ variables:
         writer_pcs: ["$C26E"]
         decided_at: ["$C260", "$C264"]
         confidence: hypothesis
+        unverified_because: "Mappy has to be thrown by a door or rebounding at the moment a cat touches him; the masters never line this up and it needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$C25C-$C275", "never seen in idle or coin-start"]
       - from: any
         to: "$EC66 / $EC76"
@@ -2140,6 +2147,7 @@ variables:
         writer_pcs: ["$C4DE"]
         decided_at: ["$C4D0", "$C4D4"]
         confidence: hypothesis
+        unverified_because: "As the Meowky case but with Goro; the masters never line this up and it needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$C4CC-$C4E5", "never seen in idle or coin-start"]
       - from: any
         to: "$EDAA"
@@ -2406,6 +2414,7 @@ variables:
         writer_pcs: ["$C985"]
         decided_at: ["$C912", "$C934"]
         confidence: hypothesis
+        unverified_because: "The only wave to lower x in the masters (howto, idle 2727) carries no counted cat and its task stops at 2727, so a poke of the count does not reach it; needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$C983-$C9CB", "not seen: the only wave to lower x in the masters (howto, idle 2727) carries no counted cat, and its task stops at 2727, so a poke of the count does not reach it"]
       - from: "5-8"
         to: 0
@@ -2509,6 +2518,7 @@ variables:
         writer_pcs: ["$C96E", "$C9BC"]
         decided_at: ["$C96A", "$C9B8"]
         confidence: hypothesis
+        unverified_because: "Needs the flipped screen, which only a two-player game on a cocktail cabinet uses: a DIP change (off limits, owner 2026-12-06) and two players (not in reimpl/ scope)"
         evidence: ["$C967-$C96E", "$C9B5-$C9BC", "never seen: the masters do not flip the screen"]
     level_params: []
     confidence: partial
@@ -2873,9 +2883,11 @@ variables:
         writer_pcs: ["$EE58", "$EE66"]
         decided_at: ["$EE5F"]
         confidence: hypothesis
+        unverified_because: "In the poked hurry run the coin stands out its wait after the chimney and the trap floor closes before it walks, so it never falls through; needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$EE56-$EE68", "not seen: the coin stands out its wait after the chimney and the hole closes before it walks"]
     level_params: []
     confidence: hypothesis
+    unverified_because: "The row covers the trap-floor fall only, which no master shows (see its transition); needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$EE56-$EE68"]
     reimpl:
       object: GosenzoActor
@@ -3983,11 +3995,12 @@ variables:
       - from: any
         to: "kind + (state AND 1)"
         when: "The throw lands on the edge of a shaft (foot tile $1A, $1B or $60-$67): the cat drops into the shaft like a hop ($E7E3)"
-        reimpl: "none: a knocked cat in reimpl/ stays on its floor"
+        reimpl: "CatActor DoorKnockback: past the floor end over a shaft -> begin_hop_off_ledge (the way it is knocked); at an end with no shaft the knock stops and the stun starts"
         writer_pcs: ["$ED45"]
         decided_at: ["$ECE6", "$ECEA", "$ECEE", "$ECF2"]
         confidence: hypothesis
-        evidence: ["$ED3B-$ED4D", "never seen in idle or coin-start"]
+        unverified_because: "No master knocks a cat over a shaft edge (seen only in reimpl/, fuzz-playtest goro_no_freeze_r2); needs a purpose-written input script or a poke run (phase 4)"
+        evidence: ["$ED3B-$ED4D", "never seen in idle or coin-start", "reimpl: fuzz-playtest goro_no_freeze_r2 steps 1521-1529 (knocked right at x 385, hops at the floor end 414)"]
       - from: any
         to: "$7B"
         when: "A Meowky landed after a trap floor ($EE9C): the stunned pose"
@@ -4093,6 +4106,7 @@ variables:
         writer_pcs: ["$C30F"]
         decided_at: ["$C2A5", "$C2F4", "$C2FE", "$C309"]
         confidence: hypothesis
+        unverified_because: "No cat bounces on a ceiling in idle or coin-start; needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$C2ED-$C312", "never seen in idle or coin-start (no cat bounced on a ceiling)"]
       - from: handler
         to: "$C228"
@@ -4450,11 +4464,12 @@ variables:
       - from: any
         to: "$D0E6"
         when: "The throw ends over a shaft edge: the hop table, then the fall"
-        reimpl: "none: a knocked cat in reimpl/ stays on its floor"
+        reimpl: "CatActor DoorKnockback: past the floor end over a shaft -> begin_hop_off_ledge (the way it is knocked); at an end with no shaft the knock stops and the stun starts"
         writer_pcs: ["$ED4A"]
         decided_at: ["$ECE6", "$ECEA", "$ECEE", "$ECF2"]
         confidence: hypothesis
-        evidence: ["$ED47-$ED4D", "never seen in idle or coin-start"]
+        unverified_because: "No master knocks a cat over a shaft edge (seen only in reimpl/, fuzz-playtest goro_no_freeze_r2); needs a purpose-written input script or a poke run (phase 4)"
+        evidence: ["$ED47-$ED4D", "never seen in idle or coin-start", "reimpl: fuzz-playtest goro_no_freeze_r2 steps 1521-1529 (knocked right at x 385, hops at the floor end 414)"]
     level_params: []
     confidence: partial
     evidence: ["$ECAA", "$ED4A", "the walk and shaft tables are mappy.move_table's"]
@@ -4495,6 +4510,7 @@ variables:
         writer_pcs: ["$C272"]
         decided_at: ["$C260", "$C264"]
         confidence: hypothesis
+        unverified_because: "A cat has to be knocked into Mappy; never happens in the masters and it needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$C270-$C272", "never seen"]
       - from: 0
         to: 1
@@ -4503,6 +4519,7 @@ variables:
         writer_pcs: ["$C4E2"]
         decided_at: ["$C4D0", "$C4D4"]
         confidence: hypothesis
+        unverified_because: "Goro has to be knocked into Mappy; never happens in the masters and it needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$C4E0-$C4E2", "never seen"]
     level_params: []
     confidence: partial
@@ -4824,6 +4841,7 @@ variables:
         writer_pcs: ["$C466"]
         decided_at: ["$C44B", "$C458"]
         confidence: hypothesis
+        unverified_because: "Goro hiding behind an item while Mappy takes it never happens in the masters (only in reimpl/, fuzz-playtest goro_surprise_r1); needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$C447-$C475", "$D474 = 01 00 (x 10 = 1000)", "never seen in idle or coin-start; reimpl/ fuzz goro_surprise_r1"]
       - from: n
         to: n-1
@@ -4861,6 +4879,7 @@ variables:
         writer_pcs: ["$C46C"]
         decided_at: ["$C44B", "$C458"]
         confidence: hypothesis
+        unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$C464-$C46C", "never seen"]
       - from: n
         to: n-1
@@ -4869,9 +4888,11 @@ variables:
         writer_pcs: ["$C5EE"]
         decided_at: ["$C5F0"]
         confidence: hypothesis
+        unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$C5DB-$C609", "never seen"]
     level_params: []
     confidence: hypothesis
+    unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$C464-$C475", "$C5DB-$C609", "never seen"]
     reimpl:
       object: CatActor
@@ -4898,6 +4919,7 @@ variables:
         writer_pcs: ["$C472"]
         decided_at: ["$C44B", "$C458"]
         confidence: hypothesis
+        unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$C46F-$C472", "never seen"]
       - from: any
         to: "$C60A"
@@ -4906,9 +4928,11 @@ variables:
         writer_pcs: ["$C607"]
         decided_at: ["$C5F0"]
         confidence: hypothesis
+        unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$C5FD-$C607", "never seen"]
     level_params: []
     confidence: hypothesis
+    unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$C5DB-$C637", "$F042 stores the resume address"]
     reimpl:
       object: CatActor
@@ -4932,9 +4956,11 @@ variables:
         writer_pcs: ["$C613", "$C619"]
         decided_at: ["$C60C"]
         confidence: hypothesis
+        unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$C60A-$C619", "never seen"]
     level_params: []
     confidence: hypothesis
+    unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$C60A-$C62B"]
     reimpl:
       object: CatActor
@@ -5314,6 +5340,7 @@ variables:
         writer_pcs: ["$EE63"]
         decided_at: ["$EE5F"]
         confidence: hypothesis
+        unverified_because: "Needs the coin to fall through a trap floor (see gosenzo.state), which the poked run does not show; needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$EE61-$EE63", "not seen (see gosenzo.state)"]
     level_params: []
     confidence: partial
@@ -5378,6 +5405,7 @@ variables:
         writer_pcs: ["$C1C1"]
         decided_at: ["$C18D", "$C193", "$C197", "$C19D"]
         confidence: hypothesis
+        unverified_because: "The coin stayed on the screen in the poked run; needs a purpose-written input script or a poke run (phase 4)"
         evidence: ["$C1BB-$C1C1", "not seen: the coin stayed on the screen in the poked run"]
     level_params: []
     confidence: partial
@@ -6247,6 +6275,7 @@ draw_rules:
     rule: "While the sign is up and Goro stands (state 0), Goro's sprite tile is $7E (surprised) and the sign is sprite $1102 with tile $7F (the 1000 sign), colour 0; once he walks the sign turns colour 3 and stays put. At the end its +$80 byte is cleared; the hide's end also clears it ($1182)"
     writer_pcs: ["$C620", "$C627", "$C629", "$C632", "$C5FD", "$C47E"]
     confidence: hypothesis
+    unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$C5DB-$C637", "$C47E", "never seen in idle or coin-start"]
     reimpl:
       object: CatActor
@@ -6473,6 +6502,7 @@ draw_rules:
     rule: "$BC49: when the first entry of the bonus life table for the DIP setting ($D403 by $1365) is 0, $2039 = $FF (no bonus life) instead of 1"
     writer_pcs: ["$BC68"]
     confidence: hypothesis
+    unverified_because: "Only the default bonus-life DIP setting (20000/70000) can be seen: the other table rows need a DIP change, which is off limits (owner, 2026-12-06)"
     evidence: ["$BC5B-$BC70", "not run: the bonus DIP is left as it is (default 20000/70000)"]
     reimpl:
       object: PlayScene
@@ -6904,6 +6934,7 @@ write_sites:
     category: system
     meaning: "Bookkeeping: $E337 carries into the higher bytes of a counter, stopping at $1005"
     confidence: hypothesis
+    unverified_because: "Needs a bookkeeping counter byte to pass 99, far longer than any master runs"
     evidence: ["$E346-$E358", "not run: no carry in the game-over master"]
   - pc: "$E365"
     category: system
@@ -7204,6 +7235,7 @@ write_sites:
     category: temp
     meaning: "The 1000 sign's sprite output: its y in $13E3 for $F234"
     confidence: hypothesis
+    unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$C5F2-$C5F9", "never seen"]
   - pc: "$AC8D"
     category: temp
@@ -7474,6 +7506,7 @@ write_sites:
     category: system
     meaning: "Main loop: the rack test switch ($4814 bit 2) sets the stage clear flag $2032 every frame, ending the round (a test switch, off by default)"
     confidence: hypothesis
+    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
     evidence: ["$A03A", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$A042"
     category: system
@@ -7494,6 +7527,7 @@ write_sites:
     category: init
     meaning: "Warm restart ($F576, entered when the service switch is on at $A02B): the RAM test of $1020-$10FF keeps the bookkeeping counters $1000-$101F"
     confidence: hypothesis
+    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
     evidence: ["$F5A2", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$F778"
     category: system
@@ -7529,6 +7563,7 @@ write_sites:
     category: system
     meaning: "Service loop: the scroll shown $138B = $1389 when the scroll test starts"
     confidence: hypothesis
+    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
     evidence: ["$F9D3", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FA7F"
     category: system
@@ -7539,66 +7574,79 @@ write_sites:
     category: system
     meaning: "Service loop: the secret key sequence step $1514 + 1 when the next input matches"
     confidence: hypothesis
+    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
     evidence: ["$FAC4", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FAF6"
     category: system
     meaning: "Service loop: the debounced inputs $1500-$1513 cleared when the key sequence is broken"
     confidence: hypothesis
+    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
     evidence: ["$FAF6", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FAFD"
     category: system
     meaning: "Service loop: the key sequence step $1514 cleared when it is broken"
     confidence: hypothesis
+    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
     evidence: ["$FAFD", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FB28"
     category: system
     meaning: "Service loop ($FB26): input history shifted, newest last (4 frames per port at $1500, $1505, $150A, $150F)"
     confidence: hypothesis
+    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
     evidence: ["$FB28", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FB2D"
     category: system
     meaning: "Service loop: input history (inverted copy)"
     confidence: hypothesis
+    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
     evidence: ["$FB2D", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FB31"
     category: system
     meaning: "Service loop: input history"
     confidence: hypothesis
+    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
     evidence: ["$FB31", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FB33"
     category: system
     meaning: "Service loop: this frame's input nibble"
     confidence: hypothesis
+    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
     evidence: ["$FB33", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FB3B"
     category: system
     meaning: "Service loop: the input held for 4 frames (AND of the history)"
     confidence: hypothesis
+    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
     evidence: ["$FB3B", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FBDB"
     category: system
     meaning: "Service loop: the scroll test moves $1389 by 2 a frame with P1 left/right"
     confidence: hypothesis
+    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
     evidence: ["$FBDB", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FBFF"
     category: sound
     meaning: "Service loop: the sound test stops the sound in play ($4040 + $1366)"
     confidence: hypothesis
+    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
     evidence: ["$FBFF", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FC01"
     category: system
     meaning: "Service loop: the sound test goes to the next sound ($1366 + 1)"
     confidence: hypothesis
+    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
     evidence: ["$FC01", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FC0B"
     category: system
     meaning: "Service loop: the sound test wraps to sound 00 after $16"
     confidence: hypothesis
+    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
     evidence: ["$FC0B", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FC0F"
     category: sound
     meaning: "Service loop: the sound test plays sound $1366 ($4040 + $1366 + 1)"
     confidence: hypothesis
+    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
     evidence: ["$FC0F", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FC1E"
     category: system
@@ -7649,6 +7697,7 @@ write_sites:
     category: temp
     meaning: "Sound test: the sound number $1366 + 1 to $138C for the BCD routine $F4C7"
     confidence: hypothesis
+    unverified_because: "Runs only with the service or rack test switch, a DIP change or a failing chip: the masters press neither switch, DIP changes are off limits (owner, 2026-12-06) and an unmodified MAME has no failing chip"
     evidence: ["$FE6D", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
   - pc: "$FEB3"
     category: system
@@ -8049,56 +8098,67 @@ write_sites:
     category: sound
     meaning: "Sound: the main tune (02) cleared (0) (routine $AC7D, sub-phase 2.10)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$AC87: CLR    $4042", "not seen in idle, coin-start or game-over"]
   - pc: "$AC8A"
     category: system
     meaning: "Task switch for the 1UP blink (task 23) +1 (on) (routine $AC7D, sub-phase 2.10)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$AC8A: INC    $144C", "not seen in idle, coin-start or game-over"]
   - pc: "$AC92"
     category: system
     meaning: "Task switch for the demo lever override (task 1) = $01 (routine $AC7D, sub-phase 2.10)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$AC92: STA    $1440", "not seen in idle, coin-start or game-over"]
   - pc: "$AC9C"
     category: system
     meaning: "Task switch for the demo button override (task 2) = $01 (routine $AC7D, sub-phase 2.10)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$AC9C: STA    $1441", "not seen in idle, coin-start or game-over"]
   - pc: "$ACBA"
     category: sound
     meaning: "Sound: the bonus score sound (09) = $01 (routine $AC7D, sub-phase 2.10)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$ACBA: STA    $4049", "not seen in idle, coin-start or game-over"]
   - pc: "$AD26"
     category: sound
     meaning: "Sound: the note length multiplier (4 normal, 3 in a hurry) = $03 (routine $ACC9, sub-phase 2.10)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$AD26: STA    $40E2", "not seen in idle, coin-start or game-over"]
   - pc: "$AD2E"
     category: system
     meaning: "vblank_slow_timer (Decremented every 256 VBlanks when $13B0 wraps to 0) = A (LDA    $4,X) (routine $ACC9, sub-phase 2.10)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$AD2E: STA    $13B8", "not seen in idle, coin-start or game-over"]
   - pc: "$AD33"
     category: system
     meaning: "Task switch for the demo lever override (task 1) = $00 (routine $ACC9, sub-phase 2.10)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$AD33: STA    $1440", "not seen in idle, coin-start or game-over"]
   - pc: "$AD3D"
     category: system
     meaning: "Task switch for the demo button override (task 2) = $00 (routine $ACC9, sub-phase 2.10)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$AD3D: STA    $1441", "not seen in idle, coin-start or game-over"]
   - pc: "$AD82"
     category: system
     meaning: "Task switch for the hurry coin and Gosenzo (task 7) +1 (on) (routine $AD48, sub-phase 2.11)"
     confidence: hypothesis
+    unverified_because: "Hurry-up: no master stays in a round long enough without a poke, and the poked run was not watched for this write; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$AD82: INC    $1453", "not seen in idle, coin-start or game-over"]
   - pc: "$AD85"
     category: sound
     meaning: "Sound: the hurry alarm (0F) +1 (on) (routine $AD48, sub-phase 2.11)"
     confidence: hypothesis
+    unverified_because: "Hurry-up: no master stays in a round long enough without a poke, and the poked run was not watched for this write; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$AD85: INC    $404F", "not seen in idle, coin-start or game-over"]
   - pc: "$AD8D"
     category: sound
@@ -8109,36 +8169,43 @@ write_sites:
     category: sound
     meaning: "Sound: the main tune (02) cleared (0) (routine $AD8B, sub-phase 2.3)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$ADA0: CLR    $4042", "not seen in idle, coin-start or game-over"]
   - pc: "$ADA5"
     category: sound
     meaning: "Sound: the note length multiplier (4 normal, 3 in a hurry) = $04 (routine $AD8B, sub-phase 2.3)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$ADA5: STA    $40E2", "not seen in idle, coin-start or game-over"]
   - pc: "$ADA8"
     category: system
     meaning: "Task switch for Mappy's task (4) cleared (0) (routine $AD8B, sub-phase 2.3)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$ADA8: CLR    $1442", "not seen in idle, coin-start or game-over"]
   - pc: "$ADAB"
     category: system
     meaning: "Task switch for the microwave door flash (task 14) cleared (0) (routine $AD8B, sub-phase 2.3)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$ADAB: CLR    $1449", "not seen in idle, coin-start or game-over"]
   - pc: "$ADF2"
     category: system
     meaning: "Task switch for the 1UP blink (task 23) +1 (on) (routine $ADE4, sub-phase 2.3)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$ADF2: INC    $144C", "not seen in idle, coin-start or game-over"]
   - pc: "$ADFD"
     category: sound
     meaning: "Sound: the hurry alarm (0F) cleared (0) (routine $ADFA, sub-phase 2.3)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$ADFD: CLR    $404F", "not seen in idle, coin-start or game-over"]
   - pc: "$AE05"
     category: sound
     meaning: "Sound: the round clear tune (05) +1 (on) (routine $AE05, sub-phase 2.3)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$AE05: INC    $4045", "not seen in idle, coin-start or game-over"]
   - pc: "$AE34"
     category: sound
@@ -8194,131 +8261,157 @@ write_sites:
     category: system
     meaning: "Task switch for the demo lever override (task 1) = A (routine $AE16, sub-phase 2.14b)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B03F: STA    $1440", "not seen in idle, coin-start or game-over"]
   - pc: "$B06D"
     category: sound
     meaning: "Sound: the bonus round intro (0C) = $01 (routine $B05F, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B06D: STA    $404C", "not seen in idle, coin-start or game-over"]
   - pc: "$B0A4"
     category: system
     meaning: "Task switch for the bonus round balloons (task 20) +1 (on) (routine $B083, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B0A4: INC    $1452", "not seen in idle, coin-start or game-over"]
   - pc: "$B125"
     category: system
     meaning: "Task switch for the bonus round balloons (task 20) cleared (0) (routine $B125, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B125: CLR    $1452", "not seen in idle, coin-start or game-over"]
   - pc: "$B253"
     category: system
     meaning: "Task switch for Goro movement (task 11) +1 (on) (routine $B21E, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B253: INC    $1445", "not seen in idle, coin-start or game-over"]
   - pc: "$B2CD"
     category: system
     meaning: "Task switch for the bonus round balloons (task 20) +1 (on) (routine $B2C7, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B2CD: INC    $1452", "not seen in idle, coin-start or game-over"]
   - pc: "$B2DA"
     category: system
     meaning: "Task switch for Mappy's task (4) +1 (on) (routine $B2D5, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B2DA: INC    $1442", "not seen in idle, coin-start or game-over"]
   - pc: "$B2DD"
     category: system
     meaning: "Task switch for trampolines (task 13) +1 (on) (routine $B2D5, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B2DD: INC    $1448", "not seen in idle, coin-start or game-over"]
   - pc: "$B2E2"
     category: system
     meaning: "Task switch for the demo lever override (task 1) = $00 (routine $B2D5, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B2E2: STA    $1440", "not seen in idle, coin-start or game-over"]
   - pc: "$B2ED"
     category: system
     meaning: "Task switch for Mappy's task (4) -1 (routine $B2ED, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B2ED: DEC    $1442", "not seen in idle, coin-start or game-over"]
   - pc: "$B2F5"
     category: system
     meaning: "Task switch for Mappy's task (4) +1 (on) (routine $B2F5, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B2F5: INC    $1442", "not seen in idle, coin-start or game-over"]
   - pc: "$B2FA"
     category: sound
     meaning: "Sound: the bonus round tune (0B) = $01 (routine $B2F5, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B2FA: STA    $404B", "not seen in idle, coin-start or game-over"]
   - pc: "$B349"
     category: system
     meaning: "Task switch for Mappy's task (4) cleared (0) (routine $B303, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B349: CLR    $1442", "not seen in idle, coin-start or game-over"]
   - pc: "$B34C"
     category: system
     meaning: "Task switch for trampolines (task 13) cleared (0) (routine $B303, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B34C: CLR    $1448", "not seen in idle, coin-start or game-over"]
   - pc: "$B34F"
     category: system
     meaning: "Task switch for the bonus round balloons (task 20) cleared (0) (routine $B303, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B34F: CLR    $1452", "not seen in idle, coin-start or game-over"]
   - pc: "$B352"
     category: sound
     meaning: "Sound: the bonus round tune (0B) cleared (0) (routine $B303, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B352: CLR    $404B", "not seen in idle, coin-start or game-over"]
   - pc: "$B37E"
     category: sound
     meaning: "Sound: the bonus tally step (10) = $01 (routine $B303, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B37E: STA    $4050", "not seen in idle, coin-start or game-over"]
   - pc: "$B391"
     category: sound
     meaning: "Sound: the bonus tally step (10) = $01 (routine $B38F, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B391: STA    $4050", "not seen in idle, coin-start or game-over"]
   - pc: "$B3A4"
     category: sound
     meaning: "Sound: the bonus tally step (10) = $01 (routine $B3A2, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B3A4: STA    $4050", "not seen in idle, coin-start or game-over"]
   - pc: "$B3B7"
     category: sound
     meaning: "Sound: the bonus tally step (10) = $01 (routine $B3B5, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B3B7: STA    $4050", "not seen in idle, coin-start or game-over"]
   - pc: "$B3F1"
     category: sound
     meaning: "Sound: the item / balloon sound (08) +1 (on) (routine $B3BD, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B3F1: INC    $4048", "not seen in idle, coin-start or game-over"]
   - pc: "$B3FC"
     category: system
     meaning: "Task switch for Goro movement (task 11) cleared (0) (routine $B303, sub-phase 2.13a)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B3FC: CLR    $1445", "not seen in idle, coin-start or game-over"]
   - pc: "$B426"
     category: sound
     meaning: "Sound: the bonus round end tune (11) = $78 (routine $B419, sub-phase 2.13b)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B426: STA    $4051", "not seen in idle, coin-start or game-over"]
   - pc: "$B44F"
     category: system
     meaning: "Task switch for the bonus round balloons (task 20) = $EE (routine $B42C, sub-phase 2.13b)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B44F: STA    $1452", "not seen in idle, coin-start or game-over"]
   - pc: "$B683"
     category: system
     meaning: "Task switch for the bonus round balloons (task 20) cleared (0) (routine $B67B, sub-phase 2.13b)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$B683: CLR    $1452", "not seen in idle, coin-start or game-over"]
   - pc: "$B739"
     category: system
     meaning: "Latch: screen flipped (player 2 of a cocktail cabinet) (routine $B734, sub-phase 2.14a)"
     confidence: hypothesis
+    unverified_because: "Only a two-player game on a cocktail cabinet flips the screen: a DIP change (off limits, owner 2026-12-06) and two players (not in reimpl/ scope)"
     evidence: ["$B739: STA    $5005", "not seen in idle, coin-start or game-over"]
   - pc: "$B73E"
     category: system
@@ -8424,51 +8517,61 @@ write_sites:
     category: system
     meaning: "Task switch for Goro movement (task 11) +1 (on) (routine $B9E8, sub-phase 2.14c)"
     confidence: hypothesis
+    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
     evidence: ["$BA2C: INC    $1445", "not seen in idle, coin-start or game-over"]
   - pc: "$BA2F"
     category: sound
     meaning: "Sound: the name entry tune (0D) +1 (on) (routine $B9E8, sub-phase 2.14c)"
     confidence: hypothesis
+    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
     evidence: ["$BA2F: INC    $404D", "not seen in idle, coin-start or game-over"]
   - pc: "$BA77"
     category: system
     meaning: "Task switch for the demo lever override (task 1) = $00 (routine $BA4A, sub-phase 2.14c)"
     confidence: hypothesis
+    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
     evidence: ["$BA77: STA    $1440", "not seen in idle, coin-start or game-over"]
   - pc: "$BA81"
     category: system
     meaning: "Task switch for the demo button override (task 2) = $00 (routine $BA4A, sub-phase 2.14c)"
     confidence: hypothesis
+    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
     evidence: ["$BA81: STA    $1441", "not seen in idle, coin-start or game-over"]
   - pc: "$BAF5"
     category: system
     meaning: "The frame timer $13B5 cleared (0) (routine $BA8C, sub-phase 2.14c)"
     confidence: hypothesis
+    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
     evidence: ["$BAF5: CLR    $13B5", "not seen in idle, coin-start or game-over"]
   - pc: "$BB2A"
     category: sound
     meaning: "Sound: the name entry tune (0D) cleared (0) (routine $BB27, sub-phase 2.14c)"
     confidence: hypothesis
+    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
     evidence: ["$BB2A: CLR    $404D", "not seen in idle, coin-start or game-over"]
   - pc: "$BB5E"
     category: sound
     meaning: "Sound: the tune after the name entry (0E) = $01 (routine $BB56, sub-phase 2.14c)"
     confidence: hypothesis
+    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
     evidence: ["$BB5E: STA    $404E", "not seen in idle, coin-start or game-over"]
   - pc: "$BB63"
     category: system
     meaning: "The sleep timer $13B2 = $E0 (routine $BB56, sub-phase 2.14c)"
     confidence: hypothesis
+    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
     evidence: ["$BB63: STA    $13B2", "not seen in idle, coin-start or game-over"]
   - pc: "$BB93"
     category: system
     meaning: "The sleep timer $13B2 = $B4 (routine $BB89, sub-phase 2.14c)"
     confidence: hypothesis
+    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
     evidence: ["$BB93: STA    $13B2", "not seen in idle, coin-start or game-over"]
   - pc: "$BBC1"
     category: system
     meaning: "Task switch for Goro movement (task 11) cleared (0) (routine $BBAF, sub-phase 2.14c)"
     confidence: hypothesis
+    unverified_because: "Name entry: no master records a new high score with a name entry (that master waits for the owner, 2026-12-06)"
     evidence: ["$BBC1: CLR    $1445", "not seen in idle, coin-start or game-over"]
   - pc: "$BC40"
     category: system
@@ -8564,11 +8667,13 @@ write_sites:
     category: system
     meaning: "Task switch for the Goro score sign (task 12) = $5A (routine $C45A, sub-phase 2.9)"
     confidence: hypothesis
+    unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$C469: STA    $1451", "not seen in idle, coin-start or game-over"]
   - pc: "$C601"
     category: system
     meaning: "Task switch for the Goro score sign (task 12) cleared (0) (routine $C5DB, sub-phase 2.9)"
     confidence: hypothesis
+    unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$C601: CLR    $1451", "not seen in idle, coin-start or game-over"]
   - pc: "$C6EB"
     category: system
@@ -8589,6 +8694,7 @@ write_sites:
     category: sound
     meaning: "Sound: the item / balloon sound (08) = $01 (routine $CE80, sub-phase 2.13b)"
     confidence: hypothesis
+    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$CED3: STA    $4048", "not seen in idle, coin-start or game-over"]
   - pc: "$CF87"
     category: system
@@ -8614,11 +8720,13 @@ write_sites:
     category: sound
     meaning: "Sound: the stunned cat sound (12) +1 (on) (routine $EDC1, sub-phase 2.12a)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$EE28: INC    $4052", "not seen in idle, coin-start or game-over"]
   - pc: "$EED0"
     category: sound
     meaning: "Sound: the stunned cat sound (12) +1 (on) (routine $EE56, sub-phase 2.12b)"
     confidence: hypothesis
+    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$EED0: INC    $4052", "not seen in idle, coin-start or game-over"]
   - pc: "$F031"
     category: sound
@@ -8629,16 +8737,19 @@ write_sites:
     category: system
     meaning: "Task switch for the score redraw (task 24) = $01 (routine $F263, sub-phase 2.16)"
     confidence: hypothesis
+    unverified_because: "A bonus life: no master reaches 20000 points without a poke, and the poked run was not watched for this write; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$F272: STA    $144D", "not seen in idle, coin-start or game-over"]
   - pc: "$F324"
     category: sound
     meaning: "Sound: the bonus life jingle (04) = $FF (routine $F263, sub-phase 2.16)"
     confidence: hypothesis
+    unverified_because: "A bonus life: no master reaches 20000 points without a poke, and the poked run was not watched for this write; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$F324: STA    $4044", "not seen in idle, coin-start or game-over"]
   - pc: "$F331"
     category: sound
     meaning: "Sound: the bonus life jingle (04) = A (LDA    $3,X) (routine $F263, sub-phase 2.16)"
     confidence: hypothesis
+    unverified_because: "A bonus life: no master reaches 20000 points without a poke, and the poked run was not watched for this write; needs a purpose-written input script or a poke run (phase 4)"
     evidence: ["$F331: STA    $4044", "not seen in idle, coin-start or game-over"]
   - pc: "$F506"
     category: system
@@ -8694,31 +8805,37 @@ write_sites:
     category: system
     meaning: "Latch: IRQ off and acknowledged (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
     confidence: hypothesis
+    unverified_because: "Runs only on the warm restart after the service switch ($F576); the masters never press it"
     evidence: ["$F578: STA    $5002", "not seen in idle, coin-start or game-over"]
   - pc: "$F57B"
     category: system
     meaning: "Latch: screen not flipped (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
     confidence: hypothesis
+    unverified_because: "Runs only on the warm restart after the service switch ($F576); the masters never press it"
     evidence: ["$F57B: STA    $5004", "not seen in idle, coin-start or game-over"]
   - pc: "$F57E"
     category: system
     meaning: "Latch: sound CPU held in reset (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
     confidence: hypothesis
+    unverified_because: "Runs only on the warm restart after the service switch ($F576); the masters never press it"
     evidence: ["$F57E: STA    $500A", "not seen in idle, coin-start or game-over"]
   - pc: "$F581"
     category: system
     meaning: "Latch: I/O chips held in reset (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
     confidence: hypothesis
+    unverified_because: "Runs only on the warm restart after the service switch ($F576); the masters never press it"
     evidence: ["$F581: STA    $5008", "not seen in idle, coin-start or game-over"]
   - pc: "$F584"
     category: system
     meaning: "Latch: sound output off (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
     confidence: hypothesis
+    unverified_because: "Runs only on the warm restart after the service switch ($F576); the masters never press it"
     evidence: ["$F584: STA    $5006", "not seen in idle, coin-start or game-over"]
   - pc: "$F5A4"
     category: system
     meaning: "Watchdog kick (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
     confidence: hypothesis
+    unverified_because: "Runs only on the warm restart after the service switch ($F576); the masters never press it"
     evidence: ["$F5A4: STB    $8000", "not seen in idle, coin-start or game-over"]
   - pc: "$F67A"
     category: system
@@ -8749,6 +8866,7 @@ write_sites:
     category: system
     meaning: "Watchdog kick (routine $F6A0, sub-phase 2.17b)"
     confidence: hypothesis
+    unverified_because: "The self test's endless watchdog loop after a failing RAM/ROM check; an unmodified MAME has no failing chip"
     evidence: ["$F6FC: STB    $8000", "not seen in idle, coin-start or game-over"]
   - pc: "$F71D"
     category: system
@@ -8784,6 +8902,7 @@ write_sites:
     category: system
     meaning: "Watchdog kick (routine $F6A0, sub-phase 2.17b)"
     confidence: hypothesis
+    unverified_because: "The self test's endless watchdog loop after a failing RAM/ROM check; an unmodified MAME has no failing chip"
     evidence: ["$F763: STB    $8000", "not seen in idle, coin-start or game-over"]
   - pc: "$F783"
     category: system
@@ -8939,6 +9058,7 @@ write_sites:
     category: system
     meaning: "The sound test repeat timer $13B4 cleared (0) (routine $FB3E, sub-phase 2.17b)"
     confidence: hypothesis
+    unverified_because: "Sound test of the service mode; the masters never press the service switch"
     evidence: ["$FBF6: CLR    $13B4", "not seen in idle, coin-start or game-over"]
   - pc: "$FC3F"
     category: system
@@ -9059,6 +9179,7 @@ write_sites:
     category: system
     meaning: "Latch: IRQ on (routine $FF01 main_vblank_irq, sub-phase 2.17b)"
     confidence: hypothesis
+    unverified_because: "The IRQ returns early here only while the service switch pauses the game ($4814 bit 3); the masters never press it"
     evidence: ["$FF1F: STA    $5003", "not seen in idle, coin-start or game-over"]
   - pc: "$FF64"
     category: system

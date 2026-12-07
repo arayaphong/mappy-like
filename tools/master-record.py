@@ -2,7 +2,7 @@
 """master-record: run MAME unmodified and store a scenario as a master.
 
     python3 tools/master-record.py idle                        no input
-    python3 tools/master-record.py --monkey-play coin-start    scripted play
+    python3 tools/master-record.py --scripted-play coin-start    scripted play
     ... --update                                               record in Git
 
 A scenario is tests/masters/NAME.yaml (see tools/lib/play.py).
@@ -12,7 +12,7 @@ keeps frames `from` to `to`, or, without `to`, runs until its `stop`
 situation starts for the given time (for idle: the second NAMCO PRESENTS.,
 where the attract loop begins again), with `frames` as a ceiling.
 
---monkey-play: the scenario's `steps` run inside MAME once per VBlank, waiting
+--scripted-play: the scenario's `steps` run inside MAME once per VBlank, waiting
 for screen situations (tests/masters/situations.yaml) and pressing buttons.
 The events actually applied are what the master records: they go to
 tests/masters/NAME.inputs, and a program under test receives exactly those
@@ -57,7 +57,7 @@ def record(scenario, store, mame=MAME, rom_path=ROOT):
         situations_file(situations, directory / "situations.txt")
         environment = {"MAPPY_SITUATIONS": str(directory / "situations.txt"),
                        "MAPPY_EVENTS_OUT": str(directory / "events.txt")}
-        if scenario.monkey:
+        if scenario.scripted:
             (directory / "plan.txt").write_text("\n".join(compile_plan(scenario, situations)) + "\n")
             environment["MAPPY_PLAN"] = str(directory / "plan.txt")
         if scenario.stop:
@@ -110,7 +110,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("scenario", help="scenario name in tests/masters")
-    parser.add_argument("--monkey-play", action="store_true",
+    parser.add_argument("--scripted-play", action="store_true",
                         help="run the scenario's scripted steps (scenarios with `steps`)")
     parser.add_argument("--update", action="store_true",
                         help="record the master in tests/masters instead of checking it")
@@ -123,9 +123,9 @@ def main():
 
     try:
         scenario = load_scenario(args.scenario, args.masters)
-        if scenario.monkey != args.monkey_play:
-            raise MasterError(f"{args.scenario}.yaml has {'' if scenario.monkey else 'no '}steps: "
-                              f"run {'with' if scenario.monkey else 'without'} --monkey-play")
+        if scenario.scripted != args.scripted_play:
+            raise MasterError(f"{args.scenario}.yaml has {'' if scenario.scripted else 'no '}steps: "
+                              f"run {'with' if scenario.scripted else 'without'} --scripted-play")
         store = args.store / scenario.name
         started = time.monotonic()
         digests, events, written = record(scenario, store, args.mame, args.rom_path)

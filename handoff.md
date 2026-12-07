@@ -19,6 +19,24 @@
 
 ## บันทึก
 
+### 2026-12-07: เฟส 2.17a: ตัวช่วยวาดและตัวพักงานของ scheduler (41/41)
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก `91cfd9f`
+**ทำอะไรไป**
+- **อ่านโค้ด** `$A96B–$A993`, `$D08A–$D0E4`, `$E000–$E05D`, `$F042`, `$F234–$F262`, `$F35B–$F503` (รายละเอียดใน `knowledge/flow/system-helpers.md` ไฟล์ใหม่)
+- **`states.yaml`:** กฎวาด `hud.life_badges`, `hud.credit_line`, `hud.sprite_position` (`verified`), `flow.bonus_life_text` (`partial`) และ write site 23 จุด (ตัวพักงาน, ล้างจอ, วาดข้อความ, แปลง BCD)
+- **สคริปต์ปุ่มใหม่** `tests/masters/states/ten-credits.inputs` (หยอด 11 เหรียญ) ให้ทางเครดิตสองหลัก `$E040`/`$E047` รัน (เฟรม 985)
+- **แก้ `reimpl/`:** ข้อความ "1ST/2ND BONUS FOR" ของหน้า PUSH START และ self test สร้างจาก `kBonusLifeScores` ด้วย `bonus_life_line()` (เดิมเขียนตายตัวสองที่)
+- แผน (สถานะ, แถว 2.17a), roadmap 2 ที่, ดัชนี `knowledge/README.md`
+**ตรวจแล้ว** `runchecks.sh` ผ่าน (fuzz-playtest 16/16; `check_range_and_assets` รันซ้ำหลังแก้ช่องว่างของข้อความแล้วผ่านทั้งหมด), `check_state_catalog` ผ่าน (116/71/114), `write-scan` 2.17a = 41/41; `CREDIT 10` ของ `reimpl/` ตรงกับ MAME ทุกพิกเซลที่ `states/ten-credits` เฟรม 990
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** free play, จอกลับของตู้ cocktail และตารางชีวิตเพิ่มแบบอื่น (หลักแสน, `AND FOR EVERY`) ต้องเปลี่ยน DIP จึงไม่ได้รัน; จุดที่สคริปต์จัดแล้วของ 2.17a (stack 12) จะอ้างพร้อมกันใน 2.17b
+**ข้อควรรู้**
+- ข้อความชีวิตเพิ่มคือ "1ST BONUS FOR" + ช่องว่าง 1 ตัว + หลักแสน (`1` หรือว่าง) + หลักหมื่นและหลักพัน + "000 PTS." ถ้าเกินช่องว่างหนึ่งตัวหน้า self test (เฟรม 780) จะไม่ตรง
+- สคริปต์ปุ่มใน `tests/masters/states/` ใช้กับ `rom-probe.py --scenario states/NAME` ได้โดยไม่ต้องบันทึก master
+**งานถัดไป** เฟส 2.17b (boot, self test, service mode, IRQ และอ้างจุดที่สคริปต์จัดแล้วทั้งหมด)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-07, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-07: เฟส 2.16: คะแนน คะแนนสูง ชีวิตเพิ่ม ธงด่าน และขอบมุมกล้อง (56/56)
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก `5e87aee` (โค้ดและเอกสารของเฟสนี้; บันทึกนี้อยู่ใน commit ถัดไป)

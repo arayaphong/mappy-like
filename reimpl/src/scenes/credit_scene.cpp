@@ -230,8 +230,9 @@ void CreditScene::collect_draw_commands(FrameDrawList& out) const {
     put_credit_text(5, 11, colors::kGreen, "PUSH START BUTTON");
     put_credit_text(7, 14, colors::kYellow,
                     (effective_credits >= 2) ? "1 OR 2 PLAYERS" : "1 PLAYER ONLY");
-    put_credit_text(1, 18, colors::kCream, "1ST BONUS FOR  20000 PTS.");
-    put_credit_text(1, 20, colors::kCream, "2ND BONUS FOR  70000 PTS.");
+    for (int i = 0; i < bonus_life_line_count(); ++i) {
+        put_credit_text(1, 18 + 2 * i, colors::kCream, bonus_life_line(i));
+    }
     put_credit_text(7, 26, colors::kCream, "\xC2\xA9 1983 NAMCO");
     put_credit_text(4, 28, colors::kCream, "ALL RIGHTS RESERVED");
 

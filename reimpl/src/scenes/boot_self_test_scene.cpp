@@ -111,8 +111,9 @@ void BootSelfTestScene::collect_draw_commands(FrameDrawList& out) const {
             put_stage(out, 2, 19, kCream, "SOUND  00");
             put_stage(out, 2, 21, kCream, "ATS    ON");
             put_stage(out, 2, 23, kCream, "RND   OFF");
-            put_stage(out, 2, 26, kCream, "1ST BONUS FOR  20000 PTS.");
-            put_stage(out, 2, 28, kCream, "2ND BONUS FOR  70000 PTS.");
+            for (int i = 0; i < bonus_life_line_count(); ++i) {
+                put_stage(out, 2, 26 + 2 * i, kCream, bonus_life_line(i).c_str());
+            }
             break;
 
         case 6:

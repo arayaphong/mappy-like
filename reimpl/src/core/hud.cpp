@@ -30,6 +30,24 @@ bool add_score(HudState& hud, int points) {
     return false;
 }
 
+int bonus_life_line_count() {
+    return static_cast<int>(kBonusLifeScores.size());
+}
+
+std::string bonus_life_line(int index) {
+    static constexpr std::array<const char*, 2> kOrdinals = {"1ST", "2ND"};
+    if (index < 0 || index >= bonus_life_line_count()) {
+        return {};
+    }
+    const int thousands = kBonusLifeScores[static_cast<std::size_t>(index)] / 1000;
+    std::string text = std::string(kOrdinals[static_cast<std::size_t>(index)]) + " BONUS FOR ";
+    text += (thousands >= 100) ? '1' : ' ';
+    text += static_cast<char>('0' + (thousands / 10) % 10);
+    text += static_cast<char>('0' + thousands % 10);
+    text += "000 PTS.";
+    return text;
+}
+
 void put_grid_text(std::vector<TextDrawCmd>& dst,
                    int col,
                    int row,

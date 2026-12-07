@@ -27,6 +27,12 @@ struct HudState {
 // true when a life was given (the caller plays sfx_extra_life).
 bool add_score(HudState& hud, int points);
 
+// The bonus-life lines of the coin screen and the self test, from the same bonus-life scores
+// add_score uses: "1ST BONUS FOR  20000 PTS." (the hundred-thousands digit is '1' or blank,
+// the ten-thousands and thousands digits are always drawn).
+int bonus_life_line_count();
+std::string bonus_life_line(int index);
+
 // Place UTF-8 text on the upright 28x36 portrait character grid.
 void put_grid_text(std::vector<TextDrawCmd>& dst,
                    int col,

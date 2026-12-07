@@ -6794,6 +6794,60 @@ draw_rules:
       note: "emit_hud draws the flags from the round, capped at kMaxFlaggedRound (49)"
     params: []
 
+  - id: hud.life_badges
+    object: hud
+    derived_from: [hud.lives]
+    rule: "$D0AB draws one badge per life in reserve ($2030, at most 5): 2x2 tiles $FC-$FF in attr $0F from $079D leftwards, 2 columns a badge; none when it is 0. Called when a life is taken at a round start ($AB22-$AB33 first blanks $0793-$079D on both rows) and after a bonus life ($F357, badges only added)"
+    writer_pcs: ["$D0BF", "$D0C1", "$D0C6", "$D0C8", "$D0CD", "$D0D0", "$D0D5", "$D0D8"]
+    confidence: verified
+    evidence: ["$D0AB-$D0E4", "$AB22-$AB33", "$F357", "coin-start 872 (2 badges at the game start), 1870 (1 badge after the first miss; at 2616 none is left to draw)", "coin-start with the score poked to 19990 in the bonus round: 2129 (a third badge)", "pixel-identical with reimpl/ in coin-start 1134-2999 (the known gaps of 2.14b aside)"]
+    reimpl:
+      object: HudState
+      property: reserve_lives
+      note: "emit_hud draws the badges while show_lives is on"
+    params:
+      - {name: max_badges, rom: 5, rom_unit: count, reimpl: 5, reimpl_unit: count, evidence: ["$D0B0-$D0B4"]}
+
+  - id: hud.credit_line
+    object: hud
+    derived_from: [flow.mode]
+    rule: "$E000 (at boot's end, each coin and each start): the bottom bar $07B0-$07BF is blanked and $0FB3-$0FBB set to attr $42; with the coin DIP at free play ($4802 low nibble $F) 'FREE PLAY' is written from $07BB, else 'CREDIT' from $07BB then the credits from the custom I/O ($4802 tens, $4803 units): two digits at $07B4/$07B3 when the tens are not 0, else the units at $07B4 and a blank at $07B3"
+    writer_pcs: ["$E006", "$E013", "$E040", "$E047", "$E04F", "$E053"]
+    confidence: verified
+    evidence: ["$E000-$E05D", "idle 789 (CREDIT 0)", "coin-start 789-869 (CREDIT 0, then CREDIT 1 from 809, CREDIT 0 again at the start)", "states/ten-credits (11 coins from 805): 985 (CREDIT 10, $E040/$E047)", "pixel-identical with reimpl/ at states/ten-credits 990", "free play not run: it needs a DIP change"]
+    reimpl:
+      object: HudState
+      property: credits
+      note: "emit_hud writes 'CREDIT ' and the number; reimpl/ has no free play setting"
+    params: []
+
+  - id: hud.sprite_position
+    object: hud
+    derived_from: [flow.scroll]
+    rule: "$F234 places a sprite on screen from its world x (D) and y ($13E3): screen x = x - $13CC (hud.view_bounds) + $11 into the +$80 byte, screen y = y + $38 split into the +$81 byte (low) and the +$101 byte (high bit); with the screen flipped for player 2 of a cocktail cabinet ($1393 set) x = $E1 - (x - $13CC) and y = $129 - y"
+    writer_pcs: ["$F243", "$F25A", "$F25E"]
+    confidence: verified
+    evidence: ["$F234-$F262", "idle and coin-start every frame from 876 (callers $C1A6 cats, $C370, $C5BC Goro, $CD66 bells, $CF1B balloons, $D015 ...)", "pixel-identical with reimpl/ in the how-to, the demo and coin-start", "flipped screen not run: cocktail cabinet only (DIP)"]
+    reimpl:
+      object: Camera
+      property: sprite_to_screen_x
+      note: "reimpl/ keeps world coordinates and places sprites with the camera; no flipped screen"
+    params:
+      - {name: sprite_x_origin, rom: 17, rom_unit: px, reimpl: 17.0, reimpl_unit: px, evidence: ["$F241"]}
+
+  - id: flow.bonus_life_text
+    object: flow
+    derived_from: [hud.bonus_life]
+    rule: "The bonus-life lines of the coin screen ($A9D3-$A9FF) and the self test ($FE48-$FE65) from the extend table chosen by the DIP ($D403 + 2 x $1365): 'BONUS NOTHING' ($F3E2) when its first byte is 0, else '1ST BONUS FOR' ($F3EB), '2ND BONUS FOR' ($F3F9, the first plus the second byte) and 'AND FOR EVERY' ($F430, a repeating table) with the thousands in BCD drawn over the string's '000 PTS.': '1' in the hundred-thousands column when the value is $A0 or more, then the tens and units digits"
+    writer_pcs: ["$F413", "$F422", "$F42B", "$F444", "$F452", "$F45A"]
+    confidence: partial
+    evidence: ["$F3E2-$F45E", "$A9D3-$A9FF", "$FE48-$FE70", "coin-start 780 (self test: 1ST BONUS FOR 20000, 2ND BONUS FOR 70000), 802 (the coin screen)", "pixel-identical with reimpl/ in coin-start 806-1132", "$F413, $F444 (100,000 or more) and the other tables not run: they need a DIP change"]
+    reimpl:
+      object: CreditScene
+      property: bonus_life_line
+      note: "bonus_life_line() in core/hud builds the lines from kBonusLifeScores, the table add_score uses; the self test uses it too"
+    params: []
+
 write_sites:
   - pc: "$E342"
     category: system
@@ -7250,3 +7304,118 @@ write_sites:
     meaning: "After a bonus round: $203E cleared for the next round (counted at $B92E, read at $B741, flow 2.14)"
     confidence: partial
     evidence: ["$B67F", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3), no input: Mappy falls in the pit at 3088, EARNINGS from 3135: 3712"]
+  - pc: "$D098"
+    category: system
+    meaning: "Coroutine sleep without the coin check ($D093, task 0 only): the return address goes to $13A0; when the frame timer $13B2 reaches 0, $D0A7 makes task 0 resume there"
+    confidence: verified
+    evidence: ["$D093-$D0AA", "coin-start 790-2803"]
+  - pc: "$A96D"
+    category: system
+    meaning: "Sleep with the coin check ($A96B): the resume address in $1399; each frame $A976 checks the credits and goes to the coin screen ($A994) when there are some"
+    confidence: verified
+    evidence: ["$A96B-$A993", "idle 802-6238 (every wait of the attract mode)", "coin-start 805 (the coin breaks the wait)"]
+  - pc: "$A970"
+    category: system
+    meaning: "Sleep with the coin check: the frames to wait in the frame timer $13B2 (counted down by the IRQ)"
+    confidence: verified
+    evidence: ["$A96B-$A975", "idle 802 on"]
+  - pc: "$A981"
+    category: system
+    meaning: "Sleep with the coin check: the task pointer is set to the resume address ($1399) when $13B2 reaches 0"
+    confidence: verified
+    evidence: ["$A976-$A993", "idle 832-6298"]
+  - pc: "$D08F"
+    category: system
+    meaning: "Coroutine yield ($D08A): the caller's return address becomes the current task's pointer ([$177E] - 2), so the task goes on from there next frame"
+    confidence: verified
+    evidence: ["$D08A-$D092", "idle and coin-start every frame from 789"]
+  - pc: "$D093"
+    category: system
+    meaning: "Coroutine sleep without the coin check: the frames to wait in $13B2"
+    confidence: verified
+    evidence: ["$D093", "coin-start 790"]
+  - pc: "$D0A7"
+    category: system
+    meaning: "Coroutine sleep without the coin check: task 0 ($1400) resumes at $13A0 once $13B2 is 0"
+    confidence: verified
+    evidence: ["$D09E-$D0AA", "coin-start 800"]
+  - pc: "$F361"
+    category: init
+    meaning: "Clear the playfield tiles $0000-$077F to spaces ($F35B: boot, game over, screen changes)"
+    confidence: verified
+    evidence: ["$F35B-$F368", "coin-start 286 (boot) to 2616 (the round restart), idle 5533"]
+  - pc: "$F36E"
+    category: init
+    meaning: "Set every playfield attribute $0800-$0F7F to A ($F369: each scene change)"
+    confidence: verified
+    evidence: ["$F369-$F375", "coin-start 801-2739, idle 801-6311"]
+  - pc: "$F37B"
+    category: init
+    meaning: "Clear the top and bottom bars $0780-$07FF to spaces ($F376: boot)"
+    confidence: verified
+    evidence: ["$F376-$F382", "coin-start 287"]
+  - pc: "$F3AD"
+    category: init
+    meaning: "Clear the sprite shadow $1100-$127F ($F3AA; $F383 keeps Mappy's three bytes at $111A, $119A, $121A)"
+    confidence: verified
+    evidence: ["$F3AA-$F3B4", "$F383-$F3A9", "coin-start 769 (self test) to 2615, idle 5534"]
+  - pc: "$F3BC"
+    category: system
+    meaning: "Draw a string ending in '/' ($2F) from X at U, tile only, one column a character ($F3B5, U - $20)"
+    confidence: verified
+    evidence: ["$F3B5-$F3C2", "coin-start 773-780 (self test)", "other callers: $B068 (GAME OVER), the service mode"]
+  - pc: "$F3CA"
+    category: system
+    meaning: "Draw a string ending in '/' in the top or bottom bar, tile only ($F3C3, U - 1 a character: CREDIT, 1UP, HIGH SCORE)"
+    confidence: verified
+    evidence: ["$F3C3-$F3CF", "coin-start 779-2992"]
+  - pc: "$F3D7"
+    category: system
+    meaning: "Draw a string ending in '/' with its attribute in B ($F3D0, tile at U)"
+    confidence: verified
+    evidence: ["$F3D0-$F3E1", "coin-start 780-2678, idle 780-5534"]
+  - pc: "$F3D9"
+    category: system
+    meaning: "Draw a string ending in '/': the attribute B at U + $800"
+    confidence: verified
+    evidence: ["$F3D9", "coin-start 780, 806"]
+  - pc: "$F3FB"
+    category: temp
+    meaning: "Bonus-life text: the 2nd bonus value (the 1st plus the table's second byte, BCD thousands) kept in $1388 for its digits"
+    confidence: verified
+    evidence: ["$F3F9-$F3FB", "coin-start 780, 802"]
+  - pc: "$F4CA"
+    category: temp
+    meaning: "Binary to BCD ($F4C7, $138C to $138D-$138E: the round for its flags, the score bookkeeping, EARNINGS): the result cleared"
+    confidence: verified
+    evidence: ["$F4C7-$F503", "coin-start 873 (round 1)"]
+  - pc: "$F4D0"
+    category: temp
+    meaning: "Binary to BCD: the BCD power of two $138F-$1390 starts at 1"
+    confidence: verified
+    evidence: ["$F4CD-$F4D0", "coin-start 873"]
+  - pc: "$F4D3"
+    category: temp
+    meaning: "Binary to BCD: the next bit of $138C shifted out"
+    confidence: verified
+    evidence: ["$F4D3", "coin-start 873"]
+  - pc: "$F4DF"
+    category: temp
+    meaning: "Binary to BCD: low byte of the result + the power of two (DAA)"
+    confidence: verified
+    evidence: ["$F4D8-$F4DF", "coin-start 873"]
+  - pc: "$F4E8"
+    category: temp
+    meaning: "Binary to BCD: high byte of the result + the power of two with the carry"
+    confidence: verified
+    evidence: ["$F4E2-$F4E8", "coin-start 873"]
+  - pc: "$F4F2"
+    category: temp
+    meaning: "Binary to BCD: the power of two doubled in BCD (low byte)"
+    confidence: verified
+    evidence: ["$F4EB-$F4F2", "coin-start 873"]
+  - pc: "$F4FB"
+    category: temp
+    meaning: "Binary to BCD: the power of two doubled in BCD (high byte, with the carry)"
+    confidence: verified
+    evidence: ["$F4F5-$F4FB", "coin-start 873"]

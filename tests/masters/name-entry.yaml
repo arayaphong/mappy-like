@@ -1,0 +1,9 @@
+# Real play to a TOP 5 score and the name entry, no RAM poke (state-catalog plan task 4.4):
+# tests/inputs/name-entry-play.inputs scores 10840 in round 2, loses the last three lives,
+# GAME OVER at 13532, enters ZD. at TOP 5 row 5 and goes back to the title.
+# Kept from the last life (13200) to the title.
+name: name-entry
+frames: 15300
+from: 13200
+steps:
+  - do: play inputs/name-entry-play.inputs

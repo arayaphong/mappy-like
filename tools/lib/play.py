@@ -27,6 +27,9 @@ only `on:` (just wait) or only `do:`. `not NAME` is true as soon as NAME is
 off screen, so wait for NAME first when the point is that it has gone. Actions:
 `press BUTTON` (hold 4 frames), `hold BUTTON N`, `release BUTTON`,
 `down BUTTON` (and leave it pressed), `wait N`, and `insert-coin` (press coin1).
+`play FILE` (FILE under tests/, events `FRAME BUTTON press|release`) applies a
+fixed input script on its own frames; it must be the first action of a first
+step without `on:`, so its frame numbers are the frames of the run.
 tools/mame/trace.lua runs the compiled plan once per VBlank inside MAME and
 writes the events it applied; those events, not the script, are what a
 program under test receives (--input), so both sides get the same input on
@@ -239,6 +242,22 @@ def _action(words, where):
     raise MasterError(f"{where}: unknown action {' '.join(words)!r}")
 
 
+def _play_plan(path, where):
+    """Plan instructions that apply the events of an input file on their frames
+    (an event of frame F is applied in callback F - 2; see trace.lua)."""
+    if not path.is_file():
+        raise MasterError(f"{where}: no input file {path}")
+    plan, at = [], 0
+    for frame, button, action in read_events(path):
+        if frame < 2 or frame - 2 < at:
+            raise MasterError(f"{where}: {path.name}: event at frame {frame} out of order or before frame 2")
+        if frame - 2 > at:
+            plan.append(f"wait {frame - 2 - at}")
+            at = frame - 2
+        plan.append(f"{'down' if action == 'press' else 'up'} {button}")
+    return plan
+
+
 def compile_plan(scenario, situations):
     """The instruction list trace.lua runs (MAPPY_PLAN)."""
     plan = []
@@ -257,7 +276,13 @@ def compile_plan(scenario, situations):
         actions = step.get("do", [])
         actions = actions if isinstance(actions, list) else [actions]
         for action in actions:
-            plan.extend(_action(str(action).split(), where))
+            words = str(action).split()
+            if words and words[0] == "play":
+                if plan or len(words) != 2:
+                    raise MasterError(f"{where}: `play FILE` must be the first action, before any `on:`")
+                plan.extend(_play_plan(MASTERS.parent / words[1], where))
+                continue
+            plan.extend(_action(words, where))
     if scenario.stop and scenario.stop[0] not in situations:
         raise MasterError(f"{scenario.name}.yaml: unknown stop situation {scenario.stop[0]!r}")
     return plan

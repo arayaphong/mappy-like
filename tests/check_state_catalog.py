@@ -23,7 +23,7 @@ OBJECTS = {
     "mappy", "meowky", "goro", "trampoline", "door", "microwave", "item",
     "hurry", "gosenzo", "bonus", "flow", "hud", "system", "bell", "trap_floor",
 }
-CATEGORIES = {"sound", "system", "init", "temp"}
+CATEGORIES = {"sound", "system", "init", "temp", "stack"}
 ROM_UNITS = {"frame", "px", "count", "value"}
 REIMPL_UNITS = {"s", "px", "count", "value"}
 SIM_STEP_SEC = 0.0165  # kSimStepSec in reimpl/src/core/constants.hpp
@@ -146,12 +146,18 @@ def check_states():
 
     pcs = set()
     for site in data.get("write_sites") or []:
-        pc = site.get("pc")
-        where = f"states.yaml write site {pc}"
-        check(in_rom(pc), f"{where}: pc is a ROM address")
-        check(pc not in pcs, f"{where}: pc is unique")
-        pcs.add(pc)
-        check(site.get("category") in CATEGORIES, f"{where}: category is sound, system, init or temp")
+        many = "pcs" in site
+        where = f"states.yaml write site {site.get('pcs', [None])[0] if many else site.get('pc')}"
+        check(many != ("pc" in site), f"{where}: has exactly one of pc or pcs")
+        site_pcs = site.get("pcs") if many else [site.get("pc")]
+        check(isinstance(site_pcs, list) and bool(site_pcs), f"{where}: pcs is a non-empty list")
+        if many:
+            check(site.get("category") == "stack", f"{where}: only stack rows list several pcs")
+        for pc in site_pcs or []:
+            check(in_rom(pc), f"{where}: pc {pc} is a ROM address")
+            check(pc not in pcs, f"{where}: pc {pc} is unique")
+            pcs.add(pc)
+        check(site.get("category") in CATEGORIES, f"{where}: category is sound, system, init, temp or stack")
         check(bool(site.get("meaning")), f"{where}: has meaning")
         check(site.get("confidence") in CONFIDENCE, f"{where}: confidence is valid")
     return len(ids), len(rule_ids), len(pcs)

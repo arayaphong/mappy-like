@@ -57,8 +57,11 @@
 #
 # write_sites:          write sites that belong to no variable above
 #   - pc
-#     category          sound | system | init | temp
-#                       (init: bulk clears and table copies at boot or round start)
+#     category          sound | system | init | temp | stack
+#                       (init: bulk clears and table copies at boot or round start;
+#                       stack: pushes on the system stack that only save registers or
+#                       a return address)
+#     pcs               instead of pc, for stack rows only: every site the row covers
 #     meaning
 #     confidence, evidence
 #
@@ -5827,6 +5830,15 @@ variables:
         confidence: partial
         evidence: ["$F291-$F2A8", "the same run: the score reaches 20000 at 2129 and the high score stays; from 20010 (2210) it follows"]
         verified_by: [{scene: coin-start, frames: "2129, 2210-3073", poke: "1450:2031=01,2032=01,2036=00,2037=19,2038=99"}]
+      - from: any
+        to: 2000
+        when: "Power on (task 0, $A098): the high score is set to 20000 (BCD tens 00 20 00); the TOP 5 table is copied from its defaults at the same time ($A112)"
+        reimpl: "HudState::high_score = 20000"
+        writer_pcs: ["$A0D4", "$A0D7", "$A0DA"]
+        decided_at: []
+        confidence: verified
+        evidence: ["$A0D2-$A0DA", "idle and coin-start 789"]
+        verified_by: [{scene: idle, frames: "789"}, {scene: coin-start, frames: "789"}]
     level_params: []
     confidence: partial
     evidence: ["$F291-$F2F3"]
@@ -6848,6 +6860,32 @@ draw_rules:
       note: "bonus_life_line() in core/hud builds the lines from kBonusLifeScores, the table add_score uses; the self test uses it too"
     params: []
 
+  - id: flow.self_test_screen
+    object: flow
+    derived_from: [flow.mode]
+    rule: "Power-on test ($F504-$FCAC): the attributes cleared during the first RAM test (13), set to $09 black (287), the first sprite bank cleared (407), the screen blanked and the sprites hidden (746-747); 'RAM OK' (747, or the number 1-7 of the failing RAM at $06A0 and a hang), 'ROM OK' (769, the three ROM sums $11, $22, $33, or the failing ROM 1-3 at $06A2), 'I/O OK' (775, or '2' at $06A4 for a failing I/O chip); the crosshatch of tiles $3A-$3D over $0000-$03A1 and the settings (779-780): cabinet, coin A and B with an 'S' for plurals ($FDC2, $FDD9), rank letter ($FE17), lives ($FE20), 'SOUND 00', 'SCROLL' with the scroll in hex ($FD99), ATS, RND and the bonus lines (flow.bonus_life_text). With the service switch on the loop $F916 stays: bookkeeping counters ($F95B), a scroll test ($FBC0, crosshatch on the bars), a sound test ($FBF9) and a hidden picture after a key sequence ($FB02)"
+    writer_pcs: ["$F5DE", "$F615", "$F634", "$F6A0", "$F6A9", "$F6B6", "$F6C6", "$F6D6", "$F6E2", "$F6E7", "$F6EC", "$F6F1", "$F6F9", "$F703", "$F708", "$F70D", "$F712", "$F760", "$F76A", "$F76F", "$F801", "$F806", "$F84C", "$F86A", "$F87E", "$F892", "$F8A6", "$F8EA", "$F8ED", "$FDA3", "$FDAA", "$FDFC", "$FE00", "$FE0E", "$FE12", "$FE1C", "$FE23", "$FE7A", "$FE82", "$F986", "$F9E1", "$F9F5", "$FA09", "$FA1D", "$FB15"]
+    confidence: partial
+    evidence: ["$F504-$F6A0", "$F6A0-$F916", "$F916-$FCAC", "$FD99-$FE98", "idle and coin-start 13, 287, 407, 746-747, 769, 775, 779-780", "pixel-identical with reimpl/ from 410 to 801 (idle and coin-start)", "failure codes, the sound test number and the service screens not run: they need a failing chip or the service switch"]
+    reimpl:
+      object: BootSelfTestScene
+      property: phase_
+      note: "reimpl/ starts at frame 410 and draws the screens of the normal path only; no service mode"
+    params: []
+
+  - id: hud.top_bar_setup
+    object: hud
+    derived_from: [hud.high_score]
+    rule: "Power on, task 0 ($A098): the top and bottom bars blanked ($F376), their attributes set ($0F80-$0FBF 0, $0FC0-$0FDF $43, $0FE0-$0FFF $49), 'HIGH SCORE' and '1UP' written ($A17A, $C812), the score digits '00' and the high score '20000' drawn as tiles (the high score $1385-$1387 = 00 20 00 at the same time)"
+    writer_pcs: ["$A0A4", "$A0AD", "$A0B6", "$A0C9", "$A0CF", "$A0E0", "$A0E8", "$A0ED", "$A0F1", "$A0F4", "$A0F7", "$A0FA"]
+    confidence: verified
+    evidence: ["$A098-$A103", "idle and coin-start 789", "pixel-identical with reimpl/ from 789"]
+    reimpl:
+      object: HudState
+      property: high_score
+      note: "emit_hud draws the top bar from the start (high score 20000)"
+    params: []
+
 write_sites:
   - pc: "$E342"
     category: system
@@ -7419,3 +7457,1726 @@ write_sites:
     meaning: "Binary to BCD: the power of two doubled in BCD (high byte, with the carry)"
     confidence: verified
     evidence: ["$F4F5-$F4FB", "coin-start 873"]
+  - pc: "$A016"
+    category: system
+    meaning: "Power on ($A000): each task's first pointer from the list at $D020 into its slot ($1400 on); the main loop then calls every task in that list each frame"
+    confidence: verified
+    evidence: ["$A016", "idle 788", "coin-start 788"]
+  - pc: "$A03A"
+    category: system
+    meaning: "Main loop: the rack test switch ($4814 bit 2) sets the stage clear flag $2032 every frame, ending the round (a test switch, off by default)"
+    confidence: hypothesis
+    evidence: ["$A03A", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+  - pc: "$A042"
+    category: system
+    meaning: "Main loop: $1393 = cabinet DIP ($1360) AND player ($1381): the screen is flipped for player 2 of a cocktail cabinet ($F234 and the latch)"
+    confidence: verified
+    evidence: ["$A042", "idle 789-6311", "coin-start 789-2999", "game-over 789-3899"]
+  - pc: "$A11D"
+    category: system
+    meaning: "Power on: $13A5 = the demo sounds DIP ($4814 bit 1), copied to the attract mute flag $410C"
+    confidence: verified
+    evidence: ["$A11D", "idle 789", "coin-start 789", "game-over 789"]
+  - pc: "$A129"
+    category: system
+    meaning: "Power on: $13AA = the rank table pointer for the difficulty DIP ($D2F3 + 2 x $1363)"
+    confidence: verified
+    evidence: ["$A129", "idle 789", "coin-start 789"]
+  - pc: "$F5A2"
+    category: init
+    meaning: "Warm restart ($F576, entered when the service switch is on at $A02B): the RAM test of $1020-$10FF keeps the bookkeeping counters $1000-$101F"
+    confidence: hypothesis
+    evidence: ["$F5A2", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+  - pc: "$F778"
+    category: system
+    meaning: "Self test: $136D = 1 while the settings are shown (the IRQ then skips the service-switch pause, $FF13)"
+    confidence: verified
+    evidence: ["$F778", "idle 769", "coin-start 769", "game-over 769"]
+  - pc: "$F77E"
+    category: system
+    meaning: "Self test: the in-game flag $1014 cleared (no play time is counted)"
+    confidence: verified
+    evidence: ["$F77E", "idle 769", "coin-start 769"]
+  - pc: "$F78E"
+    category: system
+    meaning: "Self test: the scroll $1389 = $FF (scroll 0)"
+    confidence: verified
+    evidence: ["$F78E", "idle 769", "coin-start 769"]
+  - pc: "$F8F2"
+    category: system
+    meaning: "Self test: the sound test index $1366 = $1E (none chosen; its number is not drawn until a button is pressed)"
+    confidence: verified
+    evidence: ["$F8F2", "idle 779", "coin-start 779", "game-over 779"]
+  - pc: "$F931"
+    category: system
+    meaning: "Service and boot loop: the coin/start inputs of this frame ($4804) kept for the debounce"
+    confidence: verified
+    evidence: ["$F931", "idle 780", "coin-start 780"]
+  - pc: "$F9C6"
+    category: system
+    meaning: "Service loop: the scroll shown $138B follows $1389 once it is set"
+    confidence: verified
+    evidence: ["$F9C6", "idle 780", "coin-start 780"]
+  - pc: "$F9D3"
+    category: system
+    meaning: "Service loop: the scroll shown $138B = $1389 when the scroll test starts"
+    confidence: hypothesis
+    evidence: ["$F9D3", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+  - pc: "$FA7F"
+    category: system
+    meaning: "Service loop: the secret key sequence step $1514 cleared after the bookkeeping screen"
+    confidence: verified
+    evidence: ["$FA7F", "idle 780", "coin-start 780"]
+  - pc: "$FAC4"
+    category: system
+    meaning: "Service loop: the secret key sequence step $1514 + 1 when the next input matches"
+    confidence: hypothesis
+    evidence: ["$FAC4", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+  - pc: "$FAF6"
+    category: system
+    meaning: "Service loop: the debounced inputs $1500-$1513 cleared when the key sequence is broken"
+    confidence: hypothesis
+    evidence: ["$FAF6", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+  - pc: "$FAFD"
+    category: system
+    meaning: "Service loop: the key sequence step $1514 cleared when it is broken"
+    confidence: hypothesis
+    evidence: ["$FAFD", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+  - pc: "$FB28"
+    category: system
+    meaning: "Service loop ($FB26): input history shifted, newest last (4 frames per port at $1500, $1505, $150A, $150F)"
+    confidence: hypothesis
+    evidence: ["$FB28", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+  - pc: "$FB2D"
+    category: system
+    meaning: "Service loop: input history (inverted copy)"
+    confidence: hypothesis
+    evidence: ["$FB2D", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+  - pc: "$FB31"
+    category: system
+    meaning: "Service loop: input history"
+    confidence: hypothesis
+    evidence: ["$FB31", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+  - pc: "$FB33"
+    category: system
+    meaning: "Service loop: this frame's input nibble"
+    confidence: hypothesis
+    evidence: ["$FB33", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+  - pc: "$FB3B"
+    category: system
+    meaning: "Service loop: the input held for 4 frames (AND of the history)"
+    confidence: hypothesis
+    evidence: ["$FB3B", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+  - pc: "$FBDB"
+    category: system
+    meaning: "Service loop: the scroll test moves $1389 by 2 a frame with P1 left/right"
+    confidence: hypothesis
+    evidence: ["$FBDB", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+  - pc: "$FBFF"
+    category: sound
+    meaning: "Service loop: the sound test stops the sound in play ($4040 + $1366)"
+    confidence: hypothesis
+    evidence: ["$FBFF", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+  - pc: "$FC01"
+    category: system
+    meaning: "Service loop: the sound test goes to the next sound ($1366 + 1)"
+    confidence: hypothesis
+    evidence: ["$FC01", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+  - pc: "$FC0B"
+    category: system
+    meaning: "Service loop: the sound test wraps to sound 00 after $16"
+    confidence: hypothesis
+    evidence: ["$FC0B", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+  - pc: "$FC0F"
+    category: sound
+    meaning: "Service loop: the sound test plays sound $1366 ($4040 + $1366 + 1)"
+    confidence: hypothesis
+    evidence: ["$FC0F", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+  - pc: "$FC1E"
+    category: system
+    meaning: "Self test: $136B = the ATS DIP bit ($137C bit 1), redrawn when it changes"
+    confidence: verified
+    evidence: ["$FC1E", "idle 780", "coin-start 780", "game-over 780"]
+  - pc: "$FC2E"
+    category: system
+    meaning: "Self test: $136C = the RND DIP bit ($137C bit 2), redrawn when it changes"
+    confidence: verified
+    evidence: ["$FC2E", "idle 780", "coin-start 780", "game-over 780"]
+  - pc: "$FCA9"
+    category: system
+    meaning: "End of the self test: $136D cleared, the service switch can pause the game again"
+    confidence: verified
+    evidence: ["$FCA9", "idle 788", "coin-start 788", "game-over 788"]
+  - pc: "$FD45"
+    category: temp
+    meaning: "RAM test ($FD45): the start of the block under test in $1020"
+    confidence: verified
+    evidence: ["$FD45", "idle 13-679", "coin-start 13-679"]
+  - pc: "$FD4A"
+    category: temp
+    meaning: "RAM test: the end of the block under test in $1022"
+    confidence: verified
+    evidence: ["$FD4A", "idle 13-679", "coin-start 13-679"]
+  - pc: "$FDCF"
+    category: system
+    meaning: "Self test ($FDC2): coin A coins per credit from the table $D4C6 by the DIP ($1361), sent to I/O chip 0 at the end"
+    confidence: verified
+    evidence: ["$FDCF", "idle 780", "coin-start 780", "game-over 780"]
+  - pc: "$FDD4"
+    category: system
+    meaning: "Self test: coin A credits"
+    confidence: verified
+    evidence: ["$FDD4", "idle 780", "coin-start 780", "game-over 780"]
+  - pc: "$FDE6"
+    category: system
+    meaning: "Self test ($FDD9): coin B coins per credit from the table $D4D6 by the DIP ($1362)"
+    confidence: verified
+    evidence: ["$FDE6", "idle 780", "coin-start 780", "game-over 780"]
+  - pc: "$FDEB"
+    category: system
+    meaning: "Self test: coin B credits"
+    confidence: verified
+    evidence: ["$FDEB", "idle 780", "coin-start 780", "game-over 780"]
+  - pc: "$FE6D"
+    category: temp
+    meaning: "Sound test: the sound number $1366 + 1 to $138C for the BCD routine $F4C7"
+    confidence: hypothesis
+    evidence: ["$FE6D", "not run: needs the service or rack test switch, a DIP change or a failing chip"]
+  - pc: "$FEB3"
+    category: system
+    meaning: "Erase a string's cells ($FEAA: B = space for each character up to '/', one column a character): the how-to captions, the round start card, the self test bonus lines"
+    confidence: verified
+    evidence: ["$FEB3", "idle 780-2820", "coin-start 780-2739"]
+  - pc: "$FF32"
+    category: system
+    meaning: "IRQ: the scroll register, written at $3800 + 8 x scroll ($1389)"
+    confidence: verified
+    evidence: ["$FF32", "idle 770-6311", "coin-start 770-2999"]
+  - pc: "$FF40"
+    category: system
+    meaning: "IRQ: the sprite shadow $1100-$117F copied to the hardware $1780-$17FF (tile and colour)"
+    confidence: verified
+    evidence: ["$FF40", "idle 770-6311", "coin-start 770-2999"]
+  - pc: "$FF4F"
+    category: system
+    meaning: "IRQ: the sprite shadow $1180-$11FF copied to $1F80-$1FFF (position)"
+    confidence: verified
+    evidence: ["$FF4F", "idle 770-6311", "coin-start 770-2999"]
+  - pc: "$FF5E"
+    category: system
+    meaning: "IRQ: the sprite shadow $1200-$127F copied to $2780-$27FF (flags, high bits)"
+    confidence: verified
+    evidence: ["$FF5E", "idle 770-6311", "coin-start 770-2999"]
+  - pc: "$FFB3"
+    category: temp
+    meaning: "IRQ: the PRNG feedback bit (bit 6 of $13E4) kept in $13E6 before the shift"
+    confidence: verified
+    evidence: ["$FFB3", "idle 770-6311", "coin-start 770-2999"]
+  - pc: "$A007"
+    category: system
+    meaning: "prng_lfsr (16-bit LFSR pseudo-random state shifted every VBlank ($FFAC-$FFC9)) = $0000 (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$A007: STD    $13E4", "idle 788", "coin-start 788"]
+  - pc: "$A01A"
+    category: system
+    meaning: "I/O chip 0: nibble 9 cleared (0) (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$A01A: CLR    $4809", "idle 788", "coin-start 788", "game-over 788"]
+  - pc: "$A01E"
+    category: system
+    meaning: "vblank_sync_flag (Set to 1 at end of VBlank IRQ ($FFCF), cleared by main loop ($A030)) = 0 (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$A01E: STA    $1382", "idle 788", "coin-start 788"]
+  - pc: "$A030"
+    category: system
+    meaning: "vblank_sync_flag (Set to 1 at end of VBlank IRQ ($FFCF), cleared by main loop ($A030)) = 0 (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$A030: STA    $1382", "idle 789-6311", "coin-start 789-2999"]
+  - pc: "$A04D"
+    category: system
+    meaning: "task0_director_pc (Coroutine PC for Task 0 (master attract/game flow director)) = $AA7E (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$A04D: STX    $1400", "coin-start 870"]
+  - pc: "$A050"
+    category: sound
+    meaning: "Sound: the name entry tune (0D) cleared (0) (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$A050: CLR    $404D", "coin-start 870", "game-over 870"]
+  - pc: "$A053"
+    category: sound
+    meaning: "Sound: the tune after the name entry (0E) cleared (0) (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$A053: CLR    $404E", "coin-start 870", "game-over 870"]
+  - pc: "$A067"
+    category: system
+    meaning: "uptime_frame_div60 (Counts 0..59 frames per second for uptime_seconds_bcd) +1 (on) (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$A067: INC    $1015", "idle 789-6310", "coin-start 789-2999"]
+  - pc: "$A071"
+    category: system
+    meaning: "uptime_frame_div60 (Counts 0..59 frames per second for uptime_seconds_bcd) cleared (0) (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$A071: CLR    $1015", "idle 848-6309", "coin-start 848-2951"]
+  - pc: "$A081"
+    category: system
+    meaning: "play_frame_div60 (Counts 0..59 frames per second for play_seconds_bcd) +1 (on) (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$A081: INC    $1016", "idle 3640-6310", "coin-start 870-2999"]
+  - pc: "$A08B"
+    category: system
+    meaning: "play_frame_div60 (Counts 0..59 frames per second for play_seconds_bcd) cleared (0) (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$A08B: CLR    $1016", "idle 3698-6279", "coin-start 929-2972"]
+  - pc: "$A112"
+    category: init
+    meaning: "Power on: the TOP 5 table $1460-$1487 from its defaults at $A152 (20 words)"
+    confidence: verified
+    evidence: ["$A112: STD    ,U++", "idle 789", "coin-start 789", "game-over 789"]
+  - pc: "$A14C"
+    category: sound
+    meaning: "Sound: the attract mute flag (copy of the demo sounds DIP) = A (LDA    $13A5) (routine $A12C, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A14C: STA    $410C", "idle 789", "coin-start 789"]
+  - pc: "$A499"
+    category: system
+    meaning: "Latch: screen not flipped (routine $A496 attract_howto_play, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A499: STA    $5004", "idle 1972"]
+  - pc: "$A4BC"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $01 (routine $A496 attract_howto_play, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A4BC: STA    $1440", "idle 1972"]
+  - pc: "$A4C6"
+    category: system
+    meaning: "Task switch for the demo button override (task 2) = $01 (routine $A496 attract_howto_play, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A4C6: STA    $1441", "idle 1972"]
+  - pc: "$A4EA"
+    category: system
+    meaning: "Task switch for Mappy's task (4) +1 (on) (routine $A4EA, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A4EA: INC    $1442", "idle 2036"]
+  - pc: "$A4ED"
+    category: system
+    meaning: "Task switch for trampolines (task 13) +1 (on) (routine $A4EA, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A4ED: INC    $1448", "idle 2036"]
+  - pc: "$A4F2"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $01 (routine $A4EA, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A4F2: STA    $1440", "idle 2036"]
+  - pc: "$A510"
+    category: system
+    meaning: "Task switch for Mappy's task (4) cleared (0) (routine $A4FD, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A510: CLR    $1442", "idle 2102"]
+  - pc: "$A51A"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $01 (routine $A518, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A51A: STA    $1440", "idle 2148"]
+  - pc: "$A522"
+    category: system
+    meaning: "Task switch for Mappy's task (4) +1 (on) (routine $A518, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A522: INC    $1442", "idle 2148"]
+  - pc: "$A532"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $01 (routine $A528, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A532: STA    $1440", "idle 2178"]
+  - pc: "$A57C"
+    category: system
+    meaning: "Task switch for the microwave door flash (task 14) +1 (on) (routine $A571, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A57C: INC    $1449", "idle 2300"]
+  - pc: "$A587"
+    category: init
+    meaning: "How-to: one Meowky slot $2230 cleared before the door lesson"
+    confidence: verified
+    evidence: ["$A587: CLR    ,X+", "idle 2331"]
+  - pc: "$A5C9"
+    category: system
+    meaning: "Task switch for Meowky movement (task 9) +1 (on) (routine $A584, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A5C9: INC    $1444", "idle 2331"]
+  - pc: "$A617"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $01 (routine $A603, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A617: STA    $1440", "idle 2492"]
+  - pc: "$A62E"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $01 (routine $A622, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A62E: STA    $1440", "idle 2604"]
+  - pc: "$A636"
+    category: system
+    meaning: "Task switch for the microwave wave (tasks 16-18) +1 (on) (routine $A622, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A636: INC    $144A", "idle 2604"]
+  - pc: "$A63E"
+    category: system
+    meaning: "Task switch for the demo button override (task 2) = $01 (routine $A63C, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A63E: STA    $1441", "idle 2605"]
+  - pc: "$A65E"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $01 (routine $A649, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A65E: STA    $1440", "idle 2606"]
+  - pc: "$A66B"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $01 (routine $A669, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A66B: STA    $1440", "idle 2607"]
+  - pc: "$A67F"
+    category: system
+    meaning: "Task switch for the microwave wave (tasks 16-18) cleared (0) (routine $A676, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A67F: CLR    $144A", "idle 2728"]
+  - pc: "$A68D"
+    category: system
+    meaning: "Task switch for Meowky movement (task 9) cleared (0) (routine $A676, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A68D: CLR    $1444", "idle 2728"]
+  - pc: "$A6B2"
+    category: system
+    meaning: "Task switch for trampoline effects and stolen goods (tasks 19, 21) +1 (on) (routine $A6B2, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A6B2: INC    $1446", "idle 2851"]
+  - pc: "$A6B5"
+    category: system
+    meaning: "Task switch for the stage clear check (task 5) +1 (on) (routine $A6B2, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A6B5: INC    $1447", "idle 2851"]
+  - pc: "$A6C4"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $01 (routine $A6BD, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A6C4: STA    $1440", "idle 2872"]
+  - pc: "$A6D9"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $01 (routine $A6CF, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A6D9: STA    $1440", "idle 3166"]
+  - pc: "$A6EE"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $01 (routine $A6E4, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A6EE: STA    $1440", "idle 3192"]
+  - pc: "$A6FF"
+    category: system
+    meaning: "Task switch for Mappy's task (4) cleared (0) (routine $A6F9, sub-phase 2.15a)"
+    confidence: verified
+    evidence: ["$A6FF: CLR    $1442", "idle 3420"]
+  - pc: "$A784"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $01 (routine $A773 attract_demo_play, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$A784: STA    $1440", "idle 3633"]
+  - pc: "$A78E"
+    category: system
+    meaning: "Task switch for the demo button override (task 2) = $01 (routine $A773 attract_demo_play, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$A78E: STA    $1441", "idle 3633"]
+  - pc: "$A7DF"
+    category: system
+    meaning: "Task switch for trampoline effects and stolen goods (tasks 19, 21) +1 (on) (routine $A7DF, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$A7DF: INC    $1446", "idle 3672"]
+  - pc: "$A7E7"
+    category: system
+    meaning: "Task switch for Meowky movement (task 9) +1 (on) (routine $A7E7, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$A7E7: INC    $1444", "idle 3703"]
+  - pc: "$A7EA"
+    category: system
+    meaning: "Task switch for Goro movement (task 11) +1 (on) (routine $A7E7, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$A7EA: INC    $1445", "idle 3703"]
+  - pc: "$A7F0"
+    category: system
+    meaning: "Task switch for Meowky movement (task 9) -1 (routine $A7F0, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$A7F0: DEC    $1444", "idle 3704"]
+  - pc: "$A7F3"
+    category: system
+    meaning: "Task switch for Goro movement (task 11) -1 (routine $A7F0, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$A7F3: DEC    $1445", "idle 3704"]
+  - pc: "$A7FB"
+    category: system
+    meaning: "Task switch for Mappy's task (4) +1 (on) (routine $A7FB, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$A7FB: INC    $1442", "idle 3735"]
+  - pc: "$A806"
+    category: system
+    meaning: "Task switch for the 1UP blink (task 23) cleared (0) (routine $A803, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$A806: CLR    $144C", "idle 3766"]
+  - pc: "$A809"
+    category: system
+    meaning: "Task switch for the score redraw (task 24) cleared (0) (routine $A803, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$A809: CLR    $144D", "idle 3766"]
+  - pc: "$A80F"
+    category: system
+    meaning: "demo_input_ptr (Pointer into ROM demo input table ($A88E)) = $A88E (routine $A803, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$A80F: STX    $13A3", "idle 3766"]
+  - pc: "$A814"
+    category: system
+    meaning: "demo_input_timer (Frames remaining on current demo-play scripted input step) = A (LDA    $1,X) (routine $A803, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$A814: STA    $13A2", "idle 3766"]
+  - pc: "$A81A"
+    category: system
+    meaning: "demo_input_timer (Frames remaining on current demo-play scripted input step) -1 (routine $A81A, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$A81A: DEC    $13A2", "idle 3767-5265"]
+  - pc: "$A824"
+    category: system
+    meaning: "demo_input_ptr (Pointer into ROM demo input table ($A88E)) = X (LDX    $13A3) (routine $A81A, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$A824: STX    $13A3", "idle 3767-5186"]
+  - pc: "$A83D"
+    category: system
+    meaning: "demo_input_timer (Frames remaining on current demo-play scripted input step) = A (LDA    $1,X) (routine $A81A, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$A83D: STA    $13A2", "idle 3767-5186"]
+  - pc: "$A923"
+    category: system
+    meaning: "The frame timer $13B5 cleared (0) (routine $A90C, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$A923: CLR    $13B5", "idle 5684-5984"]
+  - pc: "$A928"
+    category: system
+    meaning: "The sleep timer $13B2 = $4B (routine $A90C, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$A928: STA    $13B2", "idle 5684-5984"]
+  - pc: "$A99F"
+    category: sound
+    meaning: "Sound: the attract mute flag (copy of the demo sounds DIP) cleared (0) (routine $A99A, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$A99F: CLR    $410C", "coin-start 806"]
+  - pc: "$A9A2"
+    category: system
+    meaning: "Latch: screen not flipped (routine $A99A, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$A9A2: STA    $5004", "coin-start 806", "game-over 806"]
+  - pc: "$AA84"
+    category: system
+    meaning: "I/O chip 0: nibble 9 +1 (on) (routine $AA63, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$AA84: INC    $4809", "coin-start 870", "game-over 870"]
+  - pc: "$AA87"
+    category: system
+    meaning: "I/O chip 0: nibble 1 cleared (0) (routine $AA63, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$AA87: CLR    $4801", "coin-start 870", "game-over 870"]
+  - pc: "$AB4D"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $01 (routine $AB3C, sub-phase 2.14b)"
+    confidence: verified
+    evidence: ["$AB4D: STA    $1440", "coin-start 873-2614", "game-over 873-2614"]
+  - pc: "$AC12"
+    category: system
+    meaning: "Task switch for trampoline effects and stolen goods (tasks 19, 21) +1 (on) (routine $ABF2, sub-phase 2.14b)"
+    confidence: verified
+    evidence: ["$AC12: INC    $1446", "coin-start 1998-2741", "game-over 1998-2741"]
+  - pc: "$AC15"
+    category: system
+    meaning: "Task switch for bells and stun signs (task 22) +1 (on) (routine $ABF2, sub-phase 2.14b)"
+    confidence: verified
+    evidence: ["$AC15: INC    $144E", "coin-start 1998-2741", "game-over 1998-2741"]
+  - pc: "$AC37"
+    category: system
+    meaning: "Task switch for Meowky movement (task 9) +1 (on) (routine $AC37, sub-phase 2.14b)"
+    confidence: verified
+    evidence: ["$AC37: INC    $1444", "coin-start 1341-2802", "game-over 1341-2802"]
+  - pc: "$AC3A"
+    category: system
+    meaning: "Task switch for Goro movement (task 11) +1 (on) (routine $AC37, sub-phase 2.14b)"
+    confidence: verified
+    evidence: ["$AC3A: INC    $1445", "coin-start 1341-2802", "game-over 1341-2802"]
+  - pc: "$AC45"
+    category: system
+    meaning: "Task switch for Meowky movement (task 9) cleared (0) (routine $AC45, sub-phase 2.14b)"
+    confidence: verified
+    evidence: ["$AC45: CLR    $1444", "coin-start 1342-2803", "game-over 1342-2803"]
+  - pc: "$AC48"
+    category: system
+    meaning: "Task switch for Goro movement (task 11) cleared (0) (routine $AC45, sub-phase 2.14b)"
+    confidence: verified
+    evidence: ["$AC48: CLR    $1445", "coin-start 1342-2803", "game-over 1342-2803"]
+  - pc: "$AC54"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $00 (routine $AC50, sub-phase 2.14b)"
+    confidence: verified
+    evidence: ["$AC54: STA    $1440", "coin-start 1403-2864", "game-over 1403-2864"]
+  - pc: "$AC5E"
+    category: system
+    meaning: "Task switch for the demo button override (task 2) = $00 (routine $AC50, sub-phase 2.14b)"
+    confidence: verified
+    evidence: ["$AC5E: STA    $1441", "coin-start 1403-2864", "game-over 1403-2864"]
+  - pc: "$AC6C"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) cleared (0) (routine $AC69, sub-phase 2.14b)"
+    confidence: verified
+    evidence: ["$AC6C: CLR    $1440", "coin-start 1404-2865", "game-over 1404-2865"]
+  - pc: "$AC6F"
+    category: system
+    meaning: "vblank_frame_counter (Incremented by 1 every VBlank ($FF64)) cleared (0) (routine $AC69, sub-phase 2.14b)"
+    confidence: verified
+    evidence: ["$AC6F: CLR    $13B0", "coin-start 1404-2865"]
+  - pc: "$AC77"
+    category: system
+    meaning: "vblank_slow_timer (Decremented every 256 VBlanks when $13B0 wraps to 0) = A (LDA    $3,X) (routine $AC69, sub-phase 2.14b)"
+    confidence: verified
+    evidence: ["$AC77: STA    $13B8", "coin-start 1404-2865", "game-over 1404-2865"]
+  - pc: "$AC87"
+    category: sound
+    meaning: "Sound: the main tune (02) cleared (0) (routine $AC7D, sub-phase 2.10)"
+    confidence: hypothesis
+    evidence: ["$AC87: CLR    $4042", "not seen in idle, coin-start or game-over"]
+  - pc: "$AC8A"
+    category: system
+    meaning: "Task switch for the 1UP blink (task 23) +1 (on) (routine $AC7D, sub-phase 2.10)"
+    confidence: hypothesis
+    evidence: ["$AC8A: INC    $144C", "not seen in idle, coin-start or game-over"]
+  - pc: "$AC92"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $01 (routine $AC7D, sub-phase 2.10)"
+    confidence: hypothesis
+    evidence: ["$AC92: STA    $1440", "not seen in idle, coin-start or game-over"]
+  - pc: "$AC9C"
+    category: system
+    meaning: "Task switch for the demo button override (task 2) = $01 (routine $AC7D, sub-phase 2.10)"
+    confidence: hypothesis
+    evidence: ["$AC9C: STA    $1441", "not seen in idle, coin-start or game-over"]
+  - pc: "$ACBA"
+    category: sound
+    meaning: "Sound: the bonus score sound (09) = $01 (routine $AC7D, sub-phase 2.10)"
+    confidence: hypothesis
+    evidence: ["$ACBA: STA    $4049", "not seen in idle, coin-start or game-over"]
+  - pc: "$AD26"
+    category: sound
+    meaning: "Sound: the note length multiplier (4 normal, 3 in a hurry) = $03 (routine $ACC9, sub-phase 2.10)"
+    confidence: hypothesis
+    evidence: ["$AD26: STA    $40E2", "not seen in idle, coin-start or game-over"]
+  - pc: "$AD2E"
+    category: system
+    meaning: "vblank_slow_timer (Decremented every 256 VBlanks when $13B0 wraps to 0) = A (LDA    $4,X) (routine $ACC9, sub-phase 2.10)"
+    confidence: hypothesis
+    evidence: ["$AD2E: STA    $13B8", "not seen in idle, coin-start or game-over"]
+  - pc: "$AD33"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $00 (routine $ACC9, sub-phase 2.10)"
+    confidence: hypothesis
+    evidence: ["$AD33: STA    $1440", "not seen in idle, coin-start or game-over"]
+  - pc: "$AD3D"
+    category: system
+    meaning: "Task switch for the demo button override (task 2) = $00 (routine $ACC9, sub-phase 2.10)"
+    confidence: hypothesis
+    evidence: ["$AD3D: STA    $1441", "not seen in idle, coin-start or game-over"]
+  - pc: "$AD82"
+    category: system
+    meaning: "Task switch for the hurry coin and Gosenzo (task 7) +1 (on) (routine $AD48, sub-phase 2.11)"
+    confidence: hypothesis
+    evidence: ["$AD82: INC    $1453", "not seen in idle, coin-start or game-over"]
+  - pc: "$AD85"
+    category: sound
+    meaning: "Sound: the hurry alarm (0F) +1 (on) (routine $AD48, sub-phase 2.11)"
+    confidence: hypothesis
+    evidence: ["$AD85: INC    $404F", "not seen in idle, coin-start or game-over"]
+  - pc: "$AD8D"
+    category: sound
+    meaning: "Sound: the main tune (02) = $01 (routine $AD8B, sub-phase 2.3)"
+    confidence: verified
+    evidence: ["$AD8D: STA    $4042", "coin-start 1405-2999", "game-over 1405-3062"]
+  - pc: "$ADA0"
+    category: sound
+    meaning: "Sound: the main tune (02) cleared (0) (routine $AD8B, sub-phase 2.3)"
+    confidence: hypothesis
+    evidence: ["$ADA0: CLR    $4042", "not seen in idle, coin-start or game-over"]
+  - pc: "$ADA5"
+    category: sound
+    meaning: "Sound: the note length multiplier (4 normal, 3 in a hurry) = $04 (routine $AD8B, sub-phase 2.3)"
+    confidence: hypothesis
+    evidence: ["$ADA5: STA    $40E2", "not seen in idle, coin-start or game-over"]
+  - pc: "$ADA8"
+    category: system
+    meaning: "Task switch for Mappy's task (4) cleared (0) (routine $AD8B, sub-phase 2.3)"
+    confidence: hypothesis
+    evidence: ["$ADA8: CLR    $1442", "not seen in idle, coin-start or game-over"]
+  - pc: "$ADAB"
+    category: system
+    meaning: "Task switch for the microwave door flash (task 14) cleared (0) (routine $AD8B, sub-phase 2.3)"
+    confidence: hypothesis
+    evidence: ["$ADAB: CLR    $1449", "not seen in idle, coin-start or game-over"]
+  - pc: "$ADF2"
+    category: system
+    meaning: "Task switch for the 1UP blink (task 23) +1 (on) (routine $ADE4, sub-phase 2.3)"
+    confidence: hypothesis
+    evidence: ["$ADF2: INC    $144C", "not seen in idle, coin-start or game-over"]
+  - pc: "$ADFD"
+    category: sound
+    meaning: "Sound: the hurry alarm (0F) cleared (0) (routine $ADFA, sub-phase 2.3)"
+    confidence: hypothesis
+    evidence: ["$ADFD: CLR    $404F", "not seen in idle, coin-start or game-over"]
+  - pc: "$AE05"
+    category: sound
+    meaning: "Sound: the round clear tune (05) +1 (on) (routine $AE05, sub-phase 2.3)"
+    confidence: hypothesis
+    evidence: ["$AE05: INC    $4045", "not seen in idle, coin-start or game-over"]
+  - pc: "$AE34"
+    category: sound
+    meaning: "Sound: the main tune (02) cleared (0) (routine $AD8B, sub-phase 2.3)"
+    confidence: verified
+    evidence: ["$AE34: CLR    $4042", "coin-start 1576-2319", "game-over 1576-3062"]
+  - pc: "$AE39"
+    category: sound
+    meaning: "Sound: the note length multiplier (4 normal, 3 in a hurry) = $04 (routine $AD8B, sub-phase 2.3)"
+    confidence: verified
+    evidence: ["$AE39: STA    $40E2", "coin-start 1576-2319"]
+  - pc: "$AE3C"
+    category: system
+    meaning: "Task switch for Mappy's task (4) cleared (0) (routine $AD8B, sub-phase 2.3)"
+    confidence: verified
+    evidence: ["$AE3C: CLR    $1442", "coin-start 1576-2319", "game-over 1576-3062"]
+  - pc: "$AE3F"
+    category: system
+    meaning: "Task switch for the microwave door flash (task 14) cleared (0) (routine $AD8B, sub-phase 2.3)"
+    confidence: verified
+    evidence: ["$AE3F: CLR    $1449", "coin-start 1576-2319", "game-over 1576-3062"]
+  - pc: "$AE90"
+    category: sound
+    meaning: "Sound: the miss tune (06) +1 (on) (routine $AE8B, sub-phase 2.3)"
+    confidence: verified
+    evidence: ["$AE90: INC    $4046", "coin-start 1678-2421", "game-over 1678-3164"]
+  - pc: "$AF76"
+    category: system
+    meaning: "Task switch for Meowky movement (task 9) +1 (on) (routine $AF44, sub-phase 2.14c)"
+    confidence: verified
+    evidence: ["$AF76: INC    $1444", "game-over 3356"]
+  - pc: "$AF7B"
+    category: sound
+    meaning: "Sound: the game over tune (03) = $01 (routine $AF44, sub-phase 2.14c)"
+    confidence: verified
+    evidence: ["$AF7B: STA    $4043", "game-over 3356"]
+  - pc: "$AFDF"
+    category: system
+    meaning: "I/O chip 0: nibble 9 cleared (0) (routine $AFC7, sub-phase 2.14c)"
+    confidence: verified
+    evidence: ["$AFDF: CLR    $4809", "game-over 3777"]
+  - pc: "$AFEA"
+    category: system
+    meaning: "Task switch for Meowky movement (task 9) cleared (0) (routine $AFC7, sub-phase 2.14c)"
+    confidence: verified
+    evidence: ["$AFEA: CLR    $1444", "game-over 3777"]
+  - pc: "$B01E"
+    category: system
+    meaning: "Latch: screen not flipped (routine $B01B, sub-phase 2.14c)"
+    confidence: verified
+    evidence: ["$B01E: STA    $5004", "game-over 3810"]
+  - pc: "$B03F"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = A (routine $AE16, sub-phase 2.14b)"
+    confidence: hypothesis
+    evidence: ["$B03F: STA    $1440", "not seen in idle, coin-start or game-over"]
+  - pc: "$B06D"
+    category: sound
+    meaning: "Sound: the bonus round intro (0C) = $01 (routine $B05F, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B06D: STA    $404C", "not seen in idle, coin-start or game-over"]
+  - pc: "$B0A4"
+    category: system
+    meaning: "Task switch for the bonus round balloons (task 20) +1 (on) (routine $B083, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B0A4: INC    $1452", "not seen in idle, coin-start or game-over"]
+  - pc: "$B125"
+    category: system
+    meaning: "Task switch for the bonus round balloons (task 20) cleared (0) (routine $B125, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B125: CLR    $1452", "not seen in idle, coin-start or game-over"]
+  - pc: "$B253"
+    category: system
+    meaning: "Task switch for Goro movement (task 11) +1 (on) (routine $B21E, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B253: INC    $1445", "not seen in idle, coin-start or game-over"]
+  - pc: "$B2CD"
+    category: system
+    meaning: "Task switch for the bonus round balloons (task 20) +1 (on) (routine $B2C7, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B2CD: INC    $1452", "not seen in idle, coin-start or game-over"]
+  - pc: "$B2DA"
+    category: system
+    meaning: "Task switch for Mappy's task (4) +1 (on) (routine $B2D5, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B2DA: INC    $1442", "not seen in idle, coin-start or game-over"]
+  - pc: "$B2DD"
+    category: system
+    meaning: "Task switch for trampolines (task 13) +1 (on) (routine $B2D5, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B2DD: INC    $1448", "not seen in idle, coin-start or game-over"]
+  - pc: "$B2E2"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $00 (routine $B2D5, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B2E2: STA    $1440", "not seen in idle, coin-start or game-over"]
+  - pc: "$B2ED"
+    category: system
+    meaning: "Task switch for Mappy's task (4) -1 (routine $B2ED, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B2ED: DEC    $1442", "not seen in idle, coin-start or game-over"]
+  - pc: "$B2F5"
+    category: system
+    meaning: "Task switch for Mappy's task (4) +1 (on) (routine $B2F5, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B2F5: INC    $1442", "not seen in idle, coin-start or game-over"]
+  - pc: "$B2FA"
+    category: sound
+    meaning: "Sound: the bonus round tune (0B) = $01 (routine $B2F5, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B2FA: STA    $404B", "not seen in idle, coin-start or game-over"]
+  - pc: "$B349"
+    category: system
+    meaning: "Task switch for Mappy's task (4) cleared (0) (routine $B303, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B349: CLR    $1442", "not seen in idle, coin-start or game-over"]
+  - pc: "$B34C"
+    category: system
+    meaning: "Task switch for trampolines (task 13) cleared (0) (routine $B303, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B34C: CLR    $1448", "not seen in idle, coin-start or game-over"]
+  - pc: "$B34F"
+    category: system
+    meaning: "Task switch for the bonus round balloons (task 20) cleared (0) (routine $B303, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B34F: CLR    $1452", "not seen in idle, coin-start or game-over"]
+  - pc: "$B352"
+    category: sound
+    meaning: "Sound: the bonus round tune (0B) cleared (0) (routine $B303, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B352: CLR    $404B", "not seen in idle, coin-start or game-over"]
+  - pc: "$B37E"
+    category: sound
+    meaning: "Sound: the bonus tally step (10) = $01 (routine $B303, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B37E: STA    $4050", "not seen in idle, coin-start or game-over"]
+  - pc: "$B391"
+    category: sound
+    meaning: "Sound: the bonus tally step (10) = $01 (routine $B38F, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B391: STA    $4050", "not seen in idle, coin-start or game-over"]
+  - pc: "$B3A4"
+    category: sound
+    meaning: "Sound: the bonus tally step (10) = $01 (routine $B3A2, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B3A4: STA    $4050", "not seen in idle, coin-start or game-over"]
+  - pc: "$B3B7"
+    category: sound
+    meaning: "Sound: the bonus tally step (10) = $01 (routine $B3B5, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B3B7: STA    $4050", "not seen in idle, coin-start or game-over"]
+  - pc: "$B3F1"
+    category: sound
+    meaning: "Sound: the item / balloon sound (08) +1 (on) (routine $B3BD, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B3F1: INC    $4048", "not seen in idle, coin-start or game-over"]
+  - pc: "$B3FC"
+    category: system
+    meaning: "Task switch for Goro movement (task 11) cleared (0) (routine $B303, sub-phase 2.13a)"
+    confidence: hypothesis
+    evidence: ["$B3FC: CLR    $1445", "not seen in idle, coin-start or game-over"]
+  - pc: "$B426"
+    category: sound
+    meaning: "Sound: the bonus round end tune (11) = $78 (routine $B419, sub-phase 2.13b)"
+    confidence: hypothesis
+    evidence: ["$B426: STA    $4051", "not seen in idle, coin-start or game-over"]
+  - pc: "$B44F"
+    category: system
+    meaning: "Task switch for the bonus round balloons (task 20) = $EE (routine $B42C, sub-phase 2.13b)"
+    confidence: hypothesis
+    evidence: ["$B44F: STA    $1452", "not seen in idle, coin-start or game-over"]
+  - pc: "$B683"
+    category: system
+    meaning: "Task switch for the bonus round balloons (task 20) cleared (0) (routine $B67B, sub-phase 2.13b)"
+    confidence: hypothesis
+    evidence: ["$B683: CLR    $1452", "not seen in idle, coin-start or game-over"]
+  - pc: "$B739"
+    category: system
+    meaning: "Latch: screen flipped (player 2 of a cocktail cabinet) (routine $B734, sub-phase 2.14a)"
+    confidence: hypothesis
+    evidence: ["$B739: STA    $5005", "not seen in idle, coin-start or game-over"]
+  - pc: "$B73E"
+    category: system
+    meaning: "Latch: screen not flipped (routine $B734, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B73E: STA    $5004", "coin-start 874-2615", "game-over 874-2615"]
+  - pc: "$B753"
+    category: sound
+    meaning: "Sound: the game start tune (00) = $FF (routine $B734, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B753: STA    $4040", "coin-start 874", "game-over 874"]
+  - pc: "$B78F"
+    category: system
+    meaning: "dip_rank (Difficulty rank (0 = Rank A .. 7 = Rank H)) cleared (0) (routine $B75C, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B78F: CLR    $1363", "coin-start 875", "game-over 875"]
+  - pc: "$B797"
+    category: system
+    meaning: "dip_rank (Difficulty rank (0 = Rank A .. 7 = Rank H)) = A (PULS   A) (routine $B75C, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B797: STA    $1363", "coin-start 876", "game-over 876"]
+  - pc: "$B7DF"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $01 (routine $B75C, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B7DF: STA    $1440", "coin-start 876", "game-over 876"]
+  - pc: "$B7EA"
+    category: system
+    meaning: "Task switch for Mappy's task (4) +1 (on) (routine $B7EA, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B7EA: INC    $1442", "coin-start 876", "game-over 876"]
+  - pc: "$B7ED"
+    category: system
+    meaning: "Task switch for Goro movement (task 11) +1 (on) (routine $B7EA, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B7ED: INC    $1445", "coin-start 876", "game-over 876"]
+  - pc: "$B7F0"
+    category: system
+    meaning: "Task switch for Meowky movement (task 9) +1 (on) (routine $B7EA, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B7F0: INC    $1444", "coin-start 876", "game-over 876"]
+  - pc: "$B81F"
+    category: system
+    meaning: "Task switch for Meowky movement (task 9) cleared (0) (routine $B816, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B81F: CLR    $1444", "coin-start 1024", "game-over 1024"]
+  - pc: "$B82E"
+    category: system
+    meaning: "Task switch for Goro movement (task 11) cleared (0) (routine $B825, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B82E: CLR    $1445", "coin-start 1062", "game-over 1062"]
+  - pc: "$B840"
+    category: system
+    meaning: "Task switch for Mappy's task (4) cleared (0) (routine $B834, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B840: CLR    $1442", "coin-start 1101", "game-over 1101"]
+  - pc: "$B877"
+    category: system
+    meaning: "Task switch for trampoline effects and stolen goods (tasks 19, 21) = $01 (routine $B875, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B877: STA    $1446", "coin-start 1134", "game-over 1134"]
+  - pc: "$B87A"
+    category: system
+    meaning: "Task switch for the microwave door flash (task 14) = $01 (routine $B875, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B87A: STA    $1449", "coin-start 1134", "game-over 1134"]
+  - pc: "$B87D"
+    category: system
+    meaning: "Task switch for the 1UP blink (task 23) = $01 (routine $B875, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B87D: STA    $144C", "coin-start 1134", "game-over 1134"]
+  - pc: "$B88A"
+    category: system
+    meaning: "Task switch for Mappy's task (4) = $01 (routine $B888, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B88A: STA    $1442", "coin-start 1166", "game-over 1166"]
+  - pc: "$B88F"
+    category: sound
+    meaning: "Sound: the round start fanfare (01) = $01 (routine $B888, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B88F: STA    $4041", "coin-start 1166", "game-over 1166"]
+  - pc: "$B894"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $01 (routine $B888, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B894: STA    $1440", "coin-start 1166", "game-over 1166"]
+  - pc: "$B8A7"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $01 (routine $B89F, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B8A7: STA    $1440", "coin-start 1216", "game-over 1216"]
+  - pc: "$B8C4"
+    category: system
+    meaning: "The sleep timer $13B2 = $18 (routine $B8B2, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B8C4: STA    $13B2", "coin-start 1234", "game-over 1234"]
+  - pc: "$B8E8"
+    category: system
+    meaning: "Task switch for trampolines (task 13) +1 (on) (routine $B8E8, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$B8E8: INC    $1448", "coin-start 1279", "game-over 1279"]
+  - pc: "$BA2C"
+    category: system
+    meaning: "Task switch for Goro movement (task 11) +1 (on) (routine $B9E8, sub-phase 2.14c)"
+    confidence: hypothesis
+    evidence: ["$BA2C: INC    $1445", "not seen in idle, coin-start or game-over"]
+  - pc: "$BA2F"
+    category: sound
+    meaning: "Sound: the name entry tune (0D) +1 (on) (routine $B9E8, sub-phase 2.14c)"
+    confidence: hypothesis
+    evidence: ["$BA2F: INC    $404D", "not seen in idle, coin-start or game-over"]
+  - pc: "$BA77"
+    category: system
+    meaning: "Task switch for the demo lever override (task 1) = $00 (routine $BA4A, sub-phase 2.14c)"
+    confidence: hypothesis
+    evidence: ["$BA77: STA    $1440", "not seen in idle, coin-start or game-over"]
+  - pc: "$BA81"
+    category: system
+    meaning: "Task switch for the demo button override (task 2) = $00 (routine $BA4A, sub-phase 2.14c)"
+    confidence: hypothesis
+    evidence: ["$BA81: STA    $1441", "not seen in idle, coin-start or game-over"]
+  - pc: "$BAF5"
+    category: system
+    meaning: "The frame timer $13B5 cleared (0) (routine $BA8C, sub-phase 2.14c)"
+    confidence: hypothesis
+    evidence: ["$BAF5: CLR    $13B5", "not seen in idle, coin-start or game-over"]
+  - pc: "$BB2A"
+    category: sound
+    meaning: "Sound: the name entry tune (0D) cleared (0) (routine $BB27, sub-phase 2.14c)"
+    confidence: hypothesis
+    evidence: ["$BB2A: CLR    $404D", "not seen in idle, coin-start or game-over"]
+  - pc: "$BB5E"
+    category: sound
+    meaning: "Sound: the tune after the name entry (0E) = $01 (routine $BB56, sub-phase 2.14c)"
+    confidence: hypothesis
+    evidence: ["$BB5E: STA    $404E", "not seen in idle, coin-start or game-over"]
+  - pc: "$BB63"
+    category: system
+    meaning: "The sleep timer $13B2 = $E0 (routine $BB56, sub-phase 2.14c)"
+    confidence: hypothesis
+    evidence: ["$BB63: STA    $13B2", "not seen in idle, coin-start or game-over"]
+  - pc: "$BB93"
+    category: system
+    meaning: "The sleep timer $13B2 = $B4 (routine $BB89, sub-phase 2.14c)"
+    confidence: hypothesis
+    evidence: ["$BB93: STA    $13B2", "not seen in idle, coin-start or game-over"]
+  - pc: "$BBC1"
+    category: system
+    meaning: "Task switch for Goro movement (task 11) cleared (0) (routine $BBAF, sub-phase 2.14c)"
+    confidence: hypothesis
+    evidence: ["$BBC1: CLR    $1445", "not seen in idle, coin-start or game-over"]
+  - pc: "$BC40"
+    category: system
+    meaning: "Task switch for Mappy's task (4) = A (routine $BC34, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$BC40: STA    ,X+", "idle 789-5265", "coin-start 789-2865", "game-over 789-3810"]
+  - pc: "$BC45"
+    category: system
+    meaning: "Task switch for the hurry coin and Gosenzo (task 7) cleared (0) (routine $BC34, sub-phase 2.14a)"
+    confidence: verified
+    evidence: ["$BC45: CLR    $1453", "idle 789-5265", "coin-start 789-2865", "game-over 789-3810"]
+  - pc: "$BC52"
+    category: init
+    meaning: "A game starts ($BC49): the lives $2030 from the DIP"
+    confidence: verified
+    evidence: ["$BC52: STA    ,X+", "idle 1972-3639", "coin-start 870", "game-over 870"]
+  - pc: "$BC54"
+    category: init
+    meaning: "A game starts: the player's variables after the lives ($2031 on) cleared"
+    confidence: verified
+    evidence: ["$BC54: CLR    ,X+", "idle 1972-3639", "coin-start 870", "game-over 870"]
+  - pc: "$BCB7"
+    category: init
+    meaning: "A round starts ($BCB1): Mappy's actor $2000 cleared"
+    confidence: verified
+    evidence: ["$BCB7: STD    ,X++", "idle 1972-3639", "coin-start 875-2616", "game-over 875-2616"]
+  - pc: "$BD09"
+    category: init
+    meaning: "A round starts: the wave table $1280 cleared"
+    confidence: verified
+    evidence: ["$BD09: STD    ,U++", "idle 1972-3639", "coin-start 875-2616", "game-over 875-2616"]
+  - pc: "$BD45"
+    category: init
+    meaning: "A round starts ($BD42): Goro's and the cats' actors from $2200 cleared"
+    confidence: verified
+    evidence: ["$BD45: CLR    ,U+", "idle 3639", "coin-start 876-2616", "game-over 876-2616"]
+  - pc: "$BE1A"
+    category: init
+    meaning: "A round starts ($BE14): the item table $2040 cleared"
+    confidence: verified
+    evidence: ["$BE1A: STD    ,X++", "idle 1972-3639", "coin-start 870", "game-over 870"]
+  - pc: "$BE6A"
+    category: init
+    meaning: "A round starts ($BE64): the trampoline table $20A0 cleared"
+    confidence: verified
+    evidence: ["$BE6A: STD    ,X++", "idle 1972-3639", "coin-start 870", "game-over 870"]
+  - pc: "$BE90"
+    category: init
+    meaning: "A round starts: each trampoline slot's first byte cleared"
+    confidence: verified
+    evidence: ["$BE90: CLR    ,U+", "idle 1972-3639", "coin-start 870", "game-over 870"]
+  - pc: "$BE95"
+    category: init
+    meaning: "A round starts: each trampoline slot's position byte from the layout"
+    confidence: verified
+    evidence: ["$BE95: STA    ,U+", "idle 1972-3639", "coin-start 870", "game-over 870"]
+  - pc: "$BE97"
+    category: init
+    meaning: "A round starts: each trampoline slot's bounce count cleared"
+    confidence: verified
+    evidence: ["$BE97: CLR    ,U+", "idle 1972-3639", "coin-start 870", "game-over 870"]
+  - pc: "$BE9B"
+    category: init
+    meaning: "A round starts: each trampoline slot's two position bytes from the layout"
+    confidence: verified
+    evidence: ["$BE9B: STD    ,U++", "idle 1972-3639", "coin-start 870", "game-over 870"]
+  - pc: "$BE9D"
+    category: init
+    meaning: "A round starts: each trampoline slot's last byte cleared"
+    confidence: verified
+    evidence: ["$BE9D: CLR    ,U+", "idle 1972-3639", "coin-start 870", "game-over 870"]
+  - pc: "$BEAA"
+    category: init
+    meaning: "A round starts ($BEA4): the door table $20E0 cleared"
+    confidence: verified
+    evidence: ["$BEAA: STD    ,X++", "idle 1972-3639", "coin-start 870", "game-over 870"]
+  - pc: "$C010"
+    category: system
+    meaning: "io0_p1_joy (P1 lever (bit 1 = right, bit 3 = left; overridden by task 1 in demo)) = B (LDB    $1405) (routine $C000 task1_demo_joy_override, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$C010: STB    A,X", "idle 789-6310", "coin-start 789-2863", "game-over 789-2863"]
+  - pc: "$C023"
+    category: system
+    meaning: "io0_p1_buttons (P1 door button & 1P start (edge and level bits; overridden by task 2 in demo)) = B (LDB    $1408) (routine $C013 task2_demo_btn_override, sub-phase 2.15b)"
+    confidence: verified
+    evidence: ["$C023: STB    A,X", "idle 789-6310", "coin-start 789-1402", "game-over 789-1402"]
+  - pc: "$C104"
+    category: system
+    meaning: "Task switch for the stage clear check (task 5) cleared (0) (routine $C0EA task5_stage_clear_check, sub-phase 2.14b)"
+    confidence: verified
+    evidence: ["$C104: CLR    $1447", "idle 3419"]
+  - pc: "$C469"
+    category: system
+    meaning: "Task switch for the Goro score sign (task 12) = $5A (routine $C45A, sub-phase 2.9)"
+    confidence: hypothesis
+    evidence: ["$C469: STA    $1451", "not seen in idle, coin-start or game-over"]
+  - pc: "$C601"
+    category: system
+    meaning: "Task switch for the Goro score sign (task 12) cleared (0) (routine $C5DB, sub-phase 2.9)"
+    confidence: hypothesis
+    evidence: ["$C601: CLR    $1451", "not seen in idle, coin-start or game-over"]
+  - pc: "$C6EB"
+    category: system
+    meaning: "The microwave door flash timer $13B3 cleared (0) (routine $C6DB task14_microwave_flash, sub-phase 2.4)"
+    confidence: verified
+    evidence: ["$C6EB: CLR    $13B3", "idle 2301-5262", "coin-start 1141-2998", "game-over 1141-3061"]
+  - pc: "$C898"
+    category: sound
+    meaning: "Sound: the microwave sound (0A) = $01 (routine $C872, sub-phase 2.5)"
+    confidence: verified
+    evidence: ["$C898: STA    $404A", "idle 2614-4853"]
+  - pc: "$C90A"
+    category: sound
+    meaning: "Sound: the microwave sound (0A) cleared (0) (routine $C872, sub-phase 2.5)"
+    confidence: verified
+    evidence: ["$C90A: CLR    $404A", "idle 2727-4854"]
+  - pc: "$CED3"
+    category: sound
+    meaning: "Sound: the item / balloon sound (08) = $01 (routine $CE80, sub-phase 2.13b)"
+    confidence: hypothesis
+    evidence: ["$CED3: STA    $4048", "not seen in idle, coin-start or game-over"]
+  - pc: "$CF87"
+    category: system
+    meaning: "Task switch for the score redraw (task 24) cleared (0) (routine $CF81 task24_score_hud_draw, sub-phase 2.16)"
+    confidence: verified
+    evidence: ["$CF87: CLR    $144D", "coin-start 1404-2865", "game-over 1404-2865"]
+  - pc: "$E320"
+    category: system
+    meaning: "Task switch for the 1UP blink (task 23) cleared (0) (routine $E30D, sub-phase 2.14b)"
+    confidence: verified
+    evidence: ["$E320: CLR    $144C", "coin-start 1577-2320", "game-over 1577-3354"]
+  - pc: "$EDA4"
+    category: system
+    meaning: "The frame timer $13B6 cleared (0) (routine $ED58, sub-phase 2.5)"
+    confidence: verified
+    evidence: ["$EDA4: CLR    $13B6", "idle 4856"]
+  - pc: "$EDB2"
+    category: system
+    meaning: "The frame timer $13B6 cleared (0) (routine $EDAA, sub-phase 2.5)"
+    confidence: verified
+    evidence: ["$EDB2: CLR    $13B6", "idle 4889-5021"]
+  - pc: "$EE28"
+    category: sound
+    meaning: "Sound: the stunned cat sound (12) +1 (on) (routine $EDC1, sub-phase 2.12a)"
+    confidence: hypothesis
+    evidence: ["$EE28: INC    $4052", "not seen in idle, coin-start or game-over"]
+  - pc: "$EED0"
+    category: sound
+    meaning: "Sound: the stunned cat sound (12) +1 (on) (routine $EE56, sub-phase 2.12b)"
+    confidence: hypothesis
+    evidence: ["$EED0: INC    $4052", "not seen in idle, coin-start or game-over"]
+  - pc: "$F031"
+    category: sound
+    meaning: "Sound: the item / balloon sound (08) = $01 (routine $F00D, sub-phase 2.6)"
+    confidence: verified
+    evidence: ["$F031: STA    $4048", "idle 2918-3998"]
+  - pc: "$F272"
+    category: system
+    meaning: "Task switch for the score redraw (task 24) = $01 (routine $F263, sub-phase 2.16)"
+    confidence: hypothesis
+    evidence: ["$F272: STA    $144D", "not seen in idle, coin-start or game-over"]
+  - pc: "$F324"
+    category: sound
+    meaning: "Sound: the bonus life jingle (04) = $FF (routine $F263, sub-phase 2.16)"
+    confidence: hypothesis
+    evidence: ["$F324: STA    $4044", "not seen in idle, coin-start or game-over"]
+  - pc: "$F331"
+    category: sound
+    meaning: "Sound: the bonus life jingle (04) = A (LDA    $3,X) (routine $F263, sub-phase 2.16)"
+    confidence: hypothesis
+    evidence: ["$F331: STA    $4044", "not seen in idle, coin-start or game-over"]
+  - pc: "$F506"
+    category: system
+    meaning: "Latch: IRQ off and acknowledged (routine $F504 reset_entry, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F506: STA    $5002", "idle 0", "coin-start 0", "game-over 0"]
+  - pc: "$F509"
+    category: system
+    meaning: "Latch: screen not flipped (routine $F504 reset_entry, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F509: STA    $5004", "idle 0", "coin-start 0", "game-over 0"]
+  - pc: "$F50C"
+    category: system
+    meaning: "Latch: sound CPU held in reset (routine $F504 reset_entry, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F50C: STA    $500A", "idle 0", "coin-start 0", "game-over 0"]
+  - pc: "$F50F"
+    category: system
+    meaning: "Latch: I/O chips held in reset (routine $F504 reset_entry, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F50F: STA    $5008", "idle 0", "coin-start 0", "game-over 0"]
+  - pc: "$F52D"
+    category: init
+    meaning: "Reset: the first RAM test writes the LFSR pattern into $1000-$10FF (16 passes)"
+    confidence: verified
+    evidence: ["$F52D: STB    ,X+", "idle 0-12", "coin-start 0-12"]
+  - pc: "$F52F"
+    category: system
+    meaning: "Watchdog kick (routine $F504 reset_entry, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F52F: STB    $8000", "idle 0-12", "coin-start 0-12"]
+  - pc: "$F567"
+    category: init
+    meaning: "Reset: the bookkeeping counters $1000-$1013 set to $99 (zero in ten's complement)"
+    confidence: verified
+    evidence: ["$F567: STD    ,X++", "idle 13", "coin-start 13"]
+  - pc: "$F56E"
+    category: init
+    meaning: "Reset: the in-game flag $1014 cleared"
+    confidence: verified
+    evidence: ["$F56E: CLR    ,X+", "idle 13", "coin-start 13"]
+  - pc: "$F570"
+    category: system
+    meaning: "uptime_frame_div60 (Counts 0..59 frames per second for uptime_seconds_bcd) cleared (0) (routine $F504 reset_entry, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F570: CLR    ,X+", "idle 13", "coin-start 13"]
+  - pc: "$F572"
+    category: system
+    meaning: "play_frame_div60 (Counts 0..59 frames per second for play_seconds_bcd) cleared (0) (routine $F504 reset_entry, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F572: CLR    ,X", "idle 13", "coin-start 13"]
+  - pc: "$F578"
+    category: system
+    meaning: "Latch: IRQ off and acknowledged (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: hypothesis
+    evidence: ["$F578: STA    $5002", "not seen in idle, coin-start or game-over"]
+  - pc: "$F57B"
+    category: system
+    meaning: "Latch: screen not flipped (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: hypothesis
+    evidence: ["$F57B: STA    $5004", "not seen in idle, coin-start or game-over"]
+  - pc: "$F57E"
+    category: system
+    meaning: "Latch: sound CPU held in reset (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: hypothesis
+    evidence: ["$F57E: STA    $500A", "not seen in idle, coin-start or game-over"]
+  - pc: "$F581"
+    category: system
+    meaning: "Latch: I/O chips held in reset (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: hypothesis
+    evidence: ["$F581: STA    $5008", "not seen in idle, coin-start or game-over"]
+  - pc: "$F584"
+    category: system
+    meaning: "Latch: sound output off (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: hypothesis
+    evidence: ["$F584: STA    $5006", "not seen in idle, coin-start or game-over"]
+  - pc: "$F5A4"
+    category: system
+    meaning: "Watchdog kick (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: hypothesis
+    evidence: ["$F5A4: STB    $8000", "not seen in idle, coin-start or game-over"]
+  - pc: "$F67A"
+    category: system
+    meaning: "I/O chip 0: nibbles from $4800 = B (TFR    Y,D) (routine $A000 game_init_and_scheduler, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F67A: STB    ,X+", "idle 743-745", "coin-start 743-745", "game-over 743-745"]
+  - pc: "$F6AB"
+    category: system
+    meaning: "Watchdog kick (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F6AB: STA    $8000", "idle 746", "coin-start 746"]
+  - pc: "$F6B8"
+    category: system
+    meaning: "Watchdog kick (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F6B8: STA    $8000", "idle 746-747", "coin-start 746-747"]
+  - pc: "$F6C8"
+    category: system
+    meaning: "Watchdog kick (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F6C8: STA    $8000", "idle 747", "coin-start 747"]
+  - pc: "$F6D8"
+    category: system
+    meaning: "Watchdog kick (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F6D8: STA    $8000", "idle 747", "coin-start 747"]
+  - pc: "$F6FC"
+    category: system
+    meaning: "Watchdog kick (routine $F6A0, sub-phase 2.17b)"
+    confidence: hypothesis
+    evidence: ["$F6FC: STB    $8000", "not seen in idle, coin-start or game-over"]
+  - pc: "$F71D"
+    category: system
+    meaning: "Watchdog kick (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F71D: STA    $8000", "idle 747-753", "coin-start 747-753"]
+  - pc: "$F72D"
+    category: system
+    meaning: "Watchdog kick (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F72D: STA    $8000", "idle 753-759", "coin-start 753-759"]
+  - pc: "$F73D"
+    category: system
+    meaning: "Watchdog kick (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F73D: STA    $8000", "idle 759-765", "coin-start 759-765"]
+  - pc: "$F74B"
+    category: sound
+    meaning: "Sound: the game start tune (00) = $77 (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F74B: STA    $4040", "idle 765", "coin-start 765", "game-over 765"]
+  - pc: "$F74E"
+    category: system
+    meaning: "Latch: sound CPU running (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F74E: STA    $500B", "idle 765", "coin-start 765", "game-over 765"]
+  - pc: "$F751"
+    category: system
+    meaning: "Watchdog kick (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F751: STA    $8000", "idle 765-769", "coin-start 765-769"]
+  - pc: "$F763"
+    category: system
+    meaning: "Watchdog kick (routine $F6A0, sub-phase 2.17b)"
+    confidence: hypothesis
+    evidence: ["$F763: STB    $8000", "not seen in idle, coin-start or game-over"]
+  - pc: "$F783"
+    category: system
+    meaning: "Latch: IRQ on (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F783: STA    $5003", "idle 769", "coin-start 769", "game-over 769"]
+  - pc: "$F786"
+    category: system
+    meaning: "io0_mode_cmd (Mode command sent to 58XX) cleared (0) (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F786: CLR    $1383", "idle 769", "coin-start 769"]
+  - pc: "$F789"
+    category: system
+    meaning: "io1_mode_cmd (Mode command sent to 58XX) cleared (0) (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F789: CLR    $1384", "idle 769", "coin-start 769"]
+  - pc: "$F791"
+    category: system
+    meaning: "Latch: I/O chips running (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F791: STA    $5009", "idle 769", "coin-start 769", "game-over 769"]
+  - pc: "$F796"
+    category: system
+    meaning: "The boot and self test wait timer $13B1 = $04 (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F796: STA    $13B1", "idle 769", "coin-start 769", "game-over 769"]
+  - pc: "$F7AF"
+    category: system
+    meaning: "I/O chip 0: nibbles from $4809 = A (LDA    ,X+) (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F7AF: STA    ,U+", "idle 773", "coin-start 773", "game-over 773"]
+  - pc: "$F7BF"
+    category: system
+    meaning: "I/O chip 1: nibbles from $4819 = A (LDA    ,X+) (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F7BF: STA    ,U+", "idle 773", "coin-start 773", "game-over 773"]
+  - pc: "$F7C9"
+    category: system
+    meaning: "io0_mode_cmd (Mode command sent to 58XX) = $05 (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F7C9: STA    $1383", "idle 773", "coin-start 773"]
+  - pc: "$F7CC"
+    category: system
+    meaning: "io1_mode_cmd (Mode command sent to 58XX) = $05 (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F7CC: STA    $1384", "idle 773", "coin-start 773"]
+  - pc: "$F7D1"
+    category: system
+    meaning: "The boot and self test wait timer $13B1 = $02 (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F7D1: STA    $13B1", "idle 773", "coin-start 773", "game-over 773"]
+  - pc: "$F80D"
+    category: system
+    meaning: "I/O chip 0: nibbles from $4802 = 0 (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F80D: STA    ,X+", "idle 775", "coin-start 775", "game-over 775"]
+  - pc: "$F814"
+    category: system
+    meaning: "io0_mode_cmd (Mode command sent to 58XX) cleared (0) (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F814: CLR    $1383", "idle 775", "coin-start 775"]
+  - pc: "$F817"
+    category: system
+    meaning: "io1_mode_cmd (Mode command sent to 58XX) cleared (0) (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F817: CLR    $1384", "idle 775", "coin-start 775"]
+  - pc: "$F81C"
+    category: system
+    meaning: "The boot and self test wait timer $13B1 = $02 (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F81C: STA    $13B1", "idle 775", "coin-start 775", "game-over 775"]
+  - pc: "$F829"
+    category: system
+    meaning: "I/O chip 0: nibbles from $4809 = $FF (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F829: STA    ,X+", "idle 777", "coin-start 777", "game-over 777"]
+  - pc: "$F832"
+    category: system
+    meaning: "io0_mode_cmd (Mode command sent to 58XX) = $01 (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F832: STA    $1383", "idle 777", "coin-start 777"]
+  - pc: "$F837"
+    category: system
+    meaning: "io1_mode_cmd (Mode command sent to 58XX) = $04 (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F837: STA    $1384", "idle 777", "coin-start 777"]
+  - pc: "$F83C"
+    category: system
+    meaning: "The boot and self test wait timer $13B1 = $02 (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F83C: STA    $13B1", "idle 777", "coin-start 777", "game-over 777"]
+  - pc: "$F90C"
+    category: init
+    meaning: "Self test: the DIP copies $1360-$1365 set to $FF so the first pass redraws every setting"
+    confidence: verified
+    evidence: ["$F90C: STA    ,X+", "idle 779", "coin-start 779", "game-over 779"]
+  - pc: "$F913"
+    category: system
+    meaning: "vblank_sync_flag (Set to 1 at end of VBlank IRQ ($FFCF), cleared by main loop ($A030)) cleared (0) (routine $F6A0, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F913: CLR    $1382", "idle 779", "coin-start 779"]
+  - pc: "$F91B"
+    category: system
+    meaning: "vblank_sync_flag (Set to 1 at end of VBlank IRQ ($FFCF), cleared by main loop ($A030)) cleared (0) (routine $F916 service_test_mode_loop, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$F91B: CLR    $1382", "idle 780", "coin-start 780"]
+  - pc: "$F923"
+    category: init
+    meaning: "Service and boot loop ($F916): the coin and start inputs debounced over 4 frames ($101A-$101D)"
+    confidence: verified
+    evidence: ["$F923: STA    ,X+", "idle 780", "coin-start 780"]
+  - pc: "$F928"
+    category: init
+    meaning: "Service and boot loop: debounce history (inverted)"
+    confidence: verified
+    evidence: ["$F928: STA    ,X+", "idle 780", "coin-start 780"]
+  - pc: "$F92C"
+    category: init
+    meaning: "Service and boot loop: debounce history"
+    confidence: verified
+    evidence: ["$F92C: STA    ,X+", "idle 780", "coin-start 780"]
+  - pc: "$FB4A"
+    category: system
+    meaning: "dip_cabinet (0 = Upright, 1 = Cocktail) = A (ANDA   #$01) (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FB4A: STA    $1360", "idle 780", "coin-start 780", "game-over 780"]
+  - pc: "$FB5A"
+    category: system
+    meaning: "dip_coin_a (Coin A index (0..7)) = A (ANDA   #$07) (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FB5A: STA    $1361", "idle 780", "coin-start 780", "game-over 780"]
+  - pc: "$FB72"
+    category: system
+    meaning: "dip_coin_b (Coin B index (0..3)) = B (ANDB   #$03) (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FB72: STB    $1362", "idle 780", "coin-start 780", "game-over 780"]
+  - pc: "$FB82"
+    category: system
+    meaning: "dip_rank (Difficulty rank (0 = Rank A .. 7 = Rank H)) = A (ANDA   #$07) (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FB82: STA    $1363", "idle 780", "coin-start 780", "game-over 780"]
+  - pc: "$FB99"
+    category: system
+    meaning: "dip_lives (Starting Mappy count (1, 2, 3, or 5)) = A (LDA    A,X) (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FB99: STA    $1364", "idle 780", "coin-start 780", "game-over 780"]
+  - pc: "$FBBA"
+    category: system
+    meaning: "dip_bonus_index (Bonus life threshold table index) = A (ADDA   #$08) (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FBBA: STA    $1365", "idle 780", "coin-start 780", "game-over 780"]
+  - pc: "$FBF6"
+    category: system
+    meaning: "The sound test repeat timer $13B4 cleared (0) (routine $FB3E, sub-phase 2.17b)"
+    confidence: hypothesis
+    evidence: ["$FBF6: CLR    $13B4", "not seen in idle, coin-start or game-over"]
+  - pc: "$FC3F"
+    category: system
+    meaning: "io0_mode_cmd (Mode command sent to 58XX) = 0 (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FC3F: STA    $1383", "idle 780", "coin-start 780"]
+  - pc: "$FC42"
+    category: system
+    meaning: "Latch: sound CPU held in reset (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FC42: STA    $500A", "idle 780", "coin-start 780", "game-over 780"]
+  - pc: "$FC47"
+    category: system
+    meaning: "The boot and self test wait timer $13B1 = $02 (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FC47: STA    $13B1", "idle 780", "coin-start 780", "game-over 780"]
+  - pc: "$FC54"
+    category: system
+    meaning: "The boot and self test wait timer $13B1 = $02 (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FC54: STA    $13B1", "idle 782", "coin-start 782", "game-over 782"]
+  - pc: "$FC64"
+    category: system
+    meaning: "I/O chip 0: nibbles from $4809 = A (LDA    ,X+) (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FC64: STA    ,U+", "idle 784", "coin-start 784", "game-over 784"]
+  - pc: "$FC6D"
+    category: system
+    meaning: "I/O chip 0: nibble 13 = $01 (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FC6D: STA    ,U+", "idle 784", "coin-start 784", "game-over 784"]
+  - pc: "$FC6F"
+    category: system
+    meaning: "I/O chip 0: nibble 14 cleared (0) (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FC6F: CLR    ,U+", "idle 784", "coin-start 784", "game-over 784"]
+  - pc: "$FC71"
+    category: system
+    meaning: "I/O chip 0: nibble 15 cleared (0) (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FC71: CLR    ,U", "idle 784", "coin-start 784", "game-over 784"]
+  - pc: "$FC75"
+    category: system
+    meaning: "io0_mode_cmd (Mode command sent to 58XX) = $02 (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FC75: STA    $1383", "idle 784", "coin-start 784"]
+  - pc: "$FC78"
+    category: system
+    meaning: "Latch: sound CPU running (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FC78: STA    $500B", "idle 784", "coin-start 784", "game-over 784"]
+  - pc: "$FC7D"
+    category: system
+    meaning: "The boot and self test wait timer $13B1 = $02 (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FC7D: STA    $13B1", "idle 784", "coin-start 784", "game-over 784"]
+  - pc: "$FC87"
+    category: system
+    meaning: "I/O chip 0: nibble 9 = $01 (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FC87: STA    $4809", "idle 786", "coin-start 786", "game-over 786"]
+  - pc: "$FC8A"
+    category: system
+    meaning: "I/O chip 0: nibble 10 = $01 (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FC8A: STA    $480A", "idle 786", "coin-start 786", "game-over 786"]
+  - pc: "$FC8D"
+    category: system
+    meaning: "I/O chip 0: nibble 10 = $01 (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FC8D: STA    $480A", "idle 786", "coin-start 786", "game-over 786"]
+  - pc: "$FC92"
+    category: system
+    meaning: "io0_mode_cmd (Mode command sent to 58XX) = $03 (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FC92: STA    $1383", "idle 786", "coin-start 786"]
+  - pc: "$FC97"
+    category: system
+    meaning: "The boot and self test wait timer $13B1 = $02 (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FC97: STA    $13B1", "idle 786", "coin-start 786", "game-over 786"]
+  - pc: "$FCA2"
+    category: system
+    meaning: "I/O chip 0: nibbles from $4800 cleared (0) (routine $FB3E, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FCA2: CLR    ,X+", "idle 788", "coin-start 788", "game-over 788"]
+  - pc: "$FD58"
+    category: init
+    meaning: "RAM test ($FD45): the LFSR pattern written into the block under test"
+    confidence: verified
+    evidence: ["$FD58: STB    ,X+", "idle 13-741", "coin-start 13-741", "game-over 288-739"]
+  - pc: "$FD77"
+    category: system
+    meaning: "Watchdog kick (routine $FD77, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FD77: STA    $8000", "idle 13-746", "coin-start 13-746"]
+  - pc: "$FF01"
+    category: system
+    meaning: "Watchdog kick (routine $FF01 main_vblank_irq, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FF01: STA    $8000", "idle 770-6311", "coin-start 770-2999"]
+  - pc: "$FF04"
+    category: system
+    meaning: "Latch: IRQ off and acknowledged (routine $FF01 main_vblank_irq, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FF04: STA    $5002", "idle 770-6311", "coin-start 770-2999", "game-over 770-3899"]
+  - pc: "$FF0A"
+    category: system
+    meaning: "I/O chip 0: mode command = A (LDA    $1383) (routine $FF01 main_vblank_irq, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FF0A: STA    $4808", "idle 770-6311", "coin-start 770-2999", "game-over 770-3899"]
+  - pc: "$FF10"
+    category: system
+    meaning: "I/O chip 1: mode command = A (LDA    $1384) (routine $FF01 main_vblank_irq, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FF10: STA    $4818", "idle 770-6311", "coin-start 770-2999", "game-over 770-3899"]
+  - pc: "$FF1F"
+    category: system
+    meaning: "Latch: IRQ on (routine $FF01 main_vblank_irq, sub-phase 2.17b)"
+    confidence: hypothesis
+    evidence: ["$FF1F: STA    $5003", "not seen in idle, coin-start or game-over"]
+  - pc: "$FF64"
+    category: system
+    meaning: "vblank_frame_counter (Incremented by 1 every VBlank ($FF64)) +1 (on) (routine $FF01 main_vblank_irq, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FF64: INC    $13B0", "idle 770-6311", "coin-start 770-2999"]
+  - pc: "$FF69"
+    category: system
+    meaning: "vblank_slow_timer (Decremented every 256 VBlanks when $13B0 wraps to 0) -1 (routine $FF01 main_vblank_irq, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FF69: DEC    $13B8", "idle 887-6263", "coin-start 887-2634", "game-over 887-3889"]
+  - pc: "$FF6F"
+    category: system
+    meaning: "The boot and self test wait timer $13B1 -1 (routine $FF01 main_vblank_irq, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FF6F: DEC    ,X+", "idle 770-6311", "coin-start 770-2999", "game-over 770-3899"]
+  - pc: "$FF82"
+    category: init
+    meaning: "IRQ: the I/O chip 0 nibbles $4800-$4807 copied to $1370-$1377 (coins, levers, buttons)"
+    confidence: verified
+    evidence: ["$FF82: STA    ,U+", "idle 770-6311", "coin-start 770-2999", "game-over 770-3899"]
+  - pc: "$FF93"
+    category: system
+    meaning: "io1_dsw_nibbles (Raw DIP switch nibbles read from 58XX) = A (ANDA   #$0F) (routine $FF01 main_vblank_irq, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FF93: STA    ,U+", "idle 770-6311", "coin-start 770-2999"]
+  - pc: "$FFA4"
+    category: system
+    meaning: "I/O chip 0: coin counter cleared (0) (routine $FF01 main_vblank_irq, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FFA4: CLR    $4800", "idle 787-6311", "coin-start 787-2999", "game-over 787-3899"]
+  - pc: "$FFA9"
+    category: sound
+    meaning: "Sound: the coins counted by the I/O chip, for the coin sound (15) = A (ANDA   #$0F) (routine $FF01 main_vblank_irq, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FFA9: STA    $405E", "idle 787-6311", "coin-start 787-2999"]
+  - pc: "$FFC4"
+    category: system
+    meaning: "prng_lfsr (16-bit LFSR pseudo-random state shifted every VBlank ($FFAC-$FFC9)) shifted (routine $FF01 main_vblank_irq, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FFC4: ROL    $13E5", "idle 770-6311", "coin-start 770-2999"]
+  - pc: "$FFC7"
+    category: system
+    meaning: "prng_lfsr (16-bit LFSR pseudo-random state shifted every VBlank ($FFAC-$FFC9)) shifted (routine $FF01 main_vblank_irq, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FFC7: ROL    $13E4", "idle 770-6311", "coin-start 770-2999"]
+  - pc: "$FFCC"
+    category: system
+    meaning: "Latch: IRQ on (routine $FF01 main_vblank_irq, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FFCC: STA    $5003", "idle 770-6311", "coin-start 770-2999", "game-over 770-3899"]
+  - pc: "$FFCF"
+    category: system
+    meaning: "vblank_sync_flag (Set to 1 at end of VBlank IRQ ($FFCF), cleared by main loop ($A030)) = $01 (routine $FF01 main_vblank_irq, sub-phase 2.17b)"
+    confidence: verified
+    evidence: ["$FFCF: STA    $1382", "idle 770-6311", "coin-start 770-2999"]
+  - pcs: [
+      "$A061", "$A079", "$A093", "$A09C", "$A0C3", "$A103", "$A12C", "$A146", "$A185", "$A18E",
+      "$A193", "$A1A8", "$A1B3", "$A1B8", "$A1D9", "$A1DE", "$A1E9", "$A1F4", "$A1FF", "$A20A",
+      "$A20F", "$A212", "$A2B0", "$A2B3", "$A2E4", "$A2E7", "$A2EA", "$A2FE", "$A309", "$A30E",
+      "$A311", "$A342", "$A347", "$A34A", "$A35E", "$A369", "$A36E", "$A371", "$A3A4", "$A3A9",
+      "$A3AC", "$A3C0", "$A3CB", "$A3D0", "$A3D3", "$A3E0", "$A3F4", "$A3F7", "$A404", "$A410",
+      "$A414", "$A417", "$A41A", "$A427", "$A4A1", "$A4A4", "$A4D0", "$A4D5", "$A4DC", "$A4DF",
+      "$A4E2", "$A4E7", "$A4FA", "$A50D", "$A515", "$A525", "$A542", "$A557", "$A560", "$A569",
+      "$A56E", "$A579", "$A581", "$A5CC", "$A5DE", "$A5FB", "$A600", "$A609", "$A612", "$A61F",
+      "$A639", "$A646", "$A659", "$A666", "$A673", "$A68A", "$A690", "$A698", "$A6A1", "$A6AA",
+      "$A6AF", "$A6BA", "$A6CC", "$A6E1", "$A6F6", "$A704", "$A70F", "$A71A", "$A725", "$A72A",
+      "$A778", "$A77B", "$A77F", "$A798", "$A7A0", "$A7AE", "$A7BB", "$A7BE", "$A7C1", "$A7DC",
+      "$A7E4", "$A7ED", "$A7F8", "$A800", "$A803", "$A817", "$A84B", "$A850", "$A853", "$A858",
+      "$A86C", "$A882", "$A887", "$A8F7", "$A8FA", "$A902", "$A907", "$A909", "$A92B", "$A92E",
+      "$A953", "$A955", "$A966", "$A973", "$A994", "$A997", "$A9A5", "$A9A8", "$A9AD", "$A9B5",
+      "$A9BA", "$A9C5", "$A9D0", "$A9E3", "$A9ED", "$A9F7", "$A9FF", "$AA0A", "$AA15", "$AA20",
+      "$AA23", "$AA26", "$AA60", "$AA63", "$AA75", "$AA78", "$AA7B", "$AAAF", "$AAEF", "$AAF2",
+      "$AB1C", "$AB1F", "$AB33", "$AB39", "$AB48", "$AB55", "$AB5B", "$AB5E", "$AB61", "$AB64",
+      "$AB7D", "$AB90", "$AB9D", "$ABA6", "$ABB1", "$ABEF", "$ABF8", "$AC01", "$AC0A", "$AC0D",
+      "$AC1A", "$AC42", "$AC4D", "$AC66", "$AC69", "$AC7A", "$AC84", "$ACBD", "$ACC6", "$AD21",
+      "$AD45", "$AD88", "$ADD7", "$ADE1", "$ADEF", "$ADF7", "$ADFA", "$AE02", "$AE08", "$AE13",
+      "$AE29", "$AE68", "$AE72", "$AE80", "$AE83", "$AE88", "$AE8B", "$AE93", "$AEA7", "$AEBD",
+      "$AEC8", "$AEDB", "$AF30", "$AF33", "$AF36", "$AF39", "$AF41", "$AF4C", "$AF55", "$AF7E",
+      "$AF87", "$AF95", "$AFA0", "$AFB6", "$AFC1", "$AFC4", "$AFE2", "$AFED", "$AFF2", "$B018",
+      "$B01B", "$B047", "$B04A", "$B04D", "$B050", "$B054", "$B05C", "$B05F", "$B068", "$B072",
+      "$B07D", "$B080", "$B0A7", "$B0B6", "$B0C1", "$B0C4", "$B0ED", "$B0F8", "$B0FB", "$B105",
+      "$B122", "$B128", "$B12B", "$B12F", "$B132", "$B13A", "$B1C8", "$B1CB", "$B1EF", "$B21B",
+      "$B256", "$B2C4", "$B2D2", "$B2EA", "$B2F2", "$B300", "$B381", "$B38C", "$B394", "$B39F",
+      "$B3A7", "$B3B2", "$B3BA", "$B401", "$B404", "$B407", "$B40B", "$B40E", "$B416", "$B421",
+      "$B429", "$B452", "$B45D", "$B462", "$B495", "$B49F", "$B4F0", "$B50F", "$B51A", "$B51F",
+      "$B545", "$B573", "$B57E", "$B58D", "$B5CE", "$B5D9", "$B5E8", "$B624", "$B62A", "$B62D",
+      "$B678", "$B686", "$B756", "$B759", "$B774", "$B77F", "$B792", "$B7E7", "$B7F3", "$B803",
+      "$B813", "$B822", "$B831", "$B846", "$B84F", "$B853", "$B856", "$B861", "$B864", "$B872",
+      "$B880", "$B885", "$B89C", "$B8AF", "$B8C7", "$B8E5", "$B8ED", "$B914", "$B93D", "$B940",
+      "$B945", "$B9E5", "$B9F6", "$BA32", "$BA35", "$BA47", "$BA52", "$BA5A", "$BA89", "$BA8C",
+      "$BB27", "$BB53", "$BB56", "$BB59", "$BB66", "$BB69", "$BB7B", "$BB86", "$BB89", "$BB96",
+      "$BB99", "$BBAC", "$BBAF", "$BBCA", "$BBCD", "$BBDC", "$BC72", "$BC91", "$BC94", "$BCA5",
+      "$BCAC", "$BE0D", "$BE0F", "$C065", "$C068", "$C071", "$C140", "$C16B", "$C182", "$C1A6",
+      "$C214", "$C219", "$C2A7", "$C2B0", "$C2D3", "$C2ED", "$C2F7", "$C301", "$C349", "$C34C",
+      "$C370", "$C3EB", "$C3EF", "$C40E", "$C424", "$C427", "$C444", "$C45F", "$C475", "$C488",
+      "$C48B", "$C4E9", "$C502", "$C595", "$C598", "$C5BC", "$C5EB", "$C5F9", "$C634", "$C805",
+      "$C832", "$C84C", "$C884", "$C887", "$C8F4", "$C90F", "$C92D", "$C970", "$C973", "$C9BE",
+      "$C9C1", "$CA0C", "$CA28", "$CA46", "$CA55", "$CA6A", "$CA8B", "$CA99", "$CAAD", "$CAE2",
+      "$CAFE", "$CB24", "$CB34", "$CB4B", "$CB6C", "$CB7B", "$CB91", "$CC6A", "$CCB4", "$CD09",
+      "$CD50", "$CD66", "$CD9F", "$CDE7", "$CE0C", "$CE30", "$CE62", "$CE7C", "$CF1B", "$D015",
+      "$D09B", "$E029", "$E033", "$E073", "$E101", "$E104", "$E107", "$E114", "$E323", "$E385",
+      "$E390", "$E39B", "$E3B0", "$E3C4", "$E3D8", "$E3EC", "$E400", "$E4E5", "$E509", "$E50C",
+      "$E56B", "$E578", "$E61F", "$E638", "$E672", "$E6CF", "$E6DE", "$E78A", "$E79F", "$E7D0",
+      "$E81D", "$E820", "$E843", "$E865", "$E910", "$E932", "$E96E", "$E977", "$E982", "$E98B",
+      "$E996", "$E9A6", "$E9D7", "$E9D9", "$E9E2", "$E9E4", "$E9ED", "$E9EF", "$E9F2", "$EA0B",
+      "$EA1F", "$EA29", "$EA2C", "$EA67", "$EAF0", "$EB44", "$EB51", "$EBB1", "$EBB4", "$EBCC",
+      "$EBCF", "$ECCE", "$ECD3", "$ECD6", "$ECDF", "$ED09", "$ED1C", "$ED54", "$ED5E", "$ED91",
+      "$EDA7", "$EDE5", "$EDF1", "$EE2B", "$EE4A", "$EE95", "$EED8", "$EEF7", "$EF47", "$EF57",
+      "$EF93", "$EFA0", "$EFD5", "$F354", "$F357", "$F395", "$F3E7", "$F3F2", "$F405", "$F437",
+      "$F5EB", "$F5FD", "$F609", "$F60C", "$F622", "$F63E", "$F650", "$F662", "$F677", "$F686",
+      "$F77B", "$F7A4", "$F8B9", "$F8C2", "$F8CB", "$F8D4", "$F8DD", "$F8E6", "$F8FB", "$F904",
+      "$F952", "$F957", "$F966", "$F96E", "$F972", "$FA30", "$FA39", "$FA42", "$FA4B", "$FA79",
+      "$FA7C", "$FB02", "$FB05", "$FB4D", "$FB5D", "$FB75", "$FB85", "$FB9C", "$FBBD", "$FC11",
+      "$FC21", "$FC31", "$FC4F", "$FD56", "$FD64", "$FD8D", "$FD96", "$FDBE", "$FE2D", "$FE36",
+      "$FE48", "$FE4F", "$FE5A", "$FE65", "$FE70", "$FE94", "$FEA6"]
+    category: stack
+    meaning: "A call (JSR, BSR): the return address pushed on the system stack (the scheduler's yield $D08A reads it back as the task's next pointer)"
+    confidence: verified
+    evidence: ["tools/write-scan.py: every JSR and BSR is a stack write site", "pushes at S = $1780 down, the system stack set at $A000"]
+  - pcs: [
+      "$A05F", "$A432", "$A7A6", "$AEFE", "$B78D", "$B98B", "$B9A9", "$C45A", "$C663", "$C7AB",
+      "$C7BF", "$C830", "$C91A", "$CC11", "$CC61", "$CD4E", "$D0B9", "$E196", "$E1DA", "$E205",
+      "$E346", "$E69E", "$E92D", "$EC06", "$ECC9", "$EDE0", "$EDEC", "$EDF8", "$EE90", "$EEA0",
+      "$F1F4", "$F2AA", "$F3EB", "$F3FE", "$F430", "$FD9D"]
+    category: stack
+    meaning: "PSHS: registers saved on the system stack for a loop or a call, pulled back by the matching PULS"
+    confidence: verified
+    evidence: ["tools/write-scan.py: every PSHS is a stack write site"]

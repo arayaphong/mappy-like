@@ -19,6 +19,24 @@
 
 ## บันทึก
 
+### 2026-12-07: เฟส 2.17b: boot, self test, service mode, IRQ (103/103) และอ้างจุดเขียนครบ (ตัวนับ 2 = 100%)
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit ของเฟส 2.17a
+**ทำอะไรไป**
+- **อ่านโค้ด** `$A000–$A14F`, `$F504–$FCAC`, `$FD45–$FEB9`, `$FF01–$FFD2` (ส่วนใหม่ "วงรอบหลัก, IRQ และโหมด service" ใน `knowledge/flow/boot-and-self-test.md`)
+- **`states.yaml`:** กฎวาด `flow.self_test_screen` (`partial`), `hud.top_bar_setup` (`verified`), เส้น `hud.high_score` = 20000 ตอนเปิดเครื่อง, write site 43 จุดของวงรอบหลัก IRQ และโหมด service
+- **จุดที่สคริปต์จัดแล้วทั้งหมด:** 289 แถว (system 222, sound 41, init 24 และอื่นๆ) ความหมายมาจากปลายทาง (ธงงาน, กล่องเสียง, latch, ชิป I/O, ตัวนับเวลา, ตัวแปรใน `ram.yaml`) กับค่าที่เขียน; `verified` เมื่อเห็นใน idle, coin-start หรือ game-over (ดูด้วย watch ทั้งฉาก) ไม่เช่นนั้น `hypothesis`; stack 623 จุดอยู่ในสองแถวแบบ `pcs` (การเรียกฟังก์ชัน 587, PSHS 36)
+- **schema:** หมวด `stack` และช่อง `pcs` (ใช้ได้กับหมวด `stack` เท่านั้น) ใน `write_sites`; แก้ `tools/write-scan.py` และ `tests/check_state_catalog.py` ให้รู้จัก
+- แผน (สถานะ, แถว 2.17b), roadmap 2 ที่
+**ตรวจแล้ว** `check_write_scan --with-mame` ผ่าน (ตัวนับ 2 = 2,276/2,276, ทุกเฟสย่อยครบ), `check_state_catalog` ผ่าน (116/73/1067), `check_rom_probe` ผ่าน; ไม่ได้แก้ `reimpl/` ในส่วนนี้
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** โหมด service, สวิตช์ rack test, รหัสชิปเสีย และหน้าทดสอบเสียงไม่ได้รัน (ต้องเปิดสวิตช์ทดสอบหรือชิปเสีย); ตัวนับ 3 (ความหมายของ RAM `$1000–$27FF` ใน `ram.yaml`) ยัง 28% ซึ่งเป็นเงื่อนไขสุดท้ายของการปิดเฟส 2
+**ข้อควรรู้**
+- แถว system/sound/init ที่สร้างจากปลายทางเขียนความหมายแบบแม่แบบ ถ้าอ่านรูทีนใดละเอียดขึ้นให้แก้ความหมายของแถวนั้นได้ตรงๆ
+- แถว `stack` แบบ `pcs` ต้องไม่มี PC ซ้ำกับแถวอื่น (`check_state_catalog` ตรวจ)
+**งานถัดไป** ตัวนับ 3: ใส่ความหมายของทุกไบต์ใน `$1000–$27FF` ลง `ram.yaml`
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-07, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-07: เฟส 2.17a: ตัวช่วยวาดและตัวพักงานของ scheduler (41/41)
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก `91cfd9f`

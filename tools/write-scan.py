@@ -561,7 +561,8 @@ def referenced_pcs():
     for rule in data.get("draw_rules") or []:
         pcs.update(int(p[1:], 16) for p in rule.get("writer_pcs") or [])
     for site in data.get("write_sites") or []:
-        pcs.add(int(site["pc"][1:], 16))
+        for pc in [site["pc"]] if "pc" in site else site.get("pcs") or []:
+            pcs.add(int(pc[1:], 16))
     return pcs
 
 

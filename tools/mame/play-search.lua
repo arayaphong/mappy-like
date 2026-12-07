@@ -143,6 +143,10 @@ local function deaths(start_lives)
     local out = rd(0x2033) ~= 0 or rd(0x1402) == 0x72
     return start_lives - rd(0x2030) + ((out and rd(0x2030) == start_lives) and 1 or 0), out
 end
+-- Staying in a shaft (bouncing on a trampoline scores 10 a bounce) costs STAY per segment
+-- after STAY_FREE segments in a row off the floor, so the search does not farm bounces.
+local STAY = env_int("SEARCH_STAY", 400)
+local STAY_FREE = env_int("SEARCH_STAY_FREE", 6)
 local function value(start_lives, start_round)
     local d, out = deaths(start_lives)
     if out and rd(0x2030) == 0 then return nil end      -- the last life: game over
@@ -346,6 +350,9 @@ local function on_frame()
     set_action(task.action, index - task.node.frame - 1)
     if index < task_end then return end
     local v = value(start_lives, start_round)
+    local off_floor = rd(0x2000) >= 3
+    local stay = off_floor and (task.node.stay or 0) + 1 or 0
+    if v then v = v - STAY * math.max(0, stay - STAY_FREE) end
     if v then
         local path = {}
         local hashes = {}
@@ -360,7 +367,7 @@ local function on_frame()
         local child = {
             state_name = new_state_name(), frame = index, path = path, value = v, score = score(),
             taken = (items()), round = rd(0x2031), x = rd(0x2001) * 256 + rd(0x2002), y = rd(0x2004),
-            state = rd(0x2000), order = task.order, last = task.action, hashes = hashes, dump = dump,
+            state = rd(0x2000), order = task.order, last = task.action, hashes = hashes, stay = stay, dump = dump,
         }
         machine:save(child.state_name)
         save_cb = index

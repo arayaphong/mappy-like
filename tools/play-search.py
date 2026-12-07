@@ -98,6 +98,7 @@ def run_search(args, prefix_path, result_path, log_path):
             "SEARCH_PREFIX": str(prefix_path), "SEARCH_START": str(args.start),
             "SEARCH_TARGET": str(args.target), "SEARCH_MAXSTEP": str(args.max_steps),
             "SEARCH_SEG": str(args.seg), "SEARCH_BEAM": str(args.beam), "SEARCH_KEY_PX": str(args.key_px), "SEARCH_DEATH": str(args.death), "SEARCH_ACTIONS": args.actions,
+            "SEARCH_STAY": str(args.stay), "SEARCH_STAY_FREE": str(args.stay_free),
             "SEARCH_OUT": str(result_path), "SEARCH_LOG": str(log_path), "SEARCH_STATES": str(tmp / "sta"),
         })
         cmd = [str(MAME.resolve()), "mappy", "-rompath", str(ROOT), "-video", "none", "-sound", "none",
@@ -145,10 +146,17 @@ def main():
     parser.add_argument("--beam", type=int, default=16)
     parser.add_argument("--key-px", type=int, default=8, help="kept nodes differ by this many px")
     parser.add_argument("--death", type=int, default=30000, help="value lost per life")
+    parser.add_argument("--stay", type=int, default=400, help="value lost per segment spent in a shaft "
+                        "beyond --stay-free segments in a row")
+    parser.add_argument("--stay-free", type=int, default=6)
     parser.add_argument("--actions", default="N,L,R,B,BL,BR")
     parser.add_argument("--max-steps", type=int, default=3000)
     parser.add_argument("--timeout", type=int, default=6 * 3600)
     parser.add_argument("--out", type=Path, default=OUT_DIR / "search.inputs")
+    parser.add_argument("--from-result", type=Path,
+                        help="no search: write --out from this .result of an earlier run with the same --prefix "
+                             "and --start (a progress result of a stopped run can be resumed this way)")
+    parser.add_argument("--cut", type=int, help="with --from-result: keep only this many segments")
     args = parser.parse_args()
 
     args.out = args.out.resolve()
@@ -159,14 +167,20 @@ def main():
         prefix_path.write_text("".join(f"{f} {b} {a}\n" for f, b, a in prefix_events))
         result_path = args.out.with_suffix(".result")
         log_path = args.out.with_suffix(".log")
-        if result_path.exists():
+        if args.from_result:
+            result_path = args.from_result.resolve()
+        elif result_path.exists():
             result_path.unlink()
         try:
-            run_search(args, prefix_path, result_path, log_path)
+            if not args.from_result:
+                run_search(args, prefix_path, result_path, log_path)
         except (RuntimeError, subprocess.TimeoutExpired) as exc:
             print(f"play-search: {exc}", file=sys.stderr)
             return 2
     start, seg, actions, end, score, reason = parse_result(result_path)
+    if args.cut is not None:
+        actions = actions[:args.cut]
+        end, score, reason = start + len(actions) * seg, None, "cut"
     events = prefix_events + actions_to_events(start, seg, actions)
     header = (f"# Made by tools/play-search.py (deterministic beam search on MAME, no randomness): "
               f"prefix {args.prefix.name}, search from frame {start}, {seg}-frame segments, beam {args.beam}, "
@@ -176,8 +190,8 @@ def main():
     ram = replay_state(args.out, end)
     replayed = score_of(ram)
     print(f"play-search: plain replay from power-on: score {replayed} at frame {end}, lives {ram[0x2030]}, "
-          f"round index {ram[0x2031]} ({'agrees' if replayed == score else 'DISAGREES'})")
-    if replayed != score:
+          f"round index {ram[0x2031]} ({'agrees' if score in (None, replayed) else 'DISAGREES'})")
+    if score is not None and replayed != score:
         return 1
     return 0 if reason == "target" else 1
 

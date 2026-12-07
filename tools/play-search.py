@@ -68,12 +68,13 @@ def parse_result(path):
 
 
 def actions_to_events(start, seg, actions):
-    """Input-file events for the actions: callback c sets the inputs of file frame c + 2."""
+    """Input-file events for the actions: frame k of segment i is set in callback
+    start + i * seg + 1 + k, which is file frame start + i * seg + k + 3."""
     held = {"p1_left": False, "p1_right": False, "p1_button": False}
     events = []
     for i, act in enumerate(actions):
         for k in range(seg):
-            frame = start + i * seg + k + 2
+            frame = start + i * seg + k + 3
             want = {b: False for b in held}
             for b in BUTTONS[act]:
                 want[b] = (k < BUTTON_FRAMES) if b == "p1_button" else True
@@ -81,7 +82,7 @@ def actions_to_events(start, seg, actions):
                 if want[b] != held[b]:
                     events.append((frame, b, "press" if want[b] else "release"))
                     held[b] = want[b]
-    end = start + len(actions) * seg + 2
+    end = start + len(actions) * seg + 3
     for b, down in held.items():
         if down:
             events.append((end, b, "release"))

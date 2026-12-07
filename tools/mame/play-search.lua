@@ -9,7 +9,11 @@
 -- a node costs only the frames of one segment.
 --
 -- Frame and input timing match tools/mame/probe.lua: callback `index` concludes frame `index`;
--- inputs set in callback `index` are the input-file events of frame `index + 2`.
+-- inputs set in callback `index` are the input-file events of frame `index + 2`. A node saved
+-- in callback F holds the inputs its own last segment set there; a child segment sets its
+-- inputs in callbacks F+1 .. F+SEG (frame k of the segment in callback F+1+k). When a node is
+-- loaded its last inputs are set again, so the loaded run and a plain run from power-on get
+-- the same inputs on every frame whether or not MAME's state file carries them.
 --
 -- Environment:
 --   SEARCH_PREFIX   input file played before the search (coin and start), may be empty
@@ -146,19 +150,34 @@ local function value(start_lives, start_round)
 end
 
 -- Search state.
-local index = 0                -- callbacks so far (= last frame concluded)
+local index = -1               -- the callback just run; the first is 0, as in probe.lua
 local phase = "prefix"
 local beam, children, tasks = {}, {}, {}
 local task, task_end = nil, 0
 local pending = nil            -- a child whose state file is being written
+local verify, root_name = nil, nil
 old_beam = nil
 local step = 0
 local start_lives, start_round = 0, 0
 
+CUR = {0, 0, 0}
+-- MAME runs a scheduled load or save between timeslices, and later if anonymous timers are
+-- pending, so the next frame callback may still belong to the old run. A load is seen to have
+-- happened when the emulated time goes back; callbacks before that are skipped.
+local load_wait, load_from = false, 0
+function schedule_load(name)
+    machine:load(name)
+    load_wait, load_from = true, machine.time:as_double()
+end
+local late_saves = 0
+local save_cb = 0
+
 local function set_action(a, k)
-    fields.left:set_value((a == "L" or a == "BL") and 1 or 0)
-    fields.right:set_value((a == "R" or a == "BR") and 1 or 0)
-    fields.button:set_value((a:sub(1, 1) == "B" and k < 4) and 1 or 0)
+    CUR = {(a == "L" or a == "BL") and 1 or 0, (a == "R" or a == "BR") and 1 or 0,
+           (a:sub(1, 1) == "B" and k < 4) and 1 or 0}
+    fields.left:set_value(CUR[1])
+    fields.right:set_value(CUR[2])
+    fields.button:set_value(CUR[3])
 end
 
 local function key_of(node)
@@ -204,12 +223,18 @@ local function next_task()
             return
         end
         local best = beam[1]
-        LOG:write(string.format("step %d frame %d value %d score %d taken %d round %d x %d y %d\n",
-            step, best.frame, best.value, best.score, best.taken, best.round, best.x, best.y))
+        LOG:write(string.format("step %d frame %d value %d score %d taken %d round %d x %d y %d state %d\n",
+            step, best.frame, best.value, best.score, best.taken, best.round, best.x, best.y, best.state))
+        if step % 25 == 0 then write_result(best, "progress") end
         LOG:flush()
         if best.score >= TARGET or step >= MAXSTEP then
-            write_result(best, best.score >= TARGET and "target" or "maxstep")
-            machine:exit()
+            -- Play the found path again in one go from the root (no loads in between) and
+            -- check that it reaches the same score: the loads must not change the game.
+            verify = {best = best, why = best.score >= TARGET and "target" or "maxstep"}
+            phase = "verify"
+            schedule_load(root_name)
+            index = START
+            set_action("N", SEG - 1)
             return
         end
         for bi, node in ipairs(beam) do
@@ -217,41 +242,75 @@ local function next_task()
         end
     end
     task = table.remove(tasks, 1)
-    machine:load(task.node.state_name)
+    schedule_load(task.node.state_name)
     index = task.node.frame
     task_end = index + SEG
-    set_action(task.action, 0)
+    set_action(task.node.last, SEG - 1)
 end
 
 local function on_frame()
     if phase == "done" then return end
     index = index + 1
+    if load_wait then
+        if machine.time:as_double() > load_from + 1e-6 then
+            index = index - 1     -- still the old run: this callback does not count
+            return
+        end
+        load_wait = false
+    end
     if phase == "prefix" then
+        if os.getenv("SEARCH_TRACE") and index % 100 == 0 then
+            local h = 0 for a = 0x1000, 0x27FF do h = (h * 31 + rd(a)) % 4294967291 end
+            LOG:write("hash " .. index .. " " .. h .. "\n")
+        end
         for _, e in ipairs(prefix[index] or {}) do fields[e[1]]:set_value(e[2] and 1 or 0) end
         if index == START then
             start_lives, start_round = rd(0x2030), rd(0x2031)
-            local root = {state_name = new_state_name(), frame = index, path = {}, value = 0, score = score(),
+            if os.getenv("SEARCH_TRACE") then
+                local h = 0 for a = 0x1000, 0x27FF do h = (h * 31 + rd(a)) % 4294967291 end
+                LOG:write("root hash " .. h .. "\n")
+            end
+            local root = {state_name = new_state_name(), frame = index, path = {}, value = 0, score = score(), last = "N",
                           taken = 0, round = start_round, x = 0, y = 0, state = 0, order = 0}
             machine:save(root.state_name)
+            save_cb = index
+            root_name = root.state_name
             children = {root}
             pending = root
             phase = "search"
         end
         return
     end
+    if phase == "verify" then
+        local i = (index - START - 1) // SEG
+        local path = verify.best.path
+        if i < #path then
+            set_action(path[i + 1], (index - START - 1) % SEG)
+        end
+        if os.getenv("SEARCH_TRACE") then
+            TRACEF = TRACEF or io.open(os.getenv("SEARCH_TRACE"), "w")
+            TRACEF:write(string.format("%d %d %d %d\n", index, CUR[1], CUR[2], CUR[3]))
+        end
+        if index == verify.best.frame then
+            local again = score()
+            LOG:write(string.format("verify: plain run of the path from the root: score %d (search %d); "
+                .. "saves written later than the next frame: %d\n", again, verify.best.score, late_saves))
+            write_result(verify.best, again == verify.best.score and verify.why or "verify-failed")
+            machine:exit()
+        end
+        return
+    end
     if pending then
         -- The save is done between timeslices; wait for its file before scheduling a load.
         if not state_saved(pending.state_name) then return end
+        if index ~= save_cb + 1 then late_saves = late_saves + 1 end
         pending = nil
         next_task()
         return
     end
     learn_shaft()
-    local k = index - task.node.frame
-    if index < task_end then
-        set_action(task.action, k)
-        return
-    end
+    set_action(task.action, index - task.node.frame - 1)
+    if index < task_end then return end
     local v = value(start_lives, start_round)
     if v then
         local path = {}
@@ -260,9 +319,10 @@ local function on_frame()
         local child = {
             state_name = new_state_name(), frame = index, path = path, value = v, score = score(),
             taken = (items()), round = rd(0x2031), x = rd(0x2001) * 256 + rd(0x2002), y = rd(0x2004),
-            state = rd(0x2000), order = task.order,
+            state = rd(0x2000), order = task.order, last = task.action,
         }
         machine:save(child.state_name)
+        save_cb = index
         children[#children + 1] = child
         pending = child
         return

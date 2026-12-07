@@ -893,7 +893,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             if (std::abs(wx_ - kChimneyDropWx) <= 2.0) {
                 chimney_floor_uy = drop_landing_uy(ctx.layout, wx_ - kCatLayoutOffsetX, kChimneySpawnUy, shaft_idx_);
             }
-            if (chimney_floor_uy > 0.0 && uy_ >= chimney_floor_uy) {
+            if (chimney_floor_uy > 0.0 && uy_ + 1e-6 >= chimney_floor_uy) {
                 uy_ = chimney_floor_uy;
                 // The landing step leaves the pose counter alone.
                 anim_count_ = count_before;

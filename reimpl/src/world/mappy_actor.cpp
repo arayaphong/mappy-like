@@ -183,6 +183,7 @@ void MappyActor::spawn(double wx, double uy, bool facing_right, int floor_index)
     walk_speed_px_per_sec_ = saved_walk;
     shaft_speed_px_per_sec_ = saved_shaft;
     state_ = State::OnFloor;
+    turn_shows_late_ = false;
     wx_ = wx;
     uy_ = uy;
     facing_right_ = facing_right;
@@ -221,6 +222,7 @@ void MappyActor::walk_anim_step() {
     if ((walk_counter_ & 0x02) != 0) {
         walk_counter_ = (walk_counter_ + 4) & 0xFF;
         walk_pose_ = (walk_counter_ & 0x0C) >> 2;
+        turn_shows_late_ = false;
     }
 }
 
@@ -273,6 +275,9 @@ void MappyActor::update(double dt_sec,
     // On the way in his jump leaves the trampoline as it is (a copy takes it).
     std::vector<Trampoline>& trampolines = entry_jump_ ? entry_trampolines_ : mansion_trampolines;
     walk_dir_ = 0;
+    if (state_ != State::OnFloor) {
+        turn_shows_late_ = false;
+    }
     if (state_ == State::Hidden || dt_sec <= 0.0) {
         return;
     }
@@ -289,6 +294,10 @@ void MappyActor::update(double dt_sec,
                 moving_visual_ = false;
                 walk_pose_ = kStandPose;
                 return;
+            }
+            if (facing_right_ != (input.move_x > 0)) {
+                // A turn on the floor shows from his next change of walking pose.
+                turn_shows_late_ = !turn_shows_late_;
             }
             facing_right_ = (input.move_x > 0);
             moving_visual_ = true;
@@ -792,6 +801,9 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     double uy = uy_;
     int sp = 0;
     bool flip = facing_right_;
+    if (state_ == State::OnFloor && turn_shows_late_ && pose_override_ < 0) {
+        flip = !flip;
+    }
     if (entry_ledge_enabled_) {
         // Outside the mansion, until he stands inside, he is shown a frame late
         // and 2 px further right.

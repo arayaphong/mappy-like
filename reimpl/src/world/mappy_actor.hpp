@@ -104,6 +104,8 @@ private:
     // one count per sim step walked, the pose follows the counter.
     int walk_counter_ = 0;
     int walk_pose_ = 0;
+    // He turned on the floor and is still drawn facing the old way.
+    bool turn_shows_late_ = false;
     double walk_step_accum_sec_ = 0.0;
     // State animation clock:
     double state_sec_ = 0.0;

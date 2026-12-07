@@ -19,6 +19,24 @@
 
 ## บันทึก
 
+### 2026-12-07: ข้อตัดสินเฟส 4 ครบ, งาน 4.0 (ตัวนับ 4 สี่กลุ่ม + `state-watch.py`) และเริ่ม 4.4 (ตัวค้นหาการเล่นจริง)
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "play-search: latch inputs a frame before each load, keep the root state, per-segment RAM hash check in verify"
+**ทำอะไรไป**
+- **ข้อตัดสิน 2–4 (เจ้าของงาน 2026-12-07):** กดสวิตช์ service ในสคริปต์ได้ แต่ `reimpl` ไม่ต้องมีโหมดทดสอบ; ทำหน้าป้อนชื่อ (งาน 4.4) เลย; ด่านสูงคงเป็น `partial` (ตัดงาน 4.3) บันทึกลง `docs/state-catalog-plan.md` และ `docs/reimpl-from-states-plan.md` แล้ว
+- **งาน 4.0:** `tools/write-scan.py` นับตัวนับ 4 จาก master ทุกฉากและรันที่ตั้งค่า RAM แยก 4 กลุ่ม (เห็นจริง / เห็นเมื่อตั้งค่า RAM / ทำไม่ได้ตามกติกา / ยังไม่เห็น) ผล 2013/2269 = 88.7% (เห็นจริง 1495 + ตั้งค่า RAM 518, ยังไม่เห็น 256, ตัดออก 7) `tools/state-watch.py` ใหม่: เดินรันแล้วตัดสินการเปลี่ยนค่าแต่ละตัวแปรเทียบตาราง `states.yaml` (coin-start เจอ "ไม่มีในตาราง" 41 คู่ = งาน 4.1) แถวโหมดทดสอบ 16 แถวแก้เหตุผลว่าสวิตช์ service ไม่ใช่ DIP
+- **งาน 4.4 เริ่มแล้ว:** `tools/play-search.py` + `tools/mame/play-search.lua` ค้นหาแบบ beam ใน MAME (ไม่สุ่ม) หาเส้นทางปุ่มที่ได้คะแนนเกิน 10320 โหนดเก็บเป็นไฟล์ state (`machine:save/load`) จบแล้วเล่นเส้นทางซ้ำจาก root โดยไม่โหลด และ replay จากเปิดเครื่องด้วย `probe.lua` เพื่อยืนยันว่าตรงกัน
+**ตรวจแล้ว** `tests/check_write_scan.py` และ `tests/check_state_catalog.py` ผ่าน (รอบก่อน) ตัวค้นหา 60 ขั้น: คะแนนในการค้นหา 860 = เล่นซ้ำจาก root 860 = replay จากเปิดเครื่อง 860
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ยังไม่มีเส้นทางถึง 10330 (กำลังรันยาวสองชุด: seg 12/beam 16 และ seg 16/beam 10 ผลอยู่ใน `build/play-search/long*.log`) ยังไม่ได้อัด master หน้าป้อนชื่อ เทียบภาพ `NameEntryScene` และตัดเพลง $404D/$404E
+**ข้อควรรู้**
+- `machine:buffer_save/buffer_load` ไม่คืนเวลา scheduler และช้าลงเรื่อย ๆ ใช้ `machine:save/load` (ไฟล์) แทน
+- MAME latch ค่าปุ่มเข้าพอร์ตเฟรมละครั้ง และการโหลด state ไม่คืนค่าที่ latch ไว้: ต้องตั้งปุ่มของโหนดแล้วรอหนึ่งเฟรมก่อนสั่งโหลด ไม่อย่างนั้นเฟรมแรกหลังโหลดเกมเห็นปุ่มของกิ่งก่อน (นี่คือสาเหตุคะแนน 280 vs 230 ที่ไล่อยู่)
+- เก็บค่าคืนของ `emu.add_machine_frame_notifier` ไว้ในตัวแปร global ไม่งั้นโดนเก็บขยะ; MAME ไม่สนใจ SIGTERM ใช้ `pkill -9 -f third_party/mame/mappy`
+- `SEARCH_DUMP_DEPTH=N` ทำให้ verify พิมพ์ไบต์ RAM ที่ต่างกันหลังช่วงที่ N
+**งานถัดไป** ปรับ heuristic ให้เก็บของและผ่านด่าน (ตอนนี้ขอบฟ้าสั้น 12 เฟรม ติดเด้งแทรมโพลีนเก็บแต้มละ 10) ได้เส้นทางแล้วต่อด้วยการเสียชีวิตที่เหลือ ป้อนชื่อ อัด master เทียบภาพ ตัดเพลง แล้วแช่สคริปต์ไว้ใน `tests/`
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-07, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-07: เจ้าของงานตัดสินข้อ 1 ของเฟส 4: นับรันที่ตั้งค่า RAM ในตัวนับ 4
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "State-catalog plan: break down phase 4 (counter 4) from a measurement of the 851 unseen write sites"

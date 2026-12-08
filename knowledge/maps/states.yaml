@@ -2656,9 +2656,9 @@ variables:
         reimpl: "none: doors do not knock Mappy in reimpl/"
         writer_pcs: ["$C4DE"]
         decided_at: ["$C4D0", "$C4D4"]
-        confidence: hypothesis
-        unverified_because: "As the Meowky case but with Goro; the masters never line this up and it needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$C4CC-$C4E5", "never seen in idle or coin-start"]
+        confidence: partial
+        evidence: ["$C4CC-$C4E5", "name-entry (real play): Mappy rebounds right (state $0C, x $006F-$0077 on y $E0) at 3725-3728, the frames of the cat case; with Goro (walking, brain $C3F3) moved to x $0071 y $E0 at 3725: $C4DE routine $EC76 (knocked right) at 3725 (task 4.5c)"]
+        verified_by: [{scene: name-entry, frames: "3725", poke: "3725:2201=00,2202=71,2204=E0"}]
       - from: any
         to: "$EDAA"
         when: "Hurry-Up reinforcement: the chimney wait (then $E82D, the drop)"
@@ -5406,9 +5406,9 @@ variables:
         reimpl: "none"
         writer_pcs: ["$C4E2"]
         decided_at: ["$C4D0", "$C4D4"]
-        confidence: hypothesis
-        unverified_because: "Goro has to be knocked into Mappy; never happens in the masters and it needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$C4E0-$C4E2", "never seen"]
+        confidence: partial
+        evidence: ["$C4E0-$C4E2", "the name-entry run above: $222B = 1 at 3725 (task 4.5c)"]
+        verified_by: [{scene: name-entry, frames: "3725", poke: "3725:2201=00,2202=71,2204=E0"}]
     level_params: []
     confidence: partial
     evidence: ["$ED35", "$ED3B", "set at $C272/$C4E2 (2.8)"]

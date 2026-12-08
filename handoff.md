@@ -19,6 +19,24 @@
 
 ## บันทึก
 
+### 2026-12-08: งาน 1 รอบแรก: `name-entry` ช่วงเล่นจริงตรงถึง 1601 (บั๊ก A-D) และวิเคราะห์บั๊ก F
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Task 1: name-entry real play matches 410-1132 and 1134-1601"
+**ทำอะไรไป**
+- master `name-entry` เก็บตั้งแต่เปิดเครื่อง (`from: 0`) อัดใหม่ และเพิ่ม `tests/masters/name-entry.cat-choices`
+- แก้บั๊ก A-D (รายละเอียดใน `docs/name-entry-play-fixes.md`): คะแนนลงแทรมโพลีน 10, ตัวเลขคะแนนขึ้นในเฟรมเดียวกับที่ได้ (`take_score_row`), จำทิศตอนเด้งขึ้นหลังยุบลึก, เด้งกลับจากผนังของ Mappy
+- เพิ่มการตรวจ `check_name_entry_play_pixels` (410-1132, 1134-1601); แก้แถวใน `states.yaml` (5->6 คะแนน, 7->9/10, 9/10->8/11, `hud.score` เป็น verified)
+- วิเคราะห์บั๊ก F (1602: Mappy ลงแทรมโพลีนตอนแมวกำลังเด้ง) จนรู้กลไก ROM ทั้งหมด แต่ยังไม่แก้
+**ตรวจแล้ว** `tests/check_range_and_assets.py`, `check_state_catalog.py`, `check_master_av.py`, `check_scenarios.py`, `check_trace_state.py` ผ่านหมด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- บั๊ก F: ต้องทำ `Trampoline` ตามแบบ ROM (`$20A0`/`$20A1`, ตาราง `$E950`, งาน `$C638`) แทนตารางที่จูนแยกของ Mappy/แมว/Gosenzo/รอบโบนัส เป็นงานใหญ่ ทำทีละขั้นและให้การตรวจ idle/coin-start/game-over/bonus ผ่านทุกขั้น
+- บั๊ก E (1133 บ้านวาดครึ่งเดียว) ยังเว้นไว้
+**ข้อควรรู้**
+- จังหวะ: `reimpl/` อัปเดต k = ตรรกะ MAME เฟรม k; จอ MAME เฟรม k แสดงสไปรต์จากเฟรม k-1 แต่ tile (คะแนน, รูปแทรมโพลีน, ประตู?) จากเฟรม k ตอนนี้แก้เฉพาะแถวคะแนน
+- เครื่องมือช่วยในงานนี้: `rom-probe.py ram --ranges 1780:17ff,1f80:1fff,2780:27ff` ดูลำดับสไปรต์ (ดัชนีสูงทับดัชนีต่ำ)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-08, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-08: เจ้าของงานตัดสินเกณฑ์ผ่านของ `reimpl/` และลำดับงานถัดไป
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Roadmap: owner decision to check sound command timing in the pass criteria"

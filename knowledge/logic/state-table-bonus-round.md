@@ -42,7 +42,7 @@ updated: 2026-12-07
 - **Mappy ตกบ่อ** (`mappy.caught`): ไม่เสียชีวิต แค่จบช่วงเล่น
 - **เพลงจบ** (ไม่ทัน): จบช่วงเล่นด้วยลูกที่แตกแล้วเท่านั้น
 
-หน้า EARNINGS ให้ลูกแดงที่แตก × 200, ลูก Goro × 2000 และ PERFECT GAME 5000 เมื่อแตกครบ 15 ลูกแดงและลูก Goro รวมเต็ม 10,000 คะแนน ดูการนับบน master: `python3 tools/rom-probe.py watch --scenario coin-start --from 1450 --to 3300 --poke 1450:2031=01,2032=01 139E:139F` (ไม่กดปุ่ม Mappy ตกบ่อที่ 3,088 และ EARNINGS เริ่ม 3,135) `reimpl/` ตรวจด้วย `check_bonus_round`, `check_bonus_tally_perfect` และ `check_bonus_goro_run` ใน `tests/check_range_and_assets.py`
+หน้า EARNINGS ให้ลูกแดงที่แตก × 200, ลูก Goro × 2000 และ PERFECT GAME 5000 เมื่อแตกครบ 15 ลูกแดงและลูก Goro รวมเต็ม 10,000 คะแนน ดูการนับบน master: `python3 tools/rom-probe.py watch --scenario coin-start --from 1450 --to 3300 --poke 1450:2031=01,2032=01 139E:139F` (ไม่กดปุ่ม Mappy ตกบ่อที่ 3,088 และ EARNINGS เริ่ม 3,135) PERFECT GAME ดูด้วยการตั้งลูกที่แตกครบ (`partial`): `python3 tools/rom-probe.py watch --scenario coin-start --from 3100 --to 3580 --poke 1450:2031=01,2032=01 --poke 3100:139E=10,139F=01,2032=01 0000:0FFF` (หน้า EARNINGS เขียนลงหน่วยความจำจอ: PERFECT GAME และ 5000 ที่ 3,476–3,497 รวม 10000 ที่ 3,579) และลูกแดง 5 ลูก `--poke 3100:139E=05` แทน (1,000) `reimpl/` ตรวจด้วย `check_bonus_round`, `check_bonus_tally_perfect` และ `check_bonus_goro_run` ใน `tests/check_range_and_assets.py`
 
 ### กดลำดับปุ่มลับในด่าน 11
 

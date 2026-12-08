@@ -2212,8 +2212,8 @@ variables:
         writer_pcs: ["$EB80", "$EB8B"]
         decided_at: ["$EB58", "$EB5C", "$EBDE", "$EBE4"]
         confidence: verified
-        evidence: ["$EB78-$EB8B", "idle 3987 (Goro, $21)", "$EB8B not seen", "name-entry 1596: $EB80 writes $21"]
-        verified_by: [{scene: idle, frames: "3987"}, {scene: name-entry, frames: "1596"}]
+        evidence: ["$EB78-$EB8B", "idle 3987 (Goro, $21)", "$EB8B not seen in idle or coin-start", "name-entry 1596: $EB80 writes $21", "name-entry 6809: $EB8B (real play)"]
+        verified_by: [{scene: idle, frames: "3987"}, {scene: name-entry, frames: "1596"}, {scene: name-entry, frames: "6809"}]
       - from: any
         to: "$FF"
         when: "Landed on a floor from the exit table, or a cat landed from a fall"
@@ -3001,7 +3001,7 @@ variables:
         writer_pcs: ["$C985"]
         decided_at: ["$C912", "$C934"]
         confidence: verified
-        evidence: ["$C983-$C9CB", "not seen: the only wave to lower x in the masters (howto, idle 2727) carries no counted cat, and its task stops at 2727, so a poke of the count does not reach it", "name-entry 5042: a wave to lower x: 5 -> 8"]
+        evidence: ["$C983-$C9CB", "not seen in idle or coin-start: the only wave to lower x there (howto, idle 2727) carries no counted cat, and its task stops at 2727, so a poke of the count does not reach it", "name-entry 5042: a wave to lower x: 5 -> 8"]
         verified_by: [{scene: name-entry, frames: "5042"}]
       - from: "5-8"
         to: 0
@@ -5421,7 +5421,7 @@ variables:
         writer_pcs: ["$ED35", "$ED3B"]
         decided_at: ["$ED22", "$ECE6"]
         confidence: verified
-        evidence: ["$ED33-$ED3B", "idle 4174, 5088 ($228B = 0 at $ED35)", "$ED3B not seen", "name-entry 4052: the throw drops into a shaft: $ED3B"]
+        evidence: ["$ED33-$ED3B", "idle 4174, 5088 ($228B = 0 at $ED35)", "$ED3B not seen in idle", "name-entry 4052: the throw drops into a shaft: $ED3B"]
         verified_by: [{scene: idle, frames: "4174"}, {scene: name-entry, frames: "4052"}]
       - from: 0
         to: 1
@@ -5430,7 +5430,7 @@ variables:
         writer_pcs: ["$C272"]
         decided_at: ["$C260", "$C264"]
         confidence: verified
-        evidence: ["$C270-$C272", "never seen", "name-entry 3727: $C272 writes 1"]
+        evidence: ["$C270-$C272", "never seen in idle or coin-start", "name-entry 3727: $C272 writes 1"]
         verified_by: [{scene: name-entry, frames: "3727"}]
       - from: 0
         to: 1
@@ -8411,7 +8411,7 @@ write_sites:
     category: temp
     meaning: "The 1000 sign's sprite output: its y in $13E3 for $F234"
     confidence: verified
-    evidence: ["$C5F2-$C5F9", "never seen", "name-entry 3998 (no poke): first seen running"]
+    evidence: ["$C5F2-$C5F9", "never seen in idle or coin-start", "name-entry 3998 (no poke): first seen running"]
     verified_by: [{scene: name-entry, frames: "3998"}]
   - pc: "$AC8D"
     category: temp

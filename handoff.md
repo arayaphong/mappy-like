@@ -19,6 +19,21 @@
 
 ## บันทึก
 
+### 2026-12-08: เฟส 5 รอบสอง — หัวข้อ "ถ้า...แล้วเกิดอะไร" ตามผลเฟส 4
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Fix plan status line and handoff note on phase 5"
+**ทำอะไรไป**
+- แก้ข้อความ "ยังไม่เคยเห็นใน master" ใน `knowledge/logic/` (ตารางไทย 6 ไฟล์ และ `cat-ai-and-microwave-score.md`, `hurry-up-gosenzo-and-rounds.md`) ให้บอกสถานะ `verified`/`partial` พร้อมคำสั่ง `rom-probe.py watch` ดูบน master: แมวตกทะลุแทรมโพลีนขาด, แทรมโพลีนขาดค้างตอนเริ่มด่าน, แมวกระเด็นลงปล่อง, Goro จับ Mappy, ป้าย 1000, ถูกจับขณะคลื่นวิ่ง, คะแนนถึง 20000, ป้อนชื่อและหมดเวลา, หลักใหญ่ TOP 5, ระฆังตก, เหรียญตกทะลุพื้นกับดัก, PERFECT GAME
+- `states.yaml`: หลักฐาน "never seen"/"not seen" ในแถวที่ยืนยันแล้วระบุรันที่ไม่เห็น; `mappy.event` `$EB8B` อ้าง `name-entry` 6809 เพิ่ม
+- `knowledge/README.md` (สถานะ `states.yaml`), `docs/roadmap.md` (เฟส 0–4 ปิด), ผลรอบสองใน `docs/state-catalog-plan.md`
+**ตรวจแล้ว** รันคำสั่งใหม่ทุกคำสั่งใน MAME แล้วเห็นการเขียนตามที่เอกสารบอก; `check_state_catalog`, `check_write_scan`, `check_scenarios`, `check_range_and_assets`, `check_rom_probe` ผ่าน (ไม่มี MAME)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** คำสั่งในคอลัมน์ "ดูบน master" ของแถวตัวแปรเดิม (รอบแรก) ไม่ได้รันซ้ำทุกแถว; ข้อความว่าการกระเด็นหยุดที่ไทล์ `$68`–`$6F` ยังไม่ได้ดูแยก; Goro ตกทะลุแทรมโพลีนยังไม่ได้ดูแยก (ใช้โค้ดเดียวกับ Meowky)
+**ข้อควรรู้**
+- poke หลายเฟรมใช้ `--poke` แยกทีละเฟรม (ห้ามใส่ `;` ใน `--poke` เดียว) แม้ `verified_by` ใน `states.yaml` จะต่อด้วย `;`
+- หน้า EARNINGS เขียนลงหน่วยความจำจอ จึงดูด้วย `0000:0FFF` ไม่ใช่ `139E:139F` (ตัวนับลูกโป่งถูกอ่านเท่านั้น)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-08, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-08: งาน 4.8 เสร็จ — ปิดเฟส 4, ตัวนับ 4 = 100%
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Handoff: task 4.5 done (4.5a-f), counter 4 at 99.6%"

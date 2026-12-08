@@ -955,9 +955,9 @@ variables:
         reimpl: "none: reimpl/ only turns the sign to its colour-3 picture"
         writer_pcs: ["$C62E"]
         decided_at: ["$C60C"]
-        confidence: hypothesis
-        unverified_because: "Goro has to be surprised behind an item and then leave his stand while the sign is up; no master does it and it needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$C62C-$C637", "never seen"]
+        confidence: partial
+        evidence: ["$C62C-$C637", "name-entry (real play) has the Goro bonus at 3998 and the sign ends at 4087 while Goro still stands; with the sign's count ($14FD) set to $80 at 4080 it is still up when Goro walks off: $C62E and $C632 at 4088 (task 4.5e)"]
+        verified_by: [{scene: name-entry, frames: "4088", poke: "4080:14FD=80"}]
       - from: "any"
         to: "the other player's saved copy"
         when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
@@ -2112,9 +2112,9 @@ variables:
         reimpl: "CatActor::update_goro_ai (Patrol only, and not while waiting_for_rise_) -> check_catch_mappy"
         writer_pcs: ["$C4E6"]
         decided_at: ["$C4AE", "$C4B7", "$C4BB", "$C4C9", "$C4D0", "$C4D4"]
-        confidence: hypothesis
-        unverified_because: "Goro catches no one in idle or coin-start (the demo and the coin-start play always meet a Meowky first); needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$C4AC-$C4E8", "never seen: Goro catches no one in idle or coin-start"]
+        confidence: partial
+        evidence: ["$C4AC-$C4E8", "coin-start in play (the AI on at 2200, Mappy standing at x $0180 y $E0) with Goro put walking (state 0, routine $E4E8, brain $C3F3) at x $0182 y $E0 at 2200: $2033 = 1 at 2200 (task 4.5e); the brain only runs while $144F is set, not at 1700"]
+        verified_by: [{scene: coin-start, frames: "2200", poke: "2200:2200=00,220E=E4,220F=E8,2221=C3,2222=F3,2201=01,2202=82,2204=E0"}]
       - from: any
         to: "+1"
         when: "The Gosenzo coin: walking (state 1-2) on Mappy's row within 2 px of his y, or in a shaft (state above 2) within 4 px, and |x - Mappy's x| <= 4, whatever Mappy is doing. Never while standing (state 0)"
@@ -7320,9 +7320,9 @@ draw_rules:
     derived_from: [goro.sign_timer, goro.sign_position, meowky.state]
     rule: "While the sign is up and Goro stands (state 0), Goro's sprite tile is $7E (surprised) and the sign is sprite $1102 with tile $7F (the 1000 sign), colour 0; once he walks the sign turns colour 3 and stays put. At the end its +$80 byte is cleared; the hide's end also clears it ($1182)"
     writer_pcs: ["$C620", "$C627", "$C629", "$C632", "$C5FD", "$C47E"]
-    confidence: hypothesis
-    unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$C5DB-$C637", "$C47E", "never seen in idle or coin-start"]
+    confidence: partial
+    evidence: ["$C5DB-$C637", "$C47E", "name-entry (real play): the Goro bonus at 3998, tile $7E at $1100, sign $7F colour 0 at $1102-$1103 3998-4087, cleared at its end (task 4.5e)", "the colour-3 sign once Goro walks ($C632): name-entry with the sign's count set to $80 at 4080: 4088"]
+    verified_by: [{scene: name-entry, frames: "4088", poke: "4080:14FD=80"}]
     reimpl:
       object: CatActor
       property: emit_draw()

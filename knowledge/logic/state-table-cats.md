@@ -67,7 +67,7 @@ updated: 2026-12-07
 | --- | --- | --- | --- |
 | `goro.sprite` | `meowky.x`, `meowky.y`, `meowky.tile`, `meowky.offscreen`, `goro.sprite_slot` | หลังรูทีนของ Goro ทุกเฟรม ในหน้าต่างเขียนไทล์ สี ทิศลงช่องสไปรต์ของเขา นอกหน้าต่างซ่อน | ยืนยันแล้ว |
 | `goro.floor_pose` | `goro.floor_wait` | Goro ตกถึงพื้น: ไทล์ `$27` ไม่กลับข้าง ระหว่างรอ | ยืนยันแล้ว |
-| `goro.surprise_sign` | `goro.sign_timer`, `goro.sign_position`, `meowky.state` | ขณะป้ายแสดงและ Goro ยืน ไทล์ของเขาเป็น `$7E` (ตกใจ) และป้ายเป็นไทล์ `$7F` สี 0 เมื่อเขาเดิน ป้ายเปลี่ยนเป็นสี 3 และค้างที่เดิม | สันนิษฐาน |
+| `goro.surprise_sign` | `goro.sign_timer`, `goro.sign_position`, `meowky.state` | ขณะป้ายแสดงและ Goro ยืน ไทล์ของเขาเป็น `$7E` (ตกใจ) และป้ายเป็นไทล์ `$7F` สี 0 เมื่อเขาเดิน ป้ายเปลี่ยนเป็นสี 3 และค้างที่เดิม | บางส่วน |
 
 ## ถ้า...แล้วเกิดอะไร
 

@@ -2248,12 +2248,13 @@ variables:
         verified_by: [{scene: idle, frames: "4227"}]
       - from: any
         to: "$20"
-        when: "Rising with a direction latched reaches y <= $10: the fall starts"
+        when: "Rising with a direction latched reaches y <= $10: the fall starts. A safety net: the rise is stopped at y $1D or $3D before ($EB01, $EB0A), so only a step of more than 12 px from there gets here"
         reimpl: "MappyActor CeilingBounce"
         writer_pcs: ["$EB2E"]
         decided_at: ["$EB29"]
         confidence: partial
-        evidence: ["$EB2C-$EB31", "not seen"]
+        evidence: ["$EB13-$EB31", "name-entry (real play): Mappy rises with the direction latched (state 9, routine $EAF3) from y $EB at 1207; with the speed's high byte ($2008) set to $E0 at 1208 the step takes y $E9 -> $09: $201F = $20 at 1208 and the fall ($E82D) (task 4.5d)"]
+        verified_by: [{scene: name-entry, frames: "1208", poke: "1208:2008=E0"}]
       - from: any
         to: "(y + 8) AND $F0"
         when: "Turned back while leaving"

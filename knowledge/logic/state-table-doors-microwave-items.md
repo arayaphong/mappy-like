@@ -46,6 +46,7 @@ updated: 2026-12-07
 | กฎการวาด | วาดจาก | กฎ | ความมั่นใจ |
 | --- | --- | --- | --- |
 | `microwave.sprite` | `microwave.state`, `microwave.x`, `microwave.row` | หัวคลื่นแต่ละช่องเป็นหนึ่งสไปรต์: ไทล์ `$32` (คลื่น) หรือไทล์ป้ายคะแนน สีและการกลับข้างตามทิศ | ยืนยันแล้ว |
+| `microwave.sprite_cocktail` | `microwave.state`, `microwave.x`, `microwave.row` | ตู้ cocktail ตาผู้เล่น 2: ตำแหน่งสไปรต์หัวคลื่นเลื่อน 16 px (ต้องเปลี่ยน DIP ชนิดตู้ จึงทำไม่ได้) | สมมติฐาน |
 | `microwave.palette` | `microwave.state` | ตัวนับเฟรมการเคลื่อนที่วนที่ 12 สี = ตัวนับ / 4: คลื่นและป้ายวน 3 สี สีละ 4 เฟรม | ยืนยันแล้ว |
 | `microwave.popup_sprites` | `microwave.popup2`, `microwave.popup3` | ไทล์ที่สองและสามของป้ายวาดเป็นสไปรต์ของตัวเอง ใช้สีของหัวป้าย | ยืนยันแล้ว |
 

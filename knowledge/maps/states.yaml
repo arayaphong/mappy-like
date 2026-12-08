@@ -3608,7 +3608,7 @@ variables:
         to: "7 or 8"
         when: "The popup starts: same state as the head; tile $40 (state 7) or $40 + count (state 8), the head's row"
         reimpl: "MicrowaveBeam::start_score_popup (score_slot1_active_ = false)"
-        writer_pcs: ["$C945", "$C987", "$C93A", "$C996", "$C9AA", "$C961", "$C9AF"]
+        writer_pcs: ["$C945", "$C987", "$C93A", "$C9AA", "$C961", "$C9AF"]
         decided_at: ["$C934"]
         confidence: verified
         evidence: ["$C938-$C961", "$C983-$C9B2", "idle 4855 ($1320 = 7, $1328 = $40, $1324 = $D6)"]
@@ -3626,11 +3626,20 @@ variables:
         to: 0
         when: "It moves by its own speed (bytes 21-22, $0300 from round setup) until x + $11 is below the left edge (9) or x above the right edge (10); then the routine is reset to $CA3C"
         reimpl: "MicrowaveBeam::update (the tile is drawn at score_wx_ + 16 until the popup ends)"
-        writer_pcs: ["$CA75", "$CA78", "$CAB7", "$CABA", "$CAC6", "$CACC", "$CAD2"]
+        writer_pcs: ["$CA78", "$CABA", "$CAC6", "$CACC", "$CAD2"]
         decided_at: ["$CA73", "$CA81", "$CA87", "$CAB5", "$CAC4"]
         confidence: verified
         evidence: ["$CA6A-$CAD5", "idle 4859-4928 (cleared 4928)"]
         verified_by: [{scene: idle, frames: "4859-4928"}]
+      - from: n
+        to: "n -/+ speed, the high byte borrowed or carried"
+        when: "In its own flight (the head is gone) the popup's x (bytes 17-19) goes down (state 9, $CA75 borrows) or up (state 10, $CAB7 carries) by its speed; the high byte changes only when the flight passes x = $0100, which the free stretch near the screen edge rarely does"
+        reimpl: "MicrowaveBeam score popup (x in px, no separate high byte)"
+        writer_pcs: ["$CA75", "$CAB7"]
+        decided_at: ["$CA73", "$CAB5"]
+        confidence: partial
+        evidence: ["$CA6D-$CA78", "$CAAF-$CABA", "idle with popup2's x set to $0101 at 4924 (state 9, after the head has stopped): $CA75 at 4924 (task 4.5a)", "name-entry with Goro set carried at 5042 and popup2's x set to $00FE at 5113 (state 10, in its own flight): $CAB7 at 5113"]
+        verified_by: [{scene: idle, frames: "4924", poke: "4924:1321=01,1322=01"}, {scene: name-entry, frames: "5113", poke: "5042:2200=12;5113:1291=00,1292=FE"}]
     level_params: []
     confidence: partial
     evidence: ["$CA3C-$CAD5", "the moving-up path ($CA8B-$CABA) is not seen in the masters"]
@@ -3661,7 +3670,7 @@ variables:
         to: "7 or 8"
         when: "The popup starts and Goro was carried ($2200 = $12): tile $4B, or $40 + count when the popup moves up (the order flips)"
         reimpl: "MicrowaveBeam::start_score_popup (score_has_goro_)"
-        writer_pcs: ["$C94F", "$C991", "$C954", "$C99B", "$C964", "$C9B2"]
+        writer_pcs: ["$C94F", "$C954", "$C964", "$C9B2"]
         decided_at: ["$C948", "$C94B", "$C98A", "$C98D"]
         confidence: verified
         evidence: ["$C948-$C954", "idle 4855 ($1330 = 7, $1338 = $4B)"]
@@ -3679,11 +3688,29 @@ variables:
         to: 0
         when: "As popup2: moves by bytes 37-38 until off the screen; routine back to $CB12"
         reimpl: "MicrowaveBeam::update (the popup ends with its last tile)"
-        writer_pcs: ["$CB56", "$CB59", "$CB9B", "$CB9E", "$CBAA", "$CBB0", "$CBB6"]
+        writer_pcs: ["$CB59", "$CB9E", "$CBAA", "$CBB0", "$CBB6"]
         decided_at: ["$CB54", "$CB62", "$CB68", "$CB99", "$CBA8"]
         confidence: verified
         evidence: ["$CB4B-$CBB9", "idle 4863-4934 (cleared 4934)"]
         verified_by: [{scene: idle, frames: "4863-4934"}]
+      - from: 0
+        to: 8
+        when: "The popup of a wave that went to lower x (state 5 -> 8) starts with Goro carried ($2200 = $12): popup3 = 8 ($C991), popup2's tile $40 ($C996), popup3's tile $40 + count ($C99B), the head's tile $4B ($C9A0): the order flips so the line reads count, 00, x2 from the left"
+        reimpl: "MicrowaveBeam::start_score_popup (goro_included; moving right the leftmost slot appears last)"
+        writer_pcs: ["$C991", "$C996", "$C99B", "$C9A0"]
+        decided_at: ["$C98D", "$C98F"]
+        confidence: partial
+        evidence: ["$C983-$C9A2", "name-entry (real play) has a wave to lower x at 5042 carrying cats but not Goro; with $2200 = $12 set at 5042: $C991, $C996, $C99B, $C9A0 at 5042, popup3 glued 16 px behind popup2 ($CB84/$CB8D) 5046-5114 and its own flight $CB9E 5115-5120 (task 4.5a)"]
+        verified_by: [{scene: name-entry, frames: "5042-5120", poke: "5042:2200=12"}]
+      - from: n
+        to: "n -/+ speed, the high byte borrowed or carried"
+        when: "As popup2's: popup3's own flight passes x = $0100 ($CB56 borrows in state 9, $CB9B carries in state 10)"
+        reimpl: "MicrowaveBeam score popup (x in px, no separate high byte)"
+        writer_pcs: ["$CB56", "$CB9B"]
+        decided_at: ["$CB54", "$CB99"]
+        confidence: partial
+        evidence: ["$CB4E-$CB59", "$CB93-$CB9E", "idle with popup3's x set to $0101 at 4929: $CB56 at 4929 (task 4.5a)", "name-entry with Goro carried and popup3's x set to $00FE at 5117: $CB9B at 5117"]
+        verified_by: [{scene: idle, frames: "4929", poke: "4929:1331=01,1332=01"}, {scene: name-entry, frames: "5117", poke: "5042:2200=12;5117:12A1=00,12A2=FE"}]
     level_params: []
     confidence: partial
     evidence: ["$CB12-$CBB9", "the moving-up path is not seen in the masters"]
@@ -7123,13 +7150,26 @@ draw_rules:
     object: microwave
     derived_from: [microwave.state, microwave.x, microwave.row]
     rule: "Each slot head is one sprite ($1132 + 2 x slot): tile byte 8 ($32 wave; $40 + count or $4B for the popup head), colour byte 9, flags byte 10 (OR 4 at the start, OR 2 when moving up = flipped, 0 for the popup); position from x and row through $F234 (row in $13E3); idle slots clear their sprite. With the screen flipped the sprite is moved 16 up"
-    writer_pcs: ["$C82A", "$C839", "$C83D", "$C841", "$C847", "$C85F", "$C863", "$C87C", "$C882", "$C894", "$C90D", "$C93F", "$C9A0", "$C9A6"]
+    writer_pcs: ["$C82A", "$C839", "$C83D", "$C841", "$C847", "$C87C", "$C882", "$C894", "$C90D", "$C93F", "$C9A6"]
     confidence: verified
     evidence: ["$C81A-$C871", "$C87A-$C894", "idle 2613 (tile $32, flags 4)", "idle 4618-4853 (flags 6)", "idle 4855 (tile $42)"]
     reimpl:
       object: MicrowaveBeam
       property: null
       note: "emit_draw: the wave is sprites/microwave (16x32, tile $32 over $33, not flipped going left), the popup sprites/wave_scores tiles"
+    params: []
+  - id: microwave.sprite_cocktail
+    object: microwave
+    derived_from: [microwave.state, microwave.x, microwave.row]
+    rule: "On a cocktail cabinet with player 2 up ($1393 set) the head sprite's position is moved 16 px ($C85F, $C863) after $F234"
+    writer_pcs: ["$C85F", "$C863"]
+    confidence: hypothesis
+    unverified_because: "Only a two-player game on a cocktail cabinet flips the screen: a DIP change (off limits, owner 2026-12-06) and two players (not in reimpl/ scope)"
+    evidence: ["$C84F-$C866"]
+    reimpl:
+      object: MicrowaveBeam
+      property: null
+      note: "Not made: reimpl/ has one player on an upright cabinet"
     params: []
   - id: microwave.palette
     object: microwave

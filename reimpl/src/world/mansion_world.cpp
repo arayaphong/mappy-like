@@ -223,9 +223,13 @@ void MansionWorld::press_door(std::size_t door_index) {
     Door& door = doors_[door_index];
     if (door.is_closed()) {
         open_door(door_index);
+        if (door.mappy_request_pending()) {
+            door.take_last_beat();
+        }
     } else if (door.is_open() && door.close()) {
         // Shutting knocks only the cats that walk into it (CatActor::step_live_physics).
         door.set_mappy_request();
+        door.take_last_beat();
     }
 }
 

@@ -30,6 +30,7 @@ public:
         BounceToFloor,
         FallThrough,  // landed on a red trampoline: it breaks and Mappy drops out
         TrapFall,     // dropped through an open trap floor: landing on the floor below is a miss
+        DoorKnockback,  // a moving door swung at him: pushed back, then he stands
     };
 
     void reset();
@@ -135,6 +136,8 @@ private:
     int fall_pose_base_ = 0;
     // Falling from a wall rebound: the counter and the flip it leaves (see counter_pose).
     bool rebound_fall_ = false;
+    double knock_origin_wx_ = 0.0;
+    int knock_dir_ = 0;
     bool rebound_flip_ = false;
     int ceiling_pose_count_ = 0;
     int target_floor_idx_ = 0;
@@ -167,6 +170,7 @@ private:
     std::vector<Trampoline> entry_trampolines_;
     int pose_index() const;
     int rise_step() const;
+    int door_knock_dir(const std::vector<Door>& doors) const;
     int rise_pose_count() const;
     double rise_latch_sec_ = 0.0;
     double ceiling_base_uy_ = 64.0;

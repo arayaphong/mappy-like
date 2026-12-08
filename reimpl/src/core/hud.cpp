@@ -106,6 +106,16 @@ void take_same_frame_tiles(FrameDrawList& shown, const FrameDrawList& after, boo
             shown.bg_trampolines[i].color = after.bg_trampolines[i].color;
         }
     }
+    for (const DoorDrawCmd& d : after.bg_doors) {
+        if (!d.same_frame) {
+            continue;
+        }
+        for (DoorDrawCmd& s : shown.bg_doors) {
+            if (std::abs(s.rel_x - d.rel_x) < 1e-9 && std::abs(s.rel_y - d.rel_y) < 1e-9) {
+                s = d;
+            }
+        }
+    }
 }
 
 void emit_hud(FrameDrawList& out, const HudState& hud) {

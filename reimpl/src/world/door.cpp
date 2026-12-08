@@ -29,6 +29,7 @@ struct DoorClockState {
     double carry_sec = 0.0;
     // The count just before this step's beat, while the beat is still this step's.
     int count_before_beat = -1;
+    bool beat_last_step = false;
 };
 DoorClockState g_clock;
 }  // namespace
@@ -42,6 +43,7 @@ void DoorClock::advance(double dt_sec) {
     while (g_clock.carry_sec + kTimeEpsilon >= kSimStepSec) {
         g_clock.carry_sec -= kSimStepSec;
         g_clock.count = (g_clock.count + 255) & 255;
+        g_clock.beat_last_step = g_clock.count_before_beat >= 0;
         g_clock.count_before_beat = -1;
         if (g_clock.running && (g_clock.count & kClockBeatMask) == kClockBeatValue) {
             g_clock.count_before_beat = g_clock.count;
@@ -67,6 +69,10 @@ bool DoorClock::running() {
 
 long DoorClock::beats() {
     return g_clock.beats;
+}
+
+bool DoorClock::beat_last_step() {
+    return g_clock.beat_last_step;
 }
 
 long DoorClock::beats_before_step() {
@@ -130,11 +136,20 @@ bool Door::close() {
     return true;
 }
 
+void Door::take_last_beat() {
+    if (DoorClock::beat_last_step() && swing_seen_beats_ == DoorClock::beats()) {
+        --swing_seen_beats_;
+        same_frame_due_ = true;
+    }
+}
+
 Door::UpdateEvents Door::update(double dt_sec) {
     UpdateEvents ev;
     if (dt_sec <= 0.0) {
         return ev;
     }
+    same_frame_draw_ = same_frame_due_;
+    same_frame_due_ = false;
     // One swing step for each beat of the door clock since the last update.
     const long new_beats = DoorClock::beats() - swing_seen_beats_;
     swing_seen_beats_ = DoorClock::beats();
@@ -204,6 +219,7 @@ void Door::emit_draw(FrameDrawList& out, const Camera& cam) const {
     cmd.opens_right = opens_right_;
     cmd.closed_color_idx = closed_color_idx_;
     cmd.leaf_palette = leaf_palette_;
+    cmd.same_frame = same_frame_draw_;
     out.bg_doors.push_back(cmd);
 }
 

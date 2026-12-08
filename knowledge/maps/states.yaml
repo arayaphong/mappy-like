@@ -3848,7 +3848,7 @@ variables:
       - from: "0-2"
         to: "$0C"
         when: "Knocked to the right by a moving door: the walk or stand check ($E541-$E5B8, $E6EB-$E71E) finds the door slot ahead ($F194: the hinge column under the front edge or up to 2 columns on) with a request (byte 0 not 0), and the door swings at it: walking left at a door that opens right with swing 0-2, or at a door that opens left shutting (swing 4-5), walking right at a door that opens left with swing 3-5. The same code serves Mappy (byte 24 = 0: he is only knocked at swing 0-1 or 5, never stunned)"
-        reimpl: "CatActor::hit_by_door(+1) from CatActor::step_live_physics (Walk) and MansionWorld::open_door"
+        reimpl: "CatActor::hit_by_door(+1) from CatActor::step_live_physics (Walk) and MansionWorld::open_door; Mappy: MappyActor DoorKnockback from door_knock_dir (swing 0-1 at him), the walk count left at $FD"
         writer_pcs: ["$EC7A"]
         decided_at: ["$E5A0", "$E5A6", "$E5AA", "$E5AE", "$E5B6", "$E70C", "$E710", "$E714", "$E71C", "$E540", "$E544", "$E54B", "$EC59", "$EC64"]
         confidence: verified
@@ -3857,11 +3857,11 @@ variables:
       - from: "0-2"
         to: "$0B"
         when: "Knocked to the left: walking right at a door that opens left with swing 0-2, or at a door that opens right shutting (swing 4-5); walking left at a door that opens right with swing 3-5"
-        reimpl: "CatActor::hit_by_door(-1) from CatActor::step_live_physics (Walk) and MansionWorld::open_door"
+        reimpl: "CatActor::hit_by_door(-1) from CatActor::step_live_physics (Walk) and MansionWorld::open_door; Mappy: MappyActor DoorKnockback from door_knock_dir (swing 0-1 at him), the walk count left at $FD"
         writer_pcs: ["$EC68"]
         decided_at: ["$EC59", "$EC64", "$E714", "$E5AE"]
         confidence: verified
-        evidence: ["$EC66-$EC70", "idle 3935, 4849 ($2260)", "coin-start 1424, 2291 ($2260: the cat walks right into a door that opens left)"]
+        evidence: ["$EC66-$EC70", "name-entry 1832: Mappy knocked back from the door at $2100 (pixel-identical 1831-2003)", "idle 3935, 4849 ($2260)", "coin-start 1424, 2291 ($2260: the cat walks right into a door that opens left)"]
         verified_by: [{scene: coin-start, frames: "1424"}, {scene: idle, frames: "3935"}]
       - from: any
         to: "$0D"

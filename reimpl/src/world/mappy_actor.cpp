@@ -103,7 +103,15 @@ constexpr double kRiseStallDurationSec = 2.5 * kSimStepSec;
 // Standing pose and the counter a landing leaves (states.yaml draw rule mappy.stand_pose,
 // variable mappy.anim_counter).
 constexpr int kStandPose = 1;
+
+// Pushed back by a door, one point a step (px, the same path as the cats').
+constexpr std::array<double, 15> kDoorKnockDx = {
+    0.0, 1.0, 8.0, 12.0, 16.0, 20.0, 24.0, 28.0,
+    30.0, 32.0, 34.0, 35.0, 36.0, 37.0, 38.0,
+};
 constexpr int kWalkCounterAfterLanding = 1;
+// The knock-back's own count runs down and leaves this, so his first step shows pose 0.
+constexpr int kWalkCounterAfterKnock = 0xFD;
 
 template <std::size_t N>
 Vec2 sample_curve(const std::array<Vec2, N>& pts, double elapsed_sec) {
@@ -326,6 +334,14 @@ void MappyActor::update(double dt_sec,
             return;
 
         case State::OnFloor: {
+            knock_dir_ = door_knock_dir(doors);
+            if (knock_dir_ != 0) {
+                state_ = State::DoorKnockback;
+                state_sec_ = 0.0;
+                knock_origin_wx_ = wx_;
+                moving_visual_ = false;
+                return;
+            }
             if (input.move_x == 0) {
                 moving_visual_ = false;
                 walk_pose_ = kStandPose;
@@ -636,6 +652,22 @@ void MappyActor::update(double dt_sec,
             return;
         }
 
+        case State::DoorKnockback: {
+            state_sec_ += dt_sec;
+            const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
+            if (step >= static_cast<int>(kDoorKnockDx.size())) {
+                wx_ = knock_origin_wx_ + knock_dir_ * kDoorKnockDx.back();
+                state_ = State::OnFloor;
+                state_sec_ = 0.0;
+                moving_visual_ = false;
+                walk_pose_ = kStandPose;
+                walk_counter_ = kWalkCounterAfterKnock;
+                return;
+            }
+            wx_ = knock_origin_wx_ + knock_dir_ * kDoorKnockDx[static_cast<std::size_t>(step)];
+            return;
+        }
+
         case State::WallRebound: {
             state_sec_ += dt_sec;
             if (state_sec_ + kTimeEpsilon >= kWallReboundDurationSec) {
@@ -741,6 +773,7 @@ const char* MappyActor::state_name() const {
         case State::BounceToFloor: return "bounce_to_floor";
         case State::FallThrough: return "fall_through";
         case State::TrapFall: return "trap_fall";
+        case State::DoorKnockback: return "door_knockback";
     }
     return "unknown";
 }
@@ -783,6 +816,29 @@ double MappyActor::shaft_lead_uy(double dt_sec) const {
     return uy_;
 }
 
+// A door swinging open at him (swing 0-1, opening toward him) with its own column under his
+// front column or up to two columns on knocks him back. Columns are 8 px, counted from the
+// game's x (one more than his). (The game also knocks him with a door shutting at swing 5 in
+// some cases not yet pinned down; a shutting door that passed him at swing 5 did not.)
+int MappyActor::door_knock_dir(const std::vector<Door>& doors) const {
+    const int dir = facing_right_ ? 1 : -1;
+    const int col = static_cast<int>(std::floor((wx_ + 1.0 + 8.0) / 8.0 + 1e-6));
+    for (const Door& d : doors) {
+        if (d.is_power() || std::abs(d.floor_uy() - uy_) >= 6.0) {
+            continue;
+        }
+        const int ahead = (static_cast<int>(std::floor(d.wx() / 8.0 + 1e-6)) - col) * dir;
+        if (ahead < 0 || ahead > 2) {
+            continue;
+        }
+        const int swing = d.swing_frame();
+        if (d.is_opening() && swing <= 1 && (d.opens_right() ? 1 : -1) == -dir) {
+            return -dir;
+        }
+    }
+    return 0;
+}
+
 int MappyActor::rise_step() const {
     return static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
 }
@@ -812,6 +868,10 @@ int MappyActor::pose_index() const {
             case State::BounceToFloor:
             case State::WallRebound:
                 sp = 7;
+                break;
+
+            case State::DoorKnockback:
+                sp = 6;
                 break;
 
             case State::ShaftFall: {

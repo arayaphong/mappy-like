@@ -66,6 +66,7 @@ struct DoorDrawCmd {
     bool opens_right = true;   // true = hinges on left & opens right; false = hinges on right & opens left
     int closed_color_idx = 0;  // closed color frame index for power door (0..4)
     int leaf_palette = 0;      // power door leaf palette while it swings (0..7)
+    bool same_frame = false;   // shown on the frame of this step, not the next
 };
 
 // Layered draw list:

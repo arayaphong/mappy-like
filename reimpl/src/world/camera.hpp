@@ -72,7 +72,11 @@ public:
             }
             target_wx_ = target_wx;
             has_target_ = true;
-            player_scroll_px_ = std::clamp(target_wx - kFollowColumnPx, kPlayerMinScrollPx, max_scroll_px_);
+            // Away from the left stop the player moves with the playfield, so leaving the right
+            // stop keeps the column it reached there.
+            player_scroll_px_ = (scroll_px_ > 1.0)
+                ? scroll_px_
+                : std::clamp(target_wx - kFollowColumnPx, kPlayerMinScrollPx, max_scroll_px_);
         }
     }
 

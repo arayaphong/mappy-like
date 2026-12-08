@@ -20,6 +20,8 @@ public:
     // Beats before this step's door work: a door asked to move during a step still takes
     // that step's beat (the door work runs after everyone else).
     static long beats_before_step();
+    // True when the step before this one had a beat.
+    static bool beat_last_step();
 };
 
 // Mansion door (normal wooden door or flashing power microwave door).
@@ -36,6 +38,11 @@ public:
     bool is_closed() const { return !opening_ && !closing_ && progress_ <= 0.0; }
     bool is_opening() const { return opening_ && progress_ < 3.0; }
     bool is_closing() const { return closing_; }
+    // The game's swing frame: 0 shut, 1-2 opening, 3 open, 4-5 shutting.
+    int swing_frame() const {
+        const int p = static_cast<int>(progress_ + 0.5);
+        return closing_ ? (p >= 3 ? 3 : 6 - p) : p;
+    }
     // Shutting and past the open frame.
     bool has_swung_shut() const { return closing_ && progress_ < 3.0 - 1e-6; }
     bool is_open() const { return !closing_ && progress_ >= 3.0; }
@@ -57,6 +64,9 @@ public:
     // A power door that has fired its microwave closes as a normal door.
     // Returns true if closing just began.
     bool close();
+    // Mappy runs one step behind the doors: a swing he asks for on a beat frame takes the
+    // beat of the step before and shows on the frame he asked.
+    void take_last_beat();
 
     // Advance door swing animation.
     // Outputs one-shot edge triggers on the step they cross.
@@ -84,6 +94,8 @@ private:
     bool closing_ = false;
     bool fired_microwave_ = false;
     bool mappy_request_ = false;
+    bool same_frame_due_ = false;
+    bool same_frame_draw_ = false;
 
     long swing_seen_beats_ = 0;
     bool flashing_ = false;

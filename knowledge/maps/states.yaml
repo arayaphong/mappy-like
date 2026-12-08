@@ -439,7 +439,8 @@ variables:
         writer_pcs: ["$E860"]
         decided_at: ["$E84E", "$E853"]
         confidence: partial
-        evidence: ["$E850-$E862", "not seen: needs a cat on a torn trampoline (6 frames)"]
+        evidence: ["$E850-$E862", "coin-start 2200: a cat falling at y $6D poked to $EE, next step $F0: $E85A/$E85E/$E860 put it back at x $00DC, y $10, state 0", "a real cat on a torn trampoline not seen"]
+        verified_by: [{scene: coin-start, frames: "2200", poke: "2200:2234=EE"}]
       - from: "any"
         to: "the other player's saved copy"
         when: "Two players: a life ended and the other player still has lives ($AEF9, flow.mode $90): $2000-$21DF is saved to the leaving player's copy and the other player's copy is copied back, so this byte is kept per player"
@@ -500,11 +501,20 @@ variables:
         to: n -/+ dx
         when: "A movement table step (hop, exit, rebound; $F11E): dx subtracted when the state is odd (3, 5, 9, 11), added when even; the high byte is cleared on a borrow and counted up on a carry"
         reimpl: "MappyActor HopOffLedge/BounceToFloor/WallRebound: arc_origin_wx_ + arc_dir_ * kHopArc/kBounceArc/kWallReboundArc"
-        writer_pcs: ["$F12F", "$F12D", "$F15A", "$F158"]
+        writer_pcs: ["$F12F", "$F15A", "$F158"]
         decided_at: ["$F123", "$F12B", "$F156"]
         confidence: verified
         evidence: ["$F11E-$F15A", "idle 2050-2070 (left hop)", "idle 2158 (exit right)"]
         verified_by: [{scene: idle, frames: "2050-2070"}, {scene: idle, frames: "2158"}]
+      - from: n
+        to: "n - dx, high byte 0"
+        when: "A movement table step to the left that borrows across x $100: the high byte is cleared"
+        reimpl: "MappyActor HopOffLedge/BounceToFloor/WallRebound (one wide x, no separate high byte)"
+        writer_pcs: ["$F12D"]
+        decided_at: ["$F12B"]
+        confidence: partial
+        evidence: ["$F12B-$F12D", "name-entry 1215 with x poked to $0100 while Mappy exits left (state 9): $F12D writes 0", "a real borrow not seen"]
+        verified_by: [{scene: name-entry, frames: "1215", poke: "1215:2001=01,2002=00"}]
       - from: any
         to: "$00DC"
         when: "Cats only: falling to y >= $F0 (with y = $10, see mappy.state 5 -> 0)"
@@ -512,7 +522,8 @@ variables:
         writer_pcs: ["$E85A"]
         decided_at: ["$E84E", "$E853"]
         confidence: partial
-        evidence: ["$E857-$E85A", "not seen"]
+        evidence: ["$E857-$E85A", "coin-start 2200 with the cat's y poked to $EE"]
+        verified_by: [{scene: coin-start, frames: "2200", poke: "2200:2234=EE"}]
       - from: any
         to: "$019C"
         when: "Bonus round setup: Mappy starts in the right shaft (x $019C, his byte block cleared first)"
@@ -623,8 +634,8 @@ variables:
         writer_pcs: ["$E994", "$E9A4", "$E9D5", "$E9E0", "$E9EB", "$E96C", "$E975", "$E980", "$E989"]
         decided_at: ["$E94E", "$E99E", "$E9AE"]
         confidence: partial
-        evidence: ["$E948-$E9F4", "jump table $E950 = E990 E9D1 E9D1 E9B0 E9DC E9E7 E9E7 E9F2 E968 E97C E990 E990", "idle 2101 E1, 2148 E3, 2149 E5, 2150 E7", "coin-start 1201-1204", "joining mid-bounce ($E968-$E98E, $E9D5) not seen"]
-        verified_by: [{scene: idle, frames: "2101-2150"}, {scene: coin-start, frames: "1201-1204"}]
+        evidence: ["$E948-$E9F4", "jump table $E950 = E990 E9D1 E9D1 E9B0 E9DC E9E7 E9E7 E9F2 E968 E97C E990 E990", "idle 2101 E1, 2148 E3, 2149 E5, 2150 E7", "coin-start 1201-1204", "coin-start 1201-1202 with the trampoline frame poked to 8: $E96C, $E975", "a real join mid-bounce not seen"]
+        verified_by: [{scene: idle, frames: "2101-2150"}, {scene: coin-start, frames: "1201-1204"}, {scene: coin-start, frames: "1201-1202", poke: "1201:20A1=08"}]
       - from: n
         to: "n+3, then n+5"
         when: "Mappy on a red trampoline (bounces 3): sinks 3, next step 2 more and the trampoline breaks (frame 11), then the fall starts from the even height below; at y >= $F0 he is out"
@@ -677,7 +688,8 @@ variables:
         writer_pcs: ["$E85E"]
         decided_at: ["$E84E", "$E853"]
         confidence: partial
-        evidence: ["$E85C-$E85E", "not seen"]
+        evidence: ["$E85C-$E85E", "coin-start 2200 with the cat's y poked to $EE"]
+        verified_by: [{scene: coin-start, frames: "2200", poke: "2200:2234=EE"}]
       - from: any
         to: "$50"
         when: "Bonus round setup: Mappy starts at y $50, falling"
@@ -1766,7 +1778,8 @@ variables:
         writer_pcs: ["$E91F", "$E91A"]
         decided_at: ["$E915"]
         confidence: partial
-        evidence: ["$E913-$E921", "not seen ending in idle (counting 5053-5264)"]
+        evidence: ["$E913-$E921", "not seen ending in idle (counting 5053-5264)", "idle 5055 with $2025 poked to 1: $E91A writes $FF and $E91F writes 8"]
+        verified_by: [{scene: idle, frames: "5055", poke: "5055:2025=01"}]
       - from: any
         to: "$0C"
         when: "Round setup: Goro's byte 13 = $0C (both bits of the brain's request; Meowkies start at 0, standing)"
@@ -7088,13 +7101,26 @@ draw_rules:
     object: trampoline
     derived_from: [trampoline.bounces]
     rule: "The trampoline's tiles (5 + 3 from the shape table $DE09 by its column kind) and colours are written at the round (re)start ($E278: torn shape at +$30 and colour 3 when bounces is 4, else bounces and frame cleared) and when Mappy lands on a floor (green shape, colour 0, bounces 0)"
-    writer_pcs: ["$E287", "$E2A2", "$E2A6", "$E2B8", "$EC14", "$EC23", "$EC37", "$EC45"]
+    writer_pcs: ["$E2A2", "$E2A6", "$E2B8", "$EC14", "$EC23", "$EC37", "$EC45"]
     confidence: verified
-    evidence: ["$E278-$E2C0", "$EC00-$EC4D", "idle 1975, 3641", "idle 3213 (landing redraw)", "$E287 not seen (needs 4 at a restart)"]
+    evidence: ["$E278-$E2C0", "$EC00-$EC4D", "idle 1975, 3641", "idle 3213 (landing redraw)", "$E287 split into trampoline.redraw_torn"]
     reimpl:
       object: Trampoline
       property: null
       note: "reset_bounce() and a new Trampoline at load; the picture follows drawn_count_"
+    params: []
+  - id: trampoline.redraw_torn
+    object: trampoline
+    derived_from: [trampoline.bounces]
+    rule: "At the round (re)start a trampoline whose bounces is 4 (torn) keeps it: colour 3 is written to its slot ($E287) and the torn shape is drawn"
+    writer_pcs: ["$E287"]
+    confidence: partial
+    evidence: ["$E281-$E287", "coin-start 1998 with bounces poked to 4 at 1850 (after Mappy was caught): the restart writes colour 3", "a real torn trampoline at a restart not seen"]
+    verified_by: [{scene: coin-start, frames: "1998", poke: "1850:20A2=04"}]
+    reimpl:
+      object: Trampoline
+      property: null
+      note: "A new Trampoline at load starts whole; reimpl/ does not keep a torn trampoline across a restart"
     params: []
   - id: mappy.death_pose
     object: mappy

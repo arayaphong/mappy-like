@@ -14,6 +14,8 @@ public:
     static constexpr double kFollowColumnPx = 104.0;
     static constexpr double kSpriteMinScrollPx = 2.0;
     static constexpr double kPlayerMinScrollPx = -1.0;
+    // Positions build up from fractional steps: a stop counts once the target is within this of it.
+    static constexpr double kStopEpsPx = 1e-6;
 
     explicit Camera(double max_scroll_px = 232.0) : max_scroll_px_(max_scroll_px) {}
 
@@ -58,13 +60,13 @@ public:
             if (!has_target_) {
                 scroll_px_ = std::clamp(target_wx - kFollowColumnPx, 1.0, max_scroll_px_);
             } else if (target_wx < target_wx_) {
-                if (target_wx <= left_stop_wx) {
+                if (target_wx <= left_stop_wx + kStopEpsPx) {
                     scroll_px_ = 1.0;
                 } else if (target_wx < right_stop_wx) {
                     scroll_px_ = std::max(1.0, scroll_px_ + (target_wx - target_wx_));
                 }
             } else if (target_wx > target_wx_) {
-                if (target_wx >= right_stop_wx) {
+                if (target_wx + kStopEpsPx >= right_stop_wx) {
                     scroll_px_ = max_scroll_px_;
                 } else if (target_wx > left_stop_wx) {
                     scroll_px_ = std::min(max_scroll_px_, scroll_px_ + (target_wx - target_wx_));

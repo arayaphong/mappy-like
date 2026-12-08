@@ -25,6 +25,7 @@ public:
         player_scroll_px_ = 1.0;
         has_target_ = false;
         locked_ = false;
+        player_column_shift_px_ = 0.0;
     }
 
     void lock_at(double scroll_px) {
@@ -32,6 +33,7 @@ public:
         scroll_px_ = std::clamp(scroll_px, 1.0, max_scroll_px_);
         player_scroll_px_ = scroll_px_;
         has_target_ = false;
+        player_column_shift_px_ = 0.0;
     }
 
     void lock_unclamped(double scroll_px) {
@@ -39,6 +41,7 @@ public:
         scroll_px_ = scroll_px;
         player_scroll_px_ = scroll_px_;
         has_target_ = false;
+        player_column_shift_px_ = 0.0;
     }
 
     void unlock() { locked_ = false; }
@@ -47,6 +50,7 @@ public:
         scroll_px_ = std::clamp(scroll_px, 1.0, max_scroll_px_);
         player_scroll_px_ = scroll_px_;
         has_target_ = false;
+        player_column_shift_px_ = 0.0;
     }
 
     // The follow moves the playfield by the target's own step while the target is between the
@@ -57,6 +61,7 @@ public:
         if (!locked_) {
             const double left_stop_wx = kFollowColumnPx + 1.0;
             const double right_stop_wx = max_scroll_px_ + kFollowColumnPx;
+            const bool at_right_stop = has_target_ && scroll_px_ >= max_scroll_px_;
             if (!has_target_) {
                 scroll_px_ = std::clamp(target_wx - kFollowColumnPx, 1.0, max_scroll_px_);
             } else if (target_wx < target_wx_) {
@@ -72,13 +77,17 @@ public:
                     scroll_px_ = std::min(max_scroll_px_, scroll_px_ + (target_wx - target_wx_));
                 }
             }
+            const bool left_right_stop = at_right_stop && scroll_px_ < max_scroll_px_;
             target_wx_ = target_wx;
             has_target_ = true;
-            // Away from the left stop the player moves with the playfield, so leaving the right
-            // stop keeps the column it reached there.
-            player_scroll_px_ = (scroll_px_ > 1.0)
-                ? scroll_px_
-                : std::clamp(target_wx - kFollowColumnPx, kPlayerMinScrollPx, max_scroll_px_);
+            if (scroll_px_ <= 1.0 || scroll_px_ >= max_scroll_px_) {
+                player_column_shift_px_ = 0.0;
+            } else if (left_right_stop) {
+                // Leaving the right stop the player keeps the column he reached there.
+                player_column_shift_px_ = scroll_px_ - (target_wx - kFollowColumnPx);
+            }
+            player_scroll_px_ = std::clamp(target_wx - kFollowColumnPx + player_column_shift_px_,
+                                           kPlayerMinScrollPx, max_scroll_px_);
         }
     }
 
@@ -104,6 +113,7 @@ private:
     double max_scroll_px_ = 232.0;
     double scroll_px_ = 1.0;
     double player_scroll_px_ = 1.0;
+    double player_column_shift_px_ = 0.0;
     double target_wx_ = 0.0;
     bool has_target_ = false;
     bool locked_ = false;

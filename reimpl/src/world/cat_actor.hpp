@@ -82,6 +82,9 @@ public:
 
     // walked_in: the cat met the moving door on its own walk, and is thrown from the next step.
     void hit_by_door(int dir, bool walked_in = false);
+    // Mappy shuts a door on the frame a cat walks into it: the cat, a step ahead of him, has
+    // walked on since. Knocked from where it stood a step before, as the game does.
+    bool knock_by_shut_press(const Door& d);
     void sweep_by_microwave(int dir);
     void enter_chimney_wait(int slot_index);
     // A falling bell touched it: it freezes for the score sign and the stun, then drops down
@@ -218,6 +221,12 @@ private:
     bool waiting_for_ceil_dip_ = false;
     bool behind_items_ = false;
     bool hop_from_knock_ = false;
+    // Where the cat stood at the start of this step and the step before (walking).
+    double step_start_wx_ = 0.0;
+    double prev_step_start_wx_ = 0.0;
+    bool step_start_walking_ = false;
+    bool prev_step_start_walking_ = false;
+    bool shut_press_patch_ = false;
     bool sitting_pose_ = false;
     bool sitting_until_next_step_ = false;
     double hide_timer_sec_ = 0.0;

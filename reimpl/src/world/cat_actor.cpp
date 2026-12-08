@@ -327,6 +327,29 @@ void CatActor::hit_by_door(int dir, bool walked_in) {
     }
 }
 
+bool CatActor::knock_by_shut_press(const Door& d) {
+    if (control_mode_ != ControlMode::LiveAi || state_ != State::Walk || !step_start_walking_
+        || !prev_step_start_walking_ || d.is_power() || std::abs(d.floor_uy() - uy_) > 2.0) {
+        return false;
+    }
+    const int shut_dir = d.opens_right() ? -1 : 1;
+    if (move_dir_ != shut_dir) {
+        return false;
+    }
+    const double hinge = d.hinge_wx();
+    const double whole_wx = std::floor(prev_step_start_wx_ + 1e-6);
+    const bool in_swing = (move_dir_ < 0)
+        ? (whole_wx >= hinge + 1.0 && whole_wx < hinge + 25.0)
+        : (whole_wx >= hinge - 30.0 && whole_wx < hinge - 6.0);
+    if (!in_swing) {
+        return false;
+    }
+    wx_ = prev_step_start_wx_;
+    hit_by_door(shut_dir, false);
+    shut_press_patch_ = true;
+    return true;
+}
+
 void CatActor::sweep_by_microwave(int dir) {
     // The wave takes no cat a bell or a trap floor stunned (their states are past the wave's).
     if (state_ == State::Inactive || is_swept() || state_ == State::BellStunned
@@ -1293,6 +1316,11 @@ void CatActor::update_live(double dt_sec, LiveUpdateContext& ctx) {
     if (control_mode_ != ControlMode::LiveAi || state_ == State::Inactive || dt_sec <= 0.0) {
         return;
     }
+    shut_press_patch_ = false;
+    prev_step_start_wx_ = step_start_wx_;
+    prev_step_start_walking_ = step_start_walking_;
+    step_start_wx_ = wx_;
+    step_start_walking_ = state_ == State::Walk;
     if (sitting_until_next_step_) {
         sitting_until_next_step_ = false;
         sitting_pose_ = false;
@@ -1482,6 +1510,12 @@ void CatActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     cmd.rel_x = sx / kRefW;
     cmd.rel_y = Camera::to_rel_y(draw_uy);
     cmd.flip_h = lagged ? shown_.flip : facing_right_;
+    if (shut_press_patch_) {
+        // Knocked late by Mappy's press: it shows thrown where it stood, not the step it walked on.
+        cmd.frame_index = 6;
+        cmd.flip_h = facing_right_;
+        cmd.rel_x = cam.sprite_to_screen_x(std::floor(knock_origin_wx_ + 1e-6)) / kRefW;
+    }
     out.sprites.push_back(std::move(cmd));
 }
 

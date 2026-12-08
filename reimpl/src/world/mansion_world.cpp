@@ -230,6 +230,13 @@ void MansionWorld::press_door(std::size_t door_index) {
         // Shutting knocks only the cats that walk into it (CatActor::step_live_physics).
         door.set_mappy_request();
         door.take_last_beat();
+        int knocked = 0;
+        for (CatActor& cat : cats_) {
+            if (cat.knock_by_shut_press(door)) {
+                ++knocked;
+            }
+        }
+        add_door_knock_bonus(knocked);
     }
 }
 

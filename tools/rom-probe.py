@@ -449,11 +449,18 @@ def cmd_ram(args):
     out_dir.mkdir(parents=True, exist_ok=True)
     safe_r = ranges.replace(":", "-").replace(",", "_")
     out_file = out_dir / f"{args.scenario}_{args.cpu}_{safe_r}_{tag}.tsv"
-    inputs_str, master, vframe = prepare_scenario(args.scenario, to_f, not args.no_verify)
+    pokes = parse_pokes(args.poke)
+    # After a poke the run leaves the master on purpose: verify the raster only before it.
+    verify_at = to_f if not pokes else min(pokes) - 1
+    inputs_str, master, vframe = prepare_scenario(args.scenario, verify_at, not args.no_verify and verify_at >= 0)
+    if pokes:
+        out_file = out_file.with_name(out_file.stem + "_poke" + "_".join(str(f) for f in sorted(pokes)) + out_file.suffix)
 
     with tempfile.TemporaryDirectory(prefix="rom-probe-v-") as vdir:
         vraster = str(Path(vdir) / "verify.raw") if vframe is not None else ""
         env = {
+            "PROBE_POKE": ";".join(f"{f}:" + ",".join(f"{a:x}={v:x}" for a, v in items)
+                                   for f, items in sorted(pokes.items())),
             "PROBE_MODE": "ram",
             "PROBE_CPU": args.cpu,
             "PROBE_RANGES": ranges,
@@ -596,6 +603,8 @@ def build_parser():
     p_ram.add_argument("--diff", action="store_true", help="list addresses that change across frames")
     p_ram.add_argument("--all-zeros", action="store_true", help="include all-zero 16-byte rows")
     p_ram.add_argument("--top", type=int, default=60)
+    p_ram.add_argument("--poke", action="append", metavar="FRAME:ADDR=VAL[,ADDR=VAL]",
+                       help="write RAM before the frame's update (repeatable; the raster is verified only before the first poke)")
     p_ram.set_defaults(func=cmd_ram)
 
     return parser

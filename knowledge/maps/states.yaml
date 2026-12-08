@@ -1649,13 +1649,13 @@ variables:
         verified_by: [{scene: idle, frames: "2605"}, {scene: coin-start, frames: "1408"}]
       - from: 0-2
         to: 1
-        when: "An actor with byte 24 = $38 walks into a door tile ($88-$9A) whose byte 1 is below 3"
-        reimpl: "none: no such actor in reimpl/"
+        when: "The Gosenzo coin (byte 24 = $38, $AD76-$AD7A) walks into a door tile ($88-$9A) whose byte 1 is below 3 (shut or opening): it pushes the door open without a microwave ($E735 walking to the right, $E5CF to the left)"
+        reimpl: "GosenzoActor::update (walking: Door::open_without_beam on a closed door ahead)"
         writer_pcs: ["$E5CF", "$E735"]
         decided_at: ["$E581", "$E5C1", "$E5C5", "$E5CB", "$E6E9", "$E727", "$E72B", "$E731"]
-        confidence: hypothesis
-        unverified_because: "Byte 24 = $38 is the Gosenzo coin ($AD76-$AD7A, Hurry-Up): no run has shown it walking into a door tile yet (task 4.6)"
-        evidence: ["$E5BB-$E5D1", "$E721-$E737", "never seen in idle or coin-start; which actor has byte 24 = $38 is not known yet"]
+        confidence: partial
+        evidence: ["$E5BB-$E5D1", "$E721-$E737", "coin-start with Hurry and the coin poked as in gosenzo.x, then at 1850 the coin put on the ground floor (y $E0) at x $00C0 and the door at x $E0 (slot $2120) shut: $E735 at 1859, the door opens 1860-1866 (task 4.6)", "the same with the coin at x $0110 and Mappy moved to x $0030 so the coin walks left: $E5CF at 1893"]
+        verified_by: [{scene: coin-start, frames: "1859", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00;1850:14C1=00,14C2=C0,14C4=E0,2121=00"}, {scene: coin-start, frames: "1893", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00;1850:14C1=01,14C2=10,14C4=E0,2121=00,2001=00,2002=30"}]
       - from: 1
         to: 0
         when: "The door task steps the door to swing frame 3 (open) or 6 (shut, frame back to 0): the request is served, so each request moves the door one way only"
@@ -3507,12 +3507,11 @@ variables:
         reimpl: "GosenzoActor State::TrapFall -> Stand (wait_steps_ = kTrapLandingWaitSteps)"
         writer_pcs: ["$EE58", "$EE66"]
         decided_at: ["$EE5F"]
-        confidence: hypothesis
-        unverified_because: "In the poked hurry run the coin stands out its wait after the chimney and the trap floor closes before it walks, so it never falls through; needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$EE56-$EE68", "not seen: the coin stands out its wait after the chimney and the hole closes before it walks"]
+        confidence: partial
+        evidence: ["$EE56-$EE68", "coin-start on round 12 (index $0A at 1450), Mappy opens trap floor slot 1 by the demo lever at 1900-1910, Hurry-Up poked at 1912 and the coin let out at 2041 ($13B8 = 0 when $AD48 reads it), the coin put walking at x $0020 y $A0 at 2046: it drops through the hole at 2054 ($E7DD), lands on y $C0 at 2066: $EE58 ($17) then $EE66 (0) the same frame (task 4.6)"]
+        verified_by: [{scene: coin-start, frames: "2066", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:13B8=01,13B0=FF;2041:13B8=00;2046:14C0=00,14CE=E4,14CF=E8,14C1=00,14C2=20,14C4=A0,14D7=01"}]
     level_params: []
-    confidence: hypothesis
-    unverified_because: "The row covers the trap-floor fall only, which no master shows (see its transition); needs a purpose-written input script or a poke run (phase 4)"
+    confidence: partial
     evidence: ["$EE56-$EE68"]
     reimpl:
       object: GosenzoActor
@@ -6297,9 +6296,9 @@ variables:
         reimpl: "GosenzoActor State::TrapFall -> Stand"
         writer_pcs: ["$EE63"]
         decided_at: ["$EE5F"]
-        confidence: hypothesis
-        unverified_because: "Needs the coin to fall through a trap floor (see gosenzo.state), which the poked run does not show; needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$EE61-$EE63", "not seen (see gosenzo.state)"]
+        confidence: partial
+        evidence: ["$EE61-$EE63", "the trap-floor run of gosenzo.state: $3C at 2066 (task 4.6)"]
+        verified_by: [{scene: coin-start, frames: "2066", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:13B8=01,13B0=FF;2041:13B8=00;2046:14C0=00,14CE=E4,14CF=E8,14C1=00,14C2=20,14C4=A0,14D7=01"}]
     level_params: []
     confidence: partial
     evidence: ["$C16F", "$E8E0", "$EE61"]
@@ -6362,9 +6361,9 @@ variables:
         reimpl: "GosenzoActor::emit_draw (nothing drawn)"
         writer_pcs: ["$C1C1"]
         decided_at: ["$C18D", "$C193", "$C197", "$C19D"]
-        confidence: hypothesis
-        unverified_because: "The coin stayed on the screen in the poked run; needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$C1BB-$C1C1", "not seen: the coin stayed on the screen in the poked run"]
+        confidence: partial
+        evidence: ["$C1BB-$C1C1", "the coin-start Hurry run with the coin put at x $0080 y $E0 at 1850, left of the view ($13CC = $00E7): $C1BB clears the sprite ($11F0) and $C1C1 sets 1 at 1850 (task 4.6)"]
+        verified_by: [{scene: coin-start, frames: "1850", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00;1850:14C1=00,14C2=80,14C4=E0"}]
     level_params: []
     confidence: partial
     evidence: ["$C185-$C1C4"]
@@ -7358,6 +7357,7 @@ draw_rules:
     writer_pcs: ["$C1AB", "$C1AF", "$C1B3", "$C1BB"]
     confidence: partial
     evidence: ["$C185-$C1C4", "coin-start poked run 1600-2117"]
+    verified_by: [{scene: coin-start, frames: "1850", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00;1850:14C1=00,14C2=80,14C4=E0"}]
     reimpl:
       object: GosenzoActor
       property: emit_draw()
@@ -7368,9 +7368,9 @@ draw_rules:
     object: bonus
     derived_from: [flow.mode, bonus.balloon]
     rule: "Bonus round intro (frame 0 = title): BONUS ROUND (attr 0) and the music $404C; at 46 STING (attr 7), 47 the balloon picture (slot 0), 48 the S after it (tile $53 attr 7); at 94 BEFORE (attr $0C), 95 the music note sprite $4E at $1154 (position $84B9, $6EA7 on a cocktail cabinet with player 2), 96 ENDS; while the music plays the title's attrs step (+1 & 7) every 4 frames from 100 (24 steps); 60 frames after it ends the text, then the pictures, are cleared and the course is drawn"
-    writer_pcs: ["$B0AC", "$B0B1", "$B0CC", "$B0CE", "$B0D8", "$B0E1", "$B0E5", "$B0E9", "$B113"]
+    writer_pcs: ["$B0AC", "$B0B1", "$B0CC", "$B0CE", "$B0D8", "$B0E5", "$B0E9", "$B113"]
     confidence: partial
-    evidence: ["$B05C-$B137", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): title 1706, STING 1752, picture 1753, S 1754, BEFORE 1800, note 1801, ENDS 1802, attr steps 1806-1898, music off 1899, text cleared 1960, pictures 1961, course 1962", "$B0E1 (cocktail, $1393 set) not run: the cabinet DIP is left as it is"]
+    evidence: ["$B05C-$B137", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3): title 1706, STING 1752, picture 1753, S 1754, BEFORE 1800, note 1801, ENDS 1802, attr steps 1806-1898, music off 1899, text cleared 1960, pictures 1961, course 1962", "$B0E1 (cocktail): bonus.intro_card_cocktail"]
     reimpl:
       object: BonusRoundScene
       property: collect_draw_commands()
@@ -7411,7 +7411,8 @@ draw_rules:
     rule: "EARNINGS (frame 0 = screen and sprites cleared, the sprites seen one frame more): $1389 = $FF at 1; EARNINGS (attr $0C, cell 10,6) and the music $4051 at 2; at 124 the red balloon picture and ' 200 ×' (attr 7, cell 7,11); at 145 the red count (attr 2, cols 14-15) and '=' (col 17); at 166 count x 200 in attr 3 (thousands at col 19 only when not 0); at 228 Goro's balloon picture, 238 ' 2000 ×' (cell 7,16), 259 his count, 280 '2000' or '000' (attr 1); at 341 'PERFECT GAME' (cell 4,21), 362 '5000' or '000' (attr 2) when 15 red and Goro's are popped; at 423 'TOTAL' (attr $0B, cell 11,27), 444 the total in attr 0 ('10000' at col 19, else as for red); the score is added at 485; at 577 the round counts on, 578 the text goes, 579 the pictures"
     writer_pcs: ["$B477", "$B47C", "$B481", "$B486", "$B48B", "$B490", "$B4B2", "$B4B4", "$B4C0", "$B4C2", "$B4C9", "$B4CB", "$B4CF", "$B4D2", "$B531", "$B536", "$B53B", "$B540", "$B554", "$B556", "$B55D", "$B55F", "$B563", "$B566", "$B56A", "$B56D", "$B583", "$B587", "$B5AF", "$B5B1", "$B5B8", "$B5BA", "$B5BE", "$B5C1", "$B5C5", "$B5C8", "$B5DE", "$B5E2", "$B5F7", "$B5F9", "$B5FC", "$B5FF", "$B602", "$B60E", "$B61A", "$B61C", "$B61F"]
     confidence: partial
-    evidence: ["$B404-$B67B", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3), no input: Mappy falls in the pit at 3088, EARNINGS from 3135: the steps at 3135 + 1, 2, 124, 145, 166, 228, 238, 259, 280, 341, 362, 423, 444, 485, 577; pixel-identical with reimpl/ but for the score and the 1UP blink phase (Mappy's play differs)", "the same run with $139E = $10, $139F = 1, $2032 = 1 set at 3100 (a perfect game): '1' before the count (3280), 2000 (3415), 5000 (3497), 10000 (3579), pixel-identical", "the same run with $139E = 6 set at 3100 (6 red balloons): 1200 points and a total with thousands (3301, 3579)"]
+    evidence: ["$B404-$B67B", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3), no input: Mappy falls in the pit at 3088, EARNINGS from 3135: the steps at 3135 + 1, 2, 124, 145, 166, 228, 238, 259, 280, 341, 362, 423, 444, 485, 577; pixel-identical with reimpl/ but for the score and the 1UP blink phase (Mappy's play differs)", "the same run with $139E = $10, $139F = 1, $2032 = 1 set at 3100 (a perfect game): '1' before the count (3280), 2000 (3415), 5000 (3497), 10000 (3579), pixel-identical", "the same run with $139E = 6 set at 3100 (6 red balloons): 1200 points and a total with thousands (3301, 3579)", "the perfect-game run to the end of the tally: $B554/$B556 3415, $B5AF/$B5B1 3497, the total of 5 digits $B5F7-$B602 3579 (task 4.6)", "the same run with only $139E = 5 at 3100 (1000 points): the thousands digit $B60E at 3579"]
+    verified_by: [{scene: coin-start, frames: "3579", poke: "1450:2031=01,2032=01;3100:139E=10,139F=01,2032=01"}, {scene: coin-start, frames: "3579", poke: "1450:2031=01,2032=01;3100:139E=05"}]
     reimpl:
       object: BonusRoundScene
       property: emit_tally()
@@ -7437,15 +7438,43 @@ draw_rules:
     object: bonus
     derived_from: [bonus.balloon]
     rule: "Task 20 draws each balloon not popped and inside the scroll window ($13CC-$13CE) to sprite $1152 + 2 x slot (tile byte 1, size byte 6); others and popped ones are hidden; on a cocktail cabinet with player 2 ($1393) Goro's big sprite moves 16 px; Goro's balloon popped by Mappy hides his sprite at once"
-    writer_pcs: ["$CEE0", "$CEE4", "$CF20", "$CF22", "$CF26", "$CF37", "$CF46", "$CF4A", "$CF50"]
+    writer_pcs: ["$CEE0", "$CEE4", "$CF20", "$CF22", "$CF26", "$CF50"]
     confidence: partial
-    evidence: ["$CEFF-$CF50", "$CEDD-$CEE4", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3), no input: Mappy falls in the pit at 3088, EARNINGS from 3135: from 2100", "the same run with Mappy put on Goro's balloon at 2200 ($2001 = $0014, $2004 = $C0): $CEE0/$CEE4 at 2200", "$CF37-$CF4A not run (cocktail, $1393): the cabinet DIP is left as it is"]
+    evidence: ["$CEFF-$CF50", "$CEDD-$CEE4", "coin-start with the bonus round reached by poke (1450: round index 1, stage clear: round 3), no input: Mappy falls in the pit at 3088, EARNINGS from 3135: from 2100", "the same run with Mappy put on Goro's balloon at 2200 ($2001 = $0014, $2004 = $C0): $CEE0/$CEE4 at 2200", "$CF37-$CF4A (cocktail): bonus.balloon_sprites_cocktail"]
     reimpl:
       object: BonusRoundScene
       property: collect_draw_commands()
       note: "balloons_ drawn 1 px right of wx when on screen and not popped; the tally pictures in emit_tally"
     params: []
 
+
+  - id: bonus.intro_card_cocktail
+    object: bonus
+    derived_from: [flow.mode]
+    rule: "Bonus round intro on a cocktail cabinet with player 2 up ($1393 set): the music note sprite goes to $6EA7 ($B0E1) instead of $84B9"
+    writer_pcs: ["$B0E1"]
+    confidence: hypothesis
+    unverified_because: "Only a two-player game on a cocktail cabinet flips the screen: a DIP change (off limits, owner 2026-12-06) and two players (not in reimpl/ scope)"
+    evidence: ["$B0DE-$B0E3"]
+    reimpl:
+      object: BonusRoundScene
+      property: null
+      note: "Not made: reimpl/ has one player on an upright cabinet"
+    params: []
+
+  - id: bonus.balloon_sprites_cocktail
+    object: bonus
+    derived_from: [bonus.balloon]
+    rule: "Balloon sprites on a cocktail cabinet with player 2 up ($1393 set): Goro's big balloon sprite is moved 16 px ($CF37, $CF46, $CF4A)"
+    writer_pcs: ["$CF37", "$CF46", "$CF4A"]
+    confidence: hypothesis
+    unverified_because: "Only a two-player game on a cocktail cabinet flips the screen: a DIP change (off limits, owner 2026-12-06) and two players (not in reimpl/ scope)"
+    evidence: ["$CF2C-$CF4D"]
+    reimpl:
+      object: BonusRoundScene
+      property: null
+      note: "Not made: reimpl/ has one player on an upright cabinet"
+    params: []
   - id: flow.credit_screen
     object: flow
     derived_from: [flow.mode, flow.scroll]
@@ -8402,11 +8431,13 @@ write_sites:
     meaning: "EARNINGS: total + 2000 when Goro's balloon was popped ($138D)"
     confidence: partial
     evidence: ["$B52C", "the same run with $139E = $10, $139F = 1, $2032 = 1 set at 3100 (a perfect game): 3394"]
+    verified_by: [{scene: coin-start, frames: "3394", poke: "1450:2031=01,2032=01;3100:139E=10,139F=01,2032=01"}]
   - pc: "$B5AA"
     category: temp
     meaning: "EARNINGS: total + 5000 on a perfect game ($138D, DAA)"
     confidence: partial
     evidence: ["$B5AA", "the same run with $139E = $10, $139F = 1, $2032 = 1 set at 3100 (a perfect game): 3497"]
+    verified_by: [{scene: coin-start, frames: "3497", poke: "1450:2031=01,2032=01;3100:139E=10,139F=01,2032=01"}]
   - pc: "$CF18"
     category: temp
     meaning: "Task 20: the balloon's y for the sprite position routine $F234"

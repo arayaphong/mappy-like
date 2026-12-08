@@ -24,8 +24,10 @@ updated: 2026-12-07
 | กฎการวาด | วาดจาก | กฎ | ความมั่นใจ |
 | --- | --- | --- | --- |
 | `bonus.intro_card` | `flow.mode`, `bonus.balloon` | หน้าเปิดรอบโบนัส: BONUS ROUND กับเพลง แล้ว STING, รูปลูกโป่ง, BEFORE และโน้ตเพลงตามเฟรมที่กำหนด | บางส่วน |
+| `bonus.intro_card_cocktail` | `flow.mode` | ตู้ cocktail ตาผู้เล่น 2: โน้ตเพลงของหน้าเปิดรอบโบนัสอยู่ที่ `$6EA7` แทน `$84B9` (ต้องเปลี่ยน DIP ชนิดตู้ จึงทำไม่ได้) | สมมติฐาน |
 | `bonus.course_tiles` | `flow.mode` | ฉากรอบโบนัส: ผนัง 9 คอลัมน์ พื้นทุก 32 ช่องว่างตามตาราง แทรมโพลีนตามรายการ | บางส่วน |
 | `bonus.balloon_sprites` | `bonus.balloon` | งาน 20 วาดลูกโป่งที่ยังไม่แตกและอยู่ในหน้าต่างเป็นสไปรต์ของช่อง ลูกที่แตกหรืออยู่นอกหน้าต่างซ่อน | บางส่วน |
+| `bonus.balloon_sprites_cocktail` | `bonus.balloon` | ตู้ cocktail ตาผู้เล่น 2: สไปรต์ลูกโป่งใหญ่ของ Goro เลื่อน 16 px (ต้องเปลี่ยน DIP ชนิดตู้ จึงทำไม่ได้) | สมมติฐาน |
 | `bonus.goro_pop` | `bonus.balloon` | Goro แตกลูกช่อง 6 หรือ 7 ตอนจบการวิ่ง สไปรต์ลูกนั้นถูกซ่อน | บางส่วน |
 | `bonus.earnings` | `bonus.pop_count`, `bonus.goro_popped` | หน้า EARNINGS: ลูกแดง × 200, ลูก Goro × 2000, PERFECT GAME 5000 ตามเฟรมที่กำหนด | บางส่วน |
 | `bonus.secret_text` | `bonus.secret_count`, `flow.round` | ลำดับปุ่มลับครบในด่าน 11: พิมพ์ข้อความลิขสิทธิ์สองบรรทัดที่เฟรม 486 ของหน้า EARNINGS | บางส่วน |

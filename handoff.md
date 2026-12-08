@@ -19,6 +19,24 @@
 
 ## บันทึก
 
+### 2026-12-08: งาน 4.6 เสร็จ — รอบโบนัสและเหรียญ Gosenzo กรณีเฉพาะเห็นด้วยการตั้งค่า RAM, ตัวนับ 4 = 97.8%
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Task 4.7: service mode script, system sites seen or blocked with reasons"
+**ทำอะไรไป**
+- EARNINGS: ขยายการอ้างรัน PERFECT GAME ถึง 3579 และเพิ่มรันลูกโป่ง 5 ลูก (`3100:139E=05`) สำหรับหลักพัน `$B60E`
+- เหรียญ Gosenzo (รัน Hurry-Up เดิมแล้ววางเหรียญ): ดันประตูเปิด `$E735` (เดินขวา 1859) / `$E5CF` (เดินซ้าย 1893), นอกหน้าต่าง `$C1BB`/`$C1C1` (1850), ตกทะลุพื้นกับดักด่าน 12 แล้วลง `$EE58`/`$EE63`/`$EE66` (2066); `door.push_request` เส้นของเหรียญ, `gosenzo.state`, `gosenzo.wait`, `gosenzo.offscreen` เป็น `partial` พร้อม `verified_by`
+- ทาง cocktail `$B0E1`, `$CF37`, `$CF46`, `$CF4A` แยกเป็นกฎวาดสมมติฐาน `bonus.intro_card_cocktail`, `bonus.balloon_sprites_cocktail` (เหตุผล DIP) พร้อมแถวในตารางภาษาไทย
+- `tools/rom-probe.py ram --poke` (เหมือน watch); `tools/write-scan.py`: ชื่อ log ของรันตัวนับ 4 มีช่วงเฟรม (log เก่าถูกใช้ซ้ำแม้อ้างเฟรมไกลขึ้น จึงนับจุดท้าย tally ไม่ได้)
+- ผล 4.6 ใน `docs/state-catalog-plan.md`
+**ตรวจแล้ว** `check_state_catalog`, `check_write_scan` (ทั้งไม่มีและมี MAME), `check_scenarios`, `check_range_and_assets`, `check_rom_probe` ผ่าน; `write-scan` (รัน log ตัวนับ 4 ใหม่ทั้งหมด): 2,199/2,249 = 97.8% (เห็นจริง 1,738, ตั้งค่า RAM 461, ไม่เห็น 50, ทำไม่ได้ 27) 2.1, 2.11, 2.12b, 2.13a–b ไม่เหลือจุดไม่เห็น
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** งานเฟส 4 ที่เหลือ: 4.5 (2.2, 2.3, 2.5, 2.9 กรณีเฉพาะในด่าน 1–2) และ 4.8 ปิดเฟส; 2.15b `$E40B`–`$E478` (8 จุด) ยังไม่เห็น
+**ข้อควรรู้**
+- งาน Hurry-Up (`$AD1C`) ล้างคันโยก/ปุ่ม demo (`$1440`, `$1405`, `$1441`, `$1408`) แล้วรอ `$3C` เฟรมก่อนโหลด `$13B8` จากตารางด่าน เหรียญออกเฉพาะเมื่อ `$13B8` = 0 ตอน `$AD48` (เฟรมถัดจากที่โหลด) การตั้ง `$13B8` ก่อนด่านเริ่มจะถูกเขียนทับ
+- ตำแหน่งประตู: hinge x = 472 − 8 × คอลัมน์, พื้นล่างสุด y `$E0`; หน้าต่างเลื่อนฉาก `$13CC`–`$13CF` ไม่ตาม Mappy ที่ถูกตั้งตำแหน่ง
+- รันแรกของ `write-scan` หลังเปลี่ยนชื่อ log จะรัน MAME ใหม่ทุกรันของตัวนับ 4 (หลายนาที)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-08, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-07: งาน 4.7 เสร็จ — สคริปต์ service mode, จุดระบบไม่เหลือที่ไม่เห็น, ตัวนับ 4 = 96.8%
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Task 4.1: state-watch over every unpoked run, 110 transitions added, 46 promoted to verified"

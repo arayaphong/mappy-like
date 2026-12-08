@@ -536,8 +536,10 @@ def coverage_runs():
     return out
 
 
-def coverage_log_path(out_dir, kind, scene, poke):
-    safe = scene.replace("/", "_")
+def coverage_log_path(out_dir, kind, scene, poke, a, b):
+    # The frame range is part of the name: a citation further on runs the log again
+    # instead of reusing a shorter one.
+    safe = scene.replace("/", "_") + f"_{a}-{b}"
     if poke:
         safe += "_" + hashlib.sha1(f"{scene}|{poke}".encode()).hexdigest()[:10]
     return out_dir / "coverage" / f"{safe}.tsv"
@@ -735,7 +737,7 @@ def main():
         for kind, scene, poke, a, b in coverage_runs():
             label = scene + (f" poke {poke}" if poke else "")
             path = ensure_log(args.out_dir, scene, a, b, args.refresh, args.no_mame, poke=poke,
-                              path=coverage_log_path(args.out_dir, kind, scene, poke))
+                              path=coverage_log_path(args.out_dir, kind, scene, poke, a, b))
             if path is None:
                 cov_missing.append(label)
                 continue

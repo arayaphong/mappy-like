@@ -445,6 +445,8 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         return;
     }
 
+    // The press reads the way Mappy faced before this step's turn.
+    const bool pressed_facing_right = mappy_.facing_right();
     mappy_.update(dt_sec, input, layout_, doors_, trampolines_, pending_sfx_);
     if (mappy_.landed_on_trampoline()) {
         award_points(kTrampolineLandPoints);
@@ -533,7 +535,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
             if (h_wx < scr - 8.0 || h_wx > scr + kRefW) {
                 continue;
             }
-            if (!mappy_.facing_right()) {
+            if (!pressed_facing_right) {
                 if (h_wx <= mappy_.wx() + 4.0 && (best_idx == doors_.size() || h_wx > best_hinge)) {
                     best_idx = i;
                     best_hinge = h_wx;

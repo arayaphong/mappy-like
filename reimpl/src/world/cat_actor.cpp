@@ -495,6 +495,7 @@ void CatActor::begin_hop_off_ledge(const TrampolineShaftDef& sh, int dir) {
     }
     state_ = State::HopOffLedge;
     state_sec_ = 0.0;
+    hop_from_knock_ = false;
 }
 
 void CatActor::begin_shaft_fall(double center_wx, double start_uy) {
@@ -783,6 +784,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                     if (sh != nullptr) {
                         move_dir_ = knock_dir_;
                         begin_hop_off_ledge(*sh, knock_dir_);
+                        hop_from_knock_ = true;
                         return;
                     }
                     state_sec_ = kKnockbackDurationSec;
@@ -807,8 +809,13 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
         case State::Blinking:
             state_sec_ += dt_sec;
             if (state_sec_ + 1e-9 >= kBlinkDurationSec) {
+                // The stunned pose and facing stay until the walk's first pose step.
                 state_ = State::Walk;
                 state_sec_ = 0.0;
+                anim_count_ = 0;
+                anim_pose_ = 6;
+                anim_flip_ = facing_right_;
+                anim_tick_sec_ = 0.0;
                 move_dir_ = knock_dir_;
                 facing_right_ = (move_dir_ > 0);
             }
@@ -1250,7 +1257,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                     continue;
                 }
                 // Walking left the whole-pixel part decides (the fraction lies behind him).
-                if ((move_dir_ < 0 && std::floor(wx_ + 1e-6) <= min_wx) || (move_dir_ > 0 && wx_ >= max_wx)) {
+                if ((move_dir_ < 0 && std::floor(wx_ + 1e-6) <= min_wx) || (move_dir_ > 0 && wx_ + 1e-6 >= max_wx)) {
                     const TrampolineShaftDef* sh = find_ledge_shaft(ctx.layout, wx_, uy_, move_dir_);
                     if (sh != nullptr) {
                         begin_hop_off_ledge(*sh, move_dir_);
@@ -1360,6 +1367,8 @@ int CatActor::select_sprite_frame() const {
         }
 
         case State::HopOffLedge:
+            // Knocked off the ledge it keeps a walking pose through the hop.
+            return hop_from_knock_ ? 1 : 7;
         case State::AimedRise:
         case State::CeilingBounce:
         case State::WallRebound:

@@ -217,6 +217,7 @@ private:
     bool waiting_for_rise_ = false;
     bool waiting_for_ceil_dip_ = false;
     bool behind_items_ = false;
+    bool hop_from_knock_ = false;
     bool sitting_pose_ = false;
     bool sitting_until_next_step_ = false;
     double hide_timer_sec_ = 0.0;

@@ -57,6 +57,12 @@ void ItemSystem::clear_popups_for_respawn() {
     }
 }
 
+// Shown for 4 steps, hidden for 4 (a partner earlier in the list starts a step late).
+bool ItemSystem::blink_hidden(const Instance& inst) {
+    return inst.blink_sec > -kTimeEpsilon
+        && (static_cast<int>(std::floor(inst.blink_sec / kBlinkToggleSec + 1e-6)) & 1) != 0;
+}
+
 void ItemSystem::step(double dt_sec,
                       double mappy_wx,
                       double mappy_uy,
@@ -68,6 +74,7 @@ void ItemSystem::step(double dt_sec,
     }
     // 1. Advance active blink and popup timers before resolving new pickups on this step.
     for (Instance& inst : items_) {
+        inst.hold_hidden = false;
         if (!inst.collected) {
             if (visible_ && active_blink_pair_ == inst.def.pair_id) {
                 inst.blink_sec += dt_sec;
@@ -111,6 +118,13 @@ void ItemSystem::step(double dt_sec,
             inst.mult_badge = badge_showing ? -1 : inst.multiplier - 2;
             active_blink_pair_ = -1;
         } else {
+            // A pair that was blinking stops; one hidden at that moment stays so for this step.
+            for (Instance& other : items_) {
+                if (!other.collected && active_blink_pair_ >= 0
+                    && other.def.pair_id == active_blink_pair_ && blink_hidden(other)) {
+                    other.hold_hidden = true;
+                }
+            }
             if (count_uncollected_in_pair(inst.def.pair_id) > 0) {
                 active_blink_pair_ = inst.def.pair_id;
                 // The goods are counted in list order: a partner after the taken one has its
@@ -162,12 +176,8 @@ void ItemSystem::emit_draw(FrameDrawList& out, const Camera& cam) const {
 
     for (const Instance& inst : items_) {
         if (!inst.collected) {
-            if (active_blink_pair_ == inst.def.pair_id) {
-                // Shown for 4 steps, hidden for 4 (a partner earlier in the list starts a step late).
-                if (inst.blink_sec > -kTimeEpsilon
-                    && (static_cast<int>(std::floor(inst.blink_sec / kBlinkToggleSec + 1e-6)) & 1) != 0) {
-                    continue;
-                }
+            if (inst.hold_hidden || (active_blink_pair_ == inst.def.pair_id && blink_hidden(inst))) {
+                continue;
             }
             const double sx = cam.sprite_to_screen_x(inst.def.wx);
             if (sx + 16.0 > 0.0 && sx < kRefW) {

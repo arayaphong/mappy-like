@@ -22,9 +22,11 @@ public:
         double popup_sec = 0.0;
         int multiplier = 1;   // score multiplier of this pickup (1, or 2..6 for a completed pair)
         int mult_badge = -1;  // -1 = none, 0 = x2 .. 4 = x6
+        bool hold_hidden = false;  // its blink just stopped while hidden: still hidden a step
     };
 
     void load(const std::vector<ItemDef>& defs);
+    static bool blink_hidden(const Instance& inst);
     void set_visible(bool visible) { visible_ = visible; }
     bool is_visible() const { return visible_; }
     bool all_collected() const;

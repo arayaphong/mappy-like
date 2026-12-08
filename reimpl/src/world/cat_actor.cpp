@@ -584,7 +584,7 @@ void CatActor::update_meowky_ai(const LiveUpdateContext& ctx) {
                     ? (obstacle_floor_uy_ + kFloorSpacing)
                     : (obstacle_floor_uy_ - kFloorSpacing);
             }
-            if (uy_ <= target_floor_uy_) {
+            if (std::floor(uy_ + 1e-6) <= target_floor_uy_) {
                 begin_aimed_rise(escape_dir_);
                 ai_goal_ = AiGoal::ChaseMappy;
             }
@@ -594,7 +594,7 @@ void CatActor::update_meowky_ai(const LiveUpdateContext& ctx) {
             if (state_ == State::TrampolineDip) {
                 waiting_for_ceil_dip_ = false;
             } else if (!waiting_for_ceil_dip_ && state_ == State::TrampolineRise &&
-                       uy_ <= ceiling_floor_uy(ctx.layout, shaft_idx_)) {
+                       std::floor(uy_ + 1e-6) <= ceiling_floor_uy(ctx.layout, shaft_idx_)) {
                 begin_aimed_rise(mappy_side(ctx));
                 ai_goal_ = AiGoal::ChaseMappy;
             }
@@ -652,7 +652,7 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
                                          highest_floor_uy,
                                          ctx.layout.bottom_floor_uy);
                 }
-                if (uy_ <= goal_uy) {
+                if (std::floor(uy_ + 1e-6) <= goal_uy) {
                     waiting_for_rise_ = false;
                     begin_aimed_rise(patrol_hdir_);
                 }
@@ -946,22 +946,14 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 anim_pose_ = pose_before;
                 anim_flip_ = flip_before;
                 anim_tick_sec_ = tick_before;
-                double dip_sec = 4.0 * kSimStepSec;
                 if (shaft_idx_ < ctx.trampolines.size()) {
-                    dip_sec = ctx.trampolines[shaft_idx_].landing_dip_sec();
-                    if (dip_sec >= 3.5 * kSimStepSec) {
-                        ctx.trampolines[shaft_idx_].trigger_bounce_wave_lagged();
-                    }
-                }
-                if (dip_sec <= kTimeEpsilon) {
-                    state_ = State::TrampolineRise;
-                    state_sec_ = 0.0;
-                } else {
-                    // The dip goes on from where the fall crossed the floor line, at least 1 px under it.
-                    uy_ = std::max(uy_, shaft_bottom_uy + 1.0);
-                    dip_start_uy_ = uy_;
-                    dip_duration_sec_ = dip_sec;
+                    // The game's dip: its path by the trampoline's frame at the landing.
+                    dip_path_.begin(ctx.trampolines[shaft_idx_], true);
                     state_ = State::TrampolineDip;
+                    state_sec_ = 0.0;
+                    step_dip(ctx);
+                } else {
+                    state_ = State::TrampolineRise;
                     state_sec_ = 0.0;
                 }
             }
@@ -969,14 +961,8 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
         }
 
         case State::TrampolineDip: {
-            // 2 px down a step, the last step of the dip held before the rise.
             state_sec_ += dt_sec;
-            const double max_sink_sec = std::max(0.0, dip_duration_sec_ - kSimStepSec);
-            uy_ = dip_start_uy_ + kDipSinkPxPerSec * std::min(state_sec_, max_sink_sec);
-            if (state_sec_ + 1e-9 >= dip_duration_sec_) {
-                state_ = State::TrampolineRise;
-                state_sec_ = 0.0;
-            }
+            step_dip(ctx);
             break;
         }
 
@@ -1111,7 +1097,12 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             wx_ = arc_origin_wx_ + arc_dir_ * off.x;
             uy_ = arc_origin_uy_ + off.y;
             if (state_sec_ + 1e-9 >= kWallReboundDurationSec) {
+                const bool rebound_flip = facing_right_;
                 begin_shaft_fall(arc_origin_wx_, arc_origin_uy_ + 1.0 + shaft_speed_px_per_sec_ * kSimStepSec);
+                // The rebound path's end leaves the pose counter at 0, and its facing shows
+                // until the first pose step.
+                anim_count_ = 0;
+                anim_flip_ = rebound_flip;
             }
             break;
         }
@@ -1219,9 +1210,13 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 // A closing door knocks a cat that has its hinge column ahead, from the
                 // column under its front edge to two columns on, whichever way the cat
                 // walks, back the way the door shuts.
-                if (d.is_closing()) {
+                // The door is found by its own column (its left tile, whichever way it opens).
+                // Until it has swung a step it knocks only a cat walking the way it shuts.
+                const int shut_dir = d.opens_right() ? -1 : 1;
+                if (d.is_closing() && (d.has_swung_shut() || move_dir_ == shut_dir)) {
+                    const double col_wx = (move_dir_ < 0 && !d.opens_right()) ? d.wx() : hinge;
                     const bool in_swing = (move_dir_ < 0)
-                        ? (whole_wx >= hinge + 1.0 && whole_wx < hinge + 25.0)
+                        ? (whole_wx >= col_wx + 1.0 && whole_wx < col_wx + 25.0)
                         : (whole_wx >= hinge - 30.0 && whole_wx < hinge - 6.0);
                     if (in_swing) {
                         if (d.mappy_request_pending()) {
@@ -1480,6 +1475,15 @@ void CatActor::advance_fall_anim(double dt_sec) {
             anim_pose_ = 4 + ((anim_count_ & 4) >> 2);
             anim_flip_ = false;
         }
+    }
+}
+
+void CatActor::step_dip(LiveUpdateContext& ctx) {
+    const TrampolineDipPath::Step st = dip_path_.step(ctx.trampolines[shaft_idx_], false, uy_, true);
+    uy_ = st.uy;
+    if (st.ended) {
+        state_ = State::TrampolineRise;
+        state_sec_ = 0.0;
     }
 }
 

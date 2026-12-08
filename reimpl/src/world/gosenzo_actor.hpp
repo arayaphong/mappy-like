@@ -59,6 +59,7 @@ public:
     void emit_draw(FrameDrawList& out, const Camera& cam) const;
 
 private:
+    void step_dip(std::vector<Trampoline>& trampolines);
     const FloorSegment* find_floor_at(const MansionLayout& layout, double wx, double uy) const;
     void count_wait_step();
     void enter_chimney_drop();
@@ -80,6 +81,7 @@ private:
     int arc_dir_ = 1;
     double target_floor_uy_ = 80.0;
     double dip_start_uy_ = 240.0;
+    TrampolineDipPath dip_path_;
     double dip_duration_sec_ = 0.0;
     double ceil_base_uy_ = 76.0;
 

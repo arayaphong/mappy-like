@@ -1226,7 +1226,7 @@ def check_name_entry_play_pixels():
     (tests/masters/name-entry.cat-choices). The range grows as bugs are fixed
     (docs/name-entry-play-fixes.md). Left out for now: 1133, the house caught half drawn (bug E)."""
     choices = ROOT / "tests" / "masters" / "name-entry.cat-choices"
-    for first, last in ((410, 1132), (1134, 1601)):
+    for first, last in ((410, 1132), (1134, 1830)):
         rc, line = run_diff(REIMPL_BIN, "--master", "name-entry", "--master-start", "410",
                             "--program-arg=--cat-choices", f"--program-arg={choices}",
                             "--from", str(first), "--to", str(last))
@@ -1244,7 +1244,7 @@ def check_name_entry_pixels():
     hop and fall, the board scrolling out, CREDIT 0 and the title with the last score, frame for
     frame to 15299. Two values the game carries over from play are poked at the hand-over: Goro's
     walk counter ($2217 = 2) and the free-running countdown ($13B5 = $A2 at the hand-over)."""
-    master_start = 11767   # reimpl frame 0 = master frame 11767 (13955 - 2188: the cleared screen)
+    master_start = 11765   # reimpl frame 0 = master frame 11765 (13955 - 2190: the cleared screen)
     events = []
     for raw in (ROOT / "tests" / "masters" / "name-entry.inputs").read_text().splitlines():
         parts = raw.split("#", 1)[0].split()
@@ -1254,7 +1254,7 @@ def check_name_entry_pixels():
         inp = Path(tmp_dir) / "in.txt"
         inp.write_text("395 coin1 press\n399 coin1 release\n460 start1 press\n464 start1 release\n"
                        + "\n".join(events) + "\n")
-        env = dict(os.environ, MAPPY_TEST_POKE="1000:hud=10840,-1,0;2222:goroanim=2,0,0;2222:nametick=160,0,0")
+        env = dict(os.environ, MAPPY_TEST_POKE="1000:hud=10840,-1,0;2224:goroanim=2,0,0;2224:nametick=160,0,0")
         proc = subprocess.run(
             [sys.executable, str(COMPARE), "--program", str(REIMPL_BIN), "--master", "name-entry",
              "--master-start", str(master_start), "--input", str(inp), "--program-arg=--round",

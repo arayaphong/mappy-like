@@ -366,21 +366,14 @@ void GosenzoActor::update(double dt_sec,
                     }
                     return;
                 }
-                double dip_sec = 4.0 * kSimStepSec;
+                state_sec_ = 0.0;
                 if (shaft_idx_ < trampolines.size()) {
-                    dip_sec = trampolines[shaft_idx_].landing_dip_sec();
-                    if (dip_sec >= 3.5 * kSimStepSec) {
-                        trampolines[shaft_idx_].trigger_bounce_wave();
-                    }
-                }
-                if (dip_sec <= kTimeEpsilon) {
-                    state_ = State::TrampolineRise;
-                    state_sec_ = 0.0;
-                } else {
-                    dip_start_uy_ = shaft_bottom_uy;
-                    dip_duration_sec_ = dip_sec;
+                    // The game's dip: its path by the trampoline's frame at the landing.
+                    dip_path_.begin(trampolines[shaft_idx_], false);
                     state_ = State::TrampolineDip;
-                    state_sec_ = 0.0;
+                    step_dip(trampolines);
+                } else {
+                    state_ = State::TrampolineRise;
                 }
             }
             return;
@@ -388,12 +381,7 @@ void GosenzoActor::update(double dt_sec,
 
         case State::TrampolineDip: {
             state_sec_ += dt_sec;
-            const double t = std::min(1.0, state_sec_ / dip_duration_sec_);
-            uy_ = dip_start_uy_ + 8.0 * t;
-            if (state_sec_ + 1e-9 >= dip_duration_sec_) {
-                state_ = State::TrampolineRise;
-                state_sec_ = 0.0;
-            }
+            step_dip(trampolines);
             return;
         }
 
@@ -483,6 +471,15 @@ void GosenzoActor::update(double dt_sec,
             }
             return;
         }
+    }
+}
+
+void GosenzoActor::step_dip(std::vector<Trampoline>& trampolines) {
+    const TrampolineDipPath::Step st = dip_path_.step(trampolines[shaft_idx_], false, uy_);
+    uy_ = st.uy;
+    if (st.ended) {
+        state_ = State::TrampolineRise;
+        state_sec_ = 0.0;
     }
 }
 

@@ -224,11 +224,11 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                     sim_accum_sec += dt_sec;
                     // A frame shows the sprites from before its last step and the score row from after it.
                     bool stepped = false;
-                    bool play_before_step = false;
+                    int mode_before_step = -1;
                     while (sim_accum_sec >= mappy::kSimStepSec) {
                         sim_accum_sec -= mappy::kSimStepSec;
                         session.collect_draw_commands(draw_list);
-                        play_before_step = session.in_play_mode();
+                        mode_before_step = session.mode_index();
                         stepped = true;
                         const bool prev_attract = session.in_attract_mode();
                         const mappy::ControlStepEvents step_ev = mappy::compute_step_events(prev_keys, curr_keys);
@@ -263,9 +263,9 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
 
                     if (!stepped && draw_list.fg_texts.empty() && draw_list.bg_images.empty()) {
                         session.collect_draw_commands(draw_list);
-                    } else if (stepped && play_before_step && session.in_play_mode()) {
+                    } else if (stepped && mode_before_step == session.mode_index()) {
                         session.collect_draw_commands(after_list);
-                        mappy::take_score_row(draw_list, after_list);
+                        mappy::take_same_frame_tiles(draw_list, after_list, session.in_play_mode());
                     }
                     sdl_renderer.render_frame(viewport, draw_list);
 

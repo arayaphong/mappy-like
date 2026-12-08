@@ -91,6 +91,9 @@ public:
         entry_doorway_open_ = open;
         mappy_.set_entry_ledge_enabled(open);
     }
+    // The trampoline task (off through a round's intro until the doors start to flash).
+    void set_trampoline_task(bool on) { trampoline_task_on_ = on; }
+    bool trampoline_task_on() const { return trampoline_task_on_; }
     void reset_trampolines();
     void spawn_hurry_reinforcements();
     void spawn_gosenzo();
@@ -106,6 +109,7 @@ public:
     void press_door(std::size_t door_index);
 
 private:
+    int pending_cat_knock_bonus_ = 0;
     void resolve_microwave(const MicrowaveBeam::StepResult& mw_res);
     void follow_mappy();
     double scroll_after_mappy_px() const;
@@ -153,6 +157,7 @@ private:
     bool mappy_only_sprites_ = false;
     bool entry_doorway_open_ = false;
     bool frozen_ = false;
+    bool trampoline_task_on_ = true;
     std::vector<std::string> pending_sfx_;
 };
 

@@ -35,6 +35,8 @@ public:
     bool in_attract_mode() const { return mode_ == Mode::Attract; }
     const char* mode_name() const;
     bool in_play_mode() const { return mode_ == Mode::Play; }
+    // Which scene runs (attract, credit, story, play, name entry), to tell a step that changes it.
+    int mode_index() const { return static_cast<int>(mode_); }
     const PlayScene& play_scene() const { return play_scene_; }
     // The attract demo's world while the demo plays (for state traces), otherwise null.
     const MansionWorld* demo_world() const;

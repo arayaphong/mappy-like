@@ -87,13 +87,23 @@ void set_attract_score(int score) {
     g_attract_hud.score_1up = std::max(0, score);
 }
 
-void take_score_row(FrameDrawList& shown, const FrameDrawList& after) {
+void take_same_frame_tiles(FrameDrawList& shown, const FrameDrawList& after, bool score_row) {
     const double row_y = 1.0 / kGridRows;
     auto in_row = [row_y](const TextDrawCmd& t) { return std::abs(t.rel_y - row_y) < 1e-9; };
-    shown.fg_texts.erase(std::remove_if(shown.fg_texts.begin(), shown.fg_texts.end(), in_row), shown.fg_texts.end());
-    for (const TextDrawCmd& t : after.fg_texts) {
-        if (in_row(t)) {
-            shown.fg_texts.push_back(t);
+    if (score_row) {
+        shown.fg_texts.erase(std::remove_if(shown.fg_texts.begin(), shown.fg_texts.end(), in_row),
+                             shown.fg_texts.end());
+        for (const TextDrawCmd& t : after.fg_texts) {
+            if (in_row(t)) {
+                shown.fg_texts.push_back(t);
+            }
+        }
+    }
+    if (shown.bg_trampolines.size() == after.bg_trampolines.size()) {
+        for (std::size_t i = 0; i < shown.bg_trampolines.size(); ++i) {
+            shown.bg_trampolines[i].dip = after.bg_trampolines[i].dip;
+            shown.bg_trampolines[i].torn = after.bg_trampolines[i].torn;
+            shown.bg_trampolines[i].color = after.bg_trampolines[i].color;
         }
     }
 }

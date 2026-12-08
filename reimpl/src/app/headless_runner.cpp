@@ -125,6 +125,8 @@ struct StateSnapshot {
         double x = 0.0;
         int bounces = 0;
         bool broken = false;
+        int frame = 0;
+        int bouncer = 0;
     };
     std::vector<TrampEntry> trampolines;
 
@@ -311,7 +313,7 @@ StateSnapshot capture_snapshot(const GameSession& session) {
         snap.mappy_shaft = bs.shaft_idx();
 
         for (const Trampoline& tr : bs.trampolines()) {
-            snap.trampolines.push_back({tr.wx(), tr.bounce_count(), tr.is_broken()});
+            snap.trampolines.push_back({tr.wx(), tr.bounce_count(), tr.is_broken(), tr.frame(), tr.bouncer()});
         }
         return snap;
     }
@@ -347,7 +349,7 @@ StateSnapshot capture_snapshot(const GameSession& session) {
     snap.microwave_x = world.microwave().wx();
 
     for (const Trampoline& tr : world.trampolines()) {
-        snap.trampolines.push_back({tr.wx(), tr.bounce_count(), tr.is_broken()});
+        snap.trampolines.push_back({tr.wx(), tr.bounce_count(), tr.is_broken(), tr.frame(), tr.bouncer()});
     }
     for (const Bell& bell : world.bells()) {
         snap.bells.push_back({bell.state_name(), bell.wx(), bell.uy()});
@@ -446,7 +448,8 @@ void write_state_jsonl_line(std::ostream& out,
             out << "{\"x\":";
             write_json_num(out, tr.x);
             out << ",\"bounces\":" << tr.bounces
-                << ",\"broken\":" << (tr.broken ? "true" : "false") << "}";
+                << ",\"broken\":" << (tr.broken ? "true" : "false")
+                << ",\"frame\":" << tr.frame << ",\"bouncer\":" << tr.bouncer << "}";
         }
         out << "]";
 
@@ -622,7 +625,7 @@ int run_headless(const CliOptions& opt, GameSession& session) {
 
         FrameDrawList after_list;
         for (uint64_t step = 0; step < opt.headless_frames; ++step) {
-            const bool play_before = session.in_play_mode();
+            const int mode_before = session.mode_index();
             if (opt.trace_av) {
                 session.collect_draw_commands(draw_list);
             }
@@ -645,10 +648,10 @@ int run_headless(const CliOptions& opt, GameSession& session) {
             }
 
             if (opt.trace_av) {
-                if (play_before && session.in_play_mode()) {
+                if (mode_before == session.mode_index()) {
                     after_list.clear();
                     session.collect_draw_commands(after_list);
-                    take_score_row(draw_list, after_list);
+                    take_same_frame_tiles(draw_list, after_list, session.in_play_mode());
                 }
                 sdl_renderer->render_frame(viewport, draw_list);
 

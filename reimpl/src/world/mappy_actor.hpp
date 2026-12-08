@@ -87,6 +87,11 @@ public:
     void emit_draw(FrameDrawList& out, const Camera& cam) const;
 
 private:
+    // The deep dip's last frame (state 7 already): still drawn as the dip.
+    bool in_deep_dip_end() const {
+        return state_ == State::TrampolineRise && dip_from_floor0_ && state_sec_ < 1e-9;
+    }
+    void begin_rise(const MansionLayout& layout, std::vector<std::string>& sfx_out);
     int find_exit_floor_segment(const MansionLayout& layout,
                                 const TrampolineShaftDef& sh,
                                 int dir,
@@ -128,6 +133,9 @@ private:
     int fall_pose_count_ = 0;
     // Where the falling-pose count starts in a shaft fall, and where a ceiling bounce holds it.
     int fall_pose_base_ = 0;
+    // Falling from a wall rebound: the counter and the flip it leaves (see counter_pose).
+    bool rebound_fall_ = false;
+    bool rebound_flip_ = false;
     int ceiling_pose_count_ = 0;
     int target_floor_idx_ = 0;
     double bounce_base_uy_ = 240.0;
@@ -139,6 +147,10 @@ private:
     bool fell_through_ = false;
     bool landed_on_trampoline_ = false;
     bool land_points_next_step_ = false;
+    bool dip_landing_pending_ = false;  // off his own floor the landing comes the step after the hop
+    TrampolineDipPath dip_path_;
+    double rise_base_uy_ = 249.0;
+    bool rise_facing_right_ = false;
     int walk_dir_ = 0;
     double trap_land_uy_ = 240.0;
     bool entry_ledge_enabled_ = false;
@@ -154,6 +166,7 @@ private:
     ShownPose entry_shown_;
     std::vector<Trampoline> entry_trampolines_;
     int pose_index() const;
+    int rise_step() const;
     int rise_pose_count() const;
     double rise_latch_sec_ = 0.0;
     double ceiling_base_uy_ = 64.0;

@@ -21,7 +21,6 @@ constexpr double kWalkLeftInputSec = 50.0 * kSimStepSec;
 constexpr double kQuestionDelaySec = 21.0 * kSimStepSec;
 constexpr double kDoorFlashDelaySec = 31.0 * kSimStepSec;
 constexpr double kTrampolineResetDelaySec = 31.0 * kSimStepSec;
-constexpr double kEntryWaveSec = 10.0 * kSimStepSec;
 constexpr double kPrePlayPauseSec = 62.0 * kSimStepSec;
 
 constexpr double kReadyBlankSec = 2.0 * kSimStepSec;
@@ -137,6 +136,7 @@ void PlayScene::start_new_game(int credits, int high_score, int start_round) {
     setup_round_layout(start_round_, 0, high_score, credits, 2);
     phase_ = Phase::FirstRoundEntry;
     entry_stage_ = EntryStage::Black;
+    world_.set_trampoline_task(false);  // off through the intro
     // After the story the power doors start in their drawn colour and flash from the door task's
     // first run, while Mappy still waits outside.
     story_entry_ = true;
@@ -326,6 +326,7 @@ void PlayScene::enter_active_play() {
     // The 1UP blink restarts with play (blank first), after the story as after a respawn.
     blink_base_sec_ = kPlayBlinkBaseSec;
     story_entry_ = false;
+    world_.set_trampoline_task(true);  // on by the time play starts (the demo has no question delay)
     phase_ = Phase::ActivePlay;
     phase_sec_ = 0.0;
     play_elapsed_sec_ = 0.0;
@@ -400,6 +401,7 @@ double PlayScene::advance(double dt_sec) {
                         remaining -= step_dt;
                         if (phase_sec_ + kTimeEpsilon >= kBlackIntroSec) {
                             entry_stage_ = EntryStage::WaitOutside;
+                        world_.set_trampoline_task(false);
                             phase_sec_ = 0.0;
                         }
                         break;
@@ -505,11 +507,12 @@ double PlayScene::advance(double dt_sec) {
                             const int entry_shaft = world_.layout().entry_shaft;
                             if (entry_shaft >= 0
                                 && static_cast<std::size_t>(entry_shaft) < world_.trampolines().size()) {
+                                // His jump in took it while the trampoline task was off: its
+                                // bounce plays now, and counts as his when it ends.
                                 Trampoline& tr = world_.trampolines()[static_cast<std::size_t>(entry_shaft)];
-                                tr.trigger_bounce_wave();
-                                tr.update(step_dt);
-                                entry_wave_sec_ = step_dt;
+                                tr.claim(true);
                             }
+                            world_.set_trampoline_task(true);
                             for (Door& door : world_.doors()) {
                                 if (door.is_power()) {
                                     door.enable_flashing(true);
@@ -525,17 +528,6 @@ double PlayScene::advance(double dt_sec) {
                     case EntryStage::DoorFlashDelay: {
                         const double step_dt = std::min(remaining, std::max(0.0, kDoorFlashDelaySec - phase_sec_));
                         world_.step(step_dt, PlayerInput{0, false});
-                        if (entry_wave_sec_ >= 0.0) {
-                            // The world stands still, so the wave is run here; when it has
-                            // passed the count goes up as for any bounce.
-                            Trampoline& tr = world_.trampolines()[static_cast<std::size_t>(world_.layout().entry_shaft)];
-                            tr.update(step_dt);
-                            entry_wave_sec_ += step_dt;
-                            if (entry_wave_sec_ + kTimeEpsilon >= kEntryWaveSec) {
-                                tr.increment_bounce();
-                                entry_wave_sec_ = -1.0;
-                            }
-                        }
                         phase_sec_ += step_dt;
                         remaining -= step_dt;
                         if (phase_sec_ + kTimeEpsilon >= kDoorFlashDelaySec) {
@@ -607,6 +599,7 @@ double PlayScene::advance(double dt_sec) {
                                            h.bonus_lives_given);
                         phase_ = Phase::FirstRoundEntry;
                         entry_stage_ = EntryStage::WaitOutside;
+                        world_.set_trampoline_task(false);
                         story_entry_ = false;
                         phase_sec_ = 0.0;
                         pan_scroll_px_ = 256.0;

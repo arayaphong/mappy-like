@@ -118,7 +118,6 @@ private:
     bool story_entry_ = false;
     double story_clock_sec_ = 0.0;
     double blink_base_sec_ = 0.0;
-    double entry_wave_sec_ = -1.0;  // the deferred wave on the entry trampoline, -1 when none
     bool is_respawn_ = false;
     bool respawn_actors_spawned_ = false;
     bool respawn_door_flash_pending_ = false;

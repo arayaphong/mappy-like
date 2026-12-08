@@ -107,7 +107,7 @@ variables:
       - from: 0
         to: 1
         when: Mappy lands on a trampoline that is not broken
-        reimpl: MappyActor TrampolineDip (calls into the trampoline through set_dip / trigger_bounce_wave)
+        reimpl: "TrampolineDipPath (MappyActor TrampolineDip: Trampoline::claim(true) / hold_for_mappy each dip step)"
         writer_pcs: ["$E9C9", "$EA02"]
         decided_at: ["$E9B6", "$E9FA"]
         confidence: verified
@@ -116,7 +116,7 @@ variables:
       - from: 0
         to: cat
         when: A cat lands on a trampoline that is not broken and has no bounce in progress
-        reimpl: "Trampoline::trigger_bounce_wave_lagged (CatActor, landing in a shaft); the wave is the cat's bounce"
+        reimpl: "TrampolineDipPath (CatActor::step_dip, early: the cat reads Trampoline::frame_after_task; Trampoline::claim(false) takes effect at the next capture_shown)"
         writer_pcs: ["$E9C9"]
         decided_at: ["$E9B6", "$E9BE", "$E9C4"]
         confidence: verified
@@ -134,7 +134,7 @@ variables:
       - from: any
         to: 0
         when: The bounce animation ends (trampoline.frame reaches 10)
-        reimpl: "Trampoline::update (bounce_wave_active_ false when the wave ends)"
+        reimpl: "Trampoline::task_step (frame >= 10: Mappy's bounce counted, frame and bouncer cleared)"
         writer_pcs: ["$C6C0"]
         decided_at: ["$C68E"]
         confidence: verified
@@ -176,7 +176,7 @@ variables:
       - from: 0
         to: 1
         when: An actor lands on the trampoline (same condition as trampoline.bouncer 0 -> 1 or cat)
-        reimpl: "Trampoline::trigger_bounce_wave / MappyActor TrampolineDip (state_sec_ from 0)"
+        reimpl: "Trampoline::claim (TrampolineDipPath at the landing)"
         writer_pcs: ["$E9CD"]
         decided_at: ["$E9B6", "$E9BE", "$E9C4"]
         confidence: verified
@@ -185,7 +185,7 @@ variables:
       - from: n
         to: n+1
         when: Every frame of a bounce while frame < 10 (trampoline task, enabled by $1448)
-        reimpl: "Trampoline::update (bounce_wave_sec_ += dt) / MappyActor TrampolineDip, TrampolineRise (state_sec_)"
+        reimpl: "Trampoline::task_step from MansionWorld (after the actors, while set_trampoline_task is on)"
         writer_pcs: ["$C6C5"]
         decided_at: ["$C643", "$C68E"]
         confidence: verified
@@ -203,7 +203,7 @@ variables:
       - from: any
         to: 0
         when: The bounce ends (frame >= 10), or the round (re)starts
-        reimpl: "Trampoline::update (bounce_wave_sec_ = 0 at the end), Trampoline::reset_bounce from MansionWorld::reset_trampolines"
+        reimpl: "Trampoline::task_step (cleared at the end), Trampoline::reset_round from MansionWorld::reset_trampolines"
         writer_pcs: ["$C6BE", "$E28D"]
         decided_at: ["$C68E", "$E283"]
         confidence: verified
@@ -630,7 +630,7 @@ variables:
       - from: n
         to: "n OR 1, then +2 a step"
         when: "On the trampoline (state 6), stepping with the trampoline's frame through the jump table $E950: frame 0 sinks 1 (y OR 1) then 2 a step until the dip ends; joining a bounce in progress (frame 1-11) enters later in the same steps"
-        reimpl: "MappyActor TrampolineDip (kShallowDipY 241 243 245 247 247; kDeepDipY from Floor 0)"
+        reimpl: "TrampolineDipPath (the path by the trampoline's frame at the landing; kDeepDipY from Floor 0)"
         writer_pcs: ["$E994", "$E9A4", "$E9D5", "$E9E0", "$E9EB", "$E96C", "$E975", "$E980", "$E989"]
         decided_at: ["$E94E", "$E99E", "$E9AE"]
         confidence: partial
@@ -657,7 +657,7 @@ variables:
       - from: any
         to: "(y AND $F0) OR $0D"
         when: "Leaving with a direction latched: once y AND $1F is $1D-$1F (3-1 px above a floor) y snaps to $xD and the exit table starts next frame; other rows rise on"
-        reimpl: "MappyActor TrampolineRise exit windows (Floor 0: candidate within 5-7 px above; upper floors: 1-4 px above, then a short stall)"
+        reimpl: "MappyActor TrampolineRise exit windows (Floor 0: candidate within 5-7 px above; upper floors: the step that reaches 1-3 px above shows its height, the next is pulled to 3 px above, then the arc)"
         writer_pcs: ["$EB3A"]
         decided_at: ["$EB15", "$EB1B", "$EB1F"]
         confidence: verified

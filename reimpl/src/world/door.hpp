@@ -36,6 +36,8 @@ public:
     bool is_closed() const { return !opening_ && !closing_ && progress_ <= 0.0; }
     bool is_opening() const { return opening_ && progress_ < 3.0; }
     bool is_closing() const { return closing_; }
+    // Shutting and past the open frame.
+    bool has_swung_shut() const { return closing_ && progress_ < 3.0 - 1e-6; }
     bool is_open() const { return !closing_ && progress_ >= 3.0; }
     // Moving because Mappy pushed it, until the swing ends (a cat that opens it clears this).
     bool mappy_request_pending() const { return mappy_request_ && (is_opening() || closing_); }

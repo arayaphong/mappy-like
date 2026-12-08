@@ -50,10 +50,11 @@ void put_stage_text(std::vector<TextDrawCmd>& dst,
                     const std::string& text);
 
 // Emit the persistent top ("1UP   HIGH SCORE" + values) and bottom ("CREDIT N") HUD.
-// The score digits are tiles: the game writes them and they show in the same frame, while each
-// sprite shows what the step before left. A frame drawn before a step takes its score row
-// (1UP and high score digits) from the list drawn after that step.
-void take_score_row(FrameDrawList& shown, const FrameDrawList& after);
+// The score digits and the trampolines' shapes are tiles: the game writes them and they show in
+// the same frame, while each sprite shows what the step before left. A frame drawn before a step
+// takes its score row (1UP and high score digits) and the trampolines' shapes from the list
+// drawn after that step (the score row only in a game: elsewhere it is redrawn a frame later).
+void take_same_frame_tiles(FrameDrawList& shown, const FrameDrawList& after, bool score_row);
 
 void emit_hud(FrameDrawList& out, const HudState& hud = HudState{});
 

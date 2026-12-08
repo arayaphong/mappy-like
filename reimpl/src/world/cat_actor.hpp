@@ -143,6 +143,8 @@ private:
         LeaveItem,
     };
 
+    // One step of the dip on the trampoline (the game's path); the rise follows its end.
+    void step_dip(LiveUpdateContext& ctx);
     bool touches_mappy(const LiveUpdateContext& ctx) const;
     bool reaches_mappy(const LiveUpdateContext& ctx) const;
     void check_catch_mappy(const LiveUpdateContext& ctx) const;
@@ -231,6 +233,7 @@ private:
     double ceil_base_uy_ = 80.0;
     double dip_start_uy_ = 240.0;
     double dip_duration_sec_ = 0.0;
+    TrampolineDipPath dip_path_;
     bool aim_latch_done_ = false;
     double rise_tick_sec_ = 0.0;  // time toward the next whole rise step after the aim latch
     double knock_origin_wx_ = 0.0;

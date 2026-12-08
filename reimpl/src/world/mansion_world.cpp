@@ -60,6 +60,7 @@ void MansionWorld::load(const MansionLayout& layout) {
     }
     for (const TrampolineShaftDef& s : layout_.shafts) {
         trampolines_.emplace_back(s.tramp_wx, s.tramp_uy, s.tramp_w);
+        trampolines_.back().use_rom_bounce(true);
     }
     items_.load(layout_.items);
     bells_.clear();
@@ -77,6 +78,7 @@ void MansionWorld::load(const MansionLayout& layout) {
 
 void MansionWorld::reset_for_respawn() {
     camera_.reset(layout_.max_scroll_px);
+    pending_cat_knock_bonus_ = 0;
     mappy_.reset();
     cats_.clear();
     gosenzo_.reset();
@@ -96,6 +98,7 @@ void MansionWorld::reset_for_respawn() {
     }
     for (const TrampolineShaftDef& s : layout_.shafts) {
         trampolines_.emplace_back(s.tramp_wx, s.tramp_uy, s.tramp_w);
+        trampolines_.back().use_rom_bounce(true);
     }
     // A bell that fell stays gone for the rest of the round, and the trap floors keep their state.
     for (TrapFloor& tf : trap_floors_) {
@@ -115,7 +118,7 @@ void MansionWorld::apply_difficulty(const RoundDifficulty& difficulty) {
 
 void MansionWorld::reset_trampolines() {
     for (Trampoline& tr : trampolines_) {
-        tr.reset_bounce();
+        tr.reset_round();
     }
 }
 
@@ -429,6 +432,11 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     if (frozen_ || halted) {
         if (frozen_ && !mappy_caught_) {
             step_bells(dt_sec, true);
+            if (trampoline_task_on_) {
+                for (Trampoline& tr : trampolines_) {
+                    tr.task_step();
+                }
+            }
         }
         return;
     }
@@ -479,7 +487,9 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         }
     }
     step_bells(dt_sec, false);
-    add_door_knock_bonus(door_knock_bonus);
+    // The cats run a step ahead of the game's: a cat's knock scores with the next step.
+    add_door_knock_bonus(pending_cat_knock_bonus_);
+    pending_cat_knock_bonus_ = door_knock_bonus;
     if (goro_surprise_bonus > 0) {
         award_points(kGoroSurprisePoints * goro_surprise_bonus);
     }
@@ -499,6 +509,9 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
 
     for (Trampoline& tr : trampolines_) {
         tr.update(dt_sec);
+        if (trampoline_task_on_) {
+            tr.task_step();  // after every actor of the step
+        }
     }
 
     // Mappy's press comes before the door work of the step, so the door can take this step's beat.

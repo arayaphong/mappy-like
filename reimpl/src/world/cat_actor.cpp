@@ -316,6 +316,8 @@ void CatActor::hit_by_door(int dir, bool walked_in) {
     escape_dir_ = -knock_dir_;
     if (kind_ == Kind::Goro) {
         patrol_hdir_ = knock_dir_;
+        // His next floor counts from the floor the door knocked him on.
+        target_floor_uy_ = uy_;
         waiting_for_rise_ = true;
         ai_goal_ = AiGoal::Patrol;
     } else {
@@ -760,6 +762,20 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             const double t = std::min(1.0, state_sec_ / kKnockbackDurationSec);
             const double dx = interpolate_1d(kLiveKnockbackDx, t * (kLiveKnockbackDx.size() - 1));
             wx_ = knock_origin_wx_ + knock_dir_ * dx;
+            // Thrown along the floor it still asks a shut door under its front edge to open.
+            {
+                const double whole_wx = std::floor(wx_ + 1e-6);
+                const double probe_wx = (knock_dir_ < 0) ? (whole_wx - 1.0) : (whole_wx + 14.0);
+                for (Door& d : ctx.doors) {
+                    if (d.is_power() || !d.is_closed() || std::abs(d.floor_uy() - uy_) > 2.0) {
+                        continue;
+                    }
+                    const double hinge = d.hinge_wx();
+                    if (probe_wx >= hinge - 0.5 && probe_wx < hinge + 7.5) {
+                        d.open();
+                    }
+                }
+            }
             // The knock reads the floor under the cat's feet each step: past the end of
             // its floor over a shaft it hops off the ledge the way it is knocked; at an end
             // with no shaft the knock stops there and the stun starts.

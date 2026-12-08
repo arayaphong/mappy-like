@@ -19,6 +19,22 @@
 
 ## บันทึก
 
+### 2026-12-08: งาน 4.8 เสร็จ — ปิดเฟส 4, ตัวนับ 4 = 100%
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Handoff: task 4.5 done (4.5a-f), counter 4 at 99.6%"
+**ทำอะไรไป**
+- 8 จุดสุดท้าย (TOP 5 หลักใหญ่ `$E40B`–`$E478`) เห็นใน `idle` 5534 ด้วยการตั้งแถว 1–2 ของตาราง (`5530:1460=12,...`); กฎใหม่ `flow.top5_big_digits` (`partial`), `flow.top5_table` เป็น `verified`
+- แถวเขียน `hypothesis` 52 แถวที่โค้ดรันแล้ว: 18 แถว `verified` (เล่นจริงใน `name-entry`), 34 แถว `partial` (รันตั้งค่า RAM) พร้อม `verified_by` เฟรมแรก และลบ `unverified_because`; ตัวแปรป้าย 1000 ของ Goro สามตัวและเส้น `$C607` เป็น `verified`
+- แยก PC ที่เห็นเฉพาะตอนตั้งค่า RAM ออกจากแถวที่ยืนยันแล้ว: `flow.name_entry_timeout` (`$BA98`), popup3 `$CB84`/`$CB8D`/`$CB9E`; `flow.name_entry` อ้างรันเล่นจริงแทน; `mappy.dir_input`, `door.push_request` ระดับตัวแปรเป็น `partial`
+- ตารางภาษาไทยตรงกับ `states.yaml` ทุกแถว (สถานะ 9 แถว, แถวใหม่ 2 แถว, คำสั่งดูป้าย 1000); ผล 4.8 และ "เฟส 4 ปิดแล้ว" ใน `docs/state-catalog-plan.md`
+**ตรวจแล้ว** `check_state_catalog`, `check_write_scan` (ทั้งไม่มีและมี MAME), `check_scenarios`, `check_range_and_assets`, `check_rom_probe` ผ่าน; `write-scan`: 2,247/2,247 = 100% (เห็นจริง 1,738 + ด้วย poke 509; ทำไม่ได้ตามกติกา 29); สคริปต์ตรวจ: ไม่มีแถว `verified` ที่อ้าง poke หรือมี PC ที่เห็นเฉพาะตอนตั้งค่า RAM, แถว `hypothesis` ที่เหลือมีแต่ PC ที่ถูกกัน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** เฟส 5 (สรุปเป็นความรู้ที่คนถามได้) ยังไม่เริ่ม; `reimpl/` ยังไม่ได้เทียบภาพตาราง TOP 5 ที่มีคะแนนหกหลักหรือด่านสองหลัก (โค้ดจัดชิดขวาด้วย `std::to_string` น่าจะถูก)
+**ข้อควรรู้**
+- แถวเขียนแบบกลุ่มของ stack (JSR/BSR 580, PSHS 35) เป็น `verified` ระดับกลไก แม้บางจุดเห็นเฉพาะในรันตั้งค่า RAM; เส้น `$FF` ของ `hud.bonus_life` ยัง `hypothesis` (DIP) แม้ `$F334` รันแล้ว เพราะ PC นี้ใช้ร่วมกับทางปกติ
+- ระดับตัวแปรหลายตัวเป็น `partial` ทั้งที่ทุกเส้น `verified` (เช่น `trampoline.frame`, `meowky.facing`) ไม่ได้แตะในงานนี้ เพราะความมั่นใจระดับตัวแปรรวมเรื่องความหมายและ `reimpl` ด้วย
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-08, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-08: งาน 4.5 เสร็จ (4.5a–f) — กรณีเฉพาะในด่าน 1–2 เห็นด้วยการตั้งค่า RAM, ตัวนับ 4 = 99.6%
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "4.5f: cat falls through a torn trampoline, ..." (แต่ละกรณี commit แยก: 4.5a–f)

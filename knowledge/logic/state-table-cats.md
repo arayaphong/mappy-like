@@ -57,9 +57,9 @@ updated: 2026-12-07
 | `goro.item_scan` | `$2224` | ผลการมองหาของของ Goro: 2 อยู่ตรงของ (ห่าง ≤ 2 พิกเซล) 1 ใกล้ (≤ 16) 0 ไม่มีบนแถว | ยืนยันแล้ว | `rom-probe.py watch --scenario idle --from 3768 --to 3772 2224` |
 | `goro.hide_timer` | `$2225` | เวลาที่ Goro ซ่อนหลังของ 120 เฟรมทุกด่าน ถ้า Mappy มาเก็บของนั้นขณะเขาซ่อนได้ 1000 คะแนนและ Goro ยืนต่อ 90 เฟรม | ยืนยันแล้ว | `rom-probe.py watch --scenario idle --from 4152 --to 4156 2225` |
 | `goro.floor_wait` | `$2025` | เวลารอหลัง Goro ตกถึงพื้น โค้ดตั้ง `$2225` เป็น `$B4` แต่นับถอยหลัง `$2025` (ไบต์ของ Mappy) เวลารอจึงเป็นค่าที่ `$2025` มีอยู่ | บางส่วน | `rom-probe.py watch --scenario idle --from 5050 --to 5054 2025` |
-| `goro.sign_timer` | `$14FD` | เวลาที่ป้าย 1000 แสดง (90 เฟรม) หลังโบนัสของ Goro | สันนิษฐาน | — |
-| `goro.sign_routine` | `$14FE` | จุดที่งานป้าย 1000 ทำต่อ | สันนิษฐาน | — |
-| `goro.sign_position` | `$14F1` | ตำแหน่งป้าย 1000: ซ้ายและเหนือ Goro 8 พิกเซล ตามเขาขณะยืน | สันนิษฐาน | — |
+| `goro.sign_timer` | `$14FD` | เวลาที่ป้าย 1000 แสดง (90 เฟรม) หลังโบนัสของ Goro | ยืนยันแล้ว | `rom-probe.py watch --scenario name-entry --from 3996 --to 4000 14FD` |
+| `goro.sign_routine` | `$14FE` | จุดที่งานป้าย 1000 ทำต่อ | ยืนยันแล้ว | `rom-probe.py watch --scenario name-entry --from 4085 --to 4089 14FE:14FF` |
+| `goro.sign_position` | `$14F1` | ตำแหน่งป้าย 1000: ซ้ายและเหนือ Goro 8 พิกเซล ตามเขาขณะยืน | ยืนยันแล้ว | `rom-probe.py watch --scenario name-entry --from 3996 --to 4000 14F1:14F4` |
 | `goro.routine` | `$220E` | รูทีนของ Goro ในรอบโบนัส: ยืนบนพื้น แล้ววิ่งออกเมื่อ Mappy แตะลูกโป่งของเขา | บางส่วน | `rom-probe.py watch --scenario coin-start --from 1962 --to 1966 --poke 1450:2031=01,2032=01 220E:220F` |
 | `goro.dir_input` | `$220D` | คันโยกของ Goro ในรอบโบนัส (2 = ขวา): ด่าน 15, 31, ... กระโดดไปปล่องขวาก่อน | บางส่วน | `rom-probe.py watch --scenario coin-start --from 1962 --to 1966 --poke 1450:2031=01,2032=01 220D` |
 

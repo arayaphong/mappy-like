@@ -38,16 +38,17 @@ updated: 2026-12-07
 | `flow.roof` | `flow.round` | หลังคาเลือกจากรายการตามด่าน ((ด่าน + 1) >> 2 & 3) | ยืนยันแล้ว |
 | `flow.ready_card` | `flow.round`, `flow.mode` | การ์ด READY/ROUND หลังพลาดหรือเริ่มด่าน: ล้างคำขอประตูแล้ววาดใหม่ | บางส่วน |
 | `flow.item_reset` | `item.state` | เริ่มชีวิตใหม่: ของที่กำลังแสดงคะแนนหายไปทันที | บางส่วน |
-| `flow.extend_table` | `flow.mode` | ถ้ารายการแรกของตารางชีวิตพิเศษตาม DIP เป็น 0 ไม่มีชีวิตพิเศษเลย | สันนิษฐาน |
+| `flow.extend_table` | `flow.mode` | ถ้ารายการแรกของตารางชีวิตพิเศษตาม DIP เป็น 0 ไม่มีชีวิตพิเศษเลย | สมมติฐาน |
 | `flow.bonus_life_text` | `hud.bonus_life` | บรรทัดชีวิตพิเศษบนหน้าเครดิตและหน้าทดสอบตัวเองจากตารางตาม DIP | บางส่วน |
 | `flow.bonus_life_text_high` | `hud.bonus_life` | เลข 1 หลักแสนของบรรทัดชีวิตพิเศษเมื่อค่าถึง 100,000 (มีเฉพาะตาราง DIP อื่น จึงทำไม่ได้) | สมมติฐาน |
 | `flow.game_over` | `flow.mode`, `flow.scroll`, `flow.round` | จบเกม: ล้างจอ แสดง GAME OVER และ PLAYER | ยืนยันแล้ว |
 | `flow.game_end` | `flow.mode` | ไม่มีผู้เล่นเหลือชีวิต: กลับโหมดสาธิต แถบล่างแสดง CREDIT | ยืนยันแล้ว |
 | `flow.player_swap` | `flow.mode` | สองผู้เล่น: เก็บสถานะของคนที่ชีวิตจบ แล้วเปลี่ยนเป็นอีกคน | บางส่วน |
 | `flow.high_score_insert` | `flow.round` | ตรวจ TOP 5: คะแนนเทียบกับอันดับห้า ถ้าเกินแทรกลงตารางแล้วไปหน้าป้อนชื่อ | บางส่วน |
-| `flow.name_entry_screen` | `flow.scroll` | หน้าป้อนชื่อ: วาดตาราง TOP 5 และ Goro วิ่ง | บางส่วน |
-| `flow.name_entry` | `flow.lever_override`, `flow.button_override` | ป้อนอักษรย่อทีละเฟรม: เลือกตัวอักษรด้วยคันโยก ปุ่มยืนยัน หมดเวลาเมื่อเพลงจบ | บางส่วน |
-| `flow.name_entry_end` | `flow.scroll` | ป้อนชื่อเสร็จ: ลบคำแนะนำและระบายสีแถวใหม่ | บางส่วน |
+| `flow.name_entry_screen` | `flow.scroll` | หน้าป้อนชื่อ: วาดตาราง TOP 5 และ Goro วิ่ง | ยืนยันแล้ว |
+| `flow.name_entry` | `flow.lever_override`, `flow.button_override` | ป้อนอักษรย่อทีละเฟรม: เลือกตัวอักษรด้วยคันโยก ปุ่มยืนยัน หมดเวลาเมื่อเพลงจบ | ยืนยันแล้ว |
+| `flow.name_entry_timeout` | `flow.lever_override`, `flow.button_override` | หมดเวลาป้อนชื่อ (เพลงป้อนชื่อจบ): เก็บตัวอักษรใต้เคอร์เซอร์แล้วจบโดยไม่ต้องกดปุ่ม | บางส่วน |
+| `flow.name_entry_end` | `flow.scroll` | ป้อนชื่อเสร็จ: ลบคำแนะนำและระบายสีแถวใหม่ | ยืนยันแล้ว |
 | `flow.title_screen` | `flow.mode`, `flow.scroll` | หน้าชื่อเกมในโหมดสาธิต | ยืนยันแล้ว |
 | `flow.starring` | `flow.scroll` | หน้า STARRING: โลโก้เลื่อนลงและแนะนำตัวละคร | ยืนยันแล้ว |
 | `flow.howto_setup` | `flow.mode`, `flow.lever_override`, `flow.button_override` | เริ่มหน้าสาธิตวิธีเล่น: ตั้งสถานะเกมเหมือนเริ่มเล่น | ยืนยันแล้ว |
@@ -56,7 +57,8 @@ updated: 2026-12-07
 | `flow.demo_setup` | `flow.mode`, `flow.lever_override`, `flow.button_override`, `flow.scroll`, `mappy.x` | เริ่มเดโม: ตั้งสถานะเกมเหมือนเริ่มเล่น เปิดคันโยกแทน | ยืนยันแล้ว |
 | `flow.demo_script` | `flow.lever_override`, `flow.button_override`, `mappy.dir_input`, `mappy.button` | สคริปต์คันโยกของเดโมเป็นคู่ [ค่าคันโยก, จำนวนเฟรม] | ยืนยันแล้ว |
 | `flow.demo_caught` | `mappy.caught`, `mappy.state` | Mappy ถูกจับในเดโม: สคริปต์หยุด ท่าตกใจ แล้วจบเดโม | ยืนยันแล้ว |
-| `flow.top5_table` | `flow.scroll`, `flow.mode` | ตาราง TOP 5 หลังเดโม: อันดับ คะแนน และด่าน | บางส่วน |
+| `flow.top5_table` | `flow.scroll`, `flow.mode` | ตาราง TOP 5 หลังเดโม: อันดับ คะแนน และด่าน | ยืนยันแล้ว |
+| `flow.top5_big_digits` | `flow.scroll`, `flow.mode` | หลักที่ตารางตั้งต้นไม่มี: คะแนนตั้งแต่ 100,000 และด่านตั้งแต่ 10 หรือ 100 | บางส่วน |
 | `flow.self_test_failure` | `flow.mode` | เลขของ RAM/ROM/ชิป I/O ที่เสียในหน้าทดสอบตัวเอง แล้ววนค้าง (ต้องมีชิปเสีย จึงทำไม่ได้) | สมมติฐาน |
 | `flow.self_test_screen` | `flow.mode` | หน้าทดสอบตัวเองตอนเปิดเครื่อง: ทดสอบ RAM, ROM, ชิป แล้วแสดงผล; โหมด service: นับเงิน ทดสอบเลื่อนจอ ทดสอบเสียง และภาพลับหลังกดลำดับปุ่ม | ยืนยันแล้ว |
 | `flow.hurry_banner_sprite` | `flow.hurry_banner` | ป้าย HURRY เป็นสไปรต์กว้างสองไทล์ สีวน 0, 1, 2 ทุก 4 เฟรม | บางส่วน |

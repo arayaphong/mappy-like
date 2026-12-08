@@ -980,7 +980,7 @@ variables:
         evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
         verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
-    confidence: verified
+    confidence: partial
     evidence: ["$C029-$C04A"]
     reimpl:
       object: PlayerInput
@@ -1723,7 +1723,7 @@ variables:
         evidence: ["draw rule flow.player_swap: $AEF9-$AF25", "states/two-player 1869", "state-watch (task 4.1)"]
         verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
-    confidence: verified
+    confidence: partial
     evidence: ["$EF03-$EFBC", "$C6DB-$C7DB"]
     reimpl:
       object: MansionWorld
@@ -3695,20 +3695,38 @@ variables:
         to: "9 or 10"
         when: "popup2 is flying (state above 8) and 13 px inside the edge: x = popup2 x + 16 or - 16"
         reimpl: "MicrowaveBeam::update (score_slot2_active_)"
-        writer_pcs: ["$CB3E", "$CB47", "$CB84", "$CB8D"]
-        decided_at: ["$CB1B", "$CB2D", "$CB3A", "$CB74", "$CB80"]
+        writer_pcs: ["$CB3E", "$CB47"]
+        decided_at: ["$CB1B", "$CB2D", "$CB3A"]
         confidence: verified
-        evidence: ["$CB12-$CB90", "idle 4863 ($1330 = 9, x $017C)"]
+        evidence: ["$CB12-$CB4A", "idle 4863 ($1330 = 9, x $017C)", "the state 10 side ($CB84, $CB8D) split into its own transition"]
         verified_by: [{scene: idle, frames: "4863"}]
+      - from: 0
+        to: 10
+        when: "The other direction: popup2 is flying the other way and 13 px inside the window's edge: popup3 = 10, x = popup2 x - 16"
+        reimpl: "MicrowaveBeam::update (score_slot2_active_)"
+        writer_pcs: ["$CB84", "$CB8D"]
+        decided_at: ["$CB74", "$CB80"]
+        confidence: partial
+        evidence: ["$CB6C-$CB90", "name-entry 5046-5114 with Goro carried (5042:2200=12)", "not seen without a poke"]
+        verified_by: [{scene: name-entry, frames: "5046-5114", poke: "5042:2200=12"}]
       - from: "9 or 10"
         to: 0
         when: "As popup2: moves by bytes 37-38 until off the screen; routine back to $CB12"
         reimpl: "MicrowaveBeam::update (the popup ends with its last tile)"
-        writer_pcs: ["$CB59", "$CB9E", "$CBAA", "$CBB0", "$CBB6"]
+        writer_pcs: ["$CB59", "$CBAA", "$CBB0", "$CBB6"]
         decided_at: ["$CB54", "$CB62", "$CB68", "$CB99", "$CBA8"]
         confidence: verified
         evidence: ["$CB4B-$CBB9", "idle 4863-4934 (cleared 4934)"]
         verified_by: [{scene: idle, frames: "4863-4934"}]
+      - from: 10
+        to: "10, x + speed"
+        when: "As popup2 moving the other way: the low bytes of x plus bytes 37-38 are stored each frame until past the window's right edge"
+        reimpl: "MicrowaveBeam::update (the popup ends with its last tile)"
+        writer_pcs: ["$CB9E"]
+        decided_at: ["$CB99", "$CBA8"]
+        confidence: partial
+        evidence: ["$CB91-$CBA8", "name-entry 5115-5120 with Goro carried (5042:2200=12)", "not seen without a poke"]
+        verified_by: [{scene: name-entry, frames: "5115-5120", poke: "5042:2200=12"}]
       - from: 0
         to: 8
         when: "The popup of a wave that went to lower x (state 5 -> 8) starts with Goro carried ($2200 = $12): popup3 = 8 ($C991), popup2's tile $40 ($C996), popup3's tile $40 + count ($C99B), the head's tile $4B ($C9A0): the order flips so the line reads count, 00, x2 from the left"
@@ -5790,7 +5808,7 @@ variables:
         writer_pcs: ["$C46C"]
         decided_at: ["$C44B", "$C458"]
         confidence: verified
-        evidence: ["$C464-$C46C", "never seen", "name-entry 3998: the Goro bonus"]
+        evidence: ["$C464-$C46C", "name-entry 3998: the Goro bonus"]
         verified_by: [{scene: name-entry, frames: "3998"}]
       - from: n
         to: n-1
@@ -5799,12 +5817,11 @@ variables:
         writer_pcs: ["$C5EE"]
         decided_at: ["$C5F0"]
         confidence: verified
-        evidence: ["$C5DB-$C609", "never seen", "name-entry 3998-4087: counted down $5A to 0"]
+        evidence: ["$C5DB-$C609", "name-entry 3998-4087: counted down $5A to 0"]
         verified_by: [{scene: name-entry, frames: "3998-4087"}]
     level_params: []
-    confidence: hypothesis
-    unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$C464-$C475", "$C5DB-$C609", "never seen"]
+    confidence: verified
+    evidence: ["$C464-$C475", "$C5DB-$C609", "name-entry 3998-4087 (real play)"]
     reimpl:
       object: CatActor
       property: surprise_sec_
@@ -5830,7 +5847,7 @@ variables:
         writer_pcs: ["$C472"]
         decided_at: ["$C44B", "$C458"]
         confidence: verified
-        evidence: ["$C46F-$C472", "never seen", "name-entry 3998: the Goro bonus"]
+        evidence: ["$C46F-$C472", "name-entry 3998: the Goro bonus"]
         verified_by: [{scene: name-entry, frames: "3998"}]
       - from: any
         to: "$C60A"
@@ -5838,13 +5855,12 @@ variables:
         reimpl: "CatActor (surprise_sec_ 0)"
         writer_pcs: ["$C607"]
         decided_at: ["$C5F0"]
-        confidence: hypothesis
-        unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
-        evidence: ["$C5FD-$C607", "never seen"]
+        confidence: verified
+        evidence: ["$C5FD-$C607", "name-entry 4087: the sign's time ran out after the Goro bonus at 3998"]
+        verified_by: [{scene: name-entry, frames: "4087"}]
     level_params: []
-    confidence: hypothesis
-    unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$C5DB-$C637", "$F042 stores the resume address"]
+    confidence: verified
+    evidence: ["$C5DB-$C637", "$F042 stores the resume address", "name-entry 3998-4087 (real play)"]
     reimpl:
       object: CatActor
       property: null
@@ -5867,12 +5883,11 @@ variables:
         writer_pcs: ["$C613", "$C619"]
         decided_at: ["$C60C"]
         confidence: verified
-        evidence: ["$C60A-$C619", "never seen", "name-entry 3998: the Goro bonus"]
+        evidence: ["$C60A-$C619", "name-entry 3998: the Goro bonus"]
         verified_by: [{scene: name-entry, frames: "3998"}]
     level_params: []
-    confidence: hypothesis
-    unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$C60A-$C62B"]
+    confidence: verified
+    evidence: ["$C60A-$C62B", "name-entry 3998 (real play)"]
     reimpl:
       object: CatActor
       property: sign_wx_
@@ -7744,10 +7759,10 @@ draw_rules:
     object: flow
     derived_from: [flow.lever_override, flow.button_override]
     rule: "Entering the initials ($BA8C, each frame): when the tune $404D has ended the cursor's letter is kept and the entry ends; while bit 3 of the countdown $13B2 (from $FF at 228) is clear the prompt's attrs flip 0/1 every frame; the button stores the cursor's letter at $1488 (+1), puts the cell back to attr 2 and moves the cursor one cell (attr $0D), the entry ends after the third; the lever moves the letter when bit 4 of the free-running countdown $13B5 is clear (after its decrement), and clears $13B5: right = next, left = previous, through A-Z and $5F (dots), round again; held, it moves every 17 frames"
-    writer_pcs: ["$BA98", "$BAAB", "$BAB1", "$BAC9", "$BACD", "$BAD2", "$BADE", "$BAE3", "$BB10", "$BB24"]
+    writer_pcs: ["$BAAB", "$BAB1", "$BAC9", "$BACD", "$BAD2", "$BADE", "$BAE3", "$BB10", "$BB24"]
     confidence: verified
     evidence: ["$BA8C-$BB26", "$FF6F decrements $13B5 in the interrupt every frame from power-on ($A2 at the hand-over in name-entry, $32 in states/name-entry)", "name-entry (real play, no poke): left 14264-14279, button 14284/14384/14404, right 14304-14364 -> ZD. at TOP 5 row 5; $BAF5 14265-14348, $BB2A at 14405", "states/name-entry with 1300:2030=00,2037=25: left 2600-2615 -> $BB24 at 2614 ($13B5 $10 -> $0F), button 2620/2720/2740 -> $BAC9 at 2621, 2721, 2741, right 2640-2700 -> $BB10 at 2641, 2658, 2675, 2692 (ZD_)", "game-over with 1300:2030=00,2037=18 (no input): $BA98 at 4342"]
-    verified_by: [{scene: game-over, frames: "4342", poke: "1300:2030=00,2037=18"}]
+    verified_by: [{scene: name-entry, frames: "14264-14405"}]
     reimpl:
       object: NameEntryScene
       property: entries_
@@ -7755,6 +7770,19 @@ draw_rules:
     params:
       - {name: entry_timeout, rom: 1791, rom_unit: frame, reimpl: 29.5515, reimpl_unit: s, evidence: ["2551 -> 4342", "kEntryTimeoutStep - kEntryStartStep"]}
 
+  - id: flow.name_entry_timeout
+    object: flow
+    derived_from: [flow.lever_override, flow.button_override]
+    rule: "Entering the initials ends on time when the name entry tune ($404D) has stopped: the letter under the cursor ([$148C]) is stored at [$1488] ($BA98) and the entry ends ($BB27) without the button"
+    writer_pcs: ["$BA98"]
+    confidence: partial
+    evidence: ["$BA8F-$BA9C", "game-over with 1300:2030=00,2037=18 (no input on the entry): $BA98 at 4342", "the real-play name-entry master pressed the button three times, so the time-out was not seen without a poke"]
+    verified_by: [{scene: game-over, frames: "4342", poke: "1300:2030=00,2037=18"}]
+    reimpl:
+      object: NameEntryScene
+      property: null
+      note: "kEntryTimeoutStep ends the entry and keeps the cursor's letter"
+    params: []
   - id: flow.name_entry_end
     object: flow
     derived_from: [flow.scroll]
@@ -7882,10 +7910,11 @@ draw_rules:
   - id: flow.top5_table
     object: flow
     derived_from: [flow.scroll, flow.mode]
-    rule: "TOP 5 table ($E383 after the demo): the roof and the headings, then each row's rank ($E3A4), score and round from $1460 + 8n ($E403: leading zeros left blank, the paths $E40B-$E429 and $E467-$E478 not seen with the default table) and the name, in attr 7; written over two frames (5534: rows 1-3, 5535: rows 4-5) while the scroll still holds the demo's view, so the half-written table shows for one frame at 5534. 32 frames later the scroll $1389 - 2 a frame (5567-5684, 118 frames) brings it in; at $13 each row in turn ($148C from $0B4F, + 3 a row, $1398 = 1) blinks for 75 frames and is coloured yellow ($A93C, attr 2), 5684-6059; 62 frames later the scroll + 2 a frame takes it out (6121-6238) and 73 frames later the attract loop starts again"
-    writer_pcs: ["$A911", "$A91B", "$A920", "$A93C", "$A949", "$A95D", "$E3A4", "$E3A6", "$E3B8", "$E3BA", "$E3CC", "$E3CE", "$E3E0", "$E3E2", "$E3F4", "$E3F6", "$E40B", "$E40F", "$E425", "$E429", "$E43A", "$E43E", "$E449", "$E44D", "$E458", "$E45A", "$E467", "$E469", "$E476", "$E478", "$E493", "$E495", "$E49E", "$E4A0", "$E4A9", "$E4AB", "$E4B4", "$E4B6"]
-    confidence: partial
-    evidence: ["$A90C-$A95F", "$E383-$E4B8", "idle 5534-5535 (the table written), 5567-5684, 5684-5984 ($A91B), 5759-6059 ($A949), 6121-6238", "pixel-identical with reimpl/ from 5534 to 6311", "partial: $E40B-$E429 and $E467-$E478 not seen running"]
+    rule: "TOP 5 table ($E383 after the demo): the roof and the headings, then each row's rank ($E3A4), score and round from $1460 + 8n ($E403: leading zeros left blank; the high digits are split into flow.top5_big_digits) and the name, in attr 7; written over two frames (5534: rows 1-3, 5535: rows 4-5) while the scroll still holds the demo's view, so the half-written table shows for one frame at 5534. 32 frames later the scroll $1389 - 2 a frame (5567-5684, 118 frames) brings it in; at $13 each row in turn ($148C from $0B4F, + 3 a row, $1398 = 1) blinks for 75 frames and is coloured yellow ($A93C, attr 2), 5684-6059; 62 frames later the scroll + 2 a frame takes it out (6121-6238) and 73 frames later the attract loop starts again"
+    writer_pcs: ["$A911", "$A91B", "$A920", "$A93C", "$A949", "$A95D", "$E3A4", "$E3A6", "$E3B8", "$E3BA", "$E3CC", "$E3CE", "$E3E0", "$E3E2", "$E3F4", "$E3F6", "$E43A", "$E43E", "$E449", "$E44D", "$E458", "$E45A", "$E493", "$E495", "$E49E", "$E4A0", "$E4A9", "$E4AB", "$E4B4", "$E4B6"]
+    confidence: verified
+    evidence: ["$A90C-$A95F", "$E383-$E4B8", "idle 5534-5535 (the table written), 5567-5684, 5684-5984 ($A91B), 5759-6059 ($A949), 6121-6238", "pixel-identical with reimpl/ from 5534 to 6311", "$E40B-$E429 and $E467-$E478 split into flow.top5_big_digits"]
+    verified_by: [{scene: idle, frames: "5534-6238"}]
     reimpl:
       object: Top5Scene
       property: phase_
@@ -7897,6 +7926,19 @@ draw_rules:
       - {name: top5_post_highlight_hold, rom: 62, rom_unit: frame, reimpl: 1.023, reimpl_unit: s, evidence: ["idle 6059-6121"]}
       - {name: top5_post_scroll_hold, rom: 73, rom_unit: frame, reimpl: 1.2045, reimpl_unit: s, evidence: ["idle 6238-6311"]}
 
+  - id: flow.top5_big_digits
+    object: flow
+    derived_from: [flow.scroll, flow.mode]
+    rule: "TOP 5 digits the default table never has: a score of 100000 or more (the high digit of the first score byte, $E40B/$E40F; when it is 0 the low digit 10000s at $E425/$E429 if not 0), and a round of 10 or more ($E476/$E478) or 100 or more ($E467/$E469), each in attr 7 like the others"
+    writer_pcs: ["$E40B", "$E40F", "$E425", "$E429", "$E467", "$E469", "$E476", "$E478"]
+    confidence: partial
+    evidence: ["$E403-$E48C", "idle 5534 with row 1 poked to score 1234560 round 123 and row 2 to score 20000 with the first byte 02: all eight written", "a real score of 100000 or round 10 in the table not seen"]
+    verified_by: [{scene: idle, frames: "5534", poke: "5530:1460=12,1461=34,1462=56,1463=01,1464=23,1468=02,1469=00"}]
+    reimpl:
+      object: Top5Scene
+      property: null
+      note: "draw_rows(): score and round right-aligned from std::to_string, so any digit count shows without leading zeros; not pixel-compared with big numbers"
+    params: []
   - id: hud.view_bounds
     object: hud
     derived_from: [flow.scroll]
@@ -8368,9 +8410,9 @@ write_sites:
   - pc: "$C5F4"
     category: temp
     meaning: "The 1000 sign's sprite output: its y in $13E3 for $F234"
-    confidence: hypothesis
-    unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$C5F2-$C5F9", "never seen"]
+    confidence: verified
+    evidence: ["$C5F2-$C5F9", "never seen", "name-entry 3998 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "3998"}]
   - pc: "$AC8D"
     category: temp
     meaning: "Hurry-Up: $13DE + 1, a count of hurries that only the boot RAM test reads"
@@ -9217,69 +9259,69 @@ write_sites:
   - pc: "$AC87"
     category: sound
     meaning: "Sound: the main tune (02) cleared (0) (routine $AC7D, sub-phase 2.10)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$AC87: CLR    $4042", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$AC87: CLR    $4042", "name-entry 10262 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "10262"}]
   - pc: "$AC8A"
     category: system
     meaning: "Task switch for the 1UP blink (task 23) +1 (on) (routine $AC7D, sub-phase 2.10)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$AC8A: INC    $144C", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$AC8A: INC    $144C", "name-entry 10262 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "10262"}]
   - pc: "$AC92"
     category: system
     meaning: "Task switch for the demo lever override (task 1) = $01 (routine $AC7D, sub-phase 2.10)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$AC92: STA    $1440", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$AC92: STA    $1440", "name-entry 10262 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "10262"}]
   - pc: "$AC9C"
     category: system
     meaning: "Task switch for the demo button override (task 2) = $01 (routine $AC7D, sub-phase 2.10)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$AC9C: STA    $1441", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$AC9C: STA    $1441", "name-entry 10262 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "10262"}]
   - pc: "$ACBA"
     category: sound
     meaning: "Sound: the bonus score sound (09) = $01 (routine $AC7D, sub-phase 2.10)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$ACBA: STA    $4049", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$ACBA: STA    $4049", "name-entry 10262 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "10262"}]
   - pc: "$AD26"
     category: sound
     meaning: "Sound: the note length multiplier (4 normal, 3 in a hurry) = $03 (routine $ACC9, sub-phase 2.10)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$AD26: STA    $40E2", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$AD26: STA    $40E2", "name-entry 10390 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "10390"}]
   - pc: "$AD2E"
     category: system
     meaning: "vblank_slow_timer (Decremented every 256 VBlanks when $13B0 wraps to 0) = A (LDA    $4,X) (routine $ACC9, sub-phase 2.10)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$AD2E: STA    $13B8", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$AD2E: STA    $13B8", "name-entry 10390 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "10390"}]
   - pc: "$AD33"
     category: system
     meaning: "Task switch for the demo lever override (task 1) = $00 (routine $ACC9, sub-phase 2.10)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$AD33: STA    $1440", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$AD33: STA    $1440", "name-entry 10390 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "10390"}]
   - pc: "$AD3D"
     category: system
     meaning: "Task switch for the demo button override (task 2) = $00 (routine $ACC9, sub-phase 2.10)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$AD3D: STA    $1441", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$AD3D: STA    $1441", "name-entry 10390 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "10390"}]
   - pc: "$AD82"
     category: system
     meaning: "Task switch for the hurry coin and Gosenzo (task 7) +1 (on) (routine $AD48, sub-phase 2.11)"
-    confidence: hypothesis
-    unverified_because: "Hurry-up: no master stays in a round long enough without a poke, and the poked run was not watched for this write; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$AD82: INC    $1453", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$AD82: INC    $1453", "coin-start 1600 with 1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00: first seen running"]
+    verified_by: [{scene: coin-start, frames: "1600", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00"}]
   - pc: "$AD85"
     category: sound
     meaning: "Sound: the hurry alarm (0F) +1 (on) (routine $AD48, sub-phase 2.11)"
-    confidence: hypothesis
-    unverified_because: "Hurry-up: no master stays in a round long enough without a poke, and the poked run was not watched for this write; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$AD85: INC    $404F", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$AD85: INC    $404F", "coin-start 1600 with 1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00: first seen running"]
+    verified_by: [{scene: coin-start, frames: "1600", poke: "1450:13B8=01,13B0=FF;1600:13B8=01,13B0=FF,144F=00"}]
   - pc: "$AD8D"
     category: sound
     meaning: "Sound: the main tune (02) = $01 (routine $AD8B, sub-phase 2.3)"
@@ -9288,45 +9330,45 @@ write_sites:
   - pc: "$ADA0"
     category: sound
     meaning: "Sound: the main tune (02) cleared (0) (routine $AD8B, sub-phase 2.3)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$ADA0: CLR    $4042", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$ADA0: CLR    $4042", "name-entry 5979 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "5979"}]
   - pc: "$ADA5"
     category: sound
     meaning: "Sound: the note length multiplier (4 normal, 3 in a hurry) = $04 (routine $AD8B, sub-phase 2.3)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$ADA5: STA    $40E2", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$ADA5: STA    $40E2", "name-entry 5979 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "5979"}]
   - pc: "$ADA8"
     category: system
     meaning: "Task switch for Mappy's task (4) cleared (0) (routine $AD8B, sub-phase 2.3)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$ADA8: CLR    $1442", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$ADA8: CLR    $1442", "name-entry 5979 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "5979"}]
   - pc: "$ADAB"
     category: system
     meaning: "Task switch for the microwave door flash (task 14) cleared (0) (routine $AD8B, sub-phase 2.3)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$ADAB: CLR    $1449", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$ADAB: CLR    $1449", "name-entry 5979 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "5979"}]
   - pc: "$ADF2"
     category: system
     meaning: "Task switch for the 1UP blink (task 23) +1 (on) (routine $ADE4, sub-phase 2.3)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$ADF2: INC    $144C", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$ADF2: INC    $144C", "name-entry 5980 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "5980"}]
   - pc: "$ADFD"
     category: sound
     meaning: "Sound: the hurry alarm (0F) cleared (0) (routine $ADFA, sub-phase 2.3)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$ADFD: CLR    $404F", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$ADFD: CLR    $404F", "name-entry 6071 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "6071"}]
   - pc: "$AE05"
     category: sound
     meaning: "Sound: the round clear tune (05) +1 (on) (routine $AE05, sub-phase 2.3)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$AE05: INC    $4045", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$AE05: INC    $4045", "name-entry 6082 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "6082"}]
   - pc: "$AE34"
     category: sound
     meaning: "Sound: the main tune (02) cleared (0) (routine $AD8B, sub-phase 2.3)"
@@ -9380,153 +9422,153 @@ write_sites:
   - pc: "$B03F"
     category: system
     meaning: "Task switch for the demo lever override (task 1) = A (routine $AE16, sub-phase 2.14b)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B03F: STA    $1440", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B03F: STA    $1440", "coin-start 1703 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "1703", poke: "1450:2031=01,2032=01"}]
   - pc: "$B06D"
     category: sound
     meaning: "Sound: the bonus round intro (0C) = $01 (routine $B05F, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B06D: STA    $404C", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B06D: STA    $404C", "coin-start 1706 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "1706", poke: "1450:2031=01,2032=01"}]
   - pc: "$B0A4"
     category: system
     meaning: "Task switch for the bonus round balloons (task 20) +1 (on) (routine $B083, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B0A4: INC    $1452", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B0A4: INC    $1452", "coin-start 1753 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "1753", poke: "1450:2031=01,2032=01"}]
   - pc: "$B125"
     category: system
     meaning: "Task switch for the bonus round balloons (task 20) cleared (0) (routine $B125, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B125: CLR    $1452", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B125: CLR    $1452", "coin-start 1960 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "1960", poke: "1450:2031=01,2032=01"}]
   - pc: "$B253"
     category: system
     meaning: "Task switch for Goro movement (task 11) +1 (on) (routine $B21E, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B253: INC    $1445", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B253: INC    $1445", "coin-start 1964 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "1964", poke: "1450:2031=01,2032=01"}]
   - pc: "$B2CD"
     category: system
     meaning: "Task switch for the bonus round balloons (task 20) +1 (on) (routine $B2C7, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B2CD: INC    $1452", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B2CD: INC    $1452", "coin-start 2011 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "2011", poke: "1450:2031=01,2032=01"}]
   - pc: "$B2DA"
     category: system
     meaning: "Task switch for Mappy's task (4) +1 (on) (routine $B2D5, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B2DA: INC    $1442", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B2DA: INC    $1442", "coin-start 2057 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "2057", poke: "1450:2031=01,2032=01"}]
   - pc: "$B2DD"
     category: system
     meaning: "Task switch for trampolines (task 13) +1 (on) (routine $B2D5, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B2DD: INC    $1448", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B2DD: INC    $1448", "coin-start 2057 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "2057", poke: "1450:2031=01,2032=01"}]
   - pc: "$B2E2"
     category: system
     meaning: "Task switch for the demo lever override (task 1) = $00 (routine $B2D5, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B2E2: STA    $1440", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B2E2: STA    $1440", "coin-start 2057 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "2057", poke: "1450:2031=01,2032=01"}]
   - pc: "$B2ED"
     category: system
     meaning: "Task switch for Mappy's task (4) -1 (routine $B2ED, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B2ED: DEC    $1442", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B2ED: DEC    $1442", "coin-start 2058 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "2058", poke: "1450:2031=01,2032=01"}]
   - pc: "$B2F5"
     category: system
     meaning: "Task switch for Mappy's task (4) +1 (on) (routine $B2F5, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B2F5: INC    $1442", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B2F5: INC    $1442", "coin-start 2119 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "2119", poke: "1450:2031=01,2032=01"}]
   - pc: "$B2FA"
     category: sound
     meaning: "Sound: the bonus round tune (0B) = $01 (routine $B2F5, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B2FA: STA    $404B", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B2FA: STA    $404B", "coin-start 2119 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "2119", poke: "1450:2031=01,2032=01"}]
   - pc: "$B349"
     category: system
     meaning: "Task switch for Mappy's task (4) cleared (0) (routine $B303, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B349: CLR    $1442", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B349: CLR    $1442", "coin-start 3089 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "3089", poke: "1450:2031=01,2032=01"}]
   - pc: "$B34C"
     category: system
     meaning: "Task switch for trampolines (task 13) cleared (0) (routine $B303, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B34C: CLR    $1448", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B34C: CLR    $1448", "coin-start 3089 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "3089", poke: "1450:2031=01,2032=01"}]
   - pc: "$B34F"
     category: system
     meaning: "Task switch for the bonus round balloons (task 20) cleared (0) (routine $B303, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B34F: CLR    $1452", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B34F: CLR    $1452", "coin-start 3089 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "3089", poke: "1450:2031=01,2032=01"}]
   - pc: "$B352"
     category: sound
     meaning: "Sound: the bonus round tune (0B) cleared (0) (routine $B303, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B352: CLR    $404B", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B352: CLR    $404B", "coin-start 3089 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "3089", poke: "1450:2031=01,2032=01"}]
   - pc: "$B37E"
     category: sound
     meaning: "Sound: the bonus tally step (10) = $01 (routine $B303, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B37E: STA    $4050", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B37E: STA    $4050", "coin-start 2500 with 1450:2031=01,2032=01;1900:2031=0E;2500:2032=01,139F=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "2500", poke: "1450:2031=01,2032=01;1900:2031=0E;2500:2032=01,139F=01"}]
   - pc: "$B391"
     category: sound
     meaning: "Sound: the bonus tally step (10) = $01 (routine $B38F, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B391: STA    $4050", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B391: STA    $4050", "coin-start 2500 with 1450:2031=01,2032=01;1900:2031=0A;2500:2032=01,139F=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "2500", poke: "1450:2031=01,2032=01;1900:2031=0A;2500:2032=01,139F=01"}]
   - pc: "$B3A4"
     category: sound
     meaning: "Sound: the bonus tally step (10) = $01 (routine $B3A2, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B3A4: STA    $4050", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B3A4: STA    $4050", "coin-start 2538 with 1450:2031=01,2032=01;1900:2031=0A;2500:2032=01,139F=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "2538", poke: "1450:2031=01,2032=01;1900:2031=0A;2500:2032=01,139F=01"}]
   - pc: "$B3B7"
     category: sound
     meaning: "Sound: the bonus tally step (10) = $01 (routine $B3B5, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B3B7: STA    $4050", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B3B7: STA    $4050", "coin-start 2201 with 1450:2031=01,2032=01;2200:2001=00,2002=14,2004=C0: first seen running"]
+    verified_by: [{scene: coin-start, frames: "2201", poke: "1450:2031=01,2032=01;2200:2001=00,2002=14,2004=C0"}]
   - pc: "$B3F1"
     category: sound
     meaning: "Sound: the item / balloon sound (08) +1 (on) (routine $B3BD, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B3F1: INC    $4048", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B3F1: INC    $4048", "coin-start 2585 with 1450:2031=01,2032=01;1900:2031=0A;2500:2032=01,139F=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "2585", poke: "1450:2031=01,2032=01;1900:2031=0A;2500:2032=01,139F=01"}]
   - pc: "$B3FC"
     category: system
     meaning: "Task switch for Goro movement (task 11) cleared (0) (routine $B303, sub-phase 2.13a)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B3FC: CLR    $1445", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B3FC: CLR    $1445", "coin-start 3089 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "3089", poke: "1450:2031=01,2032=01"}]
   - pc: "$B426"
     category: sound
     meaning: "Sound: the bonus round end tune (11) = $78 (routine $B419, sub-phase 2.13b)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B426: STA    $4051", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B426: STA    $4051", "coin-start 3137 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "3137", poke: "1450:2031=01,2032=01"}]
   - pc: "$B44F"
     category: system
     meaning: "Task switch for the bonus round balloons (task 20) = $EE (routine $B42C, sub-phase 2.13b)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B44F: STA    $1452", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B44F: STA    $1452", "coin-start 3258 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "3258", poke: "1450:2031=01,2032=01"}]
   - pc: "$B683"
     category: system
     meaning: "Task switch for the bonus round balloons (task 20) cleared (0) (routine $B67B, sub-phase 2.13b)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$B683: CLR    $1452", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$B683: CLR    $1452", "coin-start 3712 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "3712", poke: "1450:2031=01,2032=01"}]
   - pc: "$B739"
     category: system
     meaning: "Latch: screen flipped (player 2 of a cocktail cabinet) (routine $B734, sub-phase 2.14a)"
@@ -9776,15 +9818,15 @@ write_sites:
   - pc: "$C469"
     category: system
     meaning: "Task switch for the Goro score sign (task 12) = $5A (routine $C45A, sub-phase 2.9)"
-    confidence: hypothesis
-    unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$C469: STA    $1451", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$C469: STA    $1451", "name-entry 3998 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "3998"}]
   - pc: "$C601"
     category: system
     meaning: "Task switch for the Goro score sign (task 12) cleared (0) (routine $C5DB, sub-phase 2.9)"
-    confidence: hypothesis
-    unverified_because: "Follows the Goro surprise bonus, which no master shows; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$C601: CLR    $1451", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$C601: CLR    $1451", "name-entry 4087 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "4087"}]
   - pc: "$C6EB"
     category: system
     meaning: "The microwave door flash timer $13B3 cleared (0) (routine $C6DB task14_microwave_flash, sub-phase 2.4)"
@@ -9803,9 +9845,9 @@ write_sites:
   - pc: "$CED3"
     category: sound
     meaning: "Sound: the item / balloon sound (08) = $01 (routine $CE80, sub-phase 2.13b)"
-    confidence: hypothesis
-    unverified_because: "Bonus round path the masters reach only with a RAM poke; this write was not watched in a poked run yet, needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$CED3: STA    $4048", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$CED3: STA    $4048", "coin-start 2173 with 1450:2031=01,2032=01: first seen running"]
+    verified_by: [{scene: coin-start, frames: "2173", poke: "1450:2031=01,2032=01"}]
   - pc: "$CF87"
     category: system
     meaning: "Task switch for the score redraw (task 24) cleared (0) (routine $CF81 task24_score_hud_draw, sub-phase 2.16)"
@@ -9829,15 +9871,15 @@ write_sites:
   - pc: "$EE28"
     category: sound
     meaning: "Sound: the stunned cat sound (12) +1 (on) (routine $EDC1, sub-phase 2.12a)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$EE28: INC    $4052", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$EE28: INC    $4052", "coin-start 1964 with 1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60: first seen running"]
+    verified_by: [{scene: coin-start, frames: "1964", poke: "1450:2031=06,2032=01;1900:2260=FE,2290=FE,22C0=FE,22F0=FE;1950:2001=00,2002=0B,2004=1C;1951:2001=01,2002=80,2004=E0;1960:2001=01,2002=AB,2004=1C;1961:2001=01,2002=80,2004=E0;1963:2201=00,2202=0B,2204=60;1973:2231=01,2232=AB,2234=60"}]
   - pc: "$EED0"
     category: sound
     meaning: "Sound: the stunned cat sound (12) +1 (on) (routine $EE56, sub-phase 2.12b)"
-    confidence: hypothesis
-    unverified_because: "Not reached in idle, coin-start or game-over, the runs the script watched; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$EED0: INC    $4052", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$EED0: INC    $4052", "coin-start 1926 with 1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:2231=00,2232=34,2234=A0: first seen running"]
+    verified_by: [{scene: coin-start, frames: "1926", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:2231=00,2232=34,2234=A0"}]
   - pc: "$F031"
     category: sound
     meaning: "Sound: the item / balloon sound (08) = $01 (routine $F00D, sub-phase 2.6)"
@@ -9846,21 +9888,21 @@ write_sites:
   - pc: "$F272"
     category: system
     meaning: "Task switch for the score redraw (task 24) = $01 (routine $F263, sub-phase 2.16)"
-    confidence: hypothesis
-    unverified_because: "A bonus life: no master reaches 20000 points without a poke, and the poked run was not watched for this write; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$F272: STA    $144D", "not seen in idle, coin-start or game-over"]
+    confidence: verified
+    evidence: ["$F272: STA    $144D", "name-entry 1471 (no poke): first seen running"]
+    verified_by: [{scene: name-entry, frames: "1471"}]
   - pc: "$F324"
     category: sound
     meaning: "Sound: the bonus life jingle (04) = $FF (routine $F263, sub-phase 2.16)"
-    confidence: hypothesis
-    unverified_because: "A bonus life: no master reaches 20000 points without a poke, and the poked run was not watched for this write; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$F324: STA    $4044", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$F324: STA    $4044", "coin-start 2129 with 1450:2031=01,2032=01,2036=00,2037=69,2038=99,2039=02,203A=00,203B=70,203C=00: first seen running"]
+    verified_by: [{scene: coin-start, frames: "2129", poke: "1450:2031=01,2032=01,2036=00,2037=69,2038=99,2039=02,203A=00,203B=70,203C=00"}]
   - pc: "$F331"
     category: sound
     meaning: "Sound: the bonus life jingle (04) = A (LDA    $3,X) (routine $F263, sub-phase 2.16)"
-    confidence: hypothesis
-    unverified_because: "A bonus life: no master reaches 20000 points without a poke, and the poked run was not watched for this write; needs a purpose-written input script or a poke run (phase 4)"
-    evidence: ["$F331: STA    $4044", "not seen in idle, coin-start or game-over"]
+    confidence: partial
+    evidence: ["$F331: STA    $4044", "coin-start 2129 with 1450:2031=01,2032=01,2036=00,2037=19,2038=99: first seen running"]
+    verified_by: [{scene: coin-start, frames: "2129", poke: "1450:2031=01,2032=01,2036=00,2037=19,2038=99"}]
   - pc: "$F506"
     category: system
     meaning: "Latch: IRQ off and acknowledged (routine $F504 reset_entry, sub-phase 2.17b)"

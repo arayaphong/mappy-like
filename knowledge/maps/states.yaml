@@ -2612,7 +2612,8 @@ variables:
         writer_pcs: ["$AE50", "$AE61"]
         decided_at: ["$AE4B", "$AE5F"]
         confidence: partial
-        evidence: ["$AE47-$AE71", "not seen: no catch with a microwave in flight in the masters"]
+        evidence: ["$AE47-$AE71", "name-entry (real play) with Mappy's caught count $2033 = 1 set at 5030 while the wave of 5042 is in flight: flow.mode set ($AE31), Goro ($AE50) and every cat ($AE61) parked at 5030 (task 4.5b)"]
+        verified_by: [{scene: name-entry, frames: "5030", poke: "5030:2033=01"}]
       - from: any
         to: "$ED50"
         when: "Round clear while a microwave is in flight: Goro and the cats not in states $10-$12 (being carried by the wave) are parked"
@@ -2620,7 +2621,8 @@ variables:
         writer_pcs: ["$ADB7", "$ADD0"]
         decided_at: ["$ADB2", "$ADC8", "$ADCC"]
         confidence: partial
-        evidence: ["$ADAE-$ADD5", "not seen"]
+        evidence: ["$ADAE-$ADD5", "name-entry (real play) with the round-clear flag $2032 = 1 set at 5030 while the wave of 5042 is in flight: Goro ($ADB7) and each cat not carried ($ADD0) parked at 5030 (task 4.5b)"]
+        verified_by: [{scene: name-entry, frames: "5030", poke: "5030:2032=01"}]
       - from: any
         to: "$ED58"
         when: "A wave catches the cat (meowky.state -> $10)"
@@ -3836,7 +3838,8 @@ variables:
         writer_pcs: ["$ED52"]
         decided_at: []
         confidence: partial
-        evidence: ["$ED50-$ED57", "not seen: no catch or round clear with a microwave in flight"]
+        evidence: ["$ED50-$ED57", "both name-entry runs above (caught or round clear at 5030 with the wave in flight): $ED52 at 5030 (task 4.5b)"]
+        verified_by: [{scene: name-entry, frames: "5030", poke: "5030:2033=01"}, {scene: name-entry, frames: "5030", poke: "5030:2032=01"}]
       - from: "$FE"
         to: "$12"
         when: "Hurry-Up, once the banner is gone and the hurry sound is over ($AC84-$AD00): the first two slots from $2230 with a byte 0 of $FE or $FF become waiting cats above the chimney, like carried cats ($12)"

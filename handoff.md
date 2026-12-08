@@ -19,6 +19,21 @@
 
 ## บันทึก
 
+### 2026-12-08: เจ้าของงานตัดสินเกณฑ์ผ่านของ `reimpl/` และลำดับงานถัดไป
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Roadmap: owner decision to check sound command timing in the pass criteria"
+**ทำอะไรไป**
+- วัดขนาดงานให้เจ้าของงานตัดสิน: อัด master ชั่วคราวของ `name-entry` ทั้งเกม (ไม่ commit, ลบแล้ว) แล้วเทียบ `reimpl/` ได้ตรงถึงเฟรม 1470 ต่างที่ 1471 (master ขึ้นคะแนน 200 ตอนเก็บของ `reimpl/` ยัง 00; ที่ 1600 master 210 `reimpl/` 200) และต่างต่อเนื่องถึง 13954
+- จัดรันที่ตั้งค่า RAM ใน `states.yaml` (46 รัน) เป็นสามกลุ่ม: A ตั้งด่าน/คะแนนตอนเริ่ม, B แก้ตัวนับกลางการเล่น, C ย้ายตัวละครกลางการเล่น
+- บันทึกข้อตัดสินใน `docs/roadmap.md` หัวข้อ "ยังต้องคุยกัน": (1) ช่วงเล่นจริงของ `name-entry` 0–13954 ต้องตรงทุกพิกเซล (2) เสียงอยู่ในเกณฑ์ที่ระดับจังหวะคำสั่งเสียง `$4040`–`$4056` (3) รันตั้งค่า RAM กลุ่ม A และ B ต้องตรงทุกพิกเซล กลุ่ม C ไม่เทียบภาพ; ลำดับงาน 1 → เสียง → RAM
+**ตรวจแล้ว** ไม่มีการเปลี่ยนโค้ด; master ชั่วคราว `ne-full` ลบออกจาก `tests/masters/` แล้ว
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** งานแรกคือแก้ `reimpl/` ให้ตรง `name-entry` ตั้งแต่เฟรม 1471 ยังไม่เริ่ม; การจัดกลุ่มรัน RAM ทำด้วยสคริปต์คร่าวๆ ต้องไล่ทีละรันอีกครั้งตอนทำ
+**ข้อควรรู้**
+- วิธีวัด: สร้าง `tests/masters/ne-full.yaml` (คัดลอก `name-entry.yaml` เปลี่ยน `from: 0`), `master-record.py --scripted-play --update --store <ที่เก็บชั่วคราว> ne-full` (ราว 2 นาที), `cat-choices.py name-entry --out <ไฟล์>`, แล้ว `pixel-diff.py --program reimpl/mappy --master ne-full --store <ที่เก็บ> --master-start 410 --program-arg=--cat-choices --program-arg=<ไฟล์> --from 1134 --to 13954` (ไม่ต้องส่ง `--input`: ใช้ปุ่มของ master เอง)
+- `pixel-diff --live-mame` ใช้ `--input` ไม่ได้ จึงต้องอัด master ก่อน
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-08, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-08: เฟส 5 รอบสอง — หัวข้อ "ถ้า...แล้วเกิดอะไร" ตามผลเฟส 4
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Fix plan status line and handoff note on phase 5"

@@ -46,6 +46,8 @@ public:
 
     // Director helpers for attract-mode precision:
     void set_pose_override(int sp);
+    // Standing on the floor, a door he has just asked to move may throw him back at once.
+    void knock_after_door_press(const std::vector<Door>& doors);
     void clear_pose_override();
     // Walk animation counter and the pose last written (states.yaml mappy.anim_counter).
     void set_walk_anim(int counter, int pose) {
@@ -170,7 +172,8 @@ private:
     std::vector<Trampoline> entry_trampolines_;
     int pose_index() const;
     int rise_step() const;
-    int door_knock_dir(const std::vector<Door>& doors) const;
+    int door_knock_dir(const std::vector<Door>& doors, bool standing) const;
+    void begin_door_knock();
     int rise_pose_count() const;
     double rise_latch_sec_ = 0.0;
     double ceiling_base_uy_ = 64.0;

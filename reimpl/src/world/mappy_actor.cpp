@@ -334,12 +334,9 @@ void MappyActor::update(double dt_sec,
             return;
 
         case State::OnFloor: {
-            knock_dir_ = door_knock_dir(doors);
+            knock_dir_ = door_knock_dir(doors, input.move_x == 0);
             if (knock_dir_ != 0) {
-                state_ = State::DoorKnockback;
-                state_sec_ = 0.0;
-                knock_origin_wx_ = wx_;
-                moving_visual_ = false;
+                begin_door_knock();
                 return;
             }
             if (input.move_x == 0) {
@@ -820,7 +817,26 @@ double MappyActor::shaft_lead_uy(double dt_sec) const {
 // front column or up to two columns on knocks him back. Columns are 8 px, counted from the
 // game's x (one more than his). (The game also knocks him with a door shutting at swing 5 in
 // some cases not yet pinned down; a shutting door that passed him at swing 5 did not.)
-int MappyActor::door_knock_dir(const std::vector<Door>& doors) const {
+void MappyActor::knock_after_door_press(const std::vector<Door>& doors) {
+    if (state_ != State::OnFloor || moving_visual_) {
+        return;
+    }
+    knock_dir_ = door_knock_dir(doors, true);
+    if (knock_dir_ != 0) {
+        begin_door_knock();
+    }
+}
+
+void MappyActor::begin_door_knock() {
+    state_ = State::DoorKnockback;
+    state_sec_ = 0.0;
+    knock_origin_wx_ = wx_;
+    moving_visual_ = false;
+    // Thrown one way, he faces the other.
+    facing_right_ = knock_dir_ < 0;
+}
+
+int MappyActor::door_knock_dir(const std::vector<Door>& doors, bool standing) const {
     const int dir = facing_right_ ? 1 : -1;
     const int col = static_cast<int>(std::floor((wx_ + 1.0 + 8.0) / 8.0 + 1e-6));
     for (const Door& d : doors) {
@@ -832,6 +848,15 @@ int MappyActor::door_knock_dir(const std::vector<Door>& doors) const {
             continue;
         }
         const int swing = d.swing_frame();
+        if (standing) {
+            // Standing: a door asked to move whose leaf shows ahead, hinged on the far side,
+            // throws him back while it swings at him (0-2) and forward once past open.
+            const bool far_hinge = d.opens_right() ? (dir < 0) : (dir > 0);
+            if ((d.is_opening() || d.is_closing()) && swing >= 1 && far_hinge) {
+                return swing <= 2 ? -dir : dir;
+            }
+            continue;
+        }
         if (d.is_opening() && swing <= 1 && (d.opens_right() ? 1 : -1) == -dir) {
             return -dir;
         }

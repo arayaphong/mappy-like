@@ -772,10 +772,14 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 if (from_wx < min_wx - 2.0 || from_wx > max_wx + 2.0) {
                     continue;
                 }
-                if ((knock_dir_ < 0 && wx_ <= min_wx) || (knock_dir_ > 0 && wx_ >= max_wx)) {
+                // Knocked left, the whole-pixel part decides (the fraction lies behind it).
+                if ((knock_dir_ < 0 && std::floor(wx_ + 1e-6) <= min_wx) || (knock_dir_ > 0 && wx_ >= max_wx)) {
                     const double edge_wx = (knock_dir_ < 0) ? min_wx : max_wx;
                     const TrampolineShaftDef* sh = find_ledge_shaft(ctx.layout, edge_wx, uy_, knock_dir_);
-                    wx_ = edge_wx;
+                    // Off the ledge over a shaft the hop starts where the knock left it.
+                    if (sh == nullptr || knock_dir_ > 0 || wx_ < edge_wx) {
+                        wx_ = edge_wx;
+                    }
                     if (sh != nullptr) {
                         move_dir_ = knock_dir_;
                         begin_hop_off_ledge(*sh, knock_dir_);
@@ -1196,9 +1200,11 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 if (!d.is_power() && d.is_opening()) {
                     const bool swings_against =
                         (move_dir_ < 0 && d.opens_right()) || (move_dir_ > 0 && !d.opens_right());
+                    // Walking right, once the leaf shows its front column reaches the door's own column.
+                    const double right_from = (d.swing_frame() >= 1) ? (d.wx() - 7.0) : (hinge - 18.0);
                     const bool in_swing = (move_dir_ < 0)
                         ? (whole_wx >= hinge - 11.0 && whole_wx <= hinge + 13.0)
-                        : (whole_wx >= hinge - 18.0 && whole_wx <= hinge + 6.0);
+                        : (whole_wx >= right_from && whole_wx <= hinge + 6.0);
                     if (swings_against && in_swing) {
                         if (d.mappy_request_pending()) {
                             ++ctx.door_knock_bonus_out;

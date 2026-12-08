@@ -242,7 +242,7 @@ void MansionWorld::knock_cats_at_door(const Door& door, int swing_dir) {
         const bool same_floor = std::abs(cat.uy() - (door.uy() + 8.0)) < 6.0;
         const bool in_swing = (swing_dir > 0)
                             ? (cat.wx() >= door.wx() - 4.0 && cat.wx() <= door.wx() + 24.0)
-                            : (cat.wx() <= door.wx() + 28.0 && cat.wx() >= door.wx() - 16.0);
+                            : (cat.wx() <= door.wx() + 28.0 && cat.wx() >= door.wx() - 2.0);
         if (same_floor && in_swing) {
             if (cat.is_knockable()) {
                 ++knocked;
@@ -547,6 +547,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         }
         if (best_idx < doors_.size()) {
             press_door(best_idx);
+            mappy_.knock_after_door_press(doors_);
         }
     }
 

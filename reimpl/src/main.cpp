@@ -154,6 +154,7 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                 update_window_title(window, opt.start_scene, auto_loop, displayed_fps);
 
                 mappy::FrameDrawList draw_list;
+                mappy::FrameDrawList after_list;
                 std::vector<std::string> sfx_queue;
                 mappy::ControlState curr_keys;
                 mappy::ControlState prev_keys;
@@ -221,8 +222,14 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
 
                     // Step simulation in fixed time increments so physics & Cat AI stay deterministic across any display FPS.
                     sim_accum_sec += dt_sec;
+                    // A frame shows the sprites from before its last step and the score row from after it.
+                    bool stepped = false;
+                    bool play_before_step = false;
                     while (sim_accum_sec >= mappy::kSimStepSec) {
                         sim_accum_sec -= mappy::kSimStepSec;
+                        session.collect_draw_commands(draw_list);
+                        play_before_step = session.in_play_mode();
+                        stepped = true;
                         const bool prev_attract = session.in_attract_mode();
                         const mappy::ControlStepEvents step_ev = mappy::compute_step_events(prev_keys, curr_keys);
                         prev_keys = curr_keys;
@@ -254,7 +261,12 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                     SDL_GetRendererOutputSize(renderer, &win_w, &win_h);
                     const SDL_Rect viewport = letterbox_viewport(win_w, win_h);
 
-                    session.collect_draw_commands(draw_list);
+                    if (!stepped && draw_list.fg_texts.empty() && draw_list.bg_images.empty()) {
+                        session.collect_draw_commands(draw_list);
+                    } else if (stepped && play_before_step && session.in_play_mode()) {
+                        session.collect_draw_commands(after_list);
+                        mappy::take_score_row(draw_list, after_list);
+                    }
                     sdl_renderer.render_frame(viewport, draw_list);
 
                     if (opt.fps_cap > 0) {

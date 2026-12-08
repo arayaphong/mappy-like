@@ -18,6 +18,8 @@ constexpr int kStunSignSteps = 30;
 constexpr double kStunSignOffset = 16.0;
 constexpr double kStunSignSideWx = 129.0;
 constexpr int kMeowkyTrapPoints = 300;
+// Mappy lands on a trampoline: 10 points (states.yaml mappy.state 5 -> 6, the score table entry for it).
+constexpr int kTrampolineLandPoints = 10;
 constexpr double kTrapDropPx = 32.0;   // a trap floor drops a walker onto the floor under it
 
 // The tile column under a walker's front foot (8 px columns from the world's left edge).
@@ -432,6 +434,9 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     }
 
     mappy_.update(dt_sec, input, layout_, doors_, trampolines_, pending_sfx_);
+    if (mappy_.landed_on_trampoline()) {
+        award_points(kTrampolineLandPoints);
+    }
     check_mappy_on_trap_floors();
     if (mappy_.fell_through()) {
         mappy_caught_ = true;  // a miss like being caught (states.yaml trampoline.bounces any -> 0)

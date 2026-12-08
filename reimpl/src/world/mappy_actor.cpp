@@ -75,10 +75,16 @@ constexpr std::array<double, 11> kCeilingBounceDy = {
 };
 constexpr double kCeilingFallDy = 1.0;
 
-// WallRebound: 5-step arc back toward shaft center after blocked outer-wall aim.
-constexpr std::array<Vec2, 5> kWallReboundArc = {{
-    {1.0, 1.0}, {2.0, 1.0}, {3.0, 2.0}, {4.0, 3.0}, {5.0, 4.0},
+// WallRebound, one point a step from where the rise was caught, toward the wall (px): the
+// start of the floor arc, a step held at the wall, back again, then the fall down the shaft
+// (states.yaml mappy.state 9-10 -> 8 or 11).
+constexpr std::array<Vec2, 10> kWallReboundArc = {{
+    {1.0, -1.0}, {2.0, -2.0}, {3.0, -2.0}, {4.0, -3.0}, {5.0, -3.0},
+    {5.0, -3.0},
+    {4.0, -2.0}, {3.0, -2.0}, {2.0, -1.0}, {1.0, 0.0},
 }};
+// The fall after it starts this far below where the rise was caught.
+constexpr double kWallReboundFallDy = 3.0;
 
 constexpr double kWalkSpeedPxPerSec = 1.0 / kSimStepSec;
 constexpr double kShaftSpeedPxPerSec = 2.0 / kSimStepSec;
@@ -164,6 +170,8 @@ void MappyActor::reset() {
     rise_bounced_ = false;
     landing_reset_done_ = false;
     fell_through_ = false;
+    landed_on_trampoline_ = false;
+    land_points_next_step_ = false;
     entry_ledge_enabled_ = false;
     entry_jump_ = false;
     entry_shown_ = ShownPose{};
@@ -276,6 +284,8 @@ void MappyActor::update(double dt_sec,
     // On the way in his jump leaves the trampoline as it is (a copy takes it).
     std::vector<Trampoline>& trampolines = entry_jump_ ? entry_trampolines_ : mansion_trampolines;
     walk_dir_ = 0;
+    landed_on_trampoline_ = land_points_next_step_;
+    land_points_next_step_ = false;
     if (state_ != State::OnFloor) {
         turn_shows_late_ = false;
     }
@@ -396,6 +406,9 @@ void MappyActor::update(double dt_sec,
                     uy_ = fall_through_uy(0);
                 } else if (from_own_floor) {
                     state_ = State::TrampolineDip;
+                    // Straight off his own floor the hop ends in one step of falling first:
+                    // the landing (and its points) comes with the next step.
+                    land_points_next_step_ = !entry_jump_;
                     dip_from_floor0_ = true;
                     uy_ = kDeepDipY[0] + dip_shift_uy_;
                 } else {
@@ -430,6 +443,7 @@ void MappyActor::update(double dt_sec,
                 fall_pose_count_ =
                     fall_pose_base_ + static_cast<int>(std::floor((state_sec_ - dt_sec) / kSimStepSec + 1e-6));
                 state_ = State::TrampolineDip;
+                landed_on_trampoline_ = !entry_jump_;
                 dip_from_floor0_ = false;
                 state_sec_ = 0.0;
                 uy_ = kShallowDipY[0] + dip_shift_uy_;
@@ -459,9 +473,11 @@ void MappyActor::update(double dt_sec,
                 facing_right_ = sh.has_right_floors && !sh.has_left_floors;
                 trampolines[shaft_idx_].set_dip(dip_from_floor0_ ? kTrampolineRiseDip[0] : kShallowRiseDip[0]);
                 sfx_out.emplace_back("sfx_trampoline");
-                if (entry_jump_ && input.move_x != 0) {
-                    // On the way in, the first rise step latches the held direction
-                    // instead of moving.
+                if ((entry_jump_ || dip_from_floor0_) && input.move_x != 0) {
+                    // After the deep dip (the hop off his own floor, or the jump in) the last dip
+                    // step is the bounce's own first step: with a direction held, this one
+                    // latches it instead of moving. After a shaft fall the rise latches on the
+                    // next step, below.
                     rise_aim_dir_ = (input.move_x > 0) ? 1 : -1;
                     facing_right_ = (rise_aim_dir_ > 0);
                     rise_latch_sec_ = kSimStepSec;
@@ -545,11 +561,12 @@ void MappyActor::update(double dt_sec,
                                 uy_ = arc_origin_uy_ + kBounceArc[0].y;
                                 return;
                             }
-                            if (fl_idx < 0 && candidate_uy - 1e-6 <= fl_uy - 3.0
-                                && candidate_uy >= fl_uy - 5.0 - 1e-6) {
+                            // No floor that side: the same exit starts and meets the wall.
+                            if (fl_idx < 0 && candidate_uy - 1e-6 <= fl_uy - 5.0
+                                && candidate_uy >= fl_uy - 7.0 - 1e-6) {
                                 arc_origin_wx_ = sh.actor_center_wx;
                                 arc_origin_uy_ = fl_uy - 3.0;
-                                arc_dir_ = -rise_aim_dir_;
+                                arc_dir_ = rise_aim_dir_;
                                 state_ = State::WallRebound;
                                 state_sec_ = 0.0;
                                 wx_ = arc_origin_wx_ + arc_dir_ * kWallReboundArc[0].x;
@@ -568,7 +585,7 @@ void MappyActor::update(double dt_sec,
                             }
                             arc_origin_wx_ = sh.actor_center_wx;
                             arc_origin_uy_ = fl_uy - 3.0;
-                            arc_dir_ = -rise_aim_dir_;
+                            arc_dir_ = rise_aim_dir_;
                             state_ = State::WallRebound;
                             state_sec_ = 0.0;
                             wx_ = arc_origin_wx_ + arc_dir_ * kWallReboundArc[0].x;
@@ -622,7 +639,7 @@ void MappyActor::update(double dt_sec,
                 state_ = State::ShaftFall;
                 state_sec_ = 0.0;
                 wx_ = sh.actor_center_wx;
-                fall_start_uy_ = std::round(uy_) + 2.0;
+                fall_start_uy_ = arc_origin_uy_ + kWallReboundFallDy;
                 uy_ = fall_start_uy_;
                 facing_right_ = false;
                 fall_pose_base_ = 0;

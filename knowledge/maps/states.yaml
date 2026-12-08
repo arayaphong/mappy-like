@@ -380,12 +380,12 @@ variables:
         verified_by: [{scene: idle, frames: "2070"}, {scene: coin-start, frames: "1200"}]
       - from: 5
         to: 6
-        when: "Falling, the tile under the feet is on a trampoline's row and within 6 px of its column, and its bounces are below 4"
-        reimpl: MappyActor ShaftFall -> TrampolineDip (contact height from the layout)
+        when: "Falling, the tile under the feet is on a trampoline's row and within 6 px of its column, and its bounces are below 4; Mappy (byte 24 = 0) scores 10 points with it ($E932, table $D452), counted only while a game is played"
+        reimpl: "MappyActor ShaftFall -> TrampolineDip (contact height from the layout); MansionWorld awards kTrampolineLandPoints when landed_on_trampoline() (none on the jump in; straight off his own floor the landing is one step after the dip starts)"
         writer_pcs: ["$E926"]
         decided_at: ["$E87A", "$E883", "$E88F", "$E89F"]
         confidence: verified
-        evidence: ["$E865-$E8A4", "$E924-$E926", "idle 2101", "coin-start 1201"]
+        evidence: ["$E865-$E8A4", "$E924-$E926", "$E932", "idle 2101", "coin-start 1201", "name-entry 1578 and 1602: +10 each in real play, pixel-identical with reimpl/"]
         verified_by: [{scene: idle, frames: "2101"}, {scene: coin-start, frames: "1201"}]
       - from: 6
         to: 7
@@ -399,20 +399,20 @@ variables:
       - from: 7
         to: 9-10
         when: "Rising with a direction held (dir_input not 0): latched at once, 9 for left (bit 3 wins), 10 for right; in the bonus round (<$29 set) only while <$29 <= $D0"
-        reimpl: MappyActor TrampolineRise (rise_aim_dir_ latched on input)
+        reimpl: "MappyActor TrampolineRise (rise_aim_dir_ latched on input; after the deep dip from his own floor the first rise step latches)"
         writer_pcs: ["$EABB"]
         decided_at: ["$EA80", "$EAA4", "$EAA8", "$EAAC"]
         confidence: verified
-        evidence: ["$EA7E-$EABB", "coin-start 1206 (9)", "idle 2152 (10)"]
+        evidence: ["$EA7E-$EABB", "coin-start 1206 (9)", "idle 2152 (10)", "name-entry 1583 (10, after a hop off Floor 0)"]
         verified_by: [{scene: coin-start, frames: "1206"}, {scene: idle, frames: "2152"}]
       - from: 9-10
         to: 8 or 11
         when: "Leaving, the tile ahead is $8C or $1D (or, in the bonus round, other wall tiles), or x <= 5 or >= $1B3 while the exit table plays: state XOR 1 and the rebound table $D139 plays"
-        reimpl: MappyActor TrampolineRise -> WallRebound (when no floor is on that side)
+        reimpl: "MappyActor TrampolineRise -> WallRebound (no floor on that side: the exit arc 5 steps to the wall, a step held, 4 back, then the fall 3 px below the start)"
         writer_pcs: ["$EB9B"]
         decided_at: ["$EB58", "$EB5C", "$EB60", "$EBDE", "$EBE4"]
         confidence: verified
-        evidence: ["$EB51-$EB9B", "$EBD8-$EBE4", "idle 3987 (Goro $2200: 10 -> 11)", "name-entry 1596: Mappy himself: $0A -> $0B"]
+        evidence: ["$EB51-$EB9B", "$EBD8-$EBE4", "idle 3987 (Goro $2200: 10 -> 11)", "name-entry 1596: Mappy himself: $0A -> $0B", "name-entry 1591-1601 pixel-identical with reimpl/"]
         verified_by: [{scene: idle, frames: "3987"}, {scene: name-entry, frames: "1596"}]
       - from: 9-10
         to: 0
@@ -6861,12 +6861,12 @@ variables:
         reimpl: "add_score (core/hud.cpp): the one path every score takes"
         writer_pcs: ["$F277", "$F281", "$F288", "$F28F"]
         decided_at: ["$F266", "$F26B"]
-        confidence: partial
-        evidence: ["$F263-$F290", "coin-start with the bonus round reached by poke and the score set to 19990 (1450:2031=01,2032=01,2036=00,2037=19,2038=99): +10 for each bounce at 2129-3073"]
-        verified_by: [{scene: coin-start, frames: "2129-3073", poke: "1450:2031=01,2032=01,2036=00,2037=19,2038=99"}]
+        confidence: verified
+        evidence: ["$F263-$F290", "coin-start with the bonus round reached by poke and the score set to 19990 (1450:2031=01,2032=01,2036=00,2037=19,2038=99): +10 for each bounce at 2129-3073", "name-entry 1471 (an item), 1578 and 1602 (trampoline landings): real play"]
+        verified_by: [{scene: name-entry, frames: "1471"}]
     level_params: []
     confidence: partial
-    evidence: ["$F263-$F290", "never scored in the masters (idle, coin-start, game-over stay at 00)"]
+    evidence: ["$F263-$F290", "idle, coin-start and game-over stay at 00; name-entry scores in real play from 1471"]
     reimpl:
       object: HudState
       property: score_1up
@@ -7976,7 +7976,7 @@ draw_rules:
     reimpl:
       object: HudState
       property: score_1up
-      note: "emit_hud draws both numbers right-aligned"
+      note: "emit_hud draws both numbers right-aligned; the score row is shown in the frame of the step that scored (take_score_row), the sprites from the step before"
     params: []
 
   - id: hud.round_flags

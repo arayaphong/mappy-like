@@ -620,9 +620,36 @@ int run_headless(const CliOptions& opt, GameSession& session) {
         uint8_t header[40];
         std::vector<std::string> step_sfx;
 
+        FrameDrawList after_list;
         for (uint64_t step = 0; step < opt.headless_frames; ++step) {
+            const bool play_before = session.in_play_mode();
             if (opt.trace_av) {
                 session.collect_draw_commands(draw_list);
+            }
+
+            StateSnapshot snap;
+            if (write_state) {
+                snap = capture_snapshot(session);
+            }
+
+            apply_test_pokes(session, test_pokes, step);
+            const ControlStepEvents ev = script.step_events(step);
+            if (substep_test) {
+                ControlStepEvents hold_ev;
+                hold_ev.p1_input.move_x = ev.p1_input.move_x;
+                session.step(0.37 * kSimStepSec, ev);
+                session.step(0.41 * kSimStepSec, hold_ev);
+                session.step(0.22 * kSimStepSec, hold_ev);
+            } else {
+                session.step(kSimStepSec, ev);
+            }
+
+            if (opt.trace_av) {
+                if (play_before && session.in_play_mode()) {
+                    after_list.clear();
+                    session.collect_draw_commands(after_list);
+                    take_score_row(draw_list, after_list);
+                }
                 sdl_renderer->render_frame(viewport, draw_list);
 
                 if (SDL_MUSTLOCK(target)) {
@@ -647,23 +674,6 @@ int run_headless(const CliOptions& opt, GameSession& session) {
                     exit_code = 2;
                     break;
                 }
-            }
-
-            StateSnapshot snap;
-            if (write_state) {
-                snap = capture_snapshot(session);
-            }
-
-            apply_test_pokes(session, test_pokes, step);
-            const ControlStepEvents ev = script.step_events(step);
-            if (substep_test) {
-                ControlStepEvents hold_ev;
-                hold_ev.p1_input.move_x = ev.p1_input.move_x;
-                session.step(0.37 * kSimStepSec, ev);
-                session.step(0.41 * kSimStepSec, hold_ev);
-                session.step(0.22 * kSimStepSec, hold_ev);
-            } else {
-                session.step(kSimStepSec, ev);
             }
 
             if (write_state) {

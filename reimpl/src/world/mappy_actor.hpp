@@ -71,6 +71,8 @@ public:
     bool is_on_floor() const { return state_ == State::OnFloor; }
     // Mappy has fallen through a broken trampoline: a miss, like being caught.
     bool fell_through() const { return fell_through_; }
+    // Mappy landed on a trampoline this update (fall or hop onto it): 10 points while playing.
+    bool landed_on_trampoline() const { return landed_on_trampoline_; }
     // The way Mappy walked along a floor this update (-1, +1), 0 if he did not walk.
     int walk_dir() const { return walk_dir_; }
     // Drop through an open trap floor; he lands on land_uy (a miss).
@@ -135,6 +137,8 @@ private:
     bool rise_bounced_ = false;
     bool landing_reset_done_ = false;
     bool fell_through_ = false;
+    bool landed_on_trampoline_ = false;
+    bool land_points_next_step_ = false;
     int walk_dir_ = 0;
     double trap_land_uy_ = 240.0;
     bool entry_ledge_enabled_ = false;

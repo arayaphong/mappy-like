@@ -1220,6 +1220,21 @@ def check_name_entry():
           f"name entry times out at 4342 and keeps the blank initials (title at {end})")
 
 
+def check_name_entry_play_pixels():
+    """Task 1 (docs/roadmap.md): the real play of Master(name-entry) from power-on, pixel by pixel,
+    with the master's own inputs and the cats held to its side picks
+    (tests/masters/name-entry.cat-choices). The range grows as bugs are fixed
+    (docs/name-entry-play-fixes.md). Left out for now: 1133, the house caught half drawn (bug E)."""
+    choices = ROOT / "tests" / "masters" / "name-entry.cat-choices"
+    for first, last in ((410, 1132), (1134, 1601)):
+        rc, line = run_diff(REIMPL_BIN, "--master", "name-entry", "--master-start", "410",
+                            "--program-arg=--cat-choices", f"--program-arg={choices}",
+                            "--from", str(first), "--to", str(last))
+        n = last - first + 1
+        check(rc == 0 and f"Matched {n} frames (frames {first}-{last}) with master name-entry" in line,
+              f"reimpl/mappy matches Master(name-entry) real play {first}-{last}: {line[:85]}")
+
+
 def check_name_entry_pixels():
     """Master(name-entry) is real play to TOP 5 row 5 (10840, round 2) with no RAM poke. reimpl
     reaches the same name entry from a round-2 game with the score poked and no life in reserve
@@ -1308,6 +1323,7 @@ def main():
     check_coin_start_play_pixels()
     check_game_over_pixels()
     check_name_entry()
+    check_name_entry_play_pixels()
     check_name_entry_pixels()
     check_play_scene_and_coin_start_gameplay()
     check_hurry_gosenzo_and_rounds()

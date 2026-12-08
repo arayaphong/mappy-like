@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 
 namespace mappy {
 
@@ -84,6 +85,17 @@ const HudState& attract_hud() {
 
 void set_attract_score(int score) {
     g_attract_hud.score_1up = std::max(0, score);
+}
+
+void take_score_row(FrameDrawList& shown, const FrameDrawList& after) {
+    const double row_y = 1.0 / kGridRows;
+    auto in_row = [row_y](const TextDrawCmd& t) { return std::abs(t.rel_y - row_y) < 1e-9; };
+    shown.fg_texts.erase(std::remove_if(shown.fg_texts.begin(), shown.fg_texts.end(), in_row), shown.fg_texts.end());
+    for (const TextDrawCmd& t : after.fg_texts) {
+        if (in_row(t)) {
+            shown.fg_texts.push_back(t);
+        }
+    }
 }
 
 void emit_hud(FrameDrawList& out, const HudState& hud) {

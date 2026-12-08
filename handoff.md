@@ -19,6 +19,22 @@
 
 ## บันทึก
 
+### 2026-12-08: งาน 4.5 เสร็จ (4.5a–f) — กรณีเฉพาะในด่าน 1–2 เห็นด้วยการตั้งค่า RAM, ตัวนับ 4 = 99.6%
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "4.5f: cat falls through a torn trampoline, ..." (แต่ละกรณี commit แยก: 4.5a–f)
+**ทำอะไรไป**
+- แบ่ง 4.5 เป็น 6 กรณีใน `docs/state-catalog-plan.md` และทำทีละกรณี แต่ละแถวขีดฆ่าพร้อมหมายเหตุ "เสร็จ 2026-12-08" บอกคำสั่ง poke
+- 4.5a คลื่น popup ข้าม x `$100` และ popup3 กับ Goro (แถวใหม่ `partial`, กฎสมมติฐาน `microwave.sprite_cocktail`); 4.5b ผ่านด่าน/ถูกจับขณะคลื่นวิ่ง (`name-entry` `5030:2032=01` / `5030:2033=01`); 4.5c Goro ถูกกระแทกผ่าน Mappy (`3725:2201=00,2202=71,2204=E0`); 4.5d `$EB2E` (`1208:2008=E0`); 4.5e ป้าย 1000 ของ Goro (`4080:14FD=80`) และ Goro จับ Mappy (`coin-start` 2200)
+- 4.5f: แมวตกทะลุ (`coin-start` `2200:2234=EE` → `$E85A`/`$E85E`/`$E860`), Goro รอหลังลงพื้น (`idle` `5055:2025=01` → `$E91A`/`$E91F`), กระโดดเข้าแทรมโพลีนเฟรม 8 (`1201:20A1=08`), แยก `$F12D` (x ยืมข้าม `$100`) และ `$E287` (กฎใหม่ `trampoline.redraw_torn` พร้อมแถวในตารางไทย) ออกจากแถวที่ยืนยันแล้วเป็น `partial`
+**ตรวจแล้ว** `check_state_catalog`, `check_write_scan`, `check_scenarios`, `check_range_and_assets`, `check_rom_probe` ผ่าน (ไม่มี MAME); `write-scan`: 2,239/2,247 = 99.6% (เห็นจริง 1,738 + ด้วย poke 501; ไม่เห็น 8; ถูกกฎกัน 29)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** 8 จุดที่เหลือคือ 2.15b TOP5 `$E40B`–`$E478` ซึ่งยังไม่อยู่ในงานใดของแผน; ต่อไปคือ 4.8 ปิดเฟส; ไม่ได้รัน `check_write_scan --with-mame` รอบนี้
+**ข้อควรรู้**
+- แมวในสถานะ 5 (ตก) ตก 2 ต่อเฟรม ตั้ง y ใกล้ `$F0` ก็พอ; Goro ไม่ได้ลงพื้นจากการตกใน `name-entry`/`coin-start` เลย ใช้ `idle` 5052 ที่เดียว
+- `$E90D` ตั้ง `$2225` แต่นับถอยหลัง `$2025` (ไบต์ของ Mappy) ดังนั้นตั้ง `$2025` ไม่ใช่ `$2225`
+- กฎ: แถว verified มี poke ใน `verified_by` ไม่ได้ ต้องแยก PC ออกเป็นแถว `partial` ใหม่ (กฎวาดใหม่ต้องมีแถวในตาราง `knowledge/logic`)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-08, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-08: งาน 4.6 เสร็จ — รอบโบนัสและเหรียญ Gosenzo กรณีเฉพาะเห็นด้วยการตั้งค่า RAM, ตัวนับ 4 = 97.8%
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ต่อจาก commit "Task 4.7: service mode script, system sites seen or blocked with reasons"

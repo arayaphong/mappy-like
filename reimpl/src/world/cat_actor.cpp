@@ -315,7 +315,8 @@ void CatActor::hit_by_door(int dir, bool walked_in) {
     obstacle_floor_uy_ = uy_;
     escape_dir_ = -knock_dir_;
     if (kind_ == Kind::Goro) {
-        patrol_hdir_ = knock_dir_;
+        // He leaves a shaft the way he faces after the knock (against it).
+        patrol_hdir_ = -knock_dir_;
         // His next floor counts from the floor the door knocked him on.
         target_floor_uy_ = uy_;
         waiting_for_rise_ = true;

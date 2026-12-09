@@ -1226,7 +1226,7 @@ def check_name_entry_play_pixels():
     (tests/masters/name-entry.cat-choices). The range grows as bugs are fixed
     (docs/name-entry-play-fixes.md). Left out for now: 1133, the house caught half drawn (bug E)."""
     choices = ROOT / "tests" / "masters" / "name-entry.cat-choices"
-    for first, last in ((410, 1132), (1134, 2003)):
+    for first, last in ((410, 1132), (1134, 3767)):
         rc, line = run_diff(REIMPL_BIN, "--master", "name-entry", "--master-start", "410",
                             "--program-arg=--cat-choices", f"--program-arg={choices}",
                             "--from", str(first), "--to", str(last))

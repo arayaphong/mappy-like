@@ -59,6 +59,8 @@ public:
         int& door_knock_bonus_out;
         // Mappy took an item while Goro hid behind it (1000 points each).
         int& goro_surprise_bonus_out;
+        // The way Mappy is being thrown by a door (-1 left, 1 right), 0 when he is not.
+        int mappy_thrown_dir = 0;
     };
 
     void reset();
@@ -150,7 +152,7 @@ private:
     void step_dip(LiveUpdateContext& ctx);
     bool touches_mappy(const LiveUpdateContext& ctx) const;
     bool reaches_mappy(const LiveUpdateContext& ctx) const;
-    void check_catch_mappy(const LiveUpdateContext& ctx) const;
+    void check_catch_mappy(const LiveUpdateContext& ctx);
     int mappy_side(const LiveUpdateContext& ctx) const;
     int choose_side(const LiveUpdateContext& ctx) const;
     void update_meowky_ai(const LiveUpdateContext& ctx);
@@ -221,6 +223,8 @@ private:
     bool waiting_for_ceil_dip_ = false;
     bool behind_items_ = false;
     bool hop_from_knock_ = false;
+    // Knocked through a thrown Mappy: drawn in the flattened picture until the blink ends.
+    bool bumped_ = false;
     // Where the cat stood at the start of this step and the step before (walking).
     double step_start_wx_ = 0.0;
     double prev_step_start_wx_ = 0.0;
@@ -228,7 +232,6 @@ private:
     bool prev_step_start_walking_ = false;
     bool shut_press_patch_ = false;
     bool sitting_pose_ = false;
-    bool sitting_until_next_step_ = false;
     double hide_timer_sec_ = 0.0;
     double chimney_rest_sec_ = 0.0;
     double chimney_wait_sec_ = 0.0;

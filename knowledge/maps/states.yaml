@@ -2658,7 +2658,7 @@ variables:
       - from: any
         to: "$EC66 / $EC76"
         when: "The brain's touch check finds Mappy in state $0B or $0C (thrown by a door, or rebounding) instead of walking: the cat is knocked like by a door ($0B left, $0C right) and meowky.bumped is set"
-        reimpl: "none: doors do not knock Mappy in reimpl/"
+        reimpl: "CatActor::check_catch_mappy: Mappy thrown (MappyActor::thrown_dir) knocks the cat with bumped set"
         writer_pcs: ["$C26E"]
         decided_at: ["$C260", "$C264"]
         confidence: verified
@@ -2667,7 +2667,7 @@ variables:
       - from: any
         to: "$EC66 / $EC76"
         when: "Goro's touch check finds Mappy in state $0B or $0C: Goro is knocked instead of catching, and meowky.bumped is set"
-        reimpl: "none: doors do not knock Mappy in reimpl/"
+        reimpl: "CatActor::check_catch_mappy (Goro too): Mappy thrown knocks Goro with bumped set"
         writer_pcs: ["$C4DE"]
         decided_at: ["$C4D0", "$C4D4"]
         confidence: partial
@@ -3934,7 +3934,7 @@ variables:
       property: state_
       note: "DoorKnockback = $0B/$0C (knock_dir_), SweptByWave = $10/$11, ChimneyWait = $12; the hit box is ±13 px in reimpl/ world x, measured against the masters (the ROM's ±15 is in its own x, with the cat's x one less)"
     params:
-      - {name: hit_half_width, rom: 15, rom_unit: px, reimpl: 13, reimpl_unit: px, evidence: ["$C8D6-$C8E1", "MicrowaveBeam::hits_cat (idle 2631)"]}
+      - {name: hit_half_width, rom: 15, rom_unit: px, reimpl: 15, reimpl_unit: px, evidence: ["$C8D6-$C8E1", "MicrowaveBeam::hits_cat: whole pixels, 15 for AI cats (name-entry 3759, idle 4666); the how-to's scripted cat keeps 13 (idle 2631)"]}
 
   - id: meowky.x
     kind: game
@@ -5417,7 +5417,7 @@ variables:
       - from: any
         to: 0
         when: "The blink ends ($ED33) or the throw drops into a shaft ($ED3B)"
-        reimpl: "none: reimpl/ has no such knock"
+        reimpl: "CatActor::bumped_ cleared at the blink end and on the throw's drop into a shaft"
         writer_pcs: ["$ED35", "$ED3B"]
         decided_at: ["$ED22", "$ECE6"]
         confidence: verified
@@ -5426,7 +5426,7 @@ variables:
       - from: 0
         to: 1
         when: "Knocked through Mappy ($C26E above)"
-        reimpl: "none"
+        reimpl: "CatActor::check_catch_mappy sets bumped_"
         writer_pcs: ["$C272"]
         decided_at: ["$C260", "$C264"]
         confidence: verified
@@ -5435,7 +5435,7 @@ variables:
       - from: 0
         to: 1
         when: "Goro knocked through Mappy ($C4DE above)"
-        reimpl: "none"
+        reimpl: "CatActor::check_catch_mappy sets bumped_"
         writer_pcs: ["$C4E2"]
         decided_at: ["$C4D0", "$C4D4"]
         confidence: partial
@@ -5446,8 +5446,8 @@ variables:
     evidence: ["$ED35", "$ED3B", "set at $C272/$C4E2 (2.8)"]
     reimpl:
       object: CatActor
-      property: null
-      note: "Not modelled"
+      property: bumped_
+      note: "Picks the bumped knock and blink tiles; set through Mappy, cleared at the blink end or the drop into a shaft (name-entry 3727)"
     params: []
 
   - id: meowky.door_push
@@ -5673,7 +5673,7 @@ variables:
       - from: any
         to: "side bits flipped (XOR $0A)"
         when: "His event handler sees him rising after an event with a bit of $32 (a turn on the floor 2/3, a wall $10 or door $20 rebound): he leaves the other way. The target floor is then event_y + $20 after a ceiling bounce (bit 3), else event_y + $20 (at most $E0) when bit 2 is set, event_y - $20 when not"
-        reimpl: "CatActor (patrol_hdir_ set by the turn or rebound; target_floor_uy_ +/- kFloorSpacing by patrol_vdir_)"
+        reimpl: "CatActor (patrol_hdir_ set by the turn or rebound; target_floor_uy_ is the floor of the turn or door knock, +/- kFloorSpacing by patrol_vdir_; name-entry 2174, 3607)"
         writer_pcs: ["$C4FF"]
         decided_at: ["$C4F0", "$C4F8"]
         confidence: verified

@@ -358,16 +358,20 @@ void MappyActor::update(double dt_sec,
 
             double next_wx = wx_ + input.move_x * walk_speed_px_per_sec_ * dt_sec;
 
-            // Closed-door horizontal blocking on the current floor.
-            for (const Door& d : doors) {
-                if (!d.is_closed() || std::abs(d.floor_uy() - uy_) >= 6.0) {
-                    continue;
-                }
-                const double h_wx = d.hinge_wx();
-                if (input.move_x < 0 && wx_ >= h_wx + 4.0 - 1e-6 && next_wx < h_wx + 4.0) {
-                    next_wx = h_wx + 4.0;
-                } else if (input.move_x > 0 && wx_ <= h_wx - 16.0 + 1e-6 && next_wx > h_wx - 16.0) {
-                    next_wx = h_wx - 16.0;
+            // Closed-door blocking on the current floor: the game looks at the tile column ahead
+            // (his own column walking left, the one under his right edge walking right) and holds
+            // him while it is a shut door's hinge column and his x is at 6 or 7 within a column.
+            {
+                const int gx = static_cast<int>(std::floor(wx_ + 1.0 + 1e-6));
+                const int ahead_col = (input.move_x < 0 ? gx : gx + 15) >> 3;
+                for (const Door& d : doors) {
+                    if (!d.is_closed() || std::abs(d.floor_uy() - uy_) >= 6.0) {
+                        continue;
+                    }
+                    const int hinge_col = static_cast<int>(std::floor(d.hinge_wx() / 8.0 + 1e-6));
+                    if (ahead_col == hinge_col && (gx & 7) >= 6) {
+                        next_wx = wx_;
+                    }
                 }
             }
 
@@ -659,6 +663,8 @@ void MappyActor::update(double dt_sec,
                 moving_visual_ = false;
                 walk_pose_ = kStandPose;
                 walk_counter_ = kWalkCounterAfterKnock;
+                // He walks on in the same step the knock ends.
+                update(dt_sec, input, layout, doors, mansion_trampolines, sfx_out);
                 return;
             }
             wx_ = knock_origin_wx_ + knock_dir_ * kDoorKnockDx[static_cast<std::size_t>(step)];
@@ -796,12 +802,22 @@ int counter_pose(int start, int steps, int initial) {
 }
 }  // namespace
 
-double MappyActor::shaft_lead_uy(double dt_sec) const {
+double MappyActor::shaft_lead_uy(double dt_sec, const MansionLayout& layout) const {
     if (state_ == State::ShaftFall) {
         return uy_ + shaft_speed_px_per_sec_ * dt_sec;
     }
     if (state_ == State::TrampolineRise && !rise_exit_ready_ && rise_aim_dir_ == 0) {
         return uy_ - shaft_speed_px_per_sec_ * dt_sec;
+    }
+    if (state_ == State::HopOffLedge && shaft_idx_ < layout.shafts.size()) {
+        // The next point of the hop, or the top of the fall it ends in off a floor above the
+        // shaft's own (off the shaft's own floor it ends in a dip; the height now stands).
+        const double next_sec = state_sec_ + dt_sec;
+        if (next_sec + kTimeEpsilon < kHopDurationSec) {
+            return arc_origin_uy_ + sample_curve(kHopArc, next_sec).y;
+        }
+        const bool from_own_floor = arc_origin_uy_ >= layout.shafts[shaft_idx_].bottom_floor_uy - 1.0;
+        return from_own_floor ? uy_ : arc_origin_uy_ + 2.0;
     }
     if (state_ == State::BounceToFloor && !entry_jump_) {
         // The next point of the arc out, or the floor at its end.
@@ -840,19 +856,24 @@ int MappyActor::door_knock_dir(const std::vector<Door>& doors, bool standing) co
     const int dir = facing_right_ ? 1 : -1;
     const int col = static_cast<int>(std::floor((wx_ + 1.0 + 8.0) / 8.0 + 1e-6));
     for (const Door& d : doors) {
-        if (d.is_power() || std::abs(d.floor_uy() - uy_) >= 6.0) {
+        if ((d.is_power() && !standing) || std::abs(d.floor_uy() - uy_) >= 6.0) {
             continue;
         }
         const int ahead = (static_cast<int>(std::floor(d.wx() / 8.0 + 1e-6)) - col) * dir;
         if (ahead < 0 || ahead > 2) {
             continue;
         }
-        const int swing = d.swing_frame();
+        const int swing = d.mappy_swing_frame();
         if (standing) {
             // Standing: a door asked to move whose leaf shows ahead, hinged on the far side,
-            // throws him back while it swings at him (0-2) and forward once past open.
+            // throws him back while it swings at him (0-2) and forward once past open. Shut,
+            // the leaf is only in the hinge column: it counts when that is his front column.
             const bool far_hinge = d.opens_right() ? (dir < 0) : (dir > 0);
-            if ((d.is_opening() || d.is_closing()) && swing >= 1 && far_hinge) {
+            const int gx = static_cast<int>(std::floor(wx_ + 1.0 + 1e-6));
+            const int front_col = (dir < 0 ? gx : gx + 15) >> 3;
+            const int hinge_col = static_cast<int>(std::floor(d.hinge_wx() / 8.0 + 1e-6));
+            if ((d.is_opening() || d.is_closing()) && (swing >= 1 || front_col == hinge_col)
+                && far_hinge) {
                 return swing <= 2 ? -dir : dir;
             }
             continue;

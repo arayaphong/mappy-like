@@ -62,12 +62,14 @@ public:
             const double left_stop_wx = kFollowColumnPx + 1.0;
             const double right_stop_wx = max_scroll_px_ + kFollowColumnPx;
             const bool at_right_stop = has_target_ && scroll_px_ >= max_scroll_px_;
+            const bool was_left_stop = has_target_ && scroll_px_ <= 1.0;
             if (!has_target_) {
                 scroll_px_ = std::clamp(target_wx - kFollowColumnPx, 1.0, max_scroll_px_);
             } else if (target_wx < target_wx_) {
-                if (target_wx <= left_stop_wx + kStopEpsPx) {
+                // Walking back in it follows one pixel further than where it started going out.
+                if (target_wx <= left_stop_wx - 1.0 + kStopEpsPx) {
                     scroll_px_ = 1.0;
-                } else if (target_wx < right_stop_wx) {
+                } else if (target_wx < right_stop_wx - kStopEpsPx) {
                     scroll_px_ = std::max(1.0, scroll_px_ + (target_wx - target_wx_));
                 }
             } else if (target_wx > target_wx_) {
@@ -78,9 +80,18 @@ public:
                 }
             }
             const bool left_right_stop = at_right_stop && scroll_px_ < max_scroll_px_;
+            // The player's own scroll also moves by his step, from its left stop: a step of
+            // more than a pixel out of it (a door throw) leaves him that much further along.
+            const double player_left_wx = kFollowColumnPx + kPlayerMinScrollPx;
+            const bool left_player_stop = has_target_ && target_wx_ < player_left_wx - kStopEpsPx
+                && target_wx > player_left_wx + kStopEpsPx;
+            const double prev_target_wx = target_wx_;
             target_wx_ = target_wx;
             has_target_ = true;
-            if (scroll_px_ <= 1.0 || scroll_px_ >= max_scroll_px_) {
+            if (left_player_stop) {
+                player_column_shift_px_ = player_left_wx - prev_target_wx;
+            } else if ((scroll_px_ <= 1.0 && was_left_stop) || scroll_px_ >= max_scroll_px_) {
+                // Back at the left stop the player's scroll follows it a step later.
                 player_column_shift_px_ = 0.0;
             } else if (left_right_stop) {
                 // Leaving the right stop the player keeps the column he reached there.

@@ -150,9 +150,12 @@ Door::UpdateEvents Door::update(double dt_sec) {
     }
     same_frame_draw_ = same_frame_due_;
     same_frame_due_ = false;
+    progress_before_ = progress_;
+    moved_by_beat_ = false;
     // One swing step for each beat of the door clock since the last update.
     const long new_beats = DoorClock::beats() - swing_seen_beats_;
     swing_seen_beats_ = DoorClock::beats();
+    moved_by_beat_ = new_beats > 0 && !same_frame_draw_;
     if (closing_) {
         progress_ = std::max(0.0, progress_ - static_cast<double>(new_beats));
         if (progress_ <= kTimeEpsilon) {

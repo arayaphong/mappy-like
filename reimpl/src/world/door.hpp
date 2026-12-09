@@ -43,6 +43,13 @@ public:
         const int p = static_cast<int>(progress_ + 0.5);
         return closing_ ? (p >= 3 ? 3 : 6 - p) : p;
     }
+    // The swing Mappy sees: he runs a step behind the doors, so a beat they took in the last
+    // step (other than one he asked for on his own frame) is not his yet.
+    int mappy_swing_frame() const {
+        const double p0 = moved_by_beat_ ? progress_before_ : progress_;
+        const int p = static_cast<int>(p0 + 0.5);
+        return closing_ ? (p >= 3 ? 3 : 6 - p) : p;
+    }
     // Shutting and past the open frame.
     bool has_swung_shut() const { return closing_ && progress_ < 3.0 - 1e-6; }
     bool is_open() const { return !closing_ && progress_ >= 3.0; }
@@ -95,6 +102,8 @@ private:
     bool fired_microwave_ = false;
     bool mappy_request_ = false;
     bool same_frame_due_ = false;
+    double progress_before_ = 0.0;
+    bool moved_by_beat_ = false;
     bool same_frame_draw_ = false;
 
     long swing_seen_beats_ = 0;

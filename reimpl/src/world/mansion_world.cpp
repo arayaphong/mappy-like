@@ -250,7 +250,8 @@ void MansionWorld::knock_cats_at_door(const Door& door, int swing_dir) {
         const bool in_swing = (swing_dir > 0)
                             ? (cat.wx() >= door.wx() - 4.0 && cat.wx() <= door.wx() + 24.0)
                             : (cat.wx() <= door.wx() + 28.0 && cat.wx() >= door.wx() - 2.0);
-        if (same_floor && in_swing) {
+        // A live cat that is already thrown or stunned is not hit again (the door check is the walk's).
+        if (same_floor && in_swing && (cat.is_knockable() || !cat.is_live_ai())) {
             if (cat.is_knockable()) {
                 ++knocked;
             }
@@ -477,10 +478,11 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         mappy_.wx(),
         mappy_.uy(),
         !mappy_.is_on_floor(),
-        mappy_.shaft_lead_uy(dt_sec),
+        mappy_.shaft_lead_uy(dt_sec, layout_),
         mappy_caught_,
         door_knock_bonus,
         goro_surprise_bonus,
+        mappy_.thrown_dir(),
     };
     auto update_cat = [&](CatActor& cat) {
         if (cat.is_live_ai()) {
@@ -598,7 +600,7 @@ void MansionWorld::follow_mappy() {
 void MansionWorld::resolve_microwave(const MicrowaveBeam::StepResult& mw_res) {
     for (CatActor& cat : cats_) {
         if (cat.is_active() && !cat.is_swept() &&
-            microwave_.hits_cat(cat.wx(), cat.uy(), camera_.scroll_px())) {
+            microwave_.hits_cat(cat.wx(), cat.uy(), camera_.scroll_px(), cat.is_live_ai())) {
             cat.sweep_by_microwave(microwave_.dir());
         }
     }
@@ -641,10 +643,11 @@ void MansionWorld::step_microwave_only(double dt_sec) {
         mappy_.wx(),
         mappy_.uy(),
         !mappy_.is_on_floor(),
-        mappy_.shaft_lead_uy(dt_sec),
+        mappy_.shaft_lead_uy(dt_sec, layout_),
         mappy_caught_,
         door_knock_bonus,
         goro_surprise_bonus,
+        mappy_.thrown_dir(),
     };
     // Every other cat is parked; the ones the wave carries keep moving with it.
     for (CatActor& cat : cats_) {

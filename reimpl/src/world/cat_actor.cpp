@@ -220,7 +220,7 @@ void CatActor::reset() {
     waiting_for_ceil_dip_ = false;
     behind_items_ = false;
     sitting_pose_ = false;
-    sitting_until_next_step_ = false;
+    bumped_ = false;
     hide_timer_sec_ = 0.0;
     chimney_rest_sec_ = 0.0;
     chimney_wait_sec_ = 0.0;
@@ -372,12 +372,8 @@ void CatActor::sweep_by_microwave(int dir) {
         return;
     }
 
+    // The wave takes it after its move this step; the next step only marks it carried.
     state_ = State::SweptByWave;
-    // The wave takes the cat before its move this step: it leaves from where it was last shown.
-    if (shown_live) {
-        wx_ = shown_.wx;
-        uy_ = shown_.uy;
-    }
 }
 
 void CatActor::enter_chimney_wait(int slot_index) {
@@ -495,7 +491,7 @@ bool CatActor::reaches_mappy(const LiveUpdateContext& ctx) const {
     return std::abs(dx) <= 4.0;
 }
 
-void CatActor::check_catch_mappy(const LiveUpdateContext& ctx) const {
+void CatActor::check_catch_mappy(const LiveUpdateContext& ctx) {
     if (state_ != State::Walk) {
         return;
     }
@@ -503,6 +499,14 @@ void CatActor::check_catch_mappy(const LiveUpdateContext& ctx) const {
         return;
     }
     if (reaches_mappy(ctx)) {
+        if (ctx.mappy_thrown_dir != 0) {
+            // A door is throwing him: the cat is knocked the same way instead (no points).
+            hit_by_door(ctx.mappy_thrown_dir, true);
+            bumped_ = true;
+            // The brain throws it after this step's move: it starts from where it stands.
+            state_sec_ = -kSimStepSec;
+            return;
+        }
         ctx.mappy_caught_out = true;
     }
 }
@@ -724,8 +728,8 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
         case AiGoal::SurprisedBehindItem:
             hide_timer_sec_ -= dt_sec;
             if (hide_timer_sec_ <= 1e-9) {
-                // The first step out still shows him sitting; the walk poses start on the next.
-                sitting_until_next_step_ = true;
+                // He shows sitting until his walk count writes its next pose (the count runs on
+                // from before he sat down).
                 move_dir_ = patrol_hdir_;
                 facing_right_ = (move_dir_ > 0);
                 state_ = State::Walk;
@@ -778,7 +782,10 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             break;
 
         case State::SweptByWave:
-            wx_ += move_dir_ * kWaveCarrySpeedPxPerSec * dt_sec;
+            state_sec_ += dt_sec;
+            if (state_sec_ > kSimStepSec + 1e-9) {
+                wx_ += move_dir_ * kWaveCarrySpeedPxPerSec * dt_sec;
+            }
             break;
 
         case State::DoorKnockback: {
@@ -817,6 +824,12 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 if ((knock_dir_ < 0 && std::floor(wx_ + 1e-6) <= min_wx) || (knock_dir_ > 0 && wx_ >= max_wx)) {
                     const double edge_wx = (knock_dir_ < 0) ? min_wx : max_wx;
                     const TrampolineShaftDef* sh = find_ledge_shaft(ctx.layout, edge_wx, uy_, knock_dir_);
+                    if (sh != nullptr && std::abs(sh->bottom_floor_uy - uy_) <= 2.0) {
+                        // On the shaft's own floor (by its trampoline) the edge ends the throw
+                        // where it got to.
+                        state_sec_ = kKnockbackDurationSec;
+                        break;
+                    }
                     // Off the ledge over a shaft the hop starts where the knock left it.
                     if (sh == nullptr || knock_dir_ > 0 || wx_ < edge_wx) {
                         wx_ = edge_wx;
@@ -825,6 +838,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                         move_dir_ = knock_dir_;
                         begin_hop_off_ledge(*sh, knock_dir_);
                         hop_from_knock_ = true;
+                        bumped_ = false;
                         return;
                     }
                     state_sec_ = kKnockbackDurationSec;
@@ -853,7 +867,8 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 state_ = State::Walk;
                 state_sec_ = 0.0;
                 anim_count_ = 0;
-                anim_pose_ = 6;
+                anim_pose_ = bumped_ ? 8 : 6;
+                bumped_ = false;
                 anim_flip_ = facing_right_;
                 anim_tick_sec_ = 0.0;
                 move_dir_ = knock_dir_;
@@ -1232,6 +1247,8 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                                 // Turning back keeps him under the items (he comes out from under
                                 // them only after a hide or at a hop).
                                 patrol_hdir_ = move_dir_;
+                                // His next floor counts from the floor he turned on.
+                                target_floor_uy_ = uy_;
                                 waiting_for_rise_ = true;
                                 ai_goal_ = AiGoal::Patrol;
                                 sitting_pose_ = false;
@@ -1321,10 +1338,6 @@ void CatActor::update_live(double dt_sec, LiveUpdateContext& ctx) {
     prev_step_start_walking_ = step_start_walking_;
     step_start_wx_ = wx_;
     step_start_walking_ = state_ == State::Walk;
-    if (sitting_until_next_step_) {
-        sitting_until_next_step_ = false;
-        sitting_pose_ = false;
-    }
 
     if (!is_swept() && state_ != State::BellStunned && state_ != State::TrapFall
         && state_ != State::TrapStunned) {
@@ -1402,13 +1415,17 @@ int CatActor::select_sprite_frame() const {
 
         case State::DoorKnockback:
         case State::Stunned:
-            return 6;
+            return bumped_ ? 8 : 6;
 
         case State::Blinking: {
             const int blink_ticks = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
             // The blink count runs down from 45; the cat is hidden while bit 2 of the count is clear.
             const int count = 45 - blink_ticks;
-            return (blink_ticks > 0 && count > 0 && (count & 4) == 0) ? 9 : 6;
+            const bool dark = blink_ticks > 0 && count > 0 && (count & 4) == 0;
+            if (bumped_) {
+                return (dark && kind_ == Kind::Meowky) ? 10 : 8;
+            }
+            return dark ? 9 : 6;
         }
 
         case State::HopOffLedge:
@@ -1528,6 +1545,7 @@ void CatActor::advance_walk_anim(double dt_sec) {
             anim_count_ = (anim_count_ + 4) & 0xFF;
             anim_pose_ = (anim_count_ & 0x0C) >> 2;
             anim_flip_ = (move_dir_ > 0);
+            sitting_pose_ = false;
         }
     }
 }

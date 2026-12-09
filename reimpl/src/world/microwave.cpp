@@ -114,14 +114,23 @@ MicrowaveBeam::StepResult MicrowaveBeam::update(double dt_sec, double scroll_px)
     return res;
 }
 
-bool MicrowaveBeam::hits_cat(double cat_wx, double cat_uy, double scroll_px) const {
+bool MicrowaveBeam::hits_cat(double cat_wx, double cat_uy, double scroll_px, bool live_cat) const {
     if (!active_) {
         return false;
     }
     if (wx_ + 17.0 < scroll_px || wx_ > scroll_px + kRefW) {
         return false;
     }
-    return cat_uy >= uy_ - 12.0 && cat_uy <= uy_ + 28.0 && std::abs(wx_ - cat_wx) <= 13.0;
+    if (!live_cat) {
+        // A cat the how-to moves by script keeps the plain distance test.
+        return cat_uy >= uy_ - 12.0 && cat_uy <= uy_ + 28.0 && std::abs(wx_ - cat_wx) <= 13.0;
+    }
+    // The game compares whole pixels, the wave where its next step puts it (it is drawn a
+    // step behind the cats) and the cat at its own x: 15 px either side.
+    const double v = (speed_px_per_sec_ > 0.0) ? speed_px_per_sec_ : kBeamSpeedPxPerSec;
+    const double wave_x = std::floor(wx_ + dir_ * v * kSimStepSec - 1.0 + 1e-6);
+    const double cat_x = std::floor(cat_wx - 1.0 + 1e-6);
+    return cat_uy >= uy_ - 12.0 - 1e-6 && cat_uy <= uy_ + 28.0 + 1e-6 && std::abs(wave_x - cat_x) <= 15.0;
 }
 
 int MicrowaveBeam::start_score_popup(int swept_count,

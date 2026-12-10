@@ -14,13 +14,13 @@ constexpr std::array<int, 10> kWaveScorePoints = {
 };
 constexpr double kBeamSpeedPxPerSec = 1.25 / kSimStepSec;
 constexpr double kScoreSpeedPxPerSec = 3.0 / kSimStepSec;
-constexpr int kScorePaletteLeadSteps = 7;
 constexpr double kScoreColourStopPx = -20.0;
 }  // namespace
 
 void MicrowaveBeam::reset() {
     active_ = false;
     at_right_edge_ = false;
+    score_holds_first_step_ = false;
     score_from_right_edge_ = false;
     start_wx_ = 0.0;
     wx_ = 0.0;
@@ -44,6 +44,7 @@ void MicrowaveBeam::reset() {
 void MicrowaveBeam::fire(double wx, double uy, int dir) {
     active_ = true;
     at_right_edge_ = false;
+    last_scroll_px_ = -1.0e9;
     start_wx_ = wx;
     uy_ = uy;
     dir_ = (dir >= 0) ? 1 : -1;
@@ -65,14 +66,20 @@ MicrowaveBeam::StepResult MicrowaveBeam::update(double dt_sec, double scroll_px)
             res.beam_finished = true;
             return res;
         }
+        // Past the left edge by its width (whole pixels, against the scroll the last step saw)
+        // it ends where it stands, before it moves.
+        const double prev_scroll_px = last_scroll_px_;
+        last_scroll_px_ = scroll_px;
+        if (std::floor(wx_ - 1.0 + 1e-6) + 18.0 < prev_scroll_px) {
+            active_ = false;
+            score_holds_first_step_ = true;
+            res.beam_finished = true;
+            return res;
+        }
         age_sec_ += dt_sec;
         wx_ = start_wx_ + dir_ * (age_sec_ * v);
-        // It ends once it has gone off the screen: past the left edge by its width, or a pixel
-        // past the right edge.
-        if (wx_ + 15.5 < scroll_px) {
-            active_ = false;
-            res.beam_finished = true;
-        } else if (wx_ >= scroll_px + kRefW + 1.0 - 1e-6) {
+        // A pixel past the right edge it ends on the next step.
+        if (wx_ >= scroll_px + kRefW + 1.0 - 1e-6) {
             at_right_edge_ = true;
         }
     }
@@ -80,14 +87,18 @@ MicrowaveBeam::StepResult MicrowaveBeam::update(double dt_sec, double scroll_px)
     if (score_active_) {
         score_scroll_px_ = scroll_px;
         // Its colours stop cycling once the lead number is well past the left edge.
-        if (!(score_dir_ < 0 && score_wx_ - scroll_px <= kScoreColourStopPx)) {
+        if (!score_holds_first_step_ && !(score_dir_ < 0 && score_wx_ - scroll_px <= kScoreColourStopPx)) {
             score_age_sec_ += dt_sec;
         }
         if (score_from_right_edge_) {
             score_from_right_edge_ = false;
             score_wx_ = scroll_px + kRefW - 1.0;
         }
-        score_wx_ += score_dir_ * kScoreSpeedPxPerSec * dt_sec;
+        if (score_holds_first_step_) {
+            score_holds_first_step_ = false;
+        } else {
+            score_wx_ += score_dir_ * kScoreSpeedPxPerSec * dt_sec;
+        }
 
         if (score_dir_ < 0) {
             const double right_edge = scroll_px + kRefW;
@@ -108,7 +119,10 @@ MicrowaveBeam::StepResult MicrowaveBeam::update(double dt_sec, double scroll_px)
                 score_active_ = false;
             }
         } else {
-            if (!score_slot1_active_ && (score_wx_ - scroll_px) >= 13.0) {
+            // Its distance from the left edge is taken unsigned: one still left of the edge
+            // counts as far in.
+            const double from_left = score_wx_ - scroll_px;
+            if (!score_slot1_active_ && (from_left >= 13.0 || from_left < 0.0)) {
                 score_slot1_active_ = true;
             }
             if (score_has_goro_ && score_slot1_active_ && !score_slot2_active_ &&
@@ -164,6 +178,8 @@ int MicrowaveBeam::start_score_popup(int swept_count,
     score_has_goro_ = goro_included;
     score_uy_ = uy_ + 6.0;
     score_age_sec_ = 0.0;
+    // A wave that went right ended a step after it passed the edge: that step is not in its count.
+    score_lead_steps_ = (static_cast<int>(std::floor(age_sec_ / kSimStepSec + 1e-6)) - (dir_ > 0 ? 1 : 0)) % 12;
     score_scroll_px_ = scroll_px;
     score_slot1_active_ = false;
     score_slot2_active_ = false;
@@ -194,8 +210,8 @@ void MicrowaveBeam::emit_draw(FrameDrawList& out, const Camera& cam) const {
 
     if (score_active_) {
         const int age_int = static_cast<int>(std::floor(score_age_sec_ / kSimStepSec + 1e-6));
-        // Three colours, four steps each, starting a step into the second.
-        const int pal = ((age_int + kScorePaletteLeadSteps) / 4) % 3;
+        // Three colours, four steps each, counted on from the wave's own colour count.
+        const int pal = ((age_int + score_lead_steps_) / 4) % 3;
         auto emit_tile = [&](int sprite_slot, double tile_wx) {
             const double sx = cam.sprite_to_screen_x(tile_wx);
             if (sx + 16.0 <= 0.0 || sx >= kRefW) {

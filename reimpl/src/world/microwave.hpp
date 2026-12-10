@@ -48,6 +48,12 @@ private:
     double score_wx_ = 0.0;
     bool score_from_right_edge_ = false;
     bool at_right_edge_ = false;
+    // The scroll the last step saw: the left-edge end looks at it before the wave moves.
+    double last_scroll_px_ = 0.0;
+    // A wave that ended past the left edge: its score holds still for its first step.
+    bool score_holds_first_step_ = false;
+    // The wave's colour count when it ended: the score's colours go on from it.
+    int score_lead_steps_ = 0;
     double score_uy_ = 230.0;
     double score_age_sec_ = 0.0;
     double score_scroll_px_ = 0.0;

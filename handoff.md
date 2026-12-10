@@ -19,6 +19,19 @@
 
 ## บันทึก
 
+### 2026-12-10: แก้เฟรม 5037 (คะแนนคลื่น) ข้อ 4 ที่เจ้าของงานเลือก: `name-entry` ตรงถึง 5208
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1: wave ending at the left edge and its score popup (name-entry to 5208)"
+**ทำอะไรไป**
+- บั๊ก BF: คลื่นที่วิ่งไปซ้ายหมดที่ขอบซ้ายตามกฎ ROM (`$C89B`) ป้ายคะแนนหยุดนิ่งสเต็ปแรก สีนับต่อจากคลื่น (`$C9EE`) และช่องตัวเลขที่สองเทียบแบบไม่มีเครื่องหมาย (`$CA8D`) รายละเอียดใน `docs/name-entry-play-fixes.md`
+- `check_name_entry_play_pixels` ขยายเป็น 1134-5208
+**ตรวจแล้ว** pixel-diff `name-entry` 410-1132 และ 1134-5208, demo 1975-3639, idle 3641-6311 ตรง; `check_trace_state.py`, `check_scenarios.py`, `check_range_and_assets.py` ผ่าน; `fuzz-playtest.py` 8/13 (5 ฉากเดิมของปัญหา FZ) ไม่ได้รัน `check_rom_probe.py`, `check_rom_map.py` รอบนี้ (ไม่ได้แตะส่วนนั้น)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- เฟรม 5209 ยังต่าง (จุดเล็ก x 19-23 y 147-153 ของ raster) ยังไม่ได้ดู ตามที่สั่งให้ทำข้อเดียว
+- อื่นๆ เหมือนบันทึกก่อนหน้า (`states.yaml`, ปัญหา FZ, บั๊ก E)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-10, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-10: แก้ฉาก `goro_surprise_r1` ที่ล้มหลังบั๊ก AX (ข้อ 3 ที่เจ้าของงานเลือก)
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "fuzz-playtest: count Goro's surprise from the touch step"

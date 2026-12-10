@@ -75,7 +75,7 @@ public:
             } else if (target_wx > target_wx_) {
                 if (target_wx + kStopEpsPx >= right_stop_wx) {
                     scroll_px_ = max_scroll_px_;
-                } else if (target_wx > left_stop_wx) {
+                } else if (target_wx > left_stop_wx - 1.0 + kStopEpsPx) {
                     scroll_px_ = std::min(max_scroll_px_, scroll_px_ + (target_wx - target_wx_));
                 }
             }

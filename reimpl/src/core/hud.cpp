@@ -110,9 +110,13 @@ void take_same_frame_tiles(FrameDrawList& shown, const FrameDrawList& after, boo
         if (!d.same_frame) {
             continue;
         }
+        // The same door, found by its place in the house: the scroll may have moved this step,
+        // and the picture stays where the shown frame puts it.
         for (DoorDrawCmd& s : shown.bg_doors) {
-            if (std::abs(s.rel_x - d.rel_x) < 1e-9 && std::abs(s.rel_y - d.rel_y) < 1e-9) {
+            if (std::abs(s.wx - d.wx) < 1e-9 && std::abs(s.rel_y - d.rel_y) < 1e-9) {
+                const double shown_rel_x = s.rel_x;
                 s = d;
+                s.rel_x = shown_rel_x;
             }
         }
     }

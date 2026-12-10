@@ -901,11 +901,14 @@ int MappyActor::door_knock_dir(const std::vector<Door>& doors, bool standing) co
             continue;
         }
         const int ahead = (static_cast<int>(std::floor(d.wx() / 8.0 + 1e-6)) - col) * dir;
-        // Standing, the hinge column under his front edge counts wherever the door's left tile is.
+        // Standing, a door counts when the column under his front edge is in its block (the
+        // hinge column and the two it opens over), wherever the door's left tile is.
         const int front_gx = static_cast<int>(std::floor(wx_ + 1.0 + 1e-6));
-        const bool front_on_hinge = ((dir < 0 ? front_gx : front_gx + 15) >> 3)
-                                    == static_cast<int>(std::floor(d.hinge_wx() / 8.0 + 1e-6));
-        if ((ahead < 0 || ahead > 2) && !(standing && front_on_hinge)) {
+        const int front_col_s = (dir < 0 ? front_gx : front_gx + 15) >> 3;
+        const int hinge_col_s = static_cast<int>(std::floor(d.hinge_wx() / 8.0 + 1e-6));
+        const int block_lo = d.opens_right() ? hinge_col_s : hinge_col_s - 2;
+        const bool front_in_block = front_col_s >= block_lo && front_col_s <= block_lo + 2;
+        if ((ahead < 0 || ahead > 2) && !(standing && front_in_block)) {
             continue;
         }
         const int swing = d.mappy_swing_frame();

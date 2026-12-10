@@ -51,9 +51,9 @@ constexpr double kDeathFreezeSec = kDeathShockStep * kSimStepSec;
 constexpr double kDeathLifeTakenSec = 294.0 * kSimStepSec;
 constexpr double kDeathTotalSec = 296.0 * kSimStepSec;
 
-constexpr double kClearHideCatsSec = 90.0 * kSimStepSec;
-constexpr double kClearFanfareSec = 100.0 * kSimStepSec;
-constexpr double kClearTotalSec = 249.0 * kSimStepSec;
+constexpr double kClearHideCatsSec = 93.0 * kSimStepSec;
+constexpr double kClearFanfareSec = 103.0 * kSimStepSec;
+constexpr double kClearTotalSec = 253.0 * kSimStepSec;
 
 // Game over, counted in steps from the end of the death sequence: with no life left the
 // sequence ends three steps sooner than for a respawn (no new life is set up). Step 0 shows the
@@ -760,7 +760,6 @@ double PlayScene::advance(double dt_sec) {
                     death_life_taken_ = false;
                 } else if (world_.items().all_collected()) {
                     stop_all_bgm();
-                    hud.show_1up_label = true;
                     world_.set_frozen(true);
                     phase_ = Phase::RoundClear;
                     phase_sec_ = 0.0;
@@ -871,8 +870,14 @@ double PlayScene::advance(double dt_sec) {
                 } else if (!clear_fanfare_played_ && phase_sec_ + kTimeEpsilon < kClearFanfareSec) {
                     step_dt = std::min(step_dt, kClearFanfareSec - phase_sec_);
                 }
+                if (phase_sec_ <= kTimeEpsilon && step_dt > kTimeEpsilon) {
+                    // The cats show where the clearing step left them.
+                    world_.catch_up_shown();
+                }
                 phase_sec_ += step_dt;
                 remaining -= step_dt;
+                // The 1UP label keeps blinking while the house waits.
+                play_elapsed_sec_ += step_dt;
 
                 if (!clear_cats_hidden_ && phase_sec_ + kTimeEpsilon >= kClearHideCatsSec) {
                     clear_cats_hidden_ = true;
@@ -945,7 +950,7 @@ double PlayScene::advance(double dt_sec) {
         const double t = story_clock_sec_ - kStoryBlinkLagSec;
         world_.hud().show_1up_label =
             t < 0.0 || (static_cast<int>(std::floor(t / kBlink1UpIntervalSec + 1e-6)) & 1) != 0;
-    } else if (phase_ == Phase::ActivePlay && !demo_) {
+    } else if ((phase_ == Phase::ActivePlay || phase_ == Phase::RoundClear) && !demo_) {
         // The label shows the time after this step.
         world_.hud().show_1up_label = one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
     }

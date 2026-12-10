@@ -787,6 +787,8 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             if (chimney_wait_sec_ <= 0.0) {
                 begin_shaft_fall(wx_, kChimneySpawnUy);
                 anim_count_ = kChimneyDropPoseCount;
+                // Its facing stays the one the wave left it with until its first fall pose change.
+                anim_flip_ = frozen_flip_;
                 ai_goal_ = (kind_ == Kind::Goro) ? AiGoal::Patrol : AiGoal::ChaseMappy;
                 waiting_for_rise_ = false;
                 waiting_for_ceil_dip_ = false;
@@ -1282,8 +1284,11 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                         (move_dir_ < 0 && d.opens_right()) || (move_dir_ > 0 && !d.opens_right());
                     // Walking right, once the leaf shows its front column reaches the door's own column.
                     const double right_from = (d.swing_frame() >= 1) ? (d.wx() - 7.0) : (hinge - 14.0);
+                    // Walking left, once the leaf has swung out two columns it meets the front
+                    // column there.
+                    const double left_to = (d.swing_frame() >= 2) ? (hinge + 24.0) : (hinge + 13.0);
                     const bool in_swing = (move_dir_ < 0)
-                        ? (whole_wx >= hinge - 11.0 && whole_wx <= hinge + 13.0)
+                        ? (whole_wx >= hinge - 11.0 && whole_wx <= left_to)
                         : (whole_wx >= right_from && whole_wx <= hinge + 6.0);
                     if (swings_against && in_swing) {
                         if (d.mappy_request_pending()) {

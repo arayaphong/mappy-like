@@ -226,6 +226,7 @@ void Door::emit_draw(FrameDrawList& out, const Camera& cam) const {
     cmd.closed_color_idx = closed_color_idx_;
     cmd.leaf_palette = leaf_palette_;
     cmd.same_frame = same_frame_draw_;
+    cmd.wx = wx_;
     out.bg_doors.push_back(cmd);
 }
 

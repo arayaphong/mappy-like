@@ -156,7 +156,8 @@ bool ItemSystem::badge_on_screen(const Instance& inst, const Camera& cam) const 
     if (!visible_ || !inst.collected || inst.mult_badge < 0 || inst.popup_sec + kTimeEpsilon >= kMultiplierBadgeSec) {
         return false;
     }
-    const double mx = cam.sprite_to_screen_x(inst.def.score_wx + 16.0);
+    // Its colour clock runs while it is on the screen, measured in whole pixels.
+    const double mx = std::round(cam.sprite_to_screen_x(inst.def.score_wx + 16.0));
     return mx + 16.0 > 0.0 && mx < kRefW;
 }
 

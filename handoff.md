@@ -19,6 +19,25 @@
 
 ## บันทึก
 
+### 2026-12-10: ข้อ 5.1 เสร็จ: `name-entry` ตรงถึง 6231 (จบรอบ 1)
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1: name-entry matches to 6231 (item 5.1, bugs BG-BN)"
+**ทำอะไรไป** แก้บั๊ก BG-BN ใน `docs/name-entry-play-fixes.md`:
+- ทิศของแมวที่ออกจากปล่อง
+- จับคู่ประตูวาดเฟรมเดียวกันด้วย wx
+- ระยะกระแทกแมวเดินซ้าย
+- จุดหยุดฉากซ้าย
+- การกดประตูตอนยืน
+- ตัวนับสีป้ายตัวคูณปัดตำแหน่งเป็นพิกเซลเต็ม
+- ภาพแมวและ 1UP ตอนเคลียร์ด่าน
+- เวลาช่วงเคลียร์ด่าน (93/103/253)
+
+ขยายช่วงตรวจใน `check_name_entry_play_pixels` เป็น 1134-6231
+**ตรวจแล้ว** pixel-diff `name-entry` 410-1132 และ 1134-6231 ตรง, `check_trace_state`, `check_scenarios`, `check_rom_probe`, `check_rom_map`, `check_range_and_assets` (รวม demo 1975-3639 และ idle 3641-6311), fuzz 8/13 (5 ฉาก FZ เดิม)
+**ยังไม่เสร็จ** ข้อ 5.2 (6232-8999) ยังไม่เริ่ม: เฟรมแรกที่ต่างคือ 6232 (เข้ารอบ 2) ข้อ 6-11 ตามเดิม
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-10, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-10: แบ่งช่วงที่เหลือของงาน 1 เป็นข้อ 5.1-5.5
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Docs: split name-entry 5209-13954 into 5.1-5.5"

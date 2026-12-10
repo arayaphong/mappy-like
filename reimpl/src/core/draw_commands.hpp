@@ -67,6 +67,7 @@ struct DoorDrawCmd {
     int closed_color_idx = 0;  // closed color frame index for power door (0..4)
     int leaf_palette = 0;      // power door leaf palette while it swings (0..7)
     bool same_frame = false;   // shown on the frame of this step, not the next
+    double wx = 0.0;           // the door's place in the house (matches it across a scroll)
 };
 
 // Layered draw list:

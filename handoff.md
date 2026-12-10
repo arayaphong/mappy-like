@@ -19,6 +19,15 @@
 
 ## บันทึก
 
+### 2026-12-10: แบ่งช่วงที่เหลือของงาน 1 เป็นข้อ 5.1-5.5
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Docs: split name-entry 5209-13954 into 5.1-5.5"
+**ทำอะไรไป** อ่าน RAM ของ master (`$2030` ชีวิต, `$2031` รอบ) ช่วง 5200-13954 แล้วแบ่งช่วงเฟรมที่เหลือเป็น 5 ข้อ ใส่ตารางไว้ในหัวข้อ "สถานะ" ของ `docs/name-entry-play-fixes.md` ไม่ได้แก้โค้ด
+**ตรวจแล้ว** ไม่มีโค้ดเปลี่ยน
+**ยังไม่เสร็จ** ข้อ 5.1-5.5 ยังไม่เริ่ม เจ้าของงานจะเลือกทีละข้อ
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-10, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-10: แก้เฟรม 5037 (คะแนนคลื่น) ข้อ 4 ที่เจ้าของงานเลือก: `name-entry` ตรงถึง 5208
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1: wave ending at the left edge and its score popup (name-entry to 5208)"

@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-10: แก้ฉาก `goro_surprise_r1` ที่ล้มหลังบั๊ก AX (ข้อ 3 ที่เจ้าของงานเลือก)
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "fuzz-playtest: count Goro's surprise from the touch step"
+**ทำอะไรไป**
+- เทียบ RAM ของ master `name-entry`: Goro ถูกแตะ 3998 เดิน 4088 (90 เฟรม) `reimpl/` เดิน 4088 ตรงกัน แต่ trace ขึ้น `surprised` ตั้งแต่ 3999 (ช้า 1 สเต็ปเพราะ Mappy ช้ากว่าแมว) กฎจึงนับได้ 89
+- แก้กฎ `GORO_SURPRISE_TIME` ให้นับจากสเต็ปที่แตะ ไม่แก้โค้ด `reimpl/` ลงบันทึกไว้ท้ายบั๊ก AX ใน `docs/name-entry-play-fixes.md`
+**ตรวจแล้ว** `tools/fuzz-playtest.py` ผ่าน 8/13 (5 ฉากที่ล้มคือชุดเดิมของปัญหา FZ)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** เหมือนบันทึกก่อนหน้า (เฟรม 5037, `states.yaml`, ปัญหา FZ)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-10, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-10: งาน 1: `name-entry` ตรงถึง 5036 (บั๊ก AQ-BE) หยุดตามที่เจ้าของงานสั่ง
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1: name-entry matches to 5036 (bugs AQ-BE: doors, wave end, swept cats)"

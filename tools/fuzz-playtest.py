@@ -431,9 +431,12 @@ def scenario_goro_surprise(program):
                            "detail": f"score gain {gain} (want 1000 + the item), caught {records[start]['caught']}"})
     end = next((i for i in range(start, len(records))
                 if not any(c.get("surprised") for c in records[i]["cats"])), None)
-    if end is None or end - start != 90:
+    # The 90 count starts on the step of the touch; the trace marks Goro surprised from the step
+    # after it (Mappy runs a step behind the cats), so he walks 89 marked steps later
+    # (Master(name-entry): touch 3998, walks 4088; reimpl marks 3999-4087).
+    if end is None or end - (start - 1) != 90:
         violations.append({"rule": "GORO_SURPRISE_TIME", "step": start,
-                           "detail": f"surprised from {start} to {end}, want 90 steps"})
+                           "detail": f"surprised from {start} to {end}, want 90 steps from the touch at {start - 1}"})
     return {"name": "goro_surprise_r1", "steps": 840, "violations": violations}
 
 

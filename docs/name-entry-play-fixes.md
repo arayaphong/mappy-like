@@ -387,6 +387,7 @@ python3 tools/pixel-diff.py --program reimpl/mappy --master name-entry --master-
 - สาเหตุ: ROM ตั้งตัวนับ `$2E` = 90 ในเฟรมที่ Mappy แตะ (เกมเฟรม 3998) และ Goro ออกเดินเมื่อนับถึง 0 (4088) ส่วน `reimpl/` เจอ Mappy ช้ากว่านาฬิกาแมว 1 สเต็ป จึงนับเกินไป 1 สเต็ป
 - ที่แก้: `CatActor` (สาขา HidingBehindItem ที่ถูกแตะ) ตั้ง `hide_timer_sec_ = kGoroSurpriseSec - kSimStepSec`
 - เฟรมที่ยืนยัน: 4080-4102
+- กฎ `GORO_SURPRISE_TIME` ใน `tools/fuzz-playtest.py` (ฉาก `goro_surprise_r1`) ล้มหลังแก้นี้: กฎนับ 90 จากสเต็ปแรกที่ trace ขึ้น `surprised` ซึ่งช้ากว่าสเต็ปที่แตะ 1 สเต็ป แก้กฎให้นับจากสเต็ปที่แตะ (สเต็ปก่อนหน้า) ตาม master: แตะ 3998 เดิน 4088, `reimpl/` ขึ้น `surprised` 3999-4087 และเดิน 4088 ตรงกับเกม
 
 ### บั๊ก AY: ประตูที่ Mappy กดเปิด กระแทก Goro ที่เดินเข้าหาบานจากฝั่งบานพับเร็วไป 2 เฟรม (เฟรม 4103)
 

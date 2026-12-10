@@ -367,10 +367,17 @@ void SdlRenderer::render_frame(const SDL_Rect& viewport, const FrameDrawList& fr
     const SDL_Rect clip{0, 0, viewport.w, viewport.h};
     SDL_RenderSetClipRect(renderer_, &clip);
 
+    if (frame.bg_clip_w > 0) {
+        const SDL_Rect bg_clip{0, 0, static_cast<int>(std::lround(frame.bg_clip_w * viewport.w / kRefW)), viewport.h};
+        SDL_RenderSetClipRect(renderer_, &bg_clip);
+    }
     draw_images(viewport, frame.bg_images);
     draw_doors(viewport, frame.bg_doors);
     draw_trampolines(viewport, frame.bg_trampolines);
     draw_texts(viewport, frame.bg_texts);
+    if (frame.bg_clip_w > 0) {
+        SDL_RenderSetClipRect(renderer_, &clip);
+    }
     draw_images(viewport, frame.sprites);
     draw_images(viewport, frame.fg_images);
     draw_texts(viewport, frame.fg_texts);

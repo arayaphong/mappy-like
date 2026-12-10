@@ -82,8 +82,11 @@ struct FrameDrawList {
     std::vector<ImageDrawCmd> sprites;
     std::vector<ImageDrawCmd> fg_images;
     std::vector<TextDrawCmd> fg_texts;
+    // When above zero, the background layers show only their leftmost columns, this many pixels wide.
+    int bg_clip_w = 0;
 
     void clear() {
+        bg_clip_w = 0;
         bg_images.clear();
         bg_doors.clear();
         bg_trampolines.clear();

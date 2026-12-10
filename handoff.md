@@ -19,6 +19,21 @@
 
 ## บันทึก
 
+### 2026-12-10: ข้อ 5.2 ยังไม่เสร็จ: `name-entry` ตรงถึง 6423 (ยกเว้น 6296-6297) ติดบั๊ก BR
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1: round 2 entry after a clear (item 5.2 to 6423, bugs BO-BQ)"
+**ทำอะไรไป** แก้บั๊ก BO-BQ ใน `docs/name-entry-play-fixes.md`:
+- การ์ด ROUND หลังเคลียร์ด่าน พร้อมการลบบ้านทีละส่วน (`FrameDrawList::bg_clip_w`)
+- 1UP กะพริบต่อ
+- รอบใหม่ตั้งบ้านแบบเกิดใหม่
+- หยุดนาฬิกาประตูตอนเคลียร์
+
+ช่วงตรวจใน `check_name_entry_play_pixels` เป็น 1134-6295 และ 6298-6423
+**ตรวจแล้ว** `check_trace_state`, `check_scenarios`, `check_rom_probe`, `check_rom_map`, `check_range_and_assets` ผ่าน (รวม demo และ idle), fuzz 8/13 (5 ฉาก FZ เดิม)
+**ยังไม่เสร็จ** เฟรม 6424 บั๊ก BR: แมวตัวไล่ใช้คันโยกของเฟรมเดียวกัน แต่ `reimpl/` ป้อนคันโยกให้ Mappy ช้ากว่าแมวหนึ่งสเต็ป ต้องตัดสินใจวิธีป้อนคันโยกก่อน (ถามเจ้าของงานแล้ว) 6296-6297 เป็นแบบบั๊ก E (ข้อ 6)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-10, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-10: ข้อ 5.1 เสร็จ: `name-entry` ตรงถึง 6231 (จบรอบ 1)
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1: name-entry matches to 6231 (item 5.1, bugs BG-BN)"

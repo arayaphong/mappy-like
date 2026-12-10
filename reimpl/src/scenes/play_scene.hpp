@@ -119,6 +119,8 @@ private:
     double story_clock_sec_ = 0.0;
     double blink_base_sec_ = 0.0;
     bool is_respawn_ = false;
+    // The ROUND card comes straight from a cleared house (not from the bonus round).
+    bool round_from_clear_ = false;
     bool respawn_actors_spawned_ = false;
     bool respawn_door_flash_pending_ = false;
     int respawn_mappy_stage_ = 0;

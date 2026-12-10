@@ -1224,9 +1224,9 @@ def check_name_entry_play_pixels():
     """Task 1 (docs/roadmap.md): the real play of Master(name-entry) from power-on, pixel by pixel,
     with the master's own inputs and the cats held to its side picks
     (tests/masters/name-entry.cat-choices). The range grows as bugs are fixed
-    (docs/name-entry-play-fixes.md). Left out for now: 1133, the house caught half drawn (bug E)."""
+    (docs/name-entry-play-fixes.md). Left out for now: 1133 and 6296-6297, the house caught half drawn (bug E)."""
     choices = ROOT / "tests" / "masters" / "name-entry.cat-choices"
-    for first, last in ((410, 1132), (1134, 6231)):
+    for first, last in ((410, 1132), (1134, 6295), (6298, 6423)):
         rc, line = run_diff(REIMPL_BIN, "--master", "name-entry", "--master-start", "410",
                             "--program-arg=--cat-choices", f"--program-arg={choices}",
                             "--from", str(first), "--to", str(last))

@@ -27,6 +27,10 @@ constexpr double kReadyBlankSec = 2.0 * kSimStepSec;
 constexpr double kReadyOnlySec = 63.0 * kSimStepSec;
 constexpr double kReadyTotalSec = 124.0 * kSimStepSec;
 constexpr double kRoundOnlySec = 62.0 * kSimStepSec;
+// From a cleared house: the house stays a step, is wiped over the next, a black step, then the card.
+constexpr int kClearWipeStep = 1;
+constexpr double kClearWipeEdgePx = 16.0;
+constexpr int kClearCardStep = 3;
 
 constexpr double kRespawnSpawnSec = 64.0 * kSimStepSec;
 // The house is redrawn for a new life: dark for a step, the house, then its items.
@@ -323,6 +327,7 @@ void PlayScene::add_coins(int count) {
 }
 
 void PlayScene::enter_active_play() {
+    round_from_clear_ = false;
     // The 1UP blink restarts with play (blank first), after the story as after a respawn.
     blink_base_sec_ = kPlayBlinkBaseSec;
     story_entry_ = false;
@@ -573,12 +578,24 @@ double PlayScene::advance(double dt_sec) {
             }
 
             case Phase::RespawnReady: {
-                const double target_sec = is_respawn_ ? kReadyTotalSec : kRoundOnlySec;
+                const double target_sec = is_respawn_ ? kReadyTotalSec
+                    : kRoundOnlySec + (round_from_clear_ ? (kClearCardStep - 1) * kSimStepSec : 0.0);
                 const double step_dt = std::min(remaining, std::max(0.0, target_sec - phase_sec_));
                 phase_sec_ += step_dt;
                 remaining -= step_dt;
+                if (round_from_clear_) {
+                    // The 1UP label keeps blinking until the next house is built.
+                    play_elapsed_sec_ += step_dt;
+                }
                 if (phase_sec_ + kTimeEpsilon >= target_sec) {
-                    if (is_respawn_) {
+                    if (!is_respawn_ && round_from_clear_) {
+                        // The next house comes up like a new life's: Mappy and the cats start inside.
+                        const HudState& h = world_.hud();
+                        setup_round_layout(h.round_number, h.score_1up, h.high_score, h.credits, h.reserve_lives,
+                                           h.bonus_lives_given);
+                        world_.hud().show_1up_label = one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
+                    }
+                    if (is_respawn_ || round_from_clear_) {
                         world_.reset_for_respawn();
                         world_.set_frozen(true);
                         world_.camera().lock_at(232.0);
@@ -620,6 +637,9 @@ double PlayScene::advance(double dt_sec) {
                 world_.step(step_dt, PlayerInput{0, false});
                 phase_sec_ += step_dt;
                 remaining -= step_dt;
+                if (round_from_clear_) {
+                    play_elapsed_sec_ += step_dt;
+                }
                 if (phase_sec_ + kTimeEpsilon >= kRespawnItemsSec) {
                     world_.set_items_shown(true);
                 }
@@ -760,6 +780,8 @@ double PlayScene::advance(double dt_sec) {
                     death_life_taken_ = false;
                 } else if (world_.items().all_collected()) {
                     stop_all_bgm();
+                    // The doors stop with the house.
+                    DoorClock::set_running(false);
                     world_.set_frozen(true);
                     phase_ = Phase::RoundClear;
                     phase_sec_ = 0.0;
@@ -901,6 +923,7 @@ double PlayScene::advance(double dt_sec) {
                                                  hud.bonus_lives_given);
                     } else {
                         is_respawn_ = false;
+                        round_from_clear_ = true;
                         phase_ = Phase::RespawnReady;
                         phase_sec_ = 0.0;
                     }
@@ -921,6 +944,7 @@ double PlayScene::advance(double dt_sec) {
                     hud.bonus_lives_given = bonus_scene_.bonus_lives_given();
                     ++hud.round_number;
                     is_respawn_ = false;
+                    round_from_clear_ = false;
                     phase_ = Phase::RespawnReady;
                     phase_sec_ = 0.0;
                 }
@@ -950,7 +974,8 @@ double PlayScene::advance(double dt_sec) {
         const double t = story_clock_sec_ - kStoryBlinkLagSec;
         world_.hud().show_1up_label =
             t < 0.0 || (static_cast<int>(std::floor(t / kBlink1UpIntervalSec + 1e-6)) & 1) != 0;
-    } else if ((phase_ == Phase::ActivePlay || phase_ == Phase::RoundClear) && !demo_) {
+    } else if ((phase_ == Phase::ActivePlay || phase_ == Phase::RoundClear
+                || ((phase_ == Phase::RespawnReady || phase_ == Phase::RespawnPrePlay) && round_from_clear_)) && !demo_) {
         // The label shows the time after this step.
         world_.hud().show_1up_label = one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
     }
@@ -1034,8 +1059,43 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
                                "ROUND " + std::to_string(world_.hud().round_number));
             }
         } else {
-            put_stage_text(out.fg_texts, 11, 17, colors::kCream,
-                           "ROUND " + std::to_string(world_.hud().round_number));
+            const int k = static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6));
+            if (round_from_clear_ && k <= kClearWipeStep) {
+                // The cleared house shows the new round's flags, then is wiped but for its left edge.
+                if (k < kClearWipeStep) {
+                    world_.emit_draw(out, true);
+                    return;
+                }
+                FrameDrawList house;
+                world_.emit_draw(house, false);
+                out.bg_images = std::move(house.bg_images);
+                out.bg_doors = std::move(house.bg_doors);
+                // A trampoline cut at the wipe ends one pixel short of it.
+                for (TrampolineDrawCmd tr : house.bg_trampolines) {
+                    const double left_px = tr.rel_x * kRefW;
+                    const double right_px = std::min(left_px + tr.rel_w * kRefW, kClearWipeEdgePx - 1.0);
+                    if (right_px > left_px) {
+                        tr.rel_w = (right_px - left_px) / kRefW;
+                        out.bg_trampolines.push_back(tr);
+                    }
+                }
+                out.bg_texts = std::move(house.bg_texts);
+                // Of the roof only its first column of tiles is left.
+                for (ImageDrawCmd roof : house.fg_images) {
+                    const int src_x = static_cast<int>(std::lround(-roof.rel_x * kRefW));
+                    roof.frame_w = 8;
+                    roof.frame_index = src_x / 8;
+                    roof.rel_x += static_cast<double>(roof.frame_index * 8) / kRefW;
+                    out.fg_images.push_back(std::move(roof));
+                }
+                out.sprites = std::move(house.sprites);
+                out.bg_clip_w = static_cast<int>(kClearWipeEdgePx);
+                return;
+            }
+            if (!round_from_clear_ || k >= kClearCardStep) {
+                put_stage_text(out.fg_texts, 11, 17, colors::kCream,
+                               "ROUND " + std::to_string(world_.hud().round_number));
+            }
         }
         return;
     }

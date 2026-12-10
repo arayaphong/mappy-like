@@ -78,6 +78,8 @@ public:
     bool mappy_request_pending() const { return mappy_request_ && (is_opening() || closing_); }
     void set_mappy_request() { mappy_request_ = true; }
     bool is_power() const { return is_power_; }
+    // A power door that has launched its wave is a normal door for the rest of the round.
+    bool power_spent() const { return fired_microwave_ || (was_power_ && !is_power_); }
     // A power door that fired keeps its open picture until the swing next redraws it; those
     // leaf tiles are not door tiles to Mappy's standing check.
     bool shows_power_open_leaf() const { return power_leaf_ && mappy_swing_frame() == 3; }
@@ -115,6 +117,7 @@ private:
     double wx_ = 0.0;
     double uy_ = 232.0;
     bool is_power_ = false;
+    bool was_power_ = false;
     bool opens_right_ = true;
 
     bool opening_ = false;

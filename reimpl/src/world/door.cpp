@@ -122,7 +122,7 @@ long DoorClock::beats_before_step() {
 }
 
 Door::Door(double wx, double uy, bool is_power, bool opens_right)
-    : wx_(wx), uy_(uy), is_power_(is_power), opens_right_(opens_right) {}
+    : wx_(wx), uy_(uy), is_power_(is_power), was_power_(is_power), opens_right_(opens_right) {}
 
 void Door::enable_flashing(bool enabled) {
     if (enabled && !flashing_) {

@@ -84,6 +84,12 @@ void MansionWorld::reset_for_respawn() {
     mappy_.reset();
     cats_.clear();
     gosenzo_.reset();
+    // The game keeps its door table over a miss: a power door that fired stays a normal door
+    // (states.yaml door.power is cleared when it fires).
+    std::vector<bool> power_spent;
+    for (const Door& door : doors_) {
+        power_spent.push_back(door.power_spent());
+    }
     doors_.clear();
     trampolines_.clear();
     microwave_.reset();
@@ -97,7 +103,22 @@ void MansionWorld::reset_for_respawn() {
     mappy_holds_one_step_ = false;
     pending_sfx_.clear();
 
-    for (const DoorDef& d : layout_.doors) {
+    for (std::size_t i = 0; i < layout_.doors.size(); ++i) {
+        DoorDef& d = layout_.doors[i];
+        if (d.is_power && i < power_spent.size() && power_spent[i]) {
+            // The redrawn house gives it the plain notch in the beam above its hinge.
+            d.is_power = false;
+            const double hinge_wx = d.opens_right ? d.wx : (d.wx + 16.0);
+            for (BeamSpan& b : layout_.beams) {
+                auto it = std::find_if(b.power_notches.begin(), b.power_notches.end(),
+                                       [&](double x) { return std::abs(x - hinge_wx) < 0.5; });
+                if (std::abs(b.uy - (d.uy - 8.0)) < 0.5 && it != b.power_notches.end()) {
+                    b.power_notches.erase(it);
+                    b.notches.push_back(hinge_wx);
+                    std::sort(b.notches.begin(), b.notches.end());
+                }
+            }
+        }
         doors_.emplace_back(d.wx, d.uy, d.is_power, d.opens_right);
     }
     for (const TrampolineShaftDef& s : layout_.shafts) {

@@ -2855,7 +2855,7 @@ variables:
     reimpl:
       object: Door
       property: is_power_
-      note: "Stays true while the door is open after firing (the open picture keeps the power door frames) and becomes false when it is shut again, so the next press opens a normal door that slams"
+      note: "Stays true while the door is open after firing (the open picture keeps the power door frames) and becomes false when it is shut again, so the next press opens a normal door that slams; after a miss MansionWorld::reset_for_respawn keeps a fired power door normal and gives it the plain beam notch (Door::power_spent, name-entry 11765)"
     params:
       - {name: microwave_fire, rom: 8, rom_unit: frame, reimpl: 0.132, reimpl_unit: s, evidence: ["idle 2605 request, 2613 launch"]}
 

@@ -1227,9 +1227,12 @@ def check_name_entry_play_pixels():
     side on each step, copied from the master). The range grows as bugs are fixed
     (docs/name-entry-play-fixes.md). Left out for now: 1133 and 6296-6297, the house caught half
     drawn (bug E); 8184 and 8240, a Meowky taking its aim off the trampoline a step after the game
-    (Mappy is a step behind, like bug BR, left as is)."""
+    (Mappy is a step behind, like bug BR, left as is); 10676, a stunned Meowky's first swept frame
+    drawn 50 px off; 10888-10920, 2 px of the Meowky waiting in the chimney; 11071 and
+    11255-11256, Mappy's falling pose for a step or two after a ceiling bounce (looks only)."""
     choices = ROOT / "tests" / "masters" / "name-entry.cat-choices"
-    for first, last in ((410, 1132), (1134, 6295), (6298, 8183), (8185, 8239), (8241, 8999)):
+    for first, last in ((410, 1132), (1134, 6295), (6298, 8183), (8185, 8239), (8241, 10675),
+                        (10677, 10887), (10921, 11070), (11072, 11254), (11257, 11637)):
         rc, line = run_diff(REIMPL_BIN, "--master", "name-entry", "--master-start", "410",
                             "--program-arg=--cat-choices", f"--program-arg={choices}",
                             "--from", str(first), "--to", str(last))

@@ -336,11 +336,11 @@ void SdlRenderer::draw_trampolines(const SDL_Rect& viewport,
             const double u = std::abs((static_cast<double>(i) - center) / half_w);
             double dy_px = std::round(sign * (y0 + d * (1.0 - u * u)));
             if (cmd.torn) {
-                // Gap in the middle third; each half hangs down towards the gap.
-                if (u < 1.0 / 3.0) {
+                // The torn shape: only a 2 px stub at each end is left, flat.
+                if (i >= 2 && i < span_px - 2) {
                     continue;
                 }
-                dy_px = std::round(4.0 * (1.0 - u) * 1.5);
+                dy_px = 0.0;
             }
 
             const double col_rel_x0 = cmd.rel_x + static_cast<double>(i) / kRefW;

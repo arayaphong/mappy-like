@@ -381,7 +381,7 @@ variables:
       - from: 5
         to: 6
         when: "Falling, the tile under the feet is on a trampoline's row and within 6 px of its column, and its bounces are below 4; Mappy (byte 24 = 0) scores 10 points with it ($E932, table $D452), counted only while a game is played"
-        reimpl: "MappyActor ShaftFall -> TrampolineDip (contact height from the layout); MansionWorld awards kTrampolineLandPoints when landed_on_trampoline() (none on the jump in; straight off his own floor the landing is one step after the dip starts)"
+        reimpl: "MappyActor ShaftFall -> TrampolineDip (contact height from the layout); MansionWorld awards kTrampolineLandPoints when landed_on_trampoline() (none on the jump in; straight off his own floor the landing is one step after the dip starts; the landing on red that tears it scores too, ShaftFall -> FallThrough, name-entry 11336)"
         writer_pcs: ["$E926"]
         decided_at: ["$E87A", "$E883", "$E88F", "$E89F"]
         confidence: verified
@@ -7034,7 +7034,7 @@ draw_rules:
     reimpl:
       object: Trampoline
       property: dip_
-      note: "Continuous deflection -1..1 instead of a shape number (kDipWave); the torn shape is TrampolineDrawCmd::torn"
+      note: "Continuous deflection -1..1 instead of a shape number (kDipWave); the torn shape is TrampolineDrawCmd::torn, a 2 px stub at each end (name-entry 11337-11637 pixel-identical)"
     params:
       - {name: dip_steps, rom: 10, rom_unit: frame, reimpl: 0.165, reimpl_unit: s, evidence: ["$C6CA"]}
   - id: mappy.walk_pose

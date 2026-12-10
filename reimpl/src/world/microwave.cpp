@@ -44,6 +44,8 @@ void MicrowaveBeam::reset() {
 void MicrowaveBeam::fire(double wx, double uy, int dir) {
     active_ = true;
     at_right_edge_ = false;
+    // A hold left by an earlier wave that took no cat is not this wave's.
+    score_holds_first_step_ = false;
     last_scroll_px_ = -1.0e9;
     start_wx_ = wx;
     uy_ = uy;

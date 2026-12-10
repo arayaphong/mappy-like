@@ -433,7 +433,8 @@ void CatActor::enter_chimney_wait(int slot_index, bool clears_clock) {
     }
     // Only the whole pixel moves to the chimney: the fraction of a pixel stays.
     wx_ = kChimneyDropWx + (wx_ - std::floor(wx_ + 1e-9));
-    uy_ = kChimneySpawnUy;
+    // The same for its height: only the whole pixel is set.
+    uy_ = kChimneySpawnUy + (uy_ - std::floor(uy_ + 1e-9));
     move_dir_ = 0;
     behind_items_ = false;
     sitting_pose_ = false;
@@ -734,9 +735,9 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
                 }
                 double goal_uy = target_floor_uy_;
                 if (waiting_for_rise_) {
-                    goal_uy = std::clamp(target_floor_uy_ + patrol_vdir_ * kFloorSpacing,
-                                         highest_floor_uy,
-                                         ctx.layout.bottom_floor_uy);
+                    // A floor above the top one is never reached: he rises to the ceiling.
+                    goal_uy = std::min(target_floor_uy_ + patrol_vdir_ * kFloorSpacing,
+                                       ctx.layout.bottom_floor_uy);
                 }
                 if (std::floor(uy_ + 1e-6) <= goal_uy) {
                     waiting_for_rise_ = false;
@@ -840,6 +841,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 }
             }
             if (chimney_beats_ < 0) {
+                // The fall starts from the whole height (the fraction is dropped).
                 begin_shaft_fall(wx_, kChimneySpawnUy);
                 anim_count_ = kChimneyDropPoseCount;
                 // Its facing stays the one the wave left it with until its first fall pose change.
@@ -1018,11 +1020,8 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             wx_ = arc_origin_wx_ + arc_dir_ * off.x;
             uy_ = arc_origin_uy_ + off.y;
             if (state_sec_ + 1e-9 >= kHopDurationSec) {
-                const TrampolineShaftDef& sh = ctx.layout.shafts[shaft_idx_];
-                // The hop ends over the shaft; the fall keeps the fraction of x it had walking.
-                const double center_wx = sh.actor_center_wx + kCatLayoutOffsetX;
-                begin_shaft_fall(std::abs(wx_ - center_wx) < 1.0 ? wx_ : center_wx,
-                                 arc_origin_uy_ + shaft_speed_px_per_sec_ * kSimStepSec);
+                // The hop ends over the shaft; the fall starts where it ended (x as it is).
+                begin_shaft_fall(wx_, arc_origin_uy_ + shaft_speed_px_per_sec_ * kSimStepSec);
             }
             break;
         }
@@ -1129,13 +1128,9 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 waiting_for_ceil_dip_ = true;
                 if (kind_ == Kind::Goro) {
                     // Turned back by the ceiling he takes the shaft's highest floor on a later
-                    // rise. Under the roof he turns to go down; under a lower ceiling his way
-                    // through the house stays as it was.
+                    // rise; his way up or down through the house stays as it was.
                     const double top_uy = known_shaft ? ctx.layout.shafts[shaft_idx_].top_floor_uy
                                                       : ctx.layout.top_floor_uy;
-                    if (top_uy <= ctx.layout.top_floor_uy + 2.0) {
-                        patrol_vdir_ = 1;
-                    }
                     target_floor_uy_ = top_uy - patrol_vdir_ * kFloorSpacing;
                     waiting_for_rise_ = true;
                     ai_goal_ = AiGoal::Patrol;
@@ -1209,9 +1204,6 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 state_sec_ = 0.0;
                 waiting_for_ceil_dip_ = true;
                 if (kind_ == Kind::Goro) {
-                    if (sh.top_floor_uy <= ctx.layout.top_floor_uy + 2.0) {
-                        patrol_vdir_ = 1;
-                    }
                     target_floor_uy_ = sh.top_floor_uy - patrol_vdir_ * kFloorSpacing;
                     waiting_for_rise_ = true;
                     ai_goal_ = AiGoal::Patrol;
@@ -1354,7 +1346,8 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                         }
                     }
                 }
-                if (!d.is_power() && d.is_opening()) {
+                // A power door's leaf throws a cat walking into it as a wooden one does.
+                if (d.is_opening()) {
                     const bool swings_against =
                         (move_dir_ < 0 && d.opens_right()) || (move_dir_ > 0 && !d.opens_right());
                     // Walking right, once the leaf shows its front column reaches the door's own column.

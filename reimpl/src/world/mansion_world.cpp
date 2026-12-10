@@ -449,12 +449,15 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     }
     const bool halted = mappy_caught_ && !in_catch_grace;
 
-    // Power door flashing cycles independently of intro pause, halting on the catch step.
-    if (!mappy_caught_) {
-        for (Door& door : doors_) {
-            door.update_flash(dt_sec);
+    // Power door flashing cycles independently of intro pause, halting on the catch step
+    // (and on the step Mappy falls out through a torn trampoline).
+    const auto step_door_flash = [&]() {
+        if (!mappy_caught_ && !mappy_.fell_through()) {
+            for (Door& door : doors_) {
+                door.update_flash(dt_sec);
+            }
         }
-    }
+    };
 
     if (frozen_ && mappy_moves_while_frozen_ && !mappy_caught_) {
         // Mappy's step is the game's last one before the house stopped.
@@ -462,6 +465,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         mappy_.update(dt_sec, input, layout_, doors_, trampolines_, pending_sfx_);
     }
     if (frozen_ || halted) {
+        step_door_flash();
         if (frozen_ && !mappy_caught_) {
             step_bells(dt_sec, true);
             if (trampoline_task_on_) {
@@ -485,10 +489,11 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         award_points(kTrampolineLandPoints);
     }
     check_mappy_on_trap_floors();
-    if (mappy_.fell_through()) {
-        mappy_caught_ = true;  // a miss like being caught (states.yaml trampoline.bounces any -> 0)
-        return;
-    }
+    step_door_flash();
+    // Out through a broken trampoline it is a miss like being caught (states.yaml
+    // trampoline.bounces any -> 0); the rest of the house still takes this step (Mappy runs a
+    // step behind the game's).
+    const bool fell_out = mappy_.fell_through();
     // The wave sees the playfield already scrolled by Mappy's walk this step.
     const MicrowaveBeam::StepResult mw_res = microwave_.update(dt_sec, scroll_after_mappy_px());
 
@@ -605,6 +610,9 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     items_.step(dt_sec, mappy_.wx(), mappy_.uy(), mappy_.is_on_floor(), hud_, pending_sfx_);
     items_.step_badge_colour(dt_sec, camera_);
     follow_mappy();
+    if (fell_out) {
+        mappy_caught_ = true;
+    }
 }
 
 double MansionWorld::scroll_after_mappy_px() const {

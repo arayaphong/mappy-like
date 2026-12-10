@@ -482,7 +482,10 @@ void MappyActor::update(double dt_sec,
             const double contact_uy = sh.tramp_uy - 21.0;  // 240.0 when trampoline is at 261.0
             dip_shift_uy_ = sh.bottom_floor_uy - kGroundFloorUy;
             if (next_uy + 1e-6 >= contact_uy && lands_on_broken(trampolines[shaft_idx_])) {
+                fall_pose_count_ =
+                    fall_pose_base_ + static_cast<int>(std::floor((state_sec_ - dt_sec) / kSimStepSec + 1e-6));
                 state_ = State::FallThrough;
+                landed_on_trampoline_ = !entry_jump_;  // the 4th landing still scores
                 fall_out_uy_ = fall_out_uy_for(sh);
                 state_sec_ = 0.0;
                 fall_start_uy_ = contact_uy;
@@ -1010,7 +1013,20 @@ int MappyActor::pose_index() const {
                 break;
             }
 
-            case State::FallThrough:
+            case State::FallThrough: {
+                // The falling poses go on from the shaft fall's count, held for the torn
+                // bounce's step.
+                const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
+                // The last step before he is out and the step out leave it as it was.
+                int out_step = step;
+                while (out_step < step + 2 && fall_through_uy(out_step) + 1e-6 < fall_out_uy_) {
+                    ++out_step;
+                }
+                const int last = std::min(step, out_step - 2);
+                sp = fall_pose(fall_pose_count_ + std::max(0, last - 1));
+                break;
+            }
+
             case State::TrapFall: {
                 const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
                 sp = fall_pose(step);
@@ -1022,8 +1038,9 @@ int MappyActor::pose_index() const {
                 break;
 
             case State::CeilingBounce:
-                // The count holds through the bounce.
-                sp = fall_pose(ceiling_pose_count_);
+                // The count holds through the bounce, at the one before its first step (as the
+                // fall after it goes on).
+                sp = fall_pose(ceiling_pose_count_ - 1);
                 break;
 
             case State::TrampolineRise:

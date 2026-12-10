@@ -91,7 +91,9 @@ public:
     // 0: not knocked; 1: knocked, scoring now; 2: knocked on this step, scoring with the next.
     int knock_by_shut_press(const Door& d);
     void sweep_by_microwave(int dir);
-    void enter_chimney_wait(int slot_index);
+    // Waits above the chimney for 4 beats (the next cat one more). Carried there by the wave the
+    // cat clears the chimney clock; a HURRY reinforcement leaves it running.
+    void enter_chimney_wait(int slot_index, bool clears_clock = true);
     // A falling bell touched it: it freezes for the score sign and the stun, then drops down
     // the shaft. False when it cannot be hit (not live, not in play, already stunned by a bell).
     bool hit_by_bell();
@@ -242,7 +244,8 @@ private:
     bool sitting_pose_ = false;
     double hide_timer_sec_ = 0.0;
     double chimney_rest_sec_ = 0.0;
-    double chimney_wait_sec_ = 0.0;
+    int chimney_beats_ = 0;          // beats of the chimney clock still to wait
+    long chimney_checked_step_ = -1; // the clock step this cat last checked
 
     // Shaft / arc / knockback motion state:
     int waiting_door_idx_ = -1;

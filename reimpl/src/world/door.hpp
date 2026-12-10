@@ -24,6 +24,20 @@ public:
     static bool beat_last_step();
 };
 
+// Game-wide chimney clock: another counter that counts down every step. A cat waiting above the
+// chimney counts one beat on each step that finds bit 5 of it clear, and clears it; a cat carried
+// there by the wave clears it as it arrives, a HURRY reinforcement does not.
+class ChimneyClock {
+public:
+    static void reset();
+    static void advance(double dt_sec);
+    static void clear();
+    // Number of whole steps played since reset (one check a step for a waiting cat).
+    static long steps();
+    // A waiting cat's check for this step: true on a beat (the counter is cleared).
+    static bool take_beat();
+};
+
 // Mansion door (normal wooden door or flashing power microwave door).
 // Uses continuous progress [0..3] for Hybrid Smooth rendering.
 class Door {
@@ -56,6 +70,9 @@ public:
     bool has_swung_shut() const { return closing_ && progress_ < 3.0 - 1e-6; }
     // Shutting, and its first shutting step falls in this step's door work.
     bool takes_shut_step_now() const;
+    // The shutting step a press takes on the previous step's beat (the game's press and swing
+    // came in one step, a step before Mappy's here).
+    bool took_press_beat() const { return same_frame_due_; }
     bool is_open() const { return !closing_ && progress_ >= 3.0; }
     // Moving because Mappy pushed it, until the swing ends (a cat that opens it clears this).
     bool mappy_request_pending() const { return mappy_request_ && (is_opening() || closing_); }

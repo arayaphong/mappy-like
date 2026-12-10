@@ -182,16 +182,19 @@ int scan_goro_items(double wx,
     return 0;
 }
 
-// A cat walking right with its front column (under its right edge, in the game's x, one less
-// than the cat's) on the two leaf columns right of the hinge of a door that opens right.
-bool front_on_open_right_leaf(const Door& d, double wx) {
-    if (!d.opens_right()) {
-        return false;
-    }
+// A cat walking away from the hinge with its front column (in the game's x, one less than the
+// cat's: under its right edge walking right, its left edge walking left) on the two leaf columns
+// of an open door, right of the hinge for a door that opens right, left of it for one that opens
+// left.
+bool front_on_open_leaf(const Door& d, double wx, int move_dir) {
     const int gx = static_cast<int>(std::floor(wx - 1.0 + 1e-6));
-    const int front_col = (gx + 15) >> 3;
     const int hinge_col = static_cast<int>(std::floor(d.hinge_wx() / 8.0 + 1e-6));
-    return front_col == hinge_col + 1 || front_col == hinge_col + 2;
+    if (d.opens_right()) {
+        const int front_col = (gx + 15) >> 3;
+        return move_dir > 0 && (front_col == hinge_col + 1 || front_col == hinge_col + 2);
+    }
+    const int front_col = gx >> 3;
+    return move_dir < 0 && (front_col == hinge_col - 1 || front_col == hinge_col - 2);
 }
 
 }  // namespace
@@ -236,7 +239,8 @@ void CatActor::reset() {
     bumped_ = false;
     hide_timer_sec_ = 0.0;
     chimney_rest_sec_ = 0.0;
-    chimney_wait_sec_ = 0.0;
+    chimney_beats_ = 0;
+    chimney_checked_step_ = -1;
 
     waiting_door_idx_ = -1;
     shaft_idx_ = 0;
@@ -348,10 +352,11 @@ int CatActor::knock_by_shut_press(const Door& d) {
     const int shut_dir = d.opens_right() ? -1 : 1;
     const double hinge = d.hinge_wx();
     if (move_dir_ != shut_dir) {
-        // Walking out along the leaf of a door that opens right, it is thrown back to the hinge
-        // once the door has taken its first shutting step.
-        if (!(d.has_swung_shut() || d.takes_shut_step_now())
-            || !front_on_open_right_leaf(d, step_start_wx_)) {
+        // Walking out along the leaf, it is thrown back to the hinge once the door has taken
+        // its first shutting step (a door that opens left: one it took before this step; the
+        // step it takes it, the cat's next walk check meets it).
+        const bool swung = d.has_swung_shut() || (d.takes_shut_step_now() && d.took_press_beat());
+        if (!swung || !front_on_open_leaf(d, step_start_wx_, move_dir_)) {
             return 0;
         }
         // The game's cat meets it on this step, before walking on: it stays where the step began.
@@ -364,7 +369,18 @@ int CatActor::knock_by_shut_press(const Door& d) {
         ? (whole_wx >= hinge + 1.0 && whole_wx < hinge + 25.0)
         : (whole_wx >= hinge - 30.0 && whole_wx < hinge - 6.0);
     if (!in_swing) {
-        return 0;
+        // Just short of the leaf when it is shut, the cat meets it on its next walk check, from
+        // where this step began (the game's cat checks after the press, Mappy one step behind).
+        const double next_wx = std::floor(step_start_wx_ + 1e-6);
+        const bool next_in_swing = (move_dir_ < 0)
+            ? (next_wx >= hinge + 1.0 && next_wx < hinge + 25.0)
+            : (next_wx >= hinge - 30.0 && next_wx < hinge - 6.0);
+        if (!next_in_swing) {
+            return 0;
+        }
+        wx_ = step_start_wx_;
+        hit_by_door(shut_dir, true);
+        return 2;
     }
     wx_ = prev_step_start_wx_;
     hit_by_door(shut_dir, false);
@@ -400,7 +416,7 @@ void CatActor::sweep_by_microwave(int dir) {
     state_ = State::SweptByWave;
 }
 
-void CatActor::enter_chimney_wait(int slot_index) {
+void CatActor::enter_chimney_wait(int slot_index, bool clears_clock) {
     if (control_mode_ != ControlMode::LiveAi || state_ == State::Inactive) {
         return;
     }
@@ -410,7 +426,11 @@ void CatActor::enter_chimney_wait(int slot_index) {
     }
     state_ = State::ChimneyWait;
     state_sec_ = 0.0;
-    chimney_wait_sec_ = static_cast<double>(4 + std::max(0, slot_index)) * 33.0 * kSimStepSec;
+    chimney_beats_ = 4 + std::max(0, slot_index);
+    chimney_checked_step_ = ChimneyClock::steps();  // its first check is on the next step
+    if (clears_clock) {
+        ChimneyClock::clear();
+    }
     // Only the whole pixel moves to the chimney: the fraction of a pixel stays.
     wx_ = kChimneyDropWx + (wx_ - std::floor(wx_ + 1e-9));
     uy_ = kChimneySpawnUy;
@@ -810,8 +830,16 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
 
         case State::ChimneyWait:
             state_sec_ += dt_sec;
-            chimney_wait_sec_ -= dt_sec;
-            if (chimney_wait_sec_ <= 0.0) {
+            if (ChimneyClock::steps() != chimney_checked_step_) {
+                chimney_checked_step_ = ChimneyClock::steps();
+                // The step after its last beat it drops (the last beat only starts the fall).
+                if (chimney_beats_ <= 0) {
+                    chimney_beats_ = -1;
+                } else if (ChimneyClock::take_beat()) {
+                    --chimney_beats_;
+                }
+            }
+            if (chimney_beats_ < 0) {
                 begin_shaft_fall(wx_, kChimneySpawnUy);
                 anim_count_ = kChimneyDropPoseCount;
                 // Its facing stays the one the wave left it with until its first fall pose change.
@@ -1078,21 +1106,37 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
         }
 
         case State::TrampolineRise: {
-            uy_ -= shaft_speed_px_per_sec_ * dt_sec;
-            anim_sec_ += dt_sec;
-            advance_fall_anim(dt_sec);
-            const double ceil_trig = (shaft_idx_ < ctx.layout.shafts.size())
-                ? (ctx.layout.shafts[shaft_idx_].ceiling_bounce_uy - 0.5)
-                : kCeilingTriggerUy;
-            if (uy_ <= ceil_trig) {
+            // The game looks for the ceiling from where the cat is, before the step's rise: it is
+            // met while less than a pixel below the bounce height, and the bounce path's first
+            // point is this step (the rise's pose counter stops).
+            const bool known_shaft = shaft_idx_ < ctx.layout.shafts.size();
+            const bool ceiling_now = known_shaft
+                && uy_ < ctx.layout.shafts[shaft_idx_].ceiling_bounce_uy + 1.0 - 1e-6;
+            if (!ceiling_now) {
+                uy_ -= shaft_speed_px_per_sec_ * dt_sec;
+                anim_sec_ += dt_sec;
+                advance_fall_anim(dt_sec);
+            }
+            if (ceiling_now || (!known_shaft && uy_ <= kCeilingTriggerUy)) {
                 ceil_base_uy_ = uy_;
                 ceil_from_plain_rise_ = true;
                 state_ = State::CeilingBounce;
-                state_sec_ = 0.0;
+                state_sec_ = ceiling_now ? dt_sec : 0.0;
+                if (ceiling_now) {
+                    uy_ = ceil_base_uy_ + interpolate_1d(kCeilingBounceDy,
+                        std::min(1.0, state_sec_ / kCeilingBounceDurationSec) * (kCeilingBounceDy.size() - 1));
+                }
                 waiting_for_ceil_dip_ = true;
                 if (kind_ == Kind::Goro) {
-                    target_floor_uy_ = ctx.layout.top_floor_uy;
-                    patrol_vdir_ = 1;
+                    // Turned back by the ceiling he takes the shaft's highest floor on a later
+                    // rise. Under the roof he turns to go down; under a lower ceiling his way
+                    // through the house stays as it was.
+                    const double top_uy = known_shaft ? ctx.layout.shafts[shaft_idx_].top_floor_uy
+                                                      : ctx.layout.top_floor_uy;
+                    if (top_uy <= ctx.layout.top_floor_uy + 2.0) {
+                        patrol_vdir_ = 1;
+                    }
+                    target_floor_uy_ = top_uy - patrol_vdir_ * kFloorSpacing;
                     waiting_for_rise_ = true;
                     ai_goal_ = AiGoal::Patrol;
                     behind_items_ = false;
@@ -1165,8 +1209,10 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 state_sec_ = 0.0;
                 waiting_for_ceil_dip_ = true;
                 if (kind_ == Kind::Goro) {
-                    target_floor_uy_ = ctx.layout.top_floor_uy;
-                    patrol_vdir_ = 1;
+                    if (sh.top_floor_uy <= ctx.layout.top_floor_uy + 2.0) {
+                        patrol_vdir_ = 1;
+                    }
+                    target_floor_uy_ = sh.top_floor_uy - patrol_vdir_ * kFloorSpacing;
                     waiting_for_rise_ = true;
                     ai_goal_ = AiGoal::Patrol;
                     behind_items_ = false;
@@ -1333,7 +1379,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 // The door is found by its own column (its left tile, whichever way it opens).
                 // Until it has swung a step it knocks only a cat walking the way it shuts.
                 const int shut_dir = d.opens_right() ? -1 : 1;
-                if (d.has_swung_shut() && move_dir_ > 0 && front_on_open_right_leaf(d, wx_)) {
+                if (d.has_swung_shut() && front_on_open_leaf(d, wx_, move_dir_)) {
                     if (d.mappy_request_pending()) {
                         ++ctx.door_knock_bonus_out;
                     }

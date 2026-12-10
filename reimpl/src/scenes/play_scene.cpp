@@ -79,6 +79,7 @@ constexpr double kGameOverViewShiftPx = 116.0;
 // The PLAYER / GAME OVER text: x of its first cell in the moved view, text rows 16 and 18.
 constexpr double kGameOverTextX = 84.0;
 constexpr double kHurrySfxDurationSec = 121.0 * kSimStepSec;
+constexpr double kHurryEndWaitSec = 1.0 * kSimStepSec;
 constexpr double kHurryBannerSpeedPxPerSec = 2.0 / kSimStepSec;
 constexpr double kHurryBannerAnimStepSec = 4.0 * kSimStepSec;
 
@@ -665,14 +666,14 @@ double PlayScene::advance(double dt_sec) {
                     // The 1UP label keeps blinking on the play clock while the world waits.
                     world_.hud().show_1up_label =
                         one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
-                    const double scr = world_.camera().scroll_px();
-                    const double time_to_exit =
-                        std::max(0.0, ((hurry_banner_wx_ + 32.0) - scr) / kHurryBannerSpeedPxPerSec);
-                    const double time_to_min =
-                        std::max(0.0, kHurrySfxDurationSec - hurry_banner_sec_);
-                    const double until_done = std::max(time_to_exit, time_to_min);
+                    const double until_done = std::max(0.0, hurry_end_sec_ - hurry_banner_sec_);
+                    // The doors start again once the banner has gone, a step before the house.
+                    if (!DoorClock::running()
+                        && hurry_banner_sec_ + kTimeEpsilon >= hurry_end_sec_ - kHurryEndWaitSec) {
+                        DoorClock::set_running(true);
+                    }
                     if (until_done <= kTimeEpsilon) {
-                        world_.set_frozen(false);
+                        world_.unfreeze_before_mappy_step();
                         world_.spawn_hurry_reinforcements();
                         world_.queue_sfx("loop:bgm_main_hurry");
                         hurry_stage_ = 2;
@@ -691,17 +692,6 @@ double PlayScene::advance(double dt_sec) {
                     hurry_banner_wx_ -= kHurryBannerSpeedPxPerSec * step_dt;
                     remaining -= step_dt;
 
-                    const double rem_exit =
-                        std::max(0.0, ((hurry_banner_wx_ + 32.0) - scr) / kHurryBannerSpeedPxPerSec);
-                    if (rem_exit <= kTimeEpsilon && hurry_banner_sec_ + kTimeEpsilon >= kHurrySfxDurationSec) {
-                        world_.set_frozen(false);
-                        world_.spawn_hurry_reinforcements();
-                        world_.queue_sfx("loop:bgm_main_hurry");
-                        hurry_stage_ = 2;
-                        // The slow clock never stopped: the coin comes the second
-                        // count after Hurry started, the banner wait included.
-                        hurry_timer_sec_ = std::max(kSimStepSec, difficulty_.hurry_second_sec - hurry_banner_sec_);
-                    }
                     break;
                 }
 
@@ -736,6 +726,12 @@ double PlayScene::advance(double dt_sec) {
                     }
                 }
 
+                // The step the slow count runs out already stops the house for the HURRY.
+                if (hurry_stage_ == 0 && hurry_timer_sec_ <= step_dt + kTimeEpsilon
+                    && !world_.is_mappy_caught()) {
+                    world_.freeze_after_mappy_step();
+                    DoorClock::set_running(false);  // the doors stop with the house
+                }
                 world_.step(step_dt, controls);
                 play_elapsed_sec_ += step_dt;
                 remaining -= step_dt;
@@ -795,6 +791,12 @@ double PlayScene::advance(double dt_sec) {
                             hurry_banner_sec_ = 0.0;
                             hurry_banner_wx_ = world_.camera().scroll_px() + kRefW - 4.0;
                             hurry_banner_uy_ = std::clamp(world_.mappy().uy() - 10.0, 32.0, 248.0);
+                            // The house waits for the banner to leave the view and the warning
+                            // to end, then a step more (the game clears the banner first), and
+                            // moves on in the next step.
+                            hurry_end_sec_ = std::max(
+                                (hurry_banner_wx_ + 32.0 - world_.camera().scroll_px()) / kHurryBannerSpeedPxPerSec,
+                                kHurrySfxDurationSec) + kHurryEndWaitSec;
                             world_.set_frozen(true);
                             world_.queue_sfx("stop:bgm_main");
                             world_.queue_sfx("sfx_hurry");
@@ -1154,13 +1156,17 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
             out.sprites.push_back(std::move(go));
         }
     }
-    if (phase_ == Phase::ActivePlay && hurry_stage_ == 1) {
+    // The banner is first drawn the step after the house stops.
+    if (phase_ == Phase::ActivePlay && hurry_stage_ == 1 && hurry_banner_sec_ > kTimeEpsilon) {
         const double sx = world_.camera().world_to_screen_x(hurry_banner_wx_);
         if (sx + 32.0 > 0.0 && sx < kRefW) {
             ImageDrawCmd hurry;
             hurry.image = "ui/hurry";
             hurry.frame_index =
-                static_cast<int>(std::floor(hurry_banner_sec_ / kHurryBannerAnimStepSec + 1e-6)) % 3;
+                // Its colours change a step after each fourth step of its flight (a step behind
+                // the flight, counted here a whole cycle of three colours less one step ahead).
+                static_cast<int>(std::floor((hurry_banner_sec_ + 3.0 * kHurryBannerAnimStepSec - kSimStepSec)
+                                            / kHurryBannerAnimStepSec + 1e-6)) % 3;
             hurry.frame_w = 32;
             hurry.rel_x = sx / kRefW;
             hurry.rel_y = Camera::to_rel_y(hurry_banner_uy_);

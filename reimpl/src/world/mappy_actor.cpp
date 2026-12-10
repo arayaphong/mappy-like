@@ -157,6 +157,7 @@ void MappyActor::reset() {
     wx_ = 0.0;
     uy_ = 240.0;
     facing_right_ = true;
+    knock_hop_ = false;
     floor_index_ = 0;
     walk_counter_ = 0;
     walk_pose_ = 0;
@@ -442,6 +443,7 @@ void MappyActor::update(double dt_sec,
                 const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
                 wx_ = sh.actor_center_wx;
                 state_sec_ = 0.0;
+                knock_hop_ = false;
                 dip_shift_uy_ = sh.bottom_floor_uy - kGroundFloorUy;
                 const bool from_own_floor = arc_origin_uy_ >= sh.bottom_floor_uy - 1.0;
                 if (from_own_floor && lands_on_broken(trampolines[shaft_idx_])) {
@@ -677,7 +679,30 @@ void MappyActor::update(double dt_sec,
                 update(dt_sec, input, layout, doors, mansion_trampolines, sfx_out);
                 return;
             }
+            const double from_wx = wx_;
             wx_ = knock_origin_wx_ + knock_dir_ * kDoorKnockDx[static_cast<std::size_t>(step)];
+            // Thrown past the end of his floor over a shaft he hops off the ledge from where the
+            // knock left him.
+            for (const TrampolineShaftDef& s : layout.shafts) {
+                if (uy_ < s.top_floor_uy - 2.0 || uy_ > s.bottom_floor_uy + 2.0) {
+                    continue;
+                }
+                const bool off_right_ledge = knock_dir_ < 0 && s.has_right_floors
+                    && from_wx > s.right_ledge_wx + 1e-6 && wx_ <= s.right_ledge_wx + 1e-6;
+                const bool off_left_ledge = knock_dir_ > 0 && s.has_left_floors
+                    && from_wx < s.left_ledge_wx - 1e-6 && wx_ >= s.left_ledge_wx - 1e-6;
+                if (off_right_ledge || off_left_ledge) {
+                    shaft_idx_ = static_cast<std::size_t>(s.id);
+                    arc_origin_wx_ = wx_;
+                    arc_origin_uy_ = uy_;
+                    arc_dir_ = knock_dir_;
+                    facing_right_ = (knock_dir_ > 0);
+                    knock_hop_ = true;
+                    state_ = State::HopOffLedge;
+                    state_sec_ = 0.0;
+                    return;
+                }
+            }
             return;
         }
 
@@ -968,6 +993,8 @@ int MappyActor::pose_index() const {
                 break;
 
             case State::HopOffLedge:
+                sp = knock_hop_ ? kStandPose : 7;
+                break;
             case State::BounceToFloor:
             case State::WallRebound:
                 sp = 7;

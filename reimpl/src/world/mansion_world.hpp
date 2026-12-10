@@ -77,6 +77,11 @@ public:
                                int initial_vdir = 1);
 
     bool is_mappy_caught() const { return mappy_caught_; }
+    // Freeze the house from this step but let Mappy take this one step (he runs a step behind
+    // the game's).
+    void freeze_after_mappy_step() { frozen_ = true; mappy_moves_while_frozen_ = true; }
+    // Let the house move again from this step, Mappy from the next.
+    void unfreeze_before_mappy_step() { frozen_ = false; mappy_holds_one_step_ = true; }
     // In play a cat's catch lets the world run one more step before everything stops (the other
     // cats move on, and may catch him too); is_catch_settled() is true once it has.
     void set_catch_grace(bool on) { catch_grace_enabled_ = on; }
@@ -157,6 +162,8 @@ private:
     bool mappy_only_sprites_ = false;
     bool entry_doorway_open_ = false;
     bool frozen_ = false;
+    bool mappy_moves_while_frozen_ = false;
+    bool mappy_holds_one_step_ = false;
     bool trampoline_task_on_ = true;
     std::vector<std::string> pending_sfx_;
     // The wave's points, counted with the cats a step ahead, reach the score a step later.

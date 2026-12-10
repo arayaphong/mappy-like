@@ -34,6 +34,48 @@ struct DoorClockState {
 DoorClockState g_clock;
 }  // namespace
 
+namespace {
+// The chimney counter at the first step: the game holds it for the first steps after power-on
+// and counts it down from there; counted down from the first step it reads the same later on.
+constexpr int kChimneyClockStartCount = 0xF1;
+constexpr int kChimneyBeatBit = 0x20;
+struct ChimneyClockState {
+    int count = kChimneyClockStartCount;
+    long steps = 0;
+    double carry_sec = 0.0;
+};
+ChimneyClockState g_chimney;
+}  // namespace
+
+void ChimneyClock::reset() {
+    g_chimney = ChimneyClockState{};
+}
+
+void ChimneyClock::advance(double dt_sec) {
+    g_chimney.carry_sec += dt_sec;
+    while (g_chimney.carry_sec + kTimeEpsilon >= kSimStepSec) {
+        g_chimney.carry_sec -= kSimStepSec;
+        g_chimney.count = (g_chimney.count + 255) & 255;
+        ++g_chimney.steps;
+    }
+}
+
+void ChimneyClock::clear() {
+    g_chimney.count = 0;
+}
+
+long ChimneyClock::steps() {
+    return g_chimney.steps;
+}
+
+bool ChimneyClock::take_beat() {
+    if ((g_chimney.count & kChimneyBeatBit) != 0) {
+        return false;
+    }
+    g_chimney.count = 0;
+    return true;
+}
+
 void DoorClock::reset() {
     g_clock = DoorClockState{};
 }

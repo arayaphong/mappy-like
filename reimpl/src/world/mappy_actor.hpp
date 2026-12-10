@@ -142,6 +142,8 @@ private:
     int fall_pose_base_ = 0;
     // Falling from a wall rebound: the counter and the flip it leaves (see counter_pose).
     bool rebound_fall_ = false;
+    // Hopping off a ledge the knock-back threw him over: he keeps the standing look.
+    bool knock_hop_ = false;
     double knock_origin_wx_ = 0.0;
     int knock_dir_ = 0;
     // Held this step by a shut door's hinge column: the column and the step he did not take.

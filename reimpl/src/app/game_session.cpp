@@ -52,6 +52,7 @@ void GameSession::leave_game(double rem_sec) {
 
 void GameSession::reset() {
     DoorClock::reset();
+    ChimneyClock::reset();
     set_attract_score(0);
     sync_top5();
     mode_ = Mode::Attract;
@@ -131,6 +132,7 @@ bool GameSession::can_interrupt_attract() const {
 
 void GameSession::step(double dt_sec, const ControlStepEvents& ev) {
     DoorClock::advance(dt_sec);
+    ChimneyClock::advance(dt_sec);
     cat_side_script::advance_step();
     switch (mode_) {
         case Mode::Attract:

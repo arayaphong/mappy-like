@@ -53,6 +53,8 @@ void MansionWorld::load(const MansionLayout& layout) {
     mappy_only_sprites_ = false;
     entry_doorway_open_ = false;
     frozen_ = false;
+    mappy_moves_while_frozen_ = false;
+    mappy_holds_one_step_ = false;
     pending_sfx_.clear();
 
     for (const DoorDef& d : layout_.doors) {
@@ -91,6 +93,8 @@ void MansionWorld::reset_for_respawn() {
     mappy_only_sprites_ = false;
     entry_doorway_open_ = false;
     frozen_ = false;
+    mappy_moves_while_frozen_ = false;
+    mappy_holds_one_step_ = false;
     pending_sfx_.clear();
 
     for (const DoorDef& d : layout_.doors) {
@@ -144,7 +148,7 @@ void MansionWorld::spawn_hurry_reinforcements() {
         cat.configure_tuning(boosted_walk,
                              difficulty_.meowky_shaft_speed_px_per_sec,
                              difficulty_.stun_and_hide_sec);
-        cat.enter_chimney_wait(slot);
+        cat.enter_chimney_wait(slot, false);
         cat.set_ai_slot(next_slot + slot);
         cats_.push_back(cat);
     }
@@ -452,6 +456,11 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         }
     }
 
+    if (frozen_ && mappy_moves_while_frozen_ && !mappy_caught_) {
+        // Mappy's step is the game's last one before the house stopped.
+        mappy_moves_while_frozen_ = false;
+        mappy_.update(dt_sec, input, layout_, doors_, trampolines_, pending_sfx_);
+    }
     if (frozen_ || halted) {
         if (frozen_ && !mappy_caught_) {
             step_bells(dt_sec, true);
@@ -460,13 +469,18 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
                     tr.task_step();
                 }
             }
+            follow_mappy();
         }
         return;
     }
 
     // The press reads the way Mappy faced before this step's turn.
     const bool pressed_facing_right = mappy_.facing_right();
-    mappy_.update(dt_sec, input, layout_, doors_, trampolines_, pending_sfx_);
+    if (mappy_holds_one_step_) {
+        mappy_holds_one_step_ = false;  // his step is the game's last one of the stop
+    } else {
+        mappy_.update(dt_sec, input, layout_, doors_, trampolines_, pending_sfx_);
+    }
     if (mappy_.landed_on_trampoline()) {
         award_points(kTrampolineLandPoints);
     }

@@ -114,6 +114,7 @@ private:
     double hurry_banner_wx_ = 0.0;
     double hurry_banner_uy_ = 120.0;
     double hurry_banner_sec_ = 0.0;
+    double hurry_end_sec_ = 0.0;  // banner time at which the house moves on
     bool show_question_mark_ = false;
     bool story_entry_ = false;
     double story_clock_sec_ = 0.0;

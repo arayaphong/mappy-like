@@ -88,7 +88,8 @@ public:
     void hit_by_door(int dir, bool walked_in = false);
     // Mappy shuts a door on the frame a cat walks into it: the cat, a step ahead of him, has
     // walked on since. Knocked from where it stood a step before, as the game does.
-    bool knock_by_shut_press(const Door& d);
+    // 0: not knocked; 1: knocked, scoring now; 2: knocked on this step, scoring with the next.
+    int knock_by_shut_press(const Door& d);
     void sweep_by_microwave(int dir);
     void enter_chimney_wait(int slot_index);
     // A falling bell touched it: it freezes for the score sign and the stun, then drops down
@@ -164,6 +165,8 @@ private:
     void step_live_physics(double dt_sec, LiveUpdateContext& ctx);
     void begin_hop_off_ledge(const TrampolineShaftDef& sh, int dir);
     void begin_shaft_fall(double center_wx, double start_uy);
+    void begin_wall_rebound();
+    void update_live_motion_wall_rebound(double dt_sec);
     void begin_aimed_rise(int dir);
     int select_sprite_frame() const;
 
@@ -249,6 +252,7 @@ private:
     int arc_dir_ = 1;
     double catch_floor_uy_ = 240.0;
     double ceil_base_uy_ = 80.0;
+    bool ceil_from_plain_rise_ = false;
     double dip_start_uy_ = 240.0;
     double dip_duration_sec_ = 0.0;
     TrampolineDipPath dip_path_;

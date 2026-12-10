@@ -1223,10 +1223,13 @@ def check_name_entry():
 def check_name_entry_play_pixels():
     """Task 1 (docs/roadmap.md): the real play of Master(name-entry) from power-on, pixel by pixel,
     with the master's own inputs and the cats held to its side picks
-    (tests/masters/name-entry.cat-choices). The range grows as bugs are fixed
-    (docs/name-entry-play-fixes.md). Left out for now: 1133 and 6296-6297, the house caught half drawn (bug E)."""
+    (tests/masters/name-entry.cat-choices: the other Meowkies' random picks, and the chaser's
+    side on each step, copied from the master). The range grows as bugs are fixed
+    (docs/name-entry-play-fixes.md). Left out for now: 1133 and 6296-6297, the house caught half
+    drawn (bug E); 8184 and 8240, a Meowky taking its aim off the trampoline a step after the game
+    (Mappy is a step behind, like bug BR, left as is)."""
     choices = ROOT / "tests" / "masters" / "name-entry.cat-choices"
-    for first, last in ((410, 1132), (1134, 6295), (6298, 6423)):
+    for first, last in ((410, 1132), (1134, 6295), (6298, 8183), (8185, 8239), (8241, 8999)):
         rc, line = run_diff(REIMPL_BIN, "--master", "name-entry", "--master-start", "410",
                             "--program-arg=--cat-choices", f"--program-arg={choices}",
                             "--from", str(first), "--to", str(last))

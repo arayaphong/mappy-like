@@ -54,6 +54,8 @@ public:
     bool mappy_sees_closing() const { return closing_ || (moved_by_beat_ && closing_before_); }
     // Shutting and past the open frame.
     bool has_swung_shut() const { return closing_ && progress_ < 3.0 - 1e-6; }
+    // Shutting, and its first shutting step falls in this step's door work.
+    bool takes_shut_step_now() const;
     bool is_open() const { return !closing_ && progress_ >= 3.0; }
     // Moving because Mappy pushed it, until the swing ends (a cat that opens it clears this).
     bool mappy_request_pending() const { return mappy_request_ && (is_opening() || closing_); }

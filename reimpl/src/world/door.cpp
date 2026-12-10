@@ -122,6 +122,10 @@ bool Door::open_without_beam() {
     return true;
 }
 
+bool Door::takes_shut_step_now() const {
+    return closing_ && progress_ >= 3.0 - 1e-6 && DoorClock::beats() > swing_seen_beats_;
+}
+
 bool Door::close() {
     if (!is_open()) {
         return false;

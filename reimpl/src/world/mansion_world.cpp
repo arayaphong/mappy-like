@@ -232,8 +232,11 @@ void MansionWorld::press_door(std::size_t door_index) {
         door.take_last_beat();
         int knocked = 0;
         for (CatActor& cat : cats_) {
-            if (cat.knock_by_shut_press(door)) {
+            const int k = cat.knock_by_shut_press(door);
+            if (k == 1) {
                 ++knocked;
+            } else if (k == 2) {
+                ++pending_cat_knock_bonus_;
             }
         }
         add_door_knock_bonus(knocked);
@@ -247,8 +250,8 @@ void MansionWorld::knock_cats_at_door(const Door& door, int swing_dir) {
             continue;
         }
         const bool same_floor = std::abs(cat.uy() - (door.uy() + 8.0)) < 6.0;
-        // A live cat walking into the leaf from the hinge's left is met by its own walk check.
-        if (swing_dir < 0 && cat.is_live_ai() && cat.is_walking() && cat.move_dir() > 0) {
+        // A live cat walking into the leaf against its swing is met by its own walk check.
+        if (cat.is_live_ai() && cat.is_walking() && cat.move_dir() == -swing_dir) {
             continue;
         }
         const bool in_swing = (swing_dir > 0)

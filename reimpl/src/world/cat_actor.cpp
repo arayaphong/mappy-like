@@ -167,7 +167,8 @@ int scan_goro_items(double wx,
         if (std::abs(inst.def.uy - uy) > 2.0) {
             continue;
         }
-        const double dx = wx - inst.def.wx;
+        // The game reads the distance in whole pixels.
+        const double dx = std::floor(wx + 1e-6) - inst.def.wx;
         if (std::abs(dx) <= 2.5) {
             item_wx_out = inst.def.wx;
             return 2;
@@ -179,6 +180,18 @@ int scan_goro_items(double wx,
     }
     item_wx_out = 0.0;
     return 0;
+}
+
+// A cat walking right with its front column (under its right edge, in the game's x, one less
+// than the cat's) on the two leaf columns right of the hinge of a door that opens right.
+bool front_on_open_right_leaf(const Door& d, double wx) {
+    if (!d.opens_right()) {
+        return false;
+    }
+    const int gx = static_cast<int>(std::floor(wx - 1.0 + 1e-6));
+    const int front_col = (gx + 15) >> 3;
+    const int hinge_col = static_cast<int>(std::floor(d.hinge_wx() / 8.0 + 1e-6));
+    return front_col == hinge_col + 1 || front_col == hinge_col + 2;
 }
 
 }  // namespace
@@ -327,27 +340,36 @@ void CatActor::hit_by_door(int dir, bool walked_in) {
     }
 }
 
-bool CatActor::knock_by_shut_press(const Door& d) {
+int CatActor::knock_by_shut_press(const Door& d) {
     if (control_mode_ != ControlMode::LiveAi || state_ != State::Walk || !step_start_walking_
         || !prev_step_start_walking_ || d.is_power() || std::abs(d.floor_uy() - uy_) > 2.0) {
-        return false;
+        return 0;
     }
     const int shut_dir = d.opens_right() ? -1 : 1;
-    if (move_dir_ != shut_dir) {
-        return false;
-    }
     const double hinge = d.hinge_wx();
+    if (move_dir_ != shut_dir) {
+        // Walking out along the leaf of a door that opens right, it is thrown back to the hinge
+        // once the door has taken its first shutting step.
+        if (!(d.has_swung_shut() || d.takes_shut_step_now())
+            || !front_on_open_right_leaf(d, step_start_wx_)) {
+            return 0;
+        }
+        // The game's cat meets it on this step, before walking on: it stays where the step began.
+        wx_ = step_start_wx_;
+        hit_by_door(shut_dir, true);
+        return 2;
+    }
     const double whole_wx = std::floor(prev_step_start_wx_ + 1e-6);
     const bool in_swing = (move_dir_ < 0)
         ? (whole_wx >= hinge + 1.0 && whole_wx < hinge + 25.0)
         : (whole_wx >= hinge - 30.0 && whole_wx < hinge - 6.0);
     if (!in_swing) {
-        return false;
+        return 0;
     }
     wx_ = prev_step_start_wx_;
     hit_by_door(shut_dir, false);
     shut_press_patch_ = true;
-    return true;
+    return 1;
 }
 
 void CatActor::sweep_by_microwave(int dir) {
@@ -580,6 +602,10 @@ int CatActor::mappy_side(const LiveUpdateContext& ctx) const {
 // at random.
 int CatActor::choose_side(const LiveUpdateContext& ctx) const {
     if (ai_role_ == AiRole::Chaser) {
+        int held = 0;
+        if (cat_side_script::at_step(ai_slot_, held)) {
+            return held;
+        }
         return mappy_side(ctx);
     }
     int side = 0;
@@ -709,7 +735,8 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
             if (waiting_for_rise_ || (state_ != State::Idle && state_ != State::Walk)) {
                 ai_goal_ = AiGoal::Patrol;
             } else if (scan == 2) {
-                wx_ = item_wx;
+                // The game sets the whole pixel to the item's and keeps the fraction.
+                wx_ = item_wx + (wx_ - std::floor(wx_ + 1e-6));
                 move_dir_ = 0;
                 state_ = State::Idle;
                 sitting_pose_ = true;
@@ -847,7 +874,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                         break;
                     }
                     // Off the ledge over a shaft the hop starts where the knock left it.
-                    if (sh == nullptr || wx_ < edge_wx) {
+                    if (sh == nullptr) {
                         wx_ = edge_wx;
                     }
                     if (sh != nullptr) {
@@ -1059,6 +1086,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 : kCeilingTriggerUy;
             if (uy_ <= ceil_trig) {
                 ceil_base_uy_ = uy_;
+                ceil_from_plain_rise_ = true;
                 state_ = State::CeilingBounce;
                 state_sec_ = 0.0;
                 waiting_for_ceil_dip_ = true;
@@ -1124,20 +1152,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 if (shaft_has_floor_on_side(sh, arc_dir_)) {
                     state_ = State::BounceToFloor;
                 } else {
-                    obstacle_floor_uy_ = catch_floor_uy_;
-                    escape_dir_ = -arc_dir_;
-                    if (kind_ == Kind::Goro) {
-                        patrol_hdir_ = -arc_dir_;
-                        waiting_for_rise_ = true;
-                        target_floor_uy_ = catch_floor_uy_;
-                        ai_goal_ = AiGoal::Patrol;
-                        behind_items_ = false;
-                        sitting_pose_ = false;
-                    } else {
-                        ai_goal_ = AiGoal::AvoidObstacleFloor;
-                        waiting_for_rise_ = true;
-                    }
-                    state_ = State::WallRebound;
+                    begin_wall_rebound();
                 }
                 break;
             }
@@ -1145,6 +1160,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             const double aim_ceil_trig = sh.ceiling_bounce_uy - 0.5;
             if (uy_ <= aim_ceil_trig) {
                 ceil_base_uy_ = uy_;
+                ceil_from_plain_rise_ = false;
                 state_ = State::CeilingBounce;
                 state_sec_ = 0.0;
                 waiting_for_ceil_dip_ = true;
@@ -1166,32 +1182,45 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             state_sec_ += dt_sec;
             const double t = std::min(1.0, state_sec_ / kCeilingBounceDurationSec);
             uy_ = ceil_base_uy_ + interpolate_1d(kCeilingBounceDy, t * (kCeilingBounceDy.size() - 1));
-            if (state_sec_ + 1e-9 >= kCeilingBounceDurationSec) {
-                const TrampolineShaftDef& sh = ctx.layout.shafts[shaft_idx_];
-                begin_shaft_fall(sh.actor_center_wx + kCatLayoutOffsetX,
-                                 uy_ + shaft_speed_px_per_sec_ * kSimStepSec);
+            // The end of the path is held a step; the fall then starts from the whole pixel
+            // with its low bit cleared, where the cat is across.
+            if (state_sec_ + 1e-9 >= kCeilingBounceDurationSec + kSimStepSec) {
+                const int count = anim_count_;
+                begin_shaft_fall(wx_, 2.0 * std::floor((uy_ + 1e-6) / 2.0)
+                                          + shaft_speed_px_per_sec_ * kSimStepSec);
+                if (ceil_from_plain_rise_) {
+                    // The fall pose starts over, still on the rise's pose counter.
+                    anim_count_ = count;
+                }
             }
             break;
         }
 
         case State::WallRebound: {
-            state_sec_ += dt_sec;
-            const double idx = std::min(state_sec_ / kSimStepSec, static_cast<double>(kWallReboundPath.size() - 1));
-            const Vec2d off = interpolate_2d(kWallReboundPath, idx);
-            wx_ = arc_origin_wx_ + arc_dir_ * off.x;
-            uy_ = arc_origin_uy_ + off.y;
-            if (state_sec_ + 1e-9 >= kWallReboundDurationSec) {
-                const bool rebound_flip = facing_right_;
-                begin_shaft_fall(arc_origin_wx_, arc_origin_uy_ + 1.0 + shaft_speed_px_per_sec_ * kSimStepSec);
-                // The rebound path's end leaves the pose counter at 0, and its facing shows
-                // until the first pose step.
-                anim_count_ = 0;
-                anim_flip_ = rebound_flip;
-            }
+            update_live_motion_wall_rebound(dt_sec);
             break;
         }
 
         case State::BounceToFloor: {
+            // The game looks at the tile column ahead each step (its own column going left, the
+            // one under its right edge going right): a shut door's hinge there turns the hop into
+            // the rebound, which shares the start of the arc.
+            {
+                const int gx = static_cast<int>(std::floor(wx_ - 1.0 + 1e-6));
+                const int ahead_col = (arc_dir_ < 0 ? gx : gx + 15) >> 3;
+                bool blocked = false;
+                for (const Door& d : ctx.doors) {
+                    if (d.is_closed() && std::abs(d.floor_uy() - catch_floor_uy_) < 6.0
+                        && static_cast<int>(std::floor(d.hinge_wx() / 8.0 + 1e-6)) == ahead_col) {
+                        blocked = true;
+                    }
+                }
+                if (blocked) {
+                    begin_wall_rebound();
+                    update_live_motion_wall_rebound(dt_sec);
+                    break;
+                }
+            }
             // One arc point a step, the last one held a step before landing.
             state_sec_ += dt_sec;
             const double idx = std::min(state_sec_ / kSimStepSec, static_cast<double>(kBounceArc.size() - 1));
@@ -1304,6 +1333,13 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 // The door is found by its own column (its left tile, whichever way it opens).
                 // Until it has swung a step it knocks only a cat walking the way it shuts.
                 const int shut_dir = d.opens_right() ? -1 : 1;
+                if (d.has_swung_shut() && move_dir_ > 0 && front_on_open_right_leaf(d, wx_)) {
+                    if (d.mappy_request_pending()) {
+                        ++ctx.door_knock_bonus_out;
+                    }
+                    hit_by_door(shut_dir, true);
+                    return;
+                }
                 if (d.is_closing() && (d.has_swung_shut() || move_dir_ == shut_dir)) {
                     const double col_wx = (move_dir_ < 0 && !d.opens_right()) ? d.wx() : hinge;
                     const bool in_swing = (move_dir_ < 0)
@@ -1347,6 +1383,41 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             }
             break;
         }
+    }
+}
+
+// Hop blocked on the floor side: the rebound back into the shaft, then the fall.
+void CatActor::begin_wall_rebound() {
+    obstacle_floor_uy_ = catch_floor_uy_;
+    escape_dir_ = -arc_dir_;
+    if (kind_ == Kind::Goro) {
+        patrol_hdir_ = -arc_dir_;
+        waiting_for_rise_ = true;
+        target_floor_uy_ = catch_floor_uy_;
+        ai_goal_ = AiGoal::Patrol;
+        behind_items_ = false;
+        sitting_pose_ = false;
+    } else {
+        ai_goal_ = AiGoal::AvoidObstacleFloor;
+        waiting_for_rise_ = true;
+    }
+    state_ = State::WallRebound;
+}
+
+void CatActor::update_live_motion_wall_rebound(double dt_sec) {
+    state_sec_ += dt_sec;
+    const double idx = std::min(state_sec_ / kSimStepSec, static_cast<double>(kWallReboundPath.size() - 1));
+    const Vec2d off = interpolate_2d(kWallReboundPath, idx);
+    wx_ = arc_origin_wx_ + arc_dir_ * off.x;
+    uy_ = arc_origin_uy_ + off.y;
+    if (state_sec_ + 1e-9 >= kWallReboundDurationSec) {
+        const bool rebound_flip = facing_right_;
+        // The fall starts a pixel under where the rise was caught, without its fraction.
+        begin_shaft_fall(arc_origin_wx_, std::floor(arc_origin_uy_ + 1e-6) + 1.0 + shaft_speed_px_per_sec_ * kSimStepSec);
+        // The rebound path's end leaves the pose counter at 0, and its facing shows
+        // until the first pose step.
+        anim_count_ = 0;
+        anim_flip_ = rebound_flip;
     }
 }
 
@@ -1453,8 +1524,13 @@ int CatActor::select_sprite_frame() const {
             // Knocked off the ledge it keeps a walking pose through the hop: the second when
             // thrown left, the first when thrown right.
             return hop_from_knock_ ? (knock_dir_ < 0 ? 1 : 0) : 7;
-        case State::AimedRise:
         case State::CeilingBounce:
+            // Off a plain rise the game stays in the rise and holds its pose.
+            if (ceil_from_plain_rise_ && control_mode_ == ControlMode::LiveAi) {
+                return anim_pose_;
+            }
+            return 7;
+        case State::AimedRise:
         case State::WallRebound:
         case State::BounceToFloor:
             return 7;

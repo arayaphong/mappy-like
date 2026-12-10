@@ -14,3 +14,54 @@
 2 L  # frame 11890
 1 L  # frame 12838
 2 L  # frame 12838
+# the chaser's sides by step (frame - 410 - 1), from --chaser
+0 R @993  # frame 1404
+0 R @1163  # frame 1574
+0 L @1288  # frame 1699
+0 R @1577  # frame 1988
+0 R @1767  # frame 2178
+0 L @2022  # frame 2433
+0 L @2471  # frame 2882
+0 L @2726  # frame 3137
+0 L @2883  # frame 3294
+0 L @3181  # frame 3592
+0 L @3303  # frame 3714
+0 L @3602  # frame 4013
+0 R @3838  # frame 4249
+0 R @4273  # frame 4684
+0 R @4799  # frame 5210
+0 L @5087  # frame 5498
+0 L @5402  # frame 5813
+0 L @5560  # frame 5971
+0 R @6011  # frame 6422
+0 L @6012  # frame 6423
+0 L @6124  # frame 6535
+0 L @6400  # frame 6811
+0 R @6636  # frame 7047
+0 R @6905  # frame 7316
+0 L @7264  # frame 7675
+0 L @7541  # frame 7952
+0 R @7708  # frame 8119
+0 L @7796  # frame 8207
+0 L @7853  # frame 8264
+0 R @7959  # frame 8370
+0 L @8203  # frame 8614
+0 L @8693  # frame 9104
+0 L @8932  # frame 9343
+0 R @9185  # frame 9596
+0 L @9421  # frame 9832
+0 L @9509  # frame 9920
+0 R @9629  # frame 10040
+0 L @9749  # frame 10160
+0 L @9997  # frame 10408
+0 L @10477  # frame 10888
+0 L @10728  # frame 11139
+0 L @10898  # frame 11309
+0 R @11479  # frame 11890
+0 R @11480  # frame 11891
+0 L @11579  # frame 11990
+0 R @11806  # frame 12217
+0 R @12427  # frame 12838
+0 R @12428  # frame 12839
+0 L @12527  # frame 12938
+0 R @12754  # frame 13165

@@ -1,6 +1,7 @@
 #include "app/game_session.hpp"
 
 #include "app/attract_sequence.hpp"
+#include "world/cat_side_script.hpp"
 #include "world/door.hpp"
 
 #include <algorithm>
@@ -130,6 +131,7 @@ bool GameSession::can_interrupt_attract() const {
 
 void GameSession::step(double dt_sec, const ControlStepEvents& ev) {
     DoorClock::advance(dt_sec);
+    cat_side_script::advance_step();
     switch (mode_) {
         case Mode::Attract:
             if (ev.coins_inserted > 0 && can_interrupt_attract()) {

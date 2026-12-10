@@ -19,6 +19,13 @@ those writes over the scenario's run with its inputs and writes one line per
 pick, `<slot> L|R  # frame N`, the format `reimpl/mappy --cat-choices FILE` reads.
 Tests then hold the cats to the master's picks and compare them frame by frame
 (tools/pixel-diff.py --program-arg=--cat-choices --program-arg=FILE).
+
+With --chaser it also records the chaser's sides, as `0 L|R @STEP  # frame N`: the
+chaser decides from where Mappy is after this frame's lever, which reimpl/ only
+sees a step later (docs/name-entry-play-fixes.md, bug BR). Such a line holds the
+side the chaser takes when it decides on that step (STEP = frame - --master-start - 1,
+the reimpl/ step, counted from 0 at its power-on, that ends on frame N); a step with
+no line leaves the chaser to its own logic.
 """
 import argparse
 import subprocess
@@ -42,6 +49,10 @@ def main():
     parser.add_argument("--to", dest="to_frame", type=int,
                         help="last frame (default: the master's last frame)")
     parser.add_argument("--out", type=Path, help="output file (default: stdout)")
+    parser.add_argument("--chaser", action="store_true",
+                        help="also record the chaser's sides, by step (see above)")
+    parser.add_argument("--master-start", type=int, default=410,
+                        help="master frame of reimpl/'s first step (default 410)")
     args = parser.parse_args()
 
     to_frame = args.to_frame
@@ -69,6 +80,7 @@ def main():
         return 2
 
     picks = []
+    chaser = []
     state = [0] * SLOTS
     for line in Path(log).read_text().splitlines():
         parts = line.split("\t")
@@ -84,16 +96,22 @@ def main():
         if pc not in PICK_PCS or state[slot] == STATE_RISING:
             continue  # a rising cat turns toward Mappy: not random
         if slot == 0:
-            continue  # the chaser follows Mappy: not random
+            # The chaser follows Mappy: not random, recorded by step only on request.
+            if args.chaser:
+                chaser.append((frame, PICK_PCS[pc]))
+            continue
         picks.append((frame, slot, PICK_PCS[pc]))
 
     text = [f"# {args.scenario} frames {args.from_frame}-{to_frame}: random side picks of the "
             f"Meowkies other than the chaser, by slot, in order (tools/cat-choices.py)"]
     text += [f"{slot} {side}  # frame {frame}" for frame, slot, side in picks]
+    if chaser:
+        text.append(f"# the chaser's sides by step (frame - {args.master_start} - 1), from --chaser")
+        text += [f"0 {side} @{frame - args.master_start - 1}  # frame {frame}" for frame, side in chaser]
     body = "\n".join(text) + "\n"
     if args.out:
         args.out.write_text(body)
-        print(f"{len(picks)} picks -> {args.out}")
+        print(f"{len(picks)} picks, {len(chaser)} chaser sides -> {args.out}")
     else:
         sys.stdout.write(body)
     return 0

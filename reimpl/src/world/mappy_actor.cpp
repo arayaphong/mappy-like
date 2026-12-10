@@ -565,6 +565,12 @@ void MappyActor::update(double dt_sec,
                         const double fl_uy = sh.bottom_floor_uy - static_cast<double>(f) * 32.0;
                         const int fl_idx = find_exit_floor_segment(layout, sh, rise_aim_dir_, fl_uy);
                         if (f == 0) {
+                            // A step that would end between 3 and 5 px above the floor line ends
+                            // at 3 above (the game pulls him there), and he goes out next step.
+                            if (candidate_uy > fl_uy - 5.0 + 1e-6 && candidate_uy < fl_uy - 3.0 - 1e-6) {
+                                uy_ = fl_uy - 3.0;
+                                return;
+                            }
                             if (fl_idx >= 0 && candidate_uy - 1e-6 <= fl_uy - 5.0
                                 && candidate_uy >= fl_uy - 7.0 - 1e-6) {
                                 target_floor_idx_ = fl_idx;
@@ -884,7 +890,7 @@ int MappyActor::door_knock_dir(const std::vector<Door>& doors, bool standing) co
     const int dir = facing_right_ ? 1 : -1;
     const int col = static_cast<int>(std::floor((wx_ + 1.0 + 8.0) / 8.0 + 1e-6));
     for (const Door& d : doors) {
-        if ((d.is_power() && !standing) || std::abs(d.floor_uy() - uy_) >= 6.0) {
+        if (std::abs(d.floor_uy() - uy_) >= 6.0) {
             continue;
         }
         // Walking, its last shutting step: the leaf (the hinge column and the next on its open side)
@@ -908,7 +914,7 @@ int MappyActor::door_knock_dir(const std::vector<Door>& doors, bool standing) co
         const int hinge_col_s = static_cast<int>(std::floor(d.hinge_wx() / 8.0 + 1e-6));
         const int block_lo = d.opens_right() ? hinge_col_s : hinge_col_s - 2;
         const bool front_in_block = front_col_s >= block_lo && front_col_s <= block_lo + 2;
-        if ((ahead < 0 || ahead > 2) && !(standing && front_in_block)) {
+        if ((ahead < 0 || ahead > 2) && !front_in_block) {
             continue;
         }
         const int swing = d.mappy_swing_frame();

@@ -19,6 +19,36 @@
 
 ## บันทึก
 
+### 2026-12-10: ข้อ 5.2 เสร็จ: `name-entry` ตรงถึง 8999 (คัดลอกทิศแมวตัวไล่จาก master)
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1: name-entry matches to 8999 with the chaser's sides copied from the master (item 5.2, bugs BS-BZ)" และ "Round 18 HURRY check: re-record the stay script for the new cat paths"
+**ทำอะไรไป**
+- ตามที่เจ้าของงานเลือก: คัดลอกการตัดสินใจของแมวตัวไล่จาก master แทนการลอกจังหวะ
+  `tools/cat-choices.py --chaser` เขียนบรรทัด `0 L|R @สเต็ป` ลง `tests/masters/name-entry.cat-choices`
+  และ `reimpl/src/world/cat_side_script.*` ใช้ทิศนั้นในสเต็ปนั้น (ตัวช่วยของการเทียบ ไม่ใช่ตรรกะของเกม)
+- แก้บั๊ก BS-BZ ใน `docs/name-entry-play-fixes.md`:
+  - Goro ดูระยะของแบบพิกเซลเต็ม
+  - บานพับประตูที่ปิดทำให้แมวกระโดดเด้งกลับ
+  - Goro หลบหลังของแล้วเก็บเศษ x
+  - แมวชนเพดานจากการเด้งธรรมดา
+  - Mappy เดินชนประตูพลังแล้วกด
+  - Mappy ออกจากแทรมโพลีนพื้นล่างจากความสูงคู่
+  - ปิดประตูใส่แมวที่เดินออกตามบาน
+  - เปิดประตูใส่แมวที่เดินสวนมา
+- อัด `tests/inputs/round18-stay.inputs` ใหม่ เพราะแมวเดินคนละทางแล้ว
+- ช่วงตรวจใน `check_name_entry_play_pixels`: 1134-6295, 6298-8183, 8185-8239, 8241-8999
+
+**ตรวจแล้ว**
+- `check_trace_state`, `check_scenarios`, `check_rom_probe`, `check_rom_map`, `check_range_and_assets` ผ่าน (รวม demo และ idle)
+- fuzz 9/13: `hurry_gosenzo_r18` ผ่านแล้ว เหลือ 4 ฉาก FZ เดิม
+
+**ยังไม่เสร็จ**
+- 8184 และ 8240: Meowky ตั้งเล็งช้ากว่าเกมหนึ่งสเต็ป (แบบ BR) เว้นไว้
+- 6296-6297 คือบั๊ก E
+- ข้อถัดไปคือ 5.3 (9000-11637) รอเจ้าของงานสั่ง
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-10, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-10: บั๊ก BR ไม่แก้ตามที่เจ้าของงานตัดสิน
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Docs: bug BR left as is (owner's call)"

@@ -19,6 +19,31 @@
 
 ## บันทึก
 
+### 2026-12-10: ข้อ 5.3 เสร็จ: `name-entry` ตรงถึง 11637 (จบชีวิตแรก)
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1 item 5.3: name-entry matches to 11637 (bugs CA-CK)" และ "Handoff: item 5.3 done"
+**ทำอะไรไป**
+- แก้บั๊ก CA-CK (รายละเอียดใน `docs/name-entry-play-fixes.md` หัวข้อ "ข้อ 5.3"):
+  - Mappy ถูกประตูดีดเลยขอบพื้นแล้วกระโดดลงช่อง (CA)
+  - แมวถูกประตูที่ปิดดีดจากจุดเริ่มสเต็ป ทั้งประตูเปิดขวาและซ้าย (CB)
+  - Goro หลังชนเพดาน และเป้าหมายเหนือชั้นบนสุด (CC)
+  - HURRY: หยุดบ้านหลังสเต็ปของ Mappy, สีป้าย, เวลาจบ, นาฬิกาประตูหยุด (CD, CE)
+  - นาฬิกาปล่อง `ChimneyClock` แทนเวลาเป็นวินาที (CF)
+  - ประตูพลังดีดแมว (CG), ป้ายคะแนนคลื่นค้างค่า (CH), แมวกระโดดลงช่องตกที่ x เดิม (CI)
+  - Mappy ตกทะลุแทรมโพลีนขาด: +10, ภาพขาดเป็นปลายสองข้าง, ท่า, ประตูพลัง, บ้านขยับสเต็ปสุดท้าย (CJ)
+  - ท่าตอนชนเพดาน (CK)
+- ช่วงตรวจ `check_name_entry_play_pixels` ขยายถึง 11637 เว้น 10676, 10888-10920, 11071, 11255-11256 (ภาพเท่านั้น)
+- อัด `tests/inputs/round18-stay.inputs` ใหม่ (ทั้งการตรวจและฉาก fuzz `hurry_gosenzo_r18` ผ่าน)
+- `states.yaml`: หมายเหตุ reimpl ของ Mappy 5 -> 6 (ลงแทรมโพลีนแดงได้ 10) และรูปแทรมโพลีนขาด
+**ผลตรวจ** check_trace_state, check_scenarios, check_rom_probe, check_rom_map ผ่าน
+check_range_and_assets ผ่านทั้งหมดหลังอัดสคริปต์รอบ 18 (รอบเต็มก่อนอัดล้มที่รอบ 18 อย่างเดียว ตรวจซ้ำเฉพาะส่วนนั้นแล้วผ่าน)
+fuzz-playtest 9/13: 4 ฉากที่ล้มคือปัญหา FZ เดิม (ตัวก่อนข้อ 5.3 ก็ล้มเหมือนกัน)
+**ค้างอยู่ / ต่อไป**
+- ข้อ 5.4 (11638-12585) รอเจ้าของงานสั่ง
+- เรื่องที่ไม่แก้ในข้อ 5.3: ท่าตกของ Mappy 1-2 สเต็ปหลังชนเพดาน, แมวที่ถูกคลื่นพาไปเฟรมแรก, 2 px ของแมวในปล่อง, และ RAM เท่านั้นที่ 8759/10721
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-10, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-10: ข้อ 5.2 เสร็จ: `name-entry` ตรงถึง 8999 (คัดลอกทิศแมวตัวไล่จาก master)
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1: name-entry matches to 8999 with the chaser's sides copied from the master (item 5.2, bugs BS-BZ)" และ "Round 18 HURRY check: re-record the stay script for the new cat paths"

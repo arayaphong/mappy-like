@@ -247,6 +247,10 @@ void MansionWorld::knock_cats_at_door(const Door& door, int swing_dir) {
             continue;
         }
         const bool same_floor = std::abs(cat.uy() - (door.uy() + 8.0)) < 6.0;
+        // A live cat walking into the leaf from the hinge's left is met by its own walk check.
+        if (swing_dir < 0 && cat.is_live_ai() && cat.is_walking() && cat.move_dir() > 0) {
+            continue;
+        }
         const bool in_swing = (swing_dir > 0)
                             ? (cat.wx() >= door.wx() - 4.0 && cat.wx() <= door.wx() + 24.0)
                             : (cat.wx() <= door.wx() + 28.0 && cat.wx() >= door.wx() - 2.0);
@@ -420,6 +424,10 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     if (dt_sec <= 0.0) {
         return;
     }
+    if (deferred_wave_points_ > 0) {
+        award_points(deferred_wave_points_);
+        deferred_wave_points_ = 0;
+    }
     for (CatActor& cat : cats_) {
         cat.capture_shown();
     }
@@ -483,6 +491,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         door_knock_bonus,
         goro_surprise_bonus,
         mappy_.thrown_dir(),
+        mappy_.thrown_lead_wx(),
     };
     auto update_cat = [&](CatActor& cat) {
         if (cat.is_live_ai()) {
@@ -622,7 +631,7 @@ void MansionWorld::resolve_microwave(const MicrowaveBeam::StepResult& mw_res) {
             }
         }
         if (swept_count > 0) {
-            award_points(microwave_.start_score_popup(swept_count, goro_swept, camera_.scroll_px()));
+            deferred_wave_points_ += microwave_.start_score_popup(swept_count, goro_swept, camera_.scroll_px());
         }
     }
 }
@@ -630,6 +639,10 @@ void MansionWorld::resolve_microwave(const MicrowaveBeam::StepResult& mw_res) {
 void MansionWorld::step_microwave_only(double dt_sec) {
     if (dt_sec <= 0.0) {
         return;
+    }
+    if (deferred_wave_points_ > 0) {
+        award_points(deferred_wave_points_);
+        deferred_wave_points_ = 0;
     }
     const MicrowaveBeam::StepResult mw_res = microwave_.update(dt_sec, camera_.scroll_px());
     int door_knock_bonus = 0;
@@ -648,6 +661,7 @@ void MansionWorld::step_microwave_only(double dt_sec) {
         door_knock_bonus,
         goro_surprise_bonus,
         mappy_.thrown_dir(),
+        mappy_.thrown_lead_wx(),
     };
     // Every other cat is parked; the ones the wave carries keep moving with it.
     for (CatActor& cat : cats_) {

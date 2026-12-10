@@ -48,8 +48,10 @@ public:
     int mappy_swing_frame() const {
         const double p0 = moved_by_beat_ ? progress_before_ : progress_;
         const int p = static_cast<int>(p0 + 0.5);
-        return closing_ ? (p >= 3 ? 3 : 6 - p) : p;
+        return mappy_sees_closing() ? (p >= 3 ? 3 : 6 - p) : p;
     }
+    // Shutting as Mappy sees it: a door that shut on the last beat is still on its last step to him.
+    bool mappy_sees_closing() const { return closing_ || (moved_by_beat_ && closing_before_); }
     // Shutting and past the open frame.
     bool has_swung_shut() const { return closing_ && progress_ < 3.0 - 1e-6; }
     bool is_open() const { return !closing_ && progress_ >= 3.0; }
@@ -57,6 +59,9 @@ public:
     bool mappy_request_pending() const { return mappy_request_ && (is_opening() || closing_); }
     void set_mappy_request() { mappy_request_ = true; }
     bool is_power() const { return is_power_; }
+    // A power door that fired keeps its open picture until the swing next redraws it; those
+    // leaf tiles are not door tiles to Mappy's standing check.
+    bool shows_power_open_leaf() const { return power_leaf_ && mappy_swing_frame() == 3; }
     bool opens_right() const { return opens_right_; }
     double wx() const { return wx_; }
     double uy() const { return uy_; }
@@ -100,10 +105,12 @@ private:
     double progress_ = 0.0;
     bool closing_ = false;
     bool fired_microwave_ = false;
+    bool power_leaf_ = false;
     bool mappy_request_ = false;
     bool same_frame_due_ = false;
     double progress_before_ = 0.0;
     bool moved_by_beat_ = false;
+    bool closing_before_ = false;
     bool same_frame_draw_ = false;
 
     long swing_seen_beats_ = 0;

@@ -130,6 +130,7 @@ bool Door::close() {
     closing_ = true;
     swing_seen_beats_ = DoorClock::beats_before_step();
     mappy_request_ = false;
+    power_leaf_ = fired_microwave_ && is_power_;
     if (fired_microwave_) {
         is_power_ = false;
     }
@@ -151,6 +152,7 @@ Door::UpdateEvents Door::update(double dt_sec) {
     same_frame_draw_ = same_frame_due_;
     same_frame_due_ = false;
     progress_before_ = progress_;
+    closing_before_ = closing_;
     moved_by_beat_ = false;
     // One swing step for each beat of the door clock since the last update.
     const long new_beats = DoorClock::beats() - swing_seen_beats_;
@@ -218,7 +220,8 @@ void Door::emit_draw(FrameDrawList& out, const Camera& cam) const {
     cmd.rel_y = Camera::to_rel_y(uy_);
     // The door is drawn only at its swing steps: it holds each step until the next one.
     cmd.progress = progress_;
-    cmd.is_power = is_power_;
+    // A fired power door shutting keeps its open picture until the swing first moves.
+    cmd.is_power = is_power_ || (power_leaf_ && closing_ && progress_ >= 3.0 - kTimeEpsilon);
     cmd.opens_right = opens_right_;
     cmd.closed_color_idx = closed_color_idx_;
     cmd.leaf_palette = leaf_palette_;

@@ -46,6 +46,8 @@ private:
     int score_count_idx_ = 1;
     bool score_has_goro_ = false;
     double score_wx_ = 0.0;
+    bool score_from_right_edge_ = false;
+    bool at_right_edge_ = false;
     double score_uy_ = 230.0;
     double score_age_sec_ = 0.0;
     double score_scroll_px_ = 0.0;

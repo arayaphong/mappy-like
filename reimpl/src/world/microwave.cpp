@@ -20,6 +20,8 @@ constexpr double kScoreColourStopPx = -20.0;
 
 void MicrowaveBeam::reset() {
     active_ = false;
+    at_right_edge_ = false;
+    score_from_right_edge_ = false;
     start_wx_ = 0.0;
     wx_ = 0.0;
     uy_ = 224.0;
@@ -41,6 +43,7 @@ void MicrowaveBeam::reset() {
 
 void MicrowaveBeam::fire(double wx, double uy, int dir) {
     active_ = true;
+    at_right_edge_ = false;
     start_wx_ = wx;
     uy_ = uy;
     dir_ = (dir >= 0) ? 1 : -1;
@@ -55,13 +58,22 @@ MicrowaveBeam::StepResult MicrowaveBeam::update(double dt_sec, double scroll_px)
     }
     if (active_) {
         const double v = (speed_px_per_sec_ > 0.0) ? speed_px_per_sec_ : kBeamSpeedPxPerSec;
+        // A step that reached the right edge ends it on the next step, where it stands.
+        if (at_right_edge_) {
+            at_right_edge_ = false;
+            active_ = false;
+            res.beam_finished = true;
+            return res;
+        }
         age_sec_ += dt_sec;
         wx_ = start_wx_ + dir_ * (age_sec_ * v);
         // It ends once it has gone off the screen: past the left edge by its width, or a pixel
         // past the right edge.
-        if (wx_ + 15.5 < scroll_px || wx_ >= scroll_px + kRefW + 1.0) {
+        if (wx_ + 15.5 < scroll_px) {
             active_ = false;
             res.beam_finished = true;
+        } else if (wx_ >= scroll_px + kRefW + 1.0 - 1e-6) {
+            at_right_edge_ = true;
         }
     }
 
@@ -70,6 +82,10 @@ MicrowaveBeam::StepResult MicrowaveBeam::update(double dt_sec, double scroll_px)
         // Its colours stop cycling once the lead number is well past the left edge.
         if (!(score_dir_ < 0 && score_wx_ - scroll_px <= kScoreColourStopPx)) {
             score_age_sec_ += dt_sec;
+        }
+        if (score_from_right_edge_) {
+            score_from_right_edge_ = false;
+            score_wx_ = scroll_px + kRefW - 1.0;
         }
         score_wx_ += score_dir_ * kScoreSpeedPxPerSec * dt_sec;
 
@@ -151,8 +167,10 @@ int MicrowaveBeam::start_score_popup(int swept_count,
     score_scroll_px_ = scroll_px;
     score_slot1_active_ = false;
     score_slot2_active_ = false;
-    // The score sets off from where the wave ended.
+    // The score sets off from where the wave ended; after a wave that went right, from the
+    // screen's right edge as its first step finds it.
     score_wx_ = wx_ - 1.0;
+    score_from_right_edge_ = dir_ > 0;
     return pts;
 }
 

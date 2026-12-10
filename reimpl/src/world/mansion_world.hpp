@@ -159,6 +159,8 @@ private:
     bool frozen_ = false;
     bool trampoline_task_on_ = true;
     std::vector<std::string> pending_sfx_;
+    // The wave's points, counted with the cats a step ahead, reach the score a step later.
+    int deferred_wave_points_ = 0;
 };
 
 }  // namespace mappy

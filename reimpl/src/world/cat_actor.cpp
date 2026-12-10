@@ -356,9 +356,11 @@ void CatActor::sweep_by_microwave(int dir) {
         || state_ == State::TrapStunned) {
         return;
     }
-    // The wave carries the cat off in whatever picture it had when it was hit, drawn unflipped.
+    // The wave carries the cat off in whatever picture and facing it had when it was hit.
     const bool shown_live = shown_.valid && control_mode_ == ControlMode::LiveAi;
-    frozen_frame_ = shown_live ? shown_.frame : select_sprite_frame();
+    // One that landed this very step is taken in its landed picture.
+    frozen_frame_ = (shown_live && state_ != State::Idle) ? shown_.frame : select_sprite_frame();
+    frozen_flip_ = shown_live && shown_.flip;
     move_dir_ = (dir >= 0) ? 1 : -1;
     state_sec_ = 0.0;
     behind_items_ = false;
@@ -484,10 +486,14 @@ bool CatActor::touches_mappy(const LiveUpdateContext& ctx) const {
 // A walking cat (not one standing to choose its way) catches Mappy on his floor when, by
 // whole pixels before this step's move, he is within 4 px of it either side.
 bool CatActor::reaches_mappy(const LiveUpdateContext& ctx) const {
-    if (std::floor(uy_ + 1e-6) != std::floor(ctx.mappy_uy + 1e-6)) {
+    return reaches_mappy_at(ctx.mappy_wx, ctx.mappy_uy);
+}
+
+bool CatActor::reaches_mappy_at(double mappy_wx, double mappy_uy) const {
+    if (std::floor(uy_ + 1e-6) != std::floor(mappy_uy + 1e-6)) {
         return false;
     }
-    const double dx = std::floor(wx_ + 1e-6) - kCatLayoutOffsetX - std::floor(ctx.mappy_wx + 1e-6);
+    const double dx = std::floor(wx_ + 1e-6) - kCatLayoutOffsetX - std::floor(mappy_wx + 1e-6);
     return std::abs(dx) <= 4.0;
 }
 
@@ -498,15 +504,18 @@ void CatActor::check_catch_mappy(const LiveUpdateContext& ctx) {
     if (chimney_rest_sec_ > 0.0) {
         return;
     }
-    if (reaches_mappy(ctx)) {
-        if (ctx.mappy_thrown_dir != 0) {
+    if (ctx.mappy_thrown_dir != 0) {
+        // Thrown, he is met where his next step puts him.
+        if (reaches_mappy_at(ctx.mappy_thrown_lead_wx, ctx.mappy_uy)) {
             // A door is throwing him: the cat is knocked the same way instead (no points).
             hit_by_door(ctx.mappy_thrown_dir, true);
             bumped_ = true;
             // The brain throws it after this step's move: it starts from where it stands.
             state_sec_ = -kSimStepSec;
-            return;
         }
+        return;
+    }
+    if (reaches_mappy(ctx)) {
         ctx.mappy_caught_out = true;
     }
 }
@@ -719,8 +728,13 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
                 surprise_sec_ = kGoroSurpriseSec;
                 sign_wx_ = wx_ - kGoroSignOffset;
                 sign_uy_ = uy_ - kGoroSignOffset;
-                hide_timer_sec_ = kGoroSurpriseSec;
+                // Mappy is met a step behind the cats' clock: the surprise has already run a step.
+                hide_timer_sec_ = kGoroSurpriseSec - kSimStepSec;
                 ai_goal_ = AiGoal::SurprisedBehindItem;
+                // He shows surprised with the sign at once, not a step later like his other pictures.
+                if (shown_.valid) {
+                    shown_.frame = select_sprite_frame();
+                }
                 break;
             }
             [[fallthrough]];
@@ -831,12 +845,14 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                         break;
                     }
                     // Off the ledge over a shaft the hop starts where the knock left it.
-                    if (sh == nullptr || knock_dir_ > 0 || wx_ < edge_wx) {
+                    if (sh == nullptr || wx_ < edge_wx) {
                         wx_ = edge_wx;
                     }
                     if (sh != nullptr) {
                         move_dir_ = knock_dir_;
                         begin_hop_off_ledge(*sh, knock_dir_);
+                        // Its picture is not turned the way it hops: it shows unflipped.
+                        anim_flip_ = false;
                         hop_from_knock_ = true;
                         bumped_ = false;
                         return;
@@ -1265,7 +1281,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                     const bool swings_against =
                         (move_dir_ < 0 && d.opens_right()) || (move_dir_ > 0 && !d.opens_right());
                     // Walking right, once the leaf shows its front column reaches the door's own column.
-                    const double right_from = (d.swing_frame() >= 1) ? (d.wx() - 7.0) : (hinge - 18.0);
+                    const double right_from = (d.swing_frame() >= 1) ? (d.wx() - 7.0) : (hinge - 14.0);
                     const bool in_swing = (move_dir_ < 0)
                         ? (whole_wx >= hinge - 11.0 && whole_wx <= hinge + 13.0)
                         : (whole_wx >= right_from && whole_wx <= hinge + 6.0);
@@ -1429,8 +1445,9 @@ int CatActor::select_sprite_frame() const {
         }
 
         case State::HopOffLedge:
-            // Knocked off the ledge it keeps a walking pose through the hop.
-            return hop_from_knock_ ? 1 : 7;
+            // Knocked off the ledge it keeps a walking pose through the hop: the second when
+            // thrown left, the first when thrown right.
+            return hop_from_knock_ ? (knock_dir_ < 0 ? 1 : 0) : 7;
         case State::AimedRise:
         case State::CeilingBounce:
         case State::WallRebound:
@@ -1580,7 +1597,7 @@ void CatActor::capture_shown() {
             || state_ == State::TrampolineDip || state_ == State::TrampolineRise);
     shown_.flip = ((state_ == State::SweptByWave || state_ == State::ChimneyWait)
                    && control_mode_ == ControlMode::LiveAi)
-        ? false
+        ? frozen_flip_
         : (counted ? anim_flip_ : facing_right_);
     // A cat the wave carried off waits on top of the chimney, still in its swept picture,
     // from the step after it is put there.

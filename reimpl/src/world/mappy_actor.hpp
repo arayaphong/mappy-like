@@ -87,6 +87,8 @@ public:
     bool facing_right() const { return facing_right_; }
     // The way a door is throwing him (-1 left, 1 right), 0 when it is not.
     int thrown_dir() const { return state_ == State::DoorKnockback ? knock_dir_ : 0; }
+    // Where his next knockback step puts him (the cats move a step ahead of him).
+    double thrown_lead_wx() const;
     std::size_t shaft_idx() const { return shaft_idx_; }
 
     void emit_draw(FrameDrawList& out, const Camera& cam) const;
@@ -142,6 +144,9 @@ private:
     bool rebound_fall_ = false;
     double knock_origin_wx_ = 0.0;
     int knock_dir_ = 0;
+    // Held this step by a shut door's hinge column: the column and the step he did not take.
+    int door_held_col_ = -1;
+    double door_held_next_wx_ = 0.0;
     bool rebound_flip_ = false;
     int ceiling_pose_count_ = 0;
     int target_floor_idx_ = 0;

@@ -61,6 +61,8 @@ public:
         int& goro_surprise_bonus_out;
         // The way Mappy is being thrown by a door (-1 left, 1 right), 0 when he is not.
         int mappy_thrown_dir = 0;
+        // Mappy's x after his next knockback step while he is thrown.
+        double mappy_thrown_lead_wx = 0.0;
     };
 
     void reset();
@@ -152,6 +154,7 @@ private:
     void step_dip(LiveUpdateContext& ctx);
     bool touches_mappy(const LiveUpdateContext& ctx) const;
     bool reaches_mappy(const LiveUpdateContext& ctx) const;
+    bool reaches_mappy_at(double mappy_wx, double mappy_uy) const;
     void check_catch_mappy(const LiveUpdateContext& ctx);
     int mappy_side(const LiveUpdateContext& ctx) const;
     int choose_side(const LiveUpdateContext& ctx) const;
@@ -206,6 +209,8 @@ private:
     double anim_sec_ = 0.0;
     // The picture it keeps while a bell has it stunned or the wave carries it.
     int frozen_frame_ = 0;
+    // The facing the wave found it with: the swept picture keeps it.
+    bool frozen_flip_ = false;
     double trap_land_uy_ = 240.0;
     bool trap_landed_ = false;
 

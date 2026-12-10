@@ -604,6 +604,13 @@ python3 tools/pixel-diff.py --program reimpl/mappy --master name-entry --master-
 - ที่แก้: แมวที่เดินสวนทางแกว่งของประตู ปล่อยให้การเช็กตอนเดิน (ที่ดูคอลัมน์ของบาน) ทั้งสองทาง
 - เฟรมที่ยืนยัน: 8696-8999
 
+### สคริปต์คันโยก `tests/inputs/round18-stay.inputs` อัดใหม่ (ข้อ 5.2)
+
+- การตรวจ HURRY/Gosenzo รอบ 18 ใน `check_hurry_gosenzo_and_rounds` ใช้สคริปต์ที่อัดกับ `reimpl/` เอง (ไม่ใช่ master)
+  หลังบั๊ก BS-BZ แมวเดินคนละทาง Mappy จึงโดนจับที่สเต็ป 827 ก่อน HURRY
+- อัดใหม่โดยเลื่อนรอบออกจากช่องแล้วกลับ (ทั้งก้อนที่ตามมา) จนทั้งแบบปกติและแบบ `MAPPY_TEST_SUBSTEPS=1` ไม่โดนจับก่อน Gosenzo
+  (โดนจับที่ 4336 และ 4187) กฎที่ตรวจไม่เปลี่ยน
+
 ### เรื่องที่ไม่แก้ในข้อ 5.2 (แบบบั๊ก BR)
 
 - 7351 (RAM เท่านั้น ภาพตรง): ประตูดีด Meowky ช้ากว่าเกมหนึ่งสเต็ป เพราะ Mappy รับคันโยกช้ากว่าแมวหนึ่งสเต็ป
@@ -625,7 +632,9 @@ python3 tools/pixel-diff.py --program reimpl/mappy --master name-entry --master-
 - master `coin-start` ก็มีแบบเดียวกัน (1133, 1996-1997, 2739-2740) และตอนนี้เว้นไว้ในการตรวจ
 - ต้องหาว่า ROM วาดบ้านกี่คอลัมน์ต่อเฟรม แล้วให้ `reimpl/` วาดทีละส่วนเหมือนกัน
 
-### ปัญหา FZ: ฉาก `tools/fuzz-playtest.py` 5 ฉากหาจุดตั้งต้นไม่เจอ (ตั้งแต่ commit fc1fe7d)
+### ปัญหา FZ: ฉาก `tools/fuzz-playtest.py` หาจุดตั้งต้นไม่เจอ (ตั้งแต่ commit fc1fe7d)
+
+- ข้อ 5.2: หลังบั๊ก BS-BZ `hurry_gosenzo_r18` ผ่านแล้ว เหลือ 4 ฉาก
 
 - อาการ: `microwave_after_catch_r2`, `door_close_knock_r1`, `bonus_life_r1` (ตั้งแต่ fc1fe7d) และ `stacked_r8`, `hurry_gosenzo_r18` (ตั้งแต่ a0ef392) ล้มเหลวด้วย SETUP หรือ STACK_CEILING
 - สาเหตุ: สคริปต์คันโยกใน `tests/inputs/*.inputs` และในฉาก ถูกอัดไว้กับโมเดลเก่า ตอนนี้การเด้งแทรมโพลีนตรงกับ ROM แล้ว (บั๊ก B, C, F) ทางเดินจึงแยกออก (เช่น `r1-door-knock` แยกที่สเต็ป 291 ในแทรมโพลีน) จนสถานการณ์ที่ต้องการไม่เกิด

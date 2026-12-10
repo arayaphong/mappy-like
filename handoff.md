@@ -19,6 +19,21 @@
 
 ## บันทึก
 
+### 2026-12-10: ข้อ 5.4 เสร็จ: `name-entry` ตรงถึง 12585 (จบชีวิตที่สอง)
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1 item 5.4: name-entry matches to 12585 (bug CL)" และ "Handoff: item 5.4 done"
+**ทำอะไรไป**
+- บั๊ก CL (`docs/name-entry-play-fixes.md` หัวข้อ "ข้อ 5.4"): หลังเสียชีวิต ประตูพลังที่ยิงคลื่นไปแล้วต้องเป็นประตูธรรมดา
+  และคานเหนือบานพับเป็นรอยบากธรรมดา (เกมไม่ตั้งตารางประตู `$20E0` ใหม่ตอนเสียชีวิต) แก้ใน `MansionWorld::reset_for_respawn` กับ `Door::power_spent`
+- ช่วงตรวจ `check_name_entry_play_pixels` ขยายถึง 12585 เว้น 11764-11765 (บ้านวาดทีละส่วนตอนเริ่มชีวิตใหม่ แบบบั๊ก E ข้อ 6)
+- `states.yaml`: หมายเหตุ reimpl ของ `door.power`
+**ผลตรวจ** check_trace_state, check_scenarios, check_rom_probe, check_rom_map, check_range_and_assets ผ่านทั้งหมด
+fuzz-playtest 9/13: 4 ฉากที่ล้มคือปัญหา FZ เดิม
+**ค้างอยู่ / ต่อไป**
+- ข้อ 5.5 (12586-13954) รอเจ้าของงานสั่ง
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-10, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-10: ข้อ 5.3 เสร็จ: `name-entry` ตรงถึง 11637 (จบชีวิตแรก)
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1 item 5.3: name-entry matches to 11637 (bugs CA-CK)" และ "Handoff: item 5.3 done"

@@ -19,6 +19,23 @@
 
 ## บันทึก
 
+### 2026-12-11: ข้อ 8 เสร็จ: ฉาก fuzz ผ่านครบ 13/13 (ปัญหา FZ)
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Handoff: item 9 check results"
+**ทำอะไรไป**
+- `tools/fuzz-playtest.py`: 4 ฉากที่ล้มเหลวตั้งสถานการณ์ใหม่ด้วยคันโยกสั้นๆ กับ `MAPPY_TEST_POKE` แทนสคริปต์ยาวที่อัดไว้กับการเด้งแบบเก่า กฎที่ตรวจยังเหมือนเดิม
+  - `bonus_life_r1`: ใช้คะแนน 19990 แล้วให้ Mappy ลงแทรมโพลีน 1 ครั้ง (ตรงกับรัน MAME ที่มีอยู่แล้ว)
+  - `door_close_knock_r1`: วางแมวเดินเข้าประตู 8 ตอน Mappy ปิด
+  - `microwave_after_catch_r2`: คลื่นของประตูพลัง 7 กวาดแมวตัวหนึ่ง แล้วแมวอีกตัวจับ Mappy ตอนป้ายคะแนนยังอยู่
+  - `stacked_r8`: เทียบยอดที่ชนเพดานด้วยส่วนเต็มของ y แบบเกม
+- ลบสคริปต์ใน `tests/inputs/` ที่ไม่มีใครใช้แล้ว 3 ไฟล์
+- รายละเอียดใน `docs/name-entry-play-fixes.md` หัวข้อ "ข้อ 8"
+**ตรวจแล้ว** `fuzz-playtest.py` ผ่าน 13/13, `check_trace_state`, `check_scenarios` ผ่าน (ไม่ได้แก้ `reimpl/`)
+**ข้อควรรู้** แมวที่ย้ายไปห้องใต้หลังคาแล้วเดินซ้ายจะเดินออกนอกขอบใน 80 สเต็ป (INV-BOUNDS) ต้องให้เดินขวา หรือรันให้สั้น
+**งานถัดไป** ข้อ 10 (จังหวะเสียง) แล้วข้อ 11 (RAM กลุ่ม A, B) รอเจ้าของงานสั่ง
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-11, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-11: ข้อ 9 เสร็จ: บั๊ก F ในรอบโบนัส (การเด้งของ Mappy ตามแบบเกม)
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1 item 7: states.yaml reimpl notes and name-entry evidence for bugs C-CK, E"

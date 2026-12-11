@@ -357,13 +357,18 @@ def scenario_door_toggle(program):
 
 
 def scenario_microwave_after_catch(program):
-    # Round 2, tests/inputs/r2-wave-then-catch.inputs: a cat swept by a wave scores and Mappy is caught at step 1244
-    # while the score popup still flies. The ROM ($AE47-$AE80) keeps the wave and its popup
+    # Round 2: Mappy opens power door 7 (bottom floor, x 352) at step 320; its wave sweeps a cat
+    # put left of the door at step 310 (x 290, walking right; the others moved to the attic), and
+    # a cat put between the door and Mappy once the wave is gone (step 440, x 375, walking right)
+    # catches him at step 473 while the score popup still flies. The ROM ($AE47-$AE80) keeps the wave and its popup
     # running and starts the death sequence only when both are gone
     # (knowledge/maps/states.yaml flow.mode $72); from there it runs as after a plain catch,
     # 296 steps to the dark screen (measured on coin-start: catch at 1575, dark at 1872).
-    inp = fixed_inputs("r2-wave-then-catch")
-    records = run_trace(program, 2600, "play", 2, inp)
+    inp = ("300 p1_left press\n303 p1_left release\n"
+           "320 p1_button press\n322 p1_button release\n")
+    park = ";".join(f"310:cat{k}={30 + 10 * k},48,1" for k in (0, 2, 3))
+    records = run_trace(program, 2600, "play", 2, inp,
+                        {"MAPPY_TEST_POKE": park + ";310:cat1=290,240,1;440:cat2=375,240,1"})
     violations = check_universal_invariants(records)
     caught = next((i for i in range(1, len(records))
                    if records[i].get("caught") and not records[i - 1].get("caught")
@@ -384,11 +389,17 @@ def scenario_microwave_after_catch(program):
 
 
 def scenario_door_close_knock(program):
-    # Round 1, tests/inputs/r1-door-knock.inputs: Mappy shuts an open door and a cat walking into it is knocked
-    # at step 1059. The ROM (knowledge/maps/states.yaml meowky.state $0B/$0C) knocks a cat at a
-    # shutting door whichever way it walks, back the way the door shuts, and a door Mappy pushed
-    # that is still moving gives 50 points for each cat it knocks ($ECB2-$ECCE, table $D454).
-    records = run_trace(program, 1600, "play", 1, fixed_inputs("r1-door-knock"))
+    # Round 1: Mappy opens door 8 (bottom floor, x 208) as in door_toggle_r1 and shuts it at
+    # step 345; a cat put on that floor at step 335 (x 194, walking right; the other cats moved
+    # to the attic, walking right) walks into the shutting door and is knocked at step 346. The ROM
+    # (knowledge/maps/states.yaml meowky.state $0B/$0C) knocks a cat at a shutting door
+    # whichever way it walks, back the way the door shuts, and a door Mappy pushed that is
+    # still moving gives 50 points for each cat it knocks ($ECB2-$ECCE, table $D454).
+    inp = ("300 p1_left press\n303 p1_left release\n"
+           "320 p1_button press\n322 p1_button release\n"
+           "345 p1_button press\n347 p1_button release\n")
+    cats = ";".join(f"335:cat{k}={30 + 10 * k},48,1" for k in range(1, 7))
+    records = run_trace(program, 420, "play", 1, inp, {"MAPPY_TEST_POKE": cats + ";335:cat0=194,240,1"})
     violations = check_universal_invariants(records)
     hits = []
     for i in range(1, len(records)):
@@ -401,11 +412,11 @@ def scenario_door_close_knock(program):
                     and a["cats"][j].get("state") != "door_knockback"):
                 hits.append((i, b["score"] - a["score"]))
     if not hits:
-        violations.append({"rule": "SETUP", "step": 1599, "detail": "no cat knocked by a shutting door"})
+        violations.append({"rule": "SETUP", "step": 419, "detail": "no cat knocked by a shutting door"})
     elif any(gain != 50 for _, gain in hits):
         violations.append({"rule": "DOOR_KNOCK_BONUS", "step": hits[0][0],
                            "detail": f"score gains at the knocks: {hits}, want 50 each"})
-    return {"name": "door_close_knock_r1", "steps": 1600, "violations": violations}
+    return {"name": "door_close_knock_r1", "steps": 420, "violations": violations}
 
 
 def scenario_goro_surprise(program):
@@ -548,7 +559,8 @@ def scenario_stacked_r8(program):
             and recs[i - 1]["mappy"]["state"] != "ceiling_bounce"]
     tops = [min(recs[j]["mappy"]["y"] for j in range(i, i + 11)) for i in ceil]
     caught = next((i for i, r in enumerate(recs) if r.get("caught")), None)
-    if len(ceil) != 3 or any(abs(t - 167.0) > 0.6 for t in tops) or caught is None \
+    # The game's y is a whole byte with the fraction in its own byte: MAME's 167 is the whole part.
+    if len(ceil) != 3 or any(math.floor(t) != 167 for t in tops) or caught is None \
             or recs[caught]["mappy"]["y"] != 208.0:
         out.append({"rule": "STACK_CEILING", "step": 262, "detail": f"ceilings {ceil} tops {tops}, caught {caught}"})
     return {"name": "stacked_r8", "steps": 750, "violations": out}
@@ -594,12 +606,14 @@ def scenario_hurry_gosenzo(program):
 # a red run always means a new problem. When the bug is fixed the scenario reports
 # XPASS and fails the run until the entry is removed here.
 def scenario_bonus_life_r1(program):
-    # Round 1, tests/inputs/r1-first-item.inputs, the score set to 19900 at step 200: the first item (step 621)
-    # takes it to 20100. The ROM ($F263, states.yaml hud.bonus_life and hud.high_score) gives a
-    # life once the score reaches 20000 and moves the high score only once it is passed; then
-    # 70000 is the next and last bonus life (not reached here).
-    recs = run_trace(program, 1000, "play", 1, fixed_inputs("r1-first-item"),
-                     {"MAPPY_TEST_POKE": "200:hud=19900,2,0"})
+    # Round 1, the score set to 19990 at step 200: Mappy walks into the first shaft and his first
+    # landing (+10, step 264) takes it to 20000, as in the MAME run with the score poked to 19990
+    # (coin-start, states.yaml hud.bonus_life: +10 at 2129 gives the life). The ROM ($F263,
+    # states.yaml hud.bonus_life and hud.high_score) gives a life once the score reaches 20000
+    # and the high score follows the score; then 70000 is the next and last bonus life (not
+    # reached here).
+    recs = run_trace(program, 1000, "play", 1, "240 p1_right press\n270 p1_right release\n",
+                     {"MAPPY_TEST_POKE": "200:hud=19990,2,0"})
     out = check_universal_invariants(recs)
     cross = next((i for i in range(201, len(recs)) if recs[i]["score"] >= 20000), None)
     if cross is None:

@@ -246,6 +246,7 @@ private:
     double chimney_rest_sec_ = 0.0;
     int chimney_beats_ = 0;          // beats of the chimney clock still to wait
     long chimney_checked_step_ = -1; // the clock step this cat last checked
+    bool chimney_drop_ = false;      // this fall started at the chimney
 
     // Shaft / arc / knockback motion state:
     int waiting_door_idx_ = -1;

@@ -54,6 +54,10 @@ public:
     // Test hook (headless MAPPY_TEST_POKE): the world, to put actors where a test needs them.
     MansionWorld& test_world() { return world_; }
     BonusRoundScene& test_bonus_scene() { return bonus_scene_; }
+    // Test hook, as when the game finds its cleared flag set: the house counts as cleared in the
+    // step just played, as if its last item had been taken (the round number is shown when the
+    // next round counts on).
+    void test_force_clear(int round_number);
     const BonusRoundScene& bonus_scene() const { return bonus_scene_; }
     int hurry_stage() const { return hurry_stage_; }
 
@@ -92,6 +96,8 @@ private:
     void spawn_round_cats();
     void enter_active_play();
     void stop_all_bgm();
+    void begin_round_clear();
+    bool bonus_round_next() const;
     // The game writes some sound commands a step or more after the step that decides them.
     void queue_sfx_after(int steps, const char* name);
     void release_delayed_sfx(double dt_sec);
@@ -130,7 +136,8 @@ private:
     bool is_respawn_ = false;
     // The ROUND card comes straight from a cleared house (not from the bonus round).
     bool round_from_clear_ = false;
-    bool round_from_bonus_ = false;  // the next house after the bonus round comes up as after a clear
+    bool round_from_bonus_ = false;
+    int test_clear_round_ = 0;  // the next house after the bonus round comes up as after a clear
     bool respawn_actors_spawned_ = false;
     bool respawn_door_flash_pending_ = false;
     int respawn_mappy_stage_ = 0;

@@ -172,7 +172,9 @@ constexpr double kIntroBlankSec = 255.0 * kSimStepSec;
 // Course shown, Mappy held; he drops one shaft step at kPreStartNudgeSec.
 constexpr double kPreStartSec = 157.0 * kSimStepSec;
 constexpr double kPreStartNudgeSec = 95.0 * kSimStepSec;
-constexpr double kPreStartSpritesSec = 49.0 * kSimStepSec;
+constexpr double kPreStartSpritesSec = 50.0 * kSimStepSec;
+// Mappy shows from the step after his first drop.
+constexpr double kPreStartMappyShownSec = 96.0 * kSimStepSec;
 
 // Goro's run after his balloon pops: 1 to 4 calls (by round & 12), one every 38 steps,
 // each 27 steps long. Goro climbs his shaft (hops one shaft right first when round & 12 is 12);
@@ -190,7 +192,7 @@ constexpr double kBlink1UpIntervalSec = 16.0 * kSimStepSec;
 constexpr double kBalloonBobIntervalSec = 40.0 * kSimStepSec;
 // From the end of play to EARNINGS: 46 steps (Goro's run, music over), one more after a fall.
 constexpr double kEndPauseSec = 46.0 * kSimStepSec;
-constexpr double kEndPauseAfterFallSec = 47.0 * kSimStepSec;
+constexpr double kEndPauseAfterFallSec = 46.0 * kSimStepSec;
 
 // EARNINGS, steps from its start (the screen cleared).
 constexpr int kTallyTitleStep = 2;
@@ -205,13 +207,13 @@ constexpr int kTallyPerfectLineStep = 341;
 constexpr int kTallyPerfectPointsStep = 362;
 constexpr int kTallyTotalLineStep = 423;
 constexpr int kTallyTotalPointsStep = 444;
-constexpr int kTallyAwardStep = 485;
+constexpr int kTallyAwardStep = 486;  // the score tile shows it the next frame (the game adds it at 485)
 constexpr int kTallySecretStep = 486;
 constexpr int kSecretComplete = 9;
 constexpr int kSecretRound = 11;
-constexpr int kTallyNextRoundStep = 576;
-constexpr int kTallyClearStep = 577;  // text gone, the icons (sprites) shown one step more
-constexpr int kTallyEndStep = 579;
+constexpr int kTallyNextRoundStep = 577;
+constexpr int kTallyClearStep = 578;  // text gone, the icons (sprites) shown one step more
+constexpr int kTallyEndStep = 580;
 constexpr int kRedBalloonPoints = 200;
 constexpr int kGoroBalloonPoints = 2000;
 constexpr int kPerfectPoints = 5000;
@@ -546,6 +548,7 @@ void BonusRoundScene::step_mappy_motion(double dt_sec) {
 
             // Falling through bottom pit ends the bonus play phase cleanly (no life lost).
             if (mappy_uy_ >= 256.0) {
+                mappy_pose_ = 4;  // leaving the course at the bottom he is shown in pose 4
                 next_step_sfx_.emplace_back("stop:bgm_bonus_play");
                 phase_ = Phase::EndPause;
                 phase_sec_ = 0.0;
@@ -1159,7 +1162,8 @@ void BonusRoundScene::collect_draw_commands(FrameDrawList& out) const {
 
     // Mappy is the game's first sprite: the balloons and Goro are drawn over him.
     const double msx = camera_.world_to_screen_x(mappy_wx_ + kActorDrawDx);
-    if (msx + 16.0 > 0.0 && msx < kRefW) {
+    const bool mappy_held_hidden = phase_ == Phase::PreStart && phase_sec_ + kTimeEpsilon < kPreStartMappyShownSec;
+    if (!mappy_held_hidden && msx + 16.0 > 0.0 && msx < kRefW) {
         ImageDrawCmd mappy;
         mappy.image = "sprites/mappy";
         mappy.frame_index = select_mappy_sprite();
@@ -1170,8 +1174,9 @@ void BonusRoundScene::collect_draw_commands(FrameDrawList& out) const {
         out.sprites.push_back(std::move(mappy));
     }
 
-    const int bob =
-        static_cast<int>(std::floor(play_elapsed_sec_ / kBalloonBobIntervalSec + 1e-6)) & 1;
+    // The balloons swing every 40 steps of play, shown a step after the count.
+    const double bob_sec = std::max(0.0, play_elapsed_sec_ - kSimStepSec);
+    const int bob = static_cast<int>(std::floor(bob_sec / kBalloonBobIntervalSec + 1e-6)) & 1;
     for (const Balloon& b : balloons_) {
         if (b.popped) {
             continue;

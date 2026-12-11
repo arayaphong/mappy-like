@@ -66,6 +66,10 @@ constexpr double kDeathTotalSec = 296.0 * kSimStepSec;
 constexpr double kClearHideCatsSec = 93.0 * kSimStepSec;
 constexpr double kClearFanfareSec = 103.0 * kSimStepSec;
 constexpr double kClearTotalSec = 253.0 * kSimStepSec;
+// Before a bonus round the house stays a step more, then the screen is cleared (Mappy's sprite
+// still shows a step) and stays blank a step before the bonus round's card.
+constexpr int kClearBonusBlankStep = 254;
+constexpr double kClearBonusTotalSec = 256.0 * kSimStepSec;
 
 // Game over, counted in steps from the end of the death sequence: with no life left the
 // sequence ends three steps sooner than for a respawn (no new life is set up). Step 0 shows the
@@ -332,6 +336,34 @@ void PlayScene::stop_all_bgm() {
     world_.queue_sfx("stop:bgm_bonus_intro");
     world_.queue_sfx("stop:bgm_bonus_play");
     world_.queue_sfx("stop:bgm_bonus_end");
+}
+
+bool PlayScene::bonus_round_next() const {
+    const int round = test_clear_round_ > 0 ? test_clear_round_ : world_.hud().round_number;
+    return is_bonus_round(round + 1);
+}
+
+void PlayScene::begin_round_clear() {
+    stop_all_bgm();
+    // The doors stop with the house.
+    DoorClock::set_running(false);
+    world_.set_frozen(true);
+    phase_ = Phase::RoundClear;
+    phase_sec_ = 0.0;
+    clear_cats_hidden_ = false;
+    clear_fanfare_played_ = false;
+}
+
+void PlayScene::test_force_clear(int round_number) {
+    if (phase_ != Phase::ActivePlay) {
+        return;
+    }
+    test_clear_round_ = round_number;
+    begin_round_clear();
+    // A beat the doors took in the step just played is taken back with its colour.
+    for (Door& door : world_.doors()) {
+        door.refresh_flash_color();
+    }
 }
 
 void PlayScene::set_player_controls(const PlayerInput& raw_input, bool door_pressed_edge) {
@@ -816,14 +848,7 @@ double PlayScene::advance(double dt_sec) {
                     death_sfx_played_ = false;
                     death_life_taken_ = false;
                 } else if (world_.items().all_collected()) {
-                    stop_all_bgm();
-                    // The doors stop with the house.
-                    DoorClock::set_running(false);
-                    world_.set_frozen(true);
-                    phase_ = Phase::RoundClear;
-                    phase_sec_ = 0.0;
-                    clear_cats_hidden_ = false;
-                    clear_fanfare_played_ = false;
+                    begin_round_clear();
                 } else if (hurry_stage_ == 0 || hurry_stage_ == 2) {
                     hurry_timer_sec_ -= step_dt;
                     if (hurry_timer_sec_ <= kTimeEpsilon) {
@@ -929,7 +954,8 @@ double PlayScene::advance(double dt_sec) {
                     remaining -= wait_dt;
                     break;
                 }
-                double step_dt = std::min(remaining, std::max(0.0, kClearTotalSec - phase_sec_));
+                const double clear_total_sec = bonus_round_next() ? kClearBonusTotalSec : kClearTotalSec;
+                double step_dt = std::min(remaining, std::max(0.0, clear_total_sec - phase_sec_));
                 if (!clear_cats_hidden_ && phase_sec_ + kTimeEpsilon < kClearHideCatsSec) {
                     step_dt = std::min(step_dt, kClearHideCatsSec - phase_sec_);
                 } else if (!clear_fanfare_played_ && phase_sec_ + kTimeEpsilon < kClearFanfareSec) {
@@ -952,8 +978,12 @@ double PlayScene::advance(double dt_sec) {
                     clear_fanfare_played_ = true;
                     queue_sfx_after(1, "bgm_round_clear");
                 }
-                if (phase_sec_ + kTimeEpsilon >= kClearTotalSec) {
+                if (phase_sec_ + kTimeEpsilon >= clear_total_sec) {
                     HudState& hud = world_.hud();
+                    if (test_clear_round_ > 0) {
+                        hud.round_number = test_clear_round_;
+                        test_clear_round_ = 0;
+                    }
                     ++hud.round_number;
                     if (is_bonus_round(hud.round_number)) {
                         phase_ = Phase::BonusRound;
@@ -1104,6 +1134,19 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
         out.bg_images.insert(out.bg_images.end(), house.bg_images.begin(), house.bg_images.end());
         out.fg_images.insert(out.fg_images.end(), house.fg_images.begin(), house.fg_images.end());
         return;
+    }
+
+    if (phase_ == Phase::RoundClear && bonus_round_next()) {
+        const int k = static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6));
+        if (k >= kClearBonusBlankStep) {
+            HudState hud = world_.hud();
+            hud.show_1up_label = one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
+            emit_hud(out, hud);
+            if (k == kClearBonusBlankStep) {
+                world_.mappy().emit_draw(out, world_.camera());
+            }
+            return;
+        }
     }
 
     if (phase_ == Phase::RespawnReady) {

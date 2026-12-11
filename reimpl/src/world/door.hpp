@@ -48,6 +48,8 @@ public:
     void enable_flashing(bool enabled);
     void set_closed_color_idx(int idx) { closed_color_idx_ = idx; }
     void update_flash(double dt_sec);
+    // Shows the colour of the current beat count again (after a beat is taken back).
+    void refresh_flash_color();
 
     bool is_closed() const { return !opening_ && !closing_ && progress_ <= 0.0; }
     bool is_opening() const { return opening_ && progress_ < 3.0; }

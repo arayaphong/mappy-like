@@ -165,6 +165,8 @@ struct StateSnapshot {
 // "STEP:goroanim=N,0,0" sets Goro's walk animation counter in the name entry (the game leaves it
 // as Goro's last walk in play, which a poked game does not reach the same way).
 // "STEP:nametick=N,0,0" sets the name entry's free-running countdown (it runs from power-on).
+// "STEP:clear=ROUND,0,0" sets the round number and has the house count as cleared (the next round
+// comes after it, as when the last item is taken).
 struct TestPoke {
     uint64_t step = 0;
     int cat = -1;  // -1 = Mappy, -2 = pop Goro's balloon (bonus round)
@@ -205,6 +207,8 @@ std::vector<TestPoke> parse_test_pokes(const char* spec) {
                 p.cat = -6;  // wx = the name entry's countdown
             } else if (w == "goroanim") {
                 p.cat = -5;  // wx = Goro's walk animation counter in the name entry
+            } else if (w == "clear") {
+                p.cat = -7;  // wx = round number; the house counts as cleared
             }
             out.push_back(p);
         }
@@ -212,9 +216,11 @@ std::vector<TestPoke> parse_test_pokes(const char* spec) {
     return out;
 }
 
-void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, uint64_t step) {
+// A clear poke acts before the step's picture is taken (the game reads its flag before the door
+// work it shows); the others act just before the step itself.
+void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, uint64_t step, bool before_picture) {
     for (const TestPoke& p : pokes) {
-        if (p.step != step) {
+        if (p.step != step || (p.cat == -7) != before_picture) {
             continue;
         }
         if (p.cat == -2) {
@@ -223,6 +229,10 @@ void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, 
         }
         if (p.cat == -3) {
             session.test_play_scene().test_bonus_scene().test_pop_red_balloons(static_cast<int>(p.wx), p.dir > 0);
+            continue;
+        }
+        if (p.cat == -7) {
+            session.test_play_scene().test_force_clear(static_cast<int>(p.wx));
             continue;
         }
         if (p.cat == -6) {
@@ -625,6 +635,7 @@ int run_headless(const CliOptions& opt, GameSession& session) {
 
         FrameDrawList after_list;
         for (uint64_t step = 0; step < opt.headless_frames; ++step) {
+            apply_test_pokes(session, test_pokes, step, true);
             const int mode_before = session.mode_index();
             if (opt.trace_av) {
                 session.collect_draw_commands(draw_list);
@@ -635,7 +646,7 @@ int run_headless(const CliOptions& opt, GameSession& session) {
                 snap = capture_snapshot(session);
             }
 
-            apply_test_pokes(session, test_pokes, step);
+            apply_test_pokes(session, test_pokes, step, false);
             const ControlStepEvents ev = script.step_events(step);
             if (substep_test) {
                 ControlStepEvents hold_ev;

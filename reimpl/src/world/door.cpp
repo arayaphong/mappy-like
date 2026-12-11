@@ -143,6 +143,12 @@ void Door::update_flash(double dt_sec) {
     closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>(idx)];
 }
 
+void Door::refresh_flash_color() {
+    if (is_power_ && flashing_ && DoorClock::beats() != flash_start_beats_) {
+        closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>((DoorClock::beats() + kFlashBeatBase) & 7)];
+    }
+}
+
 bool Door::open() {
     if (opening_ || closing_ || progress_ > 0.0) {
         return false;

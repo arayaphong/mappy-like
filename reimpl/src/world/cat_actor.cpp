@@ -241,6 +241,7 @@ void CatActor::reset() {
     chimney_rest_sec_ = 0.0;
     chimney_beats_ = 0;
     chimney_checked_step_ = -1;
+    chimney_drop_ = false;
 
     waiting_door_idx_ = -1;
     shaft_idx_ = 0;
@@ -581,6 +582,7 @@ void CatActor::begin_hop_off_ledge(const TrampolineShaftDef& sh, int dir) {
 }
 
 void CatActor::begin_shaft_fall(double center_wx, double start_uy) {
+    chimney_drop_ = false;
     wx_ = center_wx;
     uy_ = start_uy;
     state_ = State::ShaftFall;
@@ -843,6 +845,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             if (chimney_beats_ < 0) {
                 // The fall starts from the whole height (the fraction is dropped).
                 begin_shaft_fall(wx_, kChimneySpawnUy);
+                chimney_drop_ = true;
                 anim_count_ = kChimneyDropPoseCount;
                 // Its facing stays the one the wave left it with until its first fall pose change.
                 anim_flip_ = frozen_flip_;
@@ -1052,9 +1055,10 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             advance_fall_anim(dt_sec);
 
             // Dropped down the chimney: it stops on the first floor under it, or falls on
-            // into the shaft under it.
+            // into the shaft under it. A cat that fell into a shaft under the chimney from a
+            // floor keeps that shaft.
             double chimney_floor_uy = -1.0;
-            if (std::abs(wx_ - kChimneyDropWx) <= 2.0) {
+            if (chimney_drop_ && std::abs(wx_ - kChimneyDropWx) <= 2.0) {
                 chimney_floor_uy = drop_landing_uy(ctx.layout, wx_ - kCatLayoutOffsetX, kChimneySpawnUy, shaft_idx_);
             }
             if (chimney_floor_uy > 0.0 && uy_ + 1e-6 >= chimney_floor_uy) {

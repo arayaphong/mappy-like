@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cat-choices: record the Meowkies' random side picks from the MAME master.
 
-    python3 tools/cat-choices.py coin-start [--from A] [--to B] [--out FILE]
+    python3 tools/cat-choices.py coin-start [--from A] [--to B] [--out FILE] [--poke F:ADDR=VAL]
 
 Only one decision of the cats is random: a Meowky in any slot but the first (the
 chaser), standing with no direction (byte 13 = 0), picks left or right from the
@@ -53,6 +53,8 @@ def main():
                         help="also record the chaser's sides, by step (see above)")
     parser.add_argument("--master-start", type=int, default=410,
                         help="master frame of reimpl/'s first step (default 410)")
+    parser.add_argument("--poke", action="append", default=[], metavar="FRAME:ADDR=VAL[,ADDR=VAL]",
+                        help="RAM poke for the run, passed to rom-probe watch (repeatable)")
     args = parser.parse_args()
 
     to_frame = args.to_frame
@@ -68,7 +70,10 @@ def main():
     cmd = [sys.executable, str(ROOT / "tools" / "rom-probe.py"), "watch",
            "--scenario", args.scenario, "--op", "w",
            "--from", str(args.from_frame), "--to", str(to_frame),
-           "--max-events", "1000000", "--top", "0", "--out-dir", str(out_dir), ranges]
+           "--max-events", "1000000", "--top", "0", "--out-dir", str(out_dir)]
+    for spec in args.poke:
+        cmd += ["--poke", spec]
+    cmd.append(ranges)
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:
         sys.stderr.write(proc.stdout + proc.stderr)
@@ -102,7 +107,8 @@ def main():
             continue
         picks.append((frame, slot, PICK_PCS[pc]))
 
-    text = [f"# {args.scenario} frames {args.from_frame}-{to_frame}: random side picks of the "
+    poked = "".join(f" --poke {spec}" for spec in args.poke)
+    text = [f"# {args.scenario}{poked} frames {args.from_frame}-{to_frame}: random side picks of the "
             f"Meowkies other than the chaser, by slot, in order (tools/cat-choices.py)"]
     text += [f"{slot} {side}  # frame {frame}" for frame, slot, side in picks]
     if chaser:

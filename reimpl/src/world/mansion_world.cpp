@@ -770,11 +770,32 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
     };
     constexpr int kWallFoundationSrcY = 192;  // the wall picture's last two rows: the ground floor
     constexpr int kWallFoundationH = 16;
+    // A wall piece of the top floor row (a plain wall where the picture has a joint) takes the
+    // place of the picture's top tile: the joint is not drawn under it.
+    const auto top_tile_replaced = [&](double wall_wx) {
+        for (const TileOverlay& o : layout_.overlays) {
+            if (!o.trampoline_post && o.frame >= 4 && o.frame <= 6 && std::abs(o.wx - wall_wx) < 0.5 &&
+                std::abs(o.uy - layout_.walls_uy) < 0.5) {
+                return true;
+            }
+        }
+        return false;
+    };
+    constexpr int kWallTopH = 8;
     if (!layout_.walls_image.empty() && !rest) {
         // The wall joints at the ends of the top floor row come with that row; the walls after.
         for (const double wall_wx : {layout_.left_wall_wx, layout_.right_wall_wx}) {
             const double sx = cam.world_to_screen_x(wall_wx);
             if (sx + 8.0 <= 0.0 || sx >= kRefW || wall_wx < row_from(layout_.walls_uy)) {
+                continue;
+            }
+            if (top_tile_replaced(wall_wx)) {
+                for (const TileOverlay& o : layout_.overlays) {
+                    if (!o.trampoline_post && o.frame >= 4 && o.frame <= 6 && std::abs(o.wx - wall_wx) < 0.5 &&
+                        std::abs(o.uy - layout_.walls_uy) < 0.5) {
+                        emit_piece(layout_.extra_tiles_image, o.frame, 8, o.wx, o.uy, 8.0);
+                    }
+                }
                 continue;
             }
             ImageDrawCmd joint;
@@ -790,19 +811,37 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
         }
     }
     if (!layout_.walls_image.empty() && rest) {
-        emit_piece(layout_.walls_image, 0, 8, layout_.left_wall_wx, layout_.walls_uy, 8.0);
+        const double lw_sx = cam.world_to_screen_x(layout_.left_wall_wx);
+        if (top_tile_replaced(layout_.left_wall_wx) && lw_sx + 8.0 > 0.0 && lw_sx < kRefW) {
+            ImageDrawCmd lwall;
+            lwall.image = layout_.walls_image;
+            lwall.frame_index = 0;
+            lwall.frame_w = 8;
+            lwall.src_y = kWallTopH;
+            lwall.src_h = kWallFoundationSrcY + kWallFoundationH - kWallTopH;
+            lwall.rel_x = lw_sx / kRefW;
+            lwall.rel_y = Camera::to_rel_y(layout_.walls_uy + kWallTopH);
+            lwall.rel_w = 8.0 / kRefW;
+            lwall.rel_h = static_cast<double>(lwall.src_h) / kRefH;
+            out.bg_images.push_back(std::move(lwall));
+        } else {
+            emit_piece(layout_.walls_image, 0, 8, layout_.left_wall_wx, layout_.walls_uy, 8.0);
+        }
         const double rw_sx = cam.world_to_screen_x(layout_.right_wall_wx);
         if (rw_sx + 8.0 > 0.0 && rw_sx < kRefW) {
             ImageDrawCmd rwall;
             rwall.image = layout_.walls_image;
             rwall.frame_index = 1;
             rwall.frame_w = 8;
-            if (entry_doorway_open_) {
-                rwall.src_h = 168;
-                rwall.rel_h = 168.0 / kRefH;
+            const int top = top_tile_replaced(layout_.right_wall_wx) ? kWallTopH : 0;
+            const int full_h = entry_doorway_open_ ? 168 : kWallFoundationSrcY + kWallFoundationH;
+            if (entry_doorway_open_ || top > 0) {
+                rwall.src_y = top;
+                rwall.src_h = full_h - top;
+                rwall.rel_h = static_cast<double>(full_h - top) / kRefH;
             }
             rwall.rel_x = rw_sx / kRefW;
-            rwall.rel_y = Camera::to_rel_y(layout_.walls_uy);
+            rwall.rel_y = Camera::to_rel_y(layout_.walls_uy + top);
             rwall.rel_w = 8.0 / kRefW;
             out.bg_images.push_back(std::move(rwall));
             if (entry_doorway_open_) {

@@ -473,6 +473,12 @@ def cmd_ram(args):
             "PROBE_VERIFY_RASTER": vraster,
             "PROBE_VERIFY_FRAME": vframe if vframe is not None else to_f,
         }
+        if args.rasters:
+            # The screen of every frame in the range, as FRAME.raw (for a picture of a poked run,
+            # which has no stored master).
+            Path(args.rasters).mkdir(parents=True, exist_ok=True)
+            env.update({"PROBE_RASTER_DIR": str(Path(args.rasters).resolve()),
+                        "PROBE_RASTER_FROM": from_f, "PROBE_RASTER_TO": to_f})
         run_mame_probe(env, mame=args.mame, rom_path=args.rom_path, timeout=args.timeout)
         if vframe is not None:
             verify_raster_digest(vraster, master, vframe)
@@ -603,6 +609,8 @@ def build_parser():
     p_ram.add_argument("--diff", action="store_true", help="list addresses that change across frames")
     p_ram.add_argument("--all-zeros", action="store_true", help="include all-zero 16-byte rows")
     p_ram.add_argument("--top", type=int, default=60)
+    p_ram.add_argument("--rasters", metavar="DIR",
+                       help="also write each frame's screen in the range to DIR/FRAME.raw (BGRA 288x224)")
     p_ram.add_argument("--poke", action="append", metavar="FRAME:ADDR=VAL[,ADDR=VAL]",
                        help="write RAM before the frame's update (repeatable; the raster is verified only before the first poke)")
     p_ram.set_defaults(func=cmd_ram)

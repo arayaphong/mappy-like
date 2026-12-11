@@ -155,7 +155,7 @@ variables:
     reimpl:
       object: Trampoline
       property: null
-      note: "No field: only Mappy wears a trampoline, so MappyActor calls increment_bounce() itself and cats only call trigger_bounce_wave()"
+      note: "Trampoline::bouncer_ (kBouncerMappy, kBouncerCat) with claim, hold_for_mappy and task_step; the house and the bonus round (BonusRoundScene, bonus round 3: coin-start poke 1450:2031=01,2032=01, MAME 2120-2700 pixel-identical but the balloon sway) both use it"
     params: []
 
   - id: trampoline.frame
@@ -7033,8 +7033,8 @@ draw_rules:
     evidence: ["$C657-$C686", "table $C6CA = 00 01 02 03 02 01 00 04 05 04 00 06"]
     reimpl:
       object: Trampoline
-      property: dip_
-      note: "Continuous deflection -1..1 instead of a shape number (kDipWave); the torn shape is TrampolineDrawCmd::torn, a 2 px stub at each end (name-entry 11337-11637 pixel-identical)"
+      property: shape_frame_
+      note: "The shape is picked by the frame last drawn and drawn as a deflection -1..1 (kDipWave); the bonus stage picture has no green anchor pixels, so a dipped shape shows none there (as the house posts); the torn shape is TrampolineDrawCmd::torn, a 2 px stub at each end (name-entry 11337-11637 pixel-identical)"
     params:
       - {name: dip_steps, rom: 10, rom_unit: frame, reimpl: 0.165, reimpl_unit: s, evidence: ["$C6CA"]}
   - id: mappy.walk_pose
@@ -7093,11 +7093,11 @@ draw_rules:
     rule: "Fall start tile 4; falling or rising with no direction the counter counts down and when its bit 1 is set the tile is 4 + bit 2 (4 and 5 by turns, every 4 frames) with flip 0; leaving the shaft tile 7 ($19 while the round-start tune plays); landing on a floor tile 0 for one frame, then the stand pose"
     writer_pcs: ["$E841", "$E8F4", "$EA9C", "$EACD", "$EBF9"]
     confidence: verified
-    evidence: ["$E83C-$E841", "$E8E0-$E8F4", "$EA88-$EA9C", "$EABD-$EACD", "$EBF6-$EBF9", "idle 2070-2177", "coin-start 1206 ($19)", "name-entry 11060-11070, 11244-11254 (bug CK)"]
+    evidence: ["$E83C-$E841", "$E8E0-$E8F4", "$EA88-$EA9C", "$EABD-$EACD", "$EBF6-$EBF9", "idle 2070-2177", "coin-start 1206 ($19)", "name-entry 11060-11070, 11244-11254 (bug CK)", "coin-start with the bonus round reached by poke (1450:2031=01,2032=01) 2120-2445: $2017 f6 at the landing and through the dip and hold, f5 on the first rise step; 2410-2411 two sink steps through the torn trampoline with no count, 2412 fall start tile 4"]
     reimpl:
       object: MappyActor
       property: null
-      note: "emit_draw: ShaftFall/FallThrough 4/5 every 4 steps, TrampolineDip 4, rise 7 or 4/5, BounceToFloor 7. Ceiling bounce pose uses the counter before the bounce's first step."
+      note: "emit_draw: ShaftFall/FallThrough 4/5 every 4 steps, TrampolineDip 4, rise 7 or 4/5, BounceToFloor 7. Ceiling bounce pose uses the counter before the bounce's first step. BonusRoundScene keeps the same counter (anim_count_, advance_pose): it counts on each fall and rise step, not on the landing, dip, hold, ceiling bounce or the two sink steps through a torn trampoline; the fall after the ceiling, a balloon pop or a tear starts in pose 4 with no count (bonus round 3, MAME 2120-2700)"
     params:
       - {name: fall_pose_period, rom: 8, rom_unit: frame, reimpl: 0.132, reimpl_unit: s, evidence: ["$E8E6"]}
   - id: goro.floor_pose

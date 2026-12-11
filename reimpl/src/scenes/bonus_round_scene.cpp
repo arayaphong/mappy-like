@@ -130,16 +130,23 @@ constexpr std::array<Vec2d, 7> kWallReboundArc = {{
     { 0.0, 0.0}, {-2.0, 0.0}, {-4.0, 0.0}, {-6.0, 0.0}, {-8.0, 1.0}, {-10.0, 2.0}, {-12.0, 4.0},
 }};
 
-// 11-step ceiling rebound trajectory.
-constexpr std::array<double, 12> kCeilingBounceDy = {
-    0.0, -2.0, -3.0, -4.0, -5.0, -5.0, -5.0, -5.0, -4.0, -3.0, -2.0, 0.0,
+// The ceiling bounce, one point a step from the height where the ceiling was met (as in the
+// house); the fall then starts 1 px lower.
+constexpr std::array<double, 11> kCeilingBounceDy = {
+    -2.0, -3.0, -4.0, -5.0, -5.0, -5.0, -5.0, -4.0, -3.0, -2.0, 0.0,
 };
+// The ceiling is met when Mappy is at or above this height before a rising step.
+constexpr double kCeilingMeetUy = 39.0;
+// He lands on a trampoline once a falling step reaches this far above its line.
+constexpr double kTrampolineContactDy = 21.0;
+constexpr int kTrampolineLandPoints = 10;
+// Through a torn trampoline: the landing step sinks 3 from the contact height, the next 2.
+constexpr double kTearFirstDy = 3.0;
+constexpr double kTearSecondDy = 2.0;
 
 constexpr double kShaftSpeedPxPerSec = 2.0 / kSimStepSec;
 constexpr double kLeapDurationSec = 24.0 * kSimStepSec;
 constexpr double kWallReboundDurationSec = 6.0 * kSimStepSec;
-constexpr double kCeilingBounceDurationSec = 11.0 * kSimStepSec;
-constexpr double kDipFallStepSpeed = 2.0 / kSimStepSec;
 
 // Positions are the course's own x; the pictures sit 1 px left (Mappy, Goro) or right (balloons).
 constexpr double kActorDrawDx = -1.0;
@@ -215,17 +222,6 @@ constexpr double kBalloonHitDxLow = -8.0;
 constexpr double kBalloonHitDxHigh = 7.0;
 constexpr double kGoroBalloonHitDxLow = -16.0;
 constexpr double kGoroBalloonHitDxHigh = 15.0;
-
-template <std::size_t N>
-double interpolate_1d(const std::array<double, N>& samples, double sample_pos) {
-    const double clamped = std::clamp(sample_pos, 0.0, static_cast<double>(N - 1));
-    const std::size_t i0 = static_cast<std::size_t>(std::floor(clamped));
-    if (i0 + 1 >= N) {
-        return samples.back();
-    }
-    const double frac = clamped - static_cast<double>(i0);
-    return samples[i0] + (samples[i0 + 1] - samples[i0]) * frac;
-}
 
 template <std::size_t N>
 Vec2d interpolate_2d(const std::array<Vec2d, N>& samples, double sample_pos) {
@@ -388,9 +384,13 @@ void BonusRoundScene::setup_course() {
     mappy_facing_right_ = false;
     mappy_state_ = MappyState::ShaftFall;
     state_sec_ = 0.0;
-    dip_duration_sec_ = 0.0;
-    dip_start_uy_ = 224.0;
     ceil_base_uy_ = 36.0;
+    ceiling_step_ = 0;
+    anim_count_ = 0;
+    mappy_pose_ = 4;
+    fall_start_pending_ = false;
+    tear_steps_left_ = -1;
+    play_step_accum_sec_ = 0.0;
     arc_origin_wx_ = mappy_wx_;
     arc_origin_uy_ = mappy_uy_;
     arc_dir_ = -1;
@@ -436,12 +436,29 @@ void BonusRoundScene::check_balloon_pops() {
             return;
         }
         ++red_popped_;
-        // A pop while bouncing up stops the climb: Mappy falls again.
+        // A pop while bouncing up stops the climb: Mappy falls again from the next step.
         if (mappy_state_ == MappyState::TrampolineRise) {
             mappy_state_ = MappyState::ShaftFall;
             state_sec_ = 0.0;
+            fall_start_pending_ = true;
         }
         return;
+    }
+}
+
+void BonusRoundScene::begin_rise() {
+    // The dip is over: he holds this step and rises from the next.
+    pending_sfx_.emplace_back("sfx_trampoline");
+    mappy_state_ = MappyState::TrampolineRise;
+    state_sec_ = 0.0;
+}
+
+void BonusRoundScene::advance_pose() {
+    // states.yaml mappy.shaft_pose: the counter counts down a step; when its bit 1 is set the
+    // pose becomes 4 or 5 by bit 2, on the other steps it holds.
+    anim_count_ = (anim_count_ - 1) & 0xFF;
+    if ((anim_count_ & 2) != 0) {
+        mappy_pose_ = 4 + ((anim_count_ >> 2) & 1);
     }
 }
 
@@ -449,15 +466,29 @@ void BonusRoundScene::step_mappy(double dt_sec) {
     if (dt_sec <= 0.0) {
         return;
     }
-
+    step_mappy_motion(dt_sec);
+    // The trampoline task runs after Mappy each step: it draws the bounce and counts it.
     for (Trampoline& tr : trampolines_) {
-        tr.update(dt_sec);
+        tr.task_step();
     }
+}
 
+void BonusRoundScene::step_mappy_motion(double dt_sec) {
     switch (mappy_state_) {
         case MappyState::ShaftFall: {
             const double prev_uy = mappy_uy_;
-            mappy_uy_ += kShaftSpeedPxPerSec * dt_sec;
+            const int prev_anim_count = anim_count_;
+            const int prev_pose = mappy_pose_;
+            if (fall_start_pending_) {
+                // The fall starts from his height with the low bit cleared, in pose 4, and the
+                // pose counter waits a step.
+                fall_start_pending_ = false;
+                mappy_uy_ = 2.0 * std::floor(mappy_uy_ / 2.0 + 1e-9) + kShaftSpeedPxPerSec * dt_sec;
+                mappy_pose_ = 4;
+            } else {
+                mappy_uy_ += kShaftSpeedPxPerSec * dt_sec;
+                advance_pose();
+            }
 
             if (live_move_x_ != 0 && mappy_uy_ < 220.0) {
                 mappy_facing_right_ = (live_move_x_ > 0);
@@ -470,7 +501,7 @@ void BonusRoundScene::step_mappy(double dt_sec) {
                 return;
             }
 
-            // Check landing onto any intact trampoline centered in this shaft.
+            // Check landing onto any trampoline in this shaft that is not torn.
             for (std::size_t ti = 0; ti < trampolines_.size(); ++ti) {
                 if (kBonusTrampolines[ti].shaft_idx != shaft_idx_) {
                     continue;
@@ -479,25 +510,33 @@ void BonusRoundScene::step_mappy(double dt_sec) {
                 if (tr.is_broken()) {
                     continue;
                 }
-                const double contact_uy = tr.uy() - 21.0;
-                if (prev_uy <= contact_uy + 1e-6 && mappy_uy_ + 1e-6 >= contact_uy) {
+                const double contact_uy = tr.uy() - kTrampolineContactDy;
+                if (prev_uy < contact_uy - 1e-6 && mappy_uy_ + 1e-6 >= contact_uy) {
+                    award_points(kTrampolineLandPoints);  // the torn landing scores too
+                    // The landing step is a dip step: the pose counter does not count.
+                    anim_count_ = prev_anim_count;
+                    mappy_pose_ = prev_pose;
                     if (tr.bounce_count() >= 3) {
-                        tr.increment_bounce();  // 4th landing breaks the red trampoline.
-                        break;
-                    }
-                    active_tramp_idx_ = ti;
-                    dip_start_uy_ = contact_uy;
-                    dip_duration_sec_ = tr.landing_dip_sec();
-                    tr.trigger_bounce_wave();
-                    if (dip_duration_sec_ <= kTimeEpsilon) {
-                        tr.increment_bounce();
-                        pending_sfx_.emplace_back("sfx_trampoline");
-                        mappy_state_ = MappyState::TrampolineRise;
-                        state_sec_ = 0.0;
-                    } else {
-                        mappy_uy_ = dip_start_uy_;
+                        // The 4th landing tears the red trampoline (states.yaml mappy.y in the
+                        // fall through): he sinks 3, then 2 (it tears at that step), then falls
+                        // from an even height.
+                        active_tramp_idx_ = ti;
                         mappy_state_ = MappyState::TrampolineDip;
                         state_sec_ = 0.0;
+                        tear_steps_left_ = 1;
+                        mappy_uy_ += kTearFirstDy;
+                        return;
+                    }
+                    // The game's dip (states.yaml trampoline.frame): the path is picked by the
+                    // trampoline's frame at the landing.
+                    active_tramp_idx_ = ti;
+                    mappy_state_ = MappyState::TrampolineDip;
+                    state_sec_ = 0.0;
+                    dip_path_.begin(tr, false);
+                    const TrampolineDipPath::Step st = dip_path_.step(tr, true, mappy_uy_);
+                    mappy_uy_ = st.uy;
+                    if (st.ended) {
+                        begin_rise();
                     }
                     return;
                 }
@@ -515,23 +554,40 @@ void BonusRoundScene::step_mappy(double dt_sec) {
 
         case MappyState::TrampolineDip: {
             state_sec_ += dt_sec;
-            const double t = (dip_duration_sec_ > kTimeEpsilon)
-                ? std::min(1.0, state_sec_ / dip_duration_sec_)
-                : 1.0;
-            mappy_uy_ = dip_start_uy_ + 6.0 * t;
-            if (state_sec_ + 1e-9 >= dip_duration_sec_) {
-                if (active_tramp_idx_ < trampolines_.size()) {
-                    trampolines_[active_tramp_idx_].increment_bounce();
-                }
-                pending_sfx_.emplace_back("sfx_trampoline");
-                mappy_state_ = MappyState::TrampolineRise;
-                state_sec_ = 0.0;
+            if (tear_steps_left_ > 0) {
+                --tear_steps_left_;
+                mappy_uy_ += kTearSecondDy;
+                trampolines_[active_tramp_idx_].break_under_mappy();
+                return;
+            }
+            if (tear_steps_left_ == 0) {
+                tear_steps_left_ = -1;
+                mappy_state_ = MappyState::ShaftFall;
+                fall_start_pending_ = true;
+                step_mappy_motion(dt_sec);
+                return;
+            }
+            const TrampolineDipPath::Step st = dip_path_.step(trampolines_[active_tramp_idx_], true, mappy_uy_);
+            mappy_uy_ = st.uy;
+            if (st.ended) {
+                begin_rise();
             }
             return;
         }
 
         case MappyState::TrampolineRise: {
+            state_sec_ += dt_sec;
+            // The ceiling is looked for before this step's rise.
+            if (mappy_uy_ < kCeilingMeetUy + 1.0 - 1e-6) {
+                ceil_base_uy_ = mappy_uy_;
+                ceiling_step_ = 0;
+                mappy_uy_ = ceil_base_uy_ + kCeilingBounceDy[0];
+                mappy_state_ = MappyState::CeilingBounce;
+                state_sec_ = 0.0;
+                return;
+            }
             mappy_uy_ -= kShaftSpeedPxPerSec * dt_sec;
+            advance_pose();
 
             if (live_move_x_ != 0 && mappy_uy_ < 220.0 && mappy_uy_ > 44.0) {
                 mappy_facing_right_ = (live_move_x_ > 0);
@@ -543,23 +599,20 @@ void BonusRoundScene::step_mappy(double dt_sec) {
                 rebound_checked_ = false;
                 return;
             }
-
-            if (mappy_uy_ <= 36.0) {
-                ceil_base_uy_ = mappy_uy_;
-                mappy_state_ = MappyState::CeilingBounce;
-                state_sec_ = 0.0;
-            }
             return;
         }
 
         case MappyState::CeilingBounce: {
-            state_sec_ += dt_sec;
-            const double t = std::min(1.0, state_sec_ / kCeilingBounceDurationSec);
-            mappy_uy_ = ceil_base_uy_ + interpolate_1d(kCeilingBounceDy, t * (kCeilingBounceDy.size() - 1));
-            if (state_sec_ + 1e-9 >= kCeilingBounceDurationSec) {
+            ++ceiling_step_;
+            if (ceiling_step_ >= static_cast<int>(kCeilingBounceDy.size())) {
+                // The fall starts 1 px below where the bounce ended.
                 mappy_state_ = MappyState::ShaftFall;
                 state_sec_ = 0.0;
+                fall_start_pending_ = true;
+                step_mappy_motion(dt_sec);
+                return;
             }
+            mappy_uy_ = ceil_base_uy_ + kCeilingBounceDy[static_cast<std::size_t>(ceiling_step_)];
             return;
         }
 
@@ -776,6 +829,7 @@ void BonusRoundScene::advance_phase(double& remaining) {
                     phase_ = Phase::Playing;
                     phase_sec_ = 0.0;
                     play_elapsed_sec_ = 0.0;
+                    play_step_accum_sec_ = 0.0;
                     secret_count_ = 0;
                     play_remaining_sec_ = kBonusPlayMusicSec;
                 }
@@ -797,10 +851,15 @@ void BonusRoundScene::advance_phase(double& remaining) {
                 play_remaining_sec_ -= step_dt;
                 remaining -= step_dt;
 
-                step_mappy(step_dt);
-                update_camera();
-                if (phase_ == Phase::Playing) {
-                    check_balloon_pops();
+                // Mappy moves in whole steps, as the game does.
+                play_step_accum_sec_ += step_dt;
+                if (play_step_accum_sec_ + kTimeEpsilon >= kSimStepSec) {
+                    play_step_accum_sec_ = 0.0;
+                    step_mappy(kSimStepSec);
+                    update_camera();
+                    if (phase_ == Phase::Playing) {
+                        check_balloon_pops();
+                    }
                 }
                 if (phase_ == Phase::Playing && play_remaining_sec_ <= kTimeEpsilon) {
                     pending_sfx_.emplace_back("stop:bgm_bonus_play");
@@ -956,11 +1015,10 @@ void BonusRoundScene::emit_tally(FrameDrawList& out) const {
 int BonusRoundScene::select_mappy_sprite() const {
     switch (mappy_state_) {
         case MappyState::ShaftFall:
-            return 4;
         case MappyState::TrampolineDip:
         case MappyState::CeilingBounce:
-            return 5;
         case MappyState::TrampolineRise:
+            return mappy_pose_;
         case MappyState::LeapArc:
         case MappyState::WallRebound:
             return 7;
@@ -1091,6 +1149,19 @@ void BonusRoundScene::collect_draw_commands(FrameDrawList& out) const {
         return;
     }
 
+    // Mappy is the game's first sprite: the balloons and Goro are drawn over him.
+    const double msx = camera_.world_to_screen_x(mappy_wx_ + kActorDrawDx);
+    if (msx + 16.0 > 0.0 && msx < kRefW) {
+        ImageDrawCmd mappy;
+        mappy.image = "sprites/mappy";
+        mappy.frame_index = select_mappy_sprite();
+        mappy.frame_w = 16;
+        mappy.rel_x = msx / kRefW;
+        mappy.rel_y = Camera::to_rel_y(mappy_uy_);
+        mappy.flip_h = mappy_facing_right_;
+        out.sprites.push_back(std::move(mappy));
+    }
+
     const int bob =
         static_cast<int>(std::floor(play_elapsed_sec_ / kBalloonBobIntervalSec + 1e-6)) & 1;
     for (const Balloon& b : balloons_) {
@@ -1122,18 +1193,6 @@ void BonusRoundScene::collect_draw_commands(FrameDrawList& out) const {
             goro.rel_y = Camera::to_rel_y(goro_uy_);
             out.sprites.push_back(std::move(goro));
         }
-    }
-
-    const double msx = camera_.world_to_screen_x(mappy_wx_ + kActorDrawDx);
-    if (msx + 16.0 > 0.0 && msx < kRefW) {
-        ImageDrawCmd mappy;
-        mappy.image = "sprites/mappy";
-        mappy.frame_index = select_mappy_sprite();
-        mappy.frame_w = 16;
-        mappy.rel_x = msx / kRefW;
-        mappy.rel_y = Camera::to_rel_y(mappy_uy_);
-        mappy.flip_h = mappy_facing_right_;
-        out.sprites.push_back(std::move(mappy));
     }
 }
 

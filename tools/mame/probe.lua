@@ -11,6 +11,7 @@
 --   pokes themselves are not recorded by watch mode.
 --   If PROBE_VERIFY_RASTER is set, the raster of frame PROBE_VERIFY_FRAME is captured
 --   in callback PROBE_VERIFY_FRAME + 1 (after MAME swaps screen bitmaps).
+--   PROBE_RASTER_DIR/FROM/TO write the rasters of a frame range the same way.
 
 local WIDTH, HEIGHT = 288, 224
 
@@ -265,6 +266,15 @@ if verify_raster_path ~= "" and verify_frame + 1 > stop_callback then
     stop_callback = verify_frame + 1
 end
 
+-- PROBE_RASTER_DIR (optional): the rasters of frames PROBE_RASTER_FROM..PROBE_RASTER_TO are
+-- written there as FRAME.raw (BGRA, 288x224), each taken like the verify raster.
+local raster_dir = os.getenv("PROBE_RASTER_DIR") or ""
+local raster_from = math.tointeger(tonumber(os.getenv("PROBE_RASTER_FROM") or "0"))
+local raster_to = math.tointeger(tonumber(os.getenv("PROBE_RASTER_TO") or "-1"))
+if raster_dir ~= "" and raster_to + 1 > stop_callback then
+    stop_callback = raster_to + 1
+end
+
 local function finish_all()
     if done then return end
     done = true
@@ -305,6 +315,14 @@ local function on_frame()
         end
         local rf, rerr = io.open(verify_raster_path, "wb")
         if not rf then fail("cannot write PROBE_VERIFY_RASTER: " .. tostring(rerr)) end
+        rf:write(pixels)
+        rf:close()
+    end
+
+    if raster_dir ~= "" and index >= raster_from + 1 and index <= raster_to + 1 then
+        local pixels = screen:pixels()
+        local rf, rerr = io.open(string.format("%s/%d.raw", raster_dir, index - 1), "wb")
+        if not rf then fail("cannot write a raster to PROBE_RASTER_DIR: " .. tostring(rerr)) end
         rf:write(pixels)
         rf:close()
     end

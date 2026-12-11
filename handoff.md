@@ -19,6 +19,29 @@
 
 ## บันทึก
 
+### 2026-12-11: ข้อ 9 เสร็จ: บั๊ก F ในรอบโบนัส (การเด้งของ Mappy ตามแบบเกม)
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1 item 7: states.yaml reimpl notes and name-entry evidence for bugs C-CK, E"
+**ทำอะไรไป**
+- `BonusRoundScene` ใช้ `Trampoline`/`TrampolineDipPath` แบบเกมแทนคลื่นที่จูนไว้: ยุบตามเฟรมของแทรมโพลีน ค้าง 1 สเต็ป ขึ้น 2 px ชนเพดาน 11 สเต็ป
+  ตัวนับท่า `$2017` แบบเกม ได้ 10 คะแนนในสเต็ปที่ลง ลงแดงแล้วยุบ 3, 2 แล้วตกทะลุ และวาด Mappy ใต้ลูกโป่ง
+- `assets/house/bonus_stage.png` ไม่มีจุดเขียวปลายเสาแล้ว (`tools/asset-rip.py`, digest ใหม่ใน `tests/masters/assets.sha256`)
+- เอาโมเดลคลื่นเก่าออกจาก `Trampoline` ทั้งหมด (ไม่มีใครใช้แล้ว)
+- `rom-probe.py ram --rasters DIR` (และ `PROBE_RASTER_*` ใน `tools/mame/probe.lua`): เก็บภาพดิบของ MAME ทุกเฟรมในช่วง ใช้เทียบฉากที่ไม่มี master
+- รายละเอียดใน `docs/name-entry-play-fixes.md` หัวข้อ "ข้อ 9" และ `states.yaml` (`trampoline.bouncer`, `trampoline.dip`, `mappy.shaft_pose`)
+**ตรวจแล้ว**
+- รอบโบนัส (coin-start poke `1450:2031=01,2032=01`) ตรงกับ MAME ทุกพิกเซลที่ 2058-2700 ยกเว้นเฟรมลูกโป่งส่าย
+- ชุดทดสอบ: ดูผลในบันทึกถัดไปของ commit นี้ (รันทั้งชุดก่อน commit)
+**ยังไม่เสร็จ / ไม่แก้**
+- ลูกโป่งส่ายช้า/เร็วกว่า master หนึ่งเฟรมทุก 40 เฟรม (2159, 2199, ...) ไม่ใช่การเด้ง จึงไม่แก้ในข้อนี้
+- ยังไม่มีการตรวจพิกเซลรอบโบนัสในชุดทดสอบ (master ต้องรัน MAME สด ไม่เก็บใน Git)
+**ข้อควรรู้**
+- รอบโบนัส: สเต็ป s ของ `reimpl/mappy --scene bonus` = เฟรม s + 1706 ของ master นั้น และ uy ของ `reimpl/` = y ของเกม + 16
+- MAME วาดสไปรต์ช้าหนึ่งเฟรม ภาพของเฟรม f จึงเป็น RAM ของ f−1 แต่คะแนนและแทรมโพลีนเป็น tile ขึ้นเฟรมเดียวกัน
+**งานถัดไป** ข้อ 8 (fuzz FZ 4 ฉาก), 10, 11 รอเจ้าของงานสั่ง
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-11, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-11: ข้อ 7 เสร็จ: บันทึกฝั่ง `reimpl/` ใน `states.yaml`
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Handoff: item 6 check results"

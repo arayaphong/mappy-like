@@ -1001,7 +1001,7 @@ def build_full_roof(tiles, rgb_list, char_lut, rom_c000, map_addr, group):
 def build_bonus_stage_bg(tiles, rgb_list, char_lut, rom_c000):
     """Assemble 480 x 256 RGBA static Bonus Round obstacle course (uy 16..272) from ROM
     $B13D-$B1EB, wall gaps $D9EA, the trampolines of $D897 drawn as $E278 does (posts only,
-    body $78 left out) and the brackets of the four in slots 8-11.
+    body $78 and the posts' green anchor pixels left out) and the brackets of the four in slots 8-11.
     """
     vram = [0x20] * 0x800
     x = 0x007C
@@ -1080,6 +1080,11 @@ def build_bonus_stage_bg(tiles, rgb_list, char_lut, rom_c000):
             if tid == 0x20:
                 continue
             _blit_tile_rgba(rgba, width, col * 8, r * 8, tiles[tid], 0, rgb_list, char_lut)
+    # The posts' green anchor pixels are the ends of the flat body, drawn with it (as the
+    # house posts of build_extra_tiles_strip): a dipped shape has no green there.
+    for k in range(0, len(rgba), 4):
+        if rgba[k:k + 4] == bytes((0, 255, 0, 255)):
+            rgba[k:k + 4] = bytes(4)
     return width, height, bytes(rgba)
 
 

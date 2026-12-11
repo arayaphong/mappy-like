@@ -6,7 +6,7 @@
 
 namespace mappy {
 
-// Interactive procedural parabola trampoline in a mansion shaft.
+// A trampoline in a mansion shaft or the bonus round, drawn as a procedural line.
 // Tracks bounce fatigue color: Green (0) -> Blue (1) -> Yellow (2) -> Red (3) -> Broken (4).
 // Spec: knowledge/maps/states.yaml trampoline.* and draw rules trampoline.color/dip.
 // The count and the picture are kept apart: the picture is redrawn only when the
@@ -16,22 +16,16 @@ class Trampoline {
 public:
     Trampoline(double wx, double uy, double width);
 
-    void set_dip(double dip);
     void increment_bounce();
     void reset_bounce();
     // A round (re)starts: no bounce, flat and green.
     void reset_round();
     // Mappy fell through; the count goes back to 0, the picture stays.
     void clear_count_keep_picture() { bounce_count_ = 0; }
-
-    // Continuous spring dip-and-rebound oscillation triggered by cat bounces.
-    void trigger_bounce_wave();
-    // A wave a cat starts begins the step after the landing and shows a step late, like the cat
-    // itself (MansionWorld calls capture_shown before anything moves in a step).
-    void trigger_bounce_wave_lagged();
+    // Before anything moves in a step (MansionWorld): a cat's claim from the step before lands,
+    // and a picture cleared at a round (re)start is redrawn.
     void capture_shown();
-    void update(double dt_sec);
-    double landing_dip_sec() const;
+
 
     // The game's bounce (states.yaml trampoline.bouncer, trampoline.frame): who bounces
     // (0 none, kBouncerMappy, kBouncerCat) and the frame of the bounce (0 idle, 1-10, 11 break).
@@ -52,9 +46,6 @@ public:
     // The trampoline task, after the actors each step: draws the shape of the frame, counts
     // the frame up, and at its end counts Mappy's bounce and lets the trampoline go.
     void task_step();
-    // The shape is drawn from the bounce frame (the play and demo mansion) instead of set_dip
-    // and the cat wave (the bonus round keeps those).
-    void use_rom_bounce(bool on) { rom_bounce_ = on; }
 
     bool is_broken() const { return bounce_count_ >= 4; }
     int bounce_count() const { return bounce_count_; }
@@ -70,15 +61,8 @@ private:
     double wx_ = 0.0;
     double uy_ = 261.0;
     double width_ = 28.0;
-    double dip_ = 0.0;
-    double shown_dip_ = 0.0;
-    bool lag_display_ = false;
     int bounce_count_ = 0;
     int drawn_count_ = 0;  // count the picture was last drawn for
-    bool bounce_wave_active_ = false;
-    bool visual_override_ = false;
-    double bounce_wave_sec_ = 0.0;
-    bool rom_bounce_ = false;
     int frame_ = 0;
     int bouncer_ = 0;
     int shape_frame_ = 0;  // the frame the shape was last drawn for

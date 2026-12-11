@@ -93,6 +93,9 @@ private:
 
     void setup_course();
     void step_mappy(double dt_sec);
+    void step_mappy_motion(double dt_sec);
+    void begin_rise();
+    void advance_pose();
     void check_balloon_pops();
     void update_camera();
     void advance_phase(double& remaining);
@@ -130,9 +133,15 @@ private:
     double mappy_uy_ = 96.0;
     bool mappy_facing_right_ = false;
     double state_sec_ = 0.0;
-    double dip_duration_sec_ = 0.0;
-    double dip_start_uy_ = 224.0;
     double ceil_base_uy_ = 36.0;
+    int ceiling_step_ = 0;
+    TrampolineDipPath dip_path_;
+    // The game's pose counter (states.yaml mappy.shaft_pose) and the pose it gives.
+    int anim_count_ = 0;
+    int mappy_pose_ = 4;
+    int tear_steps_left_ = -1;  // the sink steps left through a torn trampoline, -1 none
+    bool fall_start_pending_ = false;  // the next fall step starts a fall (pose 4, even height)
+    double play_step_accum_sec_ = 0.0;
     double arc_origin_wx_ = 412.0;
     double arc_origin_uy_ = 120.0;
     int arc_dir_ = -1;

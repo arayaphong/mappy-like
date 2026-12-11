@@ -549,8 +549,8 @@ void build_house(MansionLayout& layout, const HouseRows& house,
         if (t.type != 1) {
             static constexpr std::array<std::array<int, 2>, 4> kPostFrames = {{{0, 1}, {0, 1}, {2, 1}, {0, 3}}};
             const auto& pf = kPostFrames[static_cast<std::size_t>(t.type)];
-            layout.overlays.push_back({col_wx(t.column), row_uy(t.row) + 16.0, pf[0]});
-            layout.overlays.push_back({col_wx(t.column + 4), row_uy(t.row) + 16.0, pf[1]});
+            layout.overlays.push_back({col_wx(t.column), row_uy(t.row) + 16.0, pf[0], true});
+            layout.overlays.push_back({col_wx(t.column + 4), row_uy(t.row) + 16.0, pf[1], true});
         }
     }
     layout.entry_shaft = 0;

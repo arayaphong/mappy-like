@@ -19,6 +19,24 @@
 
 ## บันทึก
 
+### 2026-12-11: ข้อ 6 เสร็จ: บั๊ก E บ้านวาดไปครึ่งเดียว
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1 item 5.5: name-entry real play matches to 13954"
+**ทำอะไรไป**
+- `reimpl/` วาดบ้านทีละส่วนในเฟรมที่เกมกำลังสร้างบ้าน (`HouseBuild` ใน `mansion_world.hpp`, `play_scene.cpp`)
+  - name-entry 1133, 6296-6297, 11764-11765, 12712-12713 ตรงแล้ว ช่วงตรวจ `check_name_entry_play_pixels` เหลือเว้นแค่ BR และเรื่องภาพของข้อ 5.3
+  - coin-start 1133, 1997, 2740 และ idle 3640 (demo) ตรงด้วย ช่วงตรวจขยายตาม
+- รายละเอียดอยู่ใน `docs/name-entry-play-fixes.md` หัวข้อ "ข้อ 6 (บั๊ก E)"
+**ตรวจแล้ว** ชุดตรวจทั้งหมด (trace_state, scenarios, rom_probe, rom_map, range_and_assets, fuzz) ดูผลใน commit message/รายงาน
+**ยังไม่เสร็จ / ไม่แก้**
+- coin-start 1996 และ 2739: ช่องหลังคาซ้ายสุดเป็นสีเขียว เพราะภาพถูกตัดระหว่างการเขียนรหัสลาย (`$E1A6`) กับสี (`$E1AD`) เป็นจังหวะ CPU แบบบั๊ก BR ไม่แก้ เว้นไว้ในการตรวจ
+**ข้อควรรู้**
+- `MansionWorld::emit_draw` ใช้กล้องสำเนา (`cam`) เพื่อวาดที่ scroll อื่นได้ (`HouseBuild::scroll_px`)
+- การตรวจ `entry_black` ที่ 1133 เปลี่ยนเป็น `entry_build` (หลังคาขึ้นแล้ว พื้นข้างล่างยังว่าง)
+**งานถัดไป** ข้อ 7, 8 (fuzz FZ 4 ฉาก), 9 (บั๊ก F), 10, 11 รอเจ้าของงานสั่ง
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-11, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-10: ข้อ 5.5 เสร็จ: `name-entry` ช่วงเล่นจริงตรงถึง 13954
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1 item 5.5: name-entry real play matches to 13954"

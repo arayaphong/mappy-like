@@ -718,8 +718,12 @@ void MansionWorld::step_microwave_only(double dt_sec) {
     resolve_microwave(mw_res);
 }
 
-void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
-    const double scroll_rel_x = camera_.scroll_rel_x();
+void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBuild& build) const {
+    Camera cam = camera_;
+    if (build.scroll_px >= 0.0) {
+        cam.lock_unclamped(build.scroll_px);  // the game builds this part at another scroll
+    }
+    const double scroll_rel_x = cam.scroll_rel_x();
 
     auto emit_piece = [&](const std::string& image,
                           int frame_idx,
@@ -727,7 +731,7 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
                           double wx,
                           double uy,
                           double draw_w) {
-        const double sx = camera_.world_to_screen_x(wx);
+        const double sx = cam.world_to_screen_x(wx);
         if (sx + draw_w <= 0.0 || sx >= kRefW) {
             return;
         }
@@ -742,11 +746,51 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
     };
 
     // 1. Reusable outer walls, horizontal beams, brick foundations & foreground roof.
+    // While the game is still building the house (build), only what it has drawn is shown.
+    const bool rest = build.rest;
+    std::vector<double> row_uys;
+    for (const BeamSpan& beam : layout_.beams) {
+        if (std::none_of(row_uys.begin(), row_uys.end(), [&](double u) { return std::abs(u - beam.uy) < 0.5; })) {
+            row_uys.push_back(beam.uy);
+        }
+    }
+    std::sort(row_uys.begin(), row_uys.end());
+    const int all_rows = static_cast<int>(row_uys.size());
+    const int rows_drawn = (build.floor_rows < 0) ? std::max(0, all_rows + 1 + build.floor_rows)
+                                                  : std::min(build.floor_rows, all_rows);
+    // From which x a floor row at uy is drawn (the game draws a row from its right end); none: +inf.
+    const auto row_from = [&](double uy) {
+        for (int i = 0; i < rows_drawn; ++i) {
+            if (std::abs(row_uys[static_cast<std::size_t>(i)] - uy) < 0.5) {
+                return (i == rows_drawn - 1) ? build.row_from_wx : -1.0e9;
+            }
+        }
+        return 1.0e9;
+    };
     constexpr int kWallFoundationSrcY = 192;  // the wall picture's last two rows: the ground floor
     constexpr int kWallFoundationH = 16;
-    if (!layout_.walls_image.empty()) {
+    if (!layout_.walls_image.empty() && !rest) {
+        // The wall joints at the ends of the top floor row come with that row; the walls after.
+        for (const double wall_wx : {layout_.left_wall_wx, layout_.right_wall_wx}) {
+            const double sx = cam.world_to_screen_x(wall_wx);
+            if (sx + 8.0 <= 0.0 || sx >= kRefW || wall_wx < row_from(layout_.walls_uy)) {
+                continue;
+            }
+            ImageDrawCmd joint;
+            joint.image = layout_.walls_image;
+            joint.frame_index = (wall_wx == layout_.left_wall_wx) ? 0 : 1;
+            joint.frame_w = 8;
+            joint.src_h = 8;
+            joint.rel_x = sx / kRefW;
+            joint.rel_y = Camera::to_rel_y(layout_.walls_uy);
+            joint.rel_w = 8.0 / kRefW;
+            joint.rel_h = 8.0 / kRefH;
+            out.bg_images.push_back(std::move(joint));
+        }
+    }
+    if (!layout_.walls_image.empty() && rest) {
         emit_piece(layout_.walls_image, 0, 8, layout_.left_wall_wx, layout_.walls_uy, 8.0);
-        const double rw_sx = camera_.world_to_screen_x(layout_.right_wall_wx);
+        const double rw_sx = cam.world_to_screen_x(layout_.right_wall_wx);
         if (rw_sx + 8.0 > 0.0 && rw_sx < kRefW) {
             ImageDrawCmd rwall;
             rwall.image = layout_.walls_image;
@@ -778,26 +822,37 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
     }
     if (!layout_.beam_image.empty()) {
         for (const BeamSpan& beam : layout_.beams) {
-            const double body_x0 = beam.x_left + (beam.has_left_cap ? 8.0 : 0.0);
+            const double from = row_from(beam.uy);
+            if (from > 1.0e8) {
+                continue;
+            }
+            const double body_x0 = std::max(beam.x_left + (beam.has_left_cap ? 8.0 : 0.0), from);
             const double body_x1 = beam.x_right - (beam.has_right_cap ? 8.0 : 0.0);
             if (body_x1 > body_x0) {
                 emit_piece(layout_.beam_image, 1, 8, body_x0, beam.uy, body_x1 - body_x0);
             }
-            if (beam.has_left_cap) {
+            if (beam.has_left_cap && beam.x_left >= from) {
                 emit_piece(layout_.beam_image, 0, 8, beam.x_left, beam.uy, 8.0);
             }
-            if (beam.has_right_cap) {
+            if (beam.has_right_cap && beam.x_right - 8.0 >= from) {
                 emit_piece(layout_.beam_image, 3, 8, beam.x_right - 8.0, beam.uy, 8.0);
             }
             for (double nx : beam.notches) {
+                if (nx < from) {
+                    continue;
+                }
                 emit_piece(layout_.beam_image, 2, 8, nx, beam.uy, 8.0);
             }
             for (double px : beam.power_notches) {
-                emit_piece(layout_.beam_image, 4, 8, px, beam.uy, 8.0);
+                if (px < from) {
+                    continue;
+                }
+                // The door pass puts the power bracket over the plain notch.
+                emit_piece(layout_.beam_image, rest ? 4 : 2, 8, px, beam.uy, 8.0);
             }
         }
     }
-    if (!layout_.foundation_image.empty() && !layout_.foundation_caps_image.empty()) {
+    if (!layout_.foundation_image.empty() && !layout_.foundation_caps_image.empty() && rest) {
         for (const FoundationSpan& fnd : layout_.foundations) {
             const double body_x0 = fnd.x_left + (fnd.has_left_cap ? 8.0 : 0.0);
             const double body_x1 = fnd.x_right - (fnd.has_right_cap ? 8.0 : 0.0);
@@ -815,6 +870,13 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
         }
     }
     for (const TileOverlay& o : layout_.overlays) {
+        // The wall pieces (frames 4-6), and a trampoline post on a wall column, come with the walls;
+        // the rest with their floor row.
+        const bool on_wall = std::abs(o.wx - layout_.left_wall_wx) < 0.5 || std::abs(o.wx - layout_.right_wall_wx) < 0.5;
+        const bool with_walls = o.trampoline_post ? on_wall : (o.frame >= 4 && o.frame <= 6);
+        if (!rest && (with_walls || o.wx < row_from(o.uy))) {
+            continue;
+        }
         emit_piece(layout_.extra_tiles_image, o.frame, 8, o.wx, o.uy, 8.0);
     }
     if (!layout_.roof_image.empty()) {
@@ -826,45 +888,54 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
     }
 
     for (const TrapFloor& tf : trap_floors_) {
-        tf.emit_draw(out, camera_);
+        if (!rest) {
+            break;
+        }
+        tf.emit_draw(out, cam);
     }
 
     // 2. Doors & procedural trampolines in background layer.
     for (const Door& door : doors_) {
-        door.emit_draw(out, camera_);
+        if (!rest) {
+            break;
+        }
+        door.emit_draw(out, cam);
     }
     for (const Trampoline& tramp : trampolines_) {
-        tramp.emit_draw(out, camera_);
+        if (!rest) {
+            break;
+        }
+        tramp.emit_draw(out, cam);
     }
 
     // 3. Playfield sprites: behind-item cats -> items/popups -> Mappy -> normal cats -> Microwave beam.
     if (mappy_only_sprites_) {
-        mappy_.emit_draw(out, camera_);
+        mappy_.emit_draw(out, cam);
     } else {
         for (const CatActor& cat : cats_) {
             if (cat.draws_behind_items()) {
-                cat.emit_draw(out, camera_);
+                cat.emit_draw(out, cam);
             }
         }
         if (items_shown_) {
-            items_.emit_draw(out, camera_);
+            items_.emit_draw(out, cam);
         }
-        mappy_.emit_draw(out, camera_);
+        mappy_.emit_draw(out, cam);
         for (const CatActor& cat : cats_) {
             if (!cat.draws_behind_items()) {
-                cat.emit_draw(out, camera_);
+                cat.emit_draw(out, cam);
             }
         }
-        gosenzo_.emit_draw(out, camera_);
-        microwave_.emit_draw(out, camera_);
+        gosenzo_.emit_draw(out, cam);
+        microwave_.emit_draw(out, cam);
         for (const Bell& bell : bells_) {
-            bell.emit_draw(out, camera_);
+            bell.emit_draw(out, cam);
         }
         for (const StunSign& sign : stun_signs_) {
             if (sign.age_steps < 1) {
                 continue;
             }
-            const double sx = camera_.sprite_to_screen_x(sign.wx);
+            const double sx = cam.sprite_to_screen_x(sign.wx);
             if (sx + 16.0 <= 0.0 || sx >= kRefW) {
                 continue;
             }

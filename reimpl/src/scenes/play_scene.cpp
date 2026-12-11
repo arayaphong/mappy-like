@@ -35,6 +35,14 @@ constexpr int kClearCardStep = 3;
 constexpr double kRespawnSpawnSec = 64.0 * kSimStepSec;
 // The house is redrawn for a new life: dark for a step, the house, then its items.
 constexpr double kRespawnHouseSec = 1.0 * kSimStepSec;
+// What the game has drawn of the house on the first frame it shows while building it: after a
+// life or a cleared round the top row of the roof from column 22 on (the view still at 1 px),
+// at the round start the whole roof and the top floor row from column 13 on.
+constexpr int kRebuildRoofFromCol = 22;
+constexpr double kRebuildScrollPx = 1.0;
+constexpr int kHouseCols = 60;
+constexpr double kFirstBuildRowFromWx = 13.0 * 8.0;
+constexpr double kDemoBuildRowFromWx = 40.0 * 8.0;
 constexpr double kRespawnItemsSec = 3.0 * kSimStepSec;
 // The power doors stay one steady color until this long into play, then flash from red.
 constexpr double kRespawnDoorFlashSec = 0.0;
@@ -1037,12 +1045,26 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
         }
         if (k < kDemoHouseStep) {
             emit_hud(out, HudState{});
+            if (k == kDemoHouseStep - 1) {
+                // The game is building the house: the roof, the top floor row and the next one
+                // from a column on.
+                FrameDrawList house;
+                world_.emit_draw(house, false, HouseBuild{2, kDemoBuildRowFromWx, false});
+                out.bg_images.insert(out.bg_images.end(), house.bg_images.begin(), house.bg_images.end());
+                out.fg_images.insert(out.fg_images.end(), house.fg_images.begin(), house.fg_images.end());
+            }
             return;
         }
     }
 
     if (phase_ == Phase::FirstRoundEntry && entry_stage_ == EntryStage::Black) {
         emit_hud(out, world_.hud());
+        // The game is building the house at the left scroll stop: the roof and the top floor
+        // row from a column on.
+        FrameDrawList house;
+        world_.emit_draw(house, false, HouseBuild{1, kFirstBuildRowFromWx, false, kRebuildScrollPx});
+        out.bg_images.insert(out.bg_images.end(), house.bg_images.begin(), house.bg_images.end());
+        out.fg_images.insert(out.fg_images.end(), house.fg_images.begin(), house.fg_images.end());
         return;
     }
 
@@ -1104,6 +1126,24 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
 
     if (phase_ == Phase::RespawnPrePlay && phase_sec_ + kTimeEpsilon < kRespawnHouseSec) {
         emit_hud(out, world_.hud());
+        // The game is building the house again: of the roof only its top row is drawn yet, from
+        // a column on to its right end, and the view is still where the card left it.
+        for (int col = kRebuildRoofFromCol; col < kHouseCols; ++col) {
+            const double sx = col * 8.0 - kRebuildScrollPx;
+            if (sx >= kRefW) {
+                break;
+            }
+            ImageDrawCmd roof;
+            roof.image = world_.layout().roof_image;
+            roof.frame_w = 8;
+            roof.frame_index = col;
+            roof.src_h = 8;
+            roof.rel_x = sx / kRefW;
+            roof.rel_y = world_.layout().roof_uy / kRefH;
+            roof.rel_w = 8.0 / kRefW;
+            roof.rel_h = 8.0 / kRefH;
+            out.bg_images.push_back(std::move(roof));
+        }
         return;
     }
 
@@ -1144,7 +1184,13 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
         return;
     }
 
-    world_.emit_draw(out, true);
+    HouseBuild build;
+    if (phase_ == Phase::RespawnPrePlay && phase_sec_ + kTimeEpsilon < 2.0 * kRespawnHouseSec) {
+        // A step later the roof and all floor rows but the last are drawn: no walls yet.
+        build.floor_rows = -2;
+        build.rest = false;
+    }
+    world_.emit_draw(out, true, build);
     if (demo_ && demo_game_over_shown_) {
         const bool spinning = phase_ == Phase::CaughtAndDeath
             && static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6)) >= death_shock_step_;

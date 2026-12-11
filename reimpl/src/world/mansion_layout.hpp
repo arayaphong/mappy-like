@@ -83,6 +83,7 @@ struct TileOverlay {
     double wx = 0.0;
     double uy = 0.0;
     int frame = 0;
+    bool trampoline_post = false;  // drawn with the trampolines, after the floors and walls
 };
 
 struct MansionLayout {

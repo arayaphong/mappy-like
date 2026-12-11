@@ -255,15 +255,15 @@ def check_reimpl_sprite_test():
     check(rc == 0 and "Matched 1665 frames (frames 1975-3639)" in line,
           f"reimpl/mappy matches master on how-to..demo-play clear (1975-3639): {line[:85]}")
 
-    # 3640: MAME shows the house half drawn (the same as coin-start 1996-1997); not compared.
+    # 3640: the house half drawn (the roof, the top floor row and part of the next).
     # From there the demo (a PlayScene fed the lever script, the cats held to the master's random
     # side picks), its catch and spin, the hand-over and the TOP 5 table, all pixel-exact.
     idle_choices = ROOT / "tests" / "masters" / "idle.cat-choices"
     rc, line = run_diff(REIMPL_BIN, "--master-start", "410",
                         "--program-arg=--cat-choices", f"--program-arg={idle_choices}",
-                        "--from", "3641", "--to", "6311")
-    check(rc == 0 and "Matched 2671 frames (frames 3641-6311)" in line,
-          f"reimpl/mappy matches master on demo-play and the TOP 5 table (3641-6311): {line[:85]}")
+                        "--from", "3640", "--to", "6311")
+    check(rc == 0 and "Matched 2672 frames (frames 3640-6311)" in line,
+          f"reimpl/mappy matches master on demo-play and the TOP 5 table (3640-6311): {line[:85]}")
 
     check_demo_play_semantic()
     check_top5_scene()
@@ -663,10 +663,11 @@ def check_top5_scene():
 def check_coin_start_play_pixels():
     """Life 1, the catch and death, life 2 and its death, and life 3 vs Master(coin-start), pixel by
     pixel, with the cats held to the master's random side picks (tests/masters/coin-start.cat-choices,
-    from tools/cat-choices.py). Left out: the two frame pairs (1996-1997, 2739-2740) where the master
-    caught the house half redrawn for a new life."""
+    from tools/cat-choices.py). The house is half drawn in 1133 (round start), 1996-1997 and
+    2739-2740 (a new life). Left out: 1996 and 2739, where the frame comes between the tile and
+    the colour of the roof's left tile (the game's timing, like bug BR; bug E)."""
     choices = ROOT / "tests" / "masters" / "coin-start.cat-choices"
-    for first, last in ((1134, 1995), (1998, 2738), (2741, 2999)):
+    for first, last in ((1133, 1995), (1997, 2738), (2740, 2999)):
         rc, line = run_diff(REIMPL_BIN, "--master", "coin-start", "--master-start", "410",
                             "--program-arg=--cat-choices", f"--program-arg={choices}",
                             "--from", str(first), "--to", str(last))
@@ -794,10 +795,10 @@ def check_play_scene_and_coin_start_gameplay():
     def count_badges(raster):
         return sum(1 for i in range(4) if has_rgb(raster, i * 16, (i + 1) * 16, 272, 288, (33, 104, 255), 10))
 
-    def playfield_empty(raster):
+    def playfield_empty(raster, top=24):
         for ry in range(0, 224, 2):
             base = ry * 288 * 4
-            for uy in range(24, 272, 2):
+            for uy in range(top, 272, 2):
                 off = base + uy * 4
                 if raster[off] or raster[off + 1] or raster[off + 2]:
                     return False
@@ -834,7 +835,10 @@ def check_play_scene_and_coin_start_gameplay():
                 else:
                     saw_1up_off = True
             if mf == 1133:
-                checks_a["entry_black"] = playfield_empty(raster) and count_badges(raster) == 2
+                # The game is building the house: the roof is up, the floors below are not.
+                checks_a["entry_build"] = (has_rgb(raster, 10, 210, 24, 60, (222, 0, 0), 50)
+                                           and playfield_empty(raster, 80)
+                                           and count_badges(raster) == 2)
             elif mf == 1150:
                 checks_a["doorway_open"] = (
                     has_rgb(raster, 10, 210, 24, 60, (222, 0, 0), 50)
@@ -1225,15 +1229,14 @@ def check_name_entry_play_pixels():
     with the master's own inputs and the cats held to its side picks
     (tests/masters/name-entry.cat-choices: the other Meowkies' random picks, and the chaser's
     side on each step, copied from the master). The range grows as bugs are fixed
-    (docs/name-entry-play-fixes.md). Left out for now: 1133, 6296-6297, 11764-11765 and 12712-12713,
-    the house caught half drawn (bug E); 8184 and 8240, a Meowky taking its aim off the trampoline a step after the game
+    (docs/name-entry-play-fixes.md). The frames that catch the house half drawn (1133, 6296-6297,
+    11764-11765, 12712-12713, bug E) are compared too. Left out: 8184 and 8240, a Meowky taking its aim off the trampoline a step after the game
     (Mappy is a step behind, like bug BR, left as is); 10676, a stunned Meowky's first swept frame
     drawn 50 px off; 10888-10920, 2 px of the Meowky waiting in the chimney; 11071 and
     11255-11256, Mappy's falling pose for a step or two after a ceiling bounce (looks only)."""
     choices = ROOT / "tests" / "masters" / "name-entry.cat-choices"
-    for first, last in ((410, 1132), (1134, 6295), (6298, 8183), (8185, 8239), (8241, 10675),
-                        (10677, 10887), (10921, 11070), (11072, 11254), (11257, 11763),
-                        (11766, 12711), (12714, 13954)):
+    for first, last in ((410, 8183), (8185, 8239), (8241, 10675),
+                        (10677, 10887), (10921, 11070), (11072, 11254), (11257, 13954)):
         rc, line = run_diff(REIMPL_BIN, "--master", "name-entry", "--master-start", "410",
                             "--program-arg=--cat-choices", f"--program-arg={choices}",
                             "--from", str(first), "--to", str(last))

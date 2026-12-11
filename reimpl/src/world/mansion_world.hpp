@@ -26,6 +26,16 @@ namespace mappy {
 
 // Shared mansion simulation uniting layout, follow-camera, Mappy, cats, doors,
 // trampolines, microwave wave, collectible items, HUD state, and Z-order drawing.
+// How far the game has got with building the house, for the frames it shows it unfinished:
+// it draws the roof, then the floor rows from the top, each from its right end leftwards,
+// then the walls, the foundations, the trampolines and the doors.
+struct HouseBuild {
+    int floor_rows = -1;        // floor rows drawn, from the top (-1: all of them, -2: all but the last)
+    double row_from_wx = 0.0;   // the last of them is drawn only from here to its right end
+    bool rest = true;           // walls, foundations, trampolines, doors and trap floors drawn
+    double scroll_px = -1.0;    // the scroll it is drawn at (-1: the camera's)
+};
+
 class MansionWorld {
 public:
     void load(const MansionLayout& layout);
@@ -42,7 +52,7 @@ public:
     void emit_cats(FrameDrawList& out, const Camera& view) const;
 
     // Emit the house background, doors, trampolines, actors/items/wave sprites, and roof fg.
-    void emit_draw(FrameDrawList& out, bool include_hud = true) const;
+    void emit_draw(FrameDrawList& out, bool include_hud = true, const HouseBuild& build = HouseBuild{}) const;
     void drain_sfx(std::vector<std::string>& out);
     void queue_sfx(const std::string& name) { pending_sfx_.push_back(name); }
 

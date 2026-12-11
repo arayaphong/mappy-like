@@ -31,7 +31,7 @@
 - รายละเอียดใน `docs/name-entry-play-fixes.md` หัวข้อ "ข้อ 9" และ `states.yaml` (`trampoline.bouncer`, `trampoline.dip`, `mappy.shaft_pose`)
 **ตรวจแล้ว**
 - รอบโบนัส (coin-start poke `1450:2031=01,2032=01`) ตรงกับ MAME ทุกพิกเซลที่ 2058-2700 ยกเว้นเฟรมลูกโป่งส่าย
-- ชุดทดสอบ: ดูผลในบันทึกถัดไปของ commit นี้ (รันทั้งชุดก่อน commit)
+- ชุดทดสอบ: trace_state, scenarios, rom_probe, rom_map, range_and_assets (รวม `check_bonus_round` และเช็ก digest ของ assets) ผ่าน (exit 0) fuzz 9/13 (4 ฉาก FZ เดิม)
 **ยังไม่เสร็จ / ไม่แก้**
 - ลูกโป่งส่ายช้า/เร็วกว่า master หนึ่งเฟรมทุก 40 เฟรม (2159, 2199, ...) ไม่ใช่การเด้ง จึงไม่แก้ในข้อนี้
 - ยังไม่มีการตรวจพิกเซลรอบโบนัสในชุดทดสอบ (master ต้องรัน MAME สด ไม่เก็บใน Git)

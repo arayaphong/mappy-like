@@ -19,6 +19,24 @@
 
 ## บันทึก
 
+### 2026-12-11: ข้อ 10 เสร็จ: จังหวะเสียงตรงกับคำสั่งเสียงของเกม
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1 item 8: fuzz scenarios set up by pokes, 13/13 pass (problem FZ)"
+**ทำอะไรไป**
+- เครื่องมือใหม่ `tools/sound-diff.py` (`record` จาก MAME ลง `tests/masters/NAME.sounds`, `compare` กับ `reimpl/mappy`) และ master เสียง 5 ไฟล์: `idle`, `coin-start`, `game-over`, `name-entry`, `bonus`
+- แก้ `reimpl/` 11 เรื่อง (บั๊ก SA-SK ใน `docs/name-entry-play-fixes.md` หัวข้อ "ข้อ 10"): เสียงแทรมโพลีนจากงานแทรมโพลีน (แมวเด้งก็มีเสียง) ประตูไม่มีเสียง เสียงคลื่นหยุดตอนคลื่นจบ
+  เพลงหลักและเพลงอื่นตามจำนวนสเต็ปแบบเกม (`PlayScene::queue_sfx_after`) เหรียญ เพลงใส่ชื่อ เพลงรอบโบนัส
+- หลังรอบโบนัส: เข้ารอบถัดไปแบบเกม (ป้าย ROUND สร้างบ้าน แมวออกในบ้าน ไม่มีเพลงเริ่มด่าน) `round_from_bonus_` และหน้าสรุปคะแนนจบเร็วขึ้นหนึ่งสเต็ป
+- `check_sound_events` ใน `tests/check_range_and_assets.py`, `knowledge/audio/sound-catalog.md` (`$4049` HURRY, ประตูไม่มีเสียง, `$4051` เขียนครั้งเดียว), `states.yaml` (`flow.ready_card`, `bonus.earnings`)
+**ตรวจแล้ว** ชุดตรวจทั้งหมดผ่าน (`check_trace_state`, `check_scenarios`, `check_rom_probe`, `check_rom_map`, `check_range_and_assets` รวมภาพ name-entry ทุกช่วง) fuzz 13/13
+  เสียงตรงทุกเหตุการณ์: idle 42, coin-start 17, game-over 22, name-entry 214 + 3, bonus 13 (ถึง 3903) ภาพรัน bonus ตรง 3713-3903 ยกเว้นที่บันทึกไว้
+**ข้อควรรู้**
+- `--scene bonus` เริ่มตรงรอบโบนัส หลัง 3903 สีประตูกับแมวจึงต่างจาก MAME (จังหวะประตูนับมาจากรอบ 1 และแมวสุ่ม) ไม่ใช่บั๊ก
+- เจอเรื่องค้าง: บ้าน B มีปลายพื้นเล็กๆ ใต้หลังคาขวาที่เกมไม่มี, tile เดียวตอนสร้างบ้านรอบ 4 (3776), หน้าสรุปโบนัสบางเฟรม (3089-3579) และเรื่องที่ค้างจากข้อ 9
+**งานถัดไป** ข้อ 11 (เทียบภาพรัน RAM กลุ่ม A แล้ว B)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-11, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-11: ข้อ 8 เสร็จ: ฉาก fuzz ผ่านครบ 13/13 (ปัญหา FZ)
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Handoff: item 9 check results"

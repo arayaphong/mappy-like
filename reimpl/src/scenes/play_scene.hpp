@@ -92,6 +92,9 @@ private:
     void spawn_round_cats();
     void enter_active_play();
     void stop_all_bgm();
+    // The game writes some sound commands a step or more after the step that decides them.
+    void queue_sfx_after(int steps, const char* name);
+    void release_delayed_sfx(double dt_sec);
     int caught_step() const;
     void update_caught_pose();
     void step_demo_entry(double& remaining);
@@ -117,11 +120,17 @@ private:
     double hurry_end_sec_ = 0.0;  // banner time at which the house moves on
     bool show_question_mark_ = false;
     bool story_entry_ = false;
+    struct DelayedSfx {
+        double sec_left = 0.0;
+        std::string name;
+    };
+    std::vector<DelayedSfx> delayed_sfx_;
     double story_clock_sec_ = 0.0;
     double blink_base_sec_ = 0.0;
     bool is_respawn_ = false;
     // The ROUND card comes straight from a cleared house (not from the bonus round).
     bool round_from_clear_ = false;
+    bool round_from_bonus_ = false;  // the next house after the bonus round comes up as after a clear
     bool respawn_actors_spawned_ = false;
     bool respawn_door_flash_pending_ = false;
     int respawn_mappy_stage_ = 0;

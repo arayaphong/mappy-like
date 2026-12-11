@@ -12,7 +12,6 @@ namespace mappy {
 namespace {
 
 constexpr double kIntroClearSec = 3.0 * kSimStepSec;
-constexpr double kCoinSfxTriggerSec = 1.0 * kSimStepSec;
 constexpr double kScrollStartPx = 232.0;
 constexpr double kScrollSpeedPxPerSec = 4.0 / kSimStepSec;
 constexpr double kStartCountdownSec = 3.0 * kSimStepSec;
@@ -26,7 +25,6 @@ void CreditScene::reset() {
     credits_ = std::max(1, credits_);
     prev_credits_ = credits_;
     pre_start_credits_ = credits_;
-    sfx_triggered_ = true;
     finished_ = false;
     pending_sfx_.clear();
 }
@@ -38,9 +36,10 @@ void CreditScene::enter_from_coin(int prev_credits, int new_credits) {
     prev_credits_ = prev_credits;
     credits_ = new_credits;
     pre_start_credits_ = new_credits;
-    sfx_triggered_ = false;
     finished_ = false;
     pending_sfx_.clear();
+    // The game sounds the coin the step it is dropped in.
+    pending_sfx_.emplace_back("sfx_coin");
 }
 
 void CreditScene::add_coins(int count) {
@@ -73,10 +72,6 @@ double CreditScene::advance(double dt_sec) {
         switch (phase_) {
             case Phase::IntroClear: {
                 phase_sec_ += dt;
-                if (!sfx_triggered_ && phase_sec_ + kTimeEpsilon >= kCoinSfxTriggerSec) {
-                    pending_sfx_.emplace_back("sfx_coin");
-                    sfx_triggered_ = true;
-                }
                 if (phase_sec_ + kTimeEpsilon >= kIntroClearSec) {
                     dt = std::max(0.0, phase_sec_ - kIntroClearSec);
                     phase_sec_ = 0.0;

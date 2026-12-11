@@ -12,7 +12,7 @@ namespace {
 
 // Steps from the hand-over (the score just put in the table).
 constexpr int kBoardStep = 1;           // board drawn off to the right, Goro on its roof
-constexpr int kTuneStartStep = 2;       // the name-entry tune starts (the one after it, the step after the entry)
+constexpr int kTuneStartStep = 3;       // the name-entry tune starts (the one after it, two steps after the entry)
 constexpr double kBoardStartDx = 236.0;
 constexpr double kScrollInPxPerStep = 2.0;
 constexpr int kScrollInStartStep = 3;   // the first step the board moves in
@@ -138,6 +138,10 @@ void NameEntryScene::step_once() {
         pending_sfx_.emplace_back("bgm_name_entry");
     }
     if (entry_end_step_ >= 0 && step_ == entry_end_step_ + 1) {
+        // The game cuts the name-entry tune the step after the entry ends, and starts the next one a step later.
+        pending_sfx_.emplace_back("stop:bgm_name_entry");
+    }
+    if (entry_end_step_ >= 0 && step_ == entry_end_step_ + 2) {
         pending_sfx_.emplace_back("bgm_name_entry_end");
     }
     const bool pressed = button_pressed_;
@@ -153,13 +157,11 @@ void NameEntryScene::step_once() {
         if (step_ >= kEntryTimeoutStep) {
             entry_done_step_ = step_;
             entry_end_step_ = step_;
-            pending_sfx_.emplace_back("stop:bgm_name_entry");
         } else if (k > 0 && pressed) {
             ++cursor_;
             if (cursor_ >= 3) {
                 entry_done_step_ = step_;
                 entry_end_step_ = step_;
-                pending_sfx_.emplace_back("stop:bgm_name_entry");
             }
         } else if (k > 0 && input_.move_x != 0 && (tick_ & 0x10) == 0) {
             name[static_cast<std::size_t>(cursor_)] = next_letter(current_letter(), input_.move_x);

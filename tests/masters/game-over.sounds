@@ -1,0 +1,24 @@
+# Sound commands of game-over: tools/sound-diff.py record game-over --from 0 --to 3899
+# FRAME $MAILBOX start|stop (rules in tools/sound-diff.py)
+805 $405E start  # coin
+874 $4040 start  # game_start
+1166 $4041 start  # round_start
+1281 $4047 start  # trampoline
+1405 $4042 start  # main_tune
+1516 $4047 start  # trampoline
+1547 $4047 start  # trampoline
+1576 $4042 stop  # main_tune
+1678 $4046 start  # death
+2123 $4042 start  # main_tune
+2214 $4047 start  # trampoline
+2266 $4047 start  # trampoline
+2291 $4047 start  # trampoline
+2319 $4042 stop  # main_tune
+2421 $4046 start  # death
+2866 $4042 start  # main_tune
+2957 $4047 start  # trampoline
+3009 $4047 start  # trampoline
+3034 $4047 start  # trampoline
+3062 $4042 stop  # main_tune
+3164 $4046 start  # death
+3356 $4043 start  # game_over

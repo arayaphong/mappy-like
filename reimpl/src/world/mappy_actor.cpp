@@ -286,7 +286,7 @@ int MappyActor::find_floor_segment_at(const MansionLayout& layout, double wx, do
     return -1;
 }
 
-void MappyActor::begin_rise(const MansionLayout& layout, std::vector<std::string>& sfx_out) {
+void MappyActor::begin_rise(const MansionLayout& layout) {
     // The dip is over (state 7): he stays at this height this step; the next one latches a
     // held direction or rises.
     const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
@@ -302,7 +302,6 @@ void MappyActor::begin_rise(const MansionLayout& layout, std::vector<std::string
     if (!dip_from_floor0_) {
         facing_right_ = rise_facing_right_;
     }
-    sfx_out.emplace_back("sfx_trampoline");
 }
 
 void MappyActor::update(double dt_sec,
@@ -504,7 +503,7 @@ void MappyActor::update(double dt_sec,
                 const TrampolineDipPath::Step st = dip_path_.step(trampolines[shaft_idx_], true, uy_);
                 uy_ = st.uy;
                 if (st.ended) {
-                    begin_rise(layout, sfx_out);
+                    begin_rise(layout);
                 }
             } else {
                 uy_ = next_uy;
@@ -524,7 +523,7 @@ void MappyActor::update(double dt_sec,
             const TrampolineDipPath::Step st = dip_path_.step(tr, true, uy_);
             uy_ = st.uy;
             if (st.ended) {
-                begin_rise(layout, sfx_out);
+                begin_rise(layout);
             }
             return;
         }

@@ -42,7 +42,6 @@ private:
     int credits_ = 1;
     int pre_start_credits_ = 1;
     int high_score_ = 20000;
-    bool sfx_triggered_ = false;
     bool finished_ = false;
     std::vector<std::string> pending_sfx_;
 };

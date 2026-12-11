@@ -13,7 +13,7 @@ namespace mappy {
 namespace {
 
 constexpr double kTotalSec = 259.0 * kSimStepSec;
-constexpr double kMusicTriggerSec = 2.0 * kSimStepSec;
+constexpr double kMusicTriggerSec = 1.0 * kSimStepSec;  // the game starts the tune a step into the story
 constexpr double kWalkStartSec = 3.0 * kSimStepSec;
 
 constexpr double kFastSpeedPxPerSec = 1.0 / kSimStepSec;

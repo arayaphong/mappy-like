@@ -221,10 +221,8 @@ void MansionWorld::open_door(std::size_t door_index) {
     }
     door.set_mappy_request();
     // Normal door slams immediately onto any nearby cat in the swing direction.
+    // The game has no sound for a door (no sound command is written).
     if (!door.is_power()) {
-        if (hud_.score_enabled) {
-            pending_sfx_.emplace_back("sfx_door");
-        }
         const int swing_dir = door.opens_right() ? 1 : -1;
         knock_cats_at_door(door, swing_dir);
         if (gosenzo_.is_active()) {
@@ -489,7 +487,9 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
             step_bells(dt_sec, true);
             if (trampoline_task_on_) {
                 for (Trampoline& tr : trampolines_) {
-                    tr.task_step();
+                    if (tr.task_step()) {
+                        pending_sfx_.emplace_back("sfx_trampoline");
+                    }
                 }
             }
             follow_mappy();
@@ -574,7 +574,9 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
 
     for (Trampoline& tr : trampolines_) {
         if (trampoline_task_on_) {
-            tr.task_step();  // after every actor of the step
+            if (tr.task_step()) {  // after every actor of the step
+                pending_sfx_.emplace_back("sfx_trampoline");
+            }
         }
     }
 
@@ -657,6 +659,8 @@ void MansionWorld::resolve_microwave(const MicrowaveBeam::StepResult& mw_res) {
         }
     }
     if (mw_res.beam_finished) {
+        // The beam's sound is held while it runs and cut when it ends.
+        pending_sfx_.emplace_back("stop:sfx_microwave");
         int swept_count = 0;
         bool goro_swept = false;
         int slot_idx = 0;

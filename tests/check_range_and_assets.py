@@ -1276,6 +1276,42 @@ def check_name_entry_pixels():
           f"reimpl/mappy matches Master(name-entry) 13955-15299, the name entry to the title: {line[:90]}")
 
 
+def check_sound_events():
+    """Item 10 (docs/name-entry-play-fixes.md): each sound starts and stops on the frame the game
+    writes its command ($4040-$4056, the coin at $405E; tests/masters/NAME.sounds from
+    tools/sound-diff.py record). The waveform is not compared. Runs: the four masters from power-on
+    (with their inputs and cat picks), the name entry run of check_name_entry_pixels, and the bonus
+    round (coin-start poked into round 3, as in item 9) to the first frame of round 4's play."""
+    tool = ROOT / "tools" / "sound-diff.py"
+    name_entry_inputs = ["395 coin1 press", "399 coin1 release", "460 start1 press", "464 start1 release"]
+    for raw in (ROOT / "tests" / "masters" / "name-entry.inputs").read_text().splitlines():
+        parts = raw.split("#", 1)[0].split()
+        if parts and int(parts[0]) >= 14000:
+            name_entry_inputs.append(f"{int(parts[0]) - 11765} {parts[1]} {parts[2]}")
+    with tempfile.TemporaryDirectory(prefix="sound-diff-") as tmp_dir:
+        inp = Path(tmp_dir) / "in.txt"
+        inp.write_text("\n".join(name_entry_inputs) + "\n")
+        runs = [
+            ("idle", ["--to", "6311"], 42),
+            ("coin-start", ["--to", "2999"], 17),
+            ("game-over", ["--to", "3899"], 22),
+            ("name-entry", ["--to", "13954"], 214),
+            ("name-entry", ["--master-start", "11765", "--from", "13955", "--to", "15299", "--no-master-inputs",
+                            "--input", str(inp), "--program-arg=--round", "--program-arg=2", "--env-poke",
+                            "1000:hud=10840,-1,0;2224:goroanim=2,0,0;2224:nametick=160,0,0"], 3),
+            ("bonus", ["--master-start", "1706", "--from", "1706", "--to", "3903", "--no-master-inputs",
+                       "--program-arg=--scene", "--program-arg=bonus"], 13),
+        ]
+        for name, args, count in runs:
+            proc = subprocess.run([sys.executable, str(tool), "compare", name, "--program", str(REIMPL_BIN)] + args,
+                                  capture_output=True, text=True, timeout=600)
+            out = (proc.stdout.strip() or proc.stderr.strip()).splitlines()
+            line = out[0] if out else ""
+            check(proc.returncode == 0 and line.startswith(f"Matched {count} sound events"),
+                  f"sound commands of reimpl/mappy match {name} ({' '.join(args[:6])}): "
+                  + (line if proc.returncode == 0 else " | ".join(out[:4]))[:160])
+
+
 def check_reimpl_clean_source():
     """Guard against hardware/MAME/VBlank/frame-counter terminology leaking back into reimpl/src/."""
     reimpl_src = ROOT / "reimpl" / "src"
@@ -1335,6 +1371,7 @@ def main():
     check_name_entry()
     check_name_entry_play_pixels()
     check_name_entry_pixels()
+    check_sound_events()
     check_play_scene_and_coin_start_gameplay()
     check_hurry_gosenzo_and_rounds()
     check_bonus_round()

@@ -19,8 +19,8 @@ constexpr int kClockBeatMask = 7;
 constexpr long kFlashBeatBase = 0;
 // The palette a swinging power door's leaf takes on a beat (a game-wide count of beats).
 constexpr long kLeafBeatBase = 6;
-// The power door sends its wave on the beat that swings it fully open; the sound follows later.
-constexpr double kMicrowaveSfxLagSec = 2.0 * kSimStepSec;
+// The power door sends its wave on the beat that swings it fully open; the sound starts a step later.
+constexpr double kMicrowaveSfxLagSec = 1.0 * kSimStepSec;
 
 struct DoorClockState {
     int count = kClockStartCount;

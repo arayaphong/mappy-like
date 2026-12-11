@@ -72,10 +72,11 @@ void Trampoline::break_under_mappy() {
     frame_ = 11;
 }
 
-void Trampoline::task_step() {
+bool Trampoline::task_step() {
     if (bouncer_ == 0) {
-        return;
+        return false;
     }
+    const bool sound = frame_ == 3;
     shape_frame_ = frame_;
     if (frame_ >= 10) {
         if (bouncer_ == kBouncerMappy) {
@@ -86,6 +87,7 @@ void Trampoline::task_step() {
     } else {
         ++frame_;
     }
+    return sound;
 }
 
 void TrampolineDipPath::begin(const Trampoline& tr, bool early) {

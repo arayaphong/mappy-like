@@ -44,8 +44,9 @@ public:
     // Mappy lands on red: the bounce ends at once with the torn picture.
     void break_under_mappy();
     // The trampoline task, after the actors each step: draws the shape of the frame, counts
-    // the frame up, and at its end counts Mappy's bounce and lets the trampoline go.
-    void task_step();
+    // the frame up, and at its end counts Mappy's bounce and lets the trampoline go. Returns true
+    // when the bounce sound starts: the step it draws frame 3, whoever bounces.
+    bool task_step();
 
     bool is_broken() const { return bounce_count_ >= 4; }
     int bounce_count() const { return bounce_count_; }

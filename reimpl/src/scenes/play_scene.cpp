@@ -128,6 +128,8 @@ void PlayScene::start_new_game(int credits, int high_score, int start_round) {
     pan_scroll_px_ = 256.0;
     show_question_mark_ = false;
     is_respawn_ = false;
+    round_from_clear_ = false;
+    round_from_bonus_ = false;
     respawn_actors_spawned_ = false;
     respawn_door_flash_pending_ = false;
     respawn_mappy_stage_ = 0;
@@ -141,6 +143,7 @@ void PlayScene::start_new_game(int credits, int high_score, int start_round) {
 
     if (is_bonus_round(start_round_)) {
         setup_round_layout(start_round_, 0, high_score, credits, 2);
+        story_entry_ = false;  // the game starts in the bonus round, not after the story
         phase_ = Phase::BonusRound;
         bonus_scene_.start_bonus(start_round_, 0, high_score, credits, 2, 0);
         return;
@@ -298,9 +301,34 @@ void PlayScene::spawn_round_cats() {
     }
 }
 
+void PlayScene::queue_sfx_after(int steps, const char* name) {
+    delayed_sfx_.push_back({static_cast<double>(steps) * kSimStepSec, name});
+}
+
+void PlayScene::release_delayed_sfx(double dt_sec) {
+    for (std::size_t i = 0; i < delayed_sfx_.size();) {
+        delayed_sfx_[i].sec_left -= dt_sec;
+        if (delayed_sfx_[i].sec_left <= kTimeEpsilon) {
+            world_.queue_sfx(delayed_sfx_[i].name);
+            delayed_sfx_.erase(delayed_sfx_.begin() + static_cast<std::ptrdiff_t>(i));
+        } else {
+            ++i;
+        }
+    }
+}
+
 void PlayScene::stop_all_bgm() {
-    world_.queue_sfx("stop:bgm_main");
-    world_.queue_sfx("stop:bgm_main_hurry");
+    // The tune stops the step after (the game's mode routine clears it on its next run); a tune
+    // still waiting to start is dropped.
+    for (std::size_t i = 0; i < delayed_sfx_.size();) {
+        if (delayed_sfx_[i].name.rfind("loop:", 0) == 0) {
+            delayed_sfx_.erase(delayed_sfx_.begin() + static_cast<std::ptrdiff_t>(i));
+        } else {
+            ++i;
+        }
+    }
+    queue_sfx_after(1, "stop:bgm_main");
+    queue_sfx_after(1, "stop:bgm_main_hurry");
     world_.queue_sfx("stop:bgm_bonus_intro");
     world_.queue_sfx("stop:bgm_bonus_play");
     world_.queue_sfx("stop:bgm_bonus_end");
@@ -339,6 +367,9 @@ void PlayScene::enter_active_play() {
     round_from_clear_ = false;
     // The 1UP blink restarts with play (blank first), after the story as after a respawn.
     blink_base_sec_ = kPlayBlinkBaseSec;
+    // The game's play routine turns the tune on two steps after play starts (three after the story).
+    const int tune_after_steps = story_entry_ ? 3 : 2;
+    round_from_bonus_ = false;
     story_entry_ = false;
     world_.set_trampoline_task(true);  // on by the time play starts (the demo has no question delay)
     phase_ = Phase::ActivePlay;
@@ -360,7 +391,7 @@ void PlayScene::enter_active_play() {
     }
     world_.mappy().set_walk_anim(1, 0);  // round setup clears the counter (the first step in here counts once more)
     world_.hud().show_1up_label = false;
-    world_.queue_sfx("loop:bgm_main");
+    queue_sfx_after(tune_after_steps, "loop:bgm_main");
 }
 
 int PlayScene::caught_step() const {
@@ -396,6 +427,7 @@ double PlayScene::advance(double dt_sec) {
         return std::max(0.0, dt_sec);
     }
     scene_clock_sec_ += dt_sec;
+    release_delayed_sfx(dt_sec);
     if (phase_ == Phase::FirstRoundEntry && story_entry_) {
         story_clock_sec_ += dt_sec;
     }
@@ -588,23 +620,24 @@ double PlayScene::advance(double dt_sec) {
 
             case Phase::RespawnReady: {
                 const double target_sec = is_respawn_ ? kReadyTotalSec
-                    : kRoundOnlySec + (round_from_clear_ ? (kClearCardStep - 1) * kSimStepSec : 0.0);
+                    : kRoundOnlySec + (round_from_clear_ ? (kClearCardStep - 1) * kSimStepSec
+                                       : round_from_bonus_ ? -kSimStepSec : 0.0);
                 const double step_dt = std::min(remaining, std::max(0.0, target_sec - phase_sec_));
                 phase_sec_ += step_dt;
                 remaining -= step_dt;
-                if (round_from_clear_) {
+                if (round_from_clear_ || round_from_bonus_) {
                     // The 1UP label keeps blinking until the next house is built.
                     play_elapsed_sec_ += step_dt;
                 }
                 if (phase_sec_ + kTimeEpsilon >= target_sec) {
-                    if (!is_respawn_ && round_from_clear_) {
+                    if (!is_respawn_ && (round_from_clear_ || round_from_bonus_)) {
                         // The next house comes up like a new life's: Mappy and the cats start inside.
                         const HudState& h = world_.hud();
                         setup_round_layout(h.round_number, h.score_1up, h.high_score, h.credits, h.reserve_lives,
                                            h.bonus_lives_given);
                         world_.hud().show_1up_label = one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
                     }
-                    if (is_respawn_ || round_from_clear_) {
+                    if (is_respawn_ || round_from_clear_ || round_from_bonus_) {
                         world_.reset_for_respawn();
                         world_.set_frozen(true);
                         world_.camera().lock_at(232.0);
@@ -646,7 +679,7 @@ double PlayScene::advance(double dt_sec) {
                 world_.step(step_dt, PlayerInput{0, false});
                 phase_sec_ += step_dt;
                 remaining -= step_dt;
-                if (round_from_clear_) {
+                if (round_from_clear_ || round_from_bonus_) {
                     play_elapsed_sec_ += step_dt;
                 }
                 if (phase_sec_ + kTimeEpsilon >= kRespawnItemsSec) {
@@ -683,7 +716,7 @@ double PlayScene::advance(double dt_sec) {
                     if (until_done <= kTimeEpsilon) {
                         world_.unfreeze_before_mappy_step();
                         world_.spawn_hurry_reinforcements();
-                        world_.queue_sfx("loop:bgm_main_hurry");
+                        queue_sfx_after(2, "loop:bgm_main_hurry");
                         hurry_stage_ = 2;
                         // The slow clock never stopped: the coin comes the second
                         // count after Hurry started, the banner wait included.
@@ -806,8 +839,8 @@ double PlayScene::advance(double dt_sec) {
                                 (hurry_banner_wx_ + 32.0 - world_.camera().scroll_px()) / kHurryBannerSpeedPxPerSec,
                                 kHurrySfxDurationSec) + kHurryEndWaitSec;
                             world_.set_frozen(true);
-                            world_.queue_sfx("stop:bgm_main");
-                            world_.queue_sfx("sfx_hurry");
+                            queue_sfx_after(1, "stop:bgm_main");
+                            queue_sfx_after(1, "sfx_hurry");
                         } else {
                             hurry_stage_ = 3;
                             world_.queue_sfx("sfx_gosenzo");
@@ -874,7 +907,7 @@ double PlayScene::advance(double dt_sec) {
                 if (last_life && phase_sec_ + kTimeEpsilon >= kDeathGameOverSec) {
                     phase_ = Phase::GameOver;
                     phase_sec_ = 0.0;
-                    world_.queue_sfx("bgm_game_over");
+                    queue_sfx_after(2, "bgm_game_over");
                 } else if (phase_sec_ + kTimeEpsilon >= kDeathTotalSec) {
                     if (death_life_taken_) {
                         is_respawn_ = true;
@@ -883,7 +916,7 @@ double PlayScene::advance(double dt_sec) {
                     } else {
                         phase_ = Phase::GameOver;
                         phase_sec_ = 0.0;
-                        world_.queue_sfx("bgm_game_over");
+                        queue_sfx_after(2, "bgm_game_over");
                     }
                 }
                 break;
@@ -917,7 +950,7 @@ double PlayScene::advance(double dt_sec) {
                 }
                 if (!clear_fanfare_played_ && phase_sec_ + kTimeEpsilon >= kClearFanfareSec) {
                     clear_fanfare_played_ = true;
-                    world_.queue_sfx("bgm_round_clear");
+                    queue_sfx_after(1, "bgm_round_clear");
                 }
                 if (phase_sec_ + kTimeEpsilon >= kClearTotalSec) {
                     HudState& hud = world_.hud();
@@ -955,6 +988,10 @@ double PlayScene::advance(double dt_sec) {
                     ++hud.round_number;
                     is_respawn_ = false;
                     round_from_clear_ = false;
+                    round_from_bonus_ = true;
+                    // The 1UP label keeps the bonus round's blink (on for 16 steps from its 3rd step).
+                    play_elapsed_sec_ = bonus_scene_.elapsed_sec() + 14.0 * kSimStepSec;
+                    blink_base_sec_ = 0.0;
                     phase_ = Phase::RespawnReady;
                     phase_sec_ = 0.0;
                 }
@@ -985,7 +1022,8 @@ double PlayScene::advance(double dt_sec) {
         world_.hud().show_1up_label =
             t < 0.0 || (static_cast<int>(std::floor(t / kBlink1UpIntervalSec + 1e-6)) & 1) != 0;
     } else if ((phase_ == Phase::ActivePlay || phase_ == Phase::RoundClear
-                || ((phase_ == Phase::RespawnReady || phase_ == Phase::RespawnPrePlay) && round_from_clear_)) && !demo_) {
+                || ((phase_ == Phase::RespawnReady || phase_ == Phase::RespawnPrePlay)
+                    && (round_from_clear_ || round_from_bonus_))) && !demo_) {
         // The label shows the time after this step.
         world_.hud().show_1up_label = one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
     }

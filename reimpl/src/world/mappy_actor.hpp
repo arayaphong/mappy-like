@@ -98,7 +98,7 @@ private:
     bool in_deep_dip_end() const {
         return state_ == State::TrampolineRise && dip_from_floor0_ && state_sec_ < 1e-9;
     }
-    void begin_rise(const MansionLayout& layout, std::vector<std::string>& sfx_out);
+    void begin_rise(const MansionLayout& layout);
     int find_exit_floor_segment(const MansionLayout& layout,
                                 const TrampolineShaftDef& sh,
                                 int dir,

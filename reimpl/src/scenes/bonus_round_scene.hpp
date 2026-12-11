@@ -54,6 +54,7 @@ public:
     double advance(double dt_sec) override;
     void collect_draw_commands(FrameDrawList& out) const override;
     void drain_sfx(std::vector<std::string>& out) override;
+    double elapsed_sec() const { return scene_sec_; }
     bool is_finished() const override { return finished_; }
     const char* name() const override { return "bonus"; }
 
@@ -118,6 +119,7 @@ private:
     std::vector<Trampoline> trampolines_;
     std::vector<Balloon> balloons_;
     std::vector<std::string> pending_sfx_;
+    std::vector<std::string> next_step_sfx_;  // sounded at the start of the next step
 
     int live_move_x_ = 0;
     bool finished_ = false;

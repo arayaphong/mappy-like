@@ -69,8 +69,8 @@ private:
     int goro_dir_ = -1;
     int goro_count_ = 0;
     int goro_count_at_hand_over_ = 0;
-    int entry_end_step_ = -1;
-    std::vector<std::string> pending_sfx_;  // the step the entry ended (entry_done_step_ also counts the lost step)
+    int entry_end_step_ = -1;     // the step the entry ended (entry_done_step_ also counts the lost step)
+    std::vector<std::string> pending_sfx_;
     int goro_pose_ = 8;
     bool goro_flip_ = false;
     int goro_mode_steps_ = 0;

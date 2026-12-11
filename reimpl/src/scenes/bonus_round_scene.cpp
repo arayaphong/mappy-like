@@ -209,9 +209,9 @@ constexpr int kTallyAwardStep = 485;
 constexpr int kTallySecretStep = 486;
 constexpr int kSecretComplete = 9;
 constexpr int kSecretRound = 11;
-constexpr int kTallyNextRoundStep = 577;
-constexpr int kTallyClearStep = 578;  // text gone, the icons (sprites) shown one step more
-constexpr int kTallyEndStep = 580;
+constexpr int kTallyNextRoundStep = 576;
+constexpr int kTallyClearStep = 577;  // text gone, the icons (sprites) shown one step more
+constexpr int kTallyEndStep = 579;
 constexpr int kRedBalloonPoints = 200;
 constexpr int kGoroBalloonPoints = 2000;
 constexpr int kPerfectPoints = 5000;
@@ -290,6 +290,7 @@ void BonusRoundScene::start_bonus(int round_number,
     total_bonus_pts_ = 0;
 
     pending_sfx_.clear();
+    next_step_sfx_.clear();
     pending_sfx_.emplace_back("bgm_bonus_intro");
 
     setup_course();
@@ -448,7 +449,6 @@ void BonusRoundScene::check_balloon_pops() {
 
 void BonusRoundScene::begin_rise() {
     // The dip is over: he holds this step and rises from the next.
-    pending_sfx_.emplace_back("sfx_trampoline");
     mappy_state_ = MappyState::TrampolineRise;
     state_sec_ = 0.0;
 }
@@ -469,7 +469,9 @@ void BonusRoundScene::step_mappy(double dt_sec) {
     step_mappy_motion(dt_sec);
     // The trampoline task runs after Mappy each step: it draws the bounce and counts it.
     for (Trampoline& tr : trampolines_) {
-        tr.task_step();
+        if (tr.task_step()) {
+            pending_sfx_.emplace_back("sfx_trampoline");
+        }
     }
 }
 
@@ -544,7 +546,7 @@ void BonusRoundScene::step_mappy_motion(double dt_sec) {
 
             // Falling through bottom pit ends the bonus play phase cleanly (no life lost).
             if (mappy_uy_ >= 256.0) {
-                pending_sfx_.emplace_back("stop:bgm_bonus_play");
+                next_step_sfx_.emplace_back("stop:bgm_bonus_play");
                 phase_ = Phase::EndPause;
                 phase_sec_ = 0.0;
                 end_pause_sec_ = kEndPauseAfterFallSec;
@@ -779,6 +781,12 @@ double BonusRoundScene::advance(double dt_sec) {
         return std::max(0.0, dt_sec);
     }
 
+    // Tune changes queued last step sound now (the game writes them a step after it decides).
+    for (std::string& sfx : next_step_sfx_) {
+        pending_sfx_.push_back(std::move(sfx));
+    }
+    next_step_sfx_.clear();
+
     double remaining = dt_sec;
     while (remaining > kTimeEpsilon && !finished_) {
         const double before = remaining;
@@ -825,7 +833,7 @@ void BonusRoundScene::advance_phase(double& remaining) {
                 if (phase_sec_ + kTimeEpsilon >= kPreStartSec) {
                     camera_.unlock();
                     update_camera();
-                    pending_sfx_.emplace_back("bgm_bonus_play");
+                    next_step_sfx_.emplace_back("bgm_bonus_play");
                     phase_ = Phase::Playing;
                     phase_sec_ = 0.0;
                     play_elapsed_sec_ = 0.0;
@@ -840,7 +848,7 @@ void BonusRoundScene::advance_phase(double& remaining) {
                 const double step_dt = std::min(remaining, std::max(0.0, play_remaining_sec_));
 
                 if (step_dt <= kTimeEpsilon) {
-                    pending_sfx_.emplace_back("stop:bgm_bonus_play");
+                    next_step_sfx_.emplace_back("stop:bgm_bonus_play");
                     phase_ = Phase::EndPause;
                     phase_sec_ = 0.0;
                     end_pause_sec_ = kEndPauseSec;
@@ -862,7 +870,7 @@ void BonusRoundScene::advance_phase(double& remaining) {
                     }
                 }
                 if (phase_ == Phase::Playing && play_remaining_sec_ <= kTimeEpsilon) {
-                    pending_sfx_.emplace_back("stop:bgm_bonus_play");
+                    next_step_sfx_.emplace_back("stop:bgm_bonus_play");
                     phase_ = Phase::EndPause;
                     phase_sec_ = 0.0;
                     end_pause_sec_ = kEndPauseSec;

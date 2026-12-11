@@ -1,0 +1,29 @@
+# Sound commands of bonus: tools/sound-diff.py record bonus --scenario coin-start --from 0 --to 4400 --poke 1450:2031=01,2032=01
+# FRAME $MAILBOX start|stop (rules in tools/sound-diff.py)
+805 $405E start  # coin
+874 $4040 start  # game_start
+1166 $4041 start  # round_start
+1281 $4047 start  # trampoline
+1405 $4042 start  # main_tune
+1450 $4042 stop  # main_tune
+1553 $4045 start  # round_clear
+1706 $404C start  # bonus_intro
+2119 $404B start  # bonus_tune
+2133 $4047 start  # trampoline
+2173 $4048 start  # item
+2214 $4047 start  # trampoline
+2314 $4047 start  # trampoline
+2421 $4048 start  # item
+2465 $4047 start  # trampoline
+2669 $4047 start  # trampoline
+2873 $4047 start  # trampoline
+3089 $404B stop  # bonus_tune
+3137 $4051 start  # bonus_end
+3903 $4042 start  # main_tune
+3976 $4047 start  # trampoline
+4022 $4047 start  # trampoline
+4030 $4047 start  # trampoline
+4039 $4047 start  # trampoline
+4063 $4047 start  # trampoline
+4078 $4042 stop  # main_tune
+4180 $4046 start  # death

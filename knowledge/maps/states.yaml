@@ -211,11 +211,11 @@ variables:
         verified_by: [{scene: idle, frames: "2158"}]
     level_params: []
     confidence: partial
-    evidence: ["$C638-$C6C7", "jump table $E950 indexed by this byte ($E948-$E94E)", "$1448 enables the trampoline task ($C638); it is off during the round intro until $B8E8"]
+    evidence: ["$C638-$C6C7", "jump table $E950 indexed by this byte ($E948-$E94E)", "$1448 enables the trampoline task ($C638); it is off during the round intro until $B8E8", "name-entry 1602-1616 (bug F)"]
     reimpl:
       object: Trampoline
       property: null
-      note: "Time in the bounce instead of a frame number: MappyActor state_sec_ in TrampolineDip/TrampolineRise for Mappy's bounce, Trampoline bounce_wave_sec_ for a cat's"
+      note: "Trampoline keeps the game's frame and bouncer (task_step, claim, hold_for_mappy, frame_after_task); Mappy, the cats and Gosenzo dip by the landing jump table ($E950) on the trampoline's current frame (TrampolineDipPath); the trampoline picture is taken from the same step's tiles."
     params:
       - {name: bounce_frames, rom: 10, rom_unit: frame, reimpl: 0.165, reimpl_unit: s, evidence: ["$C68C"]}
       - {name: sound_frame, rom: 3, rom_unit: frame, reimpl: 0.0495, reimpl_unit: s, evidence: ["$C650"]}
@@ -452,11 +452,11 @@ variables:
         verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
-    evidence: ["$E4D8-$E7E2", "$C04B-$C06B", "round setup clears $2000-$202F at $BCB7 (init)"]
+    evidence: ["$E4D8-$E7E2", "$C04B-$C06B", "round setup clears $2000-$202F at $BCB7 (init)", "name-entry 1583-1590 (bug C)", "name-entry 2538-2855 (bug AE)", "name-entry 9223-9229 (bug CA)"]
     reimpl:
       object: MappyActor
       property: state_
-      note: "State::OnFloor covers 0, 1 and 2; the direction is input.move_x and facing_right_"
+      note: "State::OnFloor covers 0, 1 and 2; the direction is input.move_x and facing_right_. The rise after a dip from his own floor (dip_from_floor0_) or the entry jump starts with the direction-latch step ($EABB) without moving. The step the knock table ends he walks on at once (no standing frame). A door knock that carries him past a floor edge turns into HopOffLedge from there, in the standing pose."
     params: []
 
   - id: mappy.x
@@ -562,11 +562,11 @@ variables:
         verified_by: [{scene: coin-start, frames: "876"}, {scene: game-over, frames: "876"}]
     level_params: ["mappy.walk_speed"]
     confidence: partial
-    evidence: ["$BCDC", "$E5F0-$E5F8", "$E75D-$E765", "door/wall blocking: $E56B-$E5EE and $E6CF-$E75B read the tile ahead ($F047) and the door table ($F194); its detail is the door sub-phase"]
+    evidence: ["$BCDC", "$E5F0-$E5F8", "$E75D-$E765", "door/wall blocking: $E56B-$E5EE and $E6CF-$E75B read the tile ahead ($F047) and the door table ($F194); its detail is the door sub-phase", "name-entry 3702-3719 (bug AJ)", "name-entry 4919 (bug BB)", "name-entry 5000-5036 (bug BE)"]
     reimpl:
       object: MappyActor
       property: wx_
-      note: "World x in pixels; the door stop is modelled by hinge positions (x mod 8 rule not copied yet)"
+      note: "World x in pixels. A shut door stops Mappy when the column ahead (x walking left, x+15 walking right) is its hinge column and x & 7 >= 6. Walking right a shut door stops him when x & 7 >= 2 ($E755-$E75B); walking left >= 6. When the press opens the door away from him the held step is walked the same update (door_held_col_, door_held_next_wx_)."
     params:
       - {name: start_x, rom: 384, rom_unit: px, reimpl: 454, reimpl_unit: px, evidence: ["$BCDC", "reimpl spawn(454.0, ...) in PlayScene: world x has another origin"]}
       - {name: block_left_from, rom: 6, rom_unit: px, reimpl: null, reimpl_unit: px, evidence: ["$E5EC"]}
@@ -1333,11 +1333,11 @@ variables:
         verified_by: [{scene: idle, frames: "5367"}]
     level_params: []
     confidence: partial
-    evidence: ["$E63B", "$E7A2", "landing leaves 1 ($F18B, idle 2177)"]
+    evidence: ["$E63B", "$E7A2", "landing leaves 1 ($F18B, idle 2177)", "name-entry 1602-1616 (bug G)", "name-entry 1976-2003 (bug Q)"]
     reimpl:
       object: MappyActor
       property: walk_counter_
-      note: "Counted per sim step walked; set_walk_anim(counter, pose) for the attract directors"
+      note: "Counted per sim step walked; set_walk_anim(counter, pose) for the attract directors. After a wall rebound (rebound_fall_) the fall and dip keep pose 4 and the rebound's flip; the rise poses come from counter_pose with the counter at 0. The door knock table leaves the walk counter at $FD (walk_counter_ = 0xFD at the end of DoorKnockback), so the first step is pose 0."
     params:
       - {name: after_landing, rom: 1, rom_unit: count, reimpl: 1, reimpl_unit: count, evidence: ["idle 2177-2492"]}
 
@@ -1570,11 +1570,11 @@ variables:
         verified_by: [{scene: name-entry, frames: "14811"}]
     level_params: []
     confidence: partial
-    evidence: ["$E5FA-$E61C", "$E767-$E787", "ram.yaml scroll_reg_shadow", "only Mappy moves it (byte 24 = 0)"]
+    evidence: ["$E5FA-$E61C", "$E767-$E787", "ram.yaml scroll_reg_shadow", "only Mappy moves it (byte 24 = 0)", "name-entry 1836-1975 (bug P)", "name-entry 2004-2007 (bug R)", "name-entry 2856-3114 (bug AF)", "name-entry 3725-3726 (bug AL)", "name-entry 3754-3758 (bug AO)", "name-entry 5610-5639 (bug BJ)"]
     reimpl:
       object: Camera
       property: scroll_px_
-      note: "clamp(wx - 104, 1, max) is the same line as the ROM's scroll between the two ends"
+      note: "clamp(wx - 104, 1, max) is the same line as the ROM's scroll between the two ends. Camera::follow: leaving the right stop Mappy keeps his screen column (player_column_shift_px_), cleared when the scroll reaches either stop. Both stops are compared with kStopEpsPx so the scroll lands on the right stop the same frame ($1A then $18). Walking left, the right stop is left with the kStopEpsPx margin. Leaving the left stop Mappy's sprite keeps its own scroll (player_column_shift_px_ = 103 - previous target) until the scroll reaches a stop. Walking left the scroll snaps to the left stop at target <= 104 and Mappy's sprite follows a step later. Walking right the scroll leaves the left stop at target > left stop - 1 (x > $69)."
     params:
       - {name: follow_from_x, rom: 105, rom_unit: px, reimpl: 104, reimpl_unit: px, evidence: ["$E601", "camera.hpp"]}
 
@@ -1724,11 +1724,11 @@ variables:
         verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
-    evidence: ["$EF03-$EFBC", "$C6DB-$C7DB"]
+    evidence: ["$EF03-$EFBC", "$C6DB-$C7DB", "name-entry 2007-2022 (bug S)", "name-entry 2119-2125 (bug Y)", "name-entry 3720-3724 (bug AK)", "name-entry 4920-4948 (bug BC)", "name-entry 5640-5655 (bug BK)", "name-entry 7385-7527 (bug BW)"]
     reimpl:
       object: MansionWorld
       property: null
-      note: "open_door(index) acts at once"
+      note: "open_door(index) acts at once. Standing, Mappy is knocked the same step he presses (knock_after_door_press after press_door): swing 0-2 back ($0B/$0C), 3 and up forward. The door is chosen by the facing before Mappy's walk that step (pressed_facing_right). Standing, a press on a power door that has not swung yet still knocks him when the column ahead is the hinge column. Standing, a door whose hinge column is under his front edge passes the door-ahead filter. Standing, a press counts when his front column is in the door's block (front_in_block: hinge to the two columns it opens to). Walking, the press knock counts power doors too, and uses front_in_block as when standing."
     params: []
 
   - id: meowky.turn
@@ -1917,11 +1917,11 @@ variables:
         verified_by: [{scene: name-entry, frames: "14810"}]
     level_params: []
     confidence: partial
-    evidence: ["$E5D3", "$E739", "Mappy (byte 24 = 0) takes $E5E8/$E755 instead: no turn"]
+    evidence: ["$E5D3", "$E739", "Mappy (byte 24 = 0) takes $E5E8/$E755 instead: no turn", "name-entry 6424 (bug BR)"]
     reimpl:
       object: CatActor
       property: null
-      note: "Bytes 27 and 31 belong to the cat decisions (sub-phase of the cat brain); this row only records where the floor routine writes them"
+      note: "Bytes 27 and 31 belong to the cat decisions (sub-phase of the cat brain); this row only records where the floor routine writes them. Known difference: the chaser reads the lever of the same frame in the game, a step later in reimpl/; picture checks copy the chaser's sides from the master (cat_side_script)."
     params: []
 
   - id: trap_floor.state
@@ -2297,11 +2297,11 @@ variables:
         verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
-    evidence: ["$EA57", "$EB2E", "$EB94", "$E81A"]
+    evidence: ["$EA57", "$EB2E", "$EB94", "$E81A", "name-entry 1658 (bug J)", "name-entry 7528-8663 (bug BX)"]
     reimpl:
       object: MappyActor
       property: null
-      note: "Only the cats' brain reads it (sub-phase 2.8)"
+      note: "Only the cats' brain reads it (sub-phase 2.8). Leaving a shaft upward: the height is checked before moving; 1-3 px above a floor line he is put 3 px above it and leaves the next step. On the trampoline's own floor a step that would end 3-5 px above the floor ends 3 px above it; he leaves the next step."
     params: []
 
   - id: goro.sprite_slot
@@ -2800,11 +2800,11 @@ variables:
         verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: verified
-    evidence: ["$C6DB-$C7DB", "idle 2605-2613", "states.yaml door.push_request"]
+    evidence: ["$C6DB-$C7DB", "idle 2605-2613", "states.yaml door.push_request", "name-entry 2522-2537 (bug AD)", "name-entry 4160-4194 (bug AZ)"]
     reimpl:
       object: Door
       property: progress_
-      note: "Continuous 0..3 instead of frames 0-5: opening_ runs it up, closing_ (close()) runs it down. A short lead of one step then one swing step per kSwingStepSec; the ROM lead is 1-3 frames, whatever is left until the next task run (2 in idle 2605). MansionWorld::press_door toggles: a closed door opens, an open door closes, a swinging door ignores the press, as a request on a moving slot changes nothing"
+      note: "Continuous 0..3 instead of frames 0-5: opening_ runs it up, closing_ (close()) runs it down. A short lead of one step then one swing step per kSwingStepSec; the ROM lead is 1-3 frames, whatever is left until the next task run (2 in idle 2605). MansionWorld::press_door toggles: a closed door opens, an open door closes, a swinging door ignores the press, as a request on a moving slot changes nothing. Mappy sees the swing one beat behind (Door::mappy_swing_frame). A door shut on the last beat still counts as closing for Mappy (Door::mappy_sees_closing); the swing-5 walk knock is checked before the door-ahead filter."
     params:
       - {name: swing_step, rom: 3, rom_unit: frame, reimpl: 0.0495, reimpl_unit: s, evidence: ["$C6E1-$C6EB", "idle 2607, 2610, 2613"]}
 
@@ -2851,11 +2851,11 @@ variables:
     level_params:
       - {name: power_doors, meaning: "Which doors of the round are power doors (the layout table, door.position)"}
     confidence: verified
-    evidence: ["$C6F8-$C70D", "$C734-$C794", "$BF03-$BF08"]
+    evidence: ["$C6F8-$C70D", "$C734-$C794", "$BF03-$BF08", "name-entry 3768-3843 (bug AQ)"]
     reimpl:
       object: Door
       property: is_power_
-      note: "Stays true while the door is open after firing (the open picture keeps the power door frames) and becomes false when it is shut again, so the next press opens a normal door that slams; after a miss MansionWorld::reset_for_respawn keeps a fired power door normal and gives it the plain beam notch (Door::power_spent, name-entry 11765)"
+      note: "Stays true while the door is open after firing (the open picture keeps the power door frames) and becomes false when it is shut again, so the next press opens a normal door that slams; after a miss MansionWorld::reset_for_respawn keeps a fired power door normal and gives it the plain beam notch (Door::power_spent, name-entry 11765). A spent power door shut by Mappy keeps the power door's open tiles (power_leaf_) until the leaf moves; standing he is not knocked while he sees swing 3."
     params:
       - {name: microwave_fire, rom: 8, rom_unit: frame, reimpl: 0.132, reimpl_unit: s, evidence: ["idle 2605 request, 2613 launch"]}
 
@@ -3014,11 +3014,11 @@ variables:
         verified_by: [{scene: idle, frames: "4923"}]
     level_params: []
     confidence: verified
-    evidence: ["$C752-$C781", "$C81A-$C9D3", "idle 2613-2727 (howto)", "idle 4617-4934 (attract demo)"]
+    evidence: ["$C752-$C781", "$C81A-$C9D3", "idle 2613-2727 (howto)", "idle 4617-4934 (attract demo)", "name-entry 3845-3998 (bug AS)", "name-entry 5037-5208 (bug BF)", "name-entry 10677-10887 (bug CH)"]
     reimpl:
       object: MicrowaveBeam
       property: active_
-      note: "One beam in reimpl/: active_ is 3/4, score_active_ is 7/8 (5/6 last one frame in the ROM and are the beam_finished step). After a catch or a round clear the slot keeps running (flow.mode $72, $AE47-$AE80): PlayScene waits with MansionWorld::step_microwave_only"
+      note: "One beam in reimpl/: active_ is 3/4, score_active_ is 7/8 (5/6 last one frame in the ROM and are the beam_finished step). After a catch or a round clear the slot keeps running (flow.mode $72, $AE47-$AE80): PlayScene waits with MansionWorld::step_microwave_only. A wave going right stops at the right edge (at_right_edge_) and ends the next step without moving; its points sign starts from the screen's right edge (score_from_right_edge_). A wave going left ends when floor(wx - 1) + 18 < the last step's scroll, checked before moving; its sign holds a step and its colour counts on from the wave's steps (score_lead_steps_). fire() clears the previous wave's held-sign state (score_holds_first_step_)."
     params: []
 
   - id: microwave.x
@@ -3928,11 +3928,11 @@ variables:
         verified_by: [{scene: idle, frames: "2331"}]
     level_params: []
     confidence: partial
-    evidence: ["$C8B2-$C8F2", "$ED58-$EDBE", "$EC52-$EC89", "$BD7D-$BD94", "walking states 0-2 and the shaft states are shared with Mappy (mappy.state); the brain sub-phase 2.8 reads the rest"]
+    evidence: ["$C8B2-$C8F2", "$ED58-$EDBE", "$EC52-$EC89", "$BD7D-$BD94", "walking states 0-2 and the shaft states are shared with Mappy (mappy.state); the brain sub-phase 2.8 reads the rest", "name-entry 1617, 1787 (bug H)", "name-entry 2041-2056 (bug V)", "name-entry 2065-2118 (bug X)", "name-entry 7259-7384 (bug BV)"]
     reimpl:
       object: CatActor
       property: state_
-      note: "DoorKnockback = $0B/$0C (knock_dir_), SweptByWave = $10/$11, ChimneyWait = $12; the hit box is ±13 px in reimpl/ world x, measured against the masters (the ROM's ±15 is in its own x, with the cat's x one less)"
+      note: "DoorKnockback = $0B/$0C (knock_dir_), SweptByWave = $10/$11, ChimneyWait = $12; the hit box is ±13 px in reimpl/ world x, measured against the masters (the ROM's ±15 is in its own x, with the cat's x one less). The cat reaches its target floor by whole-pixel height (std::floor(uy_)). A cat knocked off a ledge ($0D) is drawn with walk pose 1 through the hop (hop_from_knock_). The right floor edge is compared with a 1e-6 margin. A ceiling bounce from a plain bounce keeps the rise pose, holds the last point a step, then falls from 2*floor(uy/2) + speed at the same x ($E82D) keeping the pose counter."
     params:
       - {name: hit_half_width, rom: 15, rom_unit: px, reimpl: 15, reimpl_unit: px, evidence: ["$C8D6-$C8E1", "MicrowaveBeam::hits_cat: whole pixels, 15 for AI cats (name-entry 3759, idle 4666); the how-to's scripted cat keeps 13 (idle 2631)"]}
 
@@ -4021,11 +4021,11 @@ variables:
         verified_by: [{scene: name-entry, frames: "13989"}]
     level_params: []
     confidence: partial
-    evidence: ["$ED61-$EDA0", "$BD96-$BDDF", "knocked by a door: table $D146 through $F11E (meowky.move_table)"]
+    evidence: ["$ED61-$EDA0", "$BD96-$BDDF", "knocked by a door: table $D146 through $F11E (meowky.move_table)", "name-entry 4052-4918 (bug BA)", "name-entry 10992-11125 (bug CI)"]
     reimpl:
       object: CatActor
       property: wx_
-      note: "World x"
+      note: "World x. A cat knocked to a floor edge keeps its fraction of x; x is set to the edge only when it has not reached it. After a hop off a ledge the cat falls on from its x (not the shaft centre), y from the hop's start plus the fall."
     params: []
 
   - id: meowky.y
@@ -4104,11 +4104,11 @@ variables:
         verified_by: [{scene: name-entry, frames: "13989"}]
     level_params: []
     confidence: partial
-    evidence: ["$EDA2", "$BDA9", "$BDE3"]
+    evidence: ["$EDA2", "$BDA9", "$BDE3", "name-entry 1663 (bug K)", "name-entry 3114-3503 (bug AG)"]
     reimpl:
       object: CatActor
       property: uy_
-      note: "World y"
+      note: "World y. Cats think a step before the game, so they compare with Mappy's next height (shaft_lead_uy), including his curve out of the shaft (BounceToFloor). shaft_lead_uy also covers Mappy's hop off a ledge: the next arc point, then the fall start (arc_origin_uy_ + 2)."
     params: []
 
   - id: meowky.timer
@@ -4214,11 +4214,11 @@ variables:
         verified_by: [{scene: coin-start, frames: "1926-2136", poke: "1450:2031=0A,2032=01;1900:1440=01,1405=02,2001=00,2002=30,2004=A0;1912:2231=00,2232=34,2234=A0"}]
     level_params: []
     confidence: partial
-    evidence: ["$ED8C-$EDBE", "$ECAD-$ED22", "walking uses it for the pose ($E63B, mappy.anim_counter)"]
+    evidence: ["$ED8C-$EDBE", "$ECAD-$ED22", "walking uses it for the pose ($E63B, mappy.anim_counter)", "name-entry 3731-3753 (bug AN)", "name-entry 10493-10720 (bug CF)"]
     reimpl:
       object: CatActor
       property: chimney_wait_sec_
-      note: "Counted from the step the cat enters the wait; the ROM's ticks follow the shared $13B6, so the first tick can come earlier"
+      note: "A knocked cat that reaches its shaft's bottom floor (|bottom_floor_uy - uy| <= 2) stops there instead of dropping in. The chimney wait counts beats of ChimneyClock (bit 5 of $13B6) instead of seconds (enter_chimney_wait)."
     params:
       - {name: chimney_tick, rom: 33, rom_unit: frame, reimpl: 0.5445, reimpl_unit: s, evidence: ["$EDAA-$EDB2", "enter_chimney_wait"]}
 
@@ -4371,11 +4371,11 @@ variables:
         verified_by: [{scene: name-entry, frames: "11637"}]
     level_params: []
     confidence: verified
-    evidence: ["$CC09-$CC5C"]
+    evidence: ["$CC09-$CC5C", "name-entry 1701-1705 (bug L)"]
     reimpl:
       object: ItemSystem
       property: active_blink_pair_
-      note: "One blinking pair at a time, as the ROM keeps one pointer ($209A)"
+      note: "One blinking pair at a time, as the ROM keeps one pointer ($209A). When the flashing stops because another pair is taken, an item in its hidden half stays hidden one more step (hold_hidden)."
     params: []
 
   - id: item.timer
@@ -4615,11 +4615,11 @@ variables:
         verified_by: [{scene: idle, frames: "3014"}]
     level_params: []
     confidence: verified
-    evidence: ["$CBFC-$CC93", "$CCD3-$CD21"]
+    evidence: ["$CBFC-$CC93", "$CCD3-$CD21", "name-entry 5656-5979 (bug BL)"]
     reimpl:
       object: ItemSystem
       property: null
-      note: "Instance::mult_badge of the good that completed the pair; the badge x is item x + $1C = score x + 16"
+      note: "Instance::mult_badge of the good that completed the pair; the badge x is item x + $1C = score x + 16. The badge colour counter runs only while the badge is on screen, compared at whole pixels (badge_on_screen rounds)."
     params: []
 
   - id: mappy.item_slot
@@ -5170,11 +5170,11 @@ variables:
         verified_by: [{scene: idle, frames: "2331"}]
     level_params: ["flow.speed_row"]
     confidence: partial
-    evidence: ["$BE06", "$A5C6 (attract, its sub-phase)", "read at $ED03"]
+    evidence: ["$BE06", "$A5C6 (attract, its sub-phase)", "read at $ED03", "name-entry 2057-2065 (bug W)", "name-entry 2519-2521 (bug AC)"]
     reimpl:
       object: CatActor
       property: stun_duration_sec_
-      note: "From RoundDifficulty through CatActor::configure_tuning"
+      note: "From RoundDifficulty through CatActor::configure_tuning. Coming out of the stun the pose counter is 0 and the first steps keep the stun pose and facing (anim_pose_ 6). A cat already knocked or stunned is not knocked again by an opening door (is_knockable)."
     params:
       - {name: stun_round_1, rom: 180, rom_unit: frame, reimpl: 2.97, reimpl_unit: s, evidence: ["$D175", "kRoundTiers Round 1"]}
 
@@ -5211,11 +5211,11 @@ variables:
         verified_by: [{scene: coin-start, frames: "1424"}]
     level_params: []
     confidence: partial
-    evidence: ["$EC6C", "$EC78", "walking writes it like Mappy's ($E654, $E7BD)"]
+    evidence: ["$EC6C", "$EC78", "walking writes it like Mappy's ($E654, $E7BD)", "name-entry 1630-1657 (bug I)", "name-entry 4949-4999 (bug BD)", "name-entry 5209-5238 (bug BG)"]
     reimpl:
       object: CatActor
       property: facing_right_
-      note: "true = 2"
+      note: "true = 2. After a cat's WallRebound the pose counter is 0 and the flip stays the rebound's until the first fall pose. A cat carried by the wave keeps the flip it had when hit (frozen_flip_); a cat that just landed shows its standing picture. Leaving the chimney the cat keeps the flip the wave left (anim_flip_ = frozen_flip_) until its first fall pose."
     params: []
 
   - id: meowky.event
@@ -5492,11 +5492,11 @@ variables:
         verified_by: [{scene: idle, frames: "4297"}]
     level_params: []
     confidence: verified
-    evidence: ["$C338-$C349", "$EFD5-$F00C"]
+    evidence: ["$C338-$C349", "$EFD5-$F00C", "name-entry 2126-2173 (bug Z)"]
     reimpl:
       object: CatActor
       property: waiting_door_idx_
-      note: "Cleared when the door is no longer opening"
+      note: "Cleared when the door is no longer opening. A knocked cat (DoorKnockback) still opens a shut plain door under its front check (left x-1, right x+14)."
     params: []
 
   - id: meowky.door_ahead
@@ -5521,11 +5521,11 @@ variables:
         verified_by: [{scene: idle, frames: "2389"}]
     level_params: []
     confidence: partial
-    evidence: ["$EFE5", "$F1CE (door slot, mappy.door_ahead)"]
+    evidence: ["$EFE5", "$F1CE (door slot, mappy.door_ahead)", "name-entry 1816-1830 (bug M)", "name-entry 2023-2040 (bug T)", "name-entry 2487-2518 (bug AB)", "name-entry 4103-4159 (bug AY)", "name-entry 5597-5609 (bug BI)", "name-entry 8664-8695 (bug BY)", "name-entry 8696-8999 (bug BZ)", "name-entry 9223, 10471-10472 (bug CB)", "name-entry 10556-10675 (bug CG)"]
     reimpl:
       object: CatActor
       property: null
-      note: "No field: the doors list is searched each step"
+      note: "No field: the doors list is searched each step. CatActor (Walk) uses the door's own column for a door open left when the cat walks left, and counts it as closing from swing 4 (or swing 3 when the cat walks the way it shuts); the 100 points come the next step. No knock at the press for a cat more than 2 px left of a door open left; the walk check counts an opening door from x >= hinge - 7 once swing >= 1. A cat walking into a door Mappy shuts is knocked from its position at the start of the step (knock_by_shut_press) and drawn there in pose 6. A live cat walking right into a door opening left is knocked by its own walk check (from hinge - 14 at swing 0), not at the press. A cat walking left is reached by a door opening right up to hinge + 24 once swing >= 2 (else hinge + 13). A cat walking out along the leaf of a closing door is knocked back to the hinge side when the swing reaches 4 (front_on_open_leaf); at a press that takes the first shut step now (Door::takes_shut_step_now) from its step start. Cats walking against the door's swing are left to their walk check both ways. When the press takes the previous step's door beat (Door::took_press_beat) a cat that was in the swing's way is knocked from its step start. The walk check counts an opening power door too (d.is_opening())."
     params: []
 
   - id: meowky.offscreen
@@ -5681,11 +5681,11 @@ variables:
         verified_by: [{scene: idle, frames: "3915"}, {scene: coin-start, frames: "1552"}]
     level_params: []
     confidence: verified
-    evidence: ["$BDF0", "$C3B1-$C3DB", "$C42F-$C436", "$C4E9-$C536"]
+    evidence: ["$BDF0", "$C3B1-$C3DB", "$C42F-$C436", "$C4E9-$C536", "name-entry 8739-9300, 11126-11637 (bug CC)"]
     reimpl:
       object: CatActor
       property: patrol_hdir_
-      note: "patrol_hdir_ is the side and patrol_vdir_ the vertical bit"
+      note: "patrol_hdir_ is the side and patrol_vdir_ the vertical bit. After a ceiling bounce Goro's target is the floor below the top in the way he patrols (top_uy - patrol_vdir_ * kFloorSpacing); the patrol target is clipped only at the bottom floor."
     params: []
 
   - id: goro.item_scan
@@ -5729,11 +5729,11 @@ variables:
         verified_by: [{scene: idle, frames: "4135"}]
     level_params: []
     confidence: verified
-    evidence: ["$C537-$C574", "item.state $2040 (stride 9: x at 5-6, y at 7)"]
+    evidence: ["$C537-$C574", "item.state $2040 (stride 9: x at 5-6, y at 7)", "name-entry 6424-6808 (bug BS)"]
     reimpl:
       object: CatActor
       property: null
-      note: "scan_goro_items() returns the result each time; it is not stored"
+      note: "scan_goro_items() returns the result each time; it is not stored. Goro's distance to an item uses his whole-pixel x (floor(wx) - item_wx)."
     params: []
 
   - id: goro.hide_timer
@@ -5783,11 +5783,11 @@ variables:
         verified_by: [{scene: idle, frames: "5052"}]
     level_params: []
     confidence: verified
-    evidence: ["$C43F-$C486"]
+    evidence: ["$C43F-$C486", "name-entry 3504-3606 (bug AH)", "name-entry 4080-4102 (bug AX)", "name-entry 7027-7258 (bug BU)"]
     reimpl:
       object: CatActor
       property: hide_timer_sec_
-      note: "Was min(120, stun) before sub-phase 2.9; the ROM uses $78 in every round"
+      note: "Was min(120, stun) before sub-phase 2.9; the ROM uses $78 in every round. Leaving a hiding place Goro keeps the sitting tile until the walk counter writes a new pose (sitting_pose_ cleared in advance_walk_anim). The surprise count starts the step Mappy touches the item (hide_timer_sec_ = kGoroSurpriseSec - kSimStepSec). Hiding behind an item Goro takes the item's whole pixel and keeps his own fraction."
     params:
       - {name: hide_time, rom: 120, rom_unit: frame, reimpl: 1.98, reimpl_unit: s, evidence: ["$C43F", "kGoroItemHideSec"]}
       - {name: surprise_time, rom: 90, rom_unit: frame, reimpl: 1.485, reimpl_unit: s, evidence: ["$C464", "kGoroSurpriseSec"]}
@@ -6762,11 +6762,11 @@ variables:
         verified_by: [{scene: idle, frames: "3632"}]
     level_params: []
     confidence: partial
-    evidence: ["$CEE8", "$B681", "the round's writers are flow (2.14)"]
+    evidence: ["$CEE8", "$B681", "the round's writers are flow (2.14)", "name-entry 6069-6231 (bug BN)"]
     reimpl:
       object: BonusRoundScene
       property: goro_popped_
-      note: "No flag of its own: in the bonus round it is goro_popped_; in a round, MansionWorld's round clear"
+      note: "No flag of its own: in the bonus round it is goro_popped_; in a round, MansionWorld's round clear. Clear timings: cats hidden at 93 steps, fanfare at 103, next ROUND card at 253 (kClearHideCatsSec, kClearFanfareSec, kClearTotalSec)."
     params: []
 
   - id: goro.routine
@@ -6866,11 +6866,11 @@ variables:
         verified_by: [{scene: name-entry, frames: "1471"}]
     level_params: []
     confidence: partial
-    evidence: ["$F263-$F290", "idle, coin-start and game-over stay at 00; name-entry scores in real play from 1471"]
+    evidence: ["$F263-$F290", "idle, coin-start and game-over stay at 00; name-entry scores in real play from 1471", "name-entry 3844 (bug AR)"]
     reimpl:
       object: HudState
       property: score_1up
-      note: "Points, not tens"
+      note: "Points, not tens. The wave's points are added at the start of the next update (deferred_wave_points_), as cats run a step ahead."
     params: []
 
   - id: hud.high_score
@@ -7093,11 +7093,11 @@ draw_rules:
     rule: "Fall start tile 4; falling or rising with no direction the counter counts down and when its bit 1 is set the tile is 4 + bit 2 (4 and 5 by turns, every 4 frames) with flip 0; leaving the shaft tile 7 ($19 while the round-start tune plays); landing on a floor tile 0 for one frame, then the stand pose"
     writer_pcs: ["$E841", "$E8F4", "$EA9C", "$EACD", "$EBF9"]
     confidence: verified
-    evidence: ["$E83C-$E841", "$E8E0-$E8F4", "$EA88-$EA9C", "$EABD-$EACD", "$EBF6-$EBF9", "idle 2070-2177", "coin-start 1206 ($19)"]
+    evidence: ["$E83C-$E841", "$E8E0-$E8F4", "$EA88-$EA9C", "$EABD-$EACD", "$EBF6-$EBF9", "idle 2070-2177", "coin-start 1206 ($19)", "name-entry 11060-11070, 11244-11254 (bug CK)"]
     reimpl:
       object: MappyActor
       property: null
-      note: "emit_draw: ShaftFall/FallThrough 4/5 every 4 steps, TrampolineDip 4, rise 7 or 4/5, BounceToFloor 7"
+      note: "emit_draw: ShaftFall/FallThrough 4/5 every 4 steps, TrampolineDip 4, rise 7 or 4/5, BounceToFloor 7. Ceiling bounce pose uses the counter before the bounce's first step."
     params:
       - {name: fall_pose_period, rom: 8, rom_unit: frame, reimpl: 0.132, reimpl_unit: s, evidence: ["$E8E6"]}
   - id: goro.floor_pose
@@ -7171,11 +7171,11 @@ draw_rules:
     rule: "On each step the door task redraws a 3 x 3 tile block from the hinge column: shape = table $C7DE[frame] (0 1 2 3 2 1, 0 at 6), 9 tiles from $DEF1/$DF15 by side ($DF39/$DF5D for a power door until it fires), next column $1D or $DD on ($13DF); colour $0E for a power door, $0A otherwise ($13E0)"
     writer_pcs: ["$C7C5", "$C7CA", "$C726", "$C731", "$C73A", "$C798"]
     confidence: verified
-    evidence: ["$C71C-$C74A", "$C796-$C7DB", "idle 2607-2613 ($13DF = $1D, $13E0 = $0E)", "tables $C7DE, $DEF1, $DF15, $DF39, $DF5D"]
+    evidence: ["$C71C-$C74A", "$C796-$C7DB", "idle 2607-2613 ($13DF = $1D, $13E0 = $0E)", "tables $C7DE, $DEF1, $DF15, $DF39, $DF5D", "name-entry 5239-5596 (bug BH)"]
     reimpl:
       object: Door
       property: progress_
-      note: "SdlRenderer::draw_doors draws house/door_normal or house/door_power_open by progress (3 frames, blended between steps); closing runs the same frames backwards"
+      note: "SdlRenderer::draw_doors draws house/door_normal or house/door_power_open by progress (3 frames, blended between steps); closing runs the same frames backwards. Doors drawn from the same step's tiles are matched by world x (DoorDrawCmd::wx), so a scroll in that step does not lose them."
     params: []
   - id: door.power_flash
     object: door
@@ -7415,11 +7415,11 @@ draw_rules:
     rule: "Round setup draws the floors of the round's house from the floor map $D650 by the low nibble of the round index ($31; the same as flow.table_round below round 33): house A for rounds 1, 2, 16, B 4-6, C 8-10, D 12-14. Rows 6, 10, ..., 26 take 10 codes each, a code is 6 tiles from $DD3D going one column on a tile ($E1EA); rows 30, 31 the same until code $2F ($E219); then every empty tile of columns 3 and 59 in rows 7-29 becomes the wall $1D ($E239, $E247). The trampolines ($E278, list $D805) and the doors ($E2CD) are drawn over it after"
     writer_pcs: ["$E1EA", "$E219", "$E239", "$E247"]
     confidence: partial
-    evidence: ["$E1C9-$E24D", "$D650 (floor maps $D7B4, $D763, $D6C1, $D670)", "coin-start 1133-1134 (round 1: $E1EA 360 tiles, $E219 120, $E239 23, $E247 23)", "coin-start with the round index poked (1450:2031=00, 03, 06, 0A with 2032=01): the tile map at 1800 is the decoded map of houses A (round 2), B, C, D with the trampolines over it"]
+    evidence: ["$E1C9-$E24D", "$D650 (floor maps $D7B4, $D763, $D6C1, $D670)", "coin-start 1133-1134 (round 1: $E1EA 360 tiles, $E219 120, $E239 23, $E247 23)", "coin-start with the round index poked (1450:2031=00, 03, 06, 0A with 2032=01): the tile map at 1800 is the decoded map of houses A (round 2), B, C, D with the trampolines over it", "name-entry 1133, 6296-6297, 11764-11765, 12712-12713 (bug E)"]
     reimpl:
       object: MansionLayout
       property: null
-      note: "make_round_layout: build_house turns the decoded map rows (kHouseA-kHouseD) and the trampoline list (round_trampolines) into beams with end caps and $1C notches, foundations, walkable floors (8a - 6 to 8(b + 1) - 12; a floor against a wall stops at 6 and 434, measured on round 12 row 18), one shaft a trampoline open up to the first tile above that is not empty (another trampoline closes it too: measured on round 2, rising from the bottom of the left shaft turns back under the one at row 22), and the extra tiles of house/extra_tiles.png (posts $68/$60/$70/$71, wall joints $A8/$A7, wall $1D, hatch $AF); power doors add the $5B notch (door.house_tiles)"
+      note: "make_round_layout: build_house turns the decoded map rows (kHouseA-kHouseD) and the trampoline list (round_trampolines) into beams with end caps and $1C notches, foundations, walkable floors (8a - 6 to 8(b + 1) - 12; a floor against a wall stops at 6 and 434, measured on round 12 row 18), one shaft a trampoline open up to the first tile above that is not empty (another trampoline closes it too: measured on round 2, rising from the bottom of the left shaft turns back under the one at row 22), and the extra tiles of house/extra_tiles.png (posts $68/$60/$70/$71, wall joints $A8/$A7, wall $1D, hatch $AF); power doors add the $5B notch (door.house_tiles). The game builds the house over several frames (roof, floor rows top down each from column 59 leftwards, walls, foundations, trampolines, doors); the frames caught half built are drawn from HouseBuild (MansionWorld::emit_draw): round start the roof and part of the top row at scroll 1, a new life or round first the roof's top tile row from column 22 then all but the last floor row, the demo the top row and part of the next."
     params: []
 
   - id: trap_floor.stun_sign
@@ -7647,11 +7647,11 @@ draw_rules:
     rule: "Round start (round 1 after the story, frame 0 = coin-start 1133): Mappy x $01C8, $1389 = 0 and the house is drawn (0); the doorway $007B-$007D opened ($20) at 1; the power doors flash from 8 (cycle step 1), the 1UP label blinks from 10; at 33 the round music $4041 and $1405 = 8: Mappy walks left from x $01C8, at $1BA hops onto the right shaft's trampoline ($18 sprite), rises ($19 sprite while the music plays) and lands at x $19A at 100 (the trampoline left as it is); at 83 $1405 = 0; at 101 the doorway is closed ($1D); 102-125 $1389 and Mappy's x go up 1 a frame (the view pans right, Mappy stays on screen); at 125 the '?' $3F at $00BC (attr 9) and Mappy turned ($200C = 2); 21 later the trampoline gives under the jump (its wave, then the count goes up), 31 after that the power doors' attrs are reset ($087E-$08FE, $089F-$08DF); 31 after that the sign goes, $200C = 0, x - $17, $1402 = $70, the trampoline count cleared, $203E/$203F counted and $1396 cleared (208); play starts 62 later. Everything the original shows trails the RAM by one frame"
     writer_pcs: ["$B85C", "$B85E", "$B869", "$B86C", "$B86F", "$B899", "$B8AC", "$B8BC", "$B8BE", "$B8C0", "$B8CA", "$B8CD", "$B8D7", "$B8DB", "$B8E0", "$B8FC", "$B90A", "$B919", "$B91C", "$B923", "$B927", "$B92E", "$B930", "$B932"]
     confidence: verified
-    evidence: ["$B849-$B937", "coin-start 1133, 1134, 1166, 1216, 1234, 1235-1258, 1258, 1310, 1341; Mappy x/y/state $2000-$2004 and the sprite code $179A every frame 1164-1236", "pixel-identical with reimpl/ from 1134 to 1402 (1133 is drawn halfway by the original)"]
+    evidence: ["$B849-$B937", "coin-start 1133, 1134, 1166, 1216, 1234, 1235-1258, 1258, 1310, 1341; Mappy x/y/state $2000-$2004 and the sprite code $179A every frame 1164-1236", "pixel-identical with reimpl/ from 1134 to 1402 (1133 is drawn halfway by the original)", "name-entry 6298-6423 (bug BQ)"]
     reimpl:
       object: PlayScene
       property: entry_stage_
-      note: "EntryStage WaitOutside (kWaitOutsideSec 33), WalkAndBounce (kWalkLeftInputSec 50, MappyActor entry_jump_ and entry_shown_), PanCamera (one frame held), QuestionDelay 21, DoorFlashDelay 31 (entry_wave_sec_), TrampolineResetDelay 31, PrePlayPause 62"
+      note: "EntryStage WaitOutside (kWaitOutsideSec 33), WalkAndBounce (kWalkLeftInputSec 50, MappyActor entry_jump_ and entry_shown_), PanCamera (one frame held), QuestionDelay 21, DoorFlashDelay 31 (entry_wave_sec_), TrampolineResetDelay 31, PrePlayPause 62. After a clear the next round starts the way a new life does (RespawnPrePlay), not by the walk in; DoorClock stops at RoundClear."
     params:
       - {name: question_delay, rom: 21, rom_unit: frame, reimpl: 0.34650000000000003, reimpl_unit: s, evidence: ["coin-start 1258 -> 1279"]}
       - {name: pre_play_pause, rom: 62, rom_unit: frame, reimpl: 1.023, reimpl_unit: s, evidence: ["coin-start 1341 -> 1403"]}
@@ -7958,11 +7958,11 @@ draw_rules:
     rule: "Task 23 ($C7E5, while $144C is on): '1UP' (or '2UP' at $07C7 for player 2) is written ($F3C3) while bit 4 of the frame counter $13B0 is set and blanked ($C80B-$C80F) while it is clear: 16 frames on, 16 off"
     writer_pcs: ["$C80B", "$C80D", "$C80F"]
     confidence: verified
-    evidence: ["$C7E5-$C811", "coin-start 1143-2999", "pixel-identical with reimpl/ in coin-start"]
+    evidence: ["$C7E5-$C811", "coin-start 1143-2999", "pixel-identical with reimpl/ in coin-start", "name-entry 6236-6423 (bug BP)"]
     reimpl:
       object: PlayScene
       property: null
-      note: "one_up_blink_on (play time and blink_base_sec_) sets hud.show_1up_label"
+      note: "one_up_blink_on (play time and blink_base_sec_) sets hud.show_1up_label. The 1UP blink runs on through the ROUND card and the house rebuild after a clear (play_elapsed_sec_), and restarts when play starts."
     params:
       - {name: one_up_blink_half, rom: 16, rom_unit: frame, reimpl: 0.264, reimpl_unit: s, evidence: ["$C801 (bit 4 of $13B0)"]}
 

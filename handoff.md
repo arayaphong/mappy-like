@@ -19,6 +19,19 @@
 
 ## บันทึก
 
+### 2026-12-11: ข้อ 7 เสร็จ: บันทึกฝั่ง `reimpl/` ใน `states.yaml`
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Handoff: item 6 check results"
+**ทำอะไรไป**
+- `knowledge/maps/states.yaml`: บั๊ก 68 ตัวจากงาน 1 (C ถึง CK, E และ BR) ได้หลักฐาน name-entry ในแถวที่เกี่ยวข้อง และ `reimpl.note` บอกกฎที่ `reimpl/` ใช้ตอนนี้
+- แก้บันทึกล้าสมัยใน `trampoline.frame`, `mappy.x`, `meowky.timer`
+- รายละเอียดใน `docs/name-entry-play-fixes.md` หัวข้อ "ข้อ 7"
+**ตรวจแล้ว** `check_state_catalog`, `check_write_scan`, `check_scenarios`, `check_rom_probe` ผ่าน (แก้แค่เอกสาร ไม่แก้โค้ด)
+**ข้อควรรู้** สคริปต์ที่ใช้ทำ (ตารางบั๊ก → แถว) ไม่ได้เก็บใน repo ถ้าจะเพิ่มบั๊กใหม่ ให้เพิ่มหลักฐาน `"name-entry <เฟรม> (bug X)"` กับ note เองตามแบบเดียวกัน
+**งานถัดไป** ข้อ 8 (fuzz FZ 4 ฉาก), 9 (บั๊ก F), 10, 11 รอเจ้าของงานสั่ง
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-11, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-11: ข้อ 6 เสร็จ: บั๊ก E บ้านวาดไปครึ่งเดียว
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1 item 5.5: name-entry real play matches to 13954"

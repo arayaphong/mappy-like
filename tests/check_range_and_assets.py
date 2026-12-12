@@ -1223,6 +1223,17 @@ def check_name_entry():
     check(end == 2323 + 2019 + 688 and rows[-1]["top5"][0] == "25000 1 ...",
           f"name entry times out at 4342 and keeps the blank initials (title at {end})")
 
+    # Credits inserted before finishing name entry: goes to the credit screen at 3417 without sfx_coin.
+    coin_lines = lines + ["2390 coin1 press", "2394 coin1 release"]
+    rows = run(coin_lines, 3100)
+    credit_row = next((r for r in rows if r["step"] + 410 >= 2323 and r["mode"] == "credit"), None)
+    sfx_frames = [(r["step"] + 410, r["sfx"]) for r in rows if r["sfx"]]
+    check(credit_row is not None and credit_row["step"] + 410 == 3417
+          and credit_row["credits"] == 1 and credit_row["top5"][0] == "25000 1 ZD."
+          and (2800, ["sfx_coin"]) in sfx_frames
+          and all("sfx_coin" not in sfx for f, sfx in sfx_frames if f >= 3410),
+          f"name entry with credit goes to credit screen at 3417 without extra sfx_coin ({credit_row and credit_row['step'] + 410})")
+
 
 def check_name_entry_play_pixels():
     """Task 1 (docs/roadmap.md): the real play of Master(name-entry) from power-on, pixel by pixel,
@@ -1274,6 +1285,95 @@ def check_name_entry_pixels():
     line = out[0] if out else ""
     check(proc.returncode == 0 and "Matched 1345 frames (frames 13955-15299) with master name-entry" in line,
           f"reimpl/mappy matches Master(name-entry) 13955-15299, the name entry to the title: {line[:90]}")
+
+
+def _load_poke_digests(name):
+    frames = {}
+    for raw in (ROOT / "tests" / "masters" / "pokes" / f"{name}.sha256").read_text().splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        key, value = line.split(None, 1)
+        if key[0].isdigit():
+            a, _, b = key.partition("-")
+            for f in range(int(a), int(b or a) + 1):
+                frames[f] = value
+    return frames
+
+
+def check_name_entry_credit_pixels():
+    """Verify game end while credits remain against MAME rasters (and sound timing):
+    1) name-entry-credit (15065-15165): coin inserted during name entry, board leaves, skips the
+       title wait and enters the credit screen keeping 1UP and round flags, then Start1 clears
+       1UP on the same step and starts StoryIntro with bgm_story_intro.
+    2) game-over-credit (3800-3880): game over without TOP 5 while a credit remains."""
+    ne_digests = _load_poke_digests("name-entry-credit")
+    master_start = 11765
+    events = ["395 coin1 press", "399 coin1 release", "460 start1 press", "464 start1 release"]
+    for raw in (ROOT / "tests" / "masters" / "name-entry.inputs").read_text().splitlines():
+        parts = raw.split("#", 1)[0].split()
+        if parts and int(parts[0]) >= 14000:
+            events.append(f"{int(parts[0]) - master_start} {parts[1]} {parts[2]}")
+    events += [
+        f"{14500 - master_start} coin1 press", f"{14504 - master_start} coin1 release",
+        f"{15150 - master_start} start1 press", f"{15154 - master_start} start1 release",
+    ]
+    with tempfile.TemporaryDirectory(prefix="ne-credit-px-") as tmp_dir:
+        inp = Path(tmp_dir) / "in.txt"
+        inp.write_text("\n".join(events) + "\n")
+        trace_path = Path(tmp_dir) / "t.jsonl"
+        old_poke = os.environ.get("MAPPY_TEST_POKE")
+        os.environ["MAPPY_TEST_POKE"] = "1000:hud=10840,-1,0;2224:goroanim=2,0,0;2224:nametick=160,0,0"
+        try:
+            bad = []
+            with ReimplTrace(REIMPL_BIN, 15165 - master_start + 1,
+                             arguments=["--input", str(inp), "--round", "2"]) as trace:
+                for step, raster, _ in trace:
+                    f = step + master_start
+                    if 15065 <= f <= 15165 and hashlib.sha256(bytes(raster)).hexdigest() != ne_digests[f]:
+                        bad.append(f)
+            check(not bad,
+                  f"reimpl/mappy matches MAME name-entry-credit 15065-15165 pixel for pixel (101 frames, bad={bad[:8]})")
+
+            subprocess.run([str(REIMPL_BIN), "--input", str(inp), "--round", "2",
+                            "--headless", str(15165 - master_start + 1), "--trace-state", str(trace_path)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+            rows = [json.loads(line) for line in trace_path.read_text().splitlines() if line.strip()]
+            sfx_by_f = {}
+            for r in rows:
+                non_stop = [s for s in r["sfx"] if s != "stop_all"]
+                if non_stop:
+                    sfx_by_f[r["step"] + master_start] = non_stop
+            check(sfx_by_f.get(14500) == ["sfx_coin"]
+                  and all(f not in sfx_by_f for f in range(15079, 15154))
+                  and sfx_by_f.get(15154) == ["bgm_story_intro"],
+                  f"name-entry-credit sound timing matches MAME (14500 sfx_coin, quiet 15079-15153, 15154 bgm_story_intro; got { {f: sfx_by_f.get(f) for f in (14500, 15080, 15081, 15150, 15154)} })")
+        finally:
+            if old_poke is None:
+                os.environ.pop("MAPPY_TEST_POKE", None)
+            else:
+                os.environ["MAPPY_TEST_POKE"] = old_poke
+
+    go_digests = _load_poke_digests("game-over-credit")
+    with tempfile.TemporaryDirectory(prefix="go-credit-px-") as tmp_dir:
+        go_events = []
+        for raw in (ROOT / "tests" / "masters" / "game-over.inputs").read_text().splitlines():
+            parts = raw.split("#", 1)[0].split()
+            if parts and int(parts[0]) >= 410:
+                go_events.append(f"{int(parts[0]) - 410} {parts[1]} {parts[2]}")
+        go_events += [f"{820 - 410} coin1 press", f"{824 - 410} coin1 release"]
+        inp = Path(tmp_dir) / "in.txt"
+        inp.write_text("\n".join(go_events) + "\n")
+        bad = []
+        with ReimplTrace(REIMPL_BIN, 3880 - 410 + 1,
+                         arguments=["--input", str(inp), "--cat-choices",
+                                    str(ROOT / "tests" / "masters" / "game-over.cat-choices")]) as trace:
+            for step, raster, _ in trace:
+                f = step + 410
+                if 3800 <= f <= 3880 and hashlib.sha256(bytes(raster)).hexdigest() != go_digests[f]:
+                    bad.append(f)
+        check(not bad,
+              f"reimpl/mappy matches MAME game-over-credit 3800-3880 pixel for pixel (81 frames, bad={bad[:8]})")
 
 
 def check_sound_events():
@@ -1412,6 +1512,7 @@ def main():
     check_name_entry()
     check_name_entry_play_pixels()
     check_name_entry_pixels()
+    check_name_entry_credit_pixels()
     check_sound_events()
     check_poke_runs()
     check_play_scene_and_coin_start_gameplay()

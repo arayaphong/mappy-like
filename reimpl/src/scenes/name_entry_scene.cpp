@@ -27,6 +27,7 @@ constexpr int kTickAtHandOver = 0x32;
 constexpr int kGoroLeaveStep = 405;
 constexpr int kScrollOutStartStep = 406;
 constexpr int kBoardGoneStep = 674;
+constexpr int kCreditEndStep = 676;
 constexpr int kSceneEndStep = 688;
 
 // Goro on the roof (the original's coordinates: screen x = x - 236 + dx, top = y + 16).
@@ -95,6 +96,7 @@ void NameEntryScene::reset() {
     goro_pose_ = kGoroStandFrame;
     goro_flip_ = false;
     goro_mode_steps_ = 0;
+    has_credits_ = false;
 }
 
 void NameEntryScene::drain_sfx(std::vector<std::string>& out) {
@@ -187,7 +189,9 @@ void NameEntryScene::step_once() {
             goro_dir_ = -1;  // the walk counter goes on as it was
         }
         // The scene ends with the tune, which the lost step does not hold up.
-        if (step_ - entry_end_step_ >= kSceneEndStep) {
+        // When credits remain, the credit screen starts immediately instead of the title wait.
+        const int end_step = has_credits_ ? kCreditEndStep : kSceneEndStep;
+        if (step_ - entry_end_step_ >= end_step) {
             finished_ = true;
         }
     }
@@ -283,7 +287,7 @@ void NameEntryScene::collect_draw_commands(FrameDrawList& out) const {
     out.clear();
     const bool board_gone = entry_done_step_ >= 0 && step_ - entry_done_step_ >= kBoardGoneStep;
     HudState hud = hud_;
-    if (board_gone) {
+    if (board_gone && !has_credits_) {
         hud.round_number = 0;
         hud.show_credit_line = true;  // the game's end puts the CREDIT line back
     }

@@ -19,6 +19,34 @@
 
 ## บันทึก
 
+### 2026-12-12: ป้อนชื่อเสร็จ (และ Game Over) ขณะยังมีเครดิตตรงกับ MAME + แก้ `bg_clip_w` บน SDL3
+
+**สาขาและ commit ล่าสุด** `reimpl` `97bd2ef` ("README: assets/ is in Git as pieces assembled for reimpl, not the game's own data")
+**ทำอะไรไป**
+- ตรวจ MAME (`$AFF8 -> $B015 -> $A12C -> $A137 -> $A994`) เมื่อจบการป้อนชื่อหรือ Game Over ขณะยังมีเครดิตเหลือ (`$1372+$1373 > 0`):
+  - เกมข้ามการล้างแถวล่าง (`$A13A`) และการรอเข้า Title 13 เฟรม เข้าหน้า Credit (`$20`) ทันที (คงคะแนน `1UP` และดอกไม้รอบเดิมไว้โดยไม่ขึ้น `CREDIT` ใน 3 เฟรมแรก แล้วจึงเลื่อนเข้าพร้อม `CREDIT N` หลังผ่าน 5 เฟรมจาก `$B015`)
+  - ระหว่างเลื่อนเข้าแสดง `"1 PLAYER ONLY"` เสมอ แล้วเปลี่ยนเป็น `"1 OR 2 PLAYERS"` เมื่อถึงจุดรอปุ่มเริ่ม (`$AA66`) หากมี 2 เครดิตขึ้นไป และเมื่อกด `start1` คะแนน `1UP` ถูกล้างเป็น `00` ในเฟรมเดียวกัน
+- แก้ `reimpl/`:
+  - `CreditScene`: เพิ่ม `enter_from_game_end(...)` เก็บ `score_1up_`, `round_number_`, `show_credit_in_intro_` แยกกรณีเข้าจากเกมจบ (ไม่เล่น `sfx_coin`) vs เข้าจากหยอดเหรียญ; เปลี่ยน `"1 OR 2 PLAYERS"` เฉพาะเมื่อไม่ใช่อยู่ใน `ScrollIn`
+  - `NameEntryScene` และ `PlayScene`: เพิ่มทางออกเมื่อมีเครดิต (`kCreditEndStep = 676`, `kGameOverCreditEndSteps = 456`) โดยไม่วาด `CREDIT 0` แทนแถวเดิมตอนจบ
+  - `GameSession` + `headless_runner.cpp` + `main.cpp`: ส่งสถานะ `in_credit_mode()` ให้ `take_same_frame_tiles` เพื่อล้าง `1UP` ในสเต็ปเดียวกับที่กด `start1`
+- แก้บั๊ก `bg_clip_w` บน SDL3/sdl2-compat (`2.32.74` / `libSDL3.so.0.4.22`): `SDL_RenderSetClipRect` ตอนวาด `house/beam` ที่ถูกยืดบน `kClearWipeStep` (เฟรม `6233`) ทำให้ software renderer ของ SDL3 คืนค่า `Parameter 'src' is invalid` และ `house/beam` หายตลอดรอบ 2 (`6297–13954`); แก้เป็นวาดแล้วปาดทับด้านขวาของ `bg_clip_w` ด้วย `SDL_RenderFillRect` สีดำใน `sdl_renderer.cpp` และไม่ส่ง `house/beam` บน `kClearWipeStep` ใน `play_scene.cpp`
+- บันทึก master digest จาก MAME เพิ่ม 2 ชุด: `tests/masters/pokes/name-entry-credit.sha256` (`15065–15165`) และ `tests/masters/pokes/game-over-credit.sha256` (`3800–3880`) พร้อมเพิ่มตรวจใน `tests/check_range_and_assets.py` (`check_name_entry` และ `check_name_entry_credit_pixels`)
+- อัปเดตเอกสาร: `knowledge/maps/states.yaml` (`flow.game_end`, `flow.credit_screen`, `flow.name_entry_end`), `knowledge/flow/game-over-and-name-entry.md`, และปิดรายการค้างใน `docs/reimpl-from-states-plan.md`
+**ตรวจแล้ว** (รันหลังแก้โค้ดครั้งสุดท้ายทั้งหมด)
+- `make -j8 reimpl` ผ่าน (exit 0)
+- `python3 tests/check_range_and_assets.py` ผ่านทั้งหมด (exit 0): รวม `name-entry` `410–13954` และ `13955–15299`, `name-entry-credit` `15065–15165` (101/101 เฟรม + เสียง `14500 sfx_coin`, เงียบ `15079–15153`, `15154 bgm_story_intro`), `game-over-credit` `3800–3880` (81/81 เฟรม), `check_sound_events`, `check_poke_runs` (8/8), และ `check_reimpl_clean_source`
+- `python3 tests/check_trace_state.py`, `check_state_catalog.py`, `check_rom_probe.py`, `check_scenarios.py`, `check_rom_map.py`, `tools/fuzz-playtest.py` (13/13) ผ่านทั้งหมด (exit 0)
+- ตรวจเฉพาะทางกับ MAME (`states/name-entry` + หยอด 2 เหรียญ เฟรม `3420–3478`): แถว `"1 PLAYER ONLY"` → `"1 OR 2 PLAYERS"` และ `CREDIT 2` ตรงพิกเซล
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ผู้เล่น 2 คน (`1 OR 2 PLAYERS` กด `start2`) ใน `reimpl/` ยังคงไม่ทำตามที่ตกลงไว้เดิม
+**ข้อควรรู้**
+- เมื่อ `reimpl/` รันบนเครื่องที่มี `sdl2-compat` (SDL3 software renderer) ต้องหลีกเลี่ยง `SDL_RenderSetClipRect` กับ texture ที่ถูกยืดเกินกรอบ clip
+**งานถัดไป**
+- เลือกทิศทางถัดไปตาม `docs/roadmap.md` (เช่น พอร์ต `reimpl/` ไป Defold/Lua หรือทดสอบปรับ UX หน้าต่างเดสก์ท็อป)
+
+— ลายเซ็น: Gemini 4 Neon (High), Antigravity, 2026-12-12, conversation 689540f2-b56b-44a5-b6a2-09f4368eda96
+
 ### 2026-12-12: แก้คำอธิบาย `assets/` ใน README
 
 - `README.md` เดิมบอกว่า assets อยู่นอก Git แต่ `assets/` อยู่ใน Git (72 ไฟล์)

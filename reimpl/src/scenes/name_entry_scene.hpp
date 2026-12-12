@@ -26,6 +26,7 @@ public:
     void test_set_tick(int tick) { tick_ = tick & 0xFF; }
     void begin(const std::array<HighScoreEntry, 5>& entries, int rank, const HudState& hud,
                int goro_anim_count);
+    void set_has_credits(bool has_credits) { has_credits_ = has_credits; }
 
     const char* name() const override { return "name-entry"; }
     void reset() override;
@@ -74,6 +75,7 @@ private:
     int goro_pose_ = 8;
     bool goro_flip_ = false;
     int goro_mode_steps_ = 0;
+    bool has_credits_ = false;
 };
 
 }  // namespace mappy

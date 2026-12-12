@@ -9,7 +9,7 @@ sources:
   - tests/masters/states/name-entry.inputs (poke 1300:2030=00,2037=25), game-over กับ poke 1300:2030=00,2037=18, tests/masters/states/two-player.inputs
   - knowledge/maps/states.yaml (flow.mode, flow.game_over, flow.game_end, flow.player_swap, flow.high_score_insert, flow.name_entry_screen, flow.name_entry, flow.name_entry_end)
 verify_cmd: python3 tools/pixel-diff.py --master game-over --program reimpl/mappy --master-start 410 --program-arg=--cat-choices --program-arg=tests/masters/game-over.cat-choices --from 2741 --to 3899
-updated: 2026-12-06
+updated: 2026-12-12
 ---
 
 # game over, TOP 5, ป้อนชื่อ
@@ -48,7 +48,10 @@ updated: 2026-12-06
 
 ลบป้าย, แถวใหม่สลับเขียว/ฟ้าเมื่อบิต 3 ของ `$13B5` เป็น 0, เพลง `$404E`, Goro เดินต่อจนถึง x `$0154` แล้วยืน; t = 405 (`$E0` + `$B4` + 1) Goro เดินซ้าย, t = 406 `$1389` เพิ่ม 1 ต่อเฟรม (กระดานเลื่อนออก) Goro กระโดดออกจากหลังคาที่ x `$EB` แล้วตก 2.5 px/เฟรม หายเมื่อ y เกิน `$E8`; t = 641 `$1389 = $FF`; t = 674 เพลงจบ → `$AFF8`
 
-`reimpl/`: `NameEntryScene` (`GameSession` โหมด `NameEntry`) เวลาและตัวนับตรงกับ RAM; ทดสอบเชิงความหมายใน `check_name_entry` (poke `hud=25000,-1` ที่ขั้น 1000) ยังไม่ได้เทียบภาพเพราะไม่มี master ทางเดินกระโดดของ Goro เป็นเส้นตรงโดยประมาณ ไม่มีเพลงป้อนชื่อในชุดเสียง
+- **ไม่มีเครดิตเหลือ (`$1372+$1373 = 0`):** ที่ t = 675 ล้างแถวล่างและขึ้น `CREDIT 0` จากนั้น 13 เฟรมจึงเริ่มหน้าชื่อเกม (เช่น `name-entry` 15080 → 15093)
+- **ยังมีเครดิตเหลือ (`$1372+$1373 > 0`):** `$A137` กระโดดไป `$A994` ทันที ข้ามการล้างแถวล่างและการรอ 13 เฟรม (คงคะแนน `1UP` และดอกไม้รอบเดิมไว้โดยยังไม่ขึ้น `CREDIT` ใน 3 เฟรมแรก) แล้วเริ่มฉาก `Credit` เลื่อนเข้าพร้อม `CREDIT N` หลังผ่านไป 5 เฟรมจาก `$B015` (และเปลี่ยนเป็น `1 OR 2 PLAYERS` เมื่อเลื่อนเข้าจนรอปุ่มเริ่มถ้ามี 2 เครดิตขึ้นไป); มีผลแบบเดียวกันเมื่อจบ `Game Over` โดยไม่ติด TOP 5
+
+`reimpl/`: `NameEntryScene`, `PlayScene::Phase::GameOver`, `CreditScene::enter_from_game_end` และ `GameSession::leave_game` ตรวจเทียบภาพทุกพิกเซลและเสียงกับ MAME ใน `check_name_entry_pixels` และ `check_name_entry_credit_pixels` (`tests/masters/pokes/name-entry-credit.sha256` 15065–15165 และ `game-over-credit.sha256` 3800–3880)
 
 ## 5. สลับผู้เล่น (`$AEF9`)
 

@@ -7563,14 +7563,14 @@ draw_rules:
   - id: flow.credit_screen
     object: flow
     derived_from: [flow.mode, flow.scroll]
-    rule: "A coin in attract mode (coin-start: coin at 805): at 806 $1402 = $20 and the screen is cleared; at 807 $1389 = $FF and the credit mansion is drawn ($E10D with A = 5: the roof from $D524, then in attr 0 $A7 at $0066 and every 32 to $0386 ending in $A8 at $03A6, $1D at $0067-$007F and $03A7-$03BF, $5C5C at $007E and every 32 to $03BE, $1F1F at $03DE, $1E1E at $005E); from 809 $1389 goes down 4 a frame until $13 (866), then $1402 = $30 and the credit text waits for a start button"
+    rule: "A coin in attract mode (coin-start: coin at 805) or game end with credits remaining ($A137 -> $A994): at 806 $1402 = $20 and the screen is cleared (with credits after game end, $A13A and the 10-frame wait are skipped, so the bottom bar keeps the last game's round flags and 1UP keeps its score); at 807 $1389 = $FF and the credit mansion is drawn ($E10D with A = 5: the roof from $D524, then in attr 0 $A7 at $0066 and every 32 to $0386 ending in $A8 at $03A6, $1D at $0067-$007F and $03A7-$03BF, $5C5C at $007E and every 32 to $03BE, $1F1F at $03DE, $1E1E at $005E), initially showing '1 PLAYER ONLY' ($A9C8); from 809 $1389 goes down 4 a frame until $13 (866), then $1402 = $30 and the credit text waits for a start button (updating to '1 OR 2 PLAYERS' at $AA66 when credits >= 2)"
     writer_pcs: ["$A99C", "$A9B2", "$AA2E", "$AA58", "$E11C", "$E11F", "$E128", "$E12A", "$E139", "$E13B", "$E144", "$E146", "$E152", "$E154", "$E163", "$E170", "$E175"]
     confidence: verified
-    evidence: ["$A99A-$AA58", "$E10D-$E175", "coin-start 806 ($1402), 807 ($1389, $1391), 808 (the mansion tiles), 809-866 (the scroll, 59 writes), 866 ($1402 = $30); pixel-identical with reimpl/ from 806 to 1132", "idle 5534 (the same mansion drawn by the demo's game over)"]
+    evidence: ["$A99A-$AA7D", "$E10D-$E175", "coin-start 806 ($1402), 807 ($1389, $1391), 808 (the mansion tiles), 809-866 (the scroll, 59 writes), 866 ($1402 = $30); pixel-identical with reimpl/ from 806 to 1132", "idle 5534 (the same mansion drawn by the demo's game over)", "name-entry with extra coin at 14500 and start1 at 15150: $1402 = $20 at 15081, scroll-in 15084-15141, $1402 = $30 at 15141, 1UP cleared on start1 at 15150; pixel-identical with reimpl/ 15065-15165 (name-entry-credit)"]
     reimpl:
       object: CreditScene
       property: scroll_offset_px_
-      note: "kScrollStartPx 232 down 4 px a step (kScrollSpeedPxPerSec) to 0; the mansion is the round's house picture"
+      note: "kScrollStartPx 232 down 4 px a step (kScrollSpeedPxPerSec) to 0; the mansion is the round's house picture; enter_from_game_end preserves score_1up_ and round_number_ with no CREDIT line in IntroClear and switches 1 OR 2 PLAYERS only at WaitStart; StartCountdown clears score_1up_ on s == 0 via take_same_frame_tiles"
     params:
       - {name: credit_scroll_speed, rom: 4, rom_unit: px, reimpl: 4.0, reimpl_unit: px, evidence: ["$AA29-$AA2E"]}
 
@@ -7704,14 +7704,14 @@ draw_rules:
   - id: flow.game_end
     object: flow
     derived_from: [flow.mode]
-    rule: "No player has lives left ($AFF8): $1402 = $B0; next frame ($B01B) the screen is cleared and the in-game flag $1014 cleared, so the bottom row shows CREDIT; the attract mode starts again from its title 13 frames later. With another player's lives left $AEF9 swaps players instead (flow.player_swap)"
+    rule: "No player has lives left ($AFF8): $1402 = $B0; next frame ($B01B) the screen is cleared and the in-game flag $1014 cleared, jumping to $A12C. If no credits remain ($1372+$1373 = 0), $A13A blanks the bottom row, draws CREDIT 0, and starts the attract title 13 frames later. If credits remain ($A137 -> $A994), it skips clearing the bottom row and enters the credit screen immediately (scroll-in and CREDIT N follow 3 frames later, keeping 1UP and the last round's flags). With another player's lives left $AEF9 swaps players instead (flow.player_swap)"
     writer_pcs: ["$B021"]
     confidence: verified
-    evidence: ["$AFF8-$B021", "game-over 3809-3810, title at 3823", "states/name-entry with 1300:2030=00,2037=25: 3415-3416"]
+    evidence: ["$AFF8-$B024", "$A12C-$A14F", "game-over 3809-3810, title at 3823", "states/name-entry with 1300:2030=00,2037=25: 3415-3416", "game-over + coin at 820: $1402 = $B0 at 3809, $1014 = 0 at 3810, $1402 = $20 at 3811, scroll-in at 3814 (pixel-identical with reimpl/ 3800-3880)", "name-entry + coin at 14500: $B0 at 15079, $1014 = 0 at 15080, $1402 = $20 at 15081, scroll-in at 15084 (pixel-identical with reimpl/ 15065-15165)"]
     reimpl:
       object: GameSession
       property: mode_
-      note: "PlayScene (kGameOverCreditStep) or NameEntryScene (kSceneEndStep) end; GameSession::leave_game seeks the title (credit screen with credits)"
+      note: "PlayScene (kGameOverCreditStep / kGameOverCreditEndSteps) or NameEntryScene (kSceneEndStep / kCreditEndStep) end; GameSession::leave_game seeks the title when credits == 0, or calls CreditScene::enter_from_game_end when credits > 0"
     params: []
 
   - id: flow.player_swap
@@ -7789,11 +7789,11 @@ draw_rules:
     rule: "After the entry ($BB27, frame 0 = the third letter or the timeout): the prompt cells blanked ($20), $148C = $0B4F + 3 x rank (the new row's attrs) and $1398 = 1; the tune $404E, $13B2 = $E0; while bit 3 of $13B5 is clear the row's attrs flip 0/1 every frame (green/blue, $BBE8); Goro walks on until x $0154 and stands ($220D = 0); $E0 + $B4 + 1 = 405 frames after the entry he walks left ($220D = 8, fall speed $0280), from 406 $1389 goes up 1 a frame; at x $EB he hops out of the roof and falls 2.5 px a frame; when his y passes $E8 his sprite is cleared ($119C, $1180) and Goro stopped ($1445); $1389 goes on up to $FF (641); when the tune is over -> flow.game_end (674)"
     writer_pcs: ["$BB32", "$BB3C", "$BB4B", "$BB50", "$BB83", "$BBA3", "$BBA9", "$BBB6", "$BBC4", "$BBC7", "$BBD4", "$BBF5", "$BBFB"]
     confidence: verified
-    evidence: ["$BB27-$BC05", "name-entry (real play, no poke): entry ends 14405, $BB5E/$BB63 14406, Goro at $0154 at 14486 and standing at 14487 when $BBE8 (the row blink) does not run, $BB93 14630, hop from x $EB at 14914 along the ledge-hop arc to $DC, fall from 14935 ($2204 + 2.5 a frame, tiles $0C/$0D), $BBC1 15016, CREDIT 0 at 15080, the title at 15093 with 1UP 10840", "states/name-entry with 1300:2030=00,2037=25: $BB32 at 2741, $BB83 2823, $BBA3/$BBA9 3146, $BBB6 3147-3352, $BBC4/$BBC7 3352, $BBD4 3353-3382, $B015 3415", "game-over with 1300:2030=00,2037=18: $BB32 at 4342, $BB83 4455, $BBF5/$BBFB from 4350"]
+    evidence: ["$BB27-$BC05", "name-entry (real play, no poke): entry ends 14405, $BB5E/$BB63 14406, Goro at $0154 at 14486 and standing at 14487 when $BBE8 (the row blink) does not run, $BB93 14630, hop from x $EB at 14914 along the ledge-hop arc to $DC, fall from 14935 ($2204 + 2.5 a frame, tiles $0C/$0D), $BBC1 15016, CREDIT 0 at 15080, the title at 15093 with 1UP 10840", "name-entry + coin at 14500: $B015 at 15079, $1014 = 0 at 15080 without CREDIT 0, credit screen $20 at 15081", "states/name-entry with 1300:2030=00,2037=25: $BB32 at 2741, $BB83 2823, $BBA3/$BBA9 3146, $BBB6 3147-3352, $BBC4/$BBC7 3352, $BBD4 3353-3382, $B015 3415", "game-over with 1300:2030=00,2037=18: $BB32 at 4342, $BB83 4455, $BBF5/$BBFB from 4350"]
     reimpl:
       object: NameEntryScene
       property: goro_mode_
-      note: "kGoroLeaveStep, kScrollOutStartStep, kBoardGoneStep, kSceneEndStep (from the entry's end; the step Goro gets home is lost for the blink and the timers, not for the scene's end, which waits for the tune); Goro's hop kGoroHopArc (the cats' ledge hop), his fall poses; CREDIT back when the board is gone; the title keeps the last score (attract_hud)"
+      note: "kGoroLeaveStep, kScrollOutStartStep, kBoardGoneStep, kCreditEndStep (676 when credits > 0), kSceneEndStep (688 when credits == 0) (from the entry's end; the step Goro gets home is lost for the blink and the timers, not for the scene's end, which waits for the tune); Goro's hop kGoroHopArc (the cats' ledge hop), his fall poses; CREDIT back when the board is gone with credits == 0; the title/credit screen keeps the last score (attract_hud)"
     params: []
 
   - id: flow.title_screen

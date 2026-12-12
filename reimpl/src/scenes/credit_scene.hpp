@@ -14,7 +14,8 @@ public:
     const char* name() const override { return "credit"; }
 
     void reset() override;
-    void enter_from_coin(int prev_credits, int new_credits);
+    void enter_from_coin(int prev_credits, int new_credits, int score_1up = 0);
+    void enter_from_game_end(int credits, int high_score, int score_1up, int round_number);
     void add_coins(int count);
     bool try_begin_start_1p(int& session_credits);
 
@@ -42,6 +43,9 @@ private:
     int credits_ = 1;
     int pre_start_credits_ = 1;
     int high_score_ = 20000;
+    int score_1up_ = 0;
+    int round_number_ = 0;
+    bool show_credit_in_intro_ = true;
     bool finished_ = false;
     std::vector<std::string> pending_sfx_;
 };

@@ -686,7 +686,8 @@ int run_headless(const CliOptions& opt, GameSession& session) {
                 if (mode_before == session.mode_index()) {
                     after_list.clear();
                     session.collect_draw_commands(after_list);
-                    take_same_frame_tiles(draw_list, after_list, session.in_play_mode());
+                    take_same_frame_tiles(draw_list, after_list,
+                                          session.in_play_mode() || session.in_credit_mode());
                 }
                 sdl_renderer->render_frame(viewport, draw_list);
 

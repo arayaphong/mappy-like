@@ -265,7 +265,8 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                         session.collect_draw_commands(draw_list);
                     } else if (stepped && mode_before_step == session.mode_index()) {
                         session.collect_draw_commands(after_list);
-                        mappy::take_same_frame_tiles(draw_list, after_list, session.in_play_mode());
+                        mappy::take_same_frame_tiles(draw_list, after_list,
+                                                     session.in_play_mode() || session.in_credit_mode());
                     }
                     sdl_renderer.render_frame(viewport, draw_list);
 

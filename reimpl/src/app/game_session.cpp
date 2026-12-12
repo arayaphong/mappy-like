@@ -46,11 +46,10 @@ void GameSession::sync_top5() {
 }
 
 void GameSession::leave_game(double rem_sec) {
-    set_attract_score(play_scene_.final_hud().score_1up);
+    const HudState& hud = play_scene_.final_hud();
+    set_attract_score(hud.score_1up);
     if (credits_ > 0) {
-        credit_scene_.set_high_score(high_score_);
-        credit_scene_.set_credits(credits_);
-        credit_scene_.reset();
+        credit_scene_.enter_from_game_end(credits_, high_score_, hud.score_1up, hud.round_number);
         mode_ = Mode::Credit;
         if (rem_sec > 1e-12) {
             credit_scene_.advance(rem_sec);
@@ -156,7 +155,7 @@ void GameSession::step(double dt_sec, const ControlStepEvents& ev) {
                 const int prev = credits_;
                 credits_ = std::clamp(credits_ + ev.coins_inserted, 0, 99);
                 credit_scene_.set_high_score(high_score_);
-                credit_scene_.enter_from_coin(prev, credits_);
+                credit_scene_.enter_from_coin(prev, credits_, attract_hud().score_1up);
                 mode_ = Mode::Credit;
                 return;
             }
@@ -216,6 +215,7 @@ void GameSession::step(double dt_sec, const ControlStepEvents& ev) {
                     : -1;
                 if (rank >= 0) {
                     name_entry_scene_.begin(top5_, rank, hud, play_scene_.goro_anim_count());
+                    name_entry_scene_.set_has_credits(credits_ > 0);
                     mode_ = Mode::NameEntry;
                     if (rem > 1e-12) {
                         name_entry_scene_.advance(rem);
@@ -231,6 +231,7 @@ void GameSession::step(double dt_sec, const ControlStepEvents& ev) {
         case Mode::NameEntry: {
             if (ev.coins_inserted > 0) {
                 credits_ = std::clamp(credits_ + ev.coins_inserted, 0, 99);
+                name_entry_scene_.set_has_credits(credits_ > 0);
                 pending_sfx_.emplace_back("sfx_coin");
             }
             name_entry_scene_.set_controls(ev.p1_input, ev.p1_door_pressed);

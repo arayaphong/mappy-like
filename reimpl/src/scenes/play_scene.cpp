@@ -81,6 +81,8 @@ constexpr int kGameOverCatsStep = 0;
 constexpr int kGameOverViewStep = 2;
 constexpr int kGameOverClearStep = 422;
 constexpr int kGameOverCreditStep = 455;
+constexpr int kGameOverCreditEndSteps = 456;
+constexpr double kGameOverCreditEndSec = kGameOverCreditEndSteps * kSimStepSec;
 constexpr int kGameOverTotalSteps = 468;
 constexpr double kGameOverTotalSec = kGameOverTotalSteps * kSimStepSec;
 // With a score for the TOP 5, the name entry follows the cleared screen instead of CREDIT.
@@ -1065,7 +1067,10 @@ double PlayScene::advance(double dt_sec) {
             }
 
             case Phase::GameOver: {
-                const double total_sec = name_entry_due() ? kGameOverEntrySec : kGameOverTotalSec;
+                const bool credit_next = !name_entry_due() && world_.hud().credits > 0;
+                const double total_sec = name_entry_due()
+                    ? kGameOverEntrySec
+                    : (credit_next ? kGameOverCreditEndSec : kGameOverTotalSec);
                 const double step_dt =
                     std::min({remaining, kSimStepSec, std::max(0.0, total_sec - phase_sec_)});
                 const int g = static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6));
@@ -1213,7 +1218,12 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
                 // (kClearWipeEdgePx is where the wipe ends on the screen with the view at its left end, 1 px.)
                 const double edge_px = kClearWipeEdgePx - (world_.camera().scroll_px() - 1.0);
                 if (edge_px > 0.0) {
-                    out.bg_images = std::move(house.bg_images);
+                    // The floor beams start past the outer wall and are already wiped on this step.
+                    for (ImageDrawCmd& img : house.bg_images) {
+                        if (img.image != "house/beam") {
+                            out.bg_images.push_back(std::move(img));
+                        }
+                    }
                     out.bg_doors = std::move(house.bg_doors);
                 }
                 // A trampoline cut at the wipe ends one pixel short of it.
@@ -1279,7 +1289,7 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
 
     if (phase_ == Phase::GameOver) {
         const int g = static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6));
-        if (g >= kGameOverCreditStep) {
+        if (g >= kGameOverCreditStep && world_.hud().credits == 0) {
             HudState hud = world_.hud();
             hud.show_lives = false;
             hud.round_number = 0;

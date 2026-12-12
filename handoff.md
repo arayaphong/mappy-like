@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-12: แก้คำอธิบาย `assets/` ใน README
+
+- `README.md` เดิมบอกว่า assets อยู่นอก Git แต่ `assets/` อยู่ใน Git (72 ไฟล์)
+  แก้ให้บอกว่าอยู่ใน Git แต่ไม่ใช่ข้อมูลของเกมโดยตรง: ไม่มี ROM และไม่มีภาพหรือเสียงที่ถอดมาแบบดิบ
+  เป็นชิ้นที่โปรเจกต์ประกอบขึ้นเองตามที่โค้ด `reimpl/` วาดและเล่น (sprite sheet ชิ้นบ้านที่ต่อจาก tile โลโก้ ฟอนต์ คลิปเสียง)
+  สร้างด้วย `tools/asset-rip.py` และ `tools/sound-cut.py` ตรวจด้วย `tests/masters/assets.sha256`
+- `reimpl/README.md` เพิ่มคำอธิบายเดียวกันเป็นภาษาไทย
+- ข้อควรรู้ในบันทึกก่อนหน้า (บรรทัด assets ใน `README.md`) แก้แล้วในรายการนี้
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-12, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-12: คู่มือบิลด์และรันเกม `reimpl/README.md`
 
 - เพิ่ม `reimpl/README.md` (ภาษาไทย): สิ่งที่ต้องติดตั้ง (macOS, Ubuntu/Debian, Fedora, Windows ผ่าน WSL2), `make reimpl`, ตัวเลือก `--scale`/`--scene`/`--round`/`--fps`, ปุ่มควบคุม, ปัญหาที่พบบ่อย

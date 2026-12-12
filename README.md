@@ -9,9 +9,18 @@ and a wavetable sound chip work together. The project is intended for education
 and is not intended to infringe copyright.
 
 This repository contains the project's own source code and build scripts. Game
-ROMs, assets, generated files, and executables are kept out of Git. The build
+ROMs, generated files, and executables are kept out of Git. The build
 requires a local copy of the original game archive that you have permission to
 use. It does not download game data.
+
+The `assets/` folder is in Git, but it is not the game's own data: no ROM image
+and no raw dump of the game's graphics or sound is stored. Its files are what
+this project assembled, in the form the code in `reimpl/` draws and plays:
+whole sprite sheets (Mappy, the cats, items, badges), house pieces put together
+from many tiles (roofs, walls, beams, trap floors), title logos, a font, and
+short sound clips. `tools/asset-rip.py` and `tools/sound-cut.py` build them, from
+the original archive and the MAME master's audio, and
+`tests/masters/assets.sha256` checks the result.
 
 ## Approach
 

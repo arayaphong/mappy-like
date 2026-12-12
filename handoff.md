@@ -19,6 +19,32 @@
 
 ## บันทึก
 
+### 2026-12-12: แก้ Mappy เด้งชนประตูธรรมดาที่ปิดอยู่ระหว่างออกจากปล่อง + ปัดเศษพิกเซลด่าน 3+ ตรง MAME
+
+**สาขาและ commit ล่าสุด** `reimpl` `7936883` ("Bonus Round: restrict steering to TrampolineRise and match MAME pixel-for-pixel")
+**ทำอะไรไป**
+- ตรวจ ROM (`$EB47–$EB9B`) และ MAME จริง (Round 4 ปล่อง 0 ชั้น 4 ประตู `wx = 32` และ Round 8 ปล่อง 3 ชั้น 4 ประตู `hinge = 416`):
+  - ขณะ Mappy กระโดดออกจากปล่อง (`state 9/10`, `State::BounceToFloor`) เกมจะตรวจไทล์ด้านหน้าหัวทุกสเต็ป (ยกเว้นชั้นบนสุด `y <= $20` / `uy <= 48` และช่วงกระโดดเข้าฉากแรก) ถ้าชนไทล์ `$8C` (**ประตูธรรมดาที่ปิดอยู่**: `!d.is_power() && d.mappy_swing_frame() == 0`) จะสะท้อนกลับปล่อง (`WallRebound`, `$D139`) แล้วตก (`ShaftFall`, `$E82D`) โดยไม่ทะลุเข้าชั้น
+  - แก้ [`reimpl/src/world/mappy_actor.cpp`](reimpl/src/world/mappy_actor.cpp) (`State::BounceToFloor` และ `State::WallRebound` ใช้ `arc_origin_wx_`) และ [`reimpl/src/world/cat_actor.cpp`](reimpl/src/world/cat_actor.cpp) (`!d.is_power()`) ให้ตรงกัน
+- แก้การจัดการพิกัดทศนิยม (`8.8` fixed point) ใน `MappyActor` สำหรับด่าน 3+ (ซึ่งความเร็วเดิน `1.125+` และในปล่อง `2.125+` ไม่ใช่จำนวนเต็มเหมือนด่าน 1–2):
+  - `MappyActor::emit_draw` ปัดลงเป็นพิกเซลเต็มด้วย `std::floor` (เหมือน `CatActor::emit_draw`) แทนที่จะปล่อยให้ renderer ปัด `.5` ขึ้น
+  - `HopOffLedge`, `TrampolineDip` (`dip_landing_pending_` ใช้ `kSimStepSec`), และ `WallRebound -> ShaftFall` คงเศษความสูงแนวดิ่งตามความเร็วของด่านจริงแทนค่าคงที่ `2.0`
+- บันทึกและเพิ่มชุดทดสอบ pixel-diff ใหม่ `door-rebound`: [`tests/masters/states/door-rebound.inputs`](tests/masters/states/door-rebound.inputs), [`tests/masters/door-rebound.cat-choices`](tests/masters/door-rebound.cat-choices), [`tests/masters/pokes/door-rebound.sha256`](tests/masters/pokes/door-rebound.sha256) (Round 8 เฟรม `1890–2100`, ตรง MAME `211/211` เฟรม) ใน [`tests/check_range_and_assets.py`](tests/check_range_and_assets.py) และอัปเดต [`tests/inputs/round18-stay.inputs`](tests/inputs/round18-stay.inputs) ให้เข้าจังหวะเศษความสูงด่าน 18 ที่ตรง MAME แล้ว (ใช้ได้ทั้งแบบ unshifted และ `+29` shift ของ `fuzz-playtest`)
+- อัปเดตเอกสาร [`knowledge/maps/states.yaml`](knowledge/maps/states.yaml) (`mappy.state` `9-10 -> 8 or 11` และ `draw_rules` `mappy.sprite`) และ [`knowledge/logic/mappy-movement-and-trampoline.md`](knowledge/logic/mappy-movement-and-trampoline.md)
+**ตรวจแล้ว** (รันหลังแก้โค้ดและเอกสารครั้งสุดท้ายทั้งหมด)
+- `make -j8 reimpl` ผ่าน (exit 0)
+- `python3 tests/check_range_and_assets.py` ผ่านทั้งหมด (exit 0): รวม `door-rebound` (`211/211` เฟรมไม่ข้าม), `bonus-steer` (`343/343` เฟรมไม่ข้าม), `--scene play --round 18` ทั้ง `normal` และ `substeps`, และทุกชุดทดสอบเดิม
+- `python3 tests/check_state_catalog.py`, `check_trace_state.py`, `check_rom_probe.py`, `check_scenarios.py`, `check_rom_map.py`, `tools/fuzz-playtest.py` (`13/13`) ผ่านทั้งหมด (exit 0)
+- ตรวจเฉพาะทาง `--scene play --round 4` ด้วย `--trace-state`: Mappy จากปล่อง 0 กระโดดขวาเข้าชั้น 4 ชนประตู `{32, 104}` ที่ปิดอยู่แล้วเปลี่ยนเป็น `wall_rebound -> shaft_fall` ไม่ขึ้นไปบนชั้น 4 (`found_rebound=True, landed_f4=False`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ไม่มีในขอบเขตบั๊กนี้ (ข้อสังเกตจากโพรบ Round 8 หลังเฟรม `2102`: Goro ปล่อง 2 เริ่ม `aimed_rise` ที่ชั้น 5 เร็วกว่า MAME 1 จังหวะเมื่อ Mappy อยู่สูงคนละตำแหน่ง เป็นพฤติกรรมเดิมของ `CatActor`)
+**ข้อควรรู้**
+- ชุด `tests/inputs/round18-stay.inputs` ต้องเลือกจังหวะก้าวออกจากปล่องที่ผ่านพร้อมกันทั้งใน `check_range_and_assets.py` (ไม่ shift) และ `tools/fuzz-playtest.py` (`shift = +29`)
+**งานถัดไป**
+- เลือกทิศทางถัดไปตาม `docs/roadmap.md`
+
+— ลายเซ็น: Gemini 4 Neon (High), Antigravity, 2026-12-12, conversation 689540f2-b56b-44a5-b6a2-09f4368eda96
+
 ### 2026-12-12: แก้ด่านโบนัสให้เลี้ยวกระโดดกลางอากาศได้เฉพาะตอนดีดขึ้นตรงกับ MAME
 
 **สาขาและ commit ล่าสุด** `reimpl` `d25f578` ("Match MAME on game end / name entry with credits remaining (and fix bg_clip_w on SDL3)")

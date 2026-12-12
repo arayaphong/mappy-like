@@ -1,0 +1,17 @@
+805 coin1 press
+809 coin1 release
+870 start1 press
+874 start1 release
+1194 p1_right press
+1254 p1_right release
+1254 p1_button press
+1258 p1_button release
+1318 p1_left press
+1408 p1_left release
+1408 p1_button press
+1412 p1_button release
+# Round 8 real play (poked at 1450): enter Shaft 3, rebound off closed normal door on Floor 4 (hinge 416)
+1896 p1_right press
+1938 p1_right release
+2007 p1_left press
+2027 p1_left release

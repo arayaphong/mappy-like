@@ -1441,6 +1441,9 @@ def check_poke_runs():
         # Group B: Bonus Round steering only while rising (not falling), wall/outer rebounds,
         # gap pass-throughs, trampoline catch by horizontal span, and camera follow.
         ("bonus-steer", "1040:clear=2,0,0", "bonus.cat-choices", "", 343),
+        # Group B: Round 8 real play bouncing out of Shaft 3 into closed normal door on Floor 4
+        # (hinge 416) -> WallRebound, plus Round 3+ fractional walk/rise subpixel truncation.
+        ("door-rebound", "1040:clear=7,0,0", "door-rebound.cat-choices", "", 211),
         # Group B: the TOP 5 table poked at 5530 (row 1 score 1234560 round 123, row 2 score 200870):
         # the digits the default table never has, and the high score at the top left as it was (bug QE).
         ("top5-big", "5119:top5=1234560,123,0;5119:top5=200870,3,1", "idle.cat-choices", "", 792),

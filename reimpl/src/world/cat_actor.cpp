@@ -1260,7 +1260,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 const int ahead_col = (arc_dir_ < 0 ? gx : gx + 15) >> 3;
                 bool blocked = false;
                 for (const Door& d : ctx.doors) {
-                    if (d.is_closed() && std::abs(d.floor_uy() - catch_floor_uy_) < 6.0
+                    if (!d.is_power() && d.is_closed() && std::abs(d.floor_uy() - catch_floor_uy_) < 6.0
                         && static_cast<int>(std::floor(d.hinge_wx() / 8.0 + 1e-6)) == ahead_col) {
                         blocked = true;
                     }

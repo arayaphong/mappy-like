@@ -83,8 +83,6 @@ constexpr std::array<Vec2, 10> kWallReboundArc = {{
     {5.0, -3.0},
     {4.0, -2.0}, {3.0, -2.0}, {2.0, -1.0}, {1.0, 0.0},
 }};
-// The fall after it starts this far below where the rise was caught.
-constexpr double kWallReboundFallDy = 3.0;
 
 constexpr double kWalkSpeedPxPerSec = 1.0 / kSimStepSec;
 constexpr double kShaftSpeedPxPerSec = 2.0 / kSimStepSec;
@@ -459,12 +457,12 @@ void MappyActor::update(double dt_sec,
                     land_points_next_step_ = !entry_jump_;
                     dip_from_floor0_ = true;
                     dip_landing_pending_ = true;
-                    uy_ = kDeepDipY[0] + dip_shift_uy_;
+                    uy_ = sh.bottom_floor_uy + shaft_speed_px_per_sec_ * kSimStepSec;
                 } else {
                     state_ = State::ShaftFall;
                     dip_from_floor0_ = false;
                     fall_pose_base_ = 0;
-                    fall_start_uy_ = arc_origin_uy_ + 2.0;
+                    fall_start_uy_ = arc_origin_uy_ + shaft_speed_px_per_sec_ * kSimStepSec;
                     uy_ = fall_start_uy_;
                 }
             } else {
@@ -518,9 +516,9 @@ void MappyActor::update(double dt_sec,
             state_sec_ += dt_sec;
             Trampoline& tr = trampolines[shaft_idx_];
             if (dip_landing_pending_) {
-                // Off his own floor: this step falls 2 px more and lands.
+                // Off his own floor: this step falls one shaft step more and lands.
                 dip_landing_pending_ = false;
-                uy_ += 2.0;
+                uy_ += shaft_speed_px_per_sec_ * kSimStepSec;
                 dip_path_.begin(tr, false);
             }
             const TrampolineDipPath::Step st = dip_path_.step(tr, true, uy_);
@@ -714,11 +712,10 @@ void MappyActor::update(double dt_sec,
         case State::WallRebound: {
             state_sec_ += dt_sec;
             if (state_sec_ + kTimeEpsilon >= kWallReboundDurationSec) {
-                const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
                 state_ = State::ShaftFall;
                 state_sec_ = 0.0;
-                wx_ = sh.actor_center_wx;
-                fall_start_uy_ = arc_origin_uy_ + kWallReboundFallDy;
+                wx_ = arc_origin_wx_;
+                fall_start_uy_ = arc_origin_uy_ + 1.0 + shaft_speed_px_per_sec_ * kSimStepSec;
                 uy_ = fall_start_uy_;
                 // The fall keeps the rebound's look until the rise draws its first pose.
                 rebound_fall_ = true;
@@ -760,6 +757,32 @@ void MappyActor::update(double dt_sec,
         }
 
         case State::BounceToFloor: {
+            if (!entry_jump_ && uy_ > 48.0 + 1e-6) {
+                const int gx = static_cast<int>(std::floor(wx_ + 1.0 + 1e-6));
+                const int front_col = (arc_dir_ < 0 ? gx : gx + 15) >> 3;
+                bool blocked = false;
+                for (const Door& d : doors) {
+                    if (!d.is_power() && d.mappy_swing_frame() == 0
+                        && std::abs(d.floor_uy() - bounce_base_uy_) < 6.0
+                        && static_cast<int>(std::floor(d.hinge_wx() / 8.0 + 1e-6)) == front_col) {
+                        blocked = true;
+                        break;
+                    }
+                }
+                if (blocked) {
+                    if (state_sec_ > 4.5 * kSimStepSec) {
+                        arc_origin_wx_ = wx_ - arc_dir_ * 5.0;
+                        arc_origin_uy_ = uy_ + 3.0;
+                        state_sec_ = 4.0 * kSimStepSec;
+                    }
+                    state_ = State::WallRebound;
+                    state_sec_ += dt_sec;
+                    const Vec2 off = sample_curve(kWallReboundArc, state_sec_);
+                    wx_ = arc_origin_wx_ + arc_dir_ * off.x;
+                    uy_ = arc_origin_uy_ + off.y;
+                    return;
+                }
+            }
             state_sec_ += dt_sec;
             if (!landing_reset_done_ && state_sec_ + kTimeEpsilon >= kBounceResetSec) {
                 landing_reset_done_ = true;
@@ -1117,7 +1140,7 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
             flip = rebound_flip_;
         }
     }
-    const double sx = cam.player_to_screen_x(wx);
+    const double sx = std::floor(cam.player_to_screen_x(wx) + 1e-6);
     if (sx + 16.0 <= 0.0 || sx >= kRefW) {
         return;
     }
@@ -1127,7 +1150,7 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     cmd.frame_index = sp;
     cmd.frame_w = 16;
     cmd.rel_x = sx / kRefW;
-    cmd.rel_y = Camera::to_rel_y(uy);
+    cmd.rel_y = Camera::to_rel_y(std::floor(uy + 1e-6));
     cmd.flip_h = (sp >= 12) ? false : flip;
     out.sprites.push_back(std::move(cmd));
 }

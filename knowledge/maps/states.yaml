@@ -407,12 +407,12 @@ variables:
         verified_by: [{scene: coin-start, frames: "1206"}, {scene: idle, frames: "2152"}]
       - from: 9-10
         to: 8 or 11
-        when: "Leaving, the tile ahead is $8C or $1D (or, in the bonus round, other wall tiles), or x <= 5 or >= $1B3 while the exit table plays: state XOR 1 and the rebound table $D139 ($D169 in bonus round) plays"
-        reimpl: "MappyActor TrampolineRise -> WallRebound (no floor on that side: the exit arc 5 steps to the wall, a step held, 4 back, then the fall 3 px below the start); BonusRoundScene LeapArc -> WallRebound (1-step hold + 6-step $D169 arc at actual x, no shaft-center snap)"
+        when: "Leaving, the tile ahead is $8C (a closed normal door) or $1D (or, in the bonus round, other wall tiles), or x <= 5 or >= $1B3 while the exit table plays: state XOR 1 and the rebound table $D139 ($D169 in bonus round) plays"
+        reimpl: "MappyActor TrampolineRise/BounceToFloor -> WallRebound (no floor on that side, or hitting a closed normal door on the target floor with !is_power() && mappy_swing_frame() == 0: 5 steps out to the wall/door, 1 step held, 5 back, then ShaftFall); BonusRoundScene LeapArc -> WallRebound (1-step hold + 6-step $D169 arc at actual x, no shaft-center snap)"
         writer_pcs: ["$EB9B"]
         decided_at: ["$EB58", "$EB5C", "$EB60", "$EBDE", "$EBE4"]
         confidence: verified
-        evidence: ["$EB51-$EB9B", "$EBD8-$EBE4", "idle 3987 (Goro $2200: 10 -> 11)", "name-entry 1596: Mappy himself: $0A -> $0B", "name-entry 1591-1601 pixel-identical with reimpl/", "bonus-steer 2142 (Wall 7 -> x 398, rebound to x 410 at 2148), 2174 (outer right wall x 426 -> rebound to x 414 at 2180), pixel-identical 2118-2460"]
+        evidence: ["$EB51-$EB9B", "$EBD8-$EBE4", "idle 3987 (Goro $2200: 10 -> 11)", "name-entry 1596: Mappy himself: $0A -> $0B", "name-entry 1591-1601 pixel-identical with reimpl/", "bonus-steer 2142 (Wall 7 -> x 398, rebound to x 410 at 2148), 2174 (outer right wall x 426 -> rebound to x 414 at 2180), pixel-identical 2118-2460", "door-rebound 1890-2100 (Round 8 Shaft 3 Floor 4 closed normal door hinge 416: st 9 -> 8 -> 5), pixel-identical 211/211 frames"]
         verified_by: [{scene: idle, frames: "3987"}, {scene: name-entry, frames: "1596"}]
       - from: 9-10
         to: 0
@@ -7103,7 +7103,7 @@ draw_rules:
     reimpl:
       object: MappyActor
       property: null
-      note: "emit_draw: Camera::world_to_screen_x(wx_) and uy_; cocktail flip is not in reimpl/"
+      note: "emit_draw: std::floor on cam.player_to_screen_x(wx) and uy (matches MAME 8.8 fixed-point truncation on Round 3+ fractional speeds, verified on door-rebound 1890-2100); cocktail flip is not in reimpl/"
     params: []
   - id: mappy.shaft_pose
     object: mappy

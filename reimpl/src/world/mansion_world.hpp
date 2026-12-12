@@ -172,6 +172,7 @@ private:
     bool mappy_only_sprites_ = false;
     bool entry_doorway_open_ = false;
     bool frozen_ = false;
+    bool catch_trap_tail_pending_ = false;  // the trap floors count once more after the catch
     bool mappy_moves_while_frozen_ = false;
     bool mappy_holds_one_step_ = false;
     bool trampoline_task_on_ = true;

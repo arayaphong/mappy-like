@@ -94,6 +94,8 @@ void TrapFloor::emit_draw(FrameDrawList& out, const Camera& cam) const {
         cmd.rel_x = sx / kRefW;
         cmd.rel_y = Camera::to_rel_y(floor_uy_ + kTileRowBelowFloor);
         cmd.rel_w = kTileW / kRefW;
+        // The game writes the colour in the frame it counts the blink.
+        cmd.same_frame = true;
         out.bg_images.push_back(std::move(cmd));
     }
 }

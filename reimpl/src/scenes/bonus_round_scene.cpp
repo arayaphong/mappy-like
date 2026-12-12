@@ -293,7 +293,8 @@ void BonusRoundScene::start_bonus(int round_number,
 
     pending_sfx_.clear();
     next_step_sfx_.clear();
-    pending_sfx_.emplace_back("bgm_bonus_intro");
+    // The tune starts the step after the card is drawn.
+    next_step_sfx_.emplace_back("bgm_bonus_intro");
 
     setup_course();
 }
@@ -917,7 +918,8 @@ void BonusRoundScene::advance_phase(double& remaining) {
                 remaining -= step_dt;
                 if (!tally_music_started_ && phase_sec_ + kTimeEpsilon >= music_sec) {
                     tally_music_started_ = true;
-                    pending_sfx_.emplace_back("bgm_bonus_end");
+                    // The tune starts the step after the title is drawn.
+                    next_step_sfx_.emplace_back("bgm_bonus_end");
                 }
                 if (!tally_awarded_ && phase_sec_ + kTimeEpsilon >= award_sec) {
                     tally_awarded_ = true;

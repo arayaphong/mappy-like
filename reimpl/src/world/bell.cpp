@@ -13,12 +13,14 @@ constexpr double kReachHalfWidth = 4.0;
 // Mappy's world x is 2 px left of a cat's at the same spot.
 constexpr double kMappyToCatX = 2.0;
 constexpr int kSwingSteps = 60;
+constexpr int kFirstSwingExtraSteps = 1;
 constexpr double kFallPxPerStep = 4.0;
 constexpr double kGoneUy = 268.0;
 constexpr double kHitHalfSize = 15.0;
 }  // namespace
 
-Bell::Bell(const BellDef& def) : wx_(def.wx), uy_(def.uy) {}
+// Its first picture, from the house load, holds one step longer than the swings after it.
+Bell::Bell(const BellDef& def) : wx_(def.wx), uy_(def.uy), swing_steps_(-kFirstSwingExtraSteps) {}
 
 void Bell::step(double mappy_wx, double mappy_uy) {
     dropped_ = false;

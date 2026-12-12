@@ -48,15 +48,18 @@ int Trampoline::frame_after_task() const {
     return frame_ >= 10 ? 0 : frame_ + 1;
 }
 
-void Trampoline::capture_shown() {
+bool Trampoline::capture_shown() {
+    bool claimed = false;
     if (claim_pending_) {
         claim_pending_ = false;
+        claimed = bouncer_ == 0;
         claim(false);
     }
     if (repaint_pending_) {
         repaint_pending_ = false;
         drawn_count_ = bounce_count_;
     }
+    return claimed;
 }
 
 void Trampoline::claim(bool mappy) {

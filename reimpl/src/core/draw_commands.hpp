@@ -32,6 +32,7 @@ struct ImageDrawCmd {
     double rel_h = 0.0;
     bool flip_h = false;
     bool flip_v = false;
+    bool same_frame = false;  // a tile the game redraws in the frame of this step (take_same_frame_tiles)
 };
 
 // Engine-agnostic UTF-8 text draw command rendered via mappy.ttf (SDL_ttf / FreeType).

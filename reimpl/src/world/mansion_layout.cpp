@@ -655,6 +655,8 @@ MansionLayout make_round_layout(int round_number) {
     const int house_idx = ((cycle_pos + 1) >> 2) & 3;
     const int colour = (cycle_pos + 1) & 3;
     layout.roof_image = kRoofs[static_cast<std::size_t>(house_idx)][static_cast<std::size_t>(colour < 3 ? colour : 0)];
+    // Only the twin roof reaches into the row above (its tower tips).
+    layout.roof_top_image = (house_idx == 3) ? layout.roof_image + "_top" : std::string();
 
     // Rounds 8-10 of each 16: a bell hangs above each outer shaft.
     if (cycle_pos >= 7 && cycle_pos <= 9) {

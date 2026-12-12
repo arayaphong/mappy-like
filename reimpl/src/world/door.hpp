@@ -14,6 +14,9 @@ public:
     static void reset();
     static void advance(double dt_sec);
     static void set_running(bool running);
+    // Starts the doors as if they had run this step: a beat due on this step's count is taken.
+    // Returns true when it is.
+    static bool start_with_this_step();
     static bool running();
     // Number of beats since the game started.
     static long beats();
@@ -50,6 +53,8 @@ public:
     void update_flash(double dt_sec);
     // Shows the colour of the current beat count again (after a beat is taken back).
     void refresh_flash_color();
+    // The colour of the present beat now, without waiting for the next one.
+    void show_beat_color();
 
     bool is_closed() const { return !opening_ && !closing_ && progress_ <= 0.0; }
     bool is_opening() const { return opening_ && progress_ < 3.0; }

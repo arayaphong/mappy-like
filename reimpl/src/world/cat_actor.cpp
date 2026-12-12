@@ -102,6 +102,8 @@ constexpr double kFloorSpacing = 32.0;
 // A shaft's ceiling bounce height (TrampolineShaftDef::ceiling_bounce_uy) lies this far above its top floor.
 constexpr double kCeilingToFloorUy = 4.0;
 constexpr double kCeilingTriggerUy = 75.5;
+// The height limit of a rise in a shaft when no ceiling tile is above.
+constexpr double kNoTileCeilingUy = 40.0;
 // MansionLayout floor/shaft coords use Mappy's sprite origin; cat horizontal triggers sit +2 px right.
 constexpr double kCatLayoutOffsetX = 2.0;
 
@@ -242,6 +244,7 @@ void CatActor::reset() {
     chimney_beats_ = 0;
     chimney_checked_step_ = -1;
     chimney_drop_ = false;
+    ceiling_tiles_gone_ = false;
 
     waiting_door_idx_ = -1;
     shaft_idx_ = 0;
@@ -900,9 +903,9 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 if ((knock_dir_ < 0 && std::floor(wx_ + 1e-6) <= min_wx) || (knock_dir_ > 0 && wx_ >= max_wx)) {
                     const double edge_wx = (knock_dir_ < 0) ? min_wx : max_wx;
                     const TrampolineShaftDef* sh = find_ledge_shaft(ctx.layout, edge_wx, uy_, knock_dir_);
-                    if (sh != nullptr && std::abs(sh->bottom_floor_uy - uy_) <= 2.0) {
-                        // On the shaft's own floor (by its trampoline) the edge ends the throw
-                        // where it got to.
+                    if (sh != nullptr && knock_dir_ > 0 && std::abs(sh->bottom_floor_uy - uy_) <= 2.0) {
+                        // Knocked right onto the shaft's own floor (by its trampoline) the edge ends
+                        // the throw where it got to; knocked left there it hops in as anywhere else.
                         state_sec_ = kKnockbackDurationSec;
                         break;
                     }
@@ -1112,9 +1115,12 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             // The game looks for the ceiling from where the cat is, before the step's rise: it is
             // met while less than a pixel below the bounce height, and the bounce path's first
             // point is this step (the rise's pose counter stops).
+            // With the house tiles cleared only the game's height limit turns the rise.
             const bool known_shaft = shaft_idx_ < ctx.layout.shafts.size();
-            const bool ceiling_now = known_shaft
-                && uy_ < ctx.layout.shafts[shaft_idx_].ceiling_bounce_uy + 1.0 - 1e-6;
+            const double ceiling_uy = ceiling_tiles_gone_ ? kNoTileCeilingUy
+                : (known_shaft ? ctx.layout.shafts[shaft_idx_].ceiling_bounce_uy : -1.0e9);
+            const bool ceiling_now = (known_shaft || ceiling_tiles_gone_)
+                && uy_ < ceiling_uy + 1.0 - 1e-6;
             if (!ceiling_now) {
                 uy_ -= shaft_speed_px_per_sec_ * dt_sec;
                 anim_sec_ += dt_sec;
@@ -1485,7 +1491,7 @@ void CatActor::update_live(double dt_sec, LiveUpdateContext& ctx) {
     step_live_physics(dt_sec, ctx);
 }
 
-void CatActor::update_game_over(double dt_sec) {
+void CatActor::update_game_over(double dt_sec, LiveUpdateContext& ctx) {
     if (control_mode_ != ControlMode::LiveAi || kind_ == Kind::Goro || dt_sec <= 0.0) {
         return;
     }
@@ -1516,6 +1522,14 @@ void CatActor::update_game_over(double dt_sec) {
                 move_dir_ = knock_dir_;
                 facing_right_ = (move_dir_ > 0);
             }
+            break;
+        case State::ShaftFall:
+        case State::TrampolineDip:
+        case State::TrampolineRise:
+        case State::CeilingBounce:
+            // A cat in a shaft keeps bouncing up and down it (no floor is taken).
+            ceiling_tiles_gone_ = true;
+            step_live_physics(dt_sec, ctx);
             break;
         default:
             break;

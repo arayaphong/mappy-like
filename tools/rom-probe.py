@@ -288,7 +288,7 @@ def cmd_trace(args):
     stem = f"{args.scenario}_{args.cpu}_{args.from_frame}_{args.to_frame}"
     pokes = parse_pokes(args.poke)
     if pokes:
-        stem += "_poke" + "_".join(str(f) for f in sorted(pokes))
+        stem += poke_tag(pokes)
     raw_trace = out_dir / f"{stem}.tr"
     meta_out = out_dir / f"{stem}.meta.txt"
     raw_trace.parent.mkdir(parents=True, exist_ok=True)
@@ -337,6 +337,13 @@ def cmd_trace(args):
     return 0
 
 
+def poke_tag(pokes):
+    """File name part for a poked run: the poke frames and a short hash of every poke, so runs
+    with the same frames but other values do not share a file."""
+    spec = ";".join(f"{f}:" + ",".join(f"{a:x}={v:x}" for a, v in items) for f, items in sorted(pokes.items()))
+    return "_poke" + "_".join(str(f) for f in sorted(pokes)) + "_" + hashlib.sha256(spec.encode()).hexdigest()[:8]
+
+
 def parse_pokes(specs):
     """--poke FRAME:ADDR=VAL[,ADDR=VAL] (hex ADDR/VAL, repeatable) -> {frame: [(addr, val)]}."""
     out = {}
@@ -366,7 +373,7 @@ def cmd_watch(args):
     verify_at = args.to_frame if not pokes else min(pokes) - 1
     inputs_str, master, vframe = prepare_scenario(args.scenario, verify_at, not args.no_verify and verify_at >= 0)
     if pokes:
-        safe_p = "_poke" + "_".join(str(f) for f in sorted(pokes))
+        safe_p = poke_tag(pokes)
         out_file = out_file.with_name(out_file.stem + safe_p + out_file.suffix)
 
     with tempfile.TemporaryDirectory(prefix="rom-probe-v-") as vdir:
@@ -454,7 +461,7 @@ def cmd_ram(args):
     verify_at = to_f if not pokes else min(pokes) - 1
     inputs_str, master, vframe = prepare_scenario(args.scenario, verify_at, not args.no_verify and verify_at >= 0)
     if pokes:
-        out_file = out_file.with_name(out_file.stem + "_poke" + "_".join(str(f) for f in sorted(pokes)) + out_file.suffix)
+        out_file = out_file.with_name(out_file.stem + poke_tag(pokes) + out_file.suffix)
 
     with tempfile.TemporaryDirectory(prefix="rom-probe-v-") as vdir:
         vraster = str(Path(vdir) / "verify.raw") if vframe is not None else ""

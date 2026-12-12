@@ -106,6 +106,28 @@ void take_same_frame_tiles(FrameDrawList& shown, const FrameDrawList& after, boo
             shown.bg_trampolines[i].color = after.bg_trampolines[i].color;
         }
     }
+    // Same-frame tiles (the trap floors): the picture after the step, where the shown frame puts it.
+    {
+        std::vector<ImageDrawCmd*> shown_tiles;
+        std::vector<const ImageDrawCmd*> after_tiles;
+        for (ImageDrawCmd& img : shown.bg_images) {
+            if (img.same_frame) {
+                shown_tiles.push_back(&img);
+            }
+        }
+        for (const ImageDrawCmd& img : after.bg_images) {
+            if (img.same_frame) {
+                after_tiles.push_back(&img);
+            }
+        }
+        if (shown_tiles.size() == after_tiles.size()) {
+            for (std::size_t i = 0; i < shown_tiles.size(); ++i) {
+                if (shown_tiles[i]->image == after_tiles[i]->image) {
+                    shown_tiles[i]->frame_index = after_tiles[i]->frame_index;
+                }
+            }
+        }
+    }
     for (const DoorDrawCmd& d : after.bg_doors) {
         if (!d.same_frame) {
             continue;

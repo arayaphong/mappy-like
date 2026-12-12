@@ -1,0 +1,26 @@
+# coin-start --poke 1450:2031=06,2032=01 frames 0-4100: random side picks of the Meowkies other than the chaser, by slot, in order (tools/cat-choices.py)
+1 R  # frame 1404
+2 R  # frame 1404
+1 R  # frame 1893
+2 R  # frame 1893
+3 R  # frame 1893
+4 R  # frame 1893
+1 L  # frame 2609
+2 L  # frame 2609
+3 L  # frame 2609
+4 L  # frame 2609
+1 L  # frame 3325
+2 L  # frame 3325
+3 L  # frame 3325
+4 L  # frame 3325
+# the chaser's sides by step (frame - 410 - 1), from --chaser
+0 R @993  # frame 1404
+0 R @1482  # frame 1893
+0 R @1483  # frame 1894
+0 L @1632  # frame 2043
+0 R @2198  # frame 2609
+0 R @2199  # frame 2610
+0 L @2348  # frame 2759
+0 R @2914  # frame 3325
+0 R @2915  # frame 3326
+0 L @3064  # frame 3475

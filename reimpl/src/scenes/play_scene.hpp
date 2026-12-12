@@ -140,6 +140,7 @@ private:
     int test_clear_round_ = 0;  // the next house after the bonus round comes up as after a clear
     bool respawn_actors_spawned_ = false;
     bool respawn_door_flash_pending_ = false;
+    bool respawn_door_beat_color_ = false;  // after a miss the power doors show the beat's colour at once
     int respawn_mappy_stage_ = 0;
     bool death_sfx_played_ = false;
     bool death_life_taken_ = false;

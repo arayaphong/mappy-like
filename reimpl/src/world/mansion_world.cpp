@@ -49,6 +49,7 @@ void MansionWorld::load(const MansionLayout& layout) {
     hud_ = HudState{};
     rng_.seed(0x4D415050u);
     mappy_caught_ = false;
+    catch_trap_tail_pending_ = false;
     catch_grace_steps_ = 0;
     mappy_only_sprites_ = false;
     entry_doorway_open_ = false;
@@ -94,6 +95,7 @@ void MansionWorld::reset_for_respawn() {
     microwave_.reset();
     apply_difficulty(difficulty_);
     mappy_caught_ = false;
+    catch_trap_tail_pending_ = false;
     catch_grace_steps_ = 0;
     mappy_only_sprites_ = false;
     entry_doorway_open_ = false;
@@ -424,14 +426,48 @@ void MansionWorld::catch_up_shown() {
         cat.capture_shown();
     }
     for (Trampoline& tr : trampolines_) {
-        tr.capture_shown();
+        // A cat took it on the step Mappy was caught: the game's trampoline task, after the
+        // cats in that frame, already draws the first frame of the bounce.
+        if (tr.capture_shown()) {
+            tr.task_step();
+        }
+    }
+    // The cats find Mappy a step ahead of the game, which still counts its trap floors once.
+    if (catch_trap_tail_pending_) {
+        catch_trap_tail_pending_ = false;
+        for (TrapFloor& tf : trap_floors_) {
+            tf.step();
+        }
     }
 }
 
 void MansionWorld::step_game_over(double dt_sec) {
+    int door_knock_bonus = 0;
+    int goro_surprise_bonus = 0;
+    CatActor::LiveUpdateContext cat_ctx{
+        layout_,
+        doors_,
+        trampolines_,
+        items_.items(),
+        rng_,
+        mappy_.wx(),
+        mappy_.uy(),
+        !mappy_.is_on_floor(),
+        mappy_.shaft_lead_uy(dt_sec, layout_),
+        mappy_caught_,
+        door_knock_bonus,
+        goro_surprise_bonus,
+        mappy_.thrown_dir(),
+        mappy_.thrown_lead_wx(),
+    };
+    // The trampoline task is off: a cat's claim still takes the trampoline, whose frame then
+    // stays where it is.
+    for (Trampoline& tr : trampolines_) {
+        tr.capture_shown();
+    }
     for (CatActor& cat : cats_) {
         cat.capture_shown();
-        cat.update_game_over(dt_sec);
+        cat.update_game_over(dt_sec, cat_ctx);
     }
 }
 
@@ -568,6 +604,9 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
                     mappy_caught_);
     if (!was_caught && mappy_caught_ && catch_grace_enabled_) {
         catch_grace_steps_ = 1;
+    }
+    if (!was_caught && mappy_caught_) {
+        catch_trap_tail_pending_ = true;
     }
     check_walkers_on_trap_floors();
     step_trap_floor_timers(dt_sec);
@@ -868,8 +907,24 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
             }
             const double body_x0 = std::max(beam.x_left + (beam.has_left_cap ? 8.0 : 0.0), from);
             const double body_x1 = beam.x_right - (beam.has_right_cap ? 8.0 : 0.0);
-            if (body_x1 > body_x0) {
-                emit_piece(layout_.beam_image, 1, 8, body_x0, beam.uy, body_x1 - body_x0);
+            // An attic hatch takes the place of its beam tile: the body is not drawn under it.
+            std::vector<double> hatches;
+            for (const TileOverlay& o : layout_.overlays) {
+                if (o.frame == 7 && !o.trampoline_post && std::abs(o.uy - beam.uy) < 0.5 &&
+                    o.wx + 8.0 > body_x0 && o.wx < body_x1) {
+                    hatches.push_back(o.wx);
+                }
+            }
+            std::sort(hatches.begin(), hatches.end());
+            double seg_x0 = body_x0;
+            for (double hx : hatches) {
+                if (hx > seg_x0) {
+                    emit_piece(layout_.beam_image, 1, 8, seg_x0, beam.uy, hx - seg_x0);
+                }
+                seg_x0 = std::max(seg_x0, hx + 8.0);
+            }
+            if (body_x1 > seg_x0) {
+                emit_piece(layout_.beam_image, 1, 8, seg_x0, beam.uy, body_x1 - seg_x0);
             }
             if (beam.has_left_cap && beam.x_left >= from) {
                 emit_piece(layout_.beam_image, 0, 8, beam.x_left, beam.uy, 8.0);
@@ -926,6 +981,13 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
         roof.rel_y = Camera::to_rel_y(layout_.roof_uy);
         out.fg_images.push_back(std::move(roof));
     }
+    if (!layout_.roof_top_image.empty()) {
+        ImageDrawCmd top;
+        top.image = layout_.roof_top_image;
+        top.rel_x = -scroll_rel_x;
+        top.rel_y = Camera::to_rel_y(layout_.roof_uy - 8.0);
+        out.fg_images.push_back(std::move(top));
+    }
 
     for (const TrapFloor& tf : trap_floors_) {
         if (!rest) {
@@ -968,8 +1030,11 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
         }
         gosenzo_.emit_draw(out, cam);
         microwave_.emit_draw(out, cam);
+        // The bells come up with the items.
         for (const Bell& bell : bells_) {
-            bell.emit_draw(out, cam);
+            if (items_shown_) {
+                bell.emit_draw(out, cam);
+            }
         }
         for (const StunSign& sign : stun_signs_) {
             if (sign.age_steps < 1) {

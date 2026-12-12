@@ -21,6 +21,7 @@ Active runtime assets for `reimpl/` are written to grouped folders in `assets/` 
   house/roof.png             480 x 40 RGBA full foreground mansion roof (shared across rounds)
   house/roof_bell_*.png      480 x 40 RGBA rounds 8-10 roof with the bell tower (blue, red, green)
   house/roof_twin_*.png      480 x 40 RGBA rounds 12-14 roof with two towers (blue, red, green)
+  house/roof_twin_*_top.png  480 x  8 RGBA the row above it (uy 16..24): the tips of its towers
   house/extra_tiles.png       64 x 8 RGBA trampoline posts above the ground floor and wall-edge tiles (8 frames)
   house/trap_floor.png        88 x 8 RGBA rounds 12-14 trap floor (8 blink colours, redraw colour, closed, hole)
   house/top5_roof.png        216 x 40 RGBA compact blue TOP 5 mansion roof (ROM $D524/$D9FB, group 4)
@@ -972,8 +973,9 @@ def build_top5_roof(tiles, rgb_list, char_lut, rom_c000, group=4):
     return w, h, bytes(rgba)
 
 
-def build_full_roof(tiles, rgb_list, char_lut, rom_c000, map_addr, group):
-    """Assemble 480 x 40 RGBA full-width mansion roof from ROM $D51C/$D9FB."""
+def build_full_roof(tiles, rgb_list, char_lut, rom_c000, map_addr, group, top_row=False):
+    """Assemble 480 x 40 RGBA full-width mansion roof from ROM $D51C/$D9FB (map rows 1..5, uy 24..64).
+    With top_row, the 480 x 8 map row 0 above it instead (uy 16..24: the twin roof's tower tips)."""
     map_off = map_addr - 0xC000
     chunks_off = 0xD9FB - 0xC000
     grid = [[0x20] * 60 for _ in range(6)]
@@ -987,14 +989,16 @@ def build_full_roof(tiles, rgb_list, char_lut, rom_c000, map_addr, group):
                 grid[r][col] = rom_c000[chunks_off + idx * 6 + k]
 
     w = 60 * 8  # 480
-    h = 5 * 8   # 40
+    rows = range(0, 1) if top_row else range(1, 6)
+    first = rows[0]
+    h = len(rows) * 8   # 8 or 40
     rgba = bytearray(w * h * 4)
-    for r in range(1, 6):
+    for r in rows:
         for c in range(60):
             tid = grid[r][c]
             if tid == 0x20:
                 continue
-            _blit_tile_rgba(rgba, w, c * 8, (r - 1) * 8, tiles[tid], group, rgb_list, char_lut)
+            _blit_tile_rgba(rgba, w, c * 8, (r - first) * 8, tiles[tid], group, rgb_list, char_lut)
     return w, h, bytes(rgba)
 
 
@@ -1643,6 +1647,10 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     ):
         rw, rh, r_rgba = build_full_roof(tiles, rgb_list, char_lut, roms["mp1_2.1c"], maddr, grp)
         write_rgba_png(out_dir / rname, rw, rh, r_rgba)
+        if "roof_twin" in rname:
+            # Only the twin roof has tiles in the row above (map row 0: the tips of its towers).
+            tw, th, t_rgba = build_full_roof(tiles, rgb_list, char_lut, roms["mp1_2.1c"], maddr, grp, top_row=True)
+            write_rgba_png(out_dir / rname.replace(".png", "_top.png"), tw, th, t_rgba)
 
     gs_w, gs_h, gs_rgba = build_gosenzo_strip(sprites, rgb_list, sprite_lut)
     write_rgba_png(out_dir / "sprites/gosenzo.png", gs_w, gs_h, gs_rgba)
@@ -1745,6 +1753,9 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "house/roof_twin_blue.png",
         "house/roof_twin_red.png",
         "house/roof_twin_green.png",
+        "house/roof_twin_blue_top.png",
+        "house/roof_twin_red_top.png",
+        "house/roof_twin_green_top.png",
         "house/extra_tiles.png",
         "house/top5_roof.png",
         "house/credit_roof.png",

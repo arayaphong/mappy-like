@@ -23,8 +23,8 @@ public:
     // Mappy fell through; the count goes back to 0, the picture stays.
     void clear_count_keep_picture() { bounce_count_ = 0; }
     // Before anything moves in a step (MansionWorld): a cat's claim from the step before lands,
-    // and a picture cleared at a round (re)start is redrawn.
-    void capture_shown();
+    // and a picture cleared at a round (re)start is redrawn. Returns true when a claim landed.
+    bool capture_shown();
 
 
     // The game's bounce (states.yaml trampoline.bouncer, trampoline.frame): who bounces

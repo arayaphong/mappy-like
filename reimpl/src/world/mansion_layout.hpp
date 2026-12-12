@@ -89,6 +89,7 @@ struct TileOverlay {
 struct MansionLayout {
     // Reusable architectural asset basenames in `assets/`:
     std::string roof_image = "house/roof";
+    std::string roof_top_image;  // the row above the roof (the twin roof's tower tips), if any
     std::string walls_image = "house/walls";
     std::string beam_image = "house/beam";
     std::string foundation_image = "house/foundation";

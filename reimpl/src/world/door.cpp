@@ -105,6 +105,17 @@ void DoorClock::set_running(bool running) {
     g_clock.running = running;
 }
 
+bool DoorClock::start_with_this_step() {
+    g_clock.running = true;
+    if ((g_clock.count & kClockBeatMask) == kClockBeatValue) {
+        g_clock.count_before_beat = g_clock.count;
+        g_clock.count = 0;
+        ++g_clock.beats;
+        return true;
+    }
+    return false;
+}
+
 bool DoorClock::running() {
     return g_clock.running;
 }
@@ -141,6 +152,12 @@ void Door::update_flash(double dt_sec) {
     // The colour follows the game-wide beat count, so every power door shows the same colour.
     const int idx = static_cast<int>((DoorClock::beats() + kFlashBeatBase) & 7);
     closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>(idx)];
+}
+
+void Door::show_beat_color() {
+    if (is_power_ && flashing_) {
+        closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>((DoorClock::beats() + kFlashBeatBase) & 7)];
+    }
 }
 
 void Door::refresh_flash_color() {

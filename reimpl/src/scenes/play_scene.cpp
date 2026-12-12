@@ -680,6 +680,7 @@ double PlayScene::advance(double dt_sec) {
                             }
                         }
                         respawn_door_flash_pending_ = true;
+                        respawn_door_beat_color_ = is_respawn_;
                         world_.set_items_shown(false);
                         phase_ = Phase::RespawnPrePlay;
                         phase_sec_ = 0.0;
@@ -725,6 +726,22 @@ double PlayScene::advance(double dt_sec) {
                 if (phase_sec_ + kTimeEpsilon >= kRespawnPrePlayTotalSec) {
                     // He is not shown yet, but the cats already go by where he will stand.
                     world_.mappy().set_position(383.0, 240.0);
+                    if (respawn_door_beat_color_) {
+                        // After a miss the door clock has run on through the house redraw: the
+                        // power doors keep the redraw colour until its first beat in play, which
+                        // can fall on the first frame of play.
+                        respawn_door_flash_pending_ = false;
+                        for (Door& door : world_.doors()) {
+                            if (door.is_power()) {
+                                door.enable_flashing(true);
+                            }
+                        }
+                        if (DoorClock::start_with_this_step()) {
+                            for (Door& door : world_.doors()) {
+                                door.show_beat_color();
+                            }
+                        }
+                    }
                     enter_active_play();
                     // After a new life the blink clock restarts on the first step of play itself.
                     blink_base_sec_ = 0.0;
@@ -834,6 +851,8 @@ double PlayScene::advance(double dt_sec) {
 
                 HudState& hud = world_.hud();
                 if (world_.is_catch_settled()) {
+                    // The game stops the doors before their task runs in the frame it finds
+                    // Mappy caught, so that frame has no beat.
                     DoorClock::set_running(false);
                 }
                 if (demo_ && world_.is_catch_settled()) {
@@ -1166,19 +1185,24 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
         } else {
             const int k = static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6));
             if (round_from_clear_ && k <= kClearWipeStep) {
-                // The cleared house shows the new round's flags, then is wiped but for its left edge.
+                // The cleared house shows the new round's flags, then is wiped but for its first two
+                // tile columns (the house's own, so they show only with the view at its left end).
                 if (k < kClearWipeStep) {
                     world_.emit_draw(out, true);
                     return;
                 }
                 FrameDrawList house;
                 world_.emit_draw(house, false);
-                out.bg_images = std::move(house.bg_images);
-                out.bg_doors = std::move(house.bg_doors);
+                // (kClearWipeEdgePx is where the wipe ends on the screen with the view at its left end, 1 px.)
+                const double edge_px = kClearWipeEdgePx - (world_.camera().scroll_px() - 1.0);
+                if (edge_px > 0.0) {
+                    out.bg_images = std::move(house.bg_images);
+                    out.bg_doors = std::move(house.bg_doors);
+                }
                 // A trampoline cut at the wipe ends one pixel short of it.
                 for (TrampolineDrawCmd tr : house.bg_trampolines) {
                     const double left_px = tr.rel_x * kRefW;
-                    const double right_px = std::min(left_px + tr.rel_w * kRefW, kClearWipeEdgePx - 1.0);
+                    const double right_px = std::min(left_px + tr.rel_w * kRefW, edge_px - 1.0);
                     if (right_px > left_px) {
                         tr.rel_w = (right_px - left_px) / kRefW;
                         out.bg_trampolines.push_back(tr);
@@ -1187,14 +1211,14 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
                 out.bg_texts = std::move(house.bg_texts);
                 // Of the roof only its first column of tiles is left.
                 for (ImageDrawCmd roof : house.fg_images) {
-                    const int src_x = static_cast<int>(std::lround(-roof.rel_x * kRefW));
                     roof.frame_w = 8;
-                    roof.frame_index = src_x / 8;
-                    roof.rel_x += static_cast<double>(roof.frame_index * 8) / kRefW;
-                    out.fg_images.push_back(std::move(roof));
+                    roof.frame_index = 0;
+                    if (roof.rel_x * kRefW + 8.0 > 0.0) {
+                        out.fg_images.push_back(std::move(roof));
+                    }
                 }
                 out.sprites = std::move(house.sprites);
-                out.bg_clip_w = static_cast<int>(kClearWipeEdgePx);
+                out.bg_clip_w = std::max(1, static_cast<int>(std::ceil(edge_px)));
                 return;
             }
             if (!round_from_clear_ || k >= kClearCardStep) {
@@ -1208,7 +1232,15 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
     if (phase_ == Phase::RespawnPrePlay && phase_sec_ + kTimeEpsilon < kRespawnHouseSec) {
         emit_hud(out, world_.hud());
         // The game is building the house again: of the roof only its top row is drawn yet, from
-        // a column on to its right end, and the view is still where the card left it.
+        // a column on to its right end, and the view is still where the card left it. A roof with
+        // a row above it (the twin roof's tower tips) has that row drawn whole already.
+        if (!world_.layout().roof_top_image.empty()) {
+            ImageDrawCmd top;
+            top.image = world_.layout().roof_top_image;
+            top.rel_x = -kRebuildScrollPx / kRefW;
+            top.rel_y = (world_.layout().roof_uy - 8.0) / kRefH;
+            out.bg_images.push_back(std::move(top));
+        }
         for (int col = kRebuildRoofFromCol; col < kHouseCols; ++col) {
             const double sx = col * 8.0 - kRebuildScrollPx;
             if (sx >= kRefW) {

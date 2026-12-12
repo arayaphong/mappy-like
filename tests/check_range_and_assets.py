@@ -1281,7 +1281,8 @@ def check_sound_events():
     writes its command ($4040-$4056, the coin at $405E; tests/masters/NAME.sounds from
     tools/sound-diff.py record). The waveform is not compared. Runs: the four masters from power-on
     (with their inputs and cat picks), the name entry run of check_name_entry_pixels, and the bonus
-    round (coin-start poked into round 3, as in item 9) to the first frame of round 4's play."""
+    round from power-on (coin-start poked into round 3: the game at $2031/$2032, reimpl/ with its
+    clear test poke, item 11) into round 4's play, with the cat picks of that run."""
     tool = ROOT / "tools" / "sound-diff.py"
     name_entry_inputs = ["395 coin1 press", "399 coin1 release", "460 start1 press", "464 start1 release"]
     for raw in (ROOT / "tests" / "masters" / "name-entry.inputs").read_text().splitlines():
@@ -1299,8 +1300,9 @@ def check_sound_events():
             ("name-entry", ["--master-start", "11765", "--from", "13955", "--to", "15299", "--no-master-inputs",
                             "--input", str(inp), "--program-arg=--round", "--program-arg=2", "--env-poke",
                             "1000:hud=10840,-1,0;2224:goroanim=2,0,0;2224:nametick=160,0,0"], 3),
-            ("bonus", ["--master-start", "1706", "--from", "1706", "--to", "3903", "--no-master-inputs",
-                       "--program-arg=--scene", "--program-arg=bonus"], 13),
+            ("bonus", ["--scenario", "coin-start", "--to", "4400", "--env-poke", "1040:clear=2,0,0",
+                       "--program-arg=--cat-choices",
+                       f"--program-arg={ROOT / 'tests' / 'masters' / 'bonus.cat-choices'}"], 27),
         ]
         for name, args, count in runs:
             proc = subprocess.run([sys.executable, str(tool), "compare", name, "--program", str(REIMPL_BIN)] + args,

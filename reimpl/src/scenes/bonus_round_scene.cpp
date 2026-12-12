@@ -37,27 +37,9 @@ constexpr std::array<double, 9> kShaftCenterWx = {
     28.0, 76.0, 124.0, 172.0, 220.0, 268.0, 316.0, 364.0, 412.0,
 };
 
-// 8 inner partition walls between shaft[i] and shaft[i+1].
-constexpr std::array<double, 8> kInnerWallWx = {
-    56.0, 104.0, 152.0, 200.0, 248.0, 296.0, 344.0, 392.0,
-};
-
-struct WallGapRange {
-    double uy0;
-    double uy1;
-};
-
-// Open pass-through gaps in each inner wall (8 walls, up to 3 gaps each, terminated by -1).
-constexpr std::array<std::array<WallGapRange, 3>, 8> kWallGaps = {{
-    {{{ 64.0, 104.0}, {160.0, 200.0}, {192.0, 232.0}}},  // wall 0 (wx=56)
-    {{{192.0, 232.0}, { -1.0,  -1.0}, { -1.0,  -1.0}}},  // wall 1 (wx=104)
-    {{{ 64.0, 104.0}, { 96.0, 136.0}, { -1.0,  -1.0}}},  // wall 2 (wx=152)
-    {{{128.0, 168.0}, {160.0, 200.0}, { -1.0,  -1.0}}},  // wall 3 (wx=200)
-    {{{ 64.0, 104.0}, { 96.0, 136.0}, {160.0, 200.0}}},  // wall 4 (wx=248)
-    {{{ 96.0, 136.0}, { -1.0,  -1.0}, { -1.0,  -1.0}}},  // wall 5 (wx=296)
-    {{{128.0, 168.0}, {160.0, 200.0}, { -1.0,  -1.0}}},  // wall 6 (wx=344)
-    {{{ 64.0, 104.0}, {192.0, 232.0}, { -1.0,  -1.0}}},  // wall 7 (wx=392)
-}};
+constexpr double kBonusCamLeftStopWx = 105.0;
+constexpr double kBonusCamRightStopWx = 337.0;
+constexpr double kBonusCamMaxScrollPx = 232.0;
 
 struct BonusTrampolineDef {
     std::size_t shaft_idx;
@@ -136,7 +118,7 @@ constexpr std::array<double, 11> kCeilingBounceDy = {
     -2.0, -3.0, -4.0, -5.0, -5.0, -5.0, -5.0, -4.0, -3.0, -2.0, 0.0,
 };
 // The ceiling is met when Mappy is at or above this height before a rising step.
-constexpr double kCeilingMeetUy = 39.0;
+constexpr double kCeilingMeetUy = 40.0;
 // He lands on a trampoline once a falling step reaches this far above its line.
 constexpr double kTrampolineContactDy = 21.0;
 constexpr int kTrampolineLandPoints = 10;
@@ -145,8 +127,6 @@ constexpr double kTearFirstDy = 3.0;
 constexpr double kTearSecondDy = 2.0;
 
 constexpr double kShaftSpeedPxPerSec = 2.0 / kSimStepSec;
-constexpr double kLeapDurationSec = 24.0 * kSimStepSec;
-constexpr double kWallReboundDurationSec = 6.0 * kSimStepSec;
 
 // Positions are the course's own x; the pictures sit 1 px left (Mappy, Goro) or right (balloons).
 constexpr double kActorDrawDx = -1.0;
@@ -225,34 +205,83 @@ constexpr double kBalloonHitDxHigh = 7.0;
 constexpr double kGoroBalloonHitDxLow = -16.0;
 constexpr double kGoroBalloonHitDxHigh = 15.0;
 
-template <std::size_t N>
-Vec2d interpolate_2d(const std::array<Vec2d, N>& samples, double sample_pos) {
-    const double clamped = std::clamp(sample_pos, 0.0, static_cast<double>(N - 1));
-    const std::size_t i0 = static_cast<std::size_t>(std::floor(clamped));
-    if (i0 + 1 >= N) {
-        return samples.back();
-    }
-    const double frac = clamped - static_cast<double>(i0);
-    return {
-        samples[i0].x + (samples[i0 + 1].x - samples[i0].x) * frac,
-        samples[i0].y + (samples[i0 + 1].y - samples[i0].y) * frac,
-    };
+bool is_wall_column(int col) {
+    return col >= 1 && col <= 55 && (col % 6) == 1;
 }
 
-bool is_wall_gap_open(std::size_t wall_idx, double actor_uy) {
-    if (wall_idx >= kWallGaps.size()) {
+bool wall_gap_open_at_row(int col, int row) {
+    switch (col) {
+        case 7:
+            return (row >= 6 && row <= 10) || (row >= 18 && row <= 26);
+        case 13:
+            return row >= 22 && row <= 26;
+        case 19:
+            return row >= 6 && row <= 14;
+        case 25:
+            return row >= 14 && row <= 22;
+        case 31:
+            return (row >= 6 && row <= 14) || (row >= 18 && row <= 22);
+        case 37:
+            return row >= 10 && row <= 14;
+        case 43:
+            return row >= 14 && row <= 22;
+        case 49:
+            return (row >= 6 && row <= 10) || (row >= 22 && row <= 26);
+        default:
+            return false;
+    }
+}
+
+bool wall_anchor_at_row(int col, int row) {
+    switch (col) {
+        case 1:
+        case 7:
+            return row == 12 || row == 13;
+        case 13:
+        case 19:
+            return row == 18 || row == 19;
+        case 31:
+        case 37:
+            return row == 16 || row == 17;
+        case 49:
+        case 55:
+            return row == 14 || row == 15;
+        default:
+            return false;
+    }
+}
+
+bool cell_blocks_upper(int col, int row) {
+    if (!is_wall_column(col) || row < 2 || row > 26) {
         return false;
     }
-    const double mid_y = actor_uy + 8.0;
-    for (const WallGapRange& g : kWallGaps[wall_idx]) {
-        if (g.uy0 < 0.0) {
-            break;
-        }
-        if (mid_y >= g.uy0 + 2.0 && mid_y <= g.uy1 - 2.0) {
-            return true;
-        }
+    return !wall_gap_open_at_row(col, row) && !wall_anchor_at_row(col, row);
+}
+
+bool cell_blocks_lower(int col, int row) {
+    if (col < 0 || col > 55 || row < 1 || row > 31) {
+        return false;
+    }
+    if (row == 1 && col >= 1 && col <= 55) {
+        return true;
+    }
+    if (is_wall_column(col)) {
+        return !wall_gap_open_at_row(col, row);
+    }
+    if (col == 0 || col == 2 || col == 6) {
+        return row >= 28;
+    }
+    if (col >= 8 && col <= 54 && ((col % 6) == 0 || (col % 6) == 2)) {
+        return row >= 29;
     }
     return false;
+}
+
+bool is_leap_blocked_by_wall(double wx, double uy, int dir) {
+    const int x_check = static_cast<int>(std::floor(wx + 1e-6)) + (dir > 0 ? 15 : 0);
+    const int col = x_check / 8;
+    const int row = (static_cast<int>(std::floor(uy + 1e-6)) - 16) / 8;
+    return cell_blocks_upper(col, row) || cell_blocks_lower(col, row + 1);
 }
 
 }  // namespace
@@ -404,7 +433,7 @@ void BonusRoundScene::setup_course() {
     arc_origin_wx_ = mappy_wx_;
     arc_origin_uy_ = mappy_uy_;
     arc_dir_ = -1;
-    rebound_checked_ = false;
+    arc_step_ = 0;
 
     camera_.reset(232.0);
     camera_.lock_at(232.0);
@@ -420,7 +449,6 @@ void BonusRoundScene::award_points(int points) {
 }
 
 void BonusRoundScene::update_camera() {
-    camera_.follow(mappy_wx_);
 }
 
 void BonusRoundScene::check_balloon_pops() {
@@ -468,7 +496,41 @@ void BonusRoundScene::advance_pose() {
     anim_count_ = (anim_count_ - 1) & 0xFF;
     if ((anim_count_ & 2) != 0) {
         mappy_pose_ = 4 + ((anim_count_ >> 2) & 1);
+        mappy_facing_right_ = false;
     }
+}
+
+void BonusRoundScene::sync_shaft_idx() {
+    shaft_idx_ = static_cast<std::size_t>(
+        std::clamp(static_cast<int>(std::lround((mappy_wx_ - 28.0) / 48.0)), 0, 8));
+}
+
+void BonusRoundScene::start_shaft_fall_from_arc() {
+    mappy_state_ = MappyState::ShaftFall;
+    state_sec_ = 0.0;
+    fall_start_pending_ = false;
+    anim_count_ = 0;
+    mappy_uy_ = 2.0 * std::floor(mappy_uy_ / 2.0 + 1e-9) + 2.0;
+    mappy_pose_ = 4;
+    sync_shaft_idx();
+}
+
+void BonusRoundScene::scroll_camera_for_move(int dir, double dx) {
+    double scroll = camera_.scroll_px();
+    if (dir < 0) {
+        if (mappy_wx_ <= kBonusCamLeftStopWx + 1e-6) {
+            scroll = 1.0;
+        } else if (mappy_wx_ < kBonusCamRightStopWx - 1e-6) {
+            scroll = std::max(1.0, scroll - dx);
+        }
+    } else if (dir > 0) {
+        if (mappy_wx_ >= kBonusCamRightStopWx - 1e-6) {
+            scroll = kBonusCamMaxScrollPx;
+        } else if (mappy_wx_ > kBonusCamLeftStopWx + 1e-6) {
+            scroll = std::min(kBonusCamMaxScrollPx, scroll + dx);
+        }
+    }
+    camera_.set_scroll(scroll);
 }
 
 void BonusRoundScene::step_mappy(double dt_sec) {
@@ -487,7 +549,6 @@ void BonusRoundScene::step_mappy(double dt_sec) {
 void BonusRoundScene::step_mappy_motion(double dt_sec) {
     switch (mappy_state_) {
         case MappyState::ShaftFall: {
-            const double prev_uy = mappy_uy_;
             const int prev_anim_count = anim_count_;
             const int prev_pose = mappy_pose_;
             if (fall_start_pending_) {
@@ -501,28 +562,17 @@ void BonusRoundScene::step_mappy_motion(double dt_sec) {
                 advance_pose();
             }
 
-            if (live_move_x_ != 0 && mappy_uy_ < 220.0) {
-                mappy_facing_right_ = (live_move_x_ > 0);
-                arc_dir_ = live_move_x_;
-                arc_origin_wx_ = kShaftCenterWx[shaft_idx_];
-                arc_origin_uy_ = mappy_uy_;
-                mappy_state_ = MappyState::LeapArc;
-                state_sec_ = 0.0;
-                rebound_checked_ = false;
-                return;
-            }
-
-            // Check landing onto any trampoline in this shaft that is not torn.
+            // Check landing onto any trampoline whose horizontal course span catches Mappy.
+            const int mappy_col = static_cast<int>(std::floor(mappy_wx_ + 8.0 + 1e-6)) / 8;
+            const int mappy_row = static_cast<int>(std::floor(mappy_uy_ + 1e-6)) / 8;
             for (std::size_t ti = 0; ti < trampolines_.size(); ++ti) {
-                if (kBonusTrampolines[ti].shaft_idx != shaft_idx_) {
-                    continue;
-                }
                 Trampoline& tr = trampolines_[ti];
                 if (tr.is_broken()) {
                     continue;
                 }
-                const double contact_uy = tr.uy() - kTrampolineContactDy;
-                if (prev_uy < contact_uy - 1e-6 && mappy_uy_ + 1e-6 >= contact_uy) {
+                const int tramp_col = static_cast<int>(kBonusTrampolines[ti].wx) / 8;
+                const int tramp_row = static_cast<int>(kBonusTrampolines[ti].uy - kTrampolineContactDy) / 8;
+                if (mappy_row == tramp_row && mappy_col >= tramp_col && mappy_col <= tramp_col + 3) {
                     award_points(kTrampolineLandPoints);  // the torn landing scores too
                     // The landing step is a dip step: the pose counter does not count.
                     anim_count_ = prev_anim_count;
@@ -590,7 +640,7 @@ void BonusRoundScene::step_mappy_motion(double dt_sec) {
         case MappyState::TrampolineRise: {
             state_sec_ += dt_sec;
             // The ceiling is looked for before this step's rise.
-            if (mappy_uy_ < kCeilingMeetUy + 1.0 - 1e-6) {
+            if (mappy_uy_ <= kCeilingMeetUy + 1e-6) {
                 ceil_base_uy_ = mappy_uy_;
                 ceiling_step_ = 0;
                 mappy_uy_ = ceil_base_uy_ + kCeilingBounceDy[0];
@@ -598,19 +648,18 @@ void BonusRoundScene::step_mappy_motion(double dt_sec) {
                 state_sec_ = 0.0;
                 return;
             }
-            mappy_uy_ -= kShaftSpeedPxPerSec * dt_sec;
-            advance_pose();
-
-            if (live_move_x_ != 0 && mappy_uy_ < 220.0 && mappy_uy_ > 44.0) {
+            if (live_move_x_ != 0) {
                 mappy_facing_right_ = (live_move_x_ > 0);
-                arc_dir_ = live_move_x_;
-                arc_origin_wx_ = kShaftCenterWx[shaft_idx_];
+                arc_dir_ = (live_move_x_ > 0) ? 1 : -1;
+                arc_origin_wx_ = mappy_wx_;
                 arc_origin_uy_ = mappy_uy_;
+                arc_step_ = 0;
                 mappy_state_ = MappyState::LeapArc;
                 state_sec_ = 0.0;
-                rebound_checked_ = false;
                 return;
             }
+            mappy_uy_ -= kShaftSpeedPxPerSec * dt_sec;
+            advance_pose();
             return;
         }
 
@@ -629,52 +678,45 @@ void BonusRoundScene::step_mappy_motion(double dt_sec) {
         }
 
         case MappyState::LeapArc: {
-            state_sec_ += dt_sec;
-            const double t = std::min(1.0, state_sec_ / kLeapDurationSec);
-            const Vec2d off = interpolate_2d(kLeapArc, t * (kLeapArc.size() - 1));
-            mappy_wx_ = arc_origin_wx_ + arc_dir_ * off.x;
-            mappy_uy_ = std::clamp(arc_origin_uy_ + off.y, 28.0, 250.0);
-
-            if (!rebound_checked_ && t >= 0.35) {
-                rebound_checked_ = true;
-                bool pass = false;
-                if (arc_dir_ < 0 && shaft_idx_ > 0) {
-                    pass = is_wall_gap_open(shaft_idx_ - 1, mappy_uy_);
-                } else if (arc_dir_ > 0 && shaft_idx_ + 1 < kShaftCenterWx.size()) {
-                    pass = is_wall_gap_open(shaft_idx_, mappy_uy_);
-                }
-                if (!pass) {
-                    arc_origin_wx_ = mappy_wx_;
-                    arc_origin_uy_ = mappy_uy_;
-                    mappy_state_ = MappyState::WallRebound;
-                    state_sec_ = 0.0;
-                    return;
-                }
+            if (is_leap_blocked_by_wall(mappy_wx_, mappy_uy_, arc_dir_)) {
+                arc_origin_wx_ = mappy_wx_;
+                arc_origin_uy_ = mappy_uy_;
+                arc_step_ = 0;
+                mappy_state_ = MappyState::WallRebound;
+                state_sec_ = 0.0;
+                return;
             }
 
-            if (state_sec_ + 1e-9 >= kLeapDurationSec) {
-                if (arc_dir_ < 0 && shaft_idx_ > 0) {
-                    --shaft_idx_;
-                } else if (arc_dir_ > 0 && shaft_idx_ + 1 < kShaftCenterWx.size()) {
-                    ++shaft_idx_;
-                }
-                mappy_wx_ = kShaftCenterWx[shaft_idx_];
-                mappy_state_ = MappyState::ShaftFall;
+            ++arc_step_;
+            const Vec2d& off = kLeapArc[static_cast<std::size_t>(arc_step_)];
+            mappy_wx_ = arc_origin_wx_ + arc_dir_ * off.x;
+            mappy_uy_ = arc_origin_uy_ + off.y;
+            scroll_camera_for_move(arc_dir_, 2.0);
+            sync_shaft_idx();
+
+            if (arc_step_ >= static_cast<int>(kLeapArc.size()) - 1) {
+                start_shaft_fall_from_arc();
+                return;
+            }
+            if (mappy_wx_ <= 5.0 || mappy_wx_ >= 435.0) {
+                arc_origin_wx_ = mappy_wx_;
+                arc_origin_uy_ = mappy_uy_;
+                arc_step_ = 0;
+                mappy_state_ = MappyState::WallRebound;
                 state_sec_ = 0.0;
             }
             return;
         }
 
         case MappyState::WallRebound: {
-            state_sec_ += dt_sec;
-            const double t = std::min(1.0, state_sec_ / kWallReboundDurationSec);
-            const Vec2d off = interpolate_2d(kWallReboundArc, t * (kWallReboundArc.size() - 1));
+            ++arc_step_;
+            const Vec2d& off = kWallReboundArc[static_cast<std::size_t>(arc_step_)];
             mappy_wx_ = arc_origin_wx_ + arc_dir_ * off.x;
             mappy_uy_ = arc_origin_uy_ + off.y;
-            if (state_sec_ + 1e-9 >= kWallReboundDurationSec) {
-                mappy_wx_ = kShaftCenterWx[shaft_idx_];
-                mappy_state_ = MappyState::ShaftFall;
-                state_sec_ = 0.0;
+            scroll_camera_for_move(-arc_dir_, 2.0);
+            sync_shaft_idx();
+            if (arc_step_ >= static_cast<int>(kWallReboundArc.size()) - 1) {
+                start_shaft_fall_from_arc();
             }
             return;
         }

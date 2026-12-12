@@ -19,6 +19,30 @@
 
 ## บันทึก
 
+### 2026-12-12: แก้ด่านโบนัสให้เลี้ยวกระโดดกลางอากาศได้เฉพาะตอนดีดขึ้นตรงกับ MAME
+
+**สาขาและ commit ล่าสุด** `reimpl` `d25f578` ("Match MAME on game end / name entry with credits remaining (and fix bg_clip_w on SDL3)")
+**ทำอะไรไป**
+- ตรวจ ROM (`$E82D–$E8FE`, `$EA31–$EC4A`, `$D156–$D172`, `$F047–$F1A5`) และทดสอบกับ MAME จริงในด่านโบนัส (`state 5` ตก vs `state 7` ดีดขึ้น vs `state 9/10` กระโดด `$D156` vs `state 8/11` สะท้อนกำแพง `$D169`):
+  - **ตอนตก (`state 5`, `$E82D`):** ล้างทิศทาง (`$E831: CLR $D,X`) และไม่อ่านปุ่มซ้าย/ขวาตลอดช่วงตก — Mappy **เลี้ยวกลางอากาศไม่ได้ขณะตก**
+  - **ตอนดีดขึ้น (`state 7`, `$EA7E`):** อ่านทิศทางก่อนเลื่อนขึ้น 2 px เมื่อกดซ้าย/ขวาจะล็อกท่า 7 และค้างอยู่กับที่ 1 สเต็ปแล้วจึงเริ่มตาราง `$D156` ในสเต็ปถัดไป (ในด่านโบนัส `<$29 = 1` จึงผ่าน `$EAA6: CMPB #$D0` ทุกความสูงขณะดีดขึ้น ไม่มีขีดจำกัด `uy < 220` หรือ `uy > 44` ยกเว้นเฟรมค้างหลังจม `$EA29` และเมื่อถึงเพดาน `$EA31: y <= $18` / `uy <= 40`)
+  - **การตรวจกำแพง การสะท้อน และพิกัด `x`:** ระหว่าง `$D156` ตรวจตารางช่องฉากทีละขั้นตาม `$F047` + `$EB51–$EB76` (รวมเสายึดแทรมโพลีนลอย, คานเพดาน, ขอบบ่อล่าง และขอบนอก `<= 5` / `>= $1B3`), เมื่อชนกำแพงค้าง 1 สเต็ปแล้วสะท้อนด้วย `$D169` (`6` ขั้น `dx = ∓12, dy = +4`) และเริ่มตก `$E82D` ในขั้นสุดท้ายทันที **โดยไม่ดีด `x` กลับเข้ากลางปล่อง**; การรับบนแทรมโพลีนจับจากช่วงคอลัมน์ 4 ไทล์ตาม `x` จริง และกล้องตามเมื่อ `105 < x < 337`
+- แก้ `reimpl/src/scenes/bonus_round_scene.{hpp,cpp}` ให้ตรงทุกข้อโดยคงศัพท์เกมสมัยใหม่ทั้งไฟล์ (`check_reimpl_clean_source` ผ่าน)
+- บันทึก MAME poke digest ชุดใหม่ `tests/masters/pokes/bonus-steer.sha256` (`tests/masters/states/bonus-steer.inputs`, เฟรม `2118–2460`) ครอบคลุมกดเลี้ยวตอนตก, ดีดขึ้นชนกำแพงคั่น, ชนกำแพงนอกขวาพร้อมคง `flip`, ทะลุช่องเปิดบน/กลาง, กดเลี้ยวที่ก้นปล่อง (`uy = 225`), และกล้องเลื่อนซ้าย-ขวา และเพิ่มเข้า `check_poke_runs()` ใน `tests/check_range_and_assets.py`
+- อัปเดตเอกสาร `knowledge/maps/states.yaml` (`mappy.state`: ขยายเงื่อนไข `7 -> 9-10`, `9-10 -> 8 or 11` และเพิ่มการเปลี่ยนสถานะ `9-10 -> 5`, `8 or 11 -> 5` ในด่านโบนัส) และ `knowledge/logic/bonus-round.md`
+**ตรวจแล้ว** (รันหลังแก้โค้ด/เอกสารครั้งสุดท้ายทั้งหมด)
+- `make -j8 reimpl` ผ่าน (exit 0)
+- `python3 tests/check_range_and_assets.py` ผ่านทั้งหมด (exit 0): `check_reimpl_clean_source`, `check_bonus_round` (normal/substeps), `check_bonus_tally_perfect`, `check_bonus_goro_run`, และ `check_poke_runs` (`bonus-steer` ตรง 343/343 เฟรม ไม่มีเฟรมข้าม, พร้อมชุดอื่นๆ ทั้ง 9 ชุด)
+- `python3 tests/check_state_catalog.py` (116 variables, 81 draw rules, 1067 write sites, 24 sub-phases), `check_trace_state.py`, `check_rom_probe.py`, `check_scenarios.py`, `check_rom_map.py`, `tools/fuzz-playtest.py` (13/13) ผ่านทั้งหมด (exit 0)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ไม่มีในขอบเขตงานนี้
+**ข้อควรรู้**
+- ทดสอบกับ MAME (`tests/masters/pokes/bonus-steer.sha256`) ใช้ปุ่มกดที่เฟรม `2120–2416` (ตก, ชนกำแพงใน/นอก, ทะลุช่องเปิดไป-กลับ 2 ครั้ง, กล้องเลื่อน) โดยไม่เปิดใช้งานบ่อล่างซ้ายสุดหรือลูกโป่งแตกระหว่าง `$D156` (แม้ตาม ROM `$CEEE–$CEF2` จะตัดเข้าตกเฉพาะ `state 7` เท่านั้น)
+**งานถัดไป**
+- เลือกทิศทางถัดไปตาม `docs/roadmap.md`
+
+— ลายเซ็น: Gemini 4 Neon (High), Antigravity, 2026-12-12, conversation 689540f2-b56b-44a5-b6a2-09f4368eda96
+
 ### 2026-12-12: ป้อนชื่อเสร็จ (และ Game Over) ขณะยังมีเครดิตตรงกับ MAME + แก้ `bg_clip_w` บน SDL3
 
 **สาขาและ commit ล่าสุด** `reimpl` `97bd2ef` ("README: assets/ is in Git as pieces assembled for reimpl, not the game's own data")

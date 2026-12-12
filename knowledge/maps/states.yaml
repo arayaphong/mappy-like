@@ -398,21 +398,21 @@ variables:
         verified_by: [{scene: idle, frames: "2151"}, {scene: coin-start, frames: "1205"}]
       - from: 7
         to: 9-10
-        when: "Rising with a direction held (dir_input not 0): latched at once, 9 for left (bit 3 wins), 10 for right; in the bonus round (<$29 set) only while <$29 <= $D0"
-        reimpl: "MappyActor TrampolineRise (rise_aim_dir_ latched on input; after the deep dip from his own floor the first rise step latches)"
+        when: "Rising with a direction held (dir_input not 0): latched at once, 9 for left (bit 3 wins), 10 for right; never while falling (state 5 clears $D,X at $E831 and never reads it). In the bonus round (<$29 = 1) $EAA6 ($29 <= $D0) always passes so he can steer at any height while rising (after the dip-end hold frame $EA29 and before ceiling bounce $EA31 y <= $18)"
+        reimpl: "MappyActor TrampolineRise (rise_aim_dir_ latched on input; after the deep dip from his own floor the first rise step latches); BonusRoundScene TrampolineRise -> LeapArc (before rising step, holds 1 step in pose 7, never in ShaftFall)"
         writer_pcs: ["$EABB"]
         decided_at: ["$EA80", "$EAA4", "$EAA8", "$EAAC"]
         confidence: verified
-        evidence: ["$EA7E-$EABB", "coin-start 1206 (9)", "idle 2152 (10)", "name-entry 1583 (10, after a hop off Floor 0)"]
+        evidence: ["$EA7E-$EABB", "$E831", "coin-start 1206 (9)", "idle 2152 (10)", "name-entry 1583 (10, after a hop off Floor 0)", "bonus-steer 2120-2128 falling ignored, 2133 dip hold ignored then 2134 latched, 2302 low-rise uy 225 latched (pixel-identical 2118-2460)"]
         verified_by: [{scene: coin-start, frames: "1206"}, {scene: idle, frames: "2152"}]
       - from: 9-10
         to: 8 or 11
-        when: "Leaving, the tile ahead is $8C or $1D (or, in the bonus round, other wall tiles), or x <= 5 or >= $1B3 while the exit table plays: state XOR 1 and the rebound table $D139 plays"
-        reimpl: "MappyActor TrampolineRise -> WallRebound (no floor on that side: the exit arc 5 steps to the wall, a step held, 4 back, then the fall 3 px below the start)"
+        when: "Leaving, the tile ahead is $8C or $1D (or, in the bonus round, other wall tiles), or x <= 5 or >= $1B3 while the exit table plays: state XOR 1 and the rebound table $D139 ($D169 in bonus round) plays"
+        reimpl: "MappyActor TrampolineRise -> WallRebound (no floor on that side: the exit arc 5 steps to the wall, a step held, 4 back, then the fall 3 px below the start); BonusRoundScene LeapArc -> WallRebound (1-step hold + 6-step $D169 arc at actual x, no shaft-center snap)"
         writer_pcs: ["$EB9B"]
         decided_at: ["$EB58", "$EB5C", "$EB60", "$EBDE", "$EBE4"]
         confidence: verified
-        evidence: ["$EB51-$EB9B", "$EBD8-$EBE4", "idle 3987 (Goro $2200: 10 -> 11)", "name-entry 1596: Mappy himself: $0A -> $0B", "name-entry 1591-1601 pixel-identical with reimpl/"]
+        evidence: ["$EB51-$EB9B", "$EBD8-$EBE4", "idle 3987 (Goro $2200: 10 -> 11)", "name-entry 1596: Mappy himself: $0A -> $0B", "name-entry 1591-1601 pixel-identical with reimpl/", "bonus-steer 2142 (Wall 7 -> x 398, rebound to x 410 at 2148), 2174 (outer right wall x 426 -> rebound to x 414 at 2180), pixel-identical 2118-2460"]
         verified_by: [{scene: idle, frames: "3987"}, {scene: name-entry, frames: "1596"}]
       - from: 9-10
         to: 0
@@ -423,6 +423,24 @@ variables:
         confidence: verified
         evidence: ["$EBE7-$EBED", "idle 2177", "coin-start 1233"]
         verified_by: [{scene: idle, frames: "2177"}, {scene: coin-start, frames: "1233"}]
+      - from: 9-10
+        to: 5
+        when: "The bonus leap table $D156 ends ($2F) with <$29 != 0: immediately enters fall ($E82D) at the landed x (no shaft-center snap) from (y & $FE) + 2 in pose 4 with cnt 0"
+        reimpl: BonusRoundScene LeapArc -> ShaftFall (start_shaft_fall_from_arc)
+        writer_pcs: ["$E82F"]
+        decided_at: ["$EBD6", "$EBE9"]
+        confidence: partial
+        evidence: ["$EBE7-$EBE9", "$E82D-$E843", "bonus-steer 2232 (Shaft 8 -> Shaft 7, x 366), 2372 (Shaft 7 -> Shaft 6, x 314, camera scrolled to 208), pixel-identical 2118-2460"]
+        verified_by: [{scene: states/bonus-steer, frames: "2232", poke: "1450:2031=01,2032=01"}]
+      - from: "8 or 11"
+        to: 5
+        when: "The wall rebound table ends ($2F): immediately enters fall ($E82D) at the rebounded x from (y & $FE) + 2 in pose 4 with cnt 0 (in bonus round keeps right flip for 1 fall step until advance_pose clears it)"
+        reimpl: BonusRoundScene WallRebound -> ShaftFall (start_shaft_fall_from_arc, flip cleared on next advance_pose)
+        writer_pcs: ["$E82F"]
+        decided_at: ["$EBB9", "$EBC9"]
+        confidence: partial
+        evidence: ["$EBB7-$EBC9", "$E82D-$E843", "bonus-steer 2148 (Wall 7 rebound -> x 410), 2180 (outer right rebound -> x 414, flip 2 kept at 2180 and cleared at 2181), pixel-identical 2118-2460"]
+        verified_by: [{scene: states/bonus-steer, frames: "2148", poke: "1450:2031=01,2032=01"}]
       - from: 5
         to: 0
         when: "Cats only: falling onto a floor tile ($19, $1C, $5B) without a floor-gap fall: the cat lands (byte 27 = $FF); Mappy (byte 24 = 0) instead misses (mappy.caught)"

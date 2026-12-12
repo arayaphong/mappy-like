@@ -99,6 +99,9 @@ private:
     void step_mappy_motion(double dt_sec);
     void begin_rise();
     void advance_pose();
+    void start_shaft_fall_from_arc();
+    void scroll_camera_for_move(int dir, double dx);
+    void sync_shaft_idx();
     void check_balloon_pops();
     void update_camera();
     void advance_phase(double& remaining);
@@ -149,7 +152,7 @@ private:
     double arc_origin_wx_ = 412.0;
     double arc_origin_uy_ = 120.0;
     int arc_dir_ = -1;
-    bool rebound_checked_ = false;
+    int arc_step_ = 0;
 
     bool prestart_nudged_ = false;
     double scene_sec_ = 0.0;

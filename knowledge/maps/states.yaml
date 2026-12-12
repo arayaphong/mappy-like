@@ -4218,7 +4218,7 @@ variables:
     reimpl:
       object: CatActor
       property: chimney_wait_sec_
-      note: "A knocked cat that reaches its shaft's bottom floor (|bottom_floor_uy - uy| <= 2) stops there instead of dropping in. The chimney wait counts beats of ChimneyClock (bit 5 of $13B6) instead of seconds (enter_chimney_wait)."
+      note: "A cat knocked right that reaches its shaft's bottom floor (|bottom_floor_uy - uy| <= 2) stops there instead of dropping in; knocked left it hops in (tiles $60-$67 hop, $68-$6F stop; poke run round8, item 11 PH). The chimney wait counts beats of ChimneyClock (bit 5 of $13B6) instead of seconds (enter_chimney_wait)."
     params:
       - {name: chimney_tick, rom: 33, rom_unit: frame, reimpl: 0.5445, reimpl_unit: s, evidence: ["$EDAA-$EDB2", "enter_chimney_wait"]}
 
@@ -7696,7 +7696,7 @@ draw_rules:
     reimpl:
       object: PlayScene
       property: phase_
-      note: "Phase::GameOver: kGameOverViewStep, kGameOverClearStep, kGameOverCreditStep, kGameOverTotalSteps (kGameOverEntrySteps with a TOP 5 score); MansionWorld::step_game_over / CatActor::update_game_over (kGameOverWalkSpeedPxPerSec)"
+      note: "Phase::GameOver: kGameOverViewStep, kGameOverClearStep, kGameOverCreditStep, kGameOverTotalSteps (kGameOverEntrySteps with a TOP 5 score); MansionWorld::step_game_over / CatActor::update_game_over (kGameOverWalkSpeedPxPerSec; a cat in a shaft keeps bouncing with no ceiling tile left, turning at the height limit kNoTileCeilingUy, and a trampoline it lands on is claimed with the trampoline task off: poke run round8 3790-4100, item 11 PM)"
     params:
       - {name: game_over_walk_speed, rom: 1.5, rom_unit: px, reimpl: 1.5, reimpl_unit: px, evidence: ["$AF69-$AF74"]}
       - {name: game_over_text_hold, rom: 423, rom_unit: frame, reimpl: 6.9795, reimpl_unit: s, evidence: ["game-over 3354 -> 3777", "kGameOverClearStep"]}

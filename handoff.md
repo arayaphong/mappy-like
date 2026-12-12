@@ -19,6 +19,24 @@
 
 ## บันทึก
 
+### 2026-12-12: ข้อ 11 กลุ่ม A เสร็จ: รัน poke เริ่มรอบ 3/8/12 ตรงกับ MAME ทุกเฟรม (ยกเว้นเฟรมสร้างบ้านที่บันทึกไว้)
+
+**สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Item 11 group A: poke runs match MAME (bugs PA-PM), check_poke_runs, docs"
+**ทำอะไรไป**
+- เครื่องมือใหม่ `tools/poke-master.py` (`record` เก็บ sha256 ของภาพทุกเฟรมจาก MAME ลง `tests/masters/pokes/NAME.sha256`, `compare` เทียบกับ `reimpl/mappy`) และ master 3 รัน: `bonus-r3`, `round8`, `round12` (coin-start poke เฟรม 1450, ช่วง 1440-4100)
+- `tools/rom-probe.py` ชื่อไฟล์ผลมี sha256 ของ poke (เดิมรันที่ poke เฟรมเดียวกันใช้ไฟล์ทับกัน), `tools/cat-choices.py --poke`
+- แก้ `reimpl/` 13 เรื่อง (บั๊ก PA-PM ใน `docs/name-entry-play-fixes.md` หัวข้อ "ข้อ 11"): จังหวะเข้ารอบโบนัสหลังผ่านรอบ ผนังบ้าน B ปล่องควัน เพลงรอบโบนัส ขอบกวาดบ้าน ลำแสงบ้าน C ระฆัง แมวถูกดีดซ้ายบนพื้นช่องตัวเอง
+  การจองแทรมโพลีนตอนจับ หลังคาคู่บ้าน D พื้นกับดัก นาฬิกาประตูหลังตาย (ตอนจับไม่มีจังหวะ, เริ่มเล่นใหม่นับจังหวะในสเต็ปแรก) และแมวในช่องเด้งต่อในหน้า GAME OVER
+- `check_poke_runs` ใน `tests/check_range_and_assets.py`, เสียงรอบโบนัสใน `check_sound_events` ใช้รันจากเปิดเครื่อง (27 เหตุการณ์ ถึง 4400)
+- `states.yaml`: note ของ GameOver และแมวถูกดีด, รูปใหม่ `assets/house/roof_twin_*_top.png` (`assets.sha256` อัปเดต)
+**ตรวจแล้ว** `check_range_and_assets` (รวม `check_poke_runs`: bonus-r3 2660, round8 2655, round12 2656 เฟรม), `check_trace_state`, `check_scenarios`, `check_rom_probe`, `check_rom_map`, `check_state_catalog` ผ่านทั้งหมด fuzz 13/13
+**ข้อควรรู้**
+- เฟรมที่ข้าม: เฟรมสร้างบ้านหนึ่งเฟรมที่เกมวาดครึ่งทาง (สี attribute ค้างที่คอลัมน์แรกของหลังคา, แถวเสาแทรมโพลีนก่อนตัวเสา) รายการอยู่ใน docs ไม่กระทบความเร็วหรือ state
+- ค่า poke ฝั่ง `reimpl/` คือ `1040:clear=รอบ,0,0` เมื่อ MAME poke `$2031 = รอบ - 1`
+**งานถัดไป** ข้อ 11 กลุ่ม B: คำสั่ง `MAPPY_TEST_POKE` ใหม่สำหรับเวลา HURRY, ลูกโป่งที่แตก, ธงผ่านรอบระหว่างคลื่น และ TOP 5 แล้วอัด master ด้วย `poke-master.py record`
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-12, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-11: ข้อ 10 เสร็จ: จังหวะเสียงตรงกับคำสั่งเสียงของเกม
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Task 1 item 8: fuzz scenarios set up by pokes, 13/13 pass (problem FZ)"

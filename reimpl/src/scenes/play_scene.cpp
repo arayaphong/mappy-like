@@ -366,6 +366,16 @@ void PlayScene::test_force_clear(int round_number) {
     }
 }
 
+void PlayScene::test_set_hurry_steps(int steps, int frame_count) {
+    if (phase_ != Phase::ActivePlay || (hurry_stage_ != 0 && hurry_stage_ != 2) || steps < 1) {
+        return;
+    }
+    hurry_timer_sec_ = static_cast<double>(steps) * kSimStepSec;
+    if (frame_count >= 0) {
+        blink_base_sec_ = static_cast<double>(frame_count - 1) * kSimStepSec - play_elapsed_sec_;  // this step adds one
+    }
+}
+
 void PlayScene::set_player_controls(const PlayerInput& raw_input, bool door_pressed_edge) {
     live_move_x_ = raw_input.move_x;
     if (door_pressed_edge) {

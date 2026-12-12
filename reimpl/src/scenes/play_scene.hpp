@@ -58,6 +58,11 @@ public:
     // step just played, as if its last item had been taken (the round number is shown when the
     // next round counts on).
     void test_force_clear(int round_number);
+    // Test hook, as when the game's slow count is set: the Hurry-Up (or, after it, the coin)
+    // comes when this many more steps of play have run, this step being the first.
+    // A frame count of 0 or more also sets the step count the 1UP blink is read from (it
+    // shows while bit 4 of that count is set).
+    void test_set_hurry_steps(int steps, int frame_count);
     const BonusRoundScene& bonus_scene() const { return bonus_scene_; }
     int hurry_stage() const { return hurry_stage_; }
 

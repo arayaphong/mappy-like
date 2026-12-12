@@ -167,6 +167,9 @@ struct StateSnapshot {
 // "STEP:nametick=N,0,0" sets the name entry's free-running countdown (it runs from power-on).
 // "STEP:clear=ROUND,0,0" sets the round number and has the house count as cleared (the next round
 // comes after it, as when the last item is taken).
+// "STEP:hurry=N,COUNT,0" has the Hurry-Up (or, once it has been, the coin) come after N more
+// steps of play, the step itself the first; COUNT (unless negative) is the frame count the 1UP
+// blink reads at this step.
 struct TestPoke {
     uint64_t step = 0;
     int cat = -1;  // -1 = Mappy, -2 = pop Goro's balloon (bonus round)
@@ -209,6 +212,8 @@ std::vector<TestPoke> parse_test_pokes(const char* spec) {
                 p.cat = -5;  // wx = Goro's walk animation counter in the name entry
             } else if (w == "clear") {
                 p.cat = -7;  // wx = round number; the house counts as cleared
+            } else if (w == "hurry") {
+                p.cat = -8;  // wx = steps until the Hurry-Up (or the coin)
             }
             out.push_back(p);
         }
@@ -233,6 +238,10 @@ void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, 
         }
         if (p.cat == -7) {
             session.test_play_scene().test_force_clear(static_cast<int>(p.wx));
+            continue;
+        }
+        if (p.cat == -8) {
+            session.test_play_scene().test_set_hurry_steps(static_cast<int>(p.wx), static_cast<int>(p.uy));
             continue;
         }
         if (p.cat == -6) {

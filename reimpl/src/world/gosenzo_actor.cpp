@@ -504,7 +504,13 @@ void GosenzoActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     if (state_ == State::Inactive) {
         return;
     }
-    const double sx = cam.sprite_to_screen_x(wx_);
+    // Set up at the top of the chimney, the coin is first drawn once it has moved.
+    if (state_ == State::ShaftFall && anim_sec_ < kTimeEpsilon) {
+        return;
+    }
+    // The coin's x is the game's; its picture sits a pixel to the right of it. Its position has
+    // a fraction: the picture is at the whole pixels.
+    const double sx = cam.sprite_to_screen_x(std::floor(wx_ + 1e-6) + 1.0);
     if (sx + 16.0 <= 0.0 || sx >= kRefW) {
         return;
     }
@@ -513,7 +519,6 @@ void GosenzoActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     switch (state_) {
         case State::Walk:
         case State::DoorPause:
-        case State::Stand:
             sp = static_cast<int>(std::floor(anim_sec_ / kSpinAnimStepSec + 1e-6)) & 3;
             break;
 
@@ -522,8 +527,16 @@ void GosenzoActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
             sp = 7;
             break;
 
+        case State::Stand:  // a landing keeps the pose of the fall until the walk
         case State::ShaftFall:
-        case State::TrapFall:
+        case State::TrapFall: {
+            // The fall turns between two pictures: the first for a step, the second for three,
+            // then four steps each, counted from the coin's first move.
+            const int k = static_cast<int>(std::floor(anim_sec_ / kSimStepSec + 1e-6)) - 1;
+            sp = (k <= 0) ? 4 : 4 + ((k / 4 + 1) & 1);
+            break;
+        }
+
         case State::TrampolineDip:
         case State::TrampolineRise:
         case State::CeilingBounce:
@@ -540,7 +553,7 @@ void GosenzoActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     cmd.frame_index = sp;
     cmd.frame_w = 16;
     cmd.rel_x = sx / kRefW;
-    cmd.rel_y = Camera::to_rel_y(uy_);
+    cmd.rel_y = Camera::to_rel_y(std::floor(uy_ + 1e-6));
     cmd.flip_h = (state_ == State::HopOffLedge || state_ == State::BounceToFloor) && (arc_dir_ > 0);
     out.sprites.push_back(std::move(cmd));
 }

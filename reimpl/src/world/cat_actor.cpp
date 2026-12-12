@@ -433,7 +433,10 @@ void CatActor::enter_chimney_wait(int slot_index, bool clears_clock) {
     chimney_beats_ = 4 + std::max(0, slot_index);
     chimney_checked_step_ = ChimneyClock::steps();  // its first check is on the next step
     if (clears_clock) {
+        // The game counts the carried cat and clears the counter a step after the wave ends;
+        // its first check is the step after that.
         ChimneyClock::clear();
+        ++chimney_checked_step_;
     }
     // Only the whole pixel moves to the chimney: the fraction of a pixel stays.
     wx_ = kChimneyDropWx + (wx_ - std::floor(wx_ + 1e-9));
@@ -838,11 +841,9 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             state_sec_ += dt_sec;
             if (ChimneyClock::steps() != chimney_checked_step_) {
                 chimney_checked_step_ = ChimneyClock::steps();
-                // The step after its last beat it drops (the last beat only starts the fall).
-                if (chimney_beats_ <= 0) {
+                // It drops on its last beat.
+                if (ChimneyClock::take_beat() && --chimney_beats_ <= 0) {
                     chimney_beats_ = -1;
-                } else if (ChimneyClock::take_beat()) {
-                    --chimney_beats_;
                 }
             }
             if (chimney_beats_ < 0) {

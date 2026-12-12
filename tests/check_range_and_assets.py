@@ -1319,6 +1319,8 @@ def check_poke_runs():
     ($2031 = round - 1, $2032 = 1: the round counts as cleared), recorded from MAME frame by frame
     (tests/masters/pokes/NAME.sha256, tools/poke-master.py record), against reimpl/ from power-on
     with its clear test poke (MAPPY_TEST_POKE 1040:clear=round,0,0) and the cat picks of each run.
+    Group B sets one of the game's counters in play: the run `hurry` sets the slow count to run out
+    (MAPPY_TEST_POKE hurry=1,COUNT: the frame count $13B0 the poke also sets, read by the 1UP blink).
     Skipped frames: single house-build frames the game draws half-way (a colour attribute left over
     from the last house at the first roof column; the trampoline-post row drawn before its post)."""
     tool = ROOT / "tools" / "poke-master.py"
@@ -1326,6 +1328,8 @@ def check_poke_runs():
         ("bonus-r3", "1040:clear=2,0,0", "bonus.cat-choices", "3776", 2660),
         ("round8", "1040:clear=7,0,0", "round8.cat-choices", "1767,1768,2483,2484,3199,3200", 2655),
         ("round12", "1040:clear=11,0,0", "round12.cat-choices", "1767,1768,2350,2931,2932", 2656),
+        # Group B: the slow count ($13B8 = 1, $13B0 = $FF) set at 1450 (Hurry-Up) and at 1600 (the coin).
+        ("hurry", "1039:hurry=1,0,0;1189:hurry=1,0,0", "hurry.cat-choices", "2124,2867", 2459),
     ]
     for name, poke, picks, skip, count in runs:
         proc = subprocess.run([sys.executable, str(tool), "compare", name, "--program", str(REIMPL_BIN),

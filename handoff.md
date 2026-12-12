@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-12: ข้อ 11 กลุ่ม B ส่วนที่ 1: ตัวจับเวลา Hurry-Up ตรงกับ MAME
+
+- poke run ใหม่ `hurry` (`coin-start` + `1450:13B8=01,13B0=FF` และ `1600:13B8=01,13B0=FF`): `tests/masters/pokes/hurry.sha256` 1440-3900, `tests/masters/hurry.cat-choices`
+- `MAPPY_TEST_POKE` คำสั่งใหม่ `STEP:hurry=N,COUNT,0` (`PlayScene::test_set_hurry_steps`) ใช้ `1039:hurry=1,0,0;1189:hurry=1,0,0`
+- แก้บั๊ก PN-PS (ดู `docs/name-entry-play-fixes.md` หัวข้อ "ข้อ 11 กลุ่ม B ส่วนที่ 1"): จังหวะ 1UP หลัง poke, เหรียญ (ภาพแรก x+1 y ปัดลง ท่า), ตัวนับปล่อง `$13B6` เริ่ม 0xF0, แมวหล่นในจังหวะสุดท้าย, แมวที่คลื่นพาไปตรวจครั้งแรกช้าหนึ่งสเต็ป
+- `check_poke_runs` เพิ่มรัน `hurry` (ตรง 2459 เฟรม ข้าม 2124, 2867) อัด `tests/inputs/round18-stay.inputs` ใหม่
+- ผลการตรวจ: `check_range_and_assets`, `check_trace_state`, `check_scenarios`, `check_rom_probe`, `check_rom_map`, `check_state_catalog` ผ่านทั้งหมด, fuzz 13/13
+- งานถัดไป (ทำเมื่อเจ้าของสั่ง): กลุ่ม B ส่วนที่เหลือ ลูกโป่ง, ธงผ่านรอบระหว่างคลื่น, TOP 5
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-12, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-12: ข้อ 11 กลุ่ม A เสร็จ: รัน poke เริ่มรอบ 3/8/12 ตรงกับ MAME ทุกเฟรม (ยกเว้นเฟรมสร้างบ้านที่บันทึกไว้)
 
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` commit "Item 11 group A: poke runs match MAME (bugs PA-PM), check_poke_runs, docs"

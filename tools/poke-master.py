@@ -119,8 +119,15 @@ def cmd_compare(args):
                 else:
                     bad.append(frame)
     if bad:
+        runs = []
+        for f in bad:
+            if runs and f == runs[-1][1] + 1:
+                runs[-1][1] = f
+            else:
+                runs.append([f, f])
+        shown = [f"{a}" if a == b else f"{a}-{b}" for a, b in runs]
         print(f"{len(bad)} frames differ in {first}-{last} of poke run {args.name}: "
-              + ",".join(str(f) for f in bad[:12]) + (" ..." if len(bad) > 12 else ""))
+              + ",".join(shown[:16]) + (" ..." if len(shown) > 16 else ""))
         return 1
     print(f"Matched {matched} frames (frames {first}-{last}"
           + (f", skipped {','.join(str(f) for f in sorted(skip))}" if skip else "") + f") with poke run {args.name}")

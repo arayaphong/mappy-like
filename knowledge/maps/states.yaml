@@ -4134,7 +4134,7 @@ variables:
       - from: n
         to: n-1
         when: "Each time the free-running down counter $13B6 has lost bit 5 (it is cleared, then counts down from $FF: every 33 frames); at 0 byte 27 is cleared and the cat falls in ($E82D)"
-        reimpl: "CatActor::update_live ChimneyWait (chimney_wait_sec_ = ticks x 33 frames)"
+        reimpl: "CatActor::update_live ChimneyWait (one per ChimneyClock::take_beat; it drops on the step of its last beat)"
         writer_pcs: ["$EDB5", "$EDBB"]
         decided_at: ["$EDAD", "$EDB8"]
         confidence: verified
@@ -4188,7 +4188,7 @@ variables:
       - from: any
         to: "4, 5"
         when: "Hurry-Up reinforcements: wait ticks $13D9 + 1 = 4 for the first, 5 for the second; each tick is when $13B6 has bit 5 clear (cleared again then), so the first tick may come the next frame"
-        reimpl: "CatActor::enter_chimney_wait ((4 + slot) x 33 steps)"
+        reimpl: "CatActor::enter_chimney_wait (4 + slot beats of ChimneyClock; the first can come the next step; poke run hurry, item 11 PR-PS)"
         writer_pcs: ["$ACE9"]
         decided_at: []
         confidence: verified
@@ -6247,7 +6247,7 @@ variables:
     reimpl:
       object: GosenzoActor
       property: null
-      note: "emit_draw picks the frame from the state"
+      note: "emit_draw picks the frame from the state. Falling or standing it is frame 4 ($3C) for one step, frame 5 for three, then four each; drawn 1 px right of x at floor(y), and not drawn until it has moved once (poke run hurry, item 11 PO-PP)"
     params: []
 
   - id: gosenzo.kind
@@ -7962,7 +7962,7 @@ draw_rules:
     reimpl:
       object: PlayScene
       property: null
-      note: "one_up_blink_on (play time and blink_base_sec_) sets hud.show_1up_label. The 1UP blink runs on through the ROUND card and the house rebuild after a clear (play_elapsed_sec_), and restarts when play starts."
+      note: "one_up_blink_on (play time and blink_base_sec_) sets hud.show_1up_label. The 1UP blink runs on through the ROUND card and the house rebuild after a clear (play_elapsed_sec_), and restarts when play starts. A poke of $13B0 moves its phase too (MAPPY_TEST_POKE hurry=N,COUNT,0 sets blink_base_sec_; poke run hurry, item 11 PN)."
     params:
       - {name: one_up_blink_half, rom: 16, rom_unit: frame, reimpl: 0.264, reimpl_unit: s, evidence: ["$C801 (bit 4 of $13B0)"]}
 

@@ -19,6 +19,16 @@
 
 ## บันทึก
 
+### 2026-12-12: ข้อ 11 กลุ่ม B ส่วนที่ 2: ลูกโป่งที่แตกในรอบโบนัสตรงกับ MAME
+
+- poke run ใหม่ `bonus-pop5` (`3100:139E=05`) และ `bonus-perfect` (`3100:139E=10,139F=01,2032=01`) ต่อจากการเข้ารอบโบนัสแบบ `bonus-r3`: `tests/masters/pokes/*.sha256` 3080-4100
+- `MAPPY_TEST_POKE` คำสั่งใหม่ `STEP:pops=TOTAL,GORO,0` (`BonusRoundScene::test_set_pop_count`) ตั้งตัวนับอย่างเดียว ลูกโป่งบนจอไม่หาย (คำสั่ง `reds=` เดิมแตกลูกโป่งจริง ภาพ 3100-3135 จึงต่าง)
+- ไม่เจอบั๊กใน `reimpl/` ทั้งสองรันตรง 1020 เฟรม (ข้าม 3776) เพิ่มใน `check_poke_runs` แล้ว บันทึกที่ `docs/name-entry-play-fixes.md` หัวข้อ "ข้อ 11 กลุ่ม B ส่วนที่ 2"
+- ผลการตรวจ: `check_range_and_assets` ผ่านทั้งหมด
+- งานถัดไป (ทำเมื่อเจ้าของสั่ง): กลุ่ม B ส่วนที่ 3 ธงผ่านรอบระหว่างคลื่น และส่วนที่ 4 TOP 5
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-12, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-12: ข้อ 11 กลุ่ม B ส่วนที่ 1: ตัวจับเวลา Hurry-Up ตรงกับ MAME
 
 - poke run ใหม่ `hurry` (`coin-start` + `1450:13B8=01,13B0=FF` และ `1600:13B8=01,13B0=FF`): `tests/masters/pokes/hurry.sha256` 1440-3900, `tests/masters/hurry.cat-choices`

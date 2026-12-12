@@ -170,6 +170,8 @@ struct StateSnapshot {
 // "STEP:hurry=N,COUNT,0" has the Hurry-Up (or, once it has been, the coin) come after N more
 // steps of play, the step itself the first; COUNT (unless negative) is the frame count the 1UP
 // blink reads at this step.
+// "STEP:pops=TOTAL,GORO,0" sets the bonus round's popped count (Goro's included when GORO is 1);
+// the balloons stay as they are.
 struct TestPoke {
     uint64_t step = 0;
     int cat = -1;  // -1 = Mappy, -2 = pop Goro's balloon (bonus round)
@@ -212,6 +214,8 @@ std::vector<TestPoke> parse_test_pokes(const char* spec) {
                 p.cat = -5;  // wx = Goro's walk animation counter in the name entry
             } else if (w == "clear") {
                 p.cat = -7;  // wx = round number; the house counts as cleared
+            } else if (w == "pops") {
+                p.cat = -9;  // wx = balloons popped in all, uy = 1 when Goro's is one of them
             } else if (w == "hurry") {
                 p.cat = -8;  // wx = steps until the Hurry-Up (or the coin)
             }
@@ -234,6 +238,10 @@ void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, 
         }
         if (p.cat == -3) {
             session.test_play_scene().test_bonus_scene().test_pop_red_balloons(static_cast<int>(p.wx), p.dir > 0);
+            continue;
+        }
+        if (p.cat == -9) {
+            session.test_play_scene().test_bonus_scene().test_set_pop_count(static_cast<int>(p.wx), p.uy > 0.5);
             continue;
         }
         if (p.cat == -7) {

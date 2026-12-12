@@ -362,6 +362,12 @@ void BonusRoundScene::test_pop_red_balloons(int count, bool count_goro) {
     }
 }
 
+void BonusRoundScene::test_set_pop_count(int total, bool goro) {
+    goro_popped_ = goro;
+    goro_count_ = goro ? 1 : 0;
+    red_popped_ = std::max(0, total - goro_count_);
+}
+
 void BonusRoundScene::setup_course() {
     trampolines_.clear();
     for (const BonusTrampolineDef& def : kBonusTrampolines) {

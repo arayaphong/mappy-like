@@ -32,6 +32,8 @@ public:
     // Test hook: pop Goro's balloon now, as if Mappy had reached it (only while playing).
     void test_pop_goro_balloon();
     void test_pop_red_balloons(int count, bool count_goro);
+    // Sets the popped count (Goro's included when goro is set) and leaves the balloons drawn.
+    void test_set_pop_count(int total, bool goro);
     double goro_wx() const { return goro_wx_; }
     double goro_uy() const { return goro_uy_; }
 

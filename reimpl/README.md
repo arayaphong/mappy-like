@@ -1,0 +1,89 @@
+# reimpl: บิลด์และรันเกม
+
+`reimpl/` คือ Mappy ที่เขียนใหม่ด้วย C++17 และ SDL2 ไม่ได้จำลองบอร์ด ไม่ต้องใช้ ROM หรือ MAME ในการเล่น
+ภาพ เสียง และฟอนต์ที่เกมใช้อยู่ใน `assets/` ของ repo แล้ว
+
+เกมเปิดเป็นหน้าต่าง จึงต้องรันบนเครื่องที่มีจอ เครื่องเซิร์ฟเวอร์หรือ cloud ที่ไม่มีจอเปิดได้แค่โหมด `--headless` (สำหรับทดสอบ)
+
+## สิ่งที่ต้องมี
+
+- คอมไพเลอร์ C++17 (`g++` หรือ `clang++`), `make`, `pkg-config`
+- SDL2 และ SDL2_ttf
+- SDL2_image (ถ้าไม่มี จะใช้ libpng แทน)
+
+ติดตั้งตามระบบ:
+
+| ระบบ | คำสั่ง |
+|---|---|
+| macOS (Homebrew) | `brew install sdl2 sdl2_ttf sdl2_image pkg-config` |
+| Ubuntu / Debian | `sudo apt install build-essential pkg-config libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev` |
+| Fedora | `sudo dnf install gcc-c++ make pkgconf-pkg-config SDL2-devel SDL2_ttf-devel SDL2_image-devel` |
+| Windows | ใช้ WSL2 (Ubuntu) แล้วติดตั้งแบบ Ubuntu (Windows 11 เปิดหน้าต่างจาก WSL ได้เลย) |
+
+## บิลด์
+
+จากรากของ repo:
+
+```
+make reimpl
+```
+
+หรือใน `reimpl/`:
+
+```
+cd reimpl
+make
+```
+
+ได้ไฟล์ `reimpl/mappy` (ไฟล์ object อยู่ใน `build/reimpl/` นอก Git)
+
+## รัน
+
+```
+./reimpl/mappy
+```
+
+เกมเริ่มที่ฉากเปิดเครื่องแล้ววนฉาก attract (title, starring, how-to, demo, TOP 5) เหมือนเครื่องจริง
+หยอดเหรียญแล้วกดเริ่มเพื่อเล่น เกมหา `assets/` เองจากที่อยู่ของไฟล์ `mappy` ถ้าย้ายไฟล์ไปที่อื่นให้ใส่ `--assets <dir>`
+
+ตัวเลือกที่ใช้บ่อย:
+
+| ตัวเลือก | ความหมาย |
+|---|---|
+| `--scale N` | ขยายหน้าต่าง N เท่า (ค่าเริ่ม 3) |
+| `--scene NAME` | เริ่มที่ฉากนั้นเลย เช่น `play` (เข้าเล่นทันที), `bonus` (รอบโบนัส), `title`, `demo-play`, `top5` |
+| `--round N` | ด่านเริ่มต้นตอนเล่น (1-99) |
+| `--fps N` | จำกัดเฟรมเรต (0 = ตาม VSync ค่าเริ่ม) |
+| `--no-vsync` | ปิด VSync |
+| `--help` | แสดงตัวเลือกทั้งหมด |
+
+ตัวอย่าง: เข้าเล่นด่าน 5 ทันทีในหน้าต่างขยาย 4 เท่า
+
+```
+./reimpl/mappy --scene play --round 5 --scale 4
+```
+
+## ปุ่มควบคุม
+
+| ปุ่ม | หน้าที่ |
+|---|---|
+| `5` หรือ `C` | หยอดเหรียญ |
+| `1` หรือ `Enter` | เริ่มเกม 1 คน |
+| `←` `→` หรือ `A` `D` | เดินซ้ายขวา (บนแทรมโพลีน: เลือกทางออก) |
+| `Space`, `Z` หรือ `Ctrl ซ้าย` | เปิดหรือปิดประตู |
+| `R` | เริ่มใหม่ที่ฉากเริ่มต้น |
+| `N` หรือ `Tab` | ข้ามไปฉากถัดไป |
+| `L` | เปิดหรือปิดการวนฉากอัตโนมัติ |
+| `Esc` | ออก |
+
+## ปัญหาที่พบบ่อย
+
+- `Package sdl2 was not found` ตอน `make`: ยังไม่ได้ติดตั้ง SDL2 แบบ dev หรือ `pkg-config` หาไม่เจอ
+  (macOS ที่ใช้ Homebrew บน Apple Silicon อาจต้อง `export PKG_CONFIG_PATH=/opt/homebrew/lib/pkgconfig`)
+- เปิดแล้วไม่มีหน้าต่าง หรือขึ้นว่าหาจอไม่เจอ: เครื่องไม่มีจอ (เช่น SSH หรือ cloud) ให้รันบนเครื่องที่มีจอ
+- ไม่มีภาพหรือเสียง: ตรวจว่ามีโฟลเดอร์ `assets/` อยู่ข้าง `reimpl/` หรือใส่ `--assets <dir>`
+
+## สำหรับนักพัฒนา
+
+การเทียบกับเกมต้นฉบับ (MAME) และชุดทดสอบอยู่ใน `README.md` ที่รากของ repo
+(`tools/pixel-diff.py`, `tools/poke-master.py`, `tests/check_range_and_assets.py`)

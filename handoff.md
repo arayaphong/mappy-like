@@ -19,6 +19,15 @@
 
 ## บันทึก
 
+### 2026-12-12: คู่มือบิลด์และรันเกม `reimpl/README.md`
+
+- เพิ่ม `reimpl/README.md` (ภาษาไทย): สิ่งที่ต้องติดตั้ง (macOS, Ubuntu/Debian, Fedora, Windows ผ่าน WSL2), `make reimpl`, ตัวเลือก `--scale`/`--scene`/`--round`/`--fps`, ปุ่มควบคุม, ปัญหาที่พบบ่อย
+- `README.md` แถว `make reimpl` ลิงก์ไปคู่มือนี้
+- ตรวจแล้ว: `make reimpl` ที่รากของ repo บิลด์ได้ และ `reimpl/mappy --scene play --round 5 --headless 10 --trace-state ...` รันผ่าน (เปิดหน้าต่างจริงบนเครื่องนี้ไม่ได้ เพราะ cloud ไม่มีจอ)
+- ข้อควรรู้: `README.md` บรรทัดต้นบอกว่า assets อยู่นอก Git แต่ `assets/` มีใน Git 72 ไฟล์ (คู่มือใหม่เขียนตามที่มีจริง) ยังไม่ได้แก้บรรทัดนั้น
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-12, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-12: ข้อ 11 กลุ่ม B ส่วนที่ 4: ตาราง TOP 5 หลักใหญ่ตรงกับ MAME (กลุ่ม B ครบ)
 
 - poke run ใหม่ `top5-big` (idle `5530:1460=12,...,1469=00`: แถว 1 คะแนน 1234560 ด่าน 123 แถว 2 คะแนน 200870): `tests/masters/pokes/top5-big.sha256` 5520-6311

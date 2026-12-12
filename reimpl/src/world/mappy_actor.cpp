@@ -320,7 +320,8 @@ void MappyActor::update(double dt_sec,
         turn_shows_late_ = false;
     }
     if (state_ != State::ShaftFall && state_ != State::TrampolineDip
-        && state_ != State::TrampolineRise && state_ != State::WallRebound) {
+        && state_ != State::TrampolineRise && state_ != State::WallRebound
+        && state_ != State::FallThrough) {
         rebound_fall_ = false;
     }
     if (state_ == State::Hidden || dt_sec <= 0.0) {
@@ -487,7 +488,9 @@ void MappyActor::update(double dt_sec,
                 landed_on_trampoline_ = !entry_jump_;  // the 4th landing still scores
                 fall_out_uy_ = fall_out_uy_for(sh);
                 state_sec_ = 0.0;
-                fall_start_uy_ = contact_uy;
+                // The sink starts from where this step's fall took him (past the contact
+                // height when the fall was already there, as after a wall rebound).
+                fall_start_uy_ = std::max(contact_uy, std::floor(next_uy + 1e-6));
                 fall_contact_step_ = 0;
                 uy_ = fall_through_uy(0);
             } else if (next_uy + 1e-6 >= contact_uy) {
@@ -538,11 +541,13 @@ void MappyActor::update(double dt_sec,
 
             if (!rise_exit_ready_) {
 
+                bool latched_now = false;
                 if (rise_aim_dir_ == 0 && input.move_x != 0) {
                     // Taking a direction costs the step: he holds his height on it.
                     rise_aim_dir_ = (input.move_x > 0) ? 1 : -1;
                     facing_right_ = (rise_aim_dir_ > 0);
                     rise_latch_sec_ += dt_sec;
+                    latched_now = true;
                 }
 
                 const double candidate_uy = rise_base_uy_ - shaft_speed_px_per_sec_ * (state_sec_ - rise_latch_sec_);
@@ -575,7 +580,7 @@ void MappyActor::update(double dt_sec,
                                 uy_ = fl_uy - 3.0;
                                 return;
                             }
-                            if (fl_idx >= 0 && candidate_uy - 1e-6 <= fl_uy - 5.0
+                            if (!latched_now && fl_idx >= 0 && candidate_uy - 1e-6 <= fl_uy - 5.0
                                 && candidate_uy >= fl_uy - 7.0 - 1e-6) {
                                 target_floor_idx_ = fl_idx;
                                 bounce_base_uy_ = fl_uy;
@@ -591,7 +596,7 @@ void MappyActor::update(double dt_sec,
                                 return;
                             }
                             // No floor that side: the same exit starts and meets the wall.
-                            if (fl_idx < 0 && candidate_uy - 1e-6 <= fl_uy - 5.0
+                            if (!latched_now && fl_idx < 0 && candidate_uy - 1e-6 <= fl_uy - 5.0
                                 && candidate_uy >= fl_uy - 7.0 - 1e-6) {
                                 arc_origin_wx_ = sh.actor_center_wx;
                                 arc_origin_uy_ = fl_uy - 3.0;
@@ -604,26 +609,16 @@ void MappyActor::update(double dt_sec,
                             }
                         } else if (candidate_uy - 1e-6 <= fl_uy - 1.0
                                    && candidate_uy >= fl_uy - 4.0 - 1e-6) {
-                            if (fl_idx >= 0) {
-                                // The game looks at his height before each step: 1 to 3 px above
-                                // the floor line he is pulled to 3 px above it and goes out on the
-                                // next step. A rise that only now gets there shows this step's
-                                // height first.
-                                const bool caught_now = std::floor(candidate_uy + 1e-6) < fl_uy - 3.0;
-                                uy_ = caught_now ? fl_uy - 3.0 : candidate_uy;
-                                bounce_base_uy_ = fl_uy;
-                                target_floor_idx_ = fl_idx;
-                                rise_stall_sec_ = caught_now ? 2.0 * dt_sec : dt_sec;
-                                rise_exit_ready_ = true;
-                                return;
-                            }
-                            arc_origin_wx_ = sh.actor_center_wx;
-                            arc_origin_uy_ = fl_uy - 3.0;
-                            arc_dir_ = rise_aim_dir_;
-                            state_ = State::WallRebound;
-                            state_sec_ = 0.0;
-                            wx_ = arc_origin_wx_ + arc_dir_ * kWallReboundArc[0].x;
-                            uy_ = arc_origin_uy_ + kWallReboundArc[0].y;
+                            // The game looks at his height before each step: 1 to 3 px above
+                            // the floor line he is pulled to 3 px above it and goes out on the
+                            // next step (turning back at once when there is no floor that side).
+                            // A rise that only now gets there shows this step's height first.
+                            const bool caught_now = std::floor(candidate_uy + 1e-6) < fl_uy - 3.0;
+                            uy_ = caught_now ? fl_uy - 3.0 : candidate_uy;
+                            bounce_base_uy_ = fl_uy;
+                            target_floor_idx_ = fl_idx;
+                            rise_stall_sec_ = caught_now ? 2.0 * dt_sec : dt_sec;
+                            rise_exit_ready_ = true;
                             return;
                         }
                     }
@@ -633,6 +628,14 @@ void MappyActor::update(double dt_sec,
                 rise_stall_sec_ += dt_sec;
                 if (rise_stall_sec_ + kTimeEpsilon < kRiseStallDurationSec) {
                     uy_ = bounce_base_uy_ - 3.0;
+                } else if (target_floor_idx_ < 0) {
+                    arc_origin_wx_ = sh.actor_center_wx;
+                    arc_origin_uy_ = bounce_base_uy_ - 3.0;
+                    arc_dir_ = rise_aim_dir_;
+                    state_ = State::WallRebound;
+                    state_sec_ = 0.0;
+                    wx_ = arc_origin_wx_ + arc_dir_ * kWallReboundArc[0].x;
+                    uy_ = arc_origin_uy_ + kWallReboundArc[0].y;
                 } else {
                     arc_origin_wx_ = sh.actor_center_wx;
                     arc_origin_uy_ = bounce_base_uy_ - 3.0;
@@ -839,6 +842,18 @@ int counter_pose(int start, int steps, int initial) {
 }
 }  // namespace
 
+int MappyActor::fall_through_pose_steps() const {
+    // The counter goes on from the shaft fall's, held for the torn bounce's step; the last
+    // step before he is out and the step out leave it as it was.
+    const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
+    int out_step = step;
+    while (out_step < step + 2 && fall_through_uy(out_step) + 1e-6 < fall_out_uy_) {
+        ++out_step;
+    }
+    const int last = std::min(step, out_step - 2);
+    return fall_pose_count_ + std::max(0, last - 1);
+}
+
 double MappyActor::shaft_lead_uy(double dt_sec, const MansionLayout& layout) const {
     if (state_ == State::ShaftFall) {
         return uy_ + shaft_speed_px_per_sec_ * dt_sec;
@@ -1008,21 +1023,19 @@ int MappyActor::pose_index() const {
 
             case State::ShaftFall: {
                 const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
-                sp = fall_pose(fall_pose_base_ + step);
+                // After a wall rebound the counter goes on down from 0.
+                sp = rebound_fall_ ? counter_pose(0, step, 4) : fall_pose(fall_pose_base_ + step);
                 break;
             }
 
             case State::FallThrough: {
                 // The falling poses go on from the shaft fall's count, held for the torn
                 // bounce's step.
+                // After a wall rebound the counter stands until the fall goes on below the
+                // torn trampoline (its second step).
                 const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
-                // The last step before he is out and the step out leave it as it was.
-                int out_step = step;
-                while (out_step < step + 2 && fall_through_uy(out_step) + 1e-6 < fall_out_uy_) {
-                    ++out_step;
-                }
-                const int last = std::min(step, out_step - 2);
-                sp = fall_pose(fall_pose_count_ + std::max(0, last - 1));
+                sp = rebound_fall_ ? counter_pose(0, std::max(0, step - 2), 4)
+                                   : fall_pose(fall_through_pose_steps());
                 break;
             }
 
@@ -1033,7 +1046,9 @@ int MappyActor::pose_index() const {
             }
 
             case State::TrampolineDip:
-                sp = (dip_from_floor0_ || rebound_fall_) ? 4 : fall_pose(fall_pose_count_);
+                sp = dip_from_floor0_ ? 4
+                   : rebound_fall_ ? counter_pose(0, fall_pose_count_, 4)
+                   : fall_pose(fall_pose_count_);
                 break;
 
             case State::CeilingBounce:
@@ -1047,7 +1062,7 @@ int MappyActor::pose_index() const {
                 // poses go on, 4 and 5 by turns every 4 steps.
                 sp = in_deep_dip_end() ? 4
                    : (rise_exit_ready_ || rise_aim_dir_ != 0) ? 7
-                   : rebound_fall_ ? counter_pose(0, rise_step(), 4)
+                   : rebound_fall_ ? counter_pose(-fall_pose_count_, rise_step(), counter_pose(0, fall_pose_count_, 4))
                    : fall_pose(rise_pose_count());
                 break;
         }
@@ -1088,10 +1103,18 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
                 || state_ == State::CeilingBounce)) {
             flip = false;  // so are they through the bounce that ends a shaft fall
         }
+        // After a wall rebound the counter runs down from 0 and it keeps the rebound's flip until
+        // the counter writes its first pose (the fall's second step, or the rise's when the
+        // trampoline is met at once); a fall through a torn trampoline keeps it for its
+        // first step.
+        const int fall_steps = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
         if (rebound_fall_
-            && (state_ == State::ShaftFall || state_ == State::TrampolineDip
-                || (state_ == State::TrampolineRise && rise_step() == 0))) {
-            flip = rebound_flip_;  // after a wall rebound, until the rise's first pose
+            && ((state_ == State::ShaftFall && fall_steps == 0)
+                || (state_ == State::FallThrough && fall_steps <= 2)
+                || (fall_pose_count_ == 0
+                    && (state_ == State::TrampolineDip
+                        || (state_ == State::TrampolineRise && rise_step() == 0))))) {
+            flip = rebound_flip_;
         }
     }
     const double sx = cam.player_to_screen_x(wx);

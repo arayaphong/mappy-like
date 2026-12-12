@@ -151,6 +151,7 @@ private:
     bool death_life_taken_ = false;
     bool clear_cats_hidden_ = false;
     bool clear_fanfare_played_ = false;
+    bool clear_parked_ = false;  // the round was cleared with a wave in flight: the cats were parked at once
     bool finished_ = false;
 
     int live_move_x_ = 0;

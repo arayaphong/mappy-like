@@ -116,6 +116,7 @@ public:
     bool is_knockable() const { return state_ == State::Idle || state_ == State::Walk; }
     bool is_swept() const { return state_ == State::SweptByWave || state_ == State::ChimneyWait; }
     bool is_wave_carried() const { return state_ == State::SweptByWave; }
+    bool is_chimney_waiting() const { return state_ == State::ChimneyWait; }
     bool is_bell_stunned() const { return state_ == State::BellStunned; }
     bool draws_behind_items() const {
         return (shown_.valid && control_mode_ == ControlMode::LiveAi) ? shown_.behind_items : behind_items_;

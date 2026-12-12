@@ -643,7 +643,7 @@ variables:
         writer_pcs: ["$EA09", "$EA12"]
         decided_at: ["$E93D", "$E943"]
         confidence: verified
-        evidence: ["$EA05-$EA22", "idle poked $20AA=3 at 2080: E0 at 2101, E3, E5 (2148), E6, E8 ... F0 at 2154", "coin-start poked all bounces = 3 at 1150, hop from Floor 0: E2 1200, E7, E9, EA, EC, EE, F0 at 1206", "name-entry 11336-11337: real play: $EA09 $E0 -> $E3, $EA12 -> $E5", "poke run idle 2101-2154 (2080:20aa=3)", "poke run coin-start 1200-1206 (1150:20a2=3,20aa=3,20b2=3,20ba=3)"]
+        evidence: ["$EA05-$EA22", "idle poked $20AA=3 at 2080: E0 at 2101, E3, E5 (2148), E6, E8 ... F0 at 2154", "coin-start poked all bounces = 3 at 1150, hop from Floor 0: E2 1200, E7, E9, EA, EC, EE, F0 at 1206", "name-entry 11336-11337: real play: $EA09 $E0 -> $E3, $EA12 -> $E5", "poke run idle 2101-2154 (2080:20aa=3)", "poke run coin-start 1200-1206 (1150:20a2=3,20aa=3,20b2=3,20ba=3)", "after a wall rebound the fall reaches the trampoline already at E0: $E846 adds the fall speed first, then $EA05 sinks 3 in the same frame (E0 -> E5, E7, E8) (bug QD)", "poke run name-entry 5740-5748 (5030:2032=01, wave-clear)"]
         verified_by: [{scene: name-entry, frames: "11336-11337"}]
       - from: n
         to: n - shaft speed
@@ -2441,7 +2441,7 @@ variables:
         writer_pcs: ["$AD9D"]
         decided_at: ["$AD92"]
         confidence: verified
-        evidence: ["$AD8B-$ADAB", "no round clear in idle or coin-start", "name-entry 5979: round 1 cleared in real play: $70 -> $71"]
+        evidence: ["$AD8B-$ADAB", "no round clear in idle or coin-start", "name-entry 5979: round 1 cleared in real play: $70 -> $71", "with a wave in flight ($201C) Goro and the cats not in states $10-$12 are parked at once by $ED50 with no yield, then the clear waits for the wave and the score signs; the trampolines ($1446), item badges and 1UP blink go on (bugs PT-PX)", "poke run name-entry 5020-6000 (5030:2032=01, wave-clear)"]
         verified_by: [{scene: name-entry, frames: "5979"}]
       - from: play
         to: "$72"

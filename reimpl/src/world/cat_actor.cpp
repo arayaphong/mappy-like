@@ -678,6 +678,7 @@ void CatActor::update_meowky_ai(const LiveUpdateContext& ctx) {
                 target_floor_uy_ = (obstacle_floor_uy_ <= 160.0)
                     ? (obstacle_floor_uy_ + kFloorSpacing)
                     : (obstacle_floor_uy_ - kFloorSpacing);
+                break;  // the height is looked at from the next step
             }
             if (std::floor(uy_ + 1e-6) <= target_floor_uy_) {
                 begin_aimed_rise(escape_dir_);

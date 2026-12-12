@@ -89,7 +89,9 @@ MicrowaveBeam::StepResult MicrowaveBeam::update(double dt_sec, double scroll_px)
     if (score_active_) {
         score_scroll_px_ = scroll_px;
         // Its colours stop cycling once the lead number is well past the left edge.
-        if (!score_holds_first_step_ && !(score_dir_ < 0 && score_wx_ - scroll_px <= kScoreColourStopPx)) {
+        // Going right they stop once it reaches the screen's right edge (the lead slot ends there).
+        if (!score_holds_first_step_ && !(score_dir_ < 0 && score_wx_ - scroll_px <= kScoreColourStopPx)
+            && !(score_dir_ > 0 && score_wx_ - scroll_px >= kRefW)) {
             score_age_sec_ += dt_sec;
         }
         if (score_from_right_edge_) {

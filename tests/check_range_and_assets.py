@@ -1335,6 +1335,9 @@ def check_poke_runs():
         # $139E = $10, $139F = 1, $2032 = 1: a perfect game), the balloons left as they are.
         ("bonus-pop5", "1040:clear=2,0,0;2689:pops=5,0,0", "bonus.cat-choices", "3776", 1020),
         ("bonus-perfect", "1040:clear=2,0,0;2689:pops=16,1,0", "bonus.cat-choices", "3776", 1020),
+        # Group B: the round's clear flag set at 5030 while a wave runs (bugs PT-QB); left out 5678,
+        # Goro's pose for one frame as he takes his aim off a trampoline (looks only).
+        ("wave-clear", "4620:clear=1,0,0", "wave-clear.cat-choices", "5678", 980),
     ]
     for name, poke, picks, skip, count in runs:
         proc = subprocess.run([sys.executable, str(tool), "compare", name, "--program", str(REIMPL_BIN),

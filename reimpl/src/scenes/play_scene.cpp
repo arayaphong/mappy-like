@@ -352,6 +352,9 @@ void PlayScene::begin_round_clear() {
     phase_sec_ = 0.0;
     clear_cats_hidden_ = false;
     clear_fanfare_played_ = false;
+    // With a wave in flight the game parks the cats before their next move; otherwise they make
+    // it (they show where the clearing step left them).
+    clear_parked_ = world_.microwave_busy();
 }
 
 void PlayScene::test_force_clear(int round_number) {
@@ -980,8 +983,12 @@ double PlayScene::advance(double dt_sec) {
                 if (phase_sec_ <= kTimeEpsilon && world_.microwave_busy()) {
                     const double wait_dt = std::min(remaining, kSimStepSec);
                     world_.step_microwave_only(wait_dt);
-                    remaining -= wait_dt;
-                    break;
+                    if (world_.microwave_busy()) {
+                        remaining -= wait_dt;
+                        play_elapsed_sec_ += wait_dt;  // the 1UP label blinks on
+                        break;
+                    }
+                    // The clear goes on in the step the score sign ends.
                 }
                 const double clear_total_sec = bonus_round_next() ? kClearBonusTotalSec : kClearTotalSec;
                 double step_dt = std::min(remaining, std::max(0.0, clear_total_sec - phase_sec_));
@@ -990,7 +997,7 @@ double PlayScene::advance(double dt_sec) {
                 } else if (!clear_fanfare_played_ && phase_sec_ + kTimeEpsilon < kClearFanfareSec) {
                     step_dt = std::min(step_dt, kClearFanfareSec - phase_sec_);
                 }
-                if (phase_sec_ <= kTimeEpsilon && step_dt > kTimeEpsilon) {
+                if (phase_sec_ <= kTimeEpsilon && step_dt > kTimeEpsilon && !clear_parked_) {
                     // The cats show where the clearing step left them.
                     world_.catch_up_shown();
                 }

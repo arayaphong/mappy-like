@@ -72,6 +72,11 @@ public:
     const char* state_name() const;
     bool is_visible() const { return state_ != State::Hidden; }
     bool is_on_floor() const { return state_ == State::OnFloor; }
+    // In a shaft as the cats' obstacle handler sees it: off the floor, but the turn back from
+    // leaving rightwards (the last of the game's states) is not counted.
+    bool in_shaft_for_cats() const {
+        return state_ != State::OnFloor && !(state_ == State::WallRebound && arc_dir_ > 0);
+    }
     // Mappy has fallen through a broken trampoline: a miss, like being caught.
     bool fell_through() const { return fell_through_; }
     // Mappy landed on a trampoline this update (fall or hop onto it): 10 points while playing.
@@ -105,6 +110,7 @@ private:
                                 double target_uy) const;
     static bool lands_on_broken(const Trampoline& trampoline);
     double fall_through_uy(int step) const;
+    int fall_through_pose_steps() const;
     int find_floor_segment_at(const MansionLayout& layout, double wx, double uy) const;
     void walk_anim_step();
 

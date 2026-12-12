@@ -452,7 +452,7 @@ void MansionWorld::step_game_over(double dt_sec) {
         rng_,
         mappy_.wx(),
         mappy_.uy(),
-        !mappy_.is_on_floor(),
+        mappy_.in_shaft_for_cats(),
         mappy_.shaft_lead_uy(dt_sec, layout_),
         mappy_caught_,
         door_knock_bonus,
@@ -562,7 +562,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         rng_,
         mappy_.wx(),
         mappy_.uy(),
-        !mappy_.is_on_floor(),
+        mappy_.in_shaft_for_cats(),
         mappy_.shaft_lead_uy(dt_sec, layout_),
         mappy_caught_,
         door_knock_bonus,
@@ -741,7 +741,7 @@ void MansionWorld::step_microwave_only(double dt_sec) {
         rng_,
         mappy_.wx(),
         mappy_.uy(),
-        !mappy_.is_on_floor(),
+        mappy_.in_shaft_for_cats(),
         mappy_.shaft_lead_uy(dt_sec, layout_),
         mappy_caught_,
         door_knock_bonus,
@@ -749,13 +749,25 @@ void MansionWorld::step_microwave_only(double dt_sec) {
         mappy_.thrown_dir(),
         mappy_.thrown_lead_wx(),
     };
-    // Every other cat is parked; the ones the wave carries keep moving with it.
+    // Every other cat is parked; the ones the wave carries keep moving with it, and the ones it
+    // has put above the chimney keep waiting there.
     for (CatActor& cat : cats_) {
-        if (cat.is_live_ai() && cat.is_wave_carried()) {
+        if (cat.is_live_ai() && (cat.is_wave_carried() || cat.is_chimney_waiting())) {
+            cat.capture_shown();
             cat.update_live(dt_sec, cat_ctx);
         }
     }
     resolve_microwave(mw_res);
+    // The item scores and the pair badge go on (nothing more is picked up).
+    items_.step(dt_sec, mappy_.wx(), mappy_.uy(), false, hud_, pending_sfx_);
+    items_.step_badge_colour(dt_sec, camera_);
+    // The trampolines' work goes on: a parked cat's bounce runs out under it.
+    for (Trampoline& tr : trampolines_) {
+        tr.capture_shown();
+        if (trampoline_task_on_ && tr.task_step()) {
+            pending_sfx_.emplace_back("sfx_trampoline");
+        }
+    }
 }
 
 void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBuild& build) const {

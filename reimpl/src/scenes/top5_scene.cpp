@@ -176,7 +176,7 @@ void Top5Scene::collect_draw_commands(FrameDrawList& out) const {
     out.clear();
 
     HudState hud;
-    hud.high_score = std::max(20000, entries_[0].score);
+    hud.high_score = high_score_;
     hud.round_number = 1;
     emit_hud(out, hud);
 

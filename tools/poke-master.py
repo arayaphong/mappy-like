@@ -96,7 +96,9 @@ def cmd_compare(args):
     skip = {int(x) for x in args.skip.split(",")} if args.skip else set()
     off = args.master_start
     events = []
-    for raw in (MASTERS / f"{header['scenario']}.inputs").read_text().splitlines():
+    inputs = MASTERS / f"{header['scenario']}.inputs"
+    # idle has no inputs file: nothing is pressed.
+    for raw in (inputs.read_text().splitlines() if inputs.exists() else []):
         parts = raw.split("#", 1)[0].split()
         if parts and int(parts[0]) - off >= 0:
             events.append(f"{int(parts[0]) - off} {parts[1]} {parts[2]}")

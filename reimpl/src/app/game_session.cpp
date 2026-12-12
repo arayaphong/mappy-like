@@ -22,12 +22,27 @@ void GameSession::set_start_round(int round_number) {
     play_scene_.set_start_round(start_round_);
 }
 
+void GameSession::push_top5() {
+    if (auto* top5 = dynamic_cast<Top5Scene*>(attract_.find_scene("top5"))) {
+        top5->set_entries(top5_);
+        top5->set_high_score(high_score_);
+    }
+}
+
+void GameSession::test_set_top5_row(int row, int score, int round) {
+    if (row < 0 || row >= 5) {
+        return;
+    }
+    top5_[static_cast<std::size_t>(row)].score = score;
+    top5_[static_cast<std::size_t>(row)].round = round;
+    play_scene_.set_high_score_cutoff(top5_[4].score);
+    push_top5();
+}
+
 void GameSession::sync_top5() {
     high_score_ = std::max(high_score_, top5_[0].score);
     play_scene_.set_high_score_cutoff(top5_[4].score);
-    if (auto* top5 = dynamic_cast<Top5Scene*>(attract_.find_scene("top5"))) {
-        top5->set_entries(top5_);
-    }
+    push_top5();
 }
 
 void GameSession::leave_game(double rem_sec) {
@@ -118,6 +133,7 @@ void GameSession::skip_to_next_scene() {
         case Mode::NameEntry:
             pending_sfx_.emplace_back("stop_all");
             high_score_ = std::max(high_score_, play_scene_.high_score());
+            push_top5();
             credits_ = play_scene_.credits();
             mode_ = Mode::Attract;
             attract_.seek_scene("top5");

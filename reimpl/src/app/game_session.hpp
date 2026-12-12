@@ -42,6 +42,9 @@ public:
     const MansionWorld* demo_world() const;
     PlayScene& test_play_scene() { return play_scene_; }
     NameEntryScene& test_name_entry_scene() { return name_entry_scene_; }
+    // Test: sets one row of the TOP 5 table (score, round; the initials stay). The high score
+    // shown at the top is a value of its own in the game and is left as it is.
+    void test_set_top5_row(int row, int score, int round);
     int credits() const;
     int high_score() const;
     // The TOP 5 table (during the name entry, with the new row as it is being entered).
@@ -62,6 +65,8 @@ private:
     // After the game (and the name entry): the credit screen with credits left, else the title.
     void leave_game(double rem_sec);
     void sync_top5();
+    // Hands the table and the high score to the TOP 5 screen.
+    void push_top5();
 
     SceneSequence attract_;
     CreditScene credit_scene_;

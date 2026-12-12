@@ -19,6 +19,22 @@
 
 ## บันทึก
 
+### 2026-12-12: ข้อ 11 กลุ่ม B ส่วนที่ 4: ตาราง TOP 5 หลักใหญ่ตรงกับ MAME (กลุ่ม B ครบ)
+
+- poke run ใหม่ `top5-big` (idle `5530:1460=12,...,1469=00`: แถว 1 คะแนน 1234560 ด่าน 123 แถว 2 คะแนน 200870): `tests/masters/pokes/top5-big.sha256` 5520-6311
+- `MAPPY_TEST_POKE` คำสั่งใหม่ `STEP:top5=SCORE,ROUND,ROW` (`GameSession::test_set_top5_row`)
+- `tools/poke-master.py compare` รองรับฉากที่ไม่มีไฟล์ปุ่ม (`idle`)
+- บั๊ก QE: HIGH SCORE บนหน้า TOP 5 เอามาจากแถวแรกของตาราง แต่เกมเก็บแยก แก้ด้วย `Top5Scene::set_high_score` / `GameSession::push_top5`
+- ตัวเลขหลักใหญ่ในตารางตรงอยู่แล้ว ไม่ต้องแก้ บันทึกที่ `docs/name-entry-play-fixes.md` หัวข้อ "ข้อ 11 กลุ่ม B ส่วนที่ 4"
+- ผลการตรวจ:
+  - `check_range_and_assets` ผ่านทั้งหมด (rc=0) `top5-big` ตรง 792 เฟรม
+  - `check_trace_state` ผ่าน
+  - fuzz 13/13
+- ข้อควรรู้: หลัง 6311 (ฉากเริ่มวนใหม่ "NAMCO PRESENTS.") ไม่เคยเทียบ เพราะ master `idle` จบที่ 6311
+- ข้อ 11 กลุ่ม B ครบทั้ง 4 ส่วนแล้ว (Hurry-Up, ลูกโป่ง, ธงผ่านรอบระหว่างคลื่น, TOP 5)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-12, https://claude.ai/code/session_01LBrBziX7nHTBKVEYGzL8f4
+
 ### 2026-12-12: ข้อ 11 กลุ่ม B ส่วนที่ 3: ธงผ่านรอบระหว่างคลื่นตรงกับ MAME
 
 - poke run ใหม่ `wave-clear` (name-entry `5030:2032=01` ตอนคลื่นวิ่ง): `tests/masters/pokes/wave-clear.sha256` 5020-6000 และ `tests/masters/wave-clear.cat-choices`; ฝั่ง reimpl `4620:clear=1,0,0`

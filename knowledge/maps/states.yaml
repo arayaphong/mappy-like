@@ -7932,12 +7932,12 @@ draw_rules:
     rule: "TOP 5 digits the default table never has: a score of 100000 or more (the high digit of the first score byte, $E40B/$E40F; when it is 0 the low digit 10000s at $E425/$E429 if not 0), and a round of 10 or more ($E476/$E478) or 100 or more ($E467/$E469), each in attr 7 like the others"
     writer_pcs: ["$E40B", "$E40F", "$E425", "$E429", "$E467", "$E469", "$E476", "$E478"]
     confidence: partial
-    evidence: ["$E403-$E48C", "idle 5534 with row 1 poked to score 1234560 round 123 and row 2 to score 20000 with the first byte 02: all eight written", "a real score of 100000 or round 10 in the table not seen"]
-    verified_by: [{scene: idle, frames: "5534", poke: "5530:1460=12,1461=34,1462=56,1463=01,1464=23,1468=02,1469=00"}]
+    evidence: ["$E403-$E48C", "idle 5534 with row 1 poked to score 1234560 round 123 and row 2 to score 20000 with the first byte 02: all eight written", "a real score of 100000 or round 10 in the table not seen", "poke run idle 5520-6311 (top5-big): reimpl Top5Scene matches pixel for pixel; the HIGH SCORE at the top stays 20000 (a value of its own, not the table's first row: bug QE)"]
+    verified_by: [{scene: idle, frames: "5534-6311", poke: "5530:1460=12,1461=34,1462=56,1463=01,1464=23,1468=02,1469=00"}]
     reimpl:
       object: Top5Scene
       property: null
-      note: "draw_rows(): score and round right-aligned from std::to_string, so any digit count shows without leading zeros; not pixel-compared with big numbers"
+      note: "draw_rows(): score and round right-aligned from std::to_string, so any digit count shows without leading zeros; pixel-compared in poke run top5-big (item 11 group B part 4)"
     params: []
   - id: hud.view_bounds
     object: hud

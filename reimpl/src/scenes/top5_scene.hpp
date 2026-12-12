@@ -38,6 +38,8 @@ public:
 
     const char* name() const override { return "top5"; }
     void set_entries(const std::array<HighScoreEntry, 5>& entries) { entries_ = entries; }
+    // The high score at the top is a value of its own, not the table's first row.
+    void set_high_score(int high_score) { high_score_ = high_score; }
     // After the demo, the half-written table shows for one step through the demo's view
     // before the screen goes blank.
     void set_after_demo(bool after_demo) { after_demo_ = after_demo; reset(); }
@@ -61,6 +63,7 @@ private:
     RgbColor entry_color(int idx) const;
 
     std::array<HighScoreEntry, 5> entries_;
+    int high_score_ = 20000;
     Phase phase_ = Phase::PreScrollHold;
     double scroll_offset_px_ = 236.0;
     double hold_rem_sec_ = 0.0;

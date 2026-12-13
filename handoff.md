@@ -19,6 +19,15 @@
 
 ## บันทึก
 
+### 2026-12-13: ตอบคำถาม: การทดสอบครอบคลุม 100% ได้ไหม (ยังไม่ได้แก้โค้ด)
+
+**สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Handoff: proposal for finding differences from master without manual play"
+**ทำอะไรไป** ตอบเจ้าของงานว่าครอบคลุมทุกลำดับปุ่มไม่ได้ แต่ทำให้ถึง 100% ได้ในชุดที่นับได้ คือทุกจุดตัดสินใจในโค้ดเกม (`decided_at` ใน `states.yaml`) แต่ละผลต้องมีรันที่เทียบภาพกับ MAME อย่างน้อยหนึ่งรัน หรือมีเหตุผลว่าไปไม่ถึง สิ่งที่ยังเหลือคือเหตุการณ์ที่เกิดพร้อมกัน ซึ่งใช้ fuzz ลดความเสี่ยง
+**ตรวจแล้ว** ไม่ได้รันอะไร
+**งานถัดไป** รอเจ้าของงานตัดสิน
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-13, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-13: ตอบคำถาม: หาความต่างจาก master โดยไม่ต้องเล่นเอง (ยังไม่ได้แก้โค้ด)
 
 **สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "README: assets/ is in Git as pieces assembled for reimpl, not the game's own data"

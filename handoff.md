@@ -19,6 +19,20 @@
 
 ## บันทึก
 
+### 2026-12-13: ตอบคำถาม: หาความต่างจาก master โดยไม่ต้องเล่นเอง (ยังไม่ได้แก้โค้ด)
+
+**สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "README: assets/ is in Git as pieces assembled for reimpl, not the game's own data"
+**ทำอะไรไป** ตอบเจ้าของงานเรื่องวิธีให้พฤติกรรมเกมตรงกับ master โดยไม่ต้องเล่นหาบั๊กเอง เสนอ 4 ขั้น:
+  (1) `reimpl/mappy --record-input FILE` เก็บปุ่มตอนคนเล่นเป็นรูปแบบเดียวกับ `tests/masters/*.inputs`
+  (2) เครื่องมือ replay: นำไฟล์ปุ่มนั้นไปรันบน MAME เก็บ sha256 ของทุกเฟรมและ cat-choices แล้ว `pixel-diff` กับ `reimpl/` เพื่อหาเฟรมแรกที่ต่าง
+  (3) สร้างไฟล์ปุ่มอัตโนมัติจำนวนมาก (สุ่มด้วย seed คงที่ หรือ `play-search` ที่ให้คะแนนตามจุดเขียน ROM ที่ยังไม่เคยรัน) แล้วรันทั้งชุดข้ามคืน
+  (4) ย่อเคสที่ต่างให้สั้นด้วย poke/save state ก่อนเฟรมที่ต่าง แล้วเก็บเป็น poke run ใน `check_poke_runs`
+**ตรวจแล้ว** ไม่ได้รันอะไร (เครื่อง cloud นี้ไม่มี `third_party/mame`)
+**ข้อควรรู้** ข้อเสนอใช้ตารางสถานะเพื่อหาว่าตัวแปรไหนต่างก่อน ซึ่งเกี่ยวกับ `state-diff` ที่ roadmap ตัดไปแล้ว ถ้าจะทำต้องให้เจ้าของงานตัดสินก่อน
+**งานถัดไป** รอเจ้าของงานเลือกว่าจะเริ่มทำข้อไหน
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-13, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-12: แก้คำอธิบาย `assets/` ใน README
 
 - `README.md` เดิมบอกว่า assets อยู่นอก Git แต่ `assets/` อยู่ใน Git (72 ไฟล์)

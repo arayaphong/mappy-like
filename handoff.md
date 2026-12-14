@@ -19,6 +19,20 @@
 
 ## บันทึก
 
+### 2026-12-13: ตอบคำถาม: มีแผนเก็บข้อมูลความครอบคลุมหรือยัง (ยังไม่ได้แก้โค้ด)
+
+**สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Handoff: answer on test coverage"
+**ทำอะไรไป** ตรวจ `docs/state-catalog-plan.md` แล้วตอบว่า:
+  - มีแผนเก็บข้อมูลฝั่ง master แล้วและเสร็จแล้ว คือตัวนับ 4 (จุดเขียน 2,276 จุดที่เห็นรันบน MAME เมื่อ 2026-12-08)
+  - ยังไม่มีแผนสามเรื่อง:
+    (ก) ผลของ branch แบบมีเงื่อนไข 1,036 จุดว่าเคยไปทั้งสองทางหรือยัง
+    (ข) การเอารันที่ใช้ยืนยันตัวนับ 4 (รัน poke ใน `verified_by` ราว 22 รัน และ `tests/masters/states/*.inputs` 5 ไฟล์) มาเทียบภาพกับ `reimpl/` ตอนนี้เทียบภาพแค่ฉากหลักและ poke run 8 รัน
+    (ค) การเก็บปุ่มจากการเล่นหรือ fuzz
+**ตรวจแล้ว** อ่านเอกสารอย่างเดียว ไม่ได้รันอะไร
+**งานถัดไป** รอเจ้าของงานตอบว่าจะให้เขียนแผนใหม่หรือไม่
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-14, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-13: ตอบคำถาม: การทดสอบครอบคลุม 100% ได้ไหม (ยังไม่ได้แก้โค้ด)
 
 **สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Handoff: proposal for finding differences from master without manual play"

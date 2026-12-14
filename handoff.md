@@ -19,6 +19,33 @@
 
 ## บันทึก
 
+### 2026-12-14: แผนสะสม test case เฟส 0 เสร็จ: ตัวนับ 5 = 88.0%, ตัวนับ 6 = 74.0%
+
+**สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Coverage plan phase 0: collected coverage of the 12 compared cases, baseline counters 5 and 6"
+**ทำอะไรไป**
+- เจ้าของงานส่ง `mappy.zip` มาใน session จึง build MAME (`make -j4 mame`, mame0289) บน cloud container นี้
+- รัน collect ของ 12 case ด้วย MAME จริง และบันทึก baseline:
+  - ตัวนับ 5 = 1977/2246 (88.0%)
+  - ตัวนับ 6 = 1534/2072 (74.0%)
+- เจอว่า trace แบบพับลูปของ MAME ทำให้ผลของ branch หายได้ (`$F02B` กระโดดใน `coin-start`) จึงเปลี่ยนค่าเริ่มต้นเป็น `noloop` ส่วน `--fold` ห้ามเขียนลง `tests/cases/coverage/`
+- จัดลำดับรันสำหรับเฟส 2 ด้วย `candidates` ลงตารางใน `docs/coverage-plan.md` หัวข้อ "ผลเฟส 0"
+**ตรวจแล้ว**
+- MAME บน cloud: `-verifyroms` ผ่าน, smoke test ได้ผลตรงกับ `docs/setup.md`, `master-record.py idle` และ `--scripted-play coin-start` ได้ `Matches`
+- `top5-big` แบบพับลูปและไม่พับลูปได้ผลเท่ากัน ส่วน `coin-start` ต่างกัน 1 ผล คือที่มาของการเปลี่ยนค่าเริ่มต้น
+- `check_coverage.py` และ `check_coverage.py --with-mame` ผ่าน
+- `check_write_scan`, `check_rom_probe`, `check_rom_map` ผ่าน (แบบไม่ใช้ MAME)
+- ไม่ได้รัน `check_range_and_assets` เพราะไม่ได้แก้ `reimpl/`
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- รายการที่ขาดแยกตามรูทีนอยู่ใน `build/coverage/report.md` (นอก Git สร้างใหม่ด้วย `report`) ยังไม่ได้วิเคราะห์ว่าส่วนไหนไปไม่ถึงจริง
+- D5 (รัน poke กลุ่ม C) ยังรอเจ้าของงานตัดสิน
+- `states/service-mode` ได้คะแนนสูงสุดใน candidates แต่ `reimpl/` ไม่มีหน้า service ต้องถามเจ้าของงาน
+**ข้อควรรู้**
+- MAME และ `mappy.zip` บน cloud จะหายเมื่อ session จบ ผลใน `tests/cases/coverage/` อยู่ใน Git แล้ว
+- collect ใหม่ต้องใช้ MAME ราว 22 นาทีสำหรับทุก case
+**งานถัดไป** เฟส 1 (ให้ชุดตรวจอ่าน `tests/cases/*.yaml` แทนรายการในโค้ด) แล้วเฟส 2 ตามตารางลำดับรัน เจ้าของงานให้ merge เข้า `reimpl` เมื่อเฟส 0 เสร็จ
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-14, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-14: แผนสะสม test case เฟส 0: เขียนเครื่องมือวัดตัวนับ 5/6 แล้ว ยังไม่ได้รันกับ MAME
 
 **สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Coverage plan draft: accumulate test cases against MAME without manual bug hunting"

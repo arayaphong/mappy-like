@@ -1,6 +1,6 @@
 # แผนสะสม test case ให้ครอบคลุม (coverage plan)
 
-สถานะ: **อนุมัติแล้ว** (เจ้าของงาน 2026-12-14 อนุมัติ D1–D4 ตามข้อเสนอ) **เฟส 0 กำลังทำ:** เขียนเครื่องมือและ case แล้ว แต่ยังไม่ได้รันกับ MAME จึงยังไม่มีตัวนับ 5 และ 6 (ดู "ผลเฟส 0")
+สถานะ: **อนุมัติแล้ว** (เจ้าของงาน 2026-12-14 อนุมัติ D1–D4 ตามข้อเสนอ) **เฟส 0 เสร็จแล้ว** (2026-12-14): ตัวนับ 5 = 1977/2246 (88.0%) ตัวนับ 6 = 1534/2072 (74.0%) ดู "ผลเฟส 0"
 
 แผนนี้เขียนให้เซสชันอื่นหรือ AI ตัวอื่นรับไปทำต่อได้โดยไม่ต้องอ่านบทสนทนาที่มาของมัน ก่อนเริ่มให้อ่าน [AGENTS.md](../AGENTS.md), [`handoff.md`](../handoff.md) และ [แผนสำรวจสถานะ](state-catalog-plan.md) ก่อน
 
@@ -51,32 +51,50 @@
 
 **เสร็จเมื่อ** รันคำสั่งเดียวแล้วได้ตัวนับ 5 และ 6 ของ case ที่มีอยู่ และได้รายการสิ่งที่ยังขาด เพิ่ม `check_coverage` ในชุดตรวจ ให้ล้มเมื่อตัวนับลดลงจากค่าที่บันทึกไว้
 
-#### ผลเฟส 0 (2026-12-14, ยังไม่ครบ)
+#### ผลเฟส 0 (เสร็จ 2026-12-14)
 
-ทำบน cloud container ที่ไม่มี MAME และ `mappy.zip` จึงเขียนและทดสอบได้แค่ส่วนที่ไม่ต้องใช้ ROM
+**ตัวนับ** (12 case รันที่เทียบภาพอยู่แล้ว ไฟล์ `tests/cases/coverage/baseline.txt`):
 
-- `tools/coverage-report.py` มีคำสั่งย่อยดังนี้
-  - `collect [NAME...]`: รัน MAME หนึ่งครั้งต่อ case ตามเฟรมใน `compared` แล้วเขียนผลลง `tests/cases/coverage/NAME.cov`
-    - trace ของแต่ละช่วงเฟรมส่งผ่าน named pipe และอ่านทันที ไม่ได้เก็บลงดิสก์ เพราะ trace หนึ่งรันใหญ่หลาย GB
-    - `.cov` เก็บแค่ที่อยู่ของคำสั่งที่ทำงาน และผลของ branch (`T` กระโดด, `F` ไม่กระโดด)
-  - `report`: ออกตัวนับ 5 และ 6 พร้อมรายการที่ขาด แยกตามรูทีน ลงไฟล์ `build/coverage/report.md`
-  - `report --update-baseline`: บันทึกตัวนับลง `tests/cases/coverage/baseline.txt`
-  - `check`: ล้มเมื่อ case เปลี่ยนแต่ยังไม่ได้ collect ใหม่ หรือเมื่อตัวนับต่ำกว่า baseline
-  - `candidates`: เรียงรันของตัวนับ 4 ที่ยังไม่เป็น case ตามจำนวนผลของ branch ที่จะได้เพิ่ม ใช้จัดลำดับงานเฟส 2
-- `tools/mame/probe.lua` เพิ่ม `PROBE_TRACE_SEGMENTS` (trace หลายช่วงเฟรมในรันเดียว แยกไฟล์ต่อช่วง) และ `PROBE_TRACE_NOLOOP`
-- `tests/cases/*.yaml` มี 12 case คือรันที่เทียบภาพอยู่แล้ว: `idle`, `coin-start`, `game-over`, `name-entry` และ poke run 8 รัน (รูปแบบไฟล์อยู่ใน `tests/cases/README.md`) ส่วน `tests/cases/unreachable.yaml` สำหรับเส้นทางที่ไปไม่ถึง ยังไม่มี
-- `tests/check_coverage.py` ทดสอบเครื่องมือโดยไม่ต้องใช้ MAME ได้แก่ การอ่าน trace, ลูปที่ MAME พับ, named pipe (ใช้ MAME ปลอม), ไฟล์ `.cov`, การนับ และตรวจว่า case ตรงกับรายการใน `check_poke_runs` ส่วน `--with-mame` รัน `coverage-report.py check`
+| ตัวนับ | ผล | ฐาน |
+| --- | --- | --- |
+| 5 จุดเขียนที่รันในเฟรมที่เทียบภาพ | 1977/2246 = **88.0%** | 2,276 จุด ลบ 30 จุดที่ทำไม่ได้ตามกติกา (ตัวนับ 4) |
+| 6 ผลของ branch ที่รันในเฟรมที่เทียบภาพ | 1534/2072 = **74.0%** | branch แบบมีเงื่อนไข 1,036 จุด × 2 ทาง |
 
-**ที่ยังต้องทำบนเครื่องที่มี MAME** (เรียงตามลำดับ):
-1. `python3 tests/check_coverage.py` และ `python3 tests/check_write_scan.py` ต้องผ่าน (ตรวจว่า `write-scan.py` โหลดได้)
-2. ทดลองกับ case สั้นก่อน: `python3 tools/coverage-report.py collect top5-big` แล้วตรวจสามเรื่อง
-   - MAME เขียน trace ลง named pipe ได้
-   - `trace off` ปิดไฟล์ทันที
-   - บรรทัด trace ขึ้นต้นด้วย `PC:` เลขฐานสิบหก 4 หลัก
-   ถ้าค้างหรือได้ 0 บรรทัด ให้ดูข้อผิดพลาดของ MAME ก่อน
-3. ตรวจการเดาทางออกของลูปที่ MAME พับ: รัน `collect top5-big --noloop --out-dir build/coverage/noloop` แล้วเทียบผลของ branch กับ `tests/cases/coverage/top5-big.cov` ต้องเท่ากัน ถ้าไม่เท่า ให้แก้ `read_trace` หรือเปลี่ยนไปใช้ `--noloop` ทุกครั้ง (ช้ากว่า)
-4. `collect` ทุก case แล้วรัน `report --update-baseline` จากนั้นลงตัวนับ 5 และ 6 ไว้ที่นี่และใน handoff แล้ว commit ไฟล์ `.cov` และ `baseline.txt`
-5. `candidates` แล้วลงลำดับรันสำหรับเฟส 2 ไว้ที่นี่
+ผลของ branch ที่มีเฉพาะใน case เดียว (ถ้าตัด case นั้นออก ตัวนับจะลด): name-entry 129, idle 81, bonus-r3 52, round12 28, hurry 17, round8 12, wave-clear 11, bonus-perfect 7, top5-big 3, bonus-pop5 1 ส่วน coin-start กับ game-over เป็น 0 เพราะ name-entry ครอบคลุมแล้ว
+
+**เครื่องมือ**
+
+- `tools/coverage-report.py`:
+  - `collect [NAME...]`: รัน MAME หนึ่งครั้งต่อ case ตามเฟรมใน `compared` (ข้ามเฟรมใน `skip`) แล้วเขียน `tests/cases/coverage/NAME.cov` (ที่อยู่ของคำสั่งที่ทำงาน และผลของ branch `T` กระโดด, `F` ไม่กระโดด) trace ส่งผ่าน named pipe ไม่ลงดิสก์
+  - `report [--update-baseline]`: ตัวนับ 5/6 และรายการที่ขาดแยกตามรูทีน ลงไฟล์ `build/coverage/report.md`
+  - `check`: ล้มเมื่อ case เปลี่ยนแต่ยังไม่ได้ collect ใหม่ หรือตัวนับต่ำกว่า baseline
+  - `candidates`: เรียงรันของตัวนับ 4 ที่ยังไม่เป็น case ตามผลของ branch ที่จะเพิ่ม
+- `tools/mame/probe.lua`: `PROBE_TRACE_SEGMENTS` และ `PROBE_TRACE_NOLOOP`
+- `tests/cases/*.yaml` 12 case และ `tests/cases/README.md` (รูปแบบไฟล์)
+- `tests/check_coverage.py` (`--with-mame` รัน `coverage-report.py check`)
+
+**ข้อควรรู้**
+
+- **trace แบบพับลูปพลาดได้:** MAME พับลูปที่ซ้ำเป็นบรรทัดเดียว ทำให้ทางที่ลูปเดินในรอบหลังๆ หายไป บน `coin-start` trace แบบพับลูปขาด `$F02B` กระโดด (ลูปไล่ตาราง `$F016`–`$F040` ที่แต่ละแถวไปคนละทาง) จึงใช้แบบไม่พับลูป (`noloop`) เป็นค่าเริ่มต้น `--fold` เร็วกว่า 6 เท่า แต่ใช้ดูคร่าวๆ เท่านั้น และห้ามเขียนลง `tests/cases/coverage/`
+- **เวลา:** collect ครบ 12 case ราว 22 นาที (name-entry 85 ล้านบรรทัด ราว 8 นาที) collect เฉพาะ case ที่เปลี่ยนได้ (`collect NAME`) ส่วน `report` และ `check` ใช้ไม่ถึง 10 วินาที และไม่ต้องใช้ MAME
+- **"unpaired":** branch ที่คำสั่งถัดไปไม่ใช่ทางทั้งสองของมัน เพราะ interrupt แทรกเข้ามาพอดี (ราว 1 ใน 15,000 บรรทัด) ไม่นับเป็นผล ถ้าผลไหนเกิดแค่ตอนที่ถูก interrupt แทรกทุกครั้ง จะไม่ถูกนับ ซึ่งแทบเป็นไปไม่ได้
+- **ตรวจกับ master แล้ว:** MAME ที่ build บน cloud นี้ให้ภาพ `idle` และ `coin-start` ตรงกับ digest ใน Git
+
+**ลำดับรันสำหรับเฟส 2** (`coverage-report.py candidates` แต่ละแถวนับผลใหม่เทียบกับ 12 case เดิม แยกกันทีละรัน ไม่ใช่ผลรวม):
+
+| ผลใหม่ | จุดเขียนใหม่ | รัน | หมายเหตุ |
+| ---: | ---: | --- | --- |
+| 124 | 63 | `states/service-mode` 0–5860 | ใช้สวิตช์ service ของตู้ `reimpl/` ไม่มีหน้า service ต้องให้เจ้าของงานตัดสินก่อนว่าจะทำหรือไม่ |
+| 39 | 36 | `states/two-player` 0–2374 | เล่นสองคน |
+| 35 | 45 | coin-start poke ด่าน 11 + ย้าย Mappy และแมว (1912) | กลุ่ม C (รอ D5) |
+| 31 | 19 | coin-start poke `1900:2031=0E;2500:2032=01,139F=01` | รอบโบนัสรอบหลัง |
+| 29 | 21 | coin-start poke ด่าน 11 + Gosenzo | กลุ่ม C (รอ D5) |
+| 28 | 24 | `states/ten-credits` 0–2509 | ใส่เหรียญ 10 ครั้ง |
+| 27 | 35 | coin-start poke ด่าน 7 + ตำแหน่งตัวละคร | กลุ่ม C (รอ D5) |
+| 26 | 19 | `states/bonus-secret` 0–3904 | |
+| 26 | 19 | `states/name-entry` 0–4244 | |
+
+รายการเต็ม 44 รันได้จาก `python3 tools/coverage-report.py candidates` (ใช้ผลที่เก็บไว้ใน `build/coverage/candidates/` ครั้งแรกใช้เวลาราว 20 นาที)
 
 ### เฟส 1: ที่เก็บ test case แบบไฟล์กลาง
 

@@ -41,6 +41,7 @@ struct TextDrawCmd {
     double rel_x = 0.0;  // left edge as fraction of screen width (e.g. col / 28.0)
     double rel_y = 0.0;  // top edge as fraction of screen height (e.g. row / 36.0)
     RgbColor color{};
+    bool same_frame = false;  // its row is redrawn in the frame of this step (take_same_frame_tiles)
 };
 
 // Procedural parabola trampoline drawn in background layer (no trampoline sprite PNG).

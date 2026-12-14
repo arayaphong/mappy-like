@@ -4,5 +4,5 @@ mame_poke: []
 compare: pixel-diff
 compared: [410-1973, 1975-6311]
 skip:
-  - {frame: 1974, reason: "ต่างจริง: พิกเซล (x=192, y=0) ใน MAME ดำ แต่ reimpl/ เป็นสีครีม เฟรมเปลี่ยนจาก starring ไป how-to ยังไม่ได้หาสาเหตุ (พบ 2026-12-14)"}
+  - {frame: 1974, reason: "เฟรมสร้างบ้านที่เกมวาดครึ่งทาง (บั๊ก E): MAME วาดหลังคาและผนังก่อน พื้นและเสาแทรมโพลีนมาในเฟรมถัดไป reimpl/ วาดทั้งหลังในเฟรมเดียว (ตรวจ 2026-12-14)"}
 cat_choices: tests/masters/idle.cat-choices

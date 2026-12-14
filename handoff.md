@@ -19,6 +19,29 @@
 
 ## บันทึก
 
+### 2026-12-14: แผนสะสม test case เฟส 1 เสร็จ และเฟส 2 ส่วนแรก: 6 case ใหม่ (รวม 23) ตัวนับ 5 = 89.1%, ตัวนับ 6 = 76.1%
+
+**สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Coverage plan phase 2 (first part): ..." (เฟส 1 คือ `969d137` ยังไม่ได้ merge เข้า `reimpl` รอเจ้าของงานสั่ง)
+**ทำอะไรไป**
+- เฟส 1 (`969d137`): ชุดตรวจเทียบภาพอ่าน `tests/cases/*.yaml` ผ่าน `tools/lib/cases.py` (`check_cases`) แทนรายการในโค้ด ดู "ผลเฟส 1" ใน `docs/coverage-plan.md`
+- เฟส 2 เพิ่ม case `bonus-secret`, `states-name-entry`, `ten-credits`, `two-player` (410–869), `bonus-r15`, `bonus-r11` พร้อม poke master, cat choices และ `.cov`
+- แก้ `reimpl/` (รายละเอียดใน `docs/name-entry-play-fixes.md` ข้อ 12):
+  - บั๊ก CM: เลข CREDIT ที่หน้า PUSH START ขึ้นในเฟรมเดียวกับที่เหรียญถูกนับ (`TextDrawCmd::same_frame`, `HudState::credit_same_frame`)
+  - บั๊ก CN: ป้าย 1UP ในเฟรมแรกของหน้า EARNINGS
+  - คำสั่งทดสอบ `STEP:course=ROUND,0,0` (สนามรอบโบนัสของรอบอื่น ธงไม่เปลี่ยน) และรอบหลังโบนัสมาจาก `BonusRoundScene::round_number()`
+- `tools/poke-master.py`: `--poke` ไม่บังคับ (รันจากไฟล์ inputs ของ `states/` อย่างเดียว) `tools/rom-probe.py`: ชื่อฉากที่มี `/` ใช้เป็นชื่อไฟล์ได้
+- `idle` 1974 ดูภาพแล้วเป็นบั๊ก E (บ้านวาดไปครึ่งเดียว) แก้เหตุผลใน `skip`
+**ตรวจแล้ว**
+- `check_range_and_assets` ผ่าน (117 ข้อ), `check_coverage --with-mame` ผ่าน, `check_trace_state`, `check_state_catalog`, `check_scenarios` ผ่าน, fuzz 13/13
+- baseline ใหม่: c5 2002, c6 1577
+**ยังค้าง / ต้องให้เจ้าของงานตัดสิน**
+- D5: รัน poke กลุ่ม C (ย้ายตัวละครกลางการเล่น) เปลี่ยนเป็น case เทียบภาพได้ไหม
+- โหมดสองคน: `reimpl/` ไม่รับ Start2 จึงเทียบ `two-player` ได้ถึง 869 เท่านั้น จะทำโหมดสองคนไหม
+- merge เฟส 1/2 เข้า `reimpl`
+**งานถัดไป** รัน `python3 tools/coverage-report.py candidates --refresh` แล้วทำต่อตามลำดับ (score poke, hurry + 144F, `verified_by` ที่เหลือ) collect หนึ่ง case ใช้เวลา 10–40 นาที (noloop)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-14, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-14: merge งานแผนสะสม test case เข้า `reimpl` + case ใหม่ 4 case จาก `reimpl`
 
 **สาขาและ commit ล่าสุด** `reimpl` `e71f7b6` ("Fix closed normal door rebound on shaft exit and Round 3+ Mappy subpixel truncation") merge กับ `claude/trusting-galileo-l74a3w`

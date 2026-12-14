@@ -173,6 +173,8 @@ struct StateSnapshot {
 // "STEP:pops=TOTAL,GORO,0" sets the bonus round's popped count (Goro's included when GORO is 1);
 // the balloons stay as they are.
 // "STEP:top5=SCORE,ROUND,ROW" sets row ROW (0-4) of the TOP 5 table; the initials stay.
+// "STEP:course=ROUND,0,0" has the bonus round, before its play starts, take the course of round
+// ROUND (and ROUND + 1 come after it); the round flags stay as drawn.
 struct TestPoke {
     uint64_t step = 0;
     int cat = -1;  // -1 = Mappy, -2 = pop Goro's balloon (bonus round)
@@ -221,6 +223,8 @@ std::vector<TestPoke> parse_test_pokes(const char* spec) {
                 p.cat = -10;  // wx = score, uy = round, dir = row
             } else if (w == "hurry") {
                 p.cat = -8;  // wx = steps until the Hurry-Up (or the coin)
+            } else if (w == "course") {
+                p.cat = -11;  // wx = the round whose bonus course is played
             }
             out.push_back(p);
         }
@@ -245,6 +249,10 @@ void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, 
         }
         if (p.cat == -9) {
             session.test_play_scene().test_bonus_scene().test_set_pop_count(static_cast<int>(p.wx), p.uy > 0.5);
+            continue;
+        }
+        if (p.cat == -11) {
+            session.test_play_scene().test_bonus_scene().test_set_course_round(static_cast<int>(p.wx));
             continue;
         }
         if (p.cat == -10) {

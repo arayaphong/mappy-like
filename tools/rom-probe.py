@@ -285,7 +285,7 @@ def cmd_trace(args):
         raise ProbeError("--from and --to must satisfy 0 <= from <= to")
     out_dir = Path(args.out_dir) / "trace"
     out_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"{args.scenario}_{args.cpu}_{args.from_frame}_{args.to_frame}"
+    stem = f"{args.scenario.replace('/', '_')}_{args.cpu}_{args.from_frame}_{args.to_frame}"
     pokes = parse_pokes(args.poke)
     if pokes:
         stem += poke_tag(pokes)
@@ -367,7 +367,7 @@ def cmd_watch(args):
     out_dir = Path(args.out_dir) / "watch"
     out_dir.mkdir(parents=True, exist_ok=True)
     safe_r = ranges.replace(":", "-").replace(",", "_")
-    out_file = out_dir / f"{args.scenario}_{args.cpu}_{args.op}_{safe_r}_{args.from_frame}_{args.to_frame}.tsv"
+    out_file = out_dir / f"{args.scenario.replace('/', '_')}_{args.cpu}_{args.op}_{safe_r}_{args.from_frame}_{args.to_frame}.tsv"
     pokes = parse_pokes(args.poke)
     # After a poke the run leaves the master on purpose: verify the raster only before it.
     verify_at = args.to_frame if not pokes else min(pokes) - 1
@@ -455,7 +455,7 @@ def cmd_ram(args):
     out_dir = Path(args.out_dir) / "ram"
     out_dir.mkdir(parents=True, exist_ok=True)
     safe_r = ranges.replace(":", "-").replace(",", "_")
-    out_file = out_dir / f"{args.scenario}_{args.cpu}_{safe_r}_{tag}.tsv"
+    out_file = out_dir / f"{args.scenario.replace('/', '_')}_{args.cpu}_{safe_r}_{tag}.tsv"
     pokes = parse_pokes(args.poke)
     # After a poke the run leaves the master on purpose: verify the raster only before it.
     verify_at = to_f if not pokes else min(pokes) - 1

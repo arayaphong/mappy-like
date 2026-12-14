@@ -297,6 +297,7 @@ void BonusRoundScene::start_bonus(int round_number,
     hud_.high_score = std::max(high_score, score_1up);
     hud_.credits = std::clamp(credits, 0, 99);
     hud_.round_number = std::clamp(round_number, 1, 99);
+    course_round_ = hud_.round_number;
     hud_.reserve_lives = std::max(0, reserve_lives);
     hud_.show_lives = true;
     hud_.show_1up_label = true;
@@ -397,6 +398,14 @@ void BonusRoundScene::test_set_pop_count(int total, bool goro) {
     red_popped_ = std::max(0, total - goro_count_);
 }
 
+void BonusRoundScene::test_set_course_round(int round_number) {
+    if (phase_ != Phase::Intro) {
+        return;
+    }
+    course_round_ = std::clamp(round_number, 1, 99);
+    setup_course();
+}
+
 void BonusRoundScene::setup_course() {
     trampolines_.clear();
     for (const BonusTrampolineDef& def : kBonusTrampolines) {
@@ -407,11 +416,11 @@ void BonusRoundScene::setup_course() {
     for (std::size_t i = 0; i < kCommonBalloons.size(); ++i) {
         balloons_.push_back({kCommonBalloons[i].x, kCommonBalloons[i].y, i == 0, false});
     }
-    if ((hud_.round_number & 8) != 0) {
+    if ((course_round_ & 8) != 0) {
         balloons_[3].wx = kMovedBalloon3.x;
         balloons_[3].uy = kMovedBalloon3.y;
     }
-    const auto& alt_set = ((hud_.round_number & 12) == 0) ? kFirstSetBalloons : kSecondSetBalloons;
+    const auto& alt_set = ((course_round_ & 12) == 0) ? kFirstSetBalloons : kSecondSetBalloons;
     for (const Vec2d& pt : alt_set) {
         balloons_.push_back({pt.x, pt.y, false, false, 1});
     }
@@ -724,7 +733,7 @@ void BonusRoundScene::step_mappy_motion(double dt_sec) {
 }
 
 void BonusRoundScene::start_goro_run() {
-    const int sel = hud_.round_number & 12;
+    const int sel = course_round_ & 12;
     goro_calls_ = 1 + sel / 4;
     goro_hops_ = (sel == 12);
     goro_target_balloon_ = (sel == 0) ? -1 : (goro_hops_ ? 7 : 6);
@@ -818,7 +827,7 @@ void BonusRoundScene::start_tally() {
     phase_sec_ = 0.0;
     tally_awarded_ = false;
     tally_music_started_ = false;
-    show_secret_text_ = (secret_count_ == kSecretComplete && hud_.round_number == kSecretRound);
+    show_secret_text_ = (secret_count_ == kSecretComplete && course_round_ == kSecretRound);
     is_perfect_ = (red_popped_ == 15 && goro_popped_);
     total_bonus_pts_ = red_popped_ * kRedBalloonPoints + goro_count_ * kGoroBalloonPoints
         + (is_perfect_ ? kPerfectPoints : 0);
@@ -851,7 +860,10 @@ double BonusRoundScene::advance(double dt_sec) {
 
 bool BonusRoundScene::label_1up_visible() const {
     // The 1UP label blinks on its own 32-step cycle through the whole bonus round.
-    const int steps = static_cast<int>(std::floor(scene_sec_ / kSimStepSec + 1e-6));
+    int steps = static_cast<int>(std::floor(scene_sec_ / kSimStepSec + 1e-6));
+    if (phase_ == Phase::Tally && tally_step() == 0) {
+        --steps;  // the step that clears the screen for the tally leaves the label as it was
+    }
     const int cycle = static_cast<int>(2.0 * kBlink1UpIntervalSec / kSimStepSec + 0.5);
     const int pos = ((steps - 2) % cycle + cycle) % cycle;
     return pos < cycle / 2;
@@ -1133,7 +1145,7 @@ void BonusRoundScene::collect_draw_commands(FrameDrawList& out) const {
     HudState hud = hud_;
     hud.show_1up_label = label_1up_visible();
     if (phase_ == Phase::Tally && tally_step() >= kTallyNextRoundStep) {
-        hud.round_number = std::min(hud.round_number + 1, 99);  // the round flags move on before the card
+        hud.round_number = std::min(course_round_ + 1, 99);  // the round flags move on before the card
     }
     emit_hud(out, hud);
 

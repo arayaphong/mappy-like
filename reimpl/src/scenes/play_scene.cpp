@@ -1053,7 +1053,7 @@ double PlayScene::advance(double dt_sec) {
                     hud.credits = bonus_scene_.credits();
                     hud.reserve_lives = bonus_scene_.reserve_lives();
                     hud.bonus_lives_given = bonus_scene_.bonus_lives_given();
-                    ++hud.round_number;
+                    hud.round_number = bonus_scene_.round_number() + 1;
                     is_respawn_ = false;
                     round_from_clear_ = false;
                     round_from_bonus_ = true;

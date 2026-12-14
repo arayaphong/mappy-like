@@ -1,0 +1,8 @@
+# coin-start --poke 1450:2031=01,2032=01 --poke 1900:2031=0A --poke 2500:2032=01,139F=01 frames 0-3700: random side picks of the Meowkies other than the chaser, by slot, in order (tools/cat-choices.py)
+1 R  # frame 1404
+2 R  # frame 1404
+1 R  # frame 3398
+2 R  # frame 3398
+3 R  # frame 3398
+4 R  # frame 3398
+5 R  # frame 3398

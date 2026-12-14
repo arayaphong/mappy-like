@@ -171,6 +171,7 @@ void CreditScene::collect_draw_commands(FrameDrawList& out) const {
         }
     } else {
         hud.credits = credits_;
+        hud.credit_same_frame = true;
         hud.round_number = round_number_;
     }
     emit_hud(out, hud);

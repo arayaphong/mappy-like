@@ -34,6 +34,9 @@ public:
     void test_pop_red_balloons(int count, bool count_goro);
     // Sets the popped count (Goro's included when goro is set) and leaves the balloons drawn.
     void test_set_pop_count(int total, bool goro);
+    // Test hook: the course (balloons, Goro's run, the round after) is that of round_number while
+    // the flags stay as drawn; only before play starts.
+    void test_set_course_round(int round_number);
     double goro_wx() const { return goro_wx_; }
     double goro_uy() const { return goro_uy_; }
 
@@ -48,7 +51,7 @@ public:
     double mappy_uy() const { return mappy_uy_; }
     bool mappy_facing_right() const { return mappy_facing_right_; }
     std::size_t shaft_idx() const { return shaft_idx_; }
-    int round_number() const { return hud_.round_number; }
+    int round_number() const { return course_round_; }
     double camera_scroll_px() const { return camera_.scroll_px(); }
     int balloons_remaining() const;
     const std::vector<Trampoline>& trampolines() const { return trampolines_; }
@@ -170,6 +173,7 @@ private:
     // Tally summary:
     int red_popped_ = 0;
     bool goro_popped_ = false;
+    int course_round_ = 3;  // the round whose course this is (the flags' round unless a test sets it)
     int goro_count_ = 0;
     bool is_perfect_ = false;
     bool tally_awarded_ = false;

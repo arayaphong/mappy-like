@@ -18,6 +18,9 @@ struct HudState {
     bool show_lives = false;
     // Without the lives, the CREDIT line is drawn in their place unless this is off (name entry).
     bool show_credit_line = true;
+    // The CREDIT line counts a coin in the frame of the step that takes it (the PUSH START screen
+    // once it is up); elsewhere a new count shows a frame later.
+    bool credit_same_frame = false;
     bool show_1up_label = true;
     bool score_enabled = true;
     // How many of the bonus-life scores have been reached (kBonusLifeScores in hud.cpp).
@@ -54,6 +57,7 @@ void put_stage_text(std::vector<TextDrawCmd>& dst,
 // the same frame, while each sprite shows what the step before left. A frame drawn before a step
 // takes its score row (1UP and high score digits) and the trampolines' shapes from the list
 // drawn after that step (the score row only in a game: elsewhere it is redrawn a frame later).
+// A row whose shown text is marked same_frame is taken from the after list too.
 void take_same_frame_tiles(FrameDrawList& shown, const FrameDrawList& after, bool score_row);
 
 void emit_hud(FrameDrawList& out, const HudState& hud = HudState{});

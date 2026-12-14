@@ -1,0 +1,7 @@
+name: ten-credits
+scenario: states/ten-credits
+mame_poke: []
+compare: poke-master
+compared: [410-2509]
+skip: []
+cat_choices: tests/masters/ten-credits.cat-choices

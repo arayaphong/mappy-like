@@ -75,7 +75,7 @@ def cmd_record(args):
              f"# little-endian, unrotated). Regenerate with: python3 tools/poke-master.py record {args.name} "
              f"--scenario {args.scenario} " + " ".join(f"--poke {p}" for p in args.poke)
              + f" --from {args.from_frame} --to {args.to_frame}",
-             f"scenario {args.scenario}", "poke " + " ".join(args.poke),
+             f"scenario {args.scenario}"] + (["poke " + " ".join(args.poke)] if args.poke else []) + [
              f"from {args.from_frame}", f"to {args.to_frame}"]
     start = 0
     for i in range(1, len(digests) + 1):
@@ -142,7 +142,8 @@ def main():
     rec = sub.add_parser("record")
     rec.add_argument("name")
     rec.add_argument("--scenario", required=True)
-    rec.add_argument("--poke", action="append", required=True)
+    rec.add_argument("--poke", action="append", default=[],
+                     help="FRAME:ADDR=VAL[,..]; none records a plain run of a scenario with no stored master")
     rec.add_argument("--from", dest="from_frame", type=int, required=True)
     rec.add_argument("--to", dest="to_frame", type=int, required=True)
     rec.add_argument("--rasters", type=Path, help="rasters already written by this rom-probe run (F.raw)")

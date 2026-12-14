@@ -88,9 +88,8 @@ void set_attract_score(int score) {
 }
 
 void take_same_frame_tiles(FrameDrawList& shown, const FrameDrawList& after, bool score_row) {
-    const double row_y = 1.0 / kGridRows;
-    auto in_row = [row_y](const TextDrawCmd& t) { return std::abs(t.rel_y - row_y) < 1e-9; };
-    if (score_row) {
+    auto take_row = [&shown, &after](double row_y) {
+        auto in_row = [row_y](const TextDrawCmd& t) { return std::abs(t.rel_y - row_y) < 1e-9; };
         shown.fg_texts.erase(std::remove_if(shown.fg_texts.begin(), shown.fg_texts.end(), in_row),
                              shown.fg_texts.end());
         for (const TextDrawCmd& t : after.fg_texts) {
@@ -98,6 +97,18 @@ void take_same_frame_tiles(FrameDrawList& shown, const FrameDrawList& after, boo
                 shown.fg_texts.push_back(t);
             }
         }
+    };
+    std::vector<double> rows;
+    if (score_row) {
+        rows.push_back(1.0 / kGridRows);
+    }
+    for (const TextDrawCmd& t : shown.fg_texts) {
+        if (t.same_frame && std::find(rows.begin(), rows.end(), t.rel_y) == rows.end()) {
+            rows.push_back(t.rel_y);
+        }
+    }
+    for (double row_y : rows) {
+        take_row(row_y);
     }
     if (shown.bg_trampolines.size() == after.bg_trampolines.size()) {
         for (std::size_t i = 0; i < shown.bg_trampolines.size(); ++i) {
@@ -173,6 +184,7 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
         }
     } else if (hud.show_credit_line) {
         put_grid_text(out.fg_texts, 2, 35, colors::kYellow, "CREDIT " + std::to_string(hud.credits));
+        out.fg_texts.back().same_frame = hud.credit_same_frame;
     }
 
     if (hud.round_number > 0) {

@@ -22,11 +22,13 @@ From the trace it keeps:
 
 An outcome is the pair (branch, next instruction) when the next instruction is the branch's
 target or the one after it; any other next instruction (an interrupt entered between them)
-is not counted. MAME folds a repeated loop into one "(loops for N instructions)" line, and the
-instruction after that line is where the loop was left: the branch that left it is taken from
-the instructions logged just before the line (the latest conditional branch with that
-instruction as an outcome). `collect --noloop` traces without folding to check this
-(slower, much bigger stream).
+is not counted. The trace is taken without MAME's loop folding (its "noloop" option): folding
+hides the paths a loop takes in later passes (on 2026-12-14 the folded trace of coin-start
+missed $F02B taken, a table walk where a later entry takes the other way). `collect --fold`
+takes the folded trace instead (about 6 times faster, for a quick look only): the instruction
+after a "(loops for N instructions)" line is where the loop was left, and the branch that
+left it is the latest conditional branch logged before the line with that instruction as an
+outcome.
 
 The result goes to tests/cases/coverage/NAME.cov (addresses only, no ROM bytes), with the
 SHA-256 of the case file so a changed case is seen as stale. `report` needs the ROM
@@ -244,7 +246,7 @@ def read_trace(stream, branches, executed, outcomes, stats):
         prev = pc
 
 
-def collect_run(scenario, pokes, segments, branches, noloop=False, timeout=7200):
+def collect_run(scenario, pokes, segments, branches, noloop=True, timeout=7200):
     """Trace one MAME run; returns (executed, outcomes, stats)."""
     probe = _load("rom_probe", "rom-probe.py")
     executed, outcomes, stats = set(), set(), TraceStats()
@@ -393,6 +395,8 @@ def read_baseline():
 # ---------------------------------------------------------------------------
 
 def cmd_collect(args):
+    if args.fold and not args.out_dir:
+        raise CoverageError("--fold results may miss outcomes: give --out-dir, not tests/cases/coverage")
     cases = load_cases(args.names)
     cmap = CodeMap()
     failed = 0
@@ -402,7 +406,7 @@ def cmd_collect(args):
               + " ".join(f"{a}-{b}" for a, b in case["segments"]) + " ...", flush=True)
         try:
             executed, outcomes, stats = collect_run(case["scenario"], case["mame_poke"], case["segments"],
-                                                    cmap.branches, noloop=args.noloop)
+                                                    cmap.branches, noloop=not args.fold)
         except CoverageError as exc:
             print(f"coverage-report: {case['name']}: {exc}", file=sys.stderr)
             failed += 1
@@ -555,8 +559,9 @@ def main():
     sub = parser.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("collect", help="trace cases on MAME into tests/cases/coverage/")
     p.add_argument("names", nargs="*")
-    p.add_argument("--noloop", action="store_true", help="trace without MAME's loop folding (to check it)")
-    p.add_argument("--out-dir", help="write the .cov files here instead (for --noloop comparisons)")
+    p.add_argument("--fold", action="store_true",
+                   help="let MAME fold repeated loops (faster, may miss outcomes; not for tests/cases)")
+    p.add_argument("--out-dir", help="write the .cov files here instead")
     p = sub.add_parser("report", help="counters 5 and 6 and the missing list (build/coverage/report.md)")
     p.add_argument("--out")
     p.add_argument("--update-baseline", action="store_true")

@@ -19,6 +19,19 @@
 
 ## บันทึก
 
+### 2026-12-14: แผนสะสม test case ให้ครอบคลุม `docs/coverage-plan.md` (ร่าง รออนุมัติ)
+
+**สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Handoff: answer on coverage data plan"
+**ทำอะไรไป** เขียน `docs/coverage-plan.md` ตามที่เจ้าของงานขอ เพื่อให้เซสชันหรือ AI อื่นรับไปทำต่อได้ เป้าหมายคือสะสม test case ที่เทียบภาพกับ master จนครอบคลุมโดยไม่ต้องเล่นหาบั๊กเอง
+  - ตัวนับใหม่ 5 (จุดเขียนที่อยู่ในรันเทียบภาพ) และ 6 (ผลของ branch ทั้งสองทางในรันเทียบภาพ)
+  - เฟส 0 วัด, 1 ที่เก็บ case แบบไฟล์ `tests/cases/*.yaml`, 2 แปลงรันยืนยันตัวนับ 4 (ราว 35 ชุด poke ใน `verified_by` และ `tests/masters/states/` 5 ไฟล์) เป็น case, 3 `--record-input` + `replay-check`, 4 `play-search` ให้คะแนนตามเส้นทางที่ยังขาด, 5 เก็บส่วนที่เหลือด้วยการอ่านโค้ด
+  - เรื่องที่เจ้าของงานต้องตัดสินก่อน D1-D4 (D2-D4 เกี่ยวกับข้อตกลงเดิม: master จากการเล่นปกติ, เลิกลิงเล่น, ตัด `state-diff`)
+**ตรวจแล้ว** อ่านโค้ดและเอกสารที่แผนอ้าง (`check_poke_runs`, `write-scan.py`, `poke-master.py`, `cat-choices.py`, `play-search.py`, `rom-probe.py`, `states.yaml`) ไม่ได้รันชุดตรวจ เพราะไม่ได้แก้โค้ด และเครื่องนี้ไม่มี MAME
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** จำนวนชุด poke ใน `verified_by` (ราว 35) นับจากข้อความใน `states.yaml` อาจมีชุดซ้ำหรือชุดย่อย ยังไม่ได้ใส่แผนนี้ใน `docs/roadmap.md` รอเจ้าของงานอนุมัติก่อน
+**งานถัดไป** เจ้าของงานตัดสิน D1-D4 แล้วเริ่มเฟส 0
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-14, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-13: ตอบคำถาม: มีแผนเก็บข้อมูลความครอบคลุมหรือยัง (ยังไม่ได้แก้โค้ด)
 
 **สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Handoff: answer on test coverage"

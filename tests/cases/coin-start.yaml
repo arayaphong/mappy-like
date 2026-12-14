@@ -1,0 +1,9 @@
+name: coin-start
+scenario: coin-start
+mame_poke: []
+compared: [410-1995, 1997-2738, 2740-2999]
+skip:
+  - {frame: 1996, reason: "เฟรมอยู่ระหว่าง tile กับสีของ tile ซ้ายของหลังคา (บั๊ก E)"}
+  - {frame: 2739, reason: "เฟรมอยู่ระหว่าง tile กับสีของ tile ซ้ายของหลังคา (บั๊ก E)"}
+cat_choices: tests/masters/coin-start.cat-choices
+checked_by: tests/check_range_and_assets.py check_coin_start_phase1, check_coin_start_play_pixels

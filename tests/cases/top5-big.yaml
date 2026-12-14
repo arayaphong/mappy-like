@@ -1,0 +1,10 @@
+name: top5-big
+scenario: idle
+mame_poke:
+  - "5530:1460=12,1461=34,1462=56,1463=01,1464=23,1468=02,1469=00"
+compared: [5520-6311]
+skip: []
+reimpl_poke: "5119:top5=1234560,123,0;5119:top5=200870,3,1"
+cat_choices: tests/masters/idle.cat-choices
+digests: tests/masters/pokes/top5-big.sha256
+checked_by: tests/check_range_and_assets.py check_poke_runs

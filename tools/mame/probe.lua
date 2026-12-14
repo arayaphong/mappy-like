@@ -12,6 +12,11 @@
 --   If PROBE_VERIFY_RASTER is set, the raster of frame PROBE_VERIFY_FRAME is captured
 --   in callback PROBE_VERIFY_FRAME + 1 (after MAME swaps screen bitmaps).
 --   PROBE_RASTER_DIR/FROM/TO write the rasters of a frame range the same way.
+--   Trace mode with PROBE_TRACE_SEGMENTS ("A-B,C-D,...", ascending, apart by at least one
+--   frame) traces each segment to its own file: PROBE_RAW with "{n}" replaced by the
+--   segment's index from 0 (tools/coverage-report.py gives named pipes). The trace starts
+--   just before frame A runs and stops when frame B ends, as with PROBE_FROM/PROBE_TO.
+--   PROBE_TRACE_NOLOOP=1 turns off MAME's folding of repeated loops in the trace.
 
 local WIDTH, HEIGHT = 288, 224
 
@@ -216,17 +221,38 @@ end
 
 -- State for trace mode
 local raw_trace_path = os.getenv("PROBE_RAW") or ""
+local trace_noloop = (os.getenv("PROBE_TRACE_NOLOOP") or "") == "1"
 local trace_active = false
-local function start_trace()
+local function start_trace(segment)
     if trace_active then return end
     if raw_trace_path == "" then fail("PROBE_RAW is required for trace mode") end
-    dbg:command(string.format("trace %s,%s", raw_trace_path, cpu_name))
+    local path = raw_trace_path
+    if segment ~= nil then path = path:gsub("{n}", tostring(segment)) end
+    dbg:command(string.format("trace %s,%s%s", path, cpu_name, trace_noloop and ",noloop" or ""))
     trace_active = true
 end
 local function stop_trace()
     if not trace_active then return end
     dbg:command(string.format("trace off,%s", cpu_name))
     trace_active = false
+end
+
+-- Trace segments (PROBE_TRACE_SEGMENTS): {a, b} in order; they set from_frame and to_frame.
+local trace_segments = nil
+local segments_spec = os.getenv("PROBE_TRACE_SEGMENTS") or ""
+if mode == "trace" and segments_spec ~= "" then
+    trace_segments = {}
+    local last = -2
+    for item in segments_spec:gmatch("[^,]+") do
+        local a, b = item:match("^(%d+)-(%d+)$")
+        a, b = math.tointeger(tonumber(a)), math.tointeger(tonumber(b))
+        if not a or not b or b < a or a < last + 2 then fail("bad PROBE_TRACE_SEGMENTS item: " .. item) end
+        trace_segments[#trace_segments + 1] = {a, b}
+        last = b
+    end
+    if #trace_segments == 0 then fail("PROBE_TRACE_SEGMENTS is empty") end
+    from_frame = trace_segments[1][1]
+    to_frame = trace_segments[#trace_segments][2]
 end
 
 -- State for ram mode
@@ -297,7 +323,7 @@ end
 
 -- Activate at frame 0 if requested before starting execution.
 if from_frame == 0 then
-    if mode == "trace" then start_trace()
+    if mode == "trace" then start_trace(trace_segments and 0 or nil)
     elseif mode == "watch" then install_watches() end
 end
 
@@ -337,7 +363,11 @@ local function on_frame()
         if take then dump_ram_for_frame(finished_frame) end
     end
 
-    if finished_frame == to_frame then
+    if trace_segments then
+        for _, seg in ipairs(trace_segments) do
+            if finished_frame == seg[2] then stop_trace() end
+        end
+    elseif finished_frame == to_frame then
         if mode == "trace" then stop_trace()
         elseif mode == "watch" then clear_watches() end
     end
@@ -355,7 +385,11 @@ local function on_frame()
         for _, p in ipairs(pokes[current_frame]) do mem:write_u8(p[1], p[2]) end
         poking = false
     end
-    if current_frame == from_frame then
+    if trace_segments then
+        for i, seg in ipairs(trace_segments) do
+            if current_frame == seg[1] and seg[1] > 0 then start_trace(i - 1) end
+        end
+    elseif current_frame == from_frame then
         if mode == "trace" then start_trace()
         elseif mode == "watch" then install_watches() end
     end

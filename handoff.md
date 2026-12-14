@@ -19,6 +19,34 @@
 
 ## บันทึก
 
+### 2026-12-14: แผนสะสม test case เฟส 0: เขียนเครื่องมือวัดตัวนับ 5/6 แล้ว ยังไม่ได้รันกับ MAME
+
+**สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Coverage plan draft: accumulate test cases against MAME without manual bug hunting"
+**ทำอะไรไป**
+- เจ้าของงานอนุมัติ `docs/coverage-plan.md` และ D1–D4 ตามข้อเสนอ ลงสถานะในแผน และเพิ่มข้อ 6 ใน "ลำดับงาน" ของ `docs/roadmap.md`
+- `tools/coverage-report.py` (`collect`, `report`, `check`, `candidates`):
+  - `collect` อ่าน trace ของ MAME ผ่าน named pipe เก็บคำสั่งที่ทำงานและผลของ branch (T/F) ในเฟรมที่เทียบภาพ ลง `tests/cases/coverage/NAME.cov`
+  - ตัวนับ 5 คือจุดเขียน ตัวนับ 6 คือผลของ branch ทั้งสองทาง
+- `tools/mame/probe.lua`: `PROBE_TRACE_SEGMENTS` (trace หลายช่วงในรันเดียว ไฟล์ละช่วง) และ `PROBE_TRACE_NOLOOP`
+- `tests/cases/*.yaml` 12 case (รันที่เทียบภาพอยู่แล้ว: idle, coin-start, game-over, name-entry, poke run 8 รัน) และ `tests/cases/README.md`
+- `tests/check_coverage.py` และแถวใหม่ใน `docs/setup.md`
+**ตรวจแล้ว**
+- `python3 tests/check_coverage.py` ผ่าน (ไม่ใช้ MAME: อ่าน trace, ลูปที่พับ, named pipe กับ MAME ปลอม, `.cov`, การนับ, case ตรงกับ `check_poke_runs` ทั้ง 8 รัน)
+- `check_rom_probe`, `check_write_scan`, `check_rom_map` ผ่านแบบไม่มี ROM
+- `luac5.4 -p tools/mame/probe.lua` ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่เคยรันกับ MAME จริง เพราะเครื่องนี้ไม่มี MAME และ `mappy.zip` จึงยังไม่มีตัวนับ 5/6 และยังไม่มี `.cov` กับ `baseline.txt`
+- สิ่งที่ยังไม่รู้: MAME เขียน trace ลง named pipe ได้ไหม, `trace off` ปิดไฟล์ทันทีไหม, รูปแบบบรรทัด trace, ความเร็ว และการเดาทางออกของลูปที่ MAME พับ
+- ขั้นตอนตรวจอยู่ใน `docs/coverage-plan.md` หัวข้อ "ผลเฟส 0"
+- `report` และ `candidates` ยังไม่เคยรัน (ต้องใช้ ROM)
+**ข้อควรรู้**
+- roadmap 2026-12-08 ให้รัน poke กลุ่ม C (27 รัน) ยืนยันกับตารางสถานะอย่างเดียว ไม่เทียบภาพ ซึ่งขัดกับเฟส 2 ของแผนนี้ จึงเพิ่ม D5 รอเจ้าของงานตัดสิน
+- ระหว่างนี้เฟส 2 ทำได้เฉพาะกลุ่ม A/B และ `tests/masters/states/*.inputs`
+- จนถึงเฟส 1 ช่วงเฟรมของ poke run อยู่สองที่ (`check_poke_runs` และ `tests/cases/`) `check_coverage` ตรวจว่าตรงกัน
+**งานถัดไป** บนเครื่องที่มี MAME: ทำตาม "ที่ยังต้องทำบนเครื่องที่มี MAME" ข้อ 1–5 ในแผน แล้วลงตัวนับ 5/6
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-14, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-14: แผนสะสม test case ให้ครอบคลุม `docs/coverage-plan.md` (ร่าง รออนุมัติ)
 
 **สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Handoff: answer on coverage data plan"

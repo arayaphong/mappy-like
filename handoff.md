@@ -19,6 +19,21 @@
 
 ## บันทึก
 
+### 2026-12-14: D5 อนุมัติ (กลุ่ม C เทียบภาพได้) + case กลุ่ม C แรก `r12-cat-catch`
+
+**สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Coverage plan D5: group C runs may be image-compared; first group C case r12-cat-catch"
+**ทำอะไรไป**
+- เจ้าของงานอนุมัติ D5: รันกลุ่ม C (ย้ายตัวละครกลางการเล่น) เปลี่ยนเป็น case เทียบภาพได้ แก้ `docs/roadmap.md` และ `docs/coverage-plan.md`
+- เพิ่ม `tests/cases/r12-cat-catch.yaml`: ด่าน 12 ย้าย Mappy (พร้อมเลื่อนจอ) แล้ววางแมวข้างตัว แมวจับทันที ตรง 953 เฟรม ไม่ต้องแก้ `reimpl/`
+- สูตรแปลง poke กลุ่ม C (พิกัด, สเต็ป, ค่าเลื่อนจอ, เลี่ยงคันโยกจำลอง) เขียนไว้ใน `tests/cases/README.md`
+**ตรวจแล้ว** case ใหม่ผ่าน, `check_coverage --with-mame` ผ่าน, ตัวนับไม่เปลี่ยน (c5 2002, c6 1577) `reimpl/` ไม่ได้แก้
+**ข้อควรรู้**
+- ตัวนับไม่เพิ่ม เพราะผลใหม่ของรันเดิมมาจากคันโยกจำลอง `$1440`/`$1405` (เกมเดิน Mappy แบบเดโม) ซึ่งแปลงเป็นปุ่มจริงไม่ได้ รันกลุ่ม C ที่เหลือส่วนใหญ่ใช้คันโยกจำลองเหมือนกัน
+- ลองแล้วไม่ได้: ย้ายการกะพริบประตูไปหลังแมวใน `MansionWorld::step` ทำให้ round8/round12 พัง ที่ถูกคือวาง poke แมวก่อนหนึ่งสเต็ป
+**งานถัดไป** `coverage-report.py candidates --refresh` ด้วยรันที่ตัดคันโยกจำลองออก หรือ score poke / hurry + 144F (กลุ่ม A/B) ยังรอเจ้าของงานตัดสินเรื่องโหมดสองคน และการ merge เข้า `reimpl`
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-14, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-14: แผนสะสม test case เฟส 1 เสร็จ และเฟส 2 ส่วนแรก: 6 case ใหม่ (รวม 23) ตัวนับ 5 = 89.1%, ตัวนับ 6 = 76.1%
 
 **สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Coverage plan phase 2 (first part): ..." (เฟส 1 คือ `969d137` ยังไม่ได้ merge เข้า `reimpl` รอเจ้าของงานสั่ง)

@@ -1,7 +1,7 @@
 # Coverage of tests/cases/name-entry-credit.yaml: the instructions executed and the conditional branch
 # outcomes (T taken, F fall through) in its compared frames, on MAME. Addresses only.
 # Regenerate with: python3 tools/coverage-report.py collect name-entry-credit
-case 1e768e6b669813cc2f5deb34c43e7437706c075db978fd3cb613a3427b6a4942
+case 4e4153a4036853df87bd56723b1ec8f89d8d5eb7011b378a952826788b8777a0
 segments 15065-15165
 stats lines=581617 loops=0 inferred=0 unpaired=34
 x A021 A024 A026 A029 A02B A02F A030 A033 A036 A038 A03C A03F A042 A045 A048 A04A

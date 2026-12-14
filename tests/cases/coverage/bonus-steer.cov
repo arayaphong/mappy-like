@@ -1,7 +1,7 @@
 # Coverage of tests/cases/bonus-steer.yaml: the instructions executed and the conditional branch
 # outcomes (T taken, F fall through) in its compared frames, on MAME. Addresses only.
 # Regenerate with: python3 tools/coverage-report.py collect bonus-steer
-case 0be46b91cc199b5a05b832a9fb8d739844e3d74bce136a641fdcd0c073787e00
+case f7b888ddcb3ae85c49b99aa3a520530858419b69eb037879a9e2ab1b26eb8226
 segments 2118-2460
 stats lines=1973627 loops=0 inferred=0 unpaired=131
 x A021 A024 A026 A029 A02B A02F A030 A033 A036 A038 A03C A03F A042 A045 A048 A056

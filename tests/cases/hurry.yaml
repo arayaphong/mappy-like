@@ -3,11 +3,10 @@ scenario: coin-start
 mame_poke:
   - "1450:13B8=01,13B0=FF"
   - "1600:13B8=01,13B0=FF"
+compare: poke-master
 compared: [1440-2123, 2125-2866, 2868-3900]
 skip:
   - {frame: 2124, reason: "เฟรมสร้างบ้านที่เกมวาดครึ่งทาง (สีค้างที่คอลัมน์แรกของหลังคา หรือแถวเสาแทรมโพลีนก่อนตัวเสา)"}
   - {frame: 2867, reason: "เฟรมสร้างบ้านที่เกมวาดครึ่งทาง (สีค้างที่คอลัมน์แรกของหลังคา หรือแถวเสาแทรมโพลีนก่อนตัวเสา)"}
 reimpl_poke: "1039:hurry=1,0,0;1189:hurry=1,0,0"
 cat_choices: tests/masters/hurry.cat-choices
-digests: tests/masters/pokes/hurry.sha256
-checked_by: tests/check_range_and_assets.py check_poke_runs

@@ -1,7 +1,7 @@
 # Coverage of tests/cases/game-over.yaml: the instructions executed and the conditional branch
 # outcomes (T taken, F fall through) in its compared frames, on MAME. Addresses only.
 # Regenerate with: python3 tools/coverage-report.py collect game-over
-case 0217866272c36857986e3997258874d1b4ba6ec6c33228b992380aaa41ab5563
+case 77757933bed36ad8e0c8f849990e3707db7edfbf74a6b34b5a2b05bccf93f5e2
 segments 2741-3899
 stats lines=6706073 loops=0 inferred=0 unpaired=435
 x A021 A024 A026 A029 A02B A02F A030 A033 A036 A038 A03C A03F A042 A045 A048 A056

@@ -1,7 +1,7 @@
 # Coverage of tests/cases/wave-clear.yaml: the instructions executed and the conditional branch
 # outcomes (T taken, F fall through) in its compared frames, on MAME. Addresses only.
 # Regenerate with: python3 tools/coverage-report.py collect wave-clear
-case 96171071d6067041a28d6096373b6e14c3540b42717f8755bb5be71e119c92ce
+case 817670266f880bea8fb3cbda7d96558a9e9b5e9940323483a8cf8fdba5f2e752
 segments 5020-5677 5679-6000
 stats lines=5665829 loops=0 inferred=0 unpaired=374
 x A021 A024 A026 A029 A02B A02F A030 A033 A036 A038 A03C A03F A042 A045 A048 A056

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks for tools/coverage-report.py and tests/cases/ (coverage plan, phase 0: docs/coverage-plan.md).
+"""Checks for tools/coverage-report.py, tools/lib/cases.py and tests/cases/ (docs/coverage-plan.md).
 
     python3 tests/check_coverage.py              unit checks (trace reading, pipes, .cov files, cases)
     python3 tests/check_coverage.py --with-mame  also `coverage-report.py check`: every case collected
@@ -10,7 +10,6 @@
 import argparse
 import importlib.util
 import io
-import re
 import subprocess
 import sys
 import tempfile
@@ -80,7 +79,7 @@ def check_segments():
     try:
         cov.segments_of(["9-5"])
         check(False, "a backwards range is refused")
-    except cov.CoverageError:
+    except (cov.CoverageError, cov.case_lib.CaseError):
         check(True, "a backwards range is refused")
 
 
@@ -160,42 +159,46 @@ def check_counters():
 
 
 def check_cases():
+    case_lib = cov.case_lib
     try:
-        cases = cov.load_cases()
-    except cov.CoverageError as exc:
+        cases = case_lib.load_cases()
+    except case_lib.CaseError as exc:
         check(False, f"tests/cases/*.yaml load: {exc}")
         return
-    check(len(cases) >= 12, f"tests/cases holds the compared runs ({len(cases)} cases)")
+    check(len(cases) >= 17, f"tests/cases holds the compared runs ({len(cases)} cases)")
+    suite = (ROOT / "tests" / "check_range_and_assets.py").read_text()
+    main_body = suite[suite.index("def main():"):]
     for case in cases:
+        name = case["name"]
         inp = ROOT / "tests" / "masters" / f"{case['scenario']}.inputs"
-        check(inp.exists() or case["scenario"] == "idle", f"{case['name']}: scenario {case['scenario']} has inputs")
-        skipped = set()
+        check(inp.exists() or case["scenario"] == "idle", f"{name}: scenario {case['scenario']} has inputs")
+        skipped = case_lib.skipped_frames(case)
         for item in case.get("skip") or []:
-            a, b = cov.parse_range(item["frame"])
-            skipped.update(range(a, b + 1))
-            check(bool(str(item.get("reason", "")).strip()), f"{case['name']}: skipped {item['frame']} has a reason")
+            check(bool(str(item.get("reason", "")).strip()), f"{name}: skipped {item['frame']} has a reason")
         inside = [f for f in skipped if any(a <= f <= b for a, b in case["segments"])]
-        check(not inside, f"{case['name']}: no skipped frame is inside a compared range")
-
-    # Until phase 1 the poke runs are listed in check_poke_runs as well: they must agree.
-    src = (ROOT / "tests" / "check_range_and_assets.py").read_text()
-    runs = re.findall(r'\("([\w-]+)", "([^"]*)", "([\w.-]+)", "([\d,]*)", (\d+)\)', src)
-    check(len(runs) >= 8, f"check_poke_runs lists its runs ({len(runs)})")
-    by_name = {c["name"]: c for c in cases}
-    for name, poke, picks, skip, count in runs:
-        case = by_name.get(name)
-        if case is None:
-            check(False, f"poke run {name} has a case in tests/cases")
-            continue
-        n = sum(b - a + 1 for a, b in case["segments"])
-        skips = {int(s) for s in skip.split(",") if s}
-        case_skips = set()
-        for item in case.get("skip") or []:
-            a, b = cov.parse_range(item["frame"])
-            case_skips.update(range(a, b + 1))
-        check(case.get("reimpl_poke") == poke and case.get("cat_choices", "").endswith(picks)
-              and case_skips == skips and n == int(count),
-              f"case {name} agrees with check_poke_runs ({n} frames, skip {sorted(case_skips)})")
+        check(not inside, f"{name}: no skipped frame is inside a compared range")
+        missing = sorted(case_lib.gaps(case["segments"]) - skipped)
+        check(not missing, f"{name}: every frame left out between compared ranges is in skip ({missing[:5]})")
+        if case.get("cat_choices"):
+            check((ROOT / case["cat_choices"]).exists(), f"{name}: {case['cat_choices']} exists")
+        if case["compare"] == "pixel-diff":
+            check((ROOT / "tests" / "masters" / f"{case['scenario']}.sha256").exists() and not case["mame_poke"]
+                  and not case["extra_inputs"],
+                  f"{name}: pixel-diff case is a stored master with no poke or extra input")
+        elif case["compare"] == "poke-master":
+            path = ROOT / "tests" / "masters" / "pokes" / f"{name}.sha256"
+            if not path.exists():
+                check(False, f"{name}: {path.relative_to(ROOT)} exists")
+                continue
+            header = case_lib.poke_header(name)
+            first, last = case["segments"][0][0], case["segments"][-1][1]
+            check(header.get("scenario") == case["scenario"] and header.get("poke", "").split() == case["mame_poke"]
+                  and int(header["from"]) <= first and last <= int(header["to"]) and not case["extra_inputs"],
+                  f"{name}: case agrees with the header of {path.name} (scenario, pokes, frames)")
+        else:
+            fn = case["checked_by"]
+            check(f"def {fn}(" in suite and f"    {fn}()" in main_body,
+                  f"{name}: custom check {fn} is defined and run by tests/check_range_and_assets.py")
 
 
 def check_with_mame():

@@ -1,7 +1,7 @@
 # Coverage of tests/cases/top5-big.yaml: the instructions executed and the conditional branch
 # outcomes (T taken, F fall through) in its compared frames, on MAME. Addresses only.
 # Regenerate with: python3 tools/coverage-report.py collect top5-big
-case 2def1f81e9b1cc1f44ac6cceb6a4245dcd024a52fa33dfbf15ecf8ca58ca657f
+case 5ad8bdd320078288078ac5978902894e575ce931018e51f2ee73212dd5baa187
 segments 5520-6311
 stats lines=4611137 loops=0 inferred=0 unpaired=252
 x A021 A024 A026 A029 A02B A02F A030 A033 A036 A038 A03C A03F A042 A045 A048 A056

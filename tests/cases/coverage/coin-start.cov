@@ -1,7 +1,7 @@
 # Coverage of tests/cases/coin-start.yaml: the instructions executed and the conditional branch
 # outcomes (T taken, F fall through) in its compared frames, on MAME. Addresses only.
 # Regenerate with: python3 tools/coverage-report.py collect coin-start
-case de4cefb0570486100dbe78116ab5fe656fd137dd4c85cea6357af82f8d182632
+case 3d9a8092f035bc4212d111e498da1d0b7968dda025af1f417fbe085457be6de4
 segments 410-1995 1997-2738 2740-2999
 stats lines=15267585 loops=0 inferred=0 unpaired=854
 x A000 A004 A007 A00A A00D A010 A012 A014 A016 A018 A01A A01D A01E A021 A024 A026

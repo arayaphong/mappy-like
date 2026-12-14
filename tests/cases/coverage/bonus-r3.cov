@@ -1,7 +1,7 @@
 # Coverage of tests/cases/bonus-r3.yaml: the instructions executed and the conditional branch
 # outcomes (T taken, F fall through) in its compared frames, on MAME. Addresses only.
 # Regenerate with: python3 tools/coverage-report.py collect bonus-r3
-case 8bd7d04dc79bc51be6b464d833faca5d12bd3ee46b1d59a3e647517d5cdd0737
+case cf56682a52d7244d3a501df7f62342ae66d1dd8fa43372df027f14c62018e4e3
 segments 1440-3775 3777-4100
 stats lines=15383534 loops=0 inferred=0 unpaired=1015
 x A021 A024 A026 A029 A02B A02F A030 A033 A036 A038 A03C A03F A042 A045 A048 A056

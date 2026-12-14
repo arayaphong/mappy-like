@@ -31,7 +31,8 @@ left it is the latest conditional branch logged before the line with that instru
 outcome.
 
 The result goes to tests/cases/coverage/NAME.cov (addresses only, no ROM bytes), with the
-SHA-256 of the case file so a changed case is seen as stale. `report` needs the ROM
+SHA-256 of what decides the run (scenario, pokes, extra inputs, compared frames; not the
+reasons or how reimpl/ is compared) so a changed run is seen as stale. `report` needs the ROM
 (mappy.zip) for the code map, not MAME. Denominators: counter 5 counts every write site but
 those counter 4 marks blocked (a DIP change, a failing chip or the cocktail flip); counter 6
 counts both outcomes of every conditional branch with a known target, but those listed in
@@ -79,59 +80,21 @@ def _load(name, file):
 
 
 # ---------------------------------------------------------------------------
-# Cases
+# Cases (tools/lib/cases.py)
 # ---------------------------------------------------------------------------
 
-RANGE_RE = re.compile(r"^(\d+)(?:-(\d+))?$")
+sys.path.insert(0, str(ROOT / "tools" / "lib"))
+import cases as case_lib  # noqa: E402
 
-
-def parse_range(text):
-    m = RANGE_RE.match(str(text).strip())
-    if not m:
-        raise CoverageError(f"bad frame range {text!r}")
-    a = int(m.group(1))
-    b = int(m.group(2) or a)
-    if b < a:
-        raise CoverageError(f"bad frame range {text!r}")
-    return a, b
-
-
-def segments_of(ranges):
-    """Sorted, merged (a, b) ranges; ranges that touch are merged too."""
-    out = []
-    for a, b in sorted(parse_range(r) for r in ranges):
-        if out and a <= out[-1][1] + 1:
-            out[-1] = (out[-1][0], max(out[-1][1], b))
-        else:
-            out.append((a, b))
-    return out
-
-
-def load_case(path):
-    data = yaml.safe_load(path.read_text()) or {}
-    for key in ("name", "scenario", "compared"):
-        if key not in data:
-            raise CoverageError(f"{path}: no {key}")
-    if data["name"] != path.stem:
-        raise CoverageError(f"{path}: name {data['name']!r} is not the file name")
-    data["segments"] = segments_of(data["compared"])
-    if not data["segments"]:
-        raise CoverageError(f"{path}: compared is empty")
-    data["mame_poke"] = [str(p) for p in (data.get("mame_poke") or [])]
-    data["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
-    return data
+parse_range = case_lib.parse_range
+segments_of = case_lib.segments_of
 
 
 def load_cases(names=None):
-    paths = sorted(CASES.glob("*.yaml"))
-    paths = [p for p in paths if p.name != UNREACHABLE.name]
-    if names:
-        wanted = set(names)
-        unknown = wanted - {p.stem for p in paths}
-        if unknown:
-            raise CoverageError(f"no case {', '.join(sorted(unknown))} in {CASES.relative_to(ROOT)}")
-        paths = [p for p in paths if p.stem in wanted]
-    return [load_case(p) for p in paths]
+    try:
+        return case_lib.load_cases(names)
+    except case_lib.CaseError as exc:
+        raise CoverageError(str(exc)) from exc
 
 
 def inputs_path(scenario):
@@ -420,7 +383,7 @@ def cmd_collect(args):
             failed += 1
             continue
         out = (Path(args.out_dir) if args.out_dir else COV_DIR) / f"{case['name']}.cov"
-        write_cov(out, {"source": f"tests/cases/{case['name']}.yaml", "sha256": case["sha256"],
+        write_cov(out, {"source": f"tests/cases/{case['name']}.yaml", "sha256": case["run_key"],
                         "segments": case["segments"],
                         "command": f"python3 tools/coverage-report.py collect {case['name']}"},
                   executed, outcomes, stats)
@@ -439,7 +402,7 @@ def gather(cases):
             stale.append(f"{case['name']}: no {path.relative_to(ROOT)}")
             continue
         header, x, e = read_cov(path)
-        if header.get("case") != case["sha256"]:
+        if header.get("case") != case["run_key"]:
             stale.append(f"{case['name']}: the case changed since it was collected")
         per_case[case["name"]] = (x, e)
         executed |= x

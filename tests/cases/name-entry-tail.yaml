@@ -1,0 +1,9 @@
+name: name-entry-tail
+scenario: name-entry
+mame_poke: []
+# reimpl/ starts from a round-2 game with the score poked and no life in reserve, reaching the same
+# name entry (its own play differs, so only the cleared screen after GAME OVER onward is compared).
+compare: custom
+compared: [13955-15299]
+skip: []
+checked_by: check_name_entry_pixels

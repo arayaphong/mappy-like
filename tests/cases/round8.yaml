@@ -2,6 +2,7 @@ name: round8
 scenario: coin-start
 mame_poke:
   - "1450:2031=06,2032=01"
+compare: poke-master
 compared: [1440-1766, 1769-2482, 2485-3198, 3201-4100]
 skip:
   - {frame: 1767, reason: "เฟรมสร้างบ้านที่เกมวาดครึ่งทาง (สีค้างที่คอลัมน์แรกของหลังคา หรือแถวเสาแทรมโพลีนก่อนตัวเสา)"}
@@ -12,5 +13,3 @@ skip:
   - {frame: 3200, reason: "เฟรมสร้างบ้านที่เกมวาดครึ่งทาง (สีค้างที่คอลัมน์แรกของหลังคา หรือแถวเสาแทรมโพลีนก่อนตัวเสา)"}
 reimpl_poke: "1040:clear=7,0,0"
 cat_choices: tests/masters/round8.cat-choices
-digests: tests/masters/pokes/round8.sha256
-checked_by: tests/check_range_and_assets.py check_poke_runs

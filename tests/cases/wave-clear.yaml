@@ -2,10 +2,9 @@ name: wave-clear
 scenario: name-entry
 mame_poke:
   - "5030:2032=01"
+compare: poke-master
 compared: [5020-5677, 5679-6000]
 skip:
   - {frame: 5678, reason: "ท่าของ Goro หนึ่งเฟรมตอนเล็งออกจากแทรมโพลีน (ต่างแค่ภาพ)"}
 reimpl_poke: "4620:clear=1,0,0"
 cat_choices: tests/masters/wave-clear.cat-choices
-digests: tests/masters/pokes/wave-clear.sha256
-checked_by: tests/check_range_and_assets.py check_poke_runs

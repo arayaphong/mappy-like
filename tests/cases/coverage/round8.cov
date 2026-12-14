@@ -1,7 +1,7 @@
 # Coverage of tests/cases/round8.yaml: the instructions executed and the conditional branch
 # outcomes (T taken, F fall through) in its compared frames, on MAME. Addresses only.
 # Regenerate with: python3 tools/coverage-report.py collect round8
-case a182ed50b7858f9dc8bc825c0462d2d7f8d7531414181e4fdca36ddae55a7b47
+case 621d264494884e5c8d049855fd3ce65accc11317aa08213567afdaa98b418c3e
 segments 1440-1766 1769-2482 2485-3198 3201-4100
 stats lines=15336134 loops=0 inferred=0 unpaired=990
 x A021 A024 A026 A029 A02B A02F A030 A033 A036 A038 A03C A03F A042 A045 A048 A056

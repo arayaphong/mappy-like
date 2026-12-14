@@ -238,32 +238,10 @@ def check_reimpl_sprite_test():
     if build.returncode != 0:
         return
 
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--to", "1973")
-    check(rc == 0 and "Matched 1564 frames (frames 410-1973)" in line,
-          f"reimpl/mappy matches master sequentially on 410-1973 (boot -> starring): {line[:85]}")
-
+    # The frame ranges of idle are compared by the case tests/cases/idle.yaml (check_cases).
     rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--checkpoint", "title")
     check(rc == 0 and "Matched 215 frames (frames 802-1016)" in line,
           f"reimpl/mappy matches master on title checkpoint (802-1016): {line[:85]}")
-
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--frames", "1974", "--from", "1017", "--to", "1973")
-    check(rc == 0 and "Matched 957 frames (frames 1017-1973)" in line,
-          f"reimpl/mappy matches master on starring (1017-1973): {line[:85]}")
-
-    # How-to (doors, power door, microwave sprite) through the demo-play clear, all pixel-exact.
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "1975", "--to", "3639")
-    check(rc == 0 and "Matched 1665 frames (frames 1975-3639)" in line,
-          f"reimpl/mappy matches master on how-to..demo-play clear (1975-3639): {line[:85]}")
-
-    # 3640: the house half drawn (the roof, the top floor row and part of the next).
-    # From there the demo (a PlayScene fed the lever script, the cats held to the master's random
-    # side picks), its catch and spin, the hand-over and the TOP 5 table, all pixel-exact.
-    idle_choices = ROOT / "tests" / "masters" / "idle.cat-choices"
-    rc, line = run_diff(REIMPL_BIN, "--master-start", "410",
-                        "--program-arg=--cat-choices", f"--program-arg={idle_choices}",
-                        "--from", "3640", "--to", "6311")
-    check(rc == 0 and "Matched 2672 frames (frames 3640-6311)" in line,
-          f"reimpl/mappy matches master on demo-play and the TOP 5 table (3640-6311): {line[:85]}")
 
     check_demo_play_semantic()
     check_top5_scene()
@@ -660,42 +638,9 @@ def check_top5_scene():
           f"attract sequence transitions demo PlayScene -> Top5Scene automatically (blank={transition_blank_seen}, settled={transition_top5_settled})")
 
 
-def check_coin_start_play_pixels():
-    """Life 1, the catch and death, life 2 and its death, and life 3 vs Master(coin-start), pixel by
-    pixel, with the cats held to the master's random side picks (tests/masters/coin-start.cat-choices,
-    from tools/cat-choices.py). The house is half drawn in 1133 (round start), 1996-1997 and
-    2739-2740 (a new life). Left out: 1996 and 2739, where the frame comes between the tile and
-    the colour of the roof's left tile (the game's timing, like bug BR; bug E)."""
-    choices = ROOT / "tests" / "masters" / "coin-start.cat-choices"
-    for first, last in ((1133, 1995), (1997, 2738), (2740, 2999)):
-        rc, line = run_diff(REIMPL_BIN, "--master", "coin-start", "--master-start", "410",
-                            "--program-arg=--cat-choices", f"--program-arg={choices}",
-                            "--from", str(first), "--to", str(last))
-        n = last - first + 1
-        check(rc == 0 and f"Matched {n} frames (frames {first}-{last}) with master coin-start" in line,
-              f"reimpl/mappy matches Master(coin-start) {first}-{last} with recorded cat picks: {line[:85]}")
-
-
-def check_game_over_pixels():
-    """Life 3 to the end: the last catch, the GAME OVER screen with the cats walking off (and the
-    stunned one blinking, then walking), the cleared screen, CREDIT 0 and the title again, vs
-    Master(game-over) pixel by pixel with the master's random side picks."""
-    choices = ROOT / "tests" / "masters" / "game-over.cat-choices"
-    first, last = 2741, 3899
-    rc, line = run_diff(REIMPL_BIN, "--master", "game-over", "--master-start", "410",
-                        "--program-arg=--cat-choices", f"--program-arg={choices}",
-                        "--from", str(first), "--to", str(last))
-    n = last - first + 1
-    check(rc == 0 and f"Matched {n} frames (frames {first}-{last}) with master game-over" in line,
-          f"reimpl/mappy matches Master(game-over) {first}-{last} with recorded cat picks: {line[:85]}")
-
-
 def check_coin_start_phase1():
-    """Verify coin insert, CreditScene (PUSH START), and StoryIntroScene vs Master(coin-start) 410-1132."""
-    rc, line = run_diff(REIMPL_BIN, "--master", "coin-start", "--master-start", "410", "--to", "1132")
-    check(rc == 0 and "Matched 723 frames (frames 410-1132) with master coin-start" in line,
-          f"reimpl/mappy matches Master(coin-start) 410-1132 bit-for-bit (723/723): {line[:85]}")
-
+    """Coin insert, CreditScene (PUSH START) and StoryIntroScene at sub-step timing."""
+    # The frames of Master(coin-start) are compared by the case tests/cases/coin-start.yaml (check_cases).
     with tempfile.TemporaryDirectory(prefix="coin-substeps-") as tmp_dir:
         inp = Path(tmp_dir) / "coin.inputs"
         inp.write_text("5 coin1 press\n9 coin1 release\n75 start1 press\n79 start1 release\n")
@@ -1235,27 +1180,6 @@ def check_name_entry():
           f"name entry with credit goes to credit screen at 3417 without extra sfx_coin ({credit_row and credit_row['step'] + 410})")
 
 
-def check_name_entry_play_pixels():
-    """Task 1 (docs/roadmap.md): the real play of Master(name-entry) from power-on, pixel by pixel,
-    with the master's own inputs and the cats held to its side picks
-    (tests/masters/name-entry.cat-choices: the other Meowkies' random picks, and the chaser's
-    side on each step, copied from the master). The range grows as bugs are fixed
-    (docs/name-entry-play-fixes.md). The frames that catch the house half drawn (1133, 6296-6297,
-    11764-11765, 12712-12713, bug E) are compared too. Left out: 8184 and 8240, a Meowky taking its aim off the trampoline a step after the game
-    (Mappy is a step behind, like bug BR, left as is); 10676, a stunned Meowky's first swept frame
-    drawn 50 px off; 10888-10920, 2 px of the Meowky waiting in the chimney; 11071 and
-    11255-11256, Mappy's falling pose for a step or two after a ceiling bounce (looks only)."""
-    choices = ROOT / "tests" / "masters" / "name-entry.cat-choices"
-    for first, last in ((410, 8183), (8185, 8239), (8241, 10675),
-                        (10677, 10887), (10921, 11070), (11072, 11254), (11257, 13954)):
-        rc, line = run_diff(REIMPL_BIN, "--master", "name-entry", "--master-start", "410",
-                            "--program-arg=--cat-choices", f"--program-arg={choices}",
-                            "--from", str(first), "--to", str(last))
-        n = last - first + 1
-        check(rc == 0 and f"Matched {n} frames (frames {first}-{last}) with master name-entry" in line,
-              f"reimpl/mappy matches Master(name-entry) real play {first}-{last}: {line[:85]}")
-
-
 def check_name_entry_pixels():
     """Master(name-entry) is real play to TOP 5 row 5 (10840, round 2) with no RAM poke. reimpl
     reaches the same name entry from a round-2 game with the score poked and no life in reserve
@@ -1414,49 +1338,16 @@ def check_sound_events():
                   + (line if proc.returncode == 0 else " | ".join(out[:4]))[:160])
 
 
-def check_poke_runs():
-    """Item 11 (docs/name-entry-play-fixes.md): coin-start poked at frame 1450 into a later round
-    ($2031 = round - 1, $2032 = 1: the round counts as cleared), recorded from MAME frame by frame
-    (tests/masters/pokes/NAME.sha256, tools/poke-master.py record), against reimpl/ from power-on
-    with its clear test poke (MAPPY_TEST_POKE 1040:clear=round,0,0) and the cat picks of each run.
-    Group B sets one of the game's counters in play: the run `hurry` sets the slow count to run out
-    (MAPPY_TEST_POKE hurry=1,COUNT: the frame count $13B0 the poke also sets, read by the 1UP blink).
-    The runs `bonus-pop5` and `bonus-perfect` set the bonus round's popped count (MAPPY_TEST_POKE pops=).
-    Skipped frames: single house-build frames the game draws half-way (a colour attribute left over
-    from the last house at the first roof column; the trampoline-post row drawn before its post)."""
-    tool = ROOT / "tools" / "poke-master.py"
-    runs = [
-        ("bonus-r3", "1040:clear=2,0,0", "bonus.cat-choices", "3776", 2660),
-        ("round8", "1040:clear=7,0,0", "round8.cat-choices", "1767,1768,2483,2484,3199,3200", 2655),
-        ("round12", "1040:clear=11,0,0", "round12.cat-choices", "1767,1768,2350,2931,2932", 2656),
-        # Group B: the slow count ($13B8 = 1, $13B0 = $FF) set at 1450 (Hurry-Up) and at 1600 (the coin).
-        ("hurry", "1039:hurry=1,0,0;1189:hurry=1,0,0", "hurry.cat-choices", "2124,2867", 2459),
-        # Group B: the bonus round's popped count set at 3100, in its end pause ($139E = 5: 1000 points;
-        # $139E = $10, $139F = 1, $2032 = 1: a perfect game), the balloons left as they are.
-        ("bonus-pop5", "1040:clear=2,0,0;2689:pops=5,0,0", "bonus.cat-choices", "3776", 1020),
-        ("bonus-perfect", "1040:clear=2,0,0;2689:pops=16,1,0", "bonus.cat-choices", "3776", 1020),
-        # Group B: the round's clear flag set at 5030 while a wave runs (bugs PT-QB); left out 5678,
-        # Goro's pose for one frame as he takes his aim off a trampoline (looks only).
-        ("wave-clear", "4620:clear=1,0,0", "wave-clear.cat-choices", "5678", 980),
-        # Group B: Bonus Round steering only while rising (not falling), wall/outer rebounds,
-        # gap pass-throughs, trampoline catch by horizontal span, and camera follow.
-        ("bonus-steer", "1040:clear=2,0,0", "bonus.cat-choices", "", 343),
-        # Group B: Round 8 real play bouncing out of Shaft 3 into closed normal door on Floor 4
-        # (hinge 416) -> WallRebound, plus Round 3+ fractional walk/rise subpixel truncation.
-        ("door-rebound", "1040:clear=7,0,0", "door-rebound.cat-choices", "", 211),
-        # Group B: the TOP 5 table poked at 5530 (row 1 score 1234560 round 123, row 2 score 200870):
-        # the digits the default table never has, and the high score at the top left as it was (bug QE).
-        ("top5-big", "5119:top5=1234560,123,0;5119:top5=200870,3,1", "idle.cat-choices", "", 792),
-    ]
-    for name, poke, picks, skip, count in runs:
-        proc = subprocess.run([sys.executable, str(tool), "compare", name, "--program", str(REIMPL_BIN),
-                               "--env-poke", poke, "--cat-choices", str(ROOT / "tests" / "masters" / picks),
-                               "--skip", skip], capture_output=True, text=True, timeout=900)
-        out = (proc.stdout.strip() or proc.stderr.strip()).splitlines()
-        line = out[0] if out else ""
-        check(proc.returncode == 0 and line.startswith(f"Matched {count} frames"),
-              f"reimpl/mappy matches poke run {name} pixel for pixel ({poke}): "
-              + (line if proc.returncode == 0 else " | ".join(out[:4]))[:160])
+def check_cases():
+    """Every test case in tests/cases/*.yaml compared by pixel-diff or poke-master (tools/lib/cases.py):
+    the frames each case lists in `compared` match the MAME master pixel for pixel; the frames left
+    out are in its `skip` with the reason. Custom cases name their own check function (checked_by)."""
+    import cases
+    for case in cases.load_cases():
+        if case["compare"] == "custom":
+            continue
+        for ok, message in cases.compare(case, REIMPL_BIN):
+            check(ok, message)
 
 
 def check_reimpl_clean_source():
@@ -1512,15 +1403,12 @@ def main():
     check_frame_ranges()
     check_assets()
     check_reimpl_sprite_test()
+    check_cases()
     check_coin_start_phase1()
-    check_coin_start_play_pixels()
-    check_game_over_pixels()
     check_name_entry()
-    check_name_entry_play_pixels()
     check_name_entry_pixels()
     check_name_entry_credit_pixels()
     check_sound_events()
-    check_poke_runs()
     check_play_scene_and_coin_start_gameplay()
     check_hurry_gosenzo_and_rounds()
     check_bonus_round()

@@ -1,7 +1,7 @@
 # Coverage of tests/cases/door-rebound.yaml: the instructions executed and the conditional branch
 # outcomes (T taken, F fall through) in its compared frames, on MAME. Addresses only.
 # Regenerate with: python3 tools/coverage-report.py collect door-rebound
-case 95280326d7effbe4df106d5237a0510695f0d575d8153c63f21fba613ce244af
+case ad02fd1b023e266f087ade2a8ad6218708849042abd05872b7be1eadf15647c5
 segments 1890-2100
 stats lines=1197099 loops=0 inferred=0 unpaired=95
 x A021 A024 A026 A029 A02B A02F A030 A033 A036 A038 A03C A03F A042 A045 A048 A056

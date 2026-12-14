@@ -1,7 +1,7 @@
 name: game-over
 scenario: game-over
 mame_poke: []
+compare: pixel-diff
 compared: [2741-3899]
 skip: []
 cat_choices: tests/masters/game-over.cat-choices
-checked_by: tests/check_range_and_assets.py check_game_over_pixels

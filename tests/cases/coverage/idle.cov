@@ -1,7 +1,7 @@
 # Coverage of tests/cases/idle.yaml: the instructions executed and the conditional branch
 # outcomes (T taken, F fall through) in its compared frames, on MAME. Addresses only.
 # Regenerate with: python3 tools/coverage-report.py collect idle
-case 9d19a846f1df6b4a71136e7bb68855a68c5befcab77c74174143df6eb3a316e1
+case fb9d162760e3e6f9ae03a6258fb42f84508fabc82e3e02f6aa383300fbebe842
 segments 410-1973 1975-6311
 stats lines=34438923 loops=0 inferred=0 unpaired=2055
 x A000 A004 A007 A00A A00D A010 A012 A014 A016 A018 A01A A01D A01E A021 A024 A026

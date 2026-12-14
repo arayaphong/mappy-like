@@ -1,7 +1,7 @@
 # Coverage of tests/cases/bonus-perfect.yaml: the instructions executed and the conditional branch
 # outcomes (T taken, F fall through) in its compared frames, on MAME. Addresses only.
 # Regenerate with: python3 tools/coverage-report.py collect bonus-perfect
-case dd83ade85216939b9bf45ba06024ef874c94e9696771eccf5796a58b09ba1beb
+case a103550e1b13f741aad0f812bca8286d32890b8720d046da790b520d93bfe1a5
 segments 3080-3775 3777-4100
 stats lines=5901193 loops=0 inferred=0 unpaired=373
 x A021 A024 A026 A029 A02B A02F A030 A033 A036 A038 A03C A03F A042 A045 A048 A056

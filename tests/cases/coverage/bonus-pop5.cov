@@ -1,7 +1,7 @@
 # Coverage of tests/cases/bonus-pop5.yaml: the instructions executed and the conditional branch
 # outcomes (T taken, F fall through) in its compared frames, on MAME. Addresses only.
 # Regenerate with: python3 tools/coverage-report.py collect bonus-pop5
-case 6cb4d616654c481126de585d49374b9cc7b60dbb41b1416d24ca8574ae94d21d
+case 9cfaac05bfdb72b95ca8e2e6080a46f5e62362f4918d2b6293f549f9572f1431
 segments 3080-3775 3777-4100
 stats lines=5901201 loops=0 inferred=0 unpaired=367
 x A021 A024 A026 A029 A02B A02F A030 A033 A036 A038 A03C A03F A042 A045 A048 A056

@@ -1,7 +1,7 @@
 # Coverage of tests/cases/hurry.yaml: the instructions executed and the conditional branch
 # outcomes (T taken, F fall through) in its compared frames, on MAME. Addresses only.
 # Regenerate with: python3 tools/coverage-report.py collect hurry
-case 6fa808cad9853274dab7743476df9b8635a048c3ccce76830b1d0be707ab59ce
+case 12965aa7f9a70536d18630e279ff38b8e93bea96943494ace0e063144e426366
 segments 1440-2123 2125-2866 2868-3900
 stats lines=14226717 loops=0 inferred=0 unpaired=906
 x A021 A024 A026 A029 A02B A02F A030 A033 A036 A038 A03C A03F A042 A045 A048 A056

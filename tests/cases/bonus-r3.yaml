@@ -2,10 +2,9 @@ name: bonus-r3
 scenario: coin-start
 mame_poke:
   - "1450:2031=01,2032=01"
+compare: poke-master
 compared: [1440-3775, 3777-4100]
 skip:
   - {frame: 3776, reason: "เฟรมสร้างบ้านที่เกมวาดครึ่งทาง (สีค้างที่คอลัมน์แรกของหลังคา หรือแถวเสาแทรมโพลีนก่อนตัวเสา)"}
 reimpl_poke: "1040:clear=2,0,0"
 cat_choices: tests/masters/bonus.cat-choices
-digests: tests/masters/pokes/bonus-r3.sha256
-checked_by: tests/check_range_and_assets.py check_poke_runs

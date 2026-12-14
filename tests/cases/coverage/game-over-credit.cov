@@ -1,7 +1,7 @@
 # Coverage of tests/cases/game-over-credit.yaml: the instructions executed and the conditional branch
 # outcomes (T taken, F fall through) in its compared frames, on MAME. Addresses only.
 # Regenerate with: python3 tools/coverage-report.py collect game-over-credit
-case d3e894592cee4a7122840d2cee737d39c73aed11bf0769b9020950b0e9ed5ba7
+case 93ab6d6e0b883563e76f70d6e526b5f23415e78707d583fe675df193e1f61c66
 segments 3800-3880
 stats lines=468328 loops=0 inferred=0 unpaired=33
 x A021 A024 A026 A029 A02B A02F A030 A033 A036 A038 A03C A03F A042 A045 A048 A056

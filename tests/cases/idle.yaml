@@ -1,8 +1,8 @@
 name: idle
 scenario: idle
 mame_poke: []
+compare: pixel-diff
 compared: [410-1973, 1975-6311]
 skip:
-  - {frame: 1974, reason: "ไม่อยู่ในช่วงที่ check_reimpl_sprite_test เทียบ (ระหว่าง starring กับ how-to)"}
+  - {frame: 1974, reason: "ต่างจริง: พิกเซล (x=192, y=0) ใน MAME ดำ แต่ reimpl/ เป็นสีครีม เฟรมเปลี่ยนจาก starring ไป how-to ยังไม่ได้หาสาเหตุ (พบ 2026-12-14)"}
 cat_choices: tests/masters/idle.cat-choices
-checked_by: tests/check_range_and_assets.py check_reimpl_sprite_test

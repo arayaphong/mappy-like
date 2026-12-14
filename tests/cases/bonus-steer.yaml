@@ -1,0 +1,10 @@
+name: bonus-steer
+scenario: states/bonus-steer
+mame_poke:
+  - "1450:2031=01,2032=01"
+compared: [2118-2460]
+skip: []
+reimpl_poke: "1040:clear=2,0,0"
+cat_choices: tests/masters/bonus.cat-choices
+digests: tests/masters/pokes/bonus-steer.sha256
+checked_by: tests/check_range_and_assets.py check_poke_runs

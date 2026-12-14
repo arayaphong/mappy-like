@@ -140,6 +140,8 @@ python3 tools/master-record.py --scripted-play coin-start  # ไม่ถึง 
 | `python3 tests/check_rom_map.py --with-mame` | `All rom-map checks passed (with MAME).` | 1 นาที |
 | `python3 tests/check_write_scan.py` (ต้องมี `mappy.zip`) | `All write-scan checks passed (without MAME).` | 10 วินาที |
 | `python3 tests/check_write_scan.py --with-mame` | `All write-scan checks passed (with MAME).` | 1 นาที (ครั้งแรกที่ยังไม่มี log ราว 3 นาที) |
+| `python3 tests/check_coverage.py` | `All coverage checks passed (without MAME).` | 5 วินาที |
+| `python3 tests/check_coverage.py --with-mame` (ต้องมี `mappy.zip`; ไม่รัน MAME ใช้ผลใน `tests/cases/coverage/`) | `All coverage checks passed (with MAME).` | 10 วินาที |
 
 ทุกชุดต้องจบด้วยสถานะ 0 (`echo $?`) ผ่านครบแปลว่าเครื่องพร้อมทำงานต่อ
 

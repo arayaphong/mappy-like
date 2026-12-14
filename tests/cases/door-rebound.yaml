@@ -1,0 +1,10 @@
+name: door-rebound
+scenario: states/door-rebound
+mame_poke:
+  - "1450:2031=06,2032=01"
+compared: [1890-2100]
+skip: []
+reimpl_poke: "1040:clear=7,0,0"
+cat_choices: tests/masters/door-rebound.cat-choices
+digests: tests/masters/pokes/door-rebound.sha256
+checked_by: tests/check_range_and_assets.py check_poke_runs

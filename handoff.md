@@ -19,6 +19,129 @@
 
 ## บันทึก
 
+### 2026-12-14: merge งานแผนสะสม test case เข้า `reimpl` + case ใหม่ 4 case จาก `reimpl`
+
+**สาขาและ commit ล่าสุด** `reimpl` `e71f7b6` ("Fix closed normal door rebound on shaft exit and Round 3+ Mappy subpixel truncation") merge กับ `claude/trusting-galileo-l74a3w`
+**ทำอะไรไป**
+- เจ้าของงานให้ merge เมื่อเฟส 0 เสร็จ แต่ `reimpl` มี commit ใหม่ 3 ตัว จึง fast-forward ไม่ได้ ใช้ merge commit แทน
+- แก้ conflict ใน `handoff.md` โดยเก็บทั้งสองฝั่ง เรียงรายการใหม่กว่าไว้บน
+- `reimpl` เพิ่มรันเทียบภาพ 4 รัน จึงเพิ่ม case ให้ครบ: `bonus-steer`, `door-rebound` (ใน `check_poke_runs`) และ `game-over-credit`, `name-entry-credit` (ใน `check_name_entry_credit_pixels`)
+- เพิ่มช่อง `extra_inputs` ใน case และ `collect` สำหรับรันที่กดปุ่มเพิ่มจากไฟล์ของฉาก
+- collect 4 case ใหม่ แล้วอัปเดต baseline: ตัวนับ 5 = 1977/2246 (88.0%) เท่าเดิม, ตัวนับ 6 = 1545/2072 (74.6%)
+**ตรวจแล้ว** บนผลการ merge (`make reimpl` ผ่าน):
+- `check_range_and_assets` ผ่านครบ (114 ข้อ ราว 2.5 นาที)
+- `check_trace_state`, `check_scenarios`, `check_rom_probe`, `check_rom_map`, `check_write_scan`, `check_state_catalog` ผ่าน
+- `check_coverage` และ `check_coverage --with-mame` ผ่าน
+- fuzz 13/13
+**ข้อควรรู้** เมื่อใครเพิ่มรันเทียบภาพใน `check_poke_runs` ต้องเพิ่ม `tests/cases/NAME.yaml` แล้ว `collect NAME` ด้วย ถ้าไม่ทำ `check_coverage` จะล้ม จนกว่าเฟส 1 จะย้ายชุดตรวจมาอ่าน `tests/cases/`
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-14, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
+### 2026-12-14: แผนสะสม test case เฟส 0 เสร็จ: ตัวนับ 5 = 88.0%, ตัวนับ 6 = 74.0%
+
+**สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Coverage plan phase 0: collected coverage of the 12 compared cases, baseline counters 5 and 6"
+**ทำอะไรไป**
+- เจ้าของงานส่ง `mappy.zip` มาใน session จึง build MAME (`make -j4 mame`, mame0289) บน cloud container นี้
+- รัน collect ของ 12 case ด้วย MAME จริง และบันทึก baseline:
+  - ตัวนับ 5 = 1977/2246 (88.0%)
+  - ตัวนับ 6 = 1534/2072 (74.0%)
+- เจอว่า trace แบบพับลูปของ MAME ทำให้ผลของ branch หายได้ (`$F02B` กระโดดใน `coin-start`) จึงเปลี่ยนค่าเริ่มต้นเป็น `noloop` ส่วน `--fold` ห้ามเขียนลง `tests/cases/coverage/`
+- จัดลำดับรันสำหรับเฟส 2 ด้วย `candidates` ลงตารางใน `docs/coverage-plan.md` หัวข้อ "ผลเฟส 0"
+**ตรวจแล้ว**
+- MAME บน cloud: `-verifyroms` ผ่าน, smoke test ได้ผลตรงกับ `docs/setup.md`, `master-record.py idle` และ `--scripted-play coin-start` ได้ `Matches`
+- `top5-big` แบบพับลูปและไม่พับลูปได้ผลเท่ากัน ส่วน `coin-start` ต่างกัน 1 ผล คือที่มาของการเปลี่ยนค่าเริ่มต้น
+- `check_coverage.py` และ `check_coverage.py --with-mame` ผ่าน
+- `check_write_scan`, `check_rom_probe`, `check_rom_map` ผ่าน (แบบไม่ใช้ MAME)
+- ไม่ได้รัน `check_range_and_assets` เพราะไม่ได้แก้ `reimpl/`
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- รายการที่ขาดแยกตามรูทีนอยู่ใน `build/coverage/report.md` (นอก Git สร้างใหม่ด้วย `report`) ยังไม่ได้วิเคราะห์ว่าส่วนไหนไปไม่ถึงจริง
+- D5 (รัน poke กลุ่ม C) ยังรอเจ้าของงานตัดสิน
+- `states/service-mode` ได้คะแนนสูงสุดใน candidates แต่ `reimpl/` ไม่มีหน้า service ต้องถามเจ้าของงาน
+**ข้อควรรู้**
+- MAME และ `mappy.zip` บน cloud จะหายเมื่อ session จบ ผลใน `tests/cases/coverage/` อยู่ใน Git แล้ว
+- collect ใหม่ต้องใช้ MAME ราว 22 นาทีสำหรับทุก case
+**งานถัดไป** เฟส 1 (ให้ชุดตรวจอ่าน `tests/cases/*.yaml` แทนรายการในโค้ด) แล้วเฟส 2 ตามตารางลำดับรัน เจ้าของงานให้ merge เข้า `reimpl` เมื่อเฟส 0 เสร็จ
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-14, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
+### 2026-12-14: แผนสะสม test case เฟส 0: เขียนเครื่องมือวัดตัวนับ 5/6 แล้ว ยังไม่ได้รันกับ MAME
+
+**สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Coverage plan draft: accumulate test cases against MAME without manual bug hunting"
+**ทำอะไรไป**
+- เจ้าของงานอนุมัติ `docs/coverage-plan.md` และ D1–D4 ตามข้อเสนอ ลงสถานะในแผน และเพิ่มข้อ 6 ใน "ลำดับงาน" ของ `docs/roadmap.md`
+- `tools/coverage-report.py` (`collect`, `report`, `check`, `candidates`):
+  - `collect` อ่าน trace ของ MAME ผ่าน named pipe เก็บคำสั่งที่ทำงานและผลของ branch (T/F) ในเฟรมที่เทียบภาพ ลง `tests/cases/coverage/NAME.cov`
+  - ตัวนับ 5 คือจุดเขียน ตัวนับ 6 คือผลของ branch ทั้งสองทาง
+- `tools/mame/probe.lua`: `PROBE_TRACE_SEGMENTS` (trace หลายช่วงในรันเดียว ไฟล์ละช่วง) และ `PROBE_TRACE_NOLOOP`
+- `tests/cases/*.yaml` 12 case (รันที่เทียบภาพอยู่แล้ว: idle, coin-start, game-over, name-entry, poke run 8 รัน) และ `tests/cases/README.md`
+- `tests/check_coverage.py` และแถวใหม่ใน `docs/setup.md`
+**ตรวจแล้ว**
+- `python3 tests/check_coverage.py` ผ่าน (ไม่ใช้ MAME: อ่าน trace, ลูปที่พับ, named pipe กับ MAME ปลอม, `.cov`, การนับ, case ตรงกับ `check_poke_runs` ทั้ง 8 รัน)
+- `check_rom_probe`, `check_write_scan`, `check_rom_map` ผ่านแบบไม่มี ROM
+- `luac5.4 -p tools/mame/probe.lua` ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่เคยรันกับ MAME จริง เพราะเครื่องนี้ไม่มี MAME และ `mappy.zip` จึงยังไม่มีตัวนับ 5/6 และยังไม่มี `.cov` กับ `baseline.txt`
+- สิ่งที่ยังไม่รู้: MAME เขียน trace ลง named pipe ได้ไหม, `trace off` ปิดไฟล์ทันทีไหม, รูปแบบบรรทัด trace, ความเร็ว และการเดาทางออกของลูปที่ MAME พับ
+- ขั้นตอนตรวจอยู่ใน `docs/coverage-plan.md` หัวข้อ "ผลเฟส 0"
+- `report` และ `candidates` ยังไม่เคยรัน (ต้องใช้ ROM)
+**ข้อควรรู้**
+- roadmap 2026-12-08 ให้รัน poke กลุ่ม C (27 รัน) ยืนยันกับตารางสถานะอย่างเดียว ไม่เทียบภาพ ซึ่งขัดกับเฟส 2 ของแผนนี้ จึงเพิ่ม D5 รอเจ้าของงานตัดสิน
+- ระหว่างนี้เฟส 2 ทำได้เฉพาะกลุ่ม A/B และ `tests/masters/states/*.inputs`
+- จนถึงเฟส 1 ช่วงเฟรมของ poke run อยู่สองที่ (`check_poke_runs` และ `tests/cases/`) `check_coverage` ตรวจว่าตรงกัน
+**งานถัดไป** บนเครื่องที่มี MAME: ทำตาม "ที่ยังต้องทำบนเครื่องที่มี MAME" ข้อ 1–5 ในแผน แล้วลงตัวนับ 5/6
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-14, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
+### 2026-12-14: แผนสะสม test case ให้ครอบคลุม `docs/coverage-plan.md` (ร่าง รออนุมัติ)
+
+**สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Handoff: answer on coverage data plan"
+**ทำอะไรไป** เขียน `docs/coverage-plan.md` ตามที่เจ้าของงานขอ เพื่อให้เซสชันหรือ AI อื่นรับไปทำต่อได้ เป้าหมายคือสะสม test case ที่เทียบภาพกับ master จนครอบคลุมโดยไม่ต้องเล่นหาบั๊กเอง
+  - ตัวนับใหม่ 5 (จุดเขียนที่อยู่ในรันเทียบภาพ) และ 6 (ผลของ branch ทั้งสองทางในรันเทียบภาพ)
+  - เฟส 0 วัด, 1 ที่เก็บ case แบบไฟล์ `tests/cases/*.yaml`, 2 แปลงรันยืนยันตัวนับ 4 (ราว 35 ชุด poke ใน `verified_by` และ `tests/masters/states/` 5 ไฟล์) เป็น case, 3 `--record-input` + `replay-check`, 4 `play-search` ให้คะแนนตามเส้นทางที่ยังขาด, 5 เก็บส่วนที่เหลือด้วยการอ่านโค้ด
+  - เรื่องที่เจ้าของงานต้องตัดสินก่อน D1-D4 (D2-D4 เกี่ยวกับข้อตกลงเดิม: master จากการเล่นปกติ, เลิกลิงเล่น, ตัด `state-diff`)
+**ตรวจแล้ว** อ่านโค้ดและเอกสารที่แผนอ้าง (`check_poke_runs`, `write-scan.py`, `poke-master.py`, `cat-choices.py`, `play-search.py`, `rom-probe.py`, `states.yaml`) ไม่ได้รันชุดตรวจ เพราะไม่ได้แก้โค้ด และเครื่องนี้ไม่มี MAME
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** จำนวนชุด poke ใน `verified_by` (ราว 35) นับจากข้อความใน `states.yaml` อาจมีชุดซ้ำหรือชุดย่อย ยังไม่ได้ใส่แผนนี้ใน `docs/roadmap.md` รอเจ้าของงานอนุมัติก่อน
+**งานถัดไป** เจ้าของงานตัดสิน D1-D4 แล้วเริ่มเฟส 0
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-14, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
+### 2026-12-13: ตอบคำถาม: มีแผนเก็บข้อมูลความครอบคลุมหรือยัง (ยังไม่ได้แก้โค้ด)
+
+**สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Handoff: answer on test coverage"
+**ทำอะไรไป** ตรวจ `docs/state-catalog-plan.md` แล้วตอบว่า:
+  - มีแผนเก็บข้อมูลฝั่ง master แล้วและเสร็จแล้ว คือตัวนับ 4 (จุดเขียน 2,276 จุดที่เห็นรันบน MAME เมื่อ 2026-12-08)
+  - ยังไม่มีแผนสามเรื่อง:
+    (ก) ผลของ branch แบบมีเงื่อนไข 1,036 จุดว่าเคยไปทั้งสองทางหรือยัง
+    (ข) การเอารันที่ใช้ยืนยันตัวนับ 4 (รัน poke ใน `verified_by` ราว 22 รัน และ `tests/masters/states/*.inputs` 5 ไฟล์) มาเทียบภาพกับ `reimpl/` ตอนนี้เทียบภาพแค่ฉากหลักและ poke run 8 รัน
+    (ค) การเก็บปุ่มจากการเล่นหรือ fuzz
+**ตรวจแล้ว** อ่านเอกสารอย่างเดียว ไม่ได้รันอะไร
+**งานถัดไป** รอเจ้าของงานตอบว่าจะให้เขียนแผนใหม่หรือไม่
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-14, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
+### 2026-12-13: ตอบคำถาม: การทดสอบครอบคลุม 100% ได้ไหม (ยังไม่ได้แก้โค้ด)
+
+**สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Handoff: proposal for finding differences from master without manual play"
+**ทำอะไรไป** ตอบเจ้าของงานว่าครอบคลุมทุกลำดับปุ่มไม่ได้ แต่ทำให้ถึง 100% ได้ในชุดที่นับได้ คือทุกจุดตัดสินใจในโค้ดเกม (`decided_at` ใน `states.yaml`) แต่ละผลต้องมีรันที่เทียบภาพกับ MAME อย่างน้อยหนึ่งรัน หรือมีเหตุผลว่าไปไม่ถึง สิ่งที่ยังเหลือคือเหตุการณ์ที่เกิดพร้อมกัน ซึ่งใช้ fuzz ลดความเสี่ยง
+**ตรวจแล้ว** ไม่ได้รันอะไร
+**งานถัดไป** รอเจ้าของงานตัดสิน
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-13, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
+### 2026-12-13: ตอบคำถาม: หาความต่างจาก master โดยไม่ต้องเล่นเอง (ยังไม่ได้แก้โค้ด)
+
+**สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "README: assets/ is in Git as pieces assembled for reimpl, not the game's own data"
+**ทำอะไรไป** ตอบเจ้าของงานเรื่องวิธีให้พฤติกรรมเกมตรงกับ master โดยไม่ต้องเล่นหาบั๊กเอง เสนอ 4 ขั้น:
+  (1) `reimpl/mappy --record-input FILE` เก็บปุ่มตอนคนเล่นเป็นรูปแบบเดียวกับ `tests/masters/*.inputs`
+  (2) เครื่องมือ replay: นำไฟล์ปุ่มนั้นไปรันบน MAME เก็บ sha256 ของทุกเฟรมและ cat-choices แล้ว `pixel-diff` กับ `reimpl/` เพื่อหาเฟรมแรกที่ต่าง
+  (3) สร้างไฟล์ปุ่มอัตโนมัติจำนวนมาก (สุ่มด้วย seed คงที่ หรือ `play-search` ที่ให้คะแนนตามจุดเขียน ROM ที่ยังไม่เคยรัน) แล้วรันทั้งชุดข้ามคืน
+  (4) ย่อเคสที่ต่างให้สั้นด้วย poke/save state ก่อนเฟรมที่ต่าง แล้วเก็บเป็น poke run ใน `check_poke_runs`
+**ตรวจแล้ว** ไม่ได้รันอะไร (เครื่อง cloud นี้ไม่มี `third_party/mame`)
+**ข้อควรรู้** ข้อเสนอใช้ตารางสถานะเพื่อหาว่าตัวแปรไหนต่างก่อน ซึ่งเกี่ยวกับ `state-diff` ที่ roadmap ตัดไปแล้ว ถ้าจะทำต้องให้เจ้าของงานตัดสินก่อน
+**งานถัดไป** รอเจ้าของงานเลือกว่าจะเริ่มทำข้อไหน
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-13, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-12: แก้ Mappy เด้งชนประตูธรรมดาที่ปิดอยู่ระหว่างออกจากปล่อง + ปัดเศษพิกเซลด่าน 3+ ตรง MAME
 
 **สาขาและ commit ล่าสุด** `reimpl` `7936883` ("Bonus Round: restrict steering to TrampolineRise and match MAME pixel-for-pixel")

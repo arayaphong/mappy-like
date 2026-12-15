@@ -26,6 +26,21 @@
 --   SEARCH_OUT      result file: one line per segment action, then "end" with the frame
 --   SEARCH_LOG      progress log
 --   SEARCH_STATES   MAME's -state_directory (state files are deleted once their node is dropped)
+--   SEARCH_GOALS    optional coverage goals, one per line: ID PC CONDITION (a debugger breakpoint
+--                   condition, 1 for any pass). A goal counts the first time a node's path runs it;
+--                   each goal on a node's path adds SEARCH_GOAL_W to its value.
+--   SEARCH_GOAL_W   value of one goal (default 50000)
+--   SEARCH_STALL    with goals: stop after this many steps without a new goal (0: never)
+--   SEARCH_GOALS_OUT  with goals: one line per goal found: "goal ID frame F path A,B,..."
+--
+-- Goals are breakpoints whose action counts the hit in the debugger variable temp0, prints
+-- "G<id> <count>" and goes on. The console log is read back each frame down to the last count
+-- seen (it drops old lines when full). Breakpoints are not part of a state file, so the hits are
+-- given to the run they belong to: frames F+2 .. F+SEG of a child segment from node F go to
+-- that child; frame F+1 is the same for every child of node F (its inputs were set in callback
+-- F), and it is run once right after node F is saved, so its hits go to node F itself. The
+-- frame after a load, which may also hold a slice of the old run, is not counted. A goal found
+-- is cleared, so it prints no more.
 
 local machine = manager.machine
 local dbg = machine.debugger
@@ -60,6 +75,62 @@ for a in (os.getenv("SEARCH_ACTIONS") or "N,L,R,B,BL,BR"):gmatch("[^,]+") do ACT
 local OUT = os.getenv("SEARCH_OUT") or fail("SEARCH_OUT is required")
 local LOG = io.open(os.getenv("SEARCH_LOG") or "/dev/null", "w")
 local STATES = (os.getenv("SEARCH_STATES") or fail("SEARCH_STATES is required")) .. "/mappy/"
+local GOALS_PATH = os.getenv("SEARCH_GOALS") or ""
+local GOAL_W = env_int("SEARCH_GOAL_W", 50000)
+local STALL = env_int("SEARCH_STALL", 0)
+local GOALS_OUT = os.getenv("SEARCH_GOALS_OUT")
+local goals, goal_count = {}, 0   -- id -> breakpoint number
+local found, found_count, found_step = {}, 0, 0   -- id -> {frame, path}
+local hit_seq = 0
+local function set_goals()
+    if GOALS_PATH == "" then return end
+    for line in io.lines(GOALS_PATH) do
+        local id, pc, cond = line:match("^(%d+)%s+(%x+)%s+(.-)%s*$")
+        if id then
+            dbg:command(string.format('bpset %s,%s,{temp0=temp0+1;printf "G%s %%d",temp0;go}', pc, cond, id))
+            local log = dbg.consolelog
+            local n = (log[#log] or ""):match("^Breakpoint (%x+) set")
+            if not n then fail("bpset for goal " .. id .. " failed: " .. tostring(log[#log])) end
+            goals[tonumber(id)] = n
+            goal_count = goal_count + 1
+        end
+    end
+end
+local function read_hits()
+    if goal_count == 0 then return nil end
+    local log = dbg.consolelog
+    local ids, last = nil, hit_seq
+    for i = #log, 1, -1 do
+        local id, seq = log[i]:match("^G(%d+) (%d+)$")
+        if seq then
+            seq = tonumber(seq)
+            if seq <= last then break end
+            if seq > hit_seq then hit_seq = seq end
+            ids = ids or {}
+            ids[#ids + 1] = tonumber(id)
+        end
+    end
+    return ids
+end
+local function copy_path(path, extra)
+    local p = {}
+    for i, a in ipairs(path) do p[i] = a end
+    if extra then p[#p + 1] = extra end
+    return p
+end
+local step = 0
+-- Record the goals in ids (not found before) as found by `path`; returns how many were new.
+local function credit(ids, path, frame)
+    local new = 0
+    for _, id in ipairs(ids or {}) do
+        if goals[id] and not found[id] then
+            found[id] = {frame = frame, path = path}
+            found_count, found_step, new = found_count + 1, step, new + 1
+            dbg:command("bpclear " .. goals[id])
+        end
+    end
+    return new
+end
 local next_id = 0
 local root_name = nil      -- declared before drop_state, which must see it
 local function new_state_name()
@@ -164,7 +235,7 @@ local task, task_end = nil, 0
 local pending = nil            -- a child whose state file is being written
 local verify = nil
 old_beam = nil
-local step = 0
+local task_goals = 0           -- goals found by the running task
 local start_lives, start_round = 0, 0
 
 CUR = {0, 0, 0}
@@ -201,12 +272,25 @@ local function key_of(node)
     return string.format("%d:%d:%d:%d:%d", node.x // KEY_PX, node.y // KEY_PX, node.state, node.taken, node.round)
 end
 
+local function write_goals()
+    if not GOALS_OUT then return end
+    local ids = {}
+    for id in pairs(found) do ids[#ids + 1] = id end
+    table.sort(ids)
+    local f = io.open(GOALS_OUT, "w")
+    for _, id in ipairs(ids) do
+        f:write(string.format("goal %d frame %d path %s\n", id, found[id].frame, table.concat(found[id].path, ",")))
+    end
+    f:close()
+end
+
 local function write_result(node, why)
     local f = io.open(OUT, "w")
     f:write(string.format("start %d seg %d\n", START, SEG))
     for _, a in ipairs(node.path) do f:write(a, "\n") end
     f:write(string.format("end %d score %d reason %s\n", node.frame, node.score, why))
     f:close()
+    write_goals()
 end
 
 local function next_task()
@@ -240,14 +324,16 @@ local function next_task()
             return
         end
         local best = beam[1]
-        LOG:write(string.format("step %d frame %d value %d score %d taken %d round %d x %d y %d state %d\n",
-            step, best.frame, best.value, best.score, best.taken, best.round, best.x, best.y, best.state))
+        LOG:write(string.format("step %d frame %d value %d score %d taken %d round %d x %d y %d state %d goals %d/%d\n",
+            step, best.frame, best.value, best.score, best.taken, best.round, best.x, best.y, best.state,
+            found_count, goal_count))
         if step % 25 == 0 then write_result(best, "progress") end
         LOG:flush()
-        if best.score >= TARGET or step >= MAXSTEP then
+        local stalled = goal_count > 0 and ((STALL > 0 and step - found_step >= STALL) or found_count == goal_count)
+        if best.score >= TARGET or step >= MAXSTEP or stalled then
             -- Play the found path again in one go from the root (no loads in between) and
             -- check that it reaches the same score: the loads must not change the game.
-            verify = {best = best, why = best.score >= TARGET and "target" or "maxstep"}
+            verify = {best = best, why = best.score >= TARGET and "target" or (stalled and "goals") or "maxstep"}
             phase = "verify"
             load_next = root_name
             index = START
@@ -259,6 +345,7 @@ local function next_task()
         end
     end
     task = table.remove(tasks, 1)
+    task_goals = 0
     load_next = task.node.state_name
     index = task.node.frame
     task_end = index + SEG
@@ -268,6 +355,7 @@ end
 local function on_frame()
     if phase == "done" then return end
     index = index + 1
+    local hits = read_hits()   -- hits since the last callback: only some frames are counted (see the top)
     if load_next then
         index = index - 1         -- the old run's frame that latched the inputs: it does not count
         schedule_load(load_next)
@@ -295,6 +383,8 @@ local function on_frame()
             end
             local root = {state_name = new_state_name(), frame = index, path = {}, hashes = {}, value = 0, score = score(), last = "N",
                           taken = 0, round = start_round, x = 0, y = 0, state = 0, order = 0}
+            set_goals()
+            hit_seq = 0
             machine:save(root.state_name)
             save_cb = index
             root_name = root.state_name
@@ -339,6 +429,11 @@ local function on_frame()
         return
     end
     if pending then
+        if hits and index == save_cb + 1 then
+            local new = credit(hits, pending.path, index)
+            pending.goals = (pending.goals or 0) + new
+            pending.value = pending.value + GOAL_W * new
+        end
         -- The save is done between timeslices; wait for its file before scheduling a load.
         if not state_saved(pending.state_name) then return end
         if index ~= save_cb + 1 then late_saves = late_saves + 1 end
@@ -347,12 +442,17 @@ local function on_frame()
         return
     end
     learn_shaft()
+    if hits and index >= task.node.frame + 2 then
+        task_goals = task_goals + credit(hits, copy_path(task.node.path, task.action), index)
+    end
     set_action(task.action, index - task.node.frame - 1)
     if index < task_end then return end
     local v = value(start_lives, start_round)
     local off_floor = rd(0x2000) >= 3
     local stay = off_floor and (task.node.stay or 0) + 1 or 0
     if v then v = v - STAY * math.max(0, stay - STAY_FREE) end
+    local node_goals = (task.node.goals or 0) + task_goals
+    if v then v = v + GOAL_W * node_goals end
     if v then
         local path = {}
         local hashes = {}
@@ -368,6 +468,7 @@ local function on_frame()
             state_name = new_state_name(), frame = index, path = path, value = v, score = score(),
             taken = (items()), round = rd(0x2031), x = rd(0x2001) * 256 + rd(0x2002), y = rd(0x2004),
             state = rd(0x2000), order = task.order, last = task.action, hashes = hashes, stay = stay, dump = dump,
+            goals = node_goals,
         }
         machine:save(child.state_name)
         save_cb = index

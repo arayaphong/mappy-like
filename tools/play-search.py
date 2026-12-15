@@ -18,10 +18,18 @@ of tests/masters/*.inputs (prefix events, then the actions as press/release
 events), then replayed from power-on with tools/mame/probe.lua to check that
 the plain run reaches the same score at the same frame.
 
+Coverage mode (coverage plan, phase 4): with --goals coverage the value also counts the
+branch outcomes and write sites that no case in tests/cases runs yet (tools/coverage-report.py).
+Each one is a MAME debugger breakpoint (a branch outcome is a condition on the flags at the
+branch); a node gains --goal-weight for every goal its path ran first. The search stops after
+--stall steps without a new goal. Besides --out (the best path), each goal is written to
+OUT.goals with the path that ran it first, and the longest such paths that --out does not
+already contain are written as OUT-w1.inputs, OUT-w2.inputs, ... for tools/replay-check.py.
+
 The script it writes is an authoring result: freeze it under tests/ with a
 header comment saying how it was made. The search itself is not a test.
 
-Exit status: 0 target reached and the replay agrees; 1 search failed or the
+Exit status: 0 target reached (with --goals coverage: the search ended) and the replay agrees; 1 search failed or the
 replay disagrees; 2 setup or usage error.
 """
 
@@ -40,6 +48,12 @@ OUT_DIR = ROOT / "build" / "play-search"
 BUTTONS = {"L": ("p1_left",), "R": ("p1_right",), "B": ("p1_button",), "BL": ("p1_button", "p1_left"),
            "BR": ("p1_button", "p1_right"), "N": ()}
 BUTTON_FRAMES = 4  # the door button is held for the first 4 frames of a segment
+# Breakpoint conditions for a conditional branch being taken (6809 CC: C=1, V=2, Z=4, N=8).
+TAKEN = {"BNE": "(cc&4)==0", "BEQ": "(cc&4)!=0", "BCC": "(cc&1)==0", "BCS": "(cc&1)!=0",
+         "BHI": "(cc&5)==0", "BLS": "(cc&5)!=0", "BPL": "(cc&8)==0", "BMI": "(cc&8)!=0",
+         "BVC": "(cc&2)==0", "BVS": "(cc&2)!=0",
+         "BGE": "(((cc>>3)^(cc>>1))&1)==0", "BLT": "(((cc>>3)^(cc>>1))&1)!=0",
+         "BGT": "((((cc>>3)^(cc>>1))|(cc>>2))&1)==0", "BLE": "((((cc>>3)^(cc>>1))|(cc>>2))&1)!=0"}
 
 
 def _load(name, file):
@@ -89,7 +103,36 @@ def actions_to_events(start, seg, actions):
     return events
 
 
-def run_search(args, prefix_path, result_path, log_path):
+def coverage_goals(path):
+    """Write the goals file (ID PC CONDITION) for what the cases do not cover; [(id, label)]."""
+    cov = _load("coverage_report", "coverage-report.py")
+    cmap = cov.CodeMap()
+    executed, outcomes, _per_case, _stale = cov.gather(cov.load_cases())
+    c = cov.counters(cmap, executed, outcomes, cov.load_unreachable())
+    goals = []
+    for pc, o in sorted(c["missing_outcomes"]):
+        mnem = cmap.romap.ins[pc]["mnem"]
+        cond = TAKEN[mnem[1:] if mnem.startswith("LB") else mnem]
+        goals.append((pc, cond if o == "T" else f"!({cond})", f"outcome ${pc:04X} {o}"))
+    for pc in sorted(c["missing_sites"]):
+        goals.append((pc, "1", f"write site ${pc:04X}"))
+    path.write_text("".join(f"{i} {pc:04X} {cond}\n" for i, (pc, cond, _l) in enumerate(goals, 1)))
+    return {i: label for i, (_pc, _c, label) in enumerate(goals, 1)}
+
+
+def read_goals(path):
+    """[(id, frame, [actions])] from the SEARCH_GOALS_OUT file."""
+    out = []
+    if not path.exists():
+        return out
+    for line in path.read_text().splitlines():
+        w = line.split()
+        if len(w) >= 5 and w[0] == "goal":
+            out.append((int(w[1]), int(w[3]), w[5].split(",") if len(w) > 5 and w[5] else []))
+    return out
+
+
+def run_search(args, prefix_path, result_path, log_path, goals_path=None, goals_out=None):
     with tempfile.TemporaryDirectory(prefix="play-search-") as tmp:
         tmp = Path(tmp)
         env = dict(os.environ)
@@ -99,12 +142,16 @@ def run_search(args, prefix_path, result_path, log_path):
             "SEARCH_TARGET": str(args.target), "SEARCH_MAXSTEP": str(args.max_steps),
             "SEARCH_SEG": str(args.seg), "SEARCH_BEAM": str(args.beam), "SEARCH_KEY_PX": str(args.key_px), "SEARCH_DEATH": str(args.death), "SEARCH_ACTIONS": args.actions,
             "SEARCH_STAY": str(args.stay), "SEARCH_STAY_FREE": str(args.stay_free),
+            "SEARCH_GOALS": str(goals_path or ""), "SEARCH_GOAL_W": str(args.goal_weight),
+            "SEARCH_STALL": str(args.stall), "SEARCH_GOALS_OUT": str(goals_out or "/dev/null"),
             "SEARCH_OUT": str(result_path), "SEARCH_LOG": str(log_path), "SEARCH_STATES": str(tmp / "sta"),
         })
         cmd = [str(MAME.resolve()), "mappy", "-rompath", str(ROOT), "-video", "none", "-sound", "none",
                "-nothrottle", "-skip_gameinfo", "-noreadconfig", "-homepath", str(tmp),
                "-cfg_directory", str(tmp / "cfg"), "-nvram_directory", str(tmp / "nvram"),
                "-state_directory", str(tmp / "sta"), "-autoboot_script", str(LUA)]
+        if goals_path:
+            cmd[1:1] = ["-debug", "-debugger", "none"]   # goals are debugger breakpoints
         proc = subprocess.run(cmd, cwd=tmp, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                               timeout=args.timeout)
         if not result_path.exists():
@@ -137,11 +184,39 @@ def score_of(ram):
     return (bcd(ram[0x2036]) * 10000 + bcd(ram[0x2037]) * 100 + bcd(ram[0x2038])) * 10
 
 
+def write_witnesses(args, prefix_events, start, seg, best, goals_out, labels):
+    """OUT-wN.inputs: the longest paths that ran a goal first and are not a prefix of best or of each other."""
+    found = read_goals(goals_out)
+    for old in args.out.parent.glob(args.out.stem + "-w*.inputs"):
+        old.unlink()
+    paths = sorted({tuple(p) for _id, _f, p in found}, key=lambda p: (-len(p), p))
+    def covered(p, by):
+        return len(p) <= len(by) and tuple(by[:len(p)]) == p
+    kept = []
+    for p in paths:
+        if covered(p, best) or any(covered(p, k) for k in kept):
+            continue
+        kept.append(p)
+    on_best = sum(1 for _i, _f, p in found if covered(tuple(p), best))
+    print(f"play-search: {len(found)} goals found, {on_best} on the best path; "
+          f"{len(kept)} other path(s) for the rest")
+    for n, p in enumerate(kept, 1):
+        mine = [labels.get(i, str(i)) for i, _f, q in found
+                if covered(tuple(q), p) and not covered(tuple(q), best)]
+        out = args.out.parent / f"{args.out.stem}-w{n}.inputs"
+        events = prefix_events + actions_to_events(start, seg, list(p))
+        out.write_text(f"# Made by tools/play-search.py --goals coverage: prefix {args.prefix.name}, search from "
+                       f"frame {start}, {seg}-frame segments; first runs {', '.join(mine[:12])}"
+                       f"{' ...' if len(mine) > 12 else ''}\n"
+                       + "".join(f"{f} {b} {a}\n" for f, b, a in sorted(events, key=lambda e: e[0])))
+        print(f"  {out.name}: {len(p)} segments, {len(mine)} goal(s)")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--prefix", type=Path, required=True, help="input file played before the search")
     parser.add_argument("--start", type=int, required=True, help="frame where the search starts")
-    parser.add_argument("--target", type=int, default=10330, help="score (points) to reach")
+    parser.add_argument("--target", type=int, help="score (points) to reach (default 10330; none with --goals coverage)")
     parser.add_argument("--seg", type=int, default=12, help="frames per segment")
     parser.add_argument("--beam", type=int, default=16)
     parser.add_argument("--key-px", type=int, default=8, help="kept nodes differ by this many px")
@@ -151,6 +226,11 @@ def main():
     parser.add_argument("--stay-free", type=int, default=6)
     parser.add_argument("--actions", default="N,L,R,B,BL,BR")
     parser.add_argument("--max-steps", type=int, default=3000)
+    parser.add_argument("--goals", choices=("none", "coverage"), default="none",
+                        help="coverage: also reward branch outcomes and write sites no case runs yet")
+    parser.add_argument("--goal-weight", type=int, default=50000, help="value of one goal")
+    parser.add_argument("--stall", type=int, default=40, help="with --goals: stop after this many steps "
+                        "without a new goal (0: never)")
     parser.add_argument("--timeout", type=int, default=6 * 3600)
     parser.add_argument("--out", type=Path, default=OUT_DIR / "search.inputs")
     parser.add_argument("--from-result", type=Path,
@@ -159,6 +239,8 @@ def main():
     parser.add_argument("--cut", type=int, help="with --from-result: keep only this many segments")
     args = parser.parse_args()
 
+    if args.target is None:
+        args.target = 10 ** 9 if args.goals == "coverage" else 10330
     args.out = args.out.resolve()
     args.out.parent.mkdir(parents=True, exist_ok=True)
     prefix_events = [e for e in read_events(args.prefix) if e[0] <= args.start + 1]
@@ -167,13 +249,21 @@ def main():
         prefix_path.write_text("".join(f"{f} {b} {a}\n" for f, b, a in prefix_events))
         result_path = args.out.with_suffix(".result")
         log_path = args.out.with_suffix(".log")
+        goals_out = args.out.with_suffix(".goals")
+        goals_path, labels = None, {}
+        if args.goals == "coverage":
+            goals_path = Path(tmp) / "goals.txt"
+            labels = coverage_goals(goals_path)
+            print(f"play-search: {len(labels)} coverage goals (outcomes and write sites no case runs)")
         if args.from_result:
             result_path = args.from_result.resolve()
         elif result_path.exists():
             result_path.unlink()
         try:
             if not args.from_result:
-                run_search(args, prefix_path, result_path, log_path)
+                if goals_out.exists():
+                    goals_out.unlink()
+                run_search(args, prefix_path, result_path, log_path, goals_path, goals_out)
         except (RuntimeError, subprocess.TimeoutExpired) as exc:
             print(f"play-search: {exc}", file=sys.stderr)
             return 2
@@ -187,12 +277,16 @@ def main():
               f"actions {args.actions}; score {score} at frame {end} ({reason}).\n")
     args.out.write_text(header + "".join(f"{f} {b} {a}\n" for f, b, a in sorted(events, key=lambda e: e[0])))
     print(f"play-search: {reason}: score {score} at frame {end} after {len(actions)} segments; wrote {args.out}")
+    if args.goals == "coverage" and not args.from_result:
+        write_witnesses(args, prefix_events, start, seg, actions, goals_out, labels)
     ram = replay_state(args.out, end)
     replayed = score_of(ram)
     print(f"play-search: plain replay from power-on: score {replayed} at frame {end}, lives {ram[0x2030]}, "
           f"round index {ram[0x2031]} ({'agrees' if score in (None, replayed) else 'DISAGREES'})")
     if score is not None and replayed != score:
         return 1
+    if args.goals == "coverage":
+        return 0 if reason in ("goals", "maxstep", "target") else 1
     return 0 if reason == "target" else 1
 
 

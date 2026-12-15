@@ -201,6 +201,33 @@ def check_cases():
                   f"{name}: custom check {fn} is defined and run by tests/check_range_and_assets.py")
 
 
+def check_search_goals():
+    """tools/play-search.py --goals coverage: the breakpoint condition of each branch is the 6809 rule."""
+    spec = importlib.util.spec_from_file_location("play_search", ROOT / "tools" / "play-search.py")
+    play = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(play)
+    rule = {"BNE": lambda c, v, z, n: not z, "BEQ": lambda c, v, z, n: z, "BCC": lambda c, v, z, n: not c,
+            "BCS": lambda c, v, z, n: c, "BHI": lambda c, v, z, n: not (c or z), "BLS": lambda c, v, z, n: c or z,
+            "BPL": lambda c, v, z, n: not n, "BMI": lambda c, v, z, n: n, "BVC": lambda c, v, z, n: not v,
+            "BVS": lambda c, v, z, n: v, "BGE": lambda c, v, z, n: n == v, "BLT": lambda c, v, z, n: n != v,
+            "BGT": lambda c, v, z, n: not z and n == v, "BLE": lambda c, v, z, n: z or n != v}
+    bad = []
+    for mnem, fn in rule.items():
+        cond = play.TAKEN.get(mnem)
+        for cc in range(256):
+            want = bool(fn(cc & 1, bool(cc & 2), cc & 4, bool(cc & 8)))
+            if cond is None or bool(eval(cond, {}, {"cc": cc})) != want \
+                    or bool(eval("not " + cond, {}, {"cc": cc})) == want:
+                bad.append(mnem)
+                break
+    check(not bad, f"play-search.py: breakpoint conditions follow the 6809 branch rules (wrong: {bad})")
+    with tempfile.TemporaryDirectory() as tmp:
+        goals = Path(tmp) / "g"
+        goals.write_text("goal 3 frame 1400 path N,L\ngoal 9 frame 1500 path N,L,B\ngoal 4 frame 1450 path R\n")
+        check(play.read_goals(goals) == [(3, 1400, ["N", "L"]), (9, 1500, ["N", "L", "B"]), (4, 1450, ["R"])],
+              "play-search.py: the goals file is read back")
+
+
 def check_with_mame():
     proc = subprocess.run([sys.executable, str(TOOL), "check"], capture_output=True, text=True, timeout=600)
     out = (proc.stdout + proc.stderr).strip()
@@ -217,6 +244,7 @@ def main():
     check_pipes()
     check_counters()
     check_cases()
+    check_search_goals()
     if args.with_mame:
         check_with_mame()
     if failures:

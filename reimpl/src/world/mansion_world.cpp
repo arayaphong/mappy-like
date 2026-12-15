@@ -575,7 +575,8 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         goro_surprise_bonus,
         mappy_.thrown_dir(),
         mappy_.thrown_lead_wx(),
-        (mappy_walked_on_floor && mappy_.is_on_floor()) ? 2.0 * mappy_.wx() - mappy_wx_before : mappy_.wx(),
+        (catch_grace_enabled_ && mappy_walked_on_floor && mappy_.is_on_floor())
+            ? 2.0 * mappy_.wx() - mappy_wx_before : mappy_.wx(),
     };
     auto update_cat = [&](CatActor& cat) {
         if (cat.is_live_ai()) {

@@ -65,7 +65,8 @@ public:
         double mappy_thrown_lead_wx = 0.0;
         // Where the catch meets Mappy walking on the floor: his x after his next step, taken to
         // repeat his last one. The game's cat checks after Mappy's move of the same frame, and
-        // he runs a step behind the cats here, so a walk into a cat is met a step sooner.
+        // he runs a step behind the cats here, so a walk into a cat is met a step sooner. (In
+        // the demo, whose Mappy is not behind and has no catch grace, his own x.)
         double mappy_catch_wx = 0.0;
     };
 

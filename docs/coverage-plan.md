@@ -168,7 +168,7 @@ covers: "เวลา Hurry-Up หมด, เหรียญ"   # ภาษา�
 | `bonus-secret` | `states/bonus-secret` | 410–3904 | ข้าม 1996, 2739 (บั๊ก E) |
 | `states-name-entry` | `states/name-entry` | 410–4244 | ข้าม 1996, 2739 (บั๊ก E) |
 | `ten-credits` | `states/ten-credits` | 410–2509 | ต้องแก้บั๊ก CM (เลข CREDIT ช้าหนึ่งเฟรม) |
-| `two-player` | `states/two-player` | 410–869 | ตั้งแต่ 870 เป็นเกมสองคน ซึ่ง `reimpl/` ไม่มี (รอเจ้าของงานตัดสิน) |
+| `two-player` | `states/two-player` | 410–869 | ตั้งแต่ 870 เป็นเกมสองคน เจ้าของงานตัดสิน (2026-12-15) ว่าไม่ทำโหมดสองคน จึงเทียบถึง 869 เท่านั้น |
 | `bonus-r15` | coin-start poke `1900:2031=0E;2500:2032=01,139F=01` | 1440–3700 | คำสั่งทดสอบใหม่ `course=` และแก้บั๊ก CN (ป้าย 1UP) |
 | `bonus-r11` | coin-start poke `1900:2031=0A;2500:2032=01,139F=01` | 1440–3700 | แบบเดียวกับ `bonus-r15` |
 

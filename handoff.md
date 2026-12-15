@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-15: merge เฟส 1 และ 2 เข้า `reimpl` + ตัดสินไม่ทำโหมดสองคน
+
+**สาขาและ commit ล่าสุด** `reimpl` fast-forward ถึง commit "Merge phases 1-2 into reimpl: owner decided no two-player mode" (เท่ากับ `claude/trusting-galileo-l74a3w`)
+**ทำอะไรไป**
+- เจ้าของงานตัดสิน (2026-12-15): ไม่ทำโหมดสองคนใน `reimpl/` case `two-player` จึงเทียบถึง 869 เท่านั้น (แก้ใน `docs/coverage-plan.md` และ `tests/cases/two-player.yaml`)
+- เจ้าของงานสั่ง merge เฟส 1 และ 2 เข้า `reimpl` ไม่มีใคร push เข้า `reimpl` ตั้งแต่ `615377c` จึง fast-forward ได้
+**ตรวจแล้ว** ชุดตรวจทั้งหมดผ่านบน commit ก่อนหน้า (`check_range_and_assets` 117 ข้อ, `check_coverage --with-mame`, fuzz 13/13) commit นี้แก้แค่เอกสารและคอมเมนต์ จึงรันแค่ `check_coverage`
+**งานถัดไป** เฟส 2 ต่อ: `coverage-report.py candidates --refresh` โดยไม่นับรันที่ใช้คันโยกจำลอง หรือ score poke / hurry + 144F
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-15, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-14: D5 อนุมัติ (กลุ่ม C เทียบภาพได้) + case กลุ่ม C แรก `r12-cat-catch`
 
 **สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Coverage plan D5: group C runs may be image-compared; first group C case r12-cat-catch"

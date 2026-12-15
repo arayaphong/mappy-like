@@ -265,6 +265,7 @@ private:
     double arc_origin_wx_ = 0.0;
     double arc_origin_uy_ = 0.0;
     int arc_dir_ = 1;
+    int rebound_out_steps_ = 5;  // steps out toward the wall before a wall rebound turns back
     double catch_floor_uy_ = 240.0;
     double ceil_base_uy_ = 80.0;
     bool ceil_from_plain_rise_ = false;

@@ -82,7 +82,6 @@ constexpr double kHopDurationSec = 21.0 * kSimStepSec;
 constexpr double kBounceDurationSec = 20.0 * kSimStepSec;
 constexpr double kCeilingBounceDurationSec = 11.0 * kSimStepSec;
 constexpr double kDipSinkPxPerSec = 2.0 / kSimStepSec;
-constexpr double kWallReboundDurationSec = 11.0 * kSimStepSec;
 constexpr double kGoroItemHideSec = 120.0 * kSimStepSec;
 // Surprised behind an item: he stands this long, the 1000 sign one step less.
 constexpr double kGoroSurpriseSec = 90.0 * kSimStepSec;
@@ -1203,6 +1202,11 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                     state_ = State::BounceToFloor;
                 } else {
                     begin_wall_rebound();
+                    // The game turns back once the tile column ahead is the shaft's wall: five
+                    // steps from the shaft's centre, fewer when the rise was caught off it.
+                    const double center_wx = sh.actor_center_wx + kCatLayoutOffsetX;
+                    const int off_center = static_cast<int>(std::floor(arc_origin_wx_ + 1e-6) - std::floor(center_wx + 1e-6));
+                    rebound_out_steps_ = std::clamp(5 - arc_dir_ * off_center, 1, 6);
                 }
                 break;
             }
@@ -1438,6 +1442,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
 
 // Hop blocked on the floor side: the rebound back into the shaft, then the fall.
 void CatActor::begin_wall_rebound() {
+    rebound_out_steps_ = 5;
     obstacle_floor_uy_ = catch_floor_uy_;
     escape_dir_ = -arc_dir_;
     if (kind_ == Kind::Goro) {
@@ -1454,16 +1459,40 @@ void CatActor::begin_wall_rebound() {
     state_ = State::WallRebound;
 }
 
+// The rebound path with its turn after `out` steps toward the wall: the floor arc out, a step
+// held, four steps back (one pixel each), and the fall a pixel further on.
+std::array<Vec2d, 12> wall_rebound_path(int out) {
+    std::array<Vec2d, 12> path{};
+    for (int k = 0; k <= out; ++k) {
+        path[static_cast<std::size_t>(k)] = kWallReboundPath[static_cast<std::size_t>(std::min(k, 5))];
+        path[static_cast<std::size_t>(k)].x = static_cast<double>(k);
+    }
+    path[static_cast<std::size_t>(out + 1)] = path[static_cast<std::size_t>(out)];
+    static constexpr std::array<double, 4> kBackDy = {1.0, 0.0, 1.0, 1.0};
+    for (int k = 0; k < 4; ++k) {
+        const Vec2d& prev = path[static_cast<std::size_t>(out + 1 + k)];
+        path[static_cast<std::size_t>(out + 2 + k)] = {prev.x - 1.0, prev.y + kBackDy[static_cast<std::size_t>(k)]};
+    }
+    for (std::size_t k = static_cast<std::size_t>(out + 6); k < path.size(); ++k) {
+        path[k] = path[static_cast<std::size_t>(out + 5)];
+    }
+    return path;
+}
+
 void CatActor::update_live_motion_wall_rebound(double dt_sec) {
     state_sec_ += dt_sec;
-    const double idx = std::min(state_sec_ / kSimStepSec, static_cast<double>(kWallReboundPath.size() - 1));
-    const Vec2d off = interpolate_2d(kWallReboundPath, idx);
+    const std::array<Vec2d, 12> path = wall_rebound_path(rebound_out_steps_);
+    const double last = static_cast<double>(rebound_out_steps_ + 5);
+    const double idx = std::min(state_sec_ / kSimStepSec, last);
+    const Vec2d off = interpolate_2d(path, idx);
     wx_ = arc_origin_wx_ + arc_dir_ * off.x;
     uy_ = arc_origin_uy_ + off.y;
-    if (state_sec_ + 1e-9 >= kWallReboundDurationSec) {
+    if (state_sec_ + 1e-9 >= (last + 1.0) * kSimStepSec) {
         const bool rebound_flip = facing_right_;
-        // The fall starts a pixel under where the rise was caught, without its fraction.
-        begin_shaft_fall(arc_origin_wx_, std::floor(arc_origin_uy_ + 1e-6) + 1.0 + shaft_speed_px_per_sec_ * kSimStepSec);
+        // The fall starts a pixel under where the rise was caught, without its fraction, a
+        // pixel short of where the rebound turned back from five steps out.
+        begin_shaft_fall(arc_origin_wx_ + arc_dir_ * (rebound_out_steps_ - 5),
+                         std::floor(arc_origin_uy_ + 1e-6) + 1.0 + shaft_speed_px_per_sec_ * kSimStepSec);
         // The rebound path's end leaves the pose counter at 0, and its facing shows
         // until the first pose step.
         anim_count_ = 0;

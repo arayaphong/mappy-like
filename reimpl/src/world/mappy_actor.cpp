@@ -572,6 +572,16 @@ void MappyActor::update(double dt_sec,
                         const double fl_uy = sh.bottom_floor_uy - static_cast<double>(f) * 32.0;
                         const int fl_idx = find_exit_floor_segment(layout, sh, rise_aim_dir_, fl_uy);
                         if (f == 0) {
+                            // Taking a direction right at 3 px above the floor: the game starts
+                            // the exit on the next step without moving, and the arc on the one
+                            // after (as on the upper floors).
+                            if (latched_now && std::abs(uy_ - (fl_uy - 3.0)) < 1e-6) {
+                                bounce_base_uy_ = fl_uy;
+                                target_floor_idx_ = fl_idx;
+                                rise_stall_sec_ = dt_sec;
+                                rise_exit_ready_ = true;
+                                return;
+                            }
                             // A step that would end between 3 and 5 px above the floor line ends
                             // at 3 above (the game pulls him there), and he goes out next step.
                             if (candidate_uy > fl_uy - 5.0 + 1e-6 && candidate_uy < fl_uy - 3.0 - 1e-6) {

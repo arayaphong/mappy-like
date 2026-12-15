@@ -55,6 +55,10 @@ bool parse_cli_options(int argc, char** argv, CliOptions& opt, std::string& erro
             const char* v = need_val("--input");
             if (!v) return false;
             opt.input_path = v;
+        } else if (arg == "--record-input") {
+            const char* v = need_val("--record-input");
+            if (!v) return false;
+            opt.record_input_path = v;
         } else if (arg == "--cat-choices") {
             const char* v = need_val("--cat-choices");
             if (!v) return false;
@@ -92,6 +96,11 @@ bool parse_cli_options(int argc, char** argv, CliOptions& opt, std::string& erro
             return false;
         }
     }
+    if (!opt.record_input_path.empty() && (!opt.start_scene.empty() || opt.start_round != 1)) {
+        // The original can only be replayed from power-on.
+        error = "--record-input needs a game from the start (no --scene or --round)";
+        return false;
+    }
     if (opt.headless && !opt.trace_av && opt.state_trace_path.empty()) {
         error = "--headless requires --trace-av or --trace-state";
         return false;
@@ -114,6 +123,9 @@ void print_cli_usage(std::ostream& out, const char* argv0) {
         << "  --trace-av                   Write raw binary AV trace to stdout (used with --headless)\n"
         << "  --trace-state <path>         Write per-step JSONL telemetry to path (used with --headless)\n"
         << "  --input <path>               Input event script file (optional)\n"
+        << "  --record-input <path>        Write the switches pressed while playing as an input script\n"
+        << "                               (frame = step + 410, as tests/masters/*.inputs; headless, the\n"
+        << "                               switches --input drives, a check of the recorder)\n"
         << "  --cat-choices <path>         Scripted sides for the Meowkies' random picks, \"<slot> L|R\" per line (optional)\n\n"
         << "Valid --scene names:\n"
         << "  boot-sprite-test, boot-self-test, title, starring, howto, demo-play, top5,\n"

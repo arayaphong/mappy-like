@@ -34,6 +34,7 @@ SRCS    := \
 	src/app/cli_options.cpp \
 	src/app/attract_sequence.cpp \
 	src/app/input_script.cpp \
+	src/app/input_recorder.cpp \
 	src/app/game_session.cpp \
 	src/app/headless_runner.cpp \
 	src/scenes/sprite_test_scene.cpp \

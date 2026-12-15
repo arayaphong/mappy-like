@@ -134,7 +134,7 @@ python3 tools/master-record.py --scripted-play coin-start  # ไม่ถึง 
 | `python3 tests/check_master_av.py` | `All 19 cases reported as expected against the stored master.` | 35 วินาที |
 | `python3 tests/check_mame_trace.py` | `Live MAME matches the stored master over frames 0-2152 (raster and PCM)` | 25 วินาที |
 | `python3 tests/check_scenarios.py --with-mame` | `All scenario checks passed.` | 1 นาที |
-| `python3 tests/check_trace_state.py` (ต้อง `make reimpl` ก่อน) | `All trace-state and fuzz-playtest harness checks passed.` | 5 วินาที |
+| `python3 tests/check_trace_state.py` (ต้อง `make reimpl` ก่อน) | `All trace-state, record-input and fuzz-playtest harness checks passed.` | 5 วินาที |
 | `python3 tests/check_state_catalog.py` | `State catalog schema checks passed (...)` | 1 วินาที |
 | `python3 tests/check_rom_map.py` (ต้องมี `mappy.zip`) | `All rom-map checks passed (without MAME).` | 5 วินาที |
 | `python3 tests/check_rom_map.py --with-mame` | `All rom-map checks passed (with MAME).` | 1 นาที |

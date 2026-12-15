@@ -1,6 +1,7 @@
 #include "app/headless_runner.hpp"
 
 #include "app/input_script.hpp"
+#include "app/input_recorder.hpp"
 #include "core/constants.hpp"
 #include "platform/sdl_renderer.hpp"
 
@@ -683,7 +684,15 @@ int run_headless(const CliOptions& opt, GameSession& session) {
         std::vector<std::string> step_sfx;
 
         FrameDrawList after_list;
-        for (uint64_t step = 0; step < opt.headless_frames; ++step) {
+        InputRecorder recorder;
+        if (!opt.record_input_path.empty()) {
+            std::string rec_err;
+            if (!recorder.open(opt.record_input_path, InputRecorder::kDefaultFrameOffset, rec_err)) {
+                std::cerr << "mappy-reimpl: " << rec_err << "\n";
+                exit_code = 2;
+            }
+        }
+        for (uint64_t step = 0; exit_code == 0 && step < opt.headless_frames; ++step) {
             apply_test_pokes(session, test_pokes, step, true);
             const int mode_before = session.mode_index();
             if (opt.trace_av) {
@@ -696,7 +705,9 @@ int run_headless(const CliOptions& opt, GameSession& session) {
             }
 
             apply_test_pokes(session, test_pokes, step, false);
+            const ControlState held_before = script.held();
             const ControlStepEvents ev = script.step_events(step);
+            recorder.record_step(step, held_before, script.held());
             if (substep_test) {
                 ControlStepEvents hold_ev;
                 hold_ev.p1_input.move_x = ev.p1_input.move_x;

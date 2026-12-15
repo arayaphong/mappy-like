@@ -1,6 +1,7 @@
 #include "app/cli_options.hpp"
 #include "app/game_session.hpp"
 #include "app/headless_runner.hpp"
+#include "app/input_recorder.hpp"
 #include "core/constants.hpp"
 #include "core/control_events.hpp"
 #include "platform/sdl_audio.hpp"
@@ -158,10 +159,22 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                 std::vector<std::string> sfx_queue;
                 mappy::ControlState curr_keys;
                 mappy::ControlState prev_keys;
+                // The step count from power-on, for --record-input.
+                mappy::InputRecorder recorder;
+                uint64_t step_index = 0;
+                bool recorder_ok = true;
+                if (!opt.record_input_path.empty()) {
+                    std::string rec_err;
+                    if (!recorder.open(opt.record_input_path, mappy::InputRecorder::kDefaultFrameOffset, rec_err)) {
+                        std::cerr << "mappy-reimpl: " << rec_err << "\n";
+                        recorder_ok = false;
+                        exit_code = 2;
+                    }
+                }
                 const uint64_t perf_freq = SDL_GetPerformanceFrequency();
                 uint64_t last_counter = SDL_GetPerformanceCounter();
                 double sim_accum_sec = 0.0;
-                bool running = true;
+                bool running = recorder_ok;
 
                 while (running) {
                     SDL_Event ev;
@@ -177,12 +190,15 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                                 reset_to_start();
                                 curr_keys = mappy::ControlState{};
                                 prev_keys = mappy::ControlState{};
+                                step_index = 0;
+                                recorder.restart();
                                 sim_accum_sec = 0.0;
                                 last_counter = SDL_GetPerformanceCounter();
                             } else if (key == SDLK_l) {
                                 auto_loop = !auto_loop;
                                 update_window_title(window, opt.start_scene, auto_loop, displayed_fps);
                                 if (auto_loop && session.is_attract_cycle_finished()) {
+                                    recorder.stop(step_index, "the attract cycle was restarted from the title");
                                     sdl_audio.stop_all();
                                     if (!opt.start_scene.empty()) {
                                         reset_to_start();
@@ -193,6 +209,7 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                                     last_counter = SDL_GetPerformanceCounter();
                                 }
                             } else if (key == SDLK_n || key == SDLK_TAB) {
+                                recorder.stop(step_index, "a scene was skipped (N / Tab)");
                                 sdl_audio.stop_all();
                                 session.skip_to_next_scene();
                                 sim_accum_sec = 0.0;
@@ -232,8 +249,10 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                         stepped = true;
                         const bool prev_attract = session.in_attract_mode();
                         const mappy::ControlStepEvents step_ev = mappy::compute_step_events(prev_keys, curr_keys);
+                        recorder.record_step(step_index, prev_keys, curr_keys);
                         prev_keys = curr_keys;
                         session.step(mappy::kSimStepSec, step_ev);
+                        ++step_index;
                         if (prev_attract && !session.in_attract_mode()) {
                             sdl_audio.stop_all();
                         }
@@ -244,6 +263,8 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                         }
                         if (session.is_attract_cycle_finished()) {
                             if (auto_loop) {
+                                // The headless replay does not jump back to the title like this.
+                                recorder.stop(step_index, "the attract cycle was restarted from the title");
                                 sdl_audio.stop_all();
                                 if (!opt.start_scene.empty()) {
                                     reset_to_start();

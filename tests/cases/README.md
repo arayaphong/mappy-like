@@ -40,6 +40,18 @@
 4. `python3 tests/check_coverage.py` แล้วรัน `check_range_and_assets` (หรือ `tools/poke-master.py compare` สำหรับ case เดียว)
 5. `python3 tools/coverage-report.py collect NAME` แล้ว `report --update-baseline` (ต้องมี MAME)
 
+## case จากการเล่น (`replay-*`)
+
+1. เล่น `reimpl/mappy --record-input FILE` (ดู `reimpl/README.md`)
+2. `python3 tools/replay-check.py FILE` (ต้องมี MAME):
+   - เก็บปุ่มเป็น scenario `replays/NAME` (`tests/masters/replays/NAME.inputs`)
+   - อัดการเลือกของแมวจาก MAME (`cat-choices.py --chaser`) แล้วรัน MAME กับ `reimpl/` คู่กันทีละเฟรม
+   - เฟรมที่ต่างเขียนใน `build/replay-check/NAME/report.md` พร้อมภาพ MAME | `reimpl/` (กรอบเหลืองล้อมพิกเซลที่ต่าง)
+   - trace MAME ในช่วงที่ตรง แล้วบอกว่าตัวนับ 5 และ 6 เพิ่มเท่าไร (`--no-coverage` ข้าม ใช้ราว 10 นาทีต่อ 3000 เฟรม)
+3. ช่วงที่ต่าง 1-2 เฟรมแล้วกลับมาตรง (เช่น บั๊ก E ตอนสร้างบ้านต้นด่าน): ดูภาพก่อน ถ้าเป็นความต่างที่รู้อยู่แล้ว ใช้ `--skip-short 2` เพื่อเทียบต่อ
+4. ถ้าตัวนับเพิ่ม: รันซ้ำด้วย `--accept` ได้ `tests/cases/replay-NAME.yaml` พร้อม master hash, cat-choices และ `.cov` เขียนเหตุผลของเฟรมที่ข้ามแทน `TODO` แล้ว `coverage-report.py report --update-baseline`
+5. ถ้าภาพต่างจริง: เป็นบั๊กของ `reimpl/` แก้แล้วรัน `replay-check` ซ้ำ หรือทำ poke run สั้นที่เริ่มใกล้จุดนั้นเป็น case แทน (เฟส 4 ข้อ 4)
+
 ## ความครอบคลุม
 
 ผลความครอบคลุมของแต่ละ case อยู่ใน `coverage/NAME.cov` สร้างด้วย `python3 tools/coverage-report.py collect NAME` (ต้องมี MAME และ `mappy.zip`)

@@ -38,6 +38,8 @@ public:
     bool load(const std::filesystem::path& path, std::string& error);
     void reset();
     ControlStepEvents step_events(uint64_t step_index);
+    // The switches as the events so far leave them.
+    const ControlState& held() const { return held_; }
 
 private:
     std::vector<Event> events_;

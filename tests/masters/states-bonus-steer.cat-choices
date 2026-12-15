@@ -1,0 +1,16 @@
+# states/bonus-steer frames 0-3916: random side picks of the Meowkies other than the chaser, by slot, in order (tools/cat-choices.py)
+1 R  # frame 1404
+2 R  # frame 1404
+1 L  # frame 2122
+2 L  # frame 2122
+1 L  # frame 3104
+2 L  # frame 3104
+# the chaser's sides by step (frame - 410 - 1), from --chaser
+0 R @993  # frame 1404
+0 L @1163  # frame 1574
+0 R @1711  # frame 2122
+0 L @1712  # frame 2123
+0 L @1972  # frame 2383
+0 R @2693  # frame 3104
+0 R @2694  # frame 3105
+0 L @2864  # frame 3275

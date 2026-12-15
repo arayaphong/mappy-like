@@ -1,0 +1,11 @@
+# คะแนน 19990 ก่อนรอบโบนัสที่ 3 การเด้งครั้งแรกในรอบโบนัส (+10) ให้ชีวิตที่ 20000
+name: bonus-life-20000
+scenario: coin-start
+mame_poke:
+  - "1450:2031=01,2032=01,2036=00,2037=19,2038=99"
+compare: poke-master
+compared: [1440-1449, 2130-3133]
+skip:
+  - {frame: 1450-2129, reason: "poke คะแนนของ MAME ไม่วาดตัวเลขคะแนนใหม่จนกว่าจะได้แต้มครั้งถัดไป (2129) แต่ reimpl/ วาดคะแนนจากค่าปัจจุบันทุกเฟรม ต่างแค่แถวคะแนน"}
+reimpl_poke: "1040:clear=2,0,0;1040:hud=19990,2,0"
+cat_choices: tests/masters/bonus-life-20000.cat-choices

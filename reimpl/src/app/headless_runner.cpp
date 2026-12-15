@@ -162,6 +162,7 @@ struct StateSnapshot {
 // somewhere before a step runs, to reach a state the inputs alone do not.
 // "STEP:goro=0,0,0" pops Goro's balloon in the bonus round.
 // "STEP:hud=SCORE,LIVES,HIGH" sets the score, the lives in reserve and (unless 0) the high score.
+// "STEP:bonuslife=N,0,0" has N of the bonus-life scores counted as reached.
 // "STEP:goroanim=N,0,0" sets Goro's walk animation counter in the name entry (the game leaves it
 // as Goro's last walk in play, which a poked game does not reach the same way).
 // "STEP:nametick=N,0,0" sets the name entry's free-running countdown (it runs from power-on).
@@ -223,6 +224,8 @@ std::vector<TestPoke> parse_test_pokes(const char* spec) {
                 p.cat = -10;  // wx = score, uy = round, dir = row
             } else if (w == "hurry") {
                 p.cat = -8;  // wx = steps until the Hurry-Up (or the coin)
+            } else if (w == "bonuslife") {
+                p.cat = -12;  // wx = bonus-life scores already reached
             } else if (w == "course") {
                 p.cat = -11;  // wx = the round whose bonus course is played
             }
@@ -249,6 +252,10 @@ void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, 
         }
         if (p.cat == -9) {
             session.test_play_scene().test_bonus_scene().test_set_pop_count(static_cast<int>(p.wx), p.uy > 0.5);
+            continue;
+        }
+        if (p.cat == -12) {
+            session.test_play_scene().test_world().hud().bonus_lives_given = static_cast<int>(p.wx);
             continue;
         }
         if (p.cat == -11) {

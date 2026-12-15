@@ -1,0 +1,9 @@
+# รันเต็มของ tests/masters/states/bonus-steer.inputs ไม่มี poke (มีการจับสองครั้ง ครั้งที่สอง Mappy หันขวา: บั๊ก CO)
+name: states-bonus-steer
+scenario: states/bonus-steer
+mame_poke: []
+compare: poke-master
+compared: [410-1995, 1997-3916]
+skip:
+  - {frame: 1996, reason: "เฟรมอยู่ระหว่าง tile กับสีของ tile ซ้ายของหลังคา (บั๊ก E)"}
+cat_choices: tests/masters/states-bonus-steer.cat-choices

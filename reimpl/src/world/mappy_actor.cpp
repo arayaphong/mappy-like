@@ -1151,7 +1151,8 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     cmd.frame_w = 16;
     cmd.rel_x = sx / kRefW;
     cmd.rel_y = Camera::to_rel_y(std::floor(uy + 1e-6));
-    cmd.flip_h = (sp >= 12) ? false : flip;
+    // The spin of the death (frames 12-19) is flipped by his facing too, like every other pose.
+    cmd.flip_h = flip;
     out.sprites.push_back(std::move(cmd));
 }
 

@@ -19,6 +19,22 @@
 
 ## บันทึก
 
+### 2026-12-15: เฟส 2 ส่วนที่สอง: 4 case ใหม่ + บั๊ก CO
+
+**สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` ต่อจาก `ca93f5f` (merge เข้า `reimpl` แล้ว) commit นี้ยังไม่ได้ merge เข้า `reimpl`
+**ทำอะไรไป**
+- เพิ่ม case `states-bonus-steer`, `states-door-rebound`, `bonus-life-20000`, `bonus-life-70000` (รวม 28) พร้อม master ใน `tests/masters/pokes/` และ cat-choices
+- แก้บั๊ก CO ใน `reimpl/src/world/mappy_actor.cpp`: ท่าหมุนตอนตายกลับด้านตามทิศที่หัน
+- คำสั่งทดสอบใหม่ `bonuslife=N,0,0` ใน `reimpl/src/app/headless_runner.cpp`
+- ตัวนับ 5: 2002 → 2011, ตัวนับ 6: 1577 → 1586 (baseline อัปเดตแล้ว) รายละเอียดใน `docs/coverage-plan.md` "ผลเฟส 2 (ส่วนที่สอง)" และ `docs/name-entry-play-fixes.md` ข้อ 12
+**ตรวจแล้ว** `check_range_and_assets` ผ่าน, `check_coverage --with-mame` ผ่าน, `check_trace_state`, `check_state_catalog`, `check_scenarios` ผ่าน, fuzz 13/13, case ใหม่ทั้ง 4 ตรง
+**ข้อควรรู้**
+- `states-bonus-steer` ต้องอัด cat-choices ด้วย `--chaser` ไม่อย่างนั้นแมวตัวไล่เดินคนละทางตั้งแต่ 2124 (บั๊ก BR)
+- poke คะแนนของ MAME ไม่วาดตัวเลขใหม่จนได้แต้มครั้งถัดไป จึงต้องข้ามช่วงนั้นใน case คะแนน
+**งานถัดไป** `states/bonus-secret` poke `1900:2031=0A` (ใช้ `course=11`), hurry poke, name-entry/game-over score poke การ merge เข้า `reimpl` ต้องถามเจ้าของงานก่อน
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-15, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-15: merge เฟส 1 และ 2 เข้า `reimpl` + ตัดสินไม่ทำโหมดสองคน
 
 **สาขาและ commit ล่าสุด** `reimpl` fast-forward ถึง commit "Merge phases 1-2 into reimpl: owner decided no two-player mode" (เท่ากับ `claude/trusting-galileo-l74a3w`)

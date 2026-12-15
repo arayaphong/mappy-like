@@ -1,4 +1,4 @@
 # Counters 5 and 6 that tests/check_coverage.py holds the cases to (hit count).
 # Update with: python3 tools/coverage-report.py report --update-baseline
-c5 2002
-c6 1577
+c5 2011
+c6 1586

@@ -1,0 +1,17 @@
+# replays/wander frames 0-5173: random side picks of the Meowkies other than the chaser, by slot, in order (tools/cat-choices.py)
+1 R  # frame 1404
+2 R  # frame 1404
+1 L  # frame 2536
+2 L  # frame 2536
+1 L  # frame 3348
+2 L  # frame 3348
+# the chaser's sides by step (frame - 410 - 1), from --chaser
+0 R @993  # frame 1404
+0 L @1180  # frame 1591
+0 L @1333  # frame 1744
+0 L @1522  # frame 1933
+0 R @2125  # frame 2536
+0 L @2126  # frame 2537
+0 L @2318  # frame 2729
+0 R @2937  # frame 3348
+0 R @2938  # frame 3349

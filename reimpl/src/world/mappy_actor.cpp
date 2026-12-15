@@ -877,9 +877,21 @@ int MappyActor::fall_through_pose_steps() const {
     return fall_pose_count_ + std::max(0, last - 1);
 }
 
-double MappyActor::shaft_lead_uy(double dt_sec, const MansionLayout& layout) const {
+double MappyActor::shaft_lead_uy(double dt_sec, const MansionLayout& layout,
+                                 const std::vector<Trampoline>& trampolines) const {
     if (state_ == State::ShaftFall) {
         return uy_ + shaft_speed_px_per_sec_ * dt_sec;
+    }
+    if (state_ == State::TrampolineDip && shaft_idx_ < trampolines.size()) {
+        // Where this step's dip puts him (worked out on copies: nothing changes here).
+        Trampoline tr = trampolines[shaft_idx_];
+        TrampolineDipPath path = dip_path_;
+        double uy = uy_;
+        if (dip_landing_pending_) {
+            uy += shaft_speed_px_per_sec_ * kSimStepSec;
+            path.begin(tr, false);
+        }
+        return path.step(tr, true, uy).uy;
     }
     if (state_ == State::TrampolineRise && !rise_exit_ready_ && rise_aim_dir_ == 0) {
         return uy_ - shaft_speed_px_per_sec_ * dt_sec;

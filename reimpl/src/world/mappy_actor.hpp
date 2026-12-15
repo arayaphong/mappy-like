@@ -87,8 +87,10 @@ public:
     void begin_trap_fall(double land_uy);
     double wx() const { return wx_; }
     double uy() const { return uy_; }
-    // Height after one more step of a plain shaft fall or rise (otherwise the height now).
-    double shaft_lead_uy(double dt_sec, const MansionLayout& layout) const;
+    // Height after one more step of a plain shaft fall or rise, or of a dip on a trampoline
+    // (otherwise the height now).
+    double shaft_lead_uy(double dt_sec, const MansionLayout& layout,
+                         const std::vector<Trampoline>& trampolines) const;
     bool facing_right() const { return facing_right_; }
     // The way a door is throwing him (-1 left, 1 right), 0 when it is not.
     int thrown_dir() const { return state_ == State::DoorKnockback ? knock_dir_ : 0; }

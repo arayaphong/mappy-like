@@ -1314,7 +1314,15 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
             world_.mappy().emit_draw(out, world_.camera());
             return;
         }
-        if (g >= kGameOverClearStep) {
+        if (g > kGameOverClearStep) {
+            return;
+        }
+        if (g == kGameOverClearStep) {
+            // The text is cleared, but the cats (stopped now) show for this frame still: their
+            // pictures go a frame after the screen.
+            Camera view = world_.camera();
+            view.lock_unclamped(view.scroll_px() - kGameOverViewShiftPx);
+            world_.emit_cats(out, view);
             return;
         }
         const double shift = (g >= kGameOverViewStep) ? 0.0 : -kGameOverViewShiftPx;

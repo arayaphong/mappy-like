@@ -1,0 +1,8 @@
+# A recorded game (tools/replay-check.py): frames from 8218 differ (build/replay-check/search-r1/report.md)
+name: replay-search-r1
+scenario: replays/search-r1
+mame_poke: []
+compare: poke-master
+compared: [410-8217]
+skip: []
+cat_choices: tests/masters/replay-search-r1.cat-choices

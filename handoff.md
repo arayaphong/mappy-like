@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-15: แก้บั๊ก CZ
+
+- merge `ea78f7d` เข้า `reimpl` แล้ว (fast-forward ตามที่เจ้าของงานสั่ง)
+- CZ (แก้แล้ว): ภาพฉากต่าง 1 px ตอน Mappy ลงจากแทรมโพลีน จริงๆ คือวงโค้งเร็วไปหนึ่งสเต็ป เมื่อ Mappy รับทิศตอนอยู่ 3 px เหนือพื้นล่างพอดี เกมรอเพิ่มหนึ่งเฟรม (`$EAA2` รับทิศ -> `$EB1F` เริ่มตาราง -> ขยับ) แก้ใน `MappyActor` TrampolineRise ให้เข้าทางรอออกแบบชั้นบน
+- `replay-search-name-entry-12500-r2` ขยายถึง 14367 ข้าม 13294, 13899 (แบบ CU), 14240 พร้อมเหตุผล baseline c5 2032 c6 1627
+- บั๊กใหม่ DA (ยังไม่แก้): จุดเหลืองที่ขอบซ้ายจอ 14368-14389 ดู `docs/name-entry-play-fixes.md`
+- ตรวจแล้ว: `check_range_and_assets` ผ่านทั้งหมด, `check_coverage`, `check_state_catalog` ผ่าน
+- ต่อไป: CU, CV, DA ยังไม่ merge งานนี้เข้า `reimpl` (ต้องถามเจ้าของงาน)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-15, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-15: แก้บั๊ก CY
 
 - merge `6372030` เข้า `reimpl` แล้ว (fast-forward ตามที่เจ้าของงานสั่ง)

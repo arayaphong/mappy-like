@@ -19,6 +19,15 @@
 
 ## บันทึก
 
+### 2026-12-15: แก้บั๊ก CT และให้ play-search รับ poke
+
+- CT (แก้แล้ว, `docs/name-entry-play-fixes.md`): แมวตรวจการจับกับ x ของ Mappy หลังก้าวถัดไป (`mappy_catch_wx`, เฉพาะตอนเล่นจริง เดโมไม่มี lag) ถ้ามีคลื่นอยู่ตอนจับ แมวไม่ขยับในสเต็ป grace, Mappy เป็นท่าตกใจและป้าย 1UP กะพริบระหว่างรอคลื่น ลำดับตายเริ่มในสเต็ปที่คลื่นจบ ชุดทดสอบเต็ม `check_range_and_assets` ผ่าน (ครั้งแรกพังที่ `idle`/`top5-big` เพราะเดโม จึงจำกัดให้ใช้เฉพาะตอนเล่นจริง)
+- เจอบั๊กใหม่ CU (ลำดับภาพแมวกับ Mappy ที่ 9336) และ CV (คะแนนเกิน 50 ที่ 9697) ใน `replays/search-r1` ยังไม่แก้
+- poke: `trace.lua` `MAPPY_POKE`, `replay-check --poke/--env-poke/--skip`, `play-search --poke`, `coverage-batch --start case:NAME:FRAME`, `--reuse-search` ผลอยู่ใน "ผลเฟส 4" ของ `docs/coverage-plan.md`
+- ต่อไป: แก้ CU, CV ให้ batch รู้จักบั๊ก E เอง เฟส 4 ข้อ 4 ยังไม่ merge เข้า `reimpl` (ต้องถามเจ้าของงาน)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-15, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-15: แก้บั๊ก CR, CS และเริ่มเฟส 4 (ค้นหาตาม coverage)
 
 - แก้ CR (แมวบนแทรมโพลีนตาม Mappy ที่กำลังจุ่ม) และ CS (แมวหายพร้อมจอล้างหลัง GAME OVER) ที่ `0fc0d2b` เพิ่ม case `replay-wander` (ข้าม 2286, 3222 เป็นบั๊ก E)

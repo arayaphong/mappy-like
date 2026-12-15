@@ -19,6 +19,16 @@
 
 ## บันทึก
 
+### 2026-12-15: batch หลายจุดเริ่ม และแก้ play-search ที่เขียนไฟล์ปุ่มผิด
+
+- สาเหตุที่ batch เจอเป้าหมายแต่ coverage +0: `actions_to_events` ไม่ปล่อยปุ่มที่ prefix ค้างไว้ รันปกติจึงเดินคนละทางกับการค้น แก้แล้ว (`cc03c90`) มีตรวจใน `check_coverage`
+- รันใหม่ด้วย `--reuse-search`: ได้ case `replay-search-name-entry-2500-r1`, `replay-search-name-entry-12500-r2` baseline c5 2030 c6 1622
+- บั๊กใหม่ (ยังไม่แก้) CW ทีวีหายก่อนเวลา (`replays/search-name-entry-6500-r3` 6570) และ CX ประตูขอบขวาเลื่อน (13021) ดู `docs/name-entry-play-fixes.md` อีกจุดเหมือน CV (2500-r1 เฟรม 3168)
+- ต่อไป: แก้ CU, CV, CW, CX แล้วรัน batch เดิมซ้ำ (`build/coverage-batch` หายเมื่อ container ใหม่ ต้องค้นใหม่) ยังไม่ merge เข้า `reimpl` (ต้องถามเจ้าของงาน)
+- ตรวจแล้ว: `check_coverage` ผ่าน
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-15, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-15: แก้บั๊ก CT และให้ play-search รับ poke
 
 - CT (แก้แล้ว, `docs/name-entry-play-fixes.md`): แมวตรวจการจับกับ x ของ Mappy หลังก้าวถัดไป (`mappy_catch_wx`, เฉพาะตอนเล่นจริง เดโมไม่มี lag) ถ้ามีคลื่นอยู่ตอนจับ แมวไม่ขยับในสเต็ป grace, Mappy เป็นท่าตกใจและป้าย 1UP กะพริบระหว่างรอคลื่น ลำดับตายเริ่มในสเต็ปที่คลื่นจบ ชุดทดสอบเต็ม `check_range_and_assets` ผ่าน (ครั้งแรกพังที่ `idle`/`top5-big` เพราะเดโม จึงจำกัดให้ใช้เฉพาะตอนเล่นจริง)

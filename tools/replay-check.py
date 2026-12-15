@@ -142,6 +142,9 @@ def main():
                         help="keep the matching frames as the test case tests/cases/replay-NAME.yaml")
     parser.add_argument("--force", action="store_true",
                         help="replace tests/masters/replays/NAME.inputs when it holds other events")
+    parser.add_argument("--skip", action="append", default=[], metavar="FRAMES=REASON",
+                        help="frames (F or A-B) left out of the comparison and the case, with the reason "
+                             "written in the case (repeatable): known differences, such as a case's own skips")
     parser.add_argument("--poke", action="append", default=[], metavar="F:ADDR=VAL[,ADDR=VAL]",
                         help="RAM poke on MAME before frame F (repeatable; with --env-poke)")
     parser.add_argument("--env-poke", default="", help="the same change on reimpl/ (MAPPY_TEST_POKE)")
@@ -227,6 +230,17 @@ def main():
         print(f"replay-check: {exc}", file=sys.stderr)
         return 2
 
+    known = {}   # frame -> reason, from --skip
+    for item in args.skip:
+        frames, _, reason = item.partition("=")
+        a, _, b = frames.partition("-")
+        if not a.isdigit() or (b and not b.isdigit()) or not reason.strip():
+            print(f"replay-check: --skip {item!r}: give F=REASON or A-B=REASON", file=sys.stderr)
+            return 2
+        for f in range(int(a), int(b or a) + 1):
+            known[f] = reason.strip().replace('"', "'")
+    known_bad = [f for f in bad if f in known]
+    bad = [f for f in bad if f not in known]
     bad_runs = runs_of(bad)
     # The compared frames: up to the first run that is long, or that the run ends in.
     skipped, stop = [], None
@@ -237,6 +251,8 @@ def main():
             stop = a
             break
     match_end = (stop - 1) if stop is not None else last
+    # Known frames are skipped whether they differ or not (the case lists them with their reason).
+    skipped = sorted(skipped + [tuple(r) for r in runs_of(sorted(f for f in known if MASTER_START <= f <= match_end))])
     segments, at = [], MASTER_START
     for a, b in skipped:
         if a > at:
@@ -248,6 +264,9 @@ def main():
     command = (f"python3 tools/replay-check.py {dest.relative_to(ROOT)} --name {name}"
                + "".join(f" --poke {p}" for p in args.poke)
                + (f" --env-poke '{args.env_poke}'" if args.env_poke else ""))
+    if known_bad:
+        print(f"  {len(known_bad)} known frames differ and are skipped (--skip): "
+              + ",".join(range_text(a, b) for a, b in runs_of(known_bad)))
     if bad:
         print(f"  {len(bad)} frames differ: " + ",".join(range_text(a, b) for a, b in bad_runs[:16])
               + (" ..." if len(bad_runs) > 16 else ""))
@@ -310,8 +329,10 @@ def main():
                       digests[:match_end - MASTER_START + 1], command, args.poke)
         shutil.copy(cat_file, MASTERS / f"{case_name}.cat-choices")
         why = f"frames from {stop} differ (build/replay-check/{name}/report.md)" if stop is not None else ""
-        skip_lines = "".join(f'  - {{frame: "{range_text(a, b)}", reason: "TODO: ดูภาพ build/replay-check/{name}/{a}.png '
-                             f'แล้วเขียนเหตุผล"}}\n' for a, b in skipped)
+        skip_lines = "".join(
+            f'  - {{frame: "{range_text(a, b)}", reason: "{known[a]}"}}\n' if a in known else
+            f'  - {{frame: "{range_text(a, b)}", reason: "TODO: ดูภาพ build/replay-check/{name}/{a}.png '
+            f'แล้วเขียนเหตุผล"}}\n' for a, b in skipped)
         case_text = (f"# A recorded game (tools/replay-check.py){': ' + why if why else ''}\n"
                      f"name: {case_name}\nscenario: {scenario}\n"
                      + ("mame_poke:\n" + "".join(f'  - "{p}"\n' for p in args.poke) if args.poke else "mame_poke: []\n")

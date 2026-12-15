@@ -675,11 +675,11 @@ variables:
       - from: any
         to: "(y AND $F0) OR $0D"
         when: "Leaving with a direction latched: once y AND $1F is $1D-$1F (3-1 px above a floor) y snaps to $xD and the exit table starts next frame; other rows rise on"
-        reimpl: "MappyActor TrampolineRise exit windows (Floor 0: candidate within 5-7 px above; upper floors: the step that reaches 1-3 px above shows its height, the next is pulled to 3 px above, then the arc)"
+        reimpl: "MappyActor TrampolineRise exit windows (Floor 0: candidate within 5-7 px above; upper floors: the step that reaches 1-3 px above shows its height, the next is pulled to 3 px above, then the arc; a direction taken right at 3 px above on Floor 0 waits one step more, as on the upper floors)"
         writer_pcs: ["$EB3A"]
         decided_at: ["$EB15", "$EB1B", "$EB1F"]
         confidence: verified
-        evidence: ["$EB13-$EB3A", "coin-start 1213 ($DD)", "idle 2157-5195"]
+        evidence: ["$EB13-$EB3A", "coin-start 1213 ($DD)", "idle 2157-5195", "a direction latched at y $DD: $EAA2 sets state 9 and yields, the next frame $EB1F starts the exit table and yields, the arc moves on the third (replays/search-name-entry-12500-r2 13247-13249, bug CZ)"]
         verified_by: [{scene: coin-start, frames: "1213"}]
       - from: n
         to: n + table

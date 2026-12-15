@@ -19,6 +19,16 @@
 
 ## บันทึก
 
+### 2026-12-15: แก้บั๊ก CR, CS และเริ่มเฟส 4 (ค้นหาตาม coverage)
+
+- แก้ CR (แมวบนแทรมโพลีนตาม Mappy ที่กำลังจุ่ม) และ CS (แมวหายพร้อมจอล้างหลัง GAME OVER) ที่ `0fc0d2b` เพิ่ม case `replay-wander` (ข้าม 2286, 3222 เป็นบั๊ก E)
+- เฟส 4 ข้อ 1-3: `play-search.py --goals coverage` (breakpoint ของ debugger เป็นเป้าหมาย) และ `tools/coverage-batch.py` รายละเอียดและผลทดลองอยู่ที่ "ผลเฟส 4" ใน `docs/coverage-plan.md` ได้ case `replay-search-r1`, `replay-search-r1-w2` baseline c5 2026 c6 1617 (34 case)
+- บั๊กใหม่ CT (ยังไม่แก้): Mappy ถูกจับข้างประตู ท่าไม่ตรงเกม ดู `docs/name-entry-play-fixes.md`
+- ต่อไป: แก้ CT, ให้ `play-search` รับ poke ตอนเริ่มเพื่อค้นจากจุดลึกๆ, เฟส 4 ข้อ 4, รัน `coverage-batch` หลายจุดเริ่ม ยังไม่ merge เข้า `reimpl` (ต้องถามเจ้าของงานก่อน)
+- ตรวจแล้ว: `check_coverage` ผ่าน (เพิ่มตรวจเงื่อนไข breakpoint ตามกฎ branch ของ 6809)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-15, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-15: เฟส 3: `--record-input` และ `tools/replay-check.py`
 
 **สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Phase 3: reimpl/mappy --record-input and tools/replay-check.py" (`reimpl` อยู่ที่ `92272f9` ยังไม่ได้ merge เฟส 3)

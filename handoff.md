@@ -19,6 +19,22 @@
 
 ## บันทึก
 
+### 2026-12-15: เฟส 3: `--record-input` และ `tools/replay-check.py`
+
+**สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Phase 3: reimpl/mappy --record-input and tools/replay-check.py" (`reimpl` อยู่ที่ `92272f9` ยังไม่ได้ merge เฟส 3)
+**ทำอะไรไป**
+- merge เฟส 2 ส่วนที่สามเข้า `reimpl` (fast-forward `92272f9`) ตามที่เจ้าของงานสั่ง
+- `reimpl/mappy --record-input FILE` (`app/input_recorder.*`) และ `tools/replay-check.py` วิธีใช้ใน `reimpl/README.md` และ `tests/cases/README.md` ผลใน `docs/coverage-plan.md` "ผลเฟส 3"
+- เจอบั๊กใหม่ CR, CS (เฟรมเดียวต่อตัว) จากปุ่มสุ่ม `tests/masters/replays/wander.inputs` จดไว้ใน `docs/name-entry-play-fixes.md` ยังไม่ได้แก้
+**ตรวจแล้ว** `check_trace_state` (มีข้อตรวจ record-input ใหม่) ผ่าน, `check_reimpl_clean_source` ผ่าน, `check_coverage` ผ่าน, replay-check กับ `coin-start.inputs` ครบทุกขั้นรวม `--accept` และ coverage (แล้วลบ case ทดสอบออก)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ยังไม่มีการเล่นจริงของเจ้าของงาน (เครื่อง cloud ไม่มีจอ) ไม่ได้รัน `check_range_and_assets` เต็ม (แก้แค่ส่วนรับปุ่มและ CLI ไม่แตะเกม)
+**ข้อควรรู้**
+- การบันทึกหยุดเมื่อฉาก attract วนกลับไป title (หน้าต่างกระโดดข้าม ซึ่ง headless ไม่ทำ) หรือกด N/Tab ต้องหยอดเหรียญก่อน TOP 5 รอบแรกจบ
+- ทุกด่านมีบั๊ก E ตอนสร้างบ้าน case จากการเล่นจึงต้องใช้ `--skip-short 2` และเขียนเหตุผลแทน `TODO` ที่ `--accept` ใส่ไว้
+**งานถัดไป** ให้เจ้าของงานเล่นแล้วส่งไฟล์มา หรือแก้บั๊ก CR, CS จาก `wander.inputs` แล้วเริ่มเฟส 4 การ merge เข้า `reimpl` ต้องถามเจ้าของงานก่อน
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-15, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-15: เฟส 2 ส่วนที่สาม: 3 case ใหม่ + บั๊ก CP, CQ
 
 **สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Phase 2: cases bonus-secret-r11, game-over-rank3, name-entry-rank1; ..." (`reimpl` อยู่ที่ `672999d` ยังไม่ได้ merge ส่วนนี้)

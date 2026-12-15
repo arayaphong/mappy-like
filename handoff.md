@@ -19,6 +19,24 @@
 
 ## บันทึก
 
+### 2026-12-15: เฟส 2 ส่วนที่สาม: 3 case ใหม่ + บั๊ก CP, CQ
+
+**สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Phase 2: cases bonus-secret-r11, game-over-rank3, name-entry-rank1; ..." (`reimpl` อยู่ที่ `672999d` ยังไม่ได้ merge ส่วนนี้)
+**ทำอะไรไป**
+- merge ส่วนที่สองเข้า `reimpl` (fast-forward `672999d`) ตามที่เจ้าของงานสั่ง
+- case ใหม่ `bonus-secret-r11`, `game-over-rank3`, `name-entry-rank1` (รวม 31) ไม่ข้ามเฟรมเลย
+- บั๊ก CP: poke คะแนน/ชีวิตใส่ RAM ไม่ทำให้เกมวาดใหม่ เพิ่ม `HudState::stale_score`/`stale_badges` และคำสั่งทดสอบ `hudpoke=` (`hud=` เดิมยังวาดทันที)
+- บั๊ก CQ: หมดเวลาป้อนชื่อแล้วแถวยังใช้สีตอนป้อนจนการกะพริบเปลี่ยนสีครั้งแรก (`NameEntryScene::row_blink_started_`)
+- ตัวนับ 5: 2011 → 2023, ตัวนับ 6: 1586 → 1609 (baseline อัปเดตแล้ว)
+- ลองแล้วไม่ทำ: hurry poke ที่ปิดสมองแมว (`144F=00`) และ `5042:2200=12` (สภาพที่ไม่เกิดในการเล่นจริง เหตุผลใน `docs/name-entry-play-fixes.md` ข้อ 12)
+**ตรวจแล้ว** `check_range_and_assets` ผ่าน, `check_coverage --with-mame` ผ่าน, `check_trace_state`, `check_state_catalog`, `check_scenarios` ผ่าน, fuzz 13/13
+**ข้อควรรู้**
+- poke คะแนนของ MAME ให้ใช้ `hudpoke=` ไม่ใช่ `hud=` ส่วน `hud=` ใช้แทนคะแนนที่เล่นได้จริง (ชุดตรวจ name-entry)
+- `bonus-life-*` ยังข้าม 1450-2129 เพราะรอบโบนัสรับคะแนนผ่าน `BonusRoundScene::setup_round_layout` ที่ไม่ส่ง `stale_score` ต่อ ถ้าส่งต่อได้จะเทียบได้ครบ
+**งานถัดไป** candidates ที่เหลือ: name-entry poke `5030:2033=01`, game-over `3300:1012=00,1013=00`, poke ย้ายตัวละครเล็กๆ (ผลใหม่ 1-5 ข้อต่อรัน) หรือเริ่มเฟส 3 การ merge เข้า `reimpl` ต้องถามเจ้าของงานก่อน
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-15, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-15: เฟส 2 ส่วนที่สอง: 4 case ใหม่ + บั๊ก CO
 
 **สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` ต่อจาก `ca93f5f` (merge เข้า `reimpl` แล้ว) commit นี้ยังไม่ได้ merge เข้า `reimpl`

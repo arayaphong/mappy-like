@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-15: แก้บั๊ก DA
+
+- merge `1e15a3e` เข้า `reimpl` แล้ว (fast-forward ตามที่เจ้าของงานสั่ง)
+- DA (แก้แล้ว): ภาพที่ขอบซ้ายจอ 14368-14389 จริงๆ คือ Goro เด้งกำแพงในปล่องซ้ายสุด (14285 นอกจอ) ออกไปไกลเกินหนึ่งสเต็ป เกมกลับตัวเมื่อคอลัมน์ข้างหน้าเป็นกำแพง `CatActor` จึงคิดจำนวนสเต็ปออกจากระยะห่างจากกลางปล่อง (`rebound_out_steps_`, `wall_rebound_path`)
+- `replay-search-name-entry-12500-r2` ตรงจนจบไฟล์ (14423) coverage ไม่เพิ่ม (c5 2032 c6 1627)
+- อัด `tests/inputs/round18-stay.inputs` ใหม่ (เลื่อนรอบที่ 8 และ 9 เร็วขึ้น 3 และ 6 สเต็ป) เพราะแมวเดินคนละทางหลังแก้ ดู `docs/name-entry-play-fixes.md`
+- ตรวจแล้ว: `check_range_and_assets` (ดูผลล่าสุดใน commit นี้), `check_state_catalog` ผ่าน
+- ต่อไป: CU, CV ยังไม่ merge งานนี้เข้า `reimpl` (ต้องถามเจ้าของงาน)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-15, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-15: แก้บั๊ก CZ
 
 - merge `ea78f7d` เข้า `reimpl` แล้ว (fast-forward ตามที่เจ้าของงานสั่ง)

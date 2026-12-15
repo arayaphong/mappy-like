@@ -226,6 +226,13 @@ def check_search_goals():
         goals.write_text("goal 3 frame 1400 path N,L\ngoal 9 frame 1500 path N,L,B\ngoal 4 frame 1450 path R\n")
         check(play.read_goals(goals) == [(3, 1400, ["N", "L"]), (9, 1500, ["N", "L", "B"]), (4, 1450, ["R"])],
               "play-search.py: the goals file is read back")
+    # A button the prefix leaves held must be released where the actions do not hold it:
+    # the search sets every button each frame, and the plain run has to follow the same path.
+    prefix = [(1400, "p1_left", "press"), (1400, "p1_button", "press"), (1404, "p1_button", "release")]
+    events = play.actions_to_events(1500, 12, ["N", "R"], prefix)
+    check(events[:1] == [(1503, "p1_left", "release")] and (1515, "p1_right", "press") in events
+          and (1527, "p1_right", "release") in events,
+          f"play-search.py: a button the prefix holds is released by the actions ({events})")
 
 
 def check_with_mame():

@@ -81,10 +81,21 @@ def parse_result(path):
     return start, seg, lines[1:-1], int(tail[1]), int(tail[3]), tail[5]
 
 
-def actions_to_events(start, seg, actions):
-    """Input-file events for the actions: frame k of segment i is set in callback
-    start + i * seg + 1 + k, which is file frame start + i * seg + k + 3."""
+def held_after(events):
+    """{button: down} after the events (the buttons a prefix leaves held)."""
     held = {"p1_left": False, "p1_right": False, "p1_button": False}
+    for _f, b, a in sorted(events, key=lambda e: e[0]):
+        if b in held:
+            held[b] = a == "press"
+    return held
+
+
+def actions_to_events(start, seg, actions, prefix_events=()):
+    """Input-file events for the actions: frame k of segment i is set in callback
+    start + i * seg + 1 + k, which is file frame start + i * seg + k + 3. The search sets
+    every button each frame, so a button the prefix leaves held is released when the
+    actions say so (without this a plain run keeps it held and leaves the searched path)."""
+    held = held_after(prefix_events)
     events = []
     for i, act in enumerate(actions):
         for k in range(seg):
@@ -207,7 +218,7 @@ def write_witnesses(args, prefix_events, start, seg, best, goals_out, labels):
         mine = [labels.get(i, str(i)) for i, _f, q in found
                 if covered(tuple(q), p) and not covered(tuple(q), best)]
         out = args.out.parent / f"{args.out.stem}-w{n}.inputs"
-        events = prefix_events + actions_to_events(start, seg, list(p))
+        events = prefix_events + actions_to_events(start, seg, list(p), prefix_events)
         out.write_text(f"# Made by tools/play-search.py --goals coverage: prefix {args.prefix.name}"
                        f"{''.join(' poke ' + q for q in args.poke)}, search from "
                        f"frame {start}, {seg}-frame segments; first runs {', '.join(mine[:12])}"
@@ -278,7 +289,7 @@ def main():
     if args.cut is not None:
         actions = actions[:args.cut]
         end, score, reason = start + len(actions) * seg, None, "cut"
-    events = prefix_events + actions_to_events(start, seg, actions)
+    events = prefix_events + actions_to_events(start, seg, actions, prefix_events)
     header = (f"# Made by tools/play-search.py (deterministic beam search on MAME, no randomness): "
               f"prefix {args.prefix.name}{''.join(' poke ' + p for p in args.poke)}, search from frame {start}, {seg}-frame segments, beam {args.beam}, "
               f"actions {args.actions}; score {score} at frame {end} ({reason}).\n")

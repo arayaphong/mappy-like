@@ -26,6 +26,9 @@
 --   SEARCH_OUT      result file: one line per segment action, then "end" with the frame
 --   SEARCH_LOG      progress log
 --   SEARCH_STATES   MAME's -state_directory (state files are deleted once their node is dropped)
+--   SEARCH_POKE     optional RAM pokes before the search, "FRAME:ADDR=VAL[,..][;FRAME:..]" (hex),
+--                   written just before frame FRAME runs (callback FRAME - 1) as PROBE_POKE in
+--                   tools/mame/probe.lua; every FRAME must be at most SEARCH_START
 --   SEARCH_GOALS    optional coverage goals, one per line: ID PC CONDITION (a debugger breakpoint
 --                   condition, 1 for any pass). A goal counts the first time a node's path runs it;
 --                   each goal on a node's path adds SEARCH_GOAL_W to its value.
@@ -160,6 +163,19 @@ if prefix_path ~= "" then
             prefix[at] = prefix[at] or {}
             table.insert(prefix[at], {prefix_names[button] or fail("bad button " .. button), action == "press"})
         end
+    end
+end
+
+local pokes = {}   -- callback index -> {{addr, val}, ...}
+for part in (os.getenv("SEARCH_POKE") or ""):gmatch("[^;]+") do
+    local f_s, rest = part:match("^%s*(%d+):(.+)$")
+    local f = math.tointeger(tonumber(f_s or ""))
+    if not f or f < 1 or f > START then fail("bad SEARCH_POKE entry (frame 1..SEARCH_START): " .. part) end
+    pokes[f - 1] = pokes[f - 1] or {}
+    for item in rest:gmatch("[^,]+") do
+        local a, v = item:match("^%s*(%x+)=(%x+)%s*$")
+        if not a or tonumber(a, 16) > 0xffff or tonumber(v, 16) > 0xff then fail("bad SEARCH_POKE item: " .. item) end
+        table.insert(pokes[f - 1], {tonumber(a, 16), tonumber(v, 16)})
     end
 end
 
@@ -375,6 +391,7 @@ local function on_frame()
             LOG:write("hash " .. index .. " " .. h .. "\n")
         end
         for _, e in ipairs(prefix[index] or {}) do fields[e[1]]:set_value(e[2] and 1 or 0) end
+        for _, p in ipairs(pokes[index] or {}) do mem:write_u8(p[1], p[2]) end
         if index == START then
             start_lives, start_round = rd(0x2030), rd(0x2031)
             if os.getenv("SEARCH_TRACE") then

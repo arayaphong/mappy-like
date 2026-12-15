@@ -43,6 +43,9 @@
 --                     situation NAME starts (MAPPY_FRAMES is then a ceiling)
 --   MAPPY_EVENTS_OUT  file that receives the button events that were applied
 --   MAPPY_SOUND_TRIGGER FRAME:ADDR_HEX:VAL_HEX write byte to :maincpu memory at frame
+--   MAPPY_POKE        "FRAME:ADDR=VAL[,ADDR=VAL...][;FRAME:...]" (hex ADDR and VAL): bytes
+--                     written into :maincpu memory just before frame FRAME runs (callback
+--                     FRAME - 1), as PROBE_POKE in tools/mame/probe.lua
 --   MAPPY_AUDIO=0     record no sound: the header gives 0 Hz and 0 samples and
 --                     no PCM follows. In mame0289 every sound update handed to
 --                     Lua leaks its tables (about 100 KB of Lua memory per
@@ -134,6 +137,19 @@ if os.getenv("MAPPY_EVENTS_OUT") and os.getenv("MAPPY_EVENTS_OUT") ~= "" then
     if not events_out then fail("cannot open MAPPY_EVENTS_OUT: " .. tostring(err)) end
 end
 local held = {}
+
+local pokes = {}   -- callback index -> {{addr, val}, ...}
+for part in (os.getenv("MAPPY_POKE") or ""):gmatch("[^;]+") do
+    local f_s, rest = part:match("^%s*(%d+):(.+)$")
+    local f = math.tointeger(tonumber(f_s or ""))
+    if not f or f < 1 then fail("bad MAPPY_POKE entry: " .. part) end
+    pokes[f - 1] = pokes[f - 1] or {}
+    for item in rest:gmatch("[^,]+") do
+        local a, v = item:match("^%s*(%x+)=(%x+)%s*$")
+        if not a or tonumber(a, 16) > 0xffff or tonumber(v, 16) > 0xff then fail("bad MAPPY_POKE item: " .. item) end
+        table.insert(pokes[f - 1], {tonumber(a, 16), tonumber(v, 16)})
+    end
+end
 
 local sound_triggers = {}
 if os.getenv("MAPPY_SOUND_TRIGGER") and os.getenv("MAPPY_SOUND_TRIGGER") ~= "" then
@@ -354,6 +370,10 @@ local function on_frame()
                 if not cpu then fail("no :maincpu for MAPPY_SOUND_TRIGGER") end
                 cpu.spaces["program"]:write_u8(trig.addr, trig.val)
             end
+        end
+        if pokes[index] then
+            local space = machine.devices[":maincpu"].spaces["program"]
+            for _, p in ipairs(pokes[index]) do space:write_u8(p[1], p[2]) end
         end
         play(index, pixels)
     end

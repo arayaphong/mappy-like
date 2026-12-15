@@ -142,6 +142,7 @@ def run_search(args, prefix_path, result_path, log_path, goals_path=None, goals_
             "SEARCH_TARGET": str(args.target), "SEARCH_MAXSTEP": str(args.max_steps),
             "SEARCH_SEG": str(args.seg), "SEARCH_BEAM": str(args.beam), "SEARCH_KEY_PX": str(args.key_px), "SEARCH_DEATH": str(args.death), "SEARCH_ACTIONS": args.actions,
             "SEARCH_STAY": str(args.stay), "SEARCH_STAY_FREE": str(args.stay_free),
+            "SEARCH_POKE": ";".join(args.poke),
             "SEARCH_GOALS": str(goals_path or ""), "SEARCH_GOAL_W": str(args.goal_weight),
             "SEARCH_STALL": str(args.stall), "SEARCH_GOALS_OUT": str(goals_out or "/dev/null"),
             "SEARCH_OUT": str(result_path), "SEARCH_LOG": str(log_path), "SEARCH_STATES": str(tmp / "sta"),
@@ -158,7 +159,7 @@ def run_search(args, prefix_path, result_path, log_path, goals_path=None, goals_
             raise RuntimeError(f"search wrote no result (exit {proc.returncode}): {proc.stderr[-400:]}")
 
 
-def replay_state(inputs_path, frame):
+def replay_state(inputs_path, frame, pokes=()):
     """{address: byte} of $2030-$2038 (lives, round, stage flag, score) at `frame` of a plain run."""
     probe = _load("rom_probe", "rom-probe.py")
     with tempfile.TemporaryDirectory(prefix="play-search-v-") as tmp:
@@ -167,6 +168,8 @@ def replay_state(inputs_path, frame):
                "PROBE_FROM": frame, "PROBE_TO": frame, "PROBE_STEP": 1, "PROBE_FRAMES": str(frame),
                "PROBE_OUT": str(out), "PROBE_INPUT": str(Path(inputs_path).resolve()), "PROBE_VERIFY_RASTER": "",
                "PROBE_VERIFY_FRAME": frame}
+        if pokes:
+            env["PROBE_POKE"] = ";".join(pokes)
         probe.run_mame_probe(env, timeout=1200)
         data = {}
         for line in out.read_text().splitlines():
@@ -205,7 +208,8 @@ def write_witnesses(args, prefix_events, start, seg, best, goals_out, labels):
                 if covered(tuple(q), p) and not covered(tuple(q), best)]
         out = args.out.parent / f"{args.out.stem}-w{n}.inputs"
         events = prefix_events + actions_to_events(start, seg, list(p))
-        out.write_text(f"# Made by tools/play-search.py --goals coverage: prefix {args.prefix.name}, search from "
+        out.write_text(f"# Made by tools/play-search.py --goals coverage: prefix {args.prefix.name}"
+                       f"{''.join(' poke ' + q for q in args.poke)}, search from "
                        f"frame {start}, {seg}-frame segments; first runs {', '.join(mine[:12])}"
                        f"{' ...' if len(mine) > 12 else ''}\n"
                        + "".join(f"{f} {b} {a}\n" for f, b, a in sorted(events, key=lambda e: e[0])))
@@ -226,6 +230,9 @@ def main():
     parser.add_argument("--stay-free", type=int, default=6)
     parser.add_argument("--actions", default="N,L,R,B,BL,BR")
     parser.add_argument("--max-steps", type=int, default=3000)
+    parser.add_argument("--poke", action="append", default=[], metavar="F:ADDR=VAL[,ADDR=VAL]",
+                        help="RAM poke on MAME before frame F (F at most --start; repeatable): search from a "
+                             "changed state, such as a phase-2 case's mame_poke")
     parser.add_argument("--goals", choices=("none", "coverage"), default="none",
                         help="coverage: also reward branch outcomes and write sites no case runs yet")
     parser.add_argument("--goal-weight", type=int, default=50000, help="value of one goal")
@@ -273,13 +280,13 @@ def main():
         end, score, reason = start + len(actions) * seg, None, "cut"
     events = prefix_events + actions_to_events(start, seg, actions)
     header = (f"# Made by tools/play-search.py (deterministic beam search on MAME, no randomness): "
-              f"prefix {args.prefix.name}, search from frame {start}, {seg}-frame segments, beam {args.beam}, "
+              f"prefix {args.prefix.name}{''.join(' poke ' + p for p in args.poke)}, search from frame {start}, {seg}-frame segments, beam {args.beam}, "
               f"actions {args.actions}; score {score} at frame {end} ({reason}).\n")
     args.out.write_text(header + "".join(f"{f} {b} {a}\n" for f, b, a in sorted(events, key=lambda e: e[0])))
     print(f"play-search: {reason}: score {score} at frame {end} after {len(actions)} segments; wrote {args.out}")
     if args.goals == "coverage" and not args.from_result:
         write_witnesses(args, prefix_events, start, seg, actions, goals_out, labels)
-    ram = replay_state(args.out, end)
+    ram = replay_state(args.out, end, args.poke)
     replayed = score_of(ram)
     print(f"play-search: plain replay from power-on: score {replayed} at frame {end}, lives {ram[0x2030]}, "
           f"round index {ram[0x2031]} ({'agrees' if score in (None, replayed) else 'DISAGREES'})")

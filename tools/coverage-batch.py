@@ -22,6 +22,12 @@ reimpl/), so the same command on the same tree gives the same result.
 
     python3 tools/coverage-batch.py --rounds 3
     python3 tools/coverage-batch.py --start tests/masters/coin-start.inputs:1300 --beam 8 --max-steps 300
+    python3 tools/coverage-batch.py --start case:bonus-secret-r11:2000
+
+A start is FILE:FRAME (an input file, searched from FRAME) or case:NAME:FRAME: the input file,
+RAM pokes (mame_poke) and reimpl/ change (reimpl_poke) of the test case NAME, whose compared
+frames show the two make the same game, so the deep states of phase 2 can be searched from.
+FRAME must come after the case's last poke.
 
 Then: look at build/coverage-batch/summary.md, run
 `python3 tools/coverage-report.py report --update-baseline`, and commit the kept cases.
@@ -53,10 +59,22 @@ def _load(name, file):
 
 
 def parse_start(text):
+    """(inputs path, frame, mame pokes, reimpl poke) from FILE:FRAME or case:NAME:FRAME."""
     path, _, frame = text.rpartition(":")
     if not path or not frame.isdigit():
-        raise argparse.ArgumentTypeError(f"{text!r}: give FILE:FRAME")
-    return Path(path), int(frame)
+        raise argparse.ArgumentTypeError(f"{text!r}: give FILE:FRAME or case:NAME:FRAME")
+    if path.startswith("case:"):
+        cases = _load("cases_lib", "lib/cases.py")
+        try:
+            case = cases.load_case(CASES / f"{path[5:]}.yaml")
+        except (OSError, cases.CaseError) as exc:
+            raise argparse.ArgumentTypeError(f"{text!r}: {exc}")
+        last_poke = max([int(p.split(":", 1)[0]) for p in case["mame_poke"]] or [0])
+        if int(frame) < last_poke:
+            raise argparse.ArgumentTypeError(f"{text!r}: start before the case's poke at {last_poke}")
+        return (MASTERS / f"{case['scenario']}.inputs", int(frame), list(case["mame_poke"]),
+                case.get("reimpl_poke") or "")
+    return Path(path), int(frame), [], ""
 
 
 def run(cmd, log):
@@ -72,10 +90,11 @@ def case_files(name):
             CASES / "coverage" / f"{case}.cov", MASTERS / "replays" / f"{name}.inputs"]
 
 
-def check_path(path, name, log):
+def check_path(path, name, log, pokes=(), env_poke=""):
     """replay-check --accept on one path; {name, gain5, gain6, first_bad, kept}."""
     proc = run([sys.executable, str(ROOT / "tools" / "replay-check.py"), str(path), "--name", name,
-                "--accept", "--force"], log)
+                "--accept", "--force"] + [x for p in pokes for x in ("--poke", p)]
+               + (["--env-poke", env_poke] if env_poke else []), log)
     out = proc.stdout
     res = {"name": name, "path": path, "gain5": 0, "gain6": 0, "first_bad": None, "kept": False,
            "error": proc.returncode == 2}
@@ -92,6 +111,15 @@ def check_path(path, name, log):
     else:
         res["kept"] = True
     return res
+
+
+def free_name(base):
+    """base, or base-2, base-3, ... when a case of that name is already kept (never overwrite one)."""
+    name, n = base, 1
+    while (CASES / f"replay-{name}.yaml").exists() or (MASTERS / "replays" / f"{name}.inputs").exists():
+        n += 1
+        name = f"{base}-{n}"
+    return name
 
 
 def goal_pcs(goals_file):
@@ -116,8 +144,8 @@ def main():
     parser.add_argument("--stall", type=int, default=60)
     parser.add_argument("--max-paths", type=int, default=6, help="paths checked per round (best first)")
     args = parser.parse_args()
-    starts = args.start or [(MASTERS / "coin-start.inputs", 1300)]
-    for path, _frame in starts:
+    starts = args.start or [(MASTERS / "coin-start.inputs", 1300, [], "")]
+    for path, _frame, _p, _e in starts:
         if not path.exists():
             print(f"coverage-batch: no {path}", file=sys.stderr)
             return 2
@@ -129,13 +157,16 @@ def main():
                "|---|---|---|---|---|---|---|"]
     bugs = []
     for rnd in range(1, args.rounds + 1):
-        prefix, frame = starts[(rnd - 1) % len(starts)]
+        prefix, frame, pokes, env_poke = starts[(rnd - 1) % len(starts)]
         stem = f"r{rnd}"
+        start_tag = re.sub(r"[^a-z0-9]+", "-", (f"{prefix.stem}-{frame}" + ("-poke" if pokes else "")).lower()).strip("-")
         out = OUT / f"{stem}.inputs"
-        print(f"round {rnd}: search from {prefix.name} frame {frame} ...", flush=True)
+        print(f"round {rnd}: search from {prefix.name} frame {frame}"
+              f"{''.join(' poke ' + p for p in pokes)} ...", flush=True)
         proc = run([sys.executable, str(ROOT / "tools" / "play-search.py"), "--prefix", str(prefix),
                     "--start", str(frame), "--goals", "coverage", "--beam", str(args.beam),
-                    "--max-steps", str(args.max_steps), "--stall", str(args.stall), "--out", str(out)], log)
+                    "--max-steps", str(args.max_steps), "--stall", str(args.stall), "--out", str(out)]
+                   + [x for p in pokes for x in ("--poke", p)], log)
         if proc.returncode == 2 or not out.exists():
             print(f"  search failed (see {(OUT / 'batch.log').relative_to(ROOT)})")
             continue
@@ -145,9 +176,9 @@ def main():
         found = goal_pcs(out.with_suffix(".goals"))
         paths = [out] + sorted(OUT.glob(f"{stem}-w*.inputs"), key=lambda p: int(p.stem.rsplit("w", 1)[1]))
         for k, path in enumerate(paths[:args.max_paths]):
-            name = f"search-{stem}" + ("" if k == 0 else f"-w{k}")
+            name = free_name(f"search-{start_tag}-{stem}" + ("" if k == 0 else f"-w{k}"))
             print(f"  replay-check {name} ...", flush=True)
-            res = check_path(path, name, log)
+            res = check_path(path, name, log, pokes, env_poke)
             print(f"    counter 5 +{res['gain5']}, counter 6 +{res['gain6']}"
                   + (f", frames differ from {res['first_bad']}" if res["first_bad"] else ", every frame matches")
                   + (", kept" if res["kept"] else ", not kept"))

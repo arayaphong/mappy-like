@@ -535,10 +535,6 @@ bool CatActor::touches_mappy(const LiveUpdateContext& ctx) const {
 
 // A walking cat (not one standing to choose its way) catches Mappy on his floor when, by
 // whole pixels before this step's move, he is within 4 px of it either side.
-bool CatActor::reaches_mappy(const LiveUpdateContext& ctx) const {
-    return reaches_mappy_at(ctx.mappy_wx, ctx.mappy_uy);
-}
-
 bool CatActor::reaches_mappy_at(double mappy_wx, double mappy_uy) const {
     if (std::floor(uy_ + 1e-6) != std::floor(mappy_uy + 1e-6)) {
         return false;
@@ -565,7 +561,7 @@ void CatActor::check_catch_mappy(const LiveUpdateContext& ctx) {
         }
         return;
     }
-    if (reaches_mappy(ctx)) {
+    if (reaches_mappy_at(ctx.mappy_catch_wx, ctx.mappy_uy)) {
         ctx.mappy_caught_out = true;
     }
 }

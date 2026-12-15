@@ -63,6 +63,10 @@ public:
         int mappy_thrown_dir = 0;
         // Mappy's x after his next knockback step while he is thrown.
         double mappy_thrown_lead_wx = 0.0;
+        // Where the catch meets Mappy walking on the floor: his x after his next step, taken to
+        // repeat his last one. The game's cat checks after Mappy's move of the same frame, and
+        // he runs a step behind the cats here, so a walk into a cat is met a step sooner.
+        double mappy_catch_wx = 0.0;
     };
 
     void reset();
@@ -157,7 +161,6 @@ private:
     // One step of the dip on the trampoline (the game's path); the rise follows its end.
     void step_dip(LiveUpdateContext& ctx);
     bool touches_mappy(const LiveUpdateContext& ctx) const;
-    bool reaches_mappy(const LiveUpdateContext& ctx) const;
     bool reaches_mappy_at(double mappy_wx, double mappy_uy) const;
     void check_catch_mappy(const LiveUpdateContext& ctx);
     int mappy_side(const LiveUpdateContext& ctx) const;

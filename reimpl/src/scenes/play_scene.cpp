@@ -942,9 +942,16 @@ double PlayScene::advance(double dt_sec) {
                     // The end sequence waits until the wave and its score popup are gone.
                     const double wait_dt = std::min(remaining, kSimStepSec);
                     world_.step_microwave_only(wait_dt);
-                    remaining -= wait_dt;
-                    update_caught_pose();
-                    break;
+                    // The game shows him shocked as soon as it finds the catch, wave or not.
+                    world_.mappy().set_pose_override(9);
+                    if (world_.microwave_busy()) {
+                        remaining -= wait_dt;
+                        // The 1UP label blinks on through the wait (as after a round clear).
+                        play_elapsed_sec_ += wait_dt;
+                        world_.hud().show_1up_label = one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
+                        break;
+                    }
+                    // The end sequence goes on in the step the score sign ends.
                 }
                 double step_dt = std::min(remaining, std::max(0.0, kDeathTotalSec - phase_sec_));
                 if (!death_sfx_played_ && phase_sec_ + kTimeEpsilon < kDeathFreezeSec) {

@@ -459,6 +459,7 @@ void MansionWorld::step_game_over(double dt_sec) {
         goro_surprise_bonus,
         mappy_.thrown_dir(),
         mappy_.thrown_lead_wx(),
+        mappy_.wx(),
     };
     // The trampoline task is off: a cat's claim still takes the trampoline, whose frame then
     // stays where it is.
@@ -501,6 +502,9 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         --catch_grace_steps_;
     }
     const bool halted = mappy_caught_ && !in_catch_grace;
+    // With a wave still out when the catch is found, the game parks Goro and every cat before
+    // they move again, so its last step moves only Mappy (who runs a step behind).
+    const bool cats_parked = in_catch_grace && microwave_busy();
 
     // Power door flashing cycles independently of intro pause, halting on the catch step
     // (and on the step Mappy falls out through a torn trampoline).
@@ -535,6 +539,8 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
 
     // The press reads the way Mappy faced before this step's turn.
     const bool pressed_facing_right = mappy_.facing_right();
+    const double mappy_wx_before = mappy_.wx();
+    const bool mappy_walked_on_floor = mappy_.is_on_floor();
     if (mappy_holds_one_step_) {
         mappy_holds_one_step_ = false;  // his step is the game's last one of the stop
     } else {
@@ -569,6 +575,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         goro_surprise_bonus,
         mappy_.thrown_dir(),
         mappy_.thrown_lead_wx(),
+        (mappy_walked_on_floor && mappy_.is_on_floor()) ? 2.0 * mappy_.wx() - mappy_wx_before : mappy_.wx(),
     };
     auto update_cat = [&](CatActor& cat) {
         if (cat.is_live_ai()) {
@@ -578,12 +585,12 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         }
     };
     for (CatActor& cat : cats_) {
-        if (!cat.is_goro()) {
+        if (!cat.is_goro() && !cats_parked) {
             update_cat(cat);
         }
     }
     for (CatActor& cat : cats_) {
-        if (cat.is_goro()) {
+        if (cat.is_goro() && !cats_parked) {
             update_cat(cat);
         }
     }

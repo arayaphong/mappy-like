@@ -30,6 +30,11 @@ FRAME = reimpl/ step + 410). It becomes the scenario `replays/NAME`
    tests/masters/pokes/replay-NAME.sha256, its cat picks and its .cov file, ready to commit
    (write the reason of each skipped frame in the case before committing).
 
+A run can also start from a changed state, as the cases of coverage plan phase 2 do:
+--poke F:ADDR=VAL (repeatable) writes RAM on MAME before frame F, and --env-poke gives
+reimpl/ the same change its own way (MAPPY_TEST_POKE). Take both from an existing case
+(its mame_poke and reimpl_poke), whose frames show they make the same game.
+
 Remember that what the person saw while playing reimpl/ is not what MAME plays: the cats
 decide from the original's random numbers, so the game on MAME can go another way. That is
 fine: the inputs are only the material; the comparison always follows MAME.
@@ -40,6 +45,7 @@ Exit status: 0 every frame matches; 1 some frame differs; 2 setup or usage error
 import argparse
 import hashlib
 import importlib.util
+import os
 import shutil
 import subprocess
 import sys
@@ -108,10 +114,11 @@ def save_pair(path, master_raster, reimpl_raster):
     return box
 
 
-def write_digests(path, name, scenario, first, digests, command):
+def write_digests(path, name, scenario, first, digests, command, pokes=()):
     lines = ["# Raster SHA-256 of each frame of a MAME run (288 x 224 0xAARRGGBB, little-endian,",
              f"# unrotated). Regenerate with: {command}",
-             f"scenario {scenario}", f"from {first}", f"to {first + len(digests) - 1}"]
+             f"scenario {scenario}"] + (["poke " + " ".join(pokes)] if pokes else []) + [
+             f"from {first}", f"to {first + len(digests) - 1}"]
     start = 0
     for i in range(1, len(digests) + 1):
         if i == len(digests) or digests[i] != digests[start]:
@@ -135,6 +142,9 @@ def main():
                         help="keep the matching frames as the test case tests/cases/replay-NAME.yaml")
     parser.add_argument("--force", action="store_true",
                         help="replace tests/masters/replays/NAME.inputs when it holds other events")
+    parser.add_argument("--poke", action="append", default=[], metavar="F:ADDR=VAL[,ADDR=VAL]",
+                        help="RAM poke on MAME before frame F (repeatable; with --env-poke)")
+    parser.add_argument("--env-poke", default="", help="the same change on reimpl/ (MAPPY_TEST_POKE)")
     parser.add_argument("--mame", type=Path, default=MAME)
     parser.add_argument("--program", type=Path, default=PROGRAM)
     args = parser.parse_args()
@@ -179,7 +189,8 @@ def main():
     cat_file = out / "cat-choices"
     print("  cat picks on MAME ...", flush=True)
     proc = subprocess.run([sys.executable, str(ROOT / "tools" / "cat-choices.py"), scenario, "--from", "0",
-                           "--to", str(last), "--chaser", "--out", str(cat_file)],
+                           "--to", str(last), "--chaser", "--out", str(cat_file)]
+                          + [x for p in args.poke for x in ("--poke", p)],
                           capture_output=True, text=True)
     if proc.returncode != 0:
         sys.stderr.write(proc.stdout + proc.stderr)
@@ -190,9 +201,14 @@ def main():
     steps = out / "reimpl.inputs"
     steps.write_text("".join(f"{f - MASTER_START} {b} {a}\n" for f, b, a in events))
     digests, bad, saved = [], [], []
+    mame_env = {"MAPPY_INPUT": str(dest.resolve())}
+    if args.poke:
+        mame_env["MAPPY_POKE"] = ";".join(args.poke)
+    if args.env_poke:
+        os.environ["MAPPY_TEST_POKE"] = args.env_poke
     try:
         with MameTrace(args.mame, ROOT, last + 1, first=MASTER_START, audio=False,
-                       environment={"MAPPY_INPUT": str(dest.resolve())}) as mame, \
+                       environment=mame_env) as mame, \
              ReimplTrace(args.program, last - MASTER_START + 1,
                          arguments=["--input", str(steps), "--cat-choices", str(cat_file)]) as reimpl:
             for (frame, m_raster, _), (step, r_raster, _) in zip(mame, reimpl):
@@ -229,7 +245,9 @@ def main():
     if at <= match_end:
         segments.append((at, match_end))
     first_bad = bad[0] if bad else None
-    command = f"python3 tools/replay-check.py {dest.relative_to(ROOT)} --name {name}"
+    command = (f"python3 tools/replay-check.py {dest.relative_to(ROOT)} --name {name}"
+               + "".join(f" --poke {p}" for p in args.poke)
+               + (f" --env-poke '{args.env_poke}'" if args.env_poke else ""))
     if bad:
         print(f"  {len(bad)} frames differ: " + ",".join(range_text(a, b) for a, b in bad_runs[:16])
               + (" ..." if len(bad_runs) > 16 else ""))
@@ -245,7 +263,7 @@ def main():
         report = _load("coverage_report", "coverage-report.py")
         cmap = report.CodeMap()
         try:
-            executed, outcomes, stats = report.collect_run(scenario, [], segments, cmap.branches)
+            executed, outcomes, stats = report.collect_run(scenario, args.poke, segments, cmap.branches)
         except report.CoverageError as exc:
             print(f"replay-check: coverage: {exc}", file=sys.stderr)
             return 2
@@ -289,16 +307,19 @@ def main():
     if args.accept and segments:
         cases_lib = _load("cases_lib", "lib/cases.py")
         write_digests(POKES / f"{case_name}.sha256", case_name, scenario, MASTER_START,
-                      digests[:match_end - MASTER_START + 1], command)
+                      digests[:match_end - MASTER_START + 1], command, args.poke)
         shutil.copy(cat_file, MASTERS / f"{case_name}.cat-choices")
         why = f"frames from {stop} differ (build/replay-check/{name}/report.md)" if stop is not None else ""
         skip_lines = "".join(f'  - {{frame: "{range_text(a, b)}", reason: "TODO: ดูภาพ build/replay-check/{name}/{a}.png '
                              f'แล้วเขียนเหตุผล"}}\n' for a, b in skipped)
         case_text = (f"# A recorded game (tools/replay-check.py){': ' + why if why else ''}\n"
-                     f"name: {case_name}\nscenario: {scenario}\nmame_poke: []\ncompare: poke-master\n"
+                     f"name: {case_name}\nscenario: {scenario}\n"
+                     + ("mame_poke:\n" + "".join(f'  - "{p}"\n' for p in args.poke) if args.poke else "mame_poke: []\n")
+                     + "compare: poke-master\n"
                      f"compared: [{', '.join(range_text(a, b) for a, b in segments)}]\n"
                      + (f"skip:\n{skip_lines}" if skipped else "skip: []\n")
-                     + f"cat_choices: tests/masters/{case_name}.cat-choices\n")
+                     + f"cat_choices: tests/masters/{case_name}.cat-choices\n"
+                     + (f'reimpl_poke: "{args.env_poke}"\n' if args.env_poke else ""))
         case_path = CASES / f"{case_name}.yaml"
         case_path.write_text(case_text)
         if cov:

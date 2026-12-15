@@ -1,9 +1,9 @@
-# A recorded game (tools/replay-check.py): frames from 13093 differ (build/replay-check/search-name-entry-12500-r2/report.md)
+# A recorded game (tools/replay-check.py): frames from 13249 differ (build/replay-check/search-name-entry-12500-r2/report.md)
 name: replay-search-name-entry-12500-r2
 scenario: replays/search-name-entry-12500-r2
 mame_poke: []
 compare: poke-master
-compared: [410-8183, 8185-8239, 8241-10675, 10677-10887, 10921-11070, 11072-11254, 11257-13092]
+compared: [410-8183, 8185-8239, 8241-10675, 10677-10887, 10921-11070, 11072-11254, 11257-13248]
 skip:
   - {frame: "8184", reason: "Meowky เล็งออกจากแทรมโพลีนช้ากว่าเกมหนึ่งสเต็ป (แบบบั๊ก BR)"}
   - {frame: "8240", reason: "Meowky เล็งออกจากแทรมโพลีนช้ากว่าเกมหนึ่งสเต็ป (แบบบั๊ก BR)"}

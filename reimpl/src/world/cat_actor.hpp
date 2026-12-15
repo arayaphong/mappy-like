@@ -68,6 +68,11 @@ public:
         // he runs a step behind the cats here, so a walk into a cat is met a step sooner. (In
         // the demo, whose Mappy is not behind and has no catch grace, his own x.)
         double mappy_catch_wx = 0.0;
+        // Set by the cat that catches Mappy: its x (as Mappy's, whole pixels) and height then,
+        // so the catch can be checked again when Mappy's own step of that moment is known.
+        mutable bool caught_by_cat = false;
+        mutable double caught_cat_wx = 0.0;
+        mutable double caught_cat_uy = 0.0;
     };
 
     void reset();

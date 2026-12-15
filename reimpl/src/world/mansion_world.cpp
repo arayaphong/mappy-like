@@ -51,6 +51,7 @@ void MansionWorld::load(const MansionLayout& layout) {
     mappy_caught_ = false;
     catch_trap_tail_pending_ = false;
     catch_grace_steps_ = 0;
+    catch_recheck_ = false;
     mappy_only_sprites_ = false;
     entry_doorway_open_ = false;
     frozen_ = false;
@@ -97,6 +98,7 @@ void MansionWorld::reset_for_respawn() {
     mappy_caught_ = false;
     catch_trap_tail_pending_ = false;
     catch_grace_steps_ = 0;
+    catch_recheck_ = false;
     mappy_only_sprites_ = false;
     entry_doorway_open_ = false;
     frozen_ = false;
@@ -264,6 +266,40 @@ void MansionWorld::press_door(std::size_t door_index) {
         }
         add_door_knock_bonus(knocked);
     }
+}
+
+std::size_t MansionWorld::door_for_press(bool pressed_facing_right) const {
+    // The nearest door in front of Mappy on the current floor whose hinge column is on the
+    // screen, open or closed: a closed door opens, an open door closes, a swinging door
+    // ignores the press. The game takes the screen's edges in whole columns, from the
+    // column one pixel left of the view: looking left from that column, looking right up
+    // to the column before the one 223 pixels on.
+    const double edge = camera_.scroll_px() - 1.0;
+    const double left_col = std::floor(edge / 8.0 + 1e-6) * 8.0;
+    const double right_col = std::floor((edge + 223.0) / 8.0 + 1e-6) * 8.0 - 8.0;
+    std::size_t best_idx = doors_.size();
+    double best_hinge = 0.0;
+    for (std::size_t i = 0; i < doors_.size(); ++i) {
+        if (std::abs(doors_[i].floor_uy() - mappy_.uy()) >= 6.0) {
+            continue;
+        }
+        const double h_wx = doors_[i].hinge_wx();
+        if (pressed_facing_right ? h_wx > right_col + 1e-6 : h_wx < left_col - 1e-6) {
+            continue;
+        }
+        if (!pressed_facing_right) {
+            if (h_wx <= mappy_.wx() + 4.0 && (best_idx == doors_.size() || h_wx > best_hinge)) {
+                best_idx = i;
+                best_hinge = h_wx;
+            }
+        } else {
+            if (h_wx >= mappy_.wx() + 10.0 && (best_idx == doors_.size() || h_wx < best_hinge)) {
+                best_idx = i;
+                best_hinge = h_wx;
+            }
+        }
+    }
+    return best_idx;
 }
 
 void MansionWorld::knock_cats_at_door(const Door& door, int swing_dir) {
@@ -496,7 +532,6 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         tr.capture_shown();
     }
 
-    const bool was_caught = mappy_caught_;
     const bool in_catch_grace = mappy_caught_ && catch_grace_steps_ > 0;
     if (in_catch_grace) {
         --catch_grace_steps_;
@@ -504,7 +539,6 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     const bool halted = mappy_caught_ && !in_catch_grace;
     // With a wave still out when the catch is found, the game parks Goro and every cat before
     // they move again, so its last step moves only Mappy (who runs a step behind).
-    const bool cats_parked = in_catch_grace && microwave_busy();
 
     // Power door flashing cycles independently of intro pause, halting on the catch step
     // (and on the step Mappy falls out through a torn trampoline).
@@ -550,6 +584,52 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         award_points(kTrampolineLandPoints);
     }
     check_mappy_on_trap_floors();
+    // The game takes Mappy's press before the cats look for him: a press that throws him
+    // (this step's, which he acts on below) meets a cat that reaches him as a thrown Mappy.
+    int pressed_thrown_dir = 0;
+    double pressed_thrown_wx = mappy_.wx();
+    if (input.action_door && mappy_.is_visible() && mappy_.is_on_floor() && mappy_.thrown_dir() == 0) {
+        const std::size_t idx = door_for_press(pressed_facing_right);
+        if (idx < doors_.size()) {
+            std::vector<Door> doors_after = doors_;
+            Door& door = doors_after[idx];
+            if (door.is_closed()) {
+                if (door.open()) {
+                    door.set_mappy_request();
+                    if (door.mappy_request_pending()) {
+                        door.take_last_beat();
+                    }
+                }
+            } else if (door.is_open() && door.close()) {
+                door.set_mappy_request();
+                door.take_last_beat();
+            }
+            MappyActor mappy_after = mappy_;
+            mappy_after.knock_after_door_press(doors_after);
+            pressed_thrown_dir = mappy_after.thrown_dir();
+            pressed_thrown_wx = mappy_after.wx();
+        }
+    }
+
+    // A catch found by a cat last step, before Mappy's step of that moment was known (he runs
+    // a step behind): now that it is, the game's check is made again. A press that throws him
+    // comes first (the cat is thrown instead, below), and a Mappy who did not take the step
+    // he was expected to may be out of its reach.
+    if (in_catch_grace && catch_recheck_) {
+        catch_recheck_ = false;
+        const bool stands = pressed_thrown_dir == 0
+            && std::floor(mappy_.uy() + 1e-6) == catch_cat_uy_
+            && std::abs(catch_cat_wx_ - std::floor(mappy_.wx() + 1e-6)) <= 4.0;
+        if (!stands) {
+            mappy_caught_ = false;
+            catch_grace_steps_ = 0;
+            catch_trap_tail_pending_ = false;
+        }
+    }
+    const bool caught_before_cats = mappy_caught_;
+    // With a wave still out when the catch is found, the game parks Goro and every cat before
+    // they move again.
+    const bool cats_parked = mappy_caught_ && in_catch_grace && microwave_busy();
     step_door_flash();
     // Out through a broken trampoline it is a miss like being caught (states.yaml
     // trampoline.bounces any -> 0); the rest of the house still takes this step (Mappy runs a
@@ -573,8 +653,8 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         mappy_caught_,
         door_knock_bonus,
         goro_surprise_bonus,
-        mappy_.thrown_dir(),
-        mappy_.thrown_lead_wx(),
+        pressed_thrown_dir != 0 ? pressed_thrown_dir : mappy_.thrown_dir(),
+        pressed_thrown_dir != 0 ? pressed_thrown_wx : mappy_.thrown_lead_wx(),
         (catch_grace_enabled_ && mappy_walked_on_floor && mappy_.is_on_floor())
             ? 2.0 * mappy_.wx() - mappy_wx_before : mappy_.wx(),
     };
@@ -610,10 +690,13 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
                     mappy_.uy(),
                     !mappy_.is_on_floor(),
                     mappy_caught_);
-    if (!was_caught && mappy_caught_ && catch_grace_enabled_) {
+    if (!caught_before_cats && mappy_caught_ && catch_grace_enabled_) {
         catch_grace_steps_ = 1;
+        catch_recheck_ = cat_ctx.caught_by_cat;
+        catch_cat_wx_ = cat_ctx.caught_cat_wx;
+        catch_cat_uy_ = cat_ctx.caught_cat_uy;
     }
-    if (!was_caught && mappy_caught_) {
+    if (!caught_before_cats && mappy_caught_) {
         catch_trap_tail_pending_ = true;
     }
     check_walkers_on_trap_floors();
@@ -629,36 +712,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
 
     // Mappy's press comes before the door work of the step, so the door can take this step's beat.
     if (input.action_door && mappy_.is_visible() && mappy_.is_on_floor()) {
-        // The nearest door in front of Mappy on the current floor whose hinge column is on the
-        // screen, open or closed: a closed door opens, an open door closes, a swinging door
-        // ignores the press. The game takes the screen's edges in whole columns, from the
-        // column one pixel left of the view: looking left from that column, looking right up
-        // to the column before the one 223 pixels on.
-        const double edge = camera_.scroll_px() - 1.0;
-        const double left_col = std::floor(edge / 8.0 + 1e-6) * 8.0;
-        const double right_col = std::floor((edge + 223.0) / 8.0 + 1e-6) * 8.0 - 8.0;
-        std::size_t best_idx = doors_.size();
-        double best_hinge = 0.0;
-        for (std::size_t i = 0; i < doors_.size(); ++i) {
-            if (std::abs(doors_[i].floor_uy() - mappy_.uy()) >= 6.0) {
-                continue;
-            }
-            const double h_wx = doors_[i].hinge_wx();
-            if (pressed_facing_right ? h_wx > right_col + 1e-6 : h_wx < left_col - 1e-6) {
-                continue;
-            }
-            if (!pressed_facing_right) {
-                if (h_wx <= mappy_.wx() + 4.0 && (best_idx == doors_.size() || h_wx > best_hinge)) {
-                    best_idx = i;
-                    best_hinge = h_wx;
-                }
-            } else {
-                if (h_wx >= mappy_.wx() + 10.0 && (best_idx == doors_.size() || h_wx < best_hinge)) {
-                    best_idx = i;
-                    best_hinge = h_wx;
-                }
-            }
-        }
+        const std::size_t best_idx = door_for_press(pressed_facing_right);
         if (best_idx < doors_.size()) {
             press_door(best_idx);
             mappy_.knock_after_door_press(doors_);

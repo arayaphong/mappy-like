@@ -19,6 +19,16 @@
 
 ## บันทึก
 
+### 2026-12-15: แก้บั๊ก CY
+
+- merge `6372030` เข้า `reimpl` แล้ว (fast-forward ตามที่เจ้าของงานสั่ง)
+- CY (แก้แล้ว): แมวจับ Mappy ที่กดประตูกระแทกตัวเอง ในสเต็ป grace ตรวจการจับซ้ำด้วยก้าวจริงของ Mappy (`catch_recheck_`) และให้แมวเห็นการกดประตูของสเต็ปนั้นก่อน (`door_for_press` + จำลองกับสำเนา) `replay-search-name-entry-12500-r2` ขยายถึง 13248 baseline c5 2031 c6 1625
+- บั๊กใหม่ CZ (ยังไม่แก้): scroll ช้า 1 px ตอน Mappy ลงจากแทรมโพลีน (13249) ดู `docs/name-entry-play-fixes.md`
+- ตรวจแล้ว: `check_range_and_assets` ผ่าน (131 ok), `check_coverage`, `check_trace_state` ผ่าน
+- ต่อไป: CZ, CU, CV ยังไม่ merge งานนี้เข้า `reimpl` (ต้องถามเจ้าของงาน)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-15, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-15: แก้บั๊ก CW และ CX
 
 - merge `e20e03f` เข้า `reimpl` แล้ว (fast-forward ตามที่เจ้าของงานสั่ง)

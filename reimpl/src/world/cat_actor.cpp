@@ -563,6 +563,9 @@ void CatActor::check_catch_mappy(const LiveUpdateContext& ctx) {
     }
     if (reaches_mappy_at(ctx.mappy_catch_wx, ctx.mappy_uy)) {
         ctx.mappy_caught_out = true;
+        ctx.caught_by_cat = true;
+        ctx.caught_cat_wx = std::floor(wx_ + 1e-6) - kCatLayoutOffsetX;
+        ctx.caught_cat_uy = std::floor(uy_ + 1e-6);
     }
 }
 

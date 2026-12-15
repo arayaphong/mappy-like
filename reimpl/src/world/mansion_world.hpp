@@ -122,6 +122,12 @@ public:
 
     // Mappy's button on a door: open it if closed, close it if open, nothing while it swings.
     void press_door(std::size_t door_index);
+    // The door Mappy's press acts on (doors_.size() for none).
+    std::size_t door_for_press(bool pressed_facing_right) const;
+    // The catch found last step is checked again in the grace step (see step()).
+    bool catch_recheck_ = false;
+    double catch_cat_wx_ = 0.0;
+    double catch_cat_uy_ = 0.0;
 
 private:
     int pending_cat_knock_bonus_ = 0;

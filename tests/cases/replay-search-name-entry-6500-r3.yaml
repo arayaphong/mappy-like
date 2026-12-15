@@ -1,0 +1,8 @@
+# A recorded game (tools/replay-check.py)
+name: replay-search-name-entry-6500-r3
+scenario: replays/search-name-entry-6500-r3
+mame_poke: []
+compare: poke-master
+compared: [410-7883]
+skip: []
+cat_choices: tests/masters/replay-search-name-entry-6500-r3.cat-choices

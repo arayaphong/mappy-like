@@ -1746,7 +1746,7 @@ variables:
     reimpl:
       object: MansionWorld
       property: null
-      note: "open_door(index) acts at once. Standing, Mappy is knocked the same step he presses (knock_after_door_press after press_door): swing 0-2 back ($0B/$0C), 3 and up forward. The door is chosen by the facing before Mappy's walk that step (pressed_facing_right). Standing, a press on a power door that has not swung yet still knocks him when the column ahead is the hinge column. Standing, a door whose hinge column is under his front edge passes the door-ahead filter. Standing, a press counts when his front column is in the door's block (front_in_block: hinge to the two columns it opens to). Walking, the press knock counts power doors too, and uses front_in_block as when standing."
+      note: "open_door(index) acts at once. Standing, Mappy is knocked the same step he presses (knock_after_door_press after press_door): swing 0-2 back ($0B/$0C), 3 and up forward. The door is chosen by the facing before Mappy's walk that step (pressed_facing_right). Standing, a press on a power door that has not swung yet still knocks him when the column ahead is the hinge column. Standing, a door whose hinge column is under his front edge passes the door-ahead filter. Standing, a press counts when his front column is in the door's block (front_in_block: hinge to the two columns it opens to). Walking, the press knock counts power doors too, and uses front_in_block as when standing. The door must be on the screen in whole columns ($EF4C-$EF65, $EF98-$EFB4), from e = scroll - 1 (~$1389): facing left its hinge column >= e & ~7, facing right <= ((e + 223) & ~7) - 8 (bug CX, search-name-entry-12500-r2 13021)."
     params: []
 
   - id: meowky.turn
@@ -4381,7 +4381,7 @@ variables:
       - from: "any"
         to: "$00"
         when: "A life starts ($AAF5): the items' flash bytes are cleared (draw rule flow.game_start)"
-        reimpl: "CreditScene"
+        reimpl: "CreditScene (a game); ItemSystem::clear_popups_for_respawn (after a miss)"
         writer_pcs: ["$AB00"]
         decided_at: []
         confidence: verified
@@ -4577,7 +4577,7 @@ variables:
       - from: "any"
         to: "$00"
         when: "A life starts ($AAF5): the pair count is cleared (draw rule flow.game_start)"
-        reimpl: "CreditScene"
+        reimpl: "CreditScene (a game); ItemSystem::clear_popups_for_respawn (after a miss)"
         writer_pcs: ["$AAFA"]
         decided_at: []
         confidence: verified

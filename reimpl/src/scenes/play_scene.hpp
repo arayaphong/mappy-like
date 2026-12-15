@@ -150,6 +150,10 @@ private:
     int respawn_mappy_stage_ = 0;
     bool death_sfx_played_ = false;
     bool death_life_taken_ = false;
+    // Steps the end sequence still waits after a wave with no score sign is gone (see CaughtAndDeath).
+    int death_wave_wait_steps_ = 0;
+    // Steps of the end sequence in which the game's other tasks still run (after such a wave).
+    int death_tasks_steps_ = 0;
     bool clear_cats_hidden_ = false;
     bool clear_fanfare_played_ = false;
     bool clear_parked_ = false;  // the round was cleared with a wave in flight: the cats were parked at once

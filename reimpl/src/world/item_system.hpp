@@ -39,6 +39,7 @@ public:
         }
         return count;
     }
+    // A new life: the score signs go, and the pairs start over (no blink, the count back to 0).
     void clear_popups_for_respawn();
     const std::vector<Instance>& items() const { return items_; }
 

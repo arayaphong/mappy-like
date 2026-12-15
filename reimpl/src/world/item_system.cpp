@@ -50,11 +50,16 @@ bool ItemSystem::all_collected() const {
 }
 
 void ItemSystem::clear_popups_for_respawn() {
+    // A new life ends the pairs: no partner blinks and the next pair scores x2 again.
     for (Instance& inst : items_) {
         if (inst.collected) {
             inst.popup_sec = 999.0;
         }
+        inst.blink_sec = 0.0;
+        inst.hold_hidden = false;
     }
+    active_blink_pair_ = -1;
+    completed_pairs_ = 0;
 }
 
 // Shown for 4 steps, hidden for 4 (a partner earlier in the list starts a step late).

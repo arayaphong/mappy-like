@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-15: แก้บั๊ก CW และ CX
+
+- merge `e20e03f` เข้า `reimpl` แล้ว (fast-forward ตามที่เจ้าของงานสั่ง)
+- CW (แก้แล้ว): จับตอนคลื่นหมดเองโดยไม่มีป้ายคะแนน ลำดับตายเริ่มช้าไปสองสเต็ปและงานของโลก (การกะพริบไอเทม) เดินต่ออีกสองสเต็ป ตอนเกิดใหม่ล้างคู่ไอเทม (ไม่กะพริบ, คู่ถัดไป x2) ได้ case `replay-search-name-entry-6500-r3` (ตรงทั้ง 7474 เฟรม)
+- CX (แก้แล้ว): ขอบจอที่ใช้หาประตูตอนกดปุ่มเป็นคอลัมน์ทั้งคอลัมน์ตามเกม `replay-search-name-entry-12500-r2` ขยายถึง 13092
+- บั๊กใหม่ CY (ยังไม่แก้): Mappy ถูกจับข้างประตูที่ 13093 ดู `docs/name-entry-play-fixes.md`
+- ตรวจแล้ว: `check_range_and_assets` ผ่าน (131 ok; รอบแรกพัง `replay-wander`, `bonus-secret` เพราะขอบซ้ายคลาด 8 แก้เป็น scroll - 1 แล้วผ่าน), `check_coverage`, `check_trace_state`, `check_state_catalog` ผ่าน baseline c5 2031 c6 1624
+- ต่อไป: CU, CV, CY แล้วรัน `coverage-batch` ซ้ำ ยังไม่ merge งานนี้เข้า `reimpl` (ต้องถามเจ้าของงาน)
+
+— ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-15, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+
 ### 2026-12-15: batch หลายจุดเริ่ม และแก้ play-search ที่เขียนไฟล์ปุ่มผิด
 
 - สาเหตุที่ batch เจอเป้าหมายแต่ coverage +0: `actions_to_events` ไม่ปล่อยปุ่มที่ prefix ค้างไว้ รันปกติจึงเดินคนละทางกับการค้น แก้แล้ว (`cc03c90`) มีตรวจใน `check_coverage`

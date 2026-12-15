@@ -1,4 +1,3 @@
-# Made by tools/play-search.py (deterministic beam search on MAME, no randomness): prefix name-entry.inputs, search from frame 6500, 12-frame segments, beam 8, actions N,L,R,B,BL,BR; score 7740 at frame 7580 (goals).
 805 coin1 press
 809 coin1 release
 870 start1 press

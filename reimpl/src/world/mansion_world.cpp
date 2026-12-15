@@ -629,9 +629,14 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
 
     // Mappy's press comes before the door work of the step, so the door can take this step's beat.
     if (input.action_door && mappy_.is_visible() && mappy_.is_on_floor()) {
-        // The nearest door in front of Mappy within camera view on the current floor, open or closed:
-        // a closed door opens, an open door closes, a swinging door ignores the press.
-        const double scr = camera_.scroll_px();
+        // The nearest door in front of Mappy on the current floor whose hinge column is on the
+        // screen, open or closed: a closed door opens, an open door closes, a swinging door
+        // ignores the press. The game takes the screen's edges in whole columns, from the
+        // column one pixel left of the view: looking left from that column, looking right up
+        // to the column before the one 223 pixels on.
+        const double edge = camera_.scroll_px() - 1.0;
+        const double left_col = std::floor(edge / 8.0 + 1e-6) * 8.0;
+        const double right_col = std::floor((edge + 223.0) / 8.0 + 1e-6) * 8.0 - 8.0;
         std::size_t best_idx = doors_.size();
         double best_hinge = 0.0;
         for (std::size_t i = 0; i < doors_.size(); ++i) {
@@ -639,7 +644,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
                 continue;
             }
             const double h_wx = doors_[i].hinge_wx();
-            if (h_wx < scr - 8.0 || h_wx > scr + kRefW) {
+            if (pressed_facing_right ? h_wx > right_col + 1e-6 : h_wx < left_col - 1e-6) {
                 continue;
             }
             if (!pressed_facing_right) {

@@ -141,6 +141,8 @@ void PlayScene::start_new_game(int credits, int high_score, int start_round) {
     respawn_mappy_stage_ = 0;
     death_sfx_played_ = false;
     death_life_taken_ = false;
+    death_wave_wait_steps_ = 0;
+    death_tasks_steps_ = 0;
     clear_cats_hidden_ = false;
     clear_fanfare_played_ = false;
     finished_ = false;
@@ -893,6 +895,8 @@ double PlayScene::advance(double dt_sec) {
                     phase_sec_ = 0.0;
                     death_sfx_played_ = false;
                     death_life_taken_ = false;
+                    death_wave_wait_steps_ = 0;
+                    death_tasks_steps_ = 0;
                 } else if (world_.items().all_collected()) {
                     begin_round_clear();
                 } else if (hurry_stage_ == 0 || hurry_stage_ == 2) {
@@ -938,13 +942,33 @@ double PlayScene::advance(double dt_sec) {
                     break;
                 }
                 world_.catch_up_shown();
-                if (phase_sec_ <= kTimeEpsilon && world_.microwave_busy()) {
+                if (death_tasks_steps_ > 0) {
+                    // The game's other tasks (the items' blink among them) run a step more.
+                    --death_tasks_steps_;
+                    world_.step_microwave_only(std::min(remaining, kSimStepSec));
+                }
+                if (phase_sec_ <= kTimeEpsilon && (world_.microwave_busy() || death_wave_wait_steps_ > 0)) {
                     // The end sequence waits until the wave and its score popup are gone.
+                    const bool wave_was_out = world_.microwave().is_active();
+                    const bool sign_was_out = world_.microwave().is_score_active();
                     const double wait_dt = std::min(remaining, kSimStepSec);
                     world_.step_microwave_only(wait_dt);
                     // The game shows him shocked as soon as it finds the catch, wave or not.
                     world_.mappy().set_pose_override(9);
-                    if (world_.microwave_busy()) {
+                    bool waiting = world_.microwave_busy();
+                    if (wave_was_out && !sign_was_out && !waiting) {
+                        // A wave with no score sign: the game sees it gone a step
+                        // later and yields once more before it stops its tasks, so the end
+                        // sequence starts two steps on and the tasks run two steps into it.
+                        death_wave_wait_steps_ = 2;
+                    }
+                    if (death_wave_wait_steps_ > 0 && !waiting) {
+                        waiting = true;
+                        if (--death_wave_wait_steps_ == 0) {
+                            death_tasks_steps_ = 2;  // the first two steps of the end sequence
+                        }
+                    }
+                    if (waiting) {
                         remaining -= wait_dt;
                         // The 1UP label blinks on through the wait (as after a round clear).
                         play_elapsed_sec_ += wait_dt;

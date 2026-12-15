@@ -136,6 +136,7 @@ private:
         std::string name;
     };
     std::vector<DelayedSfx> delayed_sfx_;
+    double score_redraw_sec_ = 0.0;
     double story_clock_sec_ = 0.0;
     double blink_base_sec_ = 0.0;
     bool is_respawn_ = false;

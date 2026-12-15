@@ -70,7 +70,9 @@ void NameEntryScene::begin(const std::array<HighScoreEntry, 5>& entries, int ran
     entries_ = entries;
     rank_ = std::clamp(rank, 0, 4);
     hud_ = hud;
-    hud_.show_lives = false;
+    // The screen is cleared but for the lives' row, which is empty after the last life unless a
+    // test's lives were never drawn (HudState::stale_badges).
+    hud_.show_lives = hud_.stale_badges > 0;
     hud_.show_credit_line = false;  // the bottom line stays clear until the title
     reset();
 }
@@ -86,6 +88,7 @@ void NameEntryScene::reset() {
     tick_ = kTickAtHandOver;
     prompt_alt_ = false;
     row_alt_ = true;
+    row_blink_started_ = false;
     input_ = PlayerInput{};
     button_pressed_ = false;
     goro_mode_ = GoroMode::Stand;
@@ -179,6 +182,7 @@ void NameEntryScene::step_once() {
                                      std::abs(goro_x_ + goro_dir_ - kGoroHomeX) < 0.5;
         if ((tick_ & 8) == 0 && !goro_stands_now) {
             row_alt_ = !row_alt_;
+            row_blink_started_ = true;
         }
         if (goro_stands_now) {
             ++entry_done_step_;  // the lost step: the timers counted from the entry's end wait too
@@ -298,8 +302,9 @@ void NameEntryScene::collect_draw_commands(FrameDrawList& out) const {
 
     const double dx = board_dx();
     const bool entering = entry_done_step_ < 0 && step_ >= kEntryStartStep;
-    // The row keeps the entry colour on the step the entry ends; its blinking shows from the next.
-    const bool row_blinks = entry_done_step_ >= 0 && step_ > entry_done_step_;
+    // After the entry the row keeps the entry's colours, the cursor's included, until its blink
+    // first changes them.
+    const bool row_blinks = row_blink_started_;
     const RgbColor new_row = row_blinks ? (row_alt_ ? colors::kBlue : colors::kGreen) : colors::kYellow;
     RgbColor row_colors[5];
     for (int i = 0; i < 5; ++i) {
@@ -309,7 +314,7 @@ void NameEntryScene::collect_draw_commands(FrameDrawList& out) const {
 
     const std::string& name = entries_[static_cast<std::size_t>(rank_)].name;
     for (int i = 0; i < 3 && i < static_cast<int>(name.size()); ++i) {
-        const RgbColor c = (entering && i == cursor_) ? colors::kCyan : new_row;
+        const RgbColor c = (!row_blinks && step_ >= kEntryStartStep && i == cursor_) ? colors::kCyan : new_row;
         out.bg_texts.push_back(TextDrawCmd{std::string(1, name[static_cast<std::size_t>(i)]),
                                            (3.0 + (20.0 + i) * 8.0 + dx) / kRefW,
                                            (static_cast<double>(17 + 3 * rank_) * 8.0) / kRefH, c});

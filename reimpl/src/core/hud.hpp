@@ -25,6 +25,11 @@ struct HudState {
     bool score_enabled = true;
     // How many of the bonus-life scores have been reached (kBonusLifeScores in hud.cpp).
     int bonus_lives_given = 0;
+    // A test that sets the score or the lives straight leaves the old ones on the screen, as the
+    // game draws them only when they change its own way: the score when points are added, the
+    // badges when a life is given or taken and when a round is laid out. -1: none left over.
+    int stale_score = -1;
+    int stale_badges = -1;
 };
 
 // Adds points to the score the one way the game does: only while scoring is on; the high

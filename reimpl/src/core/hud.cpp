@@ -19,6 +19,7 @@ bool add_score(HudState& hud, int points) {
         return false;
     }
     hud.score_1up += points;
+    hud.stale_score = -1;
     if (hud.score_1up > hud.high_score) {
         hud.high_score = hud.score_1up;
     }
@@ -26,6 +27,7 @@ bool add_score(HudState& hud, int points) {
     if (given < kBonusLifeScores.size() && hud.score_1up >= kBonusLifeScores[given]) {
         ++hud.bonus_lives_given;
         ++hud.reserve_lives;
+        hud.stale_badges = -1;
         return true;
     }
     return false;
@@ -162,10 +164,11 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
         put_grid_text(out.fg_texts, 9, 0, colors::kRed, "HIGH SCORE");
     }
 
-    if (hud.score_1up == 0 && hud.high_score == 20000) {
+    const int shown_score = (hud.stale_score >= 0) ? hud.stale_score : hud.score_1up;
+    if (shown_score == 0 && hud.high_score == 20000) {
         put_grid_text(out.fg_texts, 5, 1, colors::kCream, "00     20000");
     } else {
-        const std::string p1 = (hud.score_1up == 0) ? "00" : std::to_string(hud.score_1up);
+        const std::string p1 = (shown_score == 0) ? "00" : std::to_string(shown_score);
         const std::string hi = std::to_string(hud.high_score);
         const int p1_col = std::max(0, 7 - static_cast<int>(p1.size()));
         const int hi_col = std::max(8, 17 - static_cast<int>(hi.size()));
@@ -174,7 +177,8 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
     }
 
     if (hud.show_lives) {
-        const int badge_count = std::clamp(hud.reserve_lives, 0, 5);
+        const int lives = (hud.stale_badges >= 0) ? hud.stale_badges : hud.reserve_lives;
+        const int badge_count = std::clamp(lives, 0, 5);
         for (int i = 0; i < badge_count; ++i) {
             ImageDrawCmd badge;
             badge.image = "ui/life_badge";

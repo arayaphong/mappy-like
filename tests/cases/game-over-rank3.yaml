@@ -1,0 +1,11 @@
+# game-over ตั้งชีวิตเป็น 0 และคะแนน 18000 ที่ 1300: GAME OVER แล้วได้แถว 3 ของ TOP 5 ไม่กดปุ่มตอนป้อนชื่อ
+# จนหมดเวลา (4342) ป้ายชีวิตสองอันที่เกมไม่ได้วาดใหม่ยังค้างถึงหน้าป้อนชื่อ (HudState::stale_badges)
+name: game-over-rank3
+scenario: game-over
+mame_poke:
+  - "1300:2030=00,2037=18"
+compare: poke-master
+compared: [1290-4402]
+skip: []
+reimpl_poke: "890:hudpoke=18000,0,0"
+cat_choices: tests/masters/game-over-rank3.cat-choices

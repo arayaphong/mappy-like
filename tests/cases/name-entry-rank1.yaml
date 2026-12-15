@@ -1,0 +1,10 @@
+# states/name-entry ตั้งชีวิตเป็น 0 และคะแนน 25000 ที่ 1300: GAME OVER แล้วได้แถว 1 ของ TOP 5 (คะแนนสูงสุดใหม่)
+name: name-entry-rank1
+scenario: states/name-entry
+mame_poke:
+  - "1300:2030=00,2037=25"
+compare: poke-master
+compared: [1290-2383]
+skip: []
+reimpl_poke: "890:hudpoke=25000,0,0"
+cat_choices: tests/masters/name-entry-rank1.cat-choices

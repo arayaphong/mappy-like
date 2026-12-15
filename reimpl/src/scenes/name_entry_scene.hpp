@@ -61,6 +61,7 @@ private:
     int tick_ = 0;                // countdown by one a step (0-255), cleared when a letter changes
     bool prompt_alt_ = false;     // prompt colour (green / blue)
     bool row_alt_ = true;         // the new row's colour after the entry (green / blue)
+    bool row_blink_started_ = false;  // the row has changed colour since the entry
     PlayerInput input_{};
     bool button_pressed_ = false;
 

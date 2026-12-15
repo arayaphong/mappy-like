@@ -162,6 +162,8 @@ struct StateSnapshot {
 // somewhere before a step runs, to reach a state the inputs alone do not.
 // "STEP:goro=0,0,0" pops Goro's balloon in the bonus round.
 // "STEP:hud=SCORE,LIVES,HIGH" sets the score, the lives in reserve and (unless 0) the high score.
+// "STEP:hudpoke=SCORE,LIVES,HIGH" sets them the way a write to the game's memory does: the old
+// score and badges stay on the screen until the game next draws them (HudState::stale_*).
 // "STEP:bonuslife=N,0,0" has N of the bonus-life scores counted as reached.
 // "STEP:goroanim=N,0,0" sets Goro's walk animation counter in the name entry (the game leaves it
 // as Goro's last walk in play, which a poked game does not reach the same way).
@@ -212,6 +214,8 @@ std::vector<TestPoke> parse_test_pokes(const char* spec) {
                 p.cat = -3;  // wx = red balloons to pop, dir 1 = count Goro's too
             } else if (w == "hud") {
                 p.cat = -4;  // wx = score, uy = lives in reserve
+            } else if (w == "hudpoke") {
+                p.cat = -14;  // as hud, the old values left on the screen
             } else if (w == "nametick") {
                 p.cat = -6;  // wx = the name entry's countdown
             } else if (w == "goroanim") {
@@ -282,8 +286,14 @@ void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, 
             session.test_name_entry_scene().test_set_goro_count(static_cast<int>(p.wx));
             continue;
         }
-        if (p.cat == -4) {
+        if (p.cat == -4 || p.cat == -14) {
             HudState& hud = session.test_play_scene().test_world().hud();
+            if (p.cat == -14 && hud.stale_score < 0 && hud.score_1up != static_cast<int>(p.wx)) {
+                hud.stale_score = hud.score_1up;
+            }
+            if (p.cat == -14 && hud.stale_badges < 0 && hud.reserve_lives != static_cast<int>(p.uy)) {
+                hud.stale_badges = hud.reserve_lives;
+            }
             hud.score_1up = static_cast<int>(p.wx);
             hud.reserve_lives = static_cast<int>(p.uy);
             if (p.dir > 0) {

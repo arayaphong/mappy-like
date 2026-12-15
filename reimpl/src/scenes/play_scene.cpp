@@ -291,6 +291,8 @@ void PlayScene::setup_round_layout(int round_number,
     hud.round_number = round_number;
     hud.reserve_lives = reserve_lives;
     hud.bonus_lives_given = bonus_lives_given;
+    hud.stale_score = -1;
+    hud.stale_badges = -1;
     hud.show_lives = true;
     hud.show_1up_label = true;
     hud.score_enabled = true;
@@ -422,6 +424,9 @@ void PlayScene::enter_active_play() {
     phase_ = Phase::ActivePlay;
     phase_sec_ = 0.0;
     play_elapsed_sec_ = 0.0;
+    // The routine that turns the tune on draws the score too (the badges stay as they are), in
+    // the picture of that same step: the step before it as this world draws.
+    score_redraw_sec_ = static_cast<double>(tune_after_steps - 1) * kSimStepSec;
     hurry_stage_ = 0;
     hurry_timer_sec_ = difficulty_.hurry_first_sec;
     hurry_banner_wx_ = 0.0;
@@ -475,6 +480,13 @@ double PlayScene::advance(double dt_sec) {
     }
     scene_clock_sec_ += dt_sec;
     release_delayed_sfx(dt_sec);
+    if (score_redraw_sec_ > 0.0) {
+        score_redraw_sec_ -= dt_sec;
+        if (score_redraw_sec_ <= kTimeEpsilon) {
+            score_redraw_sec_ = 0.0;
+            world_.hud().stale_score = -1;
+        }
+    }
     if (phase_ == Phase::FirstRoundEntry && story_entry_) {
         story_clock_sec_ += dt_sec;
     }
@@ -960,6 +972,7 @@ double PlayScene::advance(double dt_sec) {
                     HudState& hud = world_.hud();
                     if (hud.reserve_lives > 0) {
                         --hud.reserve_lives;
+                        hud.stale_badges = -1;
                         death_life_taken_ = true;
                     }
                 }

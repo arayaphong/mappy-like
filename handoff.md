@@ -19,6 +19,34 @@
 
 ## บันทึก
 
+### 2026-12-16: ใช้ MAME ที่อัปโหลด ยืนยันโค้ดหลัง merge และเตรียมรัน coverage ต่อ
+
+**สาขาและ commit ล่าสุด** `kimi/gathering-cases`, `75b6cd1`
+**ทำอะไรไป**
+- ใช้ MAME `0.289 (mame0289)` จากไฟล์ที่เจ้าของงานอัปโหลด โดยเก็บ executable ที่ `third_party/mame/mappy.bin` และใช้ wrapper `third_party/mame/mappy` เรียกผ่าน Ubuntu Noble runtime ที่แยกไว้ใน `/mnt/agents/mappy-like-work/noble-runtime/` ไม่ได้แก้ MAME หรือไลบรารีระบบ
+- ROM ทั้งสามสำเนามี SHA-256 `79c147f7fa1fda25bc0a67ee7e1632c340cebdbc27ad4ee546c4b8eba644d6cf` ตรงกัน MAME ตรวจ romset ผ่านแบบ best available (`58xx.bin` ยังเป็น NO GOOD DUMP KNOWN ตามสถานะของ dump)
+- อัด master `idle` 6,312 เฟรม และ `coin-start` 3,000 เฟรมจาก MAME ที่อัปโหลด ได้ stream SHA-256 ตรงกับไฟล์ใน Git แล้ว (`d42c2825...78cc40` และ `5dd4133a...9721f` ตามลำดับ)
+- ดึงข้อมูลล่าสุดและ fast-forward `reimpl` เข้า `kimi/gathering-cases` จาก `dc00dcd` ถึง `75b6cd1` ตามที่เจ้าของงานสั่ง ไม่ได้ merge กลับเข้า `reimpl` และไม่ได้แก้โค้ด CU/CV ซ้ำ
+
+**ตรวจแล้ว**
+- `make reimpl` ผ่าน
+- `tools/replay-check.py tests/masters/replays/search-r1.inputs` ตรงทั้ง 10,402 เฟรม และ `search-name-entry-2500-r1.inputs` ตรงทั้ง 3,126 เฟรม ยืนยันว่าโค้ดที่ merge เข้ามาแก้ CU/CV แล้ว
+- `tests/check_range_and_assets.py` ผ่านทั้งหมด (รหัสออก 0), `tests/check_scenarios.py --with-mame` ผ่าน, `tests/check_state_catalog.py` ผ่าน (116 variables, 81 draw rules, 1,067 write sites, 24 sub-phases), `tests/check_coverage.py` ผ่าน 37 case และ `tests/check_trace_state.py` ผ่าน
+- ตรวจสถานะ Git ก่อนบันทึกนี้: working tree สะอาด สาขาอยู่เหนือ `origin/kimi/gathering-cases` 9 commit
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- `git push origin kimi/gathering-cases` ไม่สำเร็จเพราะ HTTPS ไม่มีข้อมูลรับรอง (`could not read Username for 'https://github.com'`) commit ที่ merge เข้ามาจึงยังอยู่เฉพาะในเครื่อง
+- `build/coverage-batch/` ไม่มีผลค้นเดิม จึงใช้ `--reuse-search` ไม่ได้ในเครื่องนี้ ต้องค้นใหม่ตามที่ handoff ก่อนหน้าเตือนไว้ ยังไม่ได้รัน coverage batch รอบใหม่และยังไม่ได้เปลี่ยน baseline c5 2032 / c6 1627
+
+**ข้อควรรู้**
+- wrapper และ runtime อยู่นอก Git; ROM, master frames, disassembly และ build outputs ยังอยู่นอก Git ตามกติกา
+- ชุดตรวจเต็มใช้ MAME ตัวใหม่ผ่าน wrapper เดิมได้ ไม่จำเป็นต้องกลับไป compile MAME ในเครื่องนี้
+- เฟรมที่ `replay-search-name-entry-12500-r2` เคยข้าม 8184, 8240 และ 13899 ถูกเอาออกในงานที่ merge เข้ามาแล้ว
+
+**งานถัดไป** รัน coverage batch จากจุดเริ่มชุดเดิมโดยค้นใหม่เพราะผลค้นเดิมหาย แล้วเก็บเฉพาะ case ที่เทียบภาพผ่านและเพิ่ม coverage จริง จากนั้นตรวจเฟรมที่ยังข้ามใน `12500-r2` และบั๊ก E ใน `4500-r2`; push เมื่อมีข้อมูลรับรองที่เหมาะสม
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-16
+
 ### 2026-12-16: แก้บั๊ก CV และ CU (และป้ายคะแนนคลื่น)
 
 - merge `dc00dcd` เข้า `reimpl` แล้วก่อนเริ่ม (ตามที่เจ้าของงานสั่ง)

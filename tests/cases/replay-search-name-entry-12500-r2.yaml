@@ -3,12 +3,10 @@ name: replay-search-name-entry-12500-r2
 scenario: replays/search-name-entry-12500-r2
 mame_poke: []
 compare: poke-master
-compared: [410-10675, 10677-10887, 10921-11070, 11072-11254, 11257-13293, 13295-14239, 14241-14423]
+compared: [410-10887, 10921-11070, 11072-11254, 11257-14239, 14241-14423]
 skip:
-  - {frame: "10676", reason: "ภาพแรกของ Meowky มึนที่ถูกคลื่นพาไป วาดห่าง 50 px"}
   - {frame: "10888-10920", reason: "Meowky ที่รอในปล่องไฟต่าง 2 px"}
   - {frame: "11071", reason: "ท่าตกของ Mappy หลังเด้งเพดาน (ต่างแค่ภาพ)"}
   - {frame: "11255-11256", reason: "ท่าตกของ Mappy หลังเด้งเพดาน (ต่างแค่ภาพ)"}
-  - {frame: "13294", reason: "ท่าของ Meowky ที่ถูกคลื่นพาไปต่างหนึ่งเฟรม"}
   - {frame: "14240", reason: "ท่าตกของ Mappy หลังเด้งเพดาน (ต่างแค่ภาพ)"}
 cat_choices: tests/masters/replay-search-name-entry-12500-r2.cat-choices

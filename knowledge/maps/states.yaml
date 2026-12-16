@@ -7262,14 +7262,14 @@ draw_rules:
   - id: meowky.wave_colour
     object: meowky
     derived_from: [meowky.state]
-    rule: "A cat caught by a wave gets colour 0 (byte 11) for as long as it is carried"
+    rule: "A cat caught while blinking keeps that step's blink colour for the catch frame; its next update ($ED58) clears byte 11 to 0, and carried state $11 keeps colour 0"
     writer_pcs: ["$ED5C"]
     confidence: verified
-    evidence: ["$ED5C", "idle 4634 ($223B = 0)", "byte 11 is the sprite colour ($C1AD)"]
+    evidence: ["$ED5C", "idle 4634 ($223B = 0)", "byte 11 is the sprite colour ($C1AD)", "name-entry 10676 hardware sprite $1120 = $7B0F (the blink-hidden frame), 10677 = $7B00"]
     reimpl:
       object: CatActor
-      property: null
-      note: "select_sprite_frame: SweptByWave draws frame 6 with the stunned palette"
+      property: wave_hit_frame_
+      note: "sweep_by_microwave keeps the current blink frame for the following swept draw only; the next draw returns to frozen_frame_"
     params: []
 
   - id: item.flash

@@ -229,6 +229,8 @@ private:
     int frozen_frame_ = 0;
     // The facing the wave found it with: the swept picture keeps it.
     bool frozen_flip_ = false;
+    // A blink's visibility on the wave-hit step applies only to the following swept draw.
+    int wave_hit_frame_ = -1;
     double trap_land_uy_ = 240.0;
     bool trap_landed_ = false;
 

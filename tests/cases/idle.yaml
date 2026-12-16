@@ -2,7 +2,5 @@ name: idle
 scenario: idle
 mame_poke: []
 compare: pixel-diff
-compared: [410-1973, 1975-6311]
-skip:
-  - {frame: 1974, reason: "เฟรมสร้างบ้านที่เกมวาดครึ่งทาง (บั๊ก E): MAME วาดหลังคาและผนังก่อน พื้นและเสาแทรมโพลีนมาในเฟรมถัดไป reimpl/ วาดทั้งหลังในเฟรมเดียว (ตรวจ 2026-12-14)"}
+compared: [410-6311]
 cat_choices: tests/masters/idle.cat-choices

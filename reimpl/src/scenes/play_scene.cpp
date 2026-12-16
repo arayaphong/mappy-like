@@ -1238,7 +1238,49 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
         emit_hud(out, world_.hud());
         if (is_respawn_) {
             if (phase_sec_ + kTimeEpsilon < kSimStepSec) {
-                // The house goes dark a step before Mappy does.
+                // The house goes dark a step before Mappy does; its left edge stays for this step.
+                FrameDrawList house;
+                world_.emit_draw(house, false);
+                for (ImageDrawCmd& img : house.bg_images) {
+                    if (img.image != "house/beam") {
+                        out.bg_images.push_back(std::move(img));
+                    }
+                }
+                out.bg_doors = std::move(house.bg_doors);
+                const double edge_px = kClearWipeEdgePx - (world_.camera().scroll_px() - 1.0);
+                const int scene_step = static_cast<int>(std::floor(scene_clock_sec_ / kSimStepSec + kTimeEpsilon));
+                // The first column is intact. On alternating steps the next column remains only
+                // in its two ground rows; on the others that column is already clear too.
+                const bool ground_rows_remain = (scene_step & 1) == 0;
+                const double first_column_right_px = edge_px - 9.0;
+                for (TrampolineDrawCmd tr : house.bg_trampolines) {
+                    const double left_px = tr.rel_x * kRefW;
+                    double right_px = std::min(left_px + tr.rel_w * kRefW, edge_px - 1.0);
+                    if (tr.rel_y * kRefH < 256.0 || !ground_rows_remain) {
+                        right_px = std::min(right_px, first_column_right_px);
+                    }
+                    if (right_px > left_px) {
+                        tr.rel_w = (right_px - left_px) / kRefW;
+                        out.bg_trampolines.push_back(tr);
+                    }
+                }
+                out.bg_texts = std::move(house.bg_texts);
+                for (ImageDrawCmd roof : house.fg_images) {
+                    roof.frame_w = 8;
+                    roof.frame_index = 0;
+                    if (roof.rel_x * kRefW + 8.0 > 0.0) {
+                        out.fg_images.push_back(std::move(roof));
+                    }
+                }
+                if (edge_px <= 0.0) {
+                    out.bg_images.clear();
+                    out.bg_doors.clear();
+                    out.bg_trampolines.clear();
+                    out.bg_texts.clear();
+                    out.bg_clip_w = 0;
+                } else {
+                    out.bg_clip_w = static_cast<int>(std::ceil(edge_px));
+                }
                 world_.mappy().emit_draw(out, world_.camera());
             }
             if (phase_sec_ + kTimeEpsilon >= kReadyBlankSec) {

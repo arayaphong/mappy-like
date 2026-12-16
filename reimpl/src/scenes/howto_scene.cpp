@@ -339,8 +339,14 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
         out.sprites.push_back(std::move(logo));
     }
 
+    // The tutorial's first picture has the roof and top floor row; the rest is next.
+    HouseBuild build;
+    if (stage_ == Stage::IntroHold && stage_sec_ + kTimeEpsilon < kSimStepSec) {
+        build.floor_rows = 1;
+        build.rest = false;
+    }
     // Core world rendering (house bg, doors, trampolines, items, actors, wave, roof fg, HUD):
-    world_.emit_draw(out, true);
+    world_.emit_draw(out, true, build);
 
     // Tutorial & copyright overlays inside the scrolled playfield:
     const char* title_text = nullptr;

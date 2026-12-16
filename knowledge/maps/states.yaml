@@ -7694,12 +7694,12 @@ draw_rules:
     rule: "The card of a round start ($AB5B; frame 0 = the frame after the miss is over, coin-start 1873): the doors' bytes 0-1 cleared and $1389 = $FF (0); when $1396 is set (once after a life is taken) it is cleared and 'PLAYER 1  READY!' printed at $068B with the player number ($1381 + 1) at $07AB (1); 61 later 'ROUND' at $060F (attr 9) and the round number ($138C = index + 1, BCD $138D/$138E by $F4C7) one column a digit: hundreds only if not 0, tens if not 0 or after hundreds, then units (62); 61 later both texts erased, $1389 = $18 and the house redrawn (123), $200C = 0 (125); 61 later $1402 = $70 and the cats placed (186); 62 later $2033, $1440, $1405, $1441, $1408 cleared: play (248). What the original shows trails the RAM by one frame"
     writer_pcs: ["$AB85", "$AB97", "$ABA3", "$ABBC", "$ABBE", "$ABD9", "$ABDB", "$ABE7", "$ABE9"]
     confidence: partial
-    evidence: ["$AB5B-$AC66", "coin-start 1873-2121 and 2616-2864 (round 1: units only)", "coin-start with the round index poked at 1800: 9 -> tens at $054F, units $052F; $63 -> hundreds $054F, tens $052F, units $050F (1935)", "pixel-identical with reimpl/ 1134-1995 and 1998-2738 (1996-1997 caught halfway by the original)", "after the bonus round (coin-start with 1450:2031=01,2032=01, no input): no READY, ROUND 4 at 3715, the house drawn 3776-3779, the cats 3840, play and the main tune 3903 (no round-start jingle); pixel-identical with reimpl/ 3713-3903 but for one tile at 3776 and the attic right end of house B (item 10 in docs/name-entry-play-fixes.md)"]
+    evidence: ["$AB5B-$AC66", "coin-start 1873-2121 and 2616-2864 (round 1: units only)", "coin-start with the round index poked at 1800: 9 -> tens at $054F, units $052F; $63 -> hundreds $054F, tens $052F, units $050F (1935)", "pixel-identical with reimpl/ 1134-1995 and 1998-2738 (1996-1997 caught halfway by the original)", "replay-wander 2286 and r12-cat-catch 2209: the preceding house caught during the playfield clear, $F363 with clear pointer $075E vs $0760; both cases pixel-identical after the clear rule (4763 and 954 compared frames)", "after the bonus round (coin-start with 1450:2031=01,2032=01, no input): no READY, ROUND 4 at 3715, the house drawn 3776-3779, the cats 3840, play and the main tune 3903 (no round-start jingle); pixel-identical with reimpl/ 3713-3903 but for one tile at 3776 and the attic right end of house B (item 10 in docs/name-entry-play-fixes.md)"]
     verified_by: [{scene: coin-start, frames: "1935", poke: "1800:2031=63"}, {scene: coin-start, frames: "3715-3903", poke: "1450:2031=01,2032=01"}]
     reimpl:
       object: PlayScene
       property: phase_
-      note: "Phase RespawnReady (READY, then ROUND 61 steps later; after the bonus round ROUND only, round_from_bonus_), RespawnPrePlay (house at kRespawnHouseSec, goods at kRespawnItemsSec, cats at kRespawnSpawnSec, play at kRespawnPrePlayTotalSec); rounds of 3 digits are not reached (start_round_ up to 99)"
+      note: "Phase RespawnReady (READY, then ROUND 61 steps later; after the bonus round ROUND only, round_from_bonus_), RespawnPrePlay (house at kRespawnHouseSec, goods at kRespawnItemsSec, cats at kRespawnSpawnSec, play at kRespawnPrePlayTotalSec); after a miss the first draw keeps the previous house's left edge: the next column remains only in its two ground rows on alternating simulation steps, and no house background is emitted when that edge is offscreen; rounds of 3 digits are not reached (start_round_ up to 99)"
     params:
       - {name: card_step, rom: 61, rom_unit: frame, reimpl: 1.0065, reimpl_unit: s, evidence: ["coin-start 1874 -> 1935 -> 1996"]}
       - {name: pre_play_pause, rom: 62, rom_unit: frame, reimpl: 1.023, reimpl_unit: s, evidence: ["coin-start 2059 -> 2121"]}
@@ -7849,11 +7849,11 @@ draw_rules:
     rule: "How-to start ($A496, idle 1972): $1380 = 0, $1389 = $FF, the game state set as for a start ($BC49, $BCB1), Mappy at x $0028, y $A0 with speed $0100 and $2008 = $0200, the lever override on ($1440 = 1) with $1405 = 0 and the button override on ($1441 = 1) with $1408 = 0; 1 frame later (1974) the round index $2031 = 0 and the how-to house from $D712 is drawn ($E179, $E1D5, $E278, $E2CD); 60 frames later Mappy's task and the trampoline are turned on"
     writer_pcs: ["$A49E", "$A496", "$A4AA", "$A4AE", "$A4B3", "$A4B8", "$A4C1", "$A4CB", "$A4D3"]
     confidence: verified
-    evidence: ["$A496-$A4E7", "idle 1972, 1974", "pixel-identical with reimpl/ from 1975 to 3639"]
+    evidence: ["$A496-$A4E7", "idle 1972, 1974", "idle 1972-1976 and the complete 410-6311 range pixel-identical with reimpl/ (5902 frames)"]
     reimpl:
       object: HowtoScene
       property: stage_
-      note: "Stage::IntroHold; the house is MansionWorld's how-to layout"
+      note: "Stage::IntroHold; the house is MansionWorld's how-to layout. Its first picture uses HouseBuild floor_rows=1 and rest=false: roof and top floor row only, with no outer walls, foundations, trampolines or doors"
     params: []
 
   - id: flow.howto_script

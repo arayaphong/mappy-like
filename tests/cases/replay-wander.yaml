@@ -3,8 +3,7 @@ name: replay-wander
 scenario: replays/wander
 mame_poke: []
 compare: poke-master
-compared: [410-2285, 2287-3221, 3223-5173]
+compared: [410-3221, 3223-5173]
 skip:
-  - {frame: "2286", reason: "บั๊ก E: หลังมัปปี้ตายเกมเดิมวาดเสาซ้ายของบ้านใหม่ข้ามสองเฟรม (reimpl วาดครบในเฟรมเดียว)"}
   - {frame: "3222", reason: "บั๊ก E: ต้นรอบเกมเดิมวาดหลังคาบ้านข้ามสองเฟรม (reimpl วาดครบในเฟรมเดียว)"}
 cat_choices: tests/masters/replay-wander.cat-choices

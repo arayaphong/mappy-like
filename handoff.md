@@ -19,6 +19,29 @@
 
 ## บันทึก
 
+### 2026-12-17: แก้บั๊ก E ภาพแรกของ how-to และแถบบ้านค้างตอนเริ่มชีวิต
+
+**สาขาและ commit ล่าสุด** `reimpl`, `514c4a5`
+**ทำอะไรไป**
+- ฟื้น working tree รอบที่สองโดยเชื่อม `.git` กลับ gitdir เดิมและ restore ไฟล์ coverage ที่หาย โดยไม่ reset ไป remote; ติดตั้ง SDL2/SDL2_ttf ใน sandbox ให้ MAME และโปรแกรมทำงานได้ MAME ไม่ถูกแก้ อัด `idle`, `coin-start`, `name-entry` ใหม่โดยไม่ใช้ `--update` ได้ 6,312/3,000/15,300 เฟรม และ 3,203/1,139/11,549 ภาพ ทุกชุดตรง SHA-256 เดิม
+- แก้ `idle` 1974 ให้ภาพแรกของบ้าน how-to มีหลังคาและคานแถวบนเท่านั้นผ่าน `HouseBuild{floor_rows=1, rest=false}`; การทดลองเพิ่มผนังซ้าย/ขวาถูกปฏิเสธเพราะเป็นพิกเซลเกิน
+- แก้ `replay-wander` 2286 และ `r12-cat-catch` 2209 ให้คงแถบบ้านเดิมระหว่างล้างจอ ไม่ใช่วาดผนังบ้านใหม่: `$F363` มีตัวชี้ `$075E` ใน r12 และ `$0760` ใน wander ต่างกัน 2 ไทล์ตรงสองแถวพื้นล่าง จึงใช้ parity ของ simulation step กำหนดว่าคอลัมน์ถัดจากขอบซ้ายเหลือสองแถวล่างหรือไม่ และไม่ส่งพื้นหลังเมื่อแถบอยู่นอกจอ
+- ปฏิเสธการตัดแทรมโพลีนทุกแถวที่ x=7 เพราะลบเส้นเขียวที่ r12 ต้องการ; แก้ regression `replay-wander` 3098 ที่คลิปขั้นต่ำ 1 px ทำผนังหลุด 6 พิกเซล ถอด skip เฉพาะสามเฟรมเป้าหมาย เพิ่ม verifier v4 และปรับเอกสารบั๊ก E กับ `flow.howto_setup`/`flow.ready_card`
+
+**ตรวจแล้ว**
+- ช่วง `idle` 1972-1976, `replay-wander` 2284-2288 และ `r12-cat-catch` 2207-2211 ตรงอย่างละ 5 เฟรม; เคสเต็มตรง `idle` 5,902, `replay-wander` 4,763 และ `r12-cat-catch` 954 เฟรม โดยคง skip อื่นไว้
+- `make -C reimpl -j2`, `python3 verifier/v4/verify.py --phase walls`, `tests/check_state_catalog.py`, `tests/check_coverage.py`, `tests/check_trace_state.py` และ `tests/check_scenarios.py --with-mame` ผ่าน; verifier ยืนยัน target compared 1, target skipped 0, จำนวนเฟรมครบ และ `git diff --check` รหัสออก 0
+- `tests/check_range_and_assets.py` รอบแรกเกิน 300 วินาทีจึงไม่นับว่าผ่าน รันใหม่จนจบได้รหัสออก 0 พร้อม `All range-comparison and asset-rip checks passed.` รวม `wave-clear` 981, `round8` 2,655, `round12` 2,656 และ replay ยาวเดิม
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- เหลือบั๊ก E กลุ่มสีมุมหลังคา, `replay-wander` 3222 และเฟรมสร้างบ้านบางส่วนของ round 8/12; BR ยังเว้นตามคำสั่ง งาน DD, DE, DF และชิ้นนี้ยังไม่ได้ push
+
+**ข้อควรรู้** raw ROM, master frames, disassembly, ภาพวินิจฉัย และ build outputs อยู่นอก Git; ลบไฟล์ input ชั่วคราว `tests/masters/replays/bug-e-*.inputs` แล้ว ไม่มีการใช้ master `--update` และไม่มีการเปลี่ยน MAME
+
+**งานถัดไป** เปิด verifier รุ่นใหม่เพื่อสืบบั๊ก E กลุ่มสีมุมหลังคาและ partial construction ที่เหลือ โดยไม่เริ่ม BR และไม่ push โดยไม่ได้รับอนุญาต
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-17
+
 ### 2026-12-16: แก้บั๊ก DF ท่า Goro หนึ่งเฟรมก่อนเล็งออกจากแทรมโพลีน
 
 **สาขาและ commit ล่าสุด** `reimpl`, `b261ec6`

@@ -22,6 +22,9 @@ TOOL = ROOT / "tools" / "coverage-report.py"
 spec = importlib.util.spec_from_file_location("coverage_report", TOOL)
 cov = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cov)
+spec = importlib.util.spec_from_file_location("replay_check", ROOT / "tools" / "replay-check.py")
+replay = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(replay)
 
 failures = []
 
@@ -235,6 +238,39 @@ def check_search_goals():
           f"play-search.py: a button the prefix holds is released by the actions ({events})")
 
 
+def check_bug_e_classifier():
+    from PIL import Image, ImageDraw
+
+    def raster(image):
+        return image.transpose(Image.Transpose.ROTATE_90).convert("RGBA").tobytes("raw", "BGRA")
+
+    reimpl = Image.new("RGB", (224, 288), (0, 0, 0))
+    ImageDraw.Draw(reimpl).rectangle((175, 24, 182, 31), fill=(255, 0, 0))
+    master = reimpl.copy()
+    ImageDraw.Draw(master).rectangle((175, 24, 182, 31), fill=(0, 255, 0))
+    check(replay.is_bug_e_roof_corner(raster(master), raster(reimpl)),
+          "bug E classifier accepts the exact solid roof-corner colour difference")
+
+    elsewhere = reimpl.copy()
+    ImageDraw.Draw(elsewhere).rectangle((175, 24, 182, 31), fill=(0, 0, 0))
+    ImageDraw.Draw(elsewhere).rectangle((176, 24, 183, 31), fill=(255, 0, 0))
+    check(not replay.is_bug_e_roof_corner(raster(master), raster(elsewhere)),
+          "bug E classifier refuses a difference outside the exact roof-corner block")
+
+    partial = master.copy()
+    partial.putpixel((175, 24), (255, 0, 0))
+    check(not replay.is_bug_e_roof_corner(raster(partial), raster(reimpl)),
+          "bug E classifier refuses a partial-block difference")
+    nonuniform = master.copy()
+    nonuniform.putpixel((180, 28), (0, 254, 0))
+    check(not replay.is_bug_e_roof_corner(raster(nonuniform), raster(reimpl)),
+          "bug E classifier refuses a nonuniform master block")
+
+    bad = [100, 200, 300, 301, 400]
+    check(replay.bug_e_frames(bad, {100, 200, 300, 400}, 400) == [100, 200],
+          "bug E skipping requires an isolated candidate frame with a following frame")
+
+
 def check_with_mame():
     proc = subprocess.run([sys.executable, str(TOOL), "check"], capture_output=True, text=True, timeout=600)
     out = (proc.stdout + proc.stderr).strip()
@@ -252,6 +288,7 @@ def main():
     check_counters()
     check_cases()
     check_search_goals()
+    check_bug_e_classifier()
     if args.with_mame:
         check_with_mame()
     if failures:

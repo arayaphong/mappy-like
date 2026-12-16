@@ -7,9 +7,9 @@ Coverage plan, phase 4 (docs/coverage-plan.md). Each round:
    file and a frame) for button presses that run the branch outcomes and write sites no
    case in tests/cases runs yet. It writes the best path, plus the other paths that ran a
    goal first (OUT-wN.inputs).
-2. Each path goes through tools/replay-check.py --accept: MAME and reimpl/ frame by frame,
-   then coverage over the frames that match from the start (no frame is skipped, so the case
-   needs no hand-written reason).
+2. Each path goes through tools/replay-check.py --accept --skip-bug-e: MAME and reimpl/
+   frame by frame, then coverage over the compared frames. Only a verified one-frame
+   roof-corner colour difference is skipped automatically, with its reason written in the case.
 3. A case that adds to counter 5 or 6 is kept (tests/cases/replay-NAME.yaml and its files);
    one that adds nothing is removed again.
 4. A path whose frames differ is a bug report in build/coverage-batch/bugs.md: the first
@@ -99,7 +99,7 @@ def case_files(name):
 def check_path(path, name, log, pokes=(), env_poke="", skips=()):
     """replay-check --accept on one path; {name, gain5, gain6, first_bad, kept}."""
     proc = run([sys.executable, str(ROOT / "tools" / "replay-check.py"), str(path), "--name", name,
-                "--accept", "--force"] + [x for p in pokes for x in ("--poke", p)]
+                "--accept", "--force", "--skip-bug-e"] + [x for p in pokes for x in ("--poke", p)]
                + (["--env-poke", env_poke] if env_poke else [])
                + [x for k in skips for x in ("--skip", k)], log)
     out = proc.stdout
@@ -193,7 +193,7 @@ def main():
             print(f"  replay-check {name} ...", flush=True)
             res = check_path(path, name, log, pokes, env_poke, skips)
             print(f"    counter 5 +{res['gain5']}, counter 6 +{res['gain6']}"
-                  + (f", frames differ from {res['first_bad']}" if res["first_bad"] else ", every frame matches")
+                  + (f", frames differ from {res['first_bad']}" if res["first_bad"] else ", every compared frame matches")
                   + (", kept" if res["kept"] else ", not kept"))
             summary.append(f"| {rnd} | `{path.name}` | {len(found) if k == 0 else '-'} | +{res['gain5']} | +{res['gain6']} | "
                            f"{res['first_bad'] or '-'} | {'yes' if res['kept'] else 'no'} |")

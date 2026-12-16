@@ -400,10 +400,13 @@ void CatActor::sweep_by_microwave(int dir) {
     }
     // The wave carries the cat off in whatever picture and facing it had when it was hit.
     const bool shown_live = shown_.valid && control_mode_ == ControlMode::LiveAi;
-    // One that landed this very step is taken in its landed picture.
-    frozen_frame_ = (shown_live && state_ != State::Idle) ? shown_.frame : select_sprite_frame();
+    const bool blink_hit = shown_live && state_ == State::Blinking;
+    // One that landed this very step is taken in its landed picture. A blinking cat keeps its
+    // visible picture after the catch draw; only that draw may use the dark blink picture.
+    frozen_frame_ = blink_hit ? (bumped_ ? 8 : 6)
+        : ((shown_live && state_ != State::Idle) ? shown_.frame : select_sprite_frame());
     frozen_flip_ = shown_live && shown_.flip;
-    wave_hit_frame_ = (shown_live && state_ == State::Blinking) ? select_sprite_frame() : -1;
+    wave_hit_frame_ = blink_hit ? select_sprite_frame() : -1;
     move_dir_ = (dir >= 0) ? 1 : -1;
     state_sec_ = 0.0;
     behind_items_ = false;

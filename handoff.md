@@ -19,6 +19,29 @@
 
 ## บันทึก
 
+### 2026-12-16: แก้บั๊ก DD ท่า blink ดับค้างของ Meowky ในปล่องที่ 10888-10920
+
+**สาขาและ commit ล่าสุด** `reimpl`, `18145d5`
+**ทำอะไรไป**
+- ตรวจ replay จริงทั้ง `name-entry` และ `12500-r2`: ช่วง 10888-10920 ต่างเพียงพิกเซลสีเหลือง `(23,43)` และ `(23,44)` ไม่ใช่แมวเยื้องทั้งตัว 2 px อย่างข้อความเดิม
+- พบว่าแมวที่ถูกคลื่นจับขณะภาพล่าสุดเป็น blink ดับ frame 9 ถูกเก็บใน `frozen_frame_` จึงดับตลอด `ChimneyWait`; MAME ที่ 10888 ใช้ tile `$16` ที่มองเห็นในช่อง `$2290`
+- แก้ `sweep_by_microwave` ให้เก็บท่าฐานที่มองเห็น 6/8 ใน `frozen_frame_` และเก็บท่า blink จริงใน `wave_hit_frame_` เฉพาะ catch draw; ถอด skip 10888-10920 จากทั้งสอง case และบันทึกบั๊ก DD กับกฎ `meowky.wave_colour`
+- เพิ่ม `verifier/v1` สำหรับเกณฑ์ของงานชิ้นนี้ บันทึก baseline และผลตรวจ case ใน `verifier/runs/v1.jsonl`
+
+**ตรวจแล้ว**
+- ช่วง 10870-10930 ตรง 61 เฟรมในทั้งสอง replay; หลังถอด skip `name-entry` ตรง 13,540 เฟรม และ `12500-r2` ตรง 14,010 เฟรม เหลือเฉพาะ skip ท่าตกเดิม
+- `make -C reimpl -j2`, `tests/check_state_catalog.py`, `tests/check_coverage.py`, `tests/check_trace_state.py`, `tests/check_scenarios.py --with-mame` ผ่าน; verifier v1 ผ่านทั้ง baseline และ chimney
+- `tests/check_range_and_assets.py` รอบแรกที่รันพร้อมชุดอื่นเกิน 300 วินาที จึงรันใหม่ต่อจนจบได้รหัสออก 0 และข้อความ `All range-comparison and asset-rip checks passed.`; `git diff --check` ผ่าน
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- งานลำดับถัดไปคือท่าตกของ Mappy ที่ 11071, 11255-11256 และ 14240 จากนั้น Goro ที่ 5678 และบั๊ก E ส่วยเหลือ; ยังไม่ได้ push commit ของงาน DD
+
+**ข้อควรรู้** งานนี้เป็นกรณีสมมาตรของบั๊ก DC: เฟรมจับต้องคงท่า blink จริงไว้หนึ่ง draw แต่ท่า freeze ถัดไปต้องเป็นท่าฐานที่มองเห็น ห้ามเปลี่ยนเป็นคงท่าดับถาวร; ไฟล์ raster และ state สำหรับวินิจฉัยอยู่ใน `build/chimney-10888/` นอก Git
+
+**งานถัดไป** สืบท่าของ Mappy หลังชนเพดานจาก replay และ sprite state โดยไม่เปลี่ยนฟิสิกส์หรือตำแหน่ง
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-16
+
 ### 2026-12-16: เชื่อม GitHub CLI แล้ว push และ merge gathering-cases เข้า reimpl สำเร็จ
 
 **สาขาและ commit ล่าสุด** `reimpl`, `627dfaa`

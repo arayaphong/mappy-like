@@ -19,6 +19,29 @@
 
 ## บันทึก
 
+### 2026-12-17: แก้บั๊ก E ข้อต่อผนังของแถวพื้นใน round 12
+
+**สาขาและ commit ล่าสุด** `reimpl`, `4b12ff3`
+**ทำอะไรไป**
+- ตรวจ `r12-cat-catch` 1768 และ 2334 จาก raster พบความต่างเหมือนกันเฉพาะ `(216,160)-(222,168)` คือข้อต่อผนังขวาขนาด 7×8 พิกเซลที่ `reimpl/` ไม่ได้วาด ไม่ใช่เสาแทรมโพลีนหรือตัวผนังทั้งคอลัมน์ และแยกจากเฟรมสีมุมหลังคา 1767/2333
+- แถว 18 ของบ้าน D ต่อเนื่องถึงผนังด้านนอก จึงเปลี่ยน `MansionWorld::emit_draw` ให้ข้อต่อ `$A8/$A7` ที่ไม่ใช่เสาและมี `BeamSpan` ที่ `uy` เดียวกันถึงผนังมาพร้อมแถวพื้น ไม่เลื่อนไป pass ผนัง; กฎแถวบน ชิ้นซ้อนอื่น เสาแทรมโพลีน simulation และ input timing ไม่เปลี่ยน
+- ถอด skip เฉพาะ 1768 และ 2334 เพิ่ม verifier v5, หลักฐานในเอกสารบั๊ก E และ `flow.house_floors`; ลบ input ชั่วคราว `bug-e-r12-v5-first/second.inputs` แล้ว ไม่มีการใช้ master `--update` หรือแก้ MAME
+- ระหว่างชุดทดสอบยาวรอบแรก `.git`, `build/` และ coverage หายซ้ำ เชื่อม `.git` กลับ `repo-meta/gitdir`, restore เฉพาะ coverage จาก HEAD โดยไม่ reset งาน ติดตั้ง SDL ใน sandbox จาก Debian mirror ทางการหลัง mirror เดิมตอบ 502 และอัด `idle`, `coin-start`, `name-entry` ใหม่ได้ 6,312/3,000/15,300 เฟรมกับ 3,203/1,139/11,549 ภาพ ทุกชุดตรง SHA-256 เดิม; รอบที่หายไม่นับว่าชุดทดสอบผ่าน
+
+**ตรวจแล้ว**
+- ช่วง 1766-1770 และ 2332-2336 ตรงอย่างละ 4 เฟรมโดยคง skip 1767/2333; `r12-cat-catch` เต็มตรง 956 เฟรม, `round12` 2,656 และ `round8` 2,655 เฟรมพร้อม skip เดิม
+- `make -C reimpl -j2`, `python3 verifier/v5/verify.py --phase construction`, `tests/check_state_catalog.py`, `tests/check_coverage.py`, `tests/check_trace_state.py` (รวม record-input และ fuzz-playtest) และ `tests/check_scenarios.py --with-mame` ผ่าน; verifier ยืนยัน target compared `[1768,2334]`, target skipped `[]`, จำนวน 956, preserved exclusions และ `git diff --check` รหัสออก 0
+- รัน `tests/check_range_and_assets.py` ใหม่หลังฟื้นจนจบ รหัสออก 0 และ `All range-comparison and asset-rip checks passed.` รวม `idle` 5,902, `replay-wander` 4,763, `r12-cat-catch` 956, `round8` 2,655, `round12` 2,656 และ replay ยาวเดิม
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- เหลือบั๊ก E กลุ่มสีมุมหลังคา, `replay-wander` 3222 และเฟรมสร้างบ้านอื่นของ round 8/12; BR ยังเว้นตามคำสั่ง งาน DD, DE, DF, v4 และ v5 ยังไม่ได้ push
+
+**ข้อควรรู้** `replay-check.py` บันทึกภาพเพียง 1767/2333 เพราะจัดกลุ่ม raw differing runs ก่อนกรอง skip จึงใช้ `MameTrace`, `ReimplTrace` และ `save_pair()` สร้างภาพเป้าหมายโดยตรง; `TraceError` หลัง `mame.finish()` จากการหยุด diagnostic เร็วไม่ใช่ผลทดสอบ การยอมรับมาจาก `poke-master.py compare` ที่ส่ง `--env-poke` และ `--cat-choices` ครบ ภาพและ log ใน `build/` หายระหว่างการฟื้น ส่วน log รอบสุดท้ายอยู่ใน `/mnt/agents/mappy-like-work/v5-*` นอก Git; raw ROM, master frames, disassembly และ build outputs ยังอยู่นอก Git
+
+**งานถัดไป** เปิด verifier รุ่นใหม่สำหรับบั๊ก E ส่วยเหลือโดยไม่เริ่ม BR และไม่ push โดยไม่ได้รับอนุญาต
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-17
+
 ### 2026-12-17: แก้บั๊ก E ภาพแรกของ how-to และแถบบ้านค้างตอนเริ่มชีวิต
 
 **สาขาและ commit ล่าสุด** `reimpl`, `514c4a5`

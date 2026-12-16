@@ -1050,10 +1050,22 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
         }
     }
     for (const TileOverlay& o : layout_.overlays) {
-        // The wall pieces (frames 4-6), and a trampoline post on a wall column, come with the walls;
-        // the rest with their floor row.
+        // Wall pieces and their trampoline posts normally come with the walls. A joint in a
+        // middle floor that runs all the way to the wall comes with that floor row instead.
         const bool on_wall = std::abs(o.wx - layout_.left_wall_wx) < 0.5 || std::abs(o.wx - layout_.right_wall_wx) < 0.5;
-        const bool with_walls = o.trampoline_post ? on_wall : (o.frame >= 4 && o.frame <= 6);
+        bool with_walls = o.trampoline_post ? on_wall : (o.frame >= 4 && o.frame <= 6);
+        if (with_walls && !o.trampoline_post && on_wall && std::abs(o.uy - layout_.walls_uy) >= 0.5) {
+            for (const BeamSpan& beam : layout_.beams) {
+                const bool left_floor = std::abs(o.wx - layout_.left_wall_wx) < 0.5
+                    && std::abs(beam.x_left - layout_.left_wall_wx) < 0.5;
+                const bool right_floor = std::abs(o.wx - layout_.right_wall_wx) < 0.5
+                    && std::abs(beam.x_right - layout_.right_wall_wx) < 0.5;
+                if (std::abs(beam.uy - o.uy) < 0.5 && (left_floor || right_floor)) {
+                    with_walls = false;
+                    break;
+                }
+            }
+        }
         if (!rest && (with_walls || o.wx < row_from(o.uy))) {
             continue;
         }

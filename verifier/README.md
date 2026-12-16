@@ -4,3 +4,4 @@
 - 2026-12-16T20:39:08+08:00 — `v2/`: second slice, Mappy falling poses at 11071, 11255–11256, and 14240. Adds target-specific coverage/count checks for the two replay cases and preserves v1 unchanged.
 - 2026-12-16T21:29:37+08:00 — `v3/`: third slice, Goro's one-frame pose in `wave-clear` frame 5678. Checks target coverage and the 981-frame total while preserving v1 and v2 unchanged.
 - 2026-12-16T23:58:35+08:00 — `v4/`: fourth slice, residual bug E outer-wall frames in `idle` 1974, `replay-wander` 2286, and `r12-cat-catch` 2209. Preserves all earlier verifier versions and the other bug E skips.
+- 2026-12-17T01:33:57+08:00 — `v5/`: fifth slice, round 12 partial house construction in `r12-cat-catch` 1768 and 2334. Preserves all earlier verifier versions, roof-colour cases, and round 8 exclusions.

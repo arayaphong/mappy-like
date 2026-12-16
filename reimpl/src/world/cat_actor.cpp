@@ -226,6 +226,7 @@ void CatActor::reset() {
     state_sec_ = 0.0;
     anim_sec_ = 0.0;
     sweep_start_wx_ = 0.0;
+    wave_hit_frame_ = -1;
 
     ai_goal_ = AiGoal::ChaseMappy;
     obstacle_floor_uy_ = kBottomFloorUy;
@@ -402,6 +403,7 @@ void CatActor::sweep_by_microwave(int dir) {
     // One that landed this very step is taken in its landed picture.
     frozen_frame_ = (shown_live && state_ != State::Idle) ? shown_.frame : select_sprite_frame();
     frozen_flip_ = shown_live && shown_.flip;
+    wave_hit_frame_ = (shown_live && state_ == State::Blinking) ? select_sprite_frame() : -1;
     move_dir_ = (dir >= 0) ? 1 : -1;
     state_sec_ = 0.0;
     behind_items_ = false;
@@ -1733,6 +1735,10 @@ void CatActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     cmd.rel_x = sx / kRefW;
     cmd.rel_y = Camera::to_rel_y(draw_uy);
     cmd.flip_h = lagged ? shown_.flip : facing_right_;
+    if (lagged && state_ == State::SweptByWave
+        && std::abs(state_sec_ - kSimStepSec) < kTimeEpsilon && wave_hit_frame_ >= 0) {
+        cmd.frame_index = wave_hit_frame_;
+    }
     if (shut_press_patch_) {
         // Knocked late by Mappy's press: it shows thrown where it stood, not the step it walked on.
         cmd.frame_index = 6;

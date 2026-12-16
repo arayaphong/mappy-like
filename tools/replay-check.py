@@ -21,7 +21,8 @@ FRAME = reimpl/ step + 410). It becomes the scenario `replays/NAME`
    run of at most N differing frames after which the frames match again is skipped instead
    (each such run is listed with its picture: look at it before keeping the case; a known
    one is bug E, the house drawn in two frames at the start of each round), and the
-   comparison goes on to the first longer run.
+   comparison goes on to the first longer run. --skip-bug-e is narrower: it automatically
+   skips only a verified one-frame, whole-block roof-corner colour difference.
 4. Coverage: MAME is traced over the compared frames (tools/coverage-report.py collect_run)
    and the write sites and branch outcomes no test case runs yet are counted (counters 5
    and 6). --no-coverage skips this; it takes about 10 minutes per 3000 frames.
@@ -114,6 +115,28 @@ def save_pair(path, master_raster, reimpl_raster):
     return box
 
 
+BUG_E_ROOF_BOX = (175, 24, 183, 32)  # the leftmost 8 x 8 roof block at scroll 1, upright
+
+
+def is_bug_e_roof_corner(master_raster, reimpl_raster):
+    """The known residual bug E: one whole, solid roof-corner block has the wrong colour."""
+    from PIL import ImageChops
+    m, r = upright(master_raster), upright(reimpl_raster)
+    diff = ImageChops.difference(m, r).convert("L").point(lambda v: 255 if v else 0)
+    if diff.getbbox() != BUG_E_ROOF_BOX:
+        return False
+    mt, rt = m.crop(BUG_E_ROOF_BOX), r.crop(BUG_E_ROOF_BOX)
+    mc, rc = mt.getcolors(64), rt.getcolors(64)
+    return (mc is not None and rc is not None and len(mc) == 1 and len(rc) == 1
+            and all(mt.getpixel((x, y)) != rt.getpixel((x, y))
+                    for y in range(8) for x in range(8)))
+
+
+def bug_e_frames(bad, candidates, last):
+    """Only isolated candidate frames with a subsequent frame may be skipped."""
+    return [a for a, b in runs_of(bad) if a == b and b < last and a in candidates]
+
+
 def write_digests(path, name, scenario, first, digests, command, pokes=()):
     lines = ["# Raster SHA-256 of each frame of a MAME run (288 x 224 0xAARRGGBB, little-endian,",
              f"# unrotated). Regenerate with: {command}",
@@ -137,6 +160,8 @@ def main():
     parser.add_argument("--images", type=int, default=8, help="differing runs to save pictures of (default 8)")
     parser.add_argument("--skip-short", type=int, default=0, metavar="N",
                         help="skip differing runs of at most N frames that match again after (default 0)")
+    parser.add_argument("--skip-bug-e", action="store_true",
+                        help="skip only automatically verified one-frame roof-corner colour differences (bug E)")
     parser.add_argument("--no-coverage", action="store_true", help="skip the coverage trace")
     parser.add_argument("--accept", action="store_true",
                         help="keep the matching frames as the test case tests/cases/replay-NAME.yaml")
@@ -204,6 +229,7 @@ def main():
     steps = out / "reimpl.inputs"
     steps.write_text("".join(f"{f - MASTER_START} {b} {a}\n" for f, b, a in events))
     digests, bad, saved = [], [], []
+    bug_e_candidates = set()
     mame_env = {"MAPPY_INPUT": str(dest.resolve())}
     if args.poke:
         mame_env["MAPPY_POKE"] = ";".join(args.poke)
@@ -222,6 +248,8 @@ def main():
                     continue
                 starts_run = not bad or bad[-1] != frame - 1
                 bad.append(frame)
+                if starts_run and args.skip_bug_e and is_bug_e_roof_corner(m_raster, r_raster):
+                    bug_e_candidates.add(frame)
                 if starts_run and len(saved) < args.images:
                     box = save_pair(out / f"{frame}.png", m_raster, r_raster)
                     saved.append((frame, box))
@@ -239,7 +267,13 @@ def main():
             return 2
         for f in range(int(a), int(b or a) + 1):
             known[f] = reason.strip().replace('"', "'")
-    known_bad = [f for f in bad if f in known]
+    automatic_bug_e = []
+    if args.skip_bug_e:
+        for f in bug_e_frames(bad, bug_e_candidates, last):
+            if f not in known:
+                known[f] = "บั๊ก E: บล็อกมุมหลังคาผิดสีหนึ่งเฟรมระหว่างสร้างบ้าน (ตรวจ raster อัตโนมัติ)"
+                automatic_bug_e.append(f)
+    known_bad = [f for f in bad if f in known and f not in automatic_bug_e]
     bad = [f for f in bad if f not in known]
     bad_runs = runs_of(bad)
     # The compared frames: up to the first run that is long, or that the run ends in.
@@ -263,13 +297,20 @@ def main():
     first_bad = bad[0] if bad else None
     command = (f"python3 tools/replay-check.py {dest.relative_to(ROOT)} --name {name}"
                + "".join(f" --poke {p}" for p in args.poke)
-               + (f" --env-poke '{args.env_poke}'" if args.env_poke else ""))
+               + (f" --env-poke '{args.env_poke}'" if args.env_poke else "")
+               + (" --skip-bug-e" if args.skip_bug_e else ""))
     if known_bad:
         print(f"  {len(known_bad)} known frames differ and are skipped (--skip): "
               + ",".join(range_text(a, b) for a, b in runs_of(known_bad)))
+    if automatic_bug_e:
+        print("  automatically skipped verified bug E roof-corner frames: "
+              + ",".join(str(f) for f in automatic_bug_e))
     if bad:
         print(f"  {len(bad)} frames differ: " + ",".join(range_text(a, b) for a, b in bad_runs[:16])
               + (" ..." if len(bad_runs) > 16 else ""))
+    elif known_bad or automatic_bug_e:
+        compared_count = sum(b - a + 1 for a, b in segments)
+        print(f"  all {compared_count} compared frames match")
     else:
         print(f"  all {len(digests)} frames match")
 
@@ -300,6 +341,10 @@ def main():
     lines = [f"# replay-check {name}", "",
              f"- inputs: `{dest.relative_to(ROOT)}` ({len(events)} events), frames {MASTER_START}-{last}",
              f"- regenerate: `{command}`", ""]
+    if automatic_bug_e:
+        lines += ["## Automatically skipped verified bug E", "",
+                  "One whole solid 8 x 8 roof-corner block differed for one frame, with a matching frame after: "
+                  + ", ".join(str(f) for f in automatic_bug_e), ""]
     if bad:
         lines += [f"## Differences: {len(bad)} frames, first {first_bad}", "",
                   "Frames that differ, by run: " + ", ".join(range_text(a, b) for a, b in bad_runs), "",
@@ -316,7 +361,7 @@ def main():
         lines += ["", "To look closer: `python3 tools/rom-probe.py ram --scenario "
                   f"{scenario} --frames {first_bad} --no-verify` (RAM and the raster at that frame).", ""]
     else:
-        lines += ["## Every frame matches", ""]
+        lines += ["## Every compared frame matches", ""]
     if new_outcomes is not None:
         lines += ["## Coverage", "",
                   f"Frames {seg_text}, against the current test cases:",

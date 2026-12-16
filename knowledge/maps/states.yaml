@@ -470,11 +470,11 @@ variables:
         verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
-    evidence: ["$E4D8-$E7E2", "$C04B-$C06B", "round setup clears $2000-$202F at $BCB7 (init)", "name-entry 1583-1590 (bug C)", "name-entry 2538-2855 (bug AE)", "name-entry 9223-9229 (bug CA)"]
+    evidence: ["$E4D8-$E7E2", "$C04B-$C06B", "round setup clears $2000-$202F at $BCB7 (init)", "name-entry 1583-1590 (bug C)", "name-entry 2538-2855 (bug AE)", "name-entry 9223-9229 (bug CA)", "replays/search-name-entry-2500-r1-2 2517-2533 (bug DB)"]
     reimpl:
       object: MappyActor
       property: state_
-      note: "State::OnFloor covers 0, 1 and 2; the direction is input.move_x and facing_right_. The rise after a dip from his own floor (dip_from_floor0_) or the entry jump starts with the direction-latch step ($EABB) without moving. The step the knock table ends he walks on at once (no standing frame). A door knock that carries him past a floor edge turns into HopOffLedge from there, in the standing pose."
+      note: "State::OnFloor covers 0, 1 and 2; the direction is input.move_x and facing_right_. The rise after a dip from his own floor (dip_from_floor0_) or the entry jump starts with the direction-latch step ($EABB) without moving. The step the knock table ends he walks on at once (no standing frame). A door knock that reaches a floor edge during the table turns into HopOffLedge from there, in the standing pose; the table's last point turns only if it goes strictly past the edge, so ending exactly on the edge stays OnFloor (bugs CA and DB)."
     params: []
 
   - id: mappy.x
@@ -1742,11 +1742,11 @@ variables:
         verified_by: [{scene: states/two-player, frames: "1869"}]
     level_params: []
     confidence: partial
-    evidence: ["$EF03-$EFBC", "$C6DB-$C7DB", "name-entry 2007-2022 (bug S)", "name-entry 2119-2125 (bug Y)", "name-entry 3720-3724 (bug AK)", "name-entry 4920-4948 (bug BC)", "name-entry 5640-5655 (bug BK)", "name-entry 7385-7527 (bug BW)"]
+    evidence: ["$EF03-$EFBC", "$C6DB-$C7DB", "$F047", "$E6CF-$E75D", "name-entry 2007-2022 (bug S)", "name-entry 2119-2125 (bug Y)", "name-entry 3720-3724 (bug AK)", "name-entry 4920-4948 (bug BC)", "name-entry 5640-5655 (bug BK)", "name-entry 7385-7527 (bug BW)", "replays/search-name-entry-2500-r1-2 2517-2519 (bug DB)"]
     reimpl:
       object: MansionWorld
       property: null
-      note: "open_door(index) acts at once. Standing, Mappy is knocked the same step he presses (knock_after_door_press after press_door): swing 0-2 back ($0B/$0C), 3 and up forward. The door is chosen by the facing before Mappy's walk that step (pressed_facing_right). Standing, a press on a power door that has not swung yet still knocks him when the column ahead is the hinge column. Standing, a door whose hinge column is under his front edge passes the door-ahead filter. Standing, a press counts when his front column is in the door's block (front_in_block: hinge to the two columns it opens to). Walking, the press knock counts power doors too, and uses front_in_block as when standing. The door must be on the screen in whole columns ($EF4C-$EF65, $EF98-$EFB4), from e = scroll - 1 (~$1389): facing left its hinge column >= e & ~7, facing right <= ((e + 223) & ~7) - 8 (bug CX, search-name-entry-12500-r2 13021)."
+      note: "open_door(index) acts at once. Standing, Mappy is knocked the same step he presses (knock_after_door_press after press_door): swing 0-2 back ($0B/$0C), 3 and up forward. The door is chosen by the facing before Mappy's walk that step (pressed_facing_right). Standing, a press on a power door that has not swung yet still knocks him when the column ahead is the hinge column. Standing, a door whose hinge column is under his front edge passes the door-ahead filter. Standing, a press counts when his front column is in the door's block (front_in_block: hinge to the two columns it opens to). Walking, the press knock counts power doors too, and uses front_in_block as when standing. The door must be on the screen in whole columns ($EF4C-$EF65, $EF98-$EFB4), from e = scroll - 1 (~$1389): facing left its hinge column >= e & ~7, facing right <= ((e + 223) & ~7) - 8 (bug CX, search-name-entry-12500-r2 13021). Walking into a door opening toward him requires his front edge at the hinge or the shown leaf, not merely the broad ahead window; swing 0 knocks at once, while shown-leaf contact at swing 1 is latched for one step (opening_knock_dir_, bug DB, replays/search-name-entry-2500-r1-2 2517-2519)."
     params: []
 
   - id: meowky.turn
@@ -7262,14 +7262,14 @@ draw_rules:
   - id: meowky.wave_colour
     object: meowky
     derived_from: [meowky.state]
-    rule: "A cat caught by a wave gets colour 0 (byte 11) for as long as it is carried"
+    rule: "A cat caught while blinking keeps that step's blink colour for the catch frame; its next update ($ED58) clears byte 11 to 0, and carried state $11 keeps colour 0"
     writer_pcs: ["$ED5C"]
     confidence: verified
-    evidence: ["$ED5C", "idle 4634 ($223B = 0)", "byte 11 is the sprite colour ($C1AD)"]
+    evidence: ["$ED5C", "idle 4634 ($223B = 0)", "byte 11 is the sprite colour ($C1AD)", "name-entry 10676 hardware sprite $1120 = $7B0F (the blink-hidden frame), 10677 = $7B00"]
     reimpl:
       object: CatActor
-      property: null
-      note: "select_sprite_frame: SweptByWave draws frame 6 with the stunned palette"
+      property: wave_hit_frame_
+      note: "sweep_by_microwave keeps the current blink frame for the following swept draw only; the next draw returns to frozen_frame_"
     params: []
 
   - id: item.flash

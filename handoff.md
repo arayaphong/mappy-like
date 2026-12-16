@@ -19,6 +19,122 @@
 
 ## บันทึก
 
+### 2026-12-16: push สาขา gathering-cases ติดข้อมูลรับรอง HTTPS จึงยังไม่ merge เข้า reimpl
+
+**สาขาและ commit ล่าสุด** `kimi/gathering-cases`, `01343fe`
+**ทำอะไรไป**
+- ได้รับอนุญาตให้ push `kimi/gathering-cases` แล้ว merge เข้า `reimpl`; ตรวจ working tree ก่อน push ว่าสะอาดและ HEAD อยู่ที่ `01343fe`
+- รัน `git push -u origin kimi/gathering-cases` แต่ GitHub ปฏิเสธการเริ่ม push เพราะอ่านชื่อผู้ใช้ HTTPS ไม่ได้; ไม่ได้พยายามหาทางเลี่ยงข้อมูลรับรองและไม่ได้ merge เข้า `reimpl`
+
+**ตรวจแล้ว**
+- คำสั่ง push จบด้วยรหัสออก 128 และข้อความ `fatal: could not read Username for 'https://github.com': No such device or address`
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยัง push ไม่สำเร็จและยังไม่ได้ merge เข้า `reimpl`; ไม่ได้รันชุดทดสอบเกมซ้ำเพราะรอบนี้ไม่มีการแก้โค้ดเกม
+
+**ข้อควรรู้** งาน DC ที่ผ่านการตรวจยังอยู่ใน local branch `kimi/gathering-cases`; เมื่อมีข้อมูลรับรอง GitHub ที่ถูกต้องให้ push ก่อน แล้วจึงดำเนินการ merge ตามคำอนุญาตของเจ้าของงาน
+
+**งานถัดไป** รอการเชื่อมต่อข้อมูลรับรอง GitHub แล้ว push และ merge ตามลำดับที่ขอ
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-16
+
+### 2026-12-16: แก้บั๊ก DC เฟรม blink ของ Meowky ที่ถูกคลื่นจับ
+
+**สาขาและ commit ล่าสุด** `kimi/gathering-cases`, `1302732`
+**ทำอะไรไป**
+- ตรวจเฟรม 10676 จาก raster, shadow sprite และ hardware sprite RAM: ต้นฉบับใช้ `$7B0F` ที่ช่อง `$1120` จึงซ่อน Meowky ตัวที่ถูกคลื่นจับระหว่าง blink ดับหนึ่งเฟรม แล้วกลับเป็น `$7B00` ที่ 10677; ไม่ได้เกิดจากตำแหน่งหรือลำดับการวาด
+- เพิ่ม `wave_hit_frame_` ให้เก็บท่า blink ปัจจุบันเมื่อคลื่นจับ และใช้เฉพาะ draw ที่หนึ่งสเต็ปถัดมาก่อนกลับไปใช้ `frozen_frame_`; ไม่เปลี่ยนตำแหน่งหรือความเร็วของแมว
+- ถอด skip 10676 ใน `name-entry` และถอด skip 10676 กับ 13294 ใน `12500-r2`; บันทึกบั๊ก DC และหลักฐาน `$C8E5`, `$ED58-$ED5C` ในเอกสารและ state catalog
+
+**ตรวจแล้ว**
+- replay โฟกัส 410-10690 ตรง 10,281 เฟรม; `name-entry` ตรง 13,507 เฟรมโดยไม่ข้าม 10676; `12500-r2` ตรง 13,977 เฟรมโดยไม่ข้าม 10676 และ 13294 เว้นเฉพาะความต่างอื่นที่มีเหตุผลเดิม
+- `make -C reimpl -j2`, `tests/check_state_catalog.py`, `tests/check_coverage.py` และ `tests/check_trace_state.py` ผ่าน
+- `tests/check_range_and_assets.py` และ `tests/check_scenarios.py --with-mame` ผ่านทั้งหมดรหัสออก 0; master-record `idle` และ `coin-start` ตรง digest เดิม
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- skip ที่เหลือคือ 10888-10920, 11071, 11255-11256 และ 14240; ไม่ได้ push และไม่ได้ merge เข้า `reimpl`
+
+**ข้อควรรู้** sandbox เริ่มใหม่ทำ metadata ของ Git และไฟล์ coverage หาย จึงฟื้นจาก remote โดยตั้งฐาน `75b6cd1` และสร้าง commit เดิมใหม่เป็น `a8ca831` (เดิม `74c0d13`), `8b2a1b2` (เดิม `a08936f`) และ `1302732` (เดิม `e47e85f`) ตามเนื้อหาและลำดับใน handoff; ไฟล์ coverage ถูก restore และภาพ `idle` ถูกบันทึกใหม่นอก Git โดยไม่ใช้ `--update`
+
+**งานถัดไป** หยุดหลังปิดบั๊ก DC ตามคำสั่งเจ้าของงาน; หากทำต่อให้ตรวจ skip ที่เหลือและ coverage batch โดยไม่ขยายงานใน commit นี้
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-16
+
+### 2026-12-16: ให้ coverage batch รู้จักบล็อกมุมหลังคาของบั๊ก E อัตโนมัติ
+
+**สาขาและ commit ล่าสุด** `kimi/gathering-cases`, `a08936f`
+**ทำอะไรไป**
+- เพิ่ม `replay-check --skip-bug-e`: ข้ามได้เฉพาะความต่างหนึ่งเฟรมที่ครอบคลุมบล็อกมุมหลังคา 8×8 ที่ `(175,24)-(183,32)` พอดี ทั้งสองฝั่งเป็นสีเดียวทั้งบล็อกและทุกพิกเซลในบล็อกต่างกัน ต้องมีเฟรมถัดไปที่กลับมาตรง เหตุผลถูกเขียนใน case อัตโนมัติ ไม่ใช้ `--skip-short` แบบกว้าง
+- ให้ `coverage-batch` ใช้ตัวเลือกนี้ทุกเส้นทาง เพิ่ม unit checks ด้านตำแหน่ง บล็อกบางส่วน สีไม่สม่ำเสมอ และเงื่อนไขเฟรม พร้อมปรับเอกสารแผน coverage และคู่มือ case
+- รัน batch จาก `name-entry.inputs:4500` ค้นใหม่ได้ 0 goals และเจอ 5410; รัน `--reuse-search` ด้วยตัวจำแนกใหม่แล้วเทียบต่อถึง 5499 ได้ coverage +0/+0 จึงไม่เก็บ case และไม่เปลี่ยน baseline 2032/1627
+
+**ตรวจแล้ว**
+- เส้นทาง 4500 แบบยาวถึง 6200 รู้จักและข้าม 5410 กับ 6153 อัตโนมัติ เทียบเฟรมอื่นตรง 5,789 เฟรม; input ชั่วคราว `search-name-entry-4500-r1-long` ถูกลบแล้ว
+- `tests/check_range_and_assets.py`, `tests/check_scenarios.py --with-mame`, `tests/check_coverage.py` (37 case และ classifier ใหม่) และ `tests/check_trace_state.py` ผ่านทั้งหมด รวมรหัสออก 0
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- สีของบล็อกมุมหลังคายังไม่ได้แก้ใน `reimpl/` ตามการตัดสินเดิมเรื่องจังหวะไม่กี่คำสั่ง; ระบบเพียงรู้จักความต่างที่ตรวจสอบแล้วเพื่อเทียบต่อ
+- การย่อรันยาวเป็น poke run สั้น, skip ที่เหลือใน `12500-r2` และ batch จากจุดเริ่มอื่นยังไม่เสร็จ; การ push ยังค้างเพราะไม่มีข้อมูลรับรอง HTTPS และไม่ได้ merge เข้า `reimpl`
+
+**ข้อควรรู้** ผล batch ล่าสุดอยู่ใน `build/coverage-batch/` นอก Git: ไม่มี bug run ค้างและไม่มี case ใหม่; สำเนาผลก่อนเปลี่ยนเครื่องมืออยู่ใน `/mnt/agents/mappy-like-work/coverage-4500-before-bug-e/`
+
+**งานถัดไป** ตรวจ 10676 และ skip ถัดไปของ `12500-r2` จาก replay จริง แล้วรัน batch จากจุดเริ่มที่ยังค้าง เก็บเฉพาะ case ที่ภาพตรงและ coverage เพิ่มจริง
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-16
+
+### 2026-12-16: แก้บั๊ก DB การชนประตูที่กำลังเปิดและการถึงขอบพื้นจุดสุดท้าย
+
+**สาขาและ commit ล่าสุด** `kimi/gathering-cases`, `74c0d13`
+**ทำอะไรไป**
+- แก้บั๊ก DB ใน `MappyActor`: การเดินชนประตูที่กำลังเปิดต้องใช้คอลัมน์ใต้ขอบหน้าของ Mappy เทียบกับบานพับหรือบานที่แสดง ไม่ใช้ช่วงประตูข้างหน้ากว้างอีกต่อไป การชนตอน swing 0 เริ่ม knock ทันที ส่วนการสัมผัสบานที่แสดงตอน swing 1 ใช้ `opening_knock_dir_` latch หนึ่งสเต็ปโดยยังให้การเดินของสเต็ปปัจจุบันจบก่อน
+- การถึงขอบพื้นระหว่างตาราง knock ยังเข้า `HopOffLedge` เหมือนบั๊ก CA แต่จุดสุดท้ายของตารางต้องเลยขอบจริงจึงจะ hop; ถ้าจบบนขอบพอดีจะกลับไปเดินตามบั๊ก DB
+- บันทึกหลักฐาน `$F047`, `$E6CF`-`$E75D`, `$EC5D`/`$EC66` และพฤติกรรมที่แก้ใน `docs/name-entry-play-fixes.md` กับ `knowledge/maps/states.yaml` ไม่ได้แก้ MAME หรือ master
+
+**ตรวจแล้ว**
+- `make reimpl` ผ่าน; เส้นทาง DB จาก `build/coverage-batch/r1.inputs` ตรงทั้ง 3,102 เฟรม (410-3511), `search-r1` ตรง 10,402 เฟรม, `search-name-entry-2500-r1` ตรง 3,126 เฟรม และ `name-entry` ช่วง CA ตรง 8,841 เฟรมถึง 9250
+- `tests/check_range_and_assets.py` ผ่านทั้งหมด และ `tests/check_scenarios.py --with-mame` ผ่านทั้งหมด รวมรหัสออก 0; ช่วง `name-entry` ที่เคยล้มผ่านครบทุกช่วง
+- `tests/check_state_catalog.py` ผ่าน (116 variables, 81 draw rules, 1,067 write sites, 24 sub-phases), `tests/check_coverage.py` ผ่าน 37 case และ `tests/check_trace_state.py` ผ่าน
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- การ push ยังค้างจากรอบก่อนเพราะ HTTPS ไม่มีข้อมูลรับรอง (`could not read Username for 'https://github.com'`); งานนี้ยังไม่ได้ลอง push ใหม่และไม่ได้ merge เข้า `reimpl`
+- เฟรมที่ยังข้ามใน `12500-r2`, บั๊ก E ใน `4500-r2`, การรู้จักบั๊ก E อัตโนมัติ และ coverage batch จากจุดเริ่มอื่นยังไม่เสร็จ
+
+**ข้อควรรู้**
+- `coverage-batch --reuse-search` ของเส้นทาง DB ภาพตรงทั้งหมดแต่ counter 5/6 เพิ่ม +0/+0 จึงไม่เก็บ case และ baseline ยังเป็น 2032/1627; ลบ input ชั่วคราว `search-name-entry-2500-r1-2` และ `db-name-entry-ca` ออกแล้ว ส่วน input ต้นทางยังอยู่ใน build artifact นอก Git
+- ผล `db-full-tests.log` ที่ถูกหยุดระหว่างทดลองเงื่อนไขขอบแบบเข้มเกินไปไม่ใช่ผลสุดท้าย; ผลสุดท้ายอยู่ใน `db-final-tests.log` และ `db-final-quick-checks.log` นอก Git
+
+**งานถัดไป** รัน coverage batch จากจุดเริ่มอื่น เก็บเฉพาะ case ที่เทียบภาพผ่านและเพิ่ม coverage จริง แล้วตรวจ skip ที่เหลือใน `12500-r2` และบั๊ก E ใน `4500-r2`; push เมื่อมีข้อมูลรับรองที่เหมาะสม
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-16
+
+### 2026-12-16: ใช้ MAME ที่อัปโหลด ยืนยันโค้ดหลัง merge และเตรียมรัน coverage ต่อ
+
+**สาขาและ commit ล่าสุด** `kimi/gathering-cases`, `75b6cd1`
+**ทำอะไรไป**
+- ใช้ MAME `0.289 (mame0289)` จากไฟล์ที่เจ้าของงานอัปโหลด โดยเก็บ executable ที่ `third_party/mame/mappy.bin` และใช้ wrapper `third_party/mame/mappy` เรียกผ่าน Ubuntu Noble runtime ที่แยกไว้ใน `/mnt/agents/mappy-like-work/noble-runtime/` ไม่ได้แก้ MAME หรือไลบรารีระบบ
+- ROM ทั้งสามสำเนามี SHA-256 `79c147f7fa1fda25bc0a67ee7e1632c340cebdbc27ad4ee546c4b8eba644d6cf` ตรงกัน MAME ตรวจ romset ผ่านแบบ best available (`58xx.bin` ยังเป็น NO GOOD DUMP KNOWN ตามสถานะของ dump)
+- อัด master `idle` 6,312 เฟรม และ `coin-start` 3,000 เฟรมจาก MAME ที่อัปโหลด ได้ stream SHA-256 ตรงกับไฟล์ใน Git แล้ว (`d42c2825...78cc40` และ `5dd4133a...9721f` ตามลำดับ)
+- ดึงข้อมูลล่าสุดและ fast-forward `reimpl` เข้า `kimi/gathering-cases` จาก `dc00dcd` ถึง `75b6cd1` ตามที่เจ้าของงานสั่ง ไม่ได้ merge กลับเข้า `reimpl` และไม่ได้แก้โค้ด CU/CV ซ้ำ
+
+**ตรวจแล้ว**
+- `make reimpl` ผ่าน
+- `tools/replay-check.py tests/masters/replays/search-r1.inputs` ตรงทั้ง 10,402 เฟรม และ `search-name-entry-2500-r1.inputs` ตรงทั้ง 3,126 เฟรม ยืนยันว่าโค้ดที่ merge เข้ามาแก้ CU/CV แล้ว
+- `tests/check_range_and_assets.py` ผ่านทั้งหมด (รหัสออก 0), `tests/check_scenarios.py --with-mame` ผ่าน, `tests/check_state_catalog.py` ผ่าน (116 variables, 81 draw rules, 1,067 write sites, 24 sub-phases), `tests/check_coverage.py` ผ่าน 37 case และ `tests/check_trace_state.py` ผ่าน
+- ตรวจสถานะ Git ก่อนบันทึกนี้: working tree สะอาด สาขาอยู่เหนือ `origin/kimi/gathering-cases` 9 commit
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- `git push origin kimi/gathering-cases` ไม่สำเร็จเพราะ HTTPS ไม่มีข้อมูลรับรอง (`could not read Username for 'https://github.com'`) commit ที่ merge เข้ามาจึงยังอยู่เฉพาะในเครื่อง
+- `build/coverage-batch/` ไม่มีผลค้นเดิม จึงใช้ `--reuse-search` ไม่ได้ในเครื่องนี้ ต้องค้นใหม่ตามที่ handoff ก่อนหน้าเตือนไว้ ยังไม่ได้รัน coverage batch รอบใหม่และยังไม่ได้เปลี่ยน baseline c5 2032 / c6 1627
+
+**ข้อควรรู้**
+- wrapper และ runtime อยู่นอก Git; ROM, master frames, disassembly และ build outputs ยังอยู่นอก Git ตามกติกา
+- ชุดตรวจเต็มใช้ MAME ตัวใหม่ผ่าน wrapper เดิมได้ ไม่จำเป็นต้องกลับไป compile MAME ในเครื่องนี้
+- เฟรมที่ `replay-search-name-entry-12500-r2` เคยข้าม 8184, 8240 และ 13899 ถูกเอาออกในงานที่ merge เข้ามาแล้ว
+
+**งานถัดไป** รัน coverage batch จากจุดเริ่มชุดเดิมโดยค้นใหม่เพราะผลค้นเดิมหาย แล้วเก็บเฉพาะ case ที่เทียบภาพผ่านและเพิ่ม coverage จริง จากนั้นตรวจเฟรมที่ยังข้ามใน `12500-r2` และบั๊ก E ใน `4500-r2`; push เมื่อมีข้อมูลรับรองที่เหมาะสม
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-16
+
 ### 2026-12-16: แก้บั๊ก CV และ CU (และป้ายคะแนนคลื่น)
 
 - merge `dc00dcd` เข้า `reimpl` แล้วก่อนเริ่ม (ตามที่เจ้าของงานสั่ง)

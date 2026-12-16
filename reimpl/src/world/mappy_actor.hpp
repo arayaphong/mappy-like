@@ -156,6 +156,8 @@ private:
     bool knock_hop_ = false;
     double knock_origin_wx_ = 0.0;
     int knock_dir_ = 0;
+    // A walking contact with the shown opening leaf is latched for one step before the knock.
+    int opening_knock_dir_ = 0;
     // Held this step by a shut door's hinge column: the column and the step he did not take.
     int door_held_col_ = -1;
     double door_held_next_wx_ = 0.0;
@@ -192,7 +194,7 @@ private:
     std::vector<Trampoline> entry_trampolines_;
     int pose_index() const;
     int rise_step() const;
-    int door_knock_dir(const std::vector<Door>& doors, bool standing) const;
+    int door_knock_dir(const std::vector<Door>& doors, bool standing);
     void begin_door_knock();
     int rise_pose_count() const;
     double rise_latch_sec_ = 0.0;

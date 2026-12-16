@@ -19,6 +19,31 @@
 
 ## บันทึก
 
+### 2026-12-16: แก้บั๊ก DB การชนประตูที่กำลังเปิดและการถึงขอบพื้นจุดสุดท้าย
+
+**สาขาและ commit ล่าสุด** `kimi/gathering-cases`, `74c0d13`
+**ทำอะไรไป**
+- แก้บั๊ก DB ใน `MappyActor`: การเดินชนประตูที่กำลังเปิดต้องใช้คอลัมน์ใต้ขอบหน้าของ Mappy เทียบกับบานพับหรือบานที่แสดง ไม่ใช้ช่วงประตูข้างหน้ากว้างอีกต่อไป การชนตอน swing 0 เริ่ม knock ทันที ส่วนการสัมผัสบานที่แสดงตอน swing 1 ใช้ `opening_knock_dir_` latch หนึ่งสเต็ปโดยยังให้การเดินของสเต็ปปัจจุบันจบก่อน
+- การถึงขอบพื้นระหว่างตาราง knock ยังเข้า `HopOffLedge` เหมือนบั๊ก CA แต่จุดสุดท้ายของตารางต้องเลยขอบจริงจึงจะ hop; ถ้าจบบนขอบพอดีจะกลับไปเดินตามบั๊ก DB
+- บันทึกหลักฐาน `$F047`, `$E6CF`-`$E75D`, `$EC5D`/`$EC66` และพฤติกรรมที่แก้ใน `docs/name-entry-play-fixes.md` กับ `knowledge/maps/states.yaml` ไม่ได้แก้ MAME หรือ master
+
+**ตรวจแล้ว**
+- `make reimpl` ผ่าน; เส้นทาง DB จาก `build/coverage-batch/r1.inputs` ตรงทั้ง 3,102 เฟรม (410-3511), `search-r1` ตรง 10,402 เฟรม, `search-name-entry-2500-r1` ตรง 3,126 เฟรม และ `name-entry` ช่วง CA ตรง 8,841 เฟรมถึง 9250
+- `tests/check_range_and_assets.py` ผ่านทั้งหมด และ `tests/check_scenarios.py --with-mame` ผ่านทั้งหมด รวมรหัสออก 0; ช่วง `name-entry` ที่เคยล้มผ่านครบทุกช่วง
+- `tests/check_state_catalog.py` ผ่าน (116 variables, 81 draw rules, 1,067 write sites, 24 sub-phases), `tests/check_coverage.py` ผ่าน 37 case และ `tests/check_trace_state.py` ผ่าน
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- การ push ยังค้างจากรอบก่อนเพราะ HTTPS ไม่มีข้อมูลรับรอง (`could not read Username for 'https://github.com'`); งานนี้ยังไม่ได้ลอง push ใหม่และไม่ได้ merge เข้า `reimpl`
+- เฟรมที่ยังข้ามใน `12500-r2`, บั๊ก E ใน `4500-r2`, การรู้จักบั๊ก E อัตโนมัติ และ coverage batch จากจุดเริ่มอื่นยังไม่เสร็จ
+
+**ข้อควรรู้**
+- `coverage-batch --reuse-search` ของเส้นทาง DB ภาพตรงทั้งหมดแต่ counter 5/6 เพิ่ม +0/+0 จึงไม่เก็บ case และ baseline ยังเป็น 2032/1627; ลบ input ชั่วคราว `search-name-entry-2500-r1-2` และ `db-name-entry-ca` ออกแล้ว ส่วน input ต้นทางยังอยู่ใน build artifact นอก Git
+- ผล `db-full-tests.log` ที่ถูกหยุดระหว่างทดลองเงื่อนไขขอบแบบเข้มเกินไปไม่ใช่ผลสุดท้าย; ผลสุดท้ายอยู่ใน `db-final-tests.log` และ `db-final-quick-checks.log` นอก Git
+
+**งานถัดไป** รัน coverage batch จากจุดเริ่มอื่น เก็บเฉพาะ case ที่เทียบภาพผ่านและเพิ่ม coverage จริง แล้วตรวจ skip ที่เหลือใน `12500-r2` และบั๊ก E ใน `4500-r2`; push เมื่อมีข้อมูลรับรองที่เหมาะสม
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-16
+
 ### 2026-12-16: ใช้ MAME ที่อัปโหลด ยืนยันโค้ดหลัง merge และเตรียมรัน coverage ต่อ
 
 **สาขาและ commit ล่าสุด** `kimi/gathering-cases`, `75b6cd1`

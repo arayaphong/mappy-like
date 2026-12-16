@@ -19,6 +19,25 @@
 
 ## บันทึก
 
+### 2026-12-16: push สาขา gathering-cases ติดข้อมูลรับรอง HTTPS จึงยังไม่ merge เข้า reimpl
+
+**สาขาและ commit ล่าสุด** `kimi/gathering-cases`, `01343fe`
+**ทำอะไรไป**
+- ได้รับอนุญาตให้ push `kimi/gathering-cases` แล้ว merge เข้า `reimpl`; ตรวจ working tree ก่อน push ว่าสะอาดและ HEAD อยู่ที่ `01343fe`
+- รัน `git push -u origin kimi/gathering-cases` แต่ GitHub ปฏิเสธการเริ่ม push เพราะอ่านชื่อผู้ใช้ HTTPS ไม่ได้; ไม่ได้พยายามหาทางเลี่ยงข้อมูลรับรองและไม่ได้ merge เข้า `reimpl`
+
+**ตรวจแล้ว**
+- คำสั่ง push จบด้วยรหัสออก 128 และข้อความ `fatal: could not read Username for 'https://github.com': No such device or address`
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยัง push ไม่สำเร็จและยังไม่ได้ merge เข้า `reimpl`; ไม่ได้รันชุดทดสอบเกมซ้ำเพราะรอบนี้ไม่มีการแก้โค้ดเกม
+
+**ข้อควรรู้** งาน DC ที่ผ่านการตรวจยังอยู่ใน local branch `kimi/gathering-cases`; เมื่อมีข้อมูลรับรอง GitHub ที่ถูกต้องให้ push ก่อน แล้วจึงดำเนินการ merge ตามคำอนุญาตของเจ้าของงาน
+
+**งานถัดไป** รอการเชื่อมต่อข้อมูลรับรอง GitHub แล้ว push และ merge ตามลำดับที่ขอ
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-16
+
 ### 2026-12-16: แก้บั๊ก DC เฟรม blink ของ Meowky ที่ถูกคลื่นจับ
 
 **สาขาและ commit ล่าสุด** `kimi/gathering-cases`, `1302732`

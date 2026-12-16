@@ -465,14 +465,15 @@ void MansionWorld::catch_up_shown() {
     for (CatActor& cat : cats_) {
         cat.capture_shown();
     }
+    // The cats find Mappy a step ahead of the game, which still counts its trap floors once
+    // and, after the cats in that frame, draws one more frame of every trampoline's bounce
+    // (the first, for a cat that took it then).
+    const bool catch_tail = catch_trap_tail_pending_;
     for (Trampoline& tr : trampolines_) {
-        // A cat took it on the step Mappy was caught: the game's trampoline task, after the
-        // cats in that frame, already draws the first frame of the bounce.
-        if (tr.capture_shown()) {
+        if (tr.capture_shown() || catch_tail) {
             tr.task_step();
         }
     }
-    // The cats find Mappy a step ahead of the game, which still counts its trap floors once.
     if (catch_trap_tail_pending_) {
         catch_trap_tail_pending_ = false;
         for (TrapFloor& tf : trap_floors_) {

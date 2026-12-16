@@ -7365,14 +7365,14 @@ draw_rules:
   - id: goro.sprite
     object: goro
     derived_from: [meowky.x, meowky.y, meowky.tile, meowky.offscreen, goro.sprite_slot]
-    rule: "Task 11 ($C57B), after Goro's routine: inside the scroll window his tile (byte 10), colour (11) and flip (12) go to his sprite slot ($111C, or $1100 under the items), position from $F234 with y in $13E3; outside, the slot's +$80 byte is cleared"
+    rule: "Task 11 ($C57B), after Goro's routine: inside the scroll window his tile (byte 10), colour (11) and flip (12) go to his sprite slot ($111C, or $1100 under the items), position from $F234 with y in $13E3; outside, the slot's +$80 byte is cleared. When a fresh rising count $00 becomes $FF as the aim begins, the raster catches up that rising tile 5 and rise position for one draw before showing the aimed tile $0F"
     writer_pcs: ["$C5C1", "$C5C5", "$C5C9", "$C5D1"]
     confidence: verified
-    evidence: ["$C59B-$C5DA", "idle 3703-5264 ($111C), 3770-4290 ($1100)", "coin-start 876-2999"]
+    evidence: ["$C59B-$C5DA", "idle 3703-5264 ($111C), 3770-4290 ($1100)", "coin-start 876-2999", "wave-clear 5676-5679: counter $00->$FF, object/shadow tile $0F at 5678 but hardware sprite $179C = $0D, hardware position $D69F at 5678-5679, then hardware tile $0F; bug DF"]
     reimpl:
       object: CatActor
       property: emit_draw()
-      note: "Sprite from sprites/goro.png by select_sprite_frame(); behind_items_ puts him before the items"
+      note: "Sprite from sprites/goro.png by select_sprite_frame(); behind_items_ puts him before the items. catch_up_rise_picture_ defers only the fresh-count rising draw when Goro takes his aim; it does not change his animation counter, world position, AI timing or physics"
     params: []
   - id: goro.surprise_sign
     object: goro

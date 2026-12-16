@@ -278,6 +278,7 @@ private:
     double dip_duration_sec_ = 0.0;
     TrampolineDipPath dip_path_;
     bool aim_latch_done_ = false;
+    bool catch_up_rise_picture_ = false;
     double rise_tick_sec_ = 0.0;  // time toward the next whole rise step after the aim latch
     double knock_origin_wx_ = 0.0;
     int knock_dir_ = -1;

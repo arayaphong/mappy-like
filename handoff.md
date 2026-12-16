@@ -19,6 +19,29 @@
 
 ## บันทึก
 
+### 2026-12-16: แก้บั๊ก DF ท่า Goro หนึ่งเฟรมก่อนเล็งออกจากแทรมโพลีน
+
+**สาขาและ commit ล่าสุด** `reimpl`, `b261ec6`
+**ทำอะไรไป**
+- ฟื้น working tree ที่ถูกขัดจังหวะโดยเชื่อม `.git` กลับไปยัง gitdir ที่เก็บไว้นอก repository; commit DD `4d968ed`, DE `b261ec6` และงาน DF ที่ยังไม่ commit ยังอยู่ครบ ไม่ได้ reset ไปที่ remote และไม่ได้แก้ MAME
+- ตรวจ `wave-clear` 5678 จาก raster, object/shadow tile, hardware sprite และ counter: ที่ 5678 object/shadow เป็น `$0F` แต่ hardware `$179C` ยังเป็น `$0D`; ตำแหน่ง `$D69F` คงเดิมถึง 5679 จึงเปลี่ยนเป็น `$0F`. ช่วง 5676-5677 counter เป็น `$00 -> $FF` ทำให้เกิด rising tile 5 ก่อนท่าเล็ง ส่วนช่วง 5658-5659 ที่ผ่านเดิมใช้ `$EE -> $ED` ซึ่งไม่เขียนท่าใหม่
+- ทดลองกลับลำดับวาดแมวแล้วเสีย 41 เฟรม, การคงท่าเดิมยังผิดที่ 5659/5678 และการ catch-up ทุก counter ที่ due ทำ `12500-r2` เสีย 6 เฟรม จึงปฏิเสธทั้งหมดและ revert การทดลอง
+- เพิ่ม `catch_up_rise_picture_` เฉพาะ Goro ที่เริ่มเล็งจาก `TrampolineRise` ด้วย `anim_count_ == 0`: draw ถัดไปใช้ท่า 5 หน้าตรงและตำแหน่งขึ้นก่อนหนึ่งสเต็ป แล้ว draw ต่อไปกลับท่าเล็ง ไม่เปลี่ยน counter, ตำแหน่งโลก, AI timing หรือฟิสิกส์; ถอด skip 5678 และเพิ่มเอกสารบั๊ก DF, กฎ `goro.sprite` และ verifier v3 โดยคง v1/v2 ไว้
+
+**ตรวจแล้ว**
+- ช่วง 5650-5700 ตรง 51 เฟรม; `wave-clear` ตรง 981 เฟรม (5020-6000 โดยไม่ข้าม 5678), `12500-r2` ตรง 14,014 เฟรม และ `name-entry` ตรง 13,543 เฟรม (7774 + 55 + 5714)
+- `make -C reimpl -j2`, `tests/check_state_catalog.py` (116 variables, 81 draw rules, 1,067 write sites, 24 sub-phases), `tests/check_coverage.py`, `tests/check_trace_state.py` และ `python3 verifier/v3/verify.py --phase goro` ผ่าน; verifier ยืนยัน target compared 1, target skipped 0, compared count 981 และ `git diff --check` รหัสออก 0
+- อัดภาพ `idle` และ `coin-start` ใหม่โดยไม่ใช้ `--update`: ได้ 6,312/3,000 เฟรมและ 3,203/1,139 ภาพตามลำดับ ทั้งสองชุด `Matches` SHA-256 เดิม จากนั้น `tests/check_scenarios.py --with-mame` ผ่านทุกข้อ และ `tests/check_range_and_assets.py` จบรหัสออก 0 พร้อม `All range-comparison and asset-rip checks passed.` รวม `wave-clear` 981 เฟรม
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- เหลือสืบและแก้บั๊ก E ส่วยเหลือตามลำดับ; BR ยังเว้นตามคำสั่งเพราะกระทบ input timing ทุกฉาก งาน DD, DE และ DF ยังไม่ได้ push
+
+**ข้อควรรู้** รอบแรกหลังฟื้น repository `check_scenarios --with-mame` ล้มเพราะไม่มี stored raster ของ `idle` ไม่ใช่เพราะภาพเปลี่ยน; การอัด `idle`/`coin-start` ใหม่ตาม digest เดิมแก้สภาพแวดล้อมนี้แล้ว diagnostic และ log อยู่ใน `build/goro-5678/` นอก Git ส่วน raw ROM, master frames, disassembly และ build outputs ไม่เข้า Git
+
+**งานถัดไป** ตรวจบั๊ก E ที่ยังข้ามอยู่จาก raster และขั้นตอนสร้างบ้าน โดยไม่เริ่ม BR และไม่ push โดยไม่ได้รับอนุญาต
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-16
+
 ### 2026-12-16: แก้บั๊ก DE ท่าตกสอง draw แรกของ Mappy หลังเด้งเพดาน
 
 **สาขาและ commit ล่าสุด** `reimpl`, `4d968ed`

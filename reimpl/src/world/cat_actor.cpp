@@ -256,6 +256,7 @@ void CatActor::reset() {
     dip_start_uy_ = kBottomFloorUy;
     dip_duration_sec_ = 0.0;
     aim_latch_done_ = false;
+    catch_up_rise_picture_ = false;
     rise_tick_sec_ = 0.0;
     knock_origin_wx_ = 0.0;
     knock_dir_ = -1;
@@ -607,6 +608,8 @@ void CatActor::begin_shaft_fall(double center_wx, double start_uy) {
 }
 
 void CatActor::begin_aimed_rise(int dir) {
+    catch_up_rise_picture_ = kind_ == Kind::Goro && control_mode_ == ControlMode::LiveAi
+        && state_ == State::TrampolineRise && shown_.valid && anim_count_ == 0;
     arc_dir_ = (dir >= 0) ? 1 : -1;
     facing_right_ = (arc_dir_ > 0);
     state_ = State::AimedRise;
@@ -1789,12 +1792,21 @@ void CatActor::step_dip(LiveUpdateContext& ctx) {
 void CatActor::capture_shown() {
     shown_.wx = wx_;
     shown_.uy = uy_;
-    shown_.frame = select_sprite_frame();
+    // A fresh rising count still has its first draw due when Goro takes his aim. Catch up
+    // that rising draw before the aimed picture; the actor's counter and movement are unchanged.
+    const bool catch_up_rise = catch_up_rise_picture_ && shown_.valid;
+    catch_up_rise_picture_ = false;
+    const int rise_count = (anim_count_ - 1) & 0xFF;
+    shown_.frame = catch_up_rise ? 4 + ((rise_count & 4) >> 2) : select_sprite_frame();
+    if (catch_up_rise) {
+        shown_.uy = uy_ - shaft_speed_px_per_sec_ * kSimStepSec;
+    }
     const bool counted = control_mode_ == ControlMode::LiveAi
         && (state_ == State::Walk || state_ == State::HopOffLedge || state_ == State::ShaftFall
             || state_ == State::TrampolineDip || state_ == State::TrampolineRise);
-    shown_.flip = ((state_ == State::SweptByWave || state_ == State::ChimneyWait)
-                   && control_mode_ == ControlMode::LiveAi)
+    shown_.flip = catch_up_rise ? false
+        : ((state_ == State::SweptByWave || state_ == State::ChimneyWait)
+           && control_mode_ == ControlMode::LiveAi)
         ? frozen_flip_
         : (counted ? anim_flip_ : facing_right_);
     // A cat the wave carried off waits on top of the chimney, still in its swept picture,

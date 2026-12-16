@@ -19,6 +19,27 @@
 
 ## บันทึก
 
+### 2026-12-16: เชื่อม GitHub CLI แล้ว push และ merge gathering-cases เข้า reimpl สำเร็จ
+
+**สาขาและ commit ล่าสุด** `reimpl`, `627dfaa`
+**ทำอะไรไป**
+- ติดตั้ง GitHub CLI จาก Debian อย่างเป็นทางการและเชื่อมบัญชี `arayaphong` ผ่าน device authorization โดยเจ้าของบัญชีเป็นผู้ยืนยันในเว็บ จากนั้นตั้งค่า Git HTTPS credential ด้วย `gh auth setup-git`
+- push `kimi/gathering-cases` ที่ `329bcf5` ขึ้น remote สำเร็จ; ตรวจ `origin/reimpl` ล่าสุดแล้วพบว่าไม่มี commit ที่สาขางานขาด และมี 5 commits ที่จะเข้า `reimpl`
+- merge `kimi/gathering-cases` เข้า `reimpl` แบบ `--no-ff` โดยไม่มี conflict ได้ merge commit `627dfaa` และ push ขึ้น `origin/reimpl` สำเร็จ; ไม่ได้ merge กลับเข้าสาขางาน
+
+**ตรวจแล้ว**
+- `gh auth status` ยืนยันบัญชี `arayaphong` และ scope `repo`; คำสั่ง push ของทั้งสองสาขาสำเร็จ และ working tree สะอาดหลัง merge
+- ไม่ได้รันชุดทดสอบเกมซ้ำในงานบริหาร Git นี้; ผลทดสอบของโค้ดที่ merge อยู่ในรายการบั๊ก DC และรายการก่อนหน้า
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- คำสั่ง push และ merge เสร็จครบแล้ว; skip ที่เหลือของ replay และ coverage ยังเป็นงานเดิม ไม่ได้ขยายในรอบนี้
+
+**ข้อควรรู้** GitHub Plugin และ Git CLI ใช้การยืนยันตัวตนแยกกัน; รอบนี้เชื่อม Git CLI สำเร็จแล้ว จึงสามารถ push ผ่าน HTTPS ได้โดยไม่เก็บ token ใน repository
+
+**งานถัดไป** ไม่มีงานค้างจากคำสั่ง push และ merge นี้
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-16
+
 ### 2026-12-16: push สาขา gathering-cases ติดข้อมูลรับรอง HTTPS จึงยังไม่ merge เข้า reimpl
 
 **สาขาและ commit ล่าสุด** `kimi/gathering-cases`, `01343fe`

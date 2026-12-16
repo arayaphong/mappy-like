@@ -1394,7 +1394,10 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                     hit_by_door(shut_dir, true);
                     return;
                 }
-                if (d.is_closing() && (d.has_swung_shut() || move_dir_ == shut_dir)) {
+                // A cat walking the way it shuts is met only on the door's first shutting
+                // step as the cat sees it (the door works after the cats: frame 4 here).
+                if (d.is_closing() && (d.has_swung_shut() || move_dir_ == shut_dir)
+                    && (move_dir_ != shut_dir || d.swing_frame() <= 4)) {
                     const double col_wx = (move_dir_ < 0 && !d.opens_right()) ? d.wx() : hinge;
                     const bool in_swing = (move_dir_ < 0)
                         ? (whole_wx >= col_wx + 1.0 && whole_wx < col_wx + 25.0)

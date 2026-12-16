@@ -27,9 +27,52 @@
 - ป้ายคะแนนคลื่นหยุดเปลี่ยนสีช้าหนึ่งสเต็ปเพราะทศนิยม (เผื่อ 1e-6)
 - `replay-search-name-entry-2500-r1` และ `replay-search-r1` ตรงจนจบไฟล์ `replay-search-name-entry-12500-r2` ไม่ต้องข้าม 8184, 8240, 13899 แล้ว coverage ไม่เพิ่ม (c5 2032 c6 1627)
 - ตรวจแล้ว: `check_range_and_assets` ผ่านทั้งหมด, `check_coverage`, `check_state_catalog` ผ่าน
-- ต่อไป: ที่ข้ามไว้ใน 12500-r2 (10676, 10888-10920, 11071/11255/14240 ท่าตกหลังเด้งเพดาน, 13294) และบั๊ก E ใน 4500-r2 รัน batch ชุดเดิมซ้ำด้วย `--reuse-search` ยังไม่ merge งานนี้เข้า `reimpl` (ต้องถามเจ้าของงาน)
+- ต่อไป: ที่ข้ามไว้ใน 12500-r2 (10676, 10888-10920, 11071/11255/14240 ท่าตกหลังเด้งเพดาน, 13294) และบั๊ก E ใน 4500-r2 รัน batch ชุดเดิมซ้ำด้วย `--reuse-search` merge เข้า `reimpl` แล้วตามที่เจ้าของงานสั่ง (รวม commit เอกสาร `--scale` จาก session VS Code ที่อยู่บน `reimpl` ก่อนหน้า, handoff ขัดกันแค่ลำดับรายการ เก็บไว้ทั้งหมด)
 
 — ลายเซ็น: Claude (Opus 5.5), Claude Code บน cloud, 2026-12-16, https://claude.ai/code/session_01LBrBzhFkmiB8FkYcGj67zM
+### 2026-12-16: Push สาขา reimpl
+
+**สาขาและ commit ล่าสุด** `reimpl`, `8e8bcd1`
+**ทำอะไรไป** push commit ในเครื่อง 3 รายการขึ้น `origin/reimpl` สำเร็จ (`dc00dcd..8e8bcd1`)
+**ตรวจแล้ว** `git push origin reimpl` สำเร็จ; `git status --short --branch` แสดง `reimpl...origin/reimpl` ไม่มี commit ค้าง
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ไม่มี
+**ข้อควรรู้** รายการ handoff นี้ถูกเพิ่มหลัง push และจะถูกรวมใน commit/push ถัดไป
+**งานถัดไป** ไม่มี
+
+— ลายเซ็น: AI assistant using Copilot SDK in VS Code, ผ่านเครื่องมือ workspace, 2026-12-16, session `4cf02ae1-aabd-42e4-908e-fdf38edede71`
+
+### 2026-12-16: ระบุขนาดจริงใน help ของ --scale
+
+**สาขาและ commit ล่าสุด** `reimpl`, `2c7edf6`
+**ทำอะไรไป** เพิ่มคำอธิบาย `1 = actual size` ในข้อความ `--help` ของ `--scale`; ปรับตารางตัวเลือกใน `reimpl/README.md` ให้ระบุ `1` = ขนาดจริง
+**ตรวจแล้ว** `make reimpl` ผ่าน; `./reimpl/mappy --help` แสดง `--scale <N> ... (1 = actual size, default: 3)` ตามคาด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ไม่ได้ทดลองเปิดหน้าต่างเกม
+**ข้อควรรู้** ใช้ `--scale 1` เพื่อแสดงที่ขนาดจริง
+**งานถัดไป** ไม่มี
+
+— ลายเซ็น: AI assistant using Copilot SDK in VS Code, ผ่านเครื่องมือ workspace, 2026-12-16, session `4cf02ae1-aabd-42e4-908e-fdf38edede71`
+
+### 2026-12-16: วิธีเปิดเกมขนาดจริง
+
+**สาขาและ commit ล่าสุด** `reimpl`, `1ba0797`
+**ทำอะไรไป** ยืนยันจาก `reimpl/README.md` ว่า `--scale 1` ใช้เปิดเกมที่ขนาดจริง (1x)
+**ตรวจแล้ว** ตรวจตัวเลือก `--scale N` และค่าเริ่มต้น 3 ใน README; ไม่ได้รันเกม
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ไม่ได้ทดลองเปิดหน้าต่างจริง
+**ข้อควรรู้** ใช้ `./reimpl/mappy --scale 1` จาก root หรือ `./mappy --scale 1` ใน `reimpl/`
+**งานถัดไป** ไม่มี
+
+— ลายเซ็น: AI assistant using Copilot SDK in VS Code, ผ่านเครื่องมือ workspace, 2026-12-16, session `4cf02ae1-aabd-42e4-908e-fdf38edede71`
+
+### 2026-12-16: คำสั่งบิลด์และรัน reimpl
+
+**สาขาและ commit ล่าสุด** `reimpl`, `dc00dcd`
+**ทำอะไรไป** ตรวจคำสั่งบิลด์และรันจาก `reimpl/README.md`: ใช้ `make` ใน `reimpl/` แล้วรัน `./mappy` จากโฟลเดอร์เดียวกัน
+**ตรวจแล้ว** อ่าน `reimpl/README.md` และ `reimpl/Makefile`; ยืนยัน target `all` สร้าง `mappy` (ไม่ได้รัน build หรือเกม)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ไม่ได้ตรวจ dependency หรือทดลองรันจริง
+**ข้อควรรู้** เกมเปิดหน้าต่าง จึงต้องใช้เครื่องที่มีจอ; assets จะถูกหาโดยอัตโนมัติจากตำแหน่ง executable
+**งานถัดไป** ไม่มี
+
+— ลายเซ็น: AI assistant using Copilot SDK in VS Code, ผ่านเครื่องมือ workspace, 2026-12-16, session `4cf02ae1-aabd-42e4-908e-fdf38edede71`
 
 ### 2026-12-15: แก้บั๊ก DA
 

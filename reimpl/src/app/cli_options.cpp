@@ -115,7 +115,7 @@ void print_cli_usage(std::ostream& out, const char* argv0) {
         << "  -h, --help                   Show this help message and exit\n"
         << "  --scene <name>               Start directly at a named scene\n"
         << "  --round <N>                  Starting round in playable mode (1..99, default: 1)\n"
-        << "  --scale <N>                  Window integer scale factor (default: 3, min: 1)\n"
+        << "  --scale <N>                  Window integer scale factor (1 = actual size, default: 3)\n"
         << "  --fps <N>                    Explicit FPS cap in windowed mode (0 = VSync, default: 0)\n"
         << "  --no-vsync                   Disable VSync (with --fps 0, runs uncapped)\n"
         << "  --assets <dir>               Path to assets directory (default: auto-detected assets/)\n"

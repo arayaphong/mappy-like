@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-16: คำสั่งบิลด์และรัน reimpl
+
+**สาขาและ commit ล่าสุด** `reimpl`, `dc00dcd`
+**ทำอะไรไป** ตรวจคำสั่งบิลด์และรันจาก `reimpl/README.md`: ใช้ `make` ใน `reimpl/` แล้วรัน `./mappy` จากโฟลเดอร์เดียวกัน
+**ตรวจแล้ว** อ่าน `reimpl/README.md` และ `reimpl/Makefile`; ยืนยัน target `all` สร้าง `mappy` (ไม่ได้รัน build หรือเกม)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ไม่ได้ตรวจ dependency หรือทดลองรันจริง
+**ข้อควรรู้** เกมเปิดหน้าต่าง จึงต้องใช้เครื่องที่มีจอ; assets จะถูกหาโดยอัตโนมัติจากตำแหน่ง executable
+**งานถัดไป** ไม่มี
+
+— ลายเซ็น: AI assistant using Copilot SDK in VS Code, ผ่านเครื่องมือ workspace, 2026-12-16, session `4cf02ae1-aabd-42e4-908e-fdf38edede71`
+
 ### 2026-12-15: แก้บั๊ก DA
 
 - merge `1e15a3e` เข้า `reimpl` แล้ว (fast-forward ตามที่เจ้าของงานสั่ง)

@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-16: Push สาขา reimpl
+
+**สาขาและ commit ล่าสุด** `reimpl`, `8e8bcd1`
+**ทำอะไรไป** push commit ในเครื่อง 3 รายการขึ้น `origin/reimpl` สำเร็จ (`dc00dcd..8e8bcd1`)
+**ตรวจแล้ว** `git push origin reimpl` สำเร็จ; `git status --short --branch` แสดง `reimpl...origin/reimpl` ไม่มี commit ค้าง
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ไม่มี
+**ข้อควรรู้** รายการ handoff นี้ถูกเพิ่มหลัง push และจะถูกรวมใน commit/push ถัดไป
+**งานถัดไป** ไม่มี
+
+— ลายเซ็น: AI assistant using Copilot SDK in VS Code, ผ่านเครื่องมือ workspace, 2026-12-16, session `4cf02ae1-aabd-42e4-908e-fdf38edede71`
+
 ### 2026-12-16: ระบุขนาดจริงใน help ของ --scale
 
 **สาขาและ commit ล่าสุด** `reimpl`, `2c7edf6`

@@ -7108,14 +7108,14 @@ draw_rules:
   - id: mappy.shaft_pose
     object: mappy
     derived_from: [mappy.state, mappy.anim_counter]
-    rule: "Fall start tile 4; falling or rising with no direction the counter counts down and when its bit 1 is set the tile is 4 + bit 2 (4 and 5 by turns, every 4 frames) with flip 0; leaving the shaft tile 7 ($19 while the round-start tune plays); landing on a floor tile 0 for one frame, then the stand pose"
+    rule: "Fall start tile 4; falling or rising with no direction the counter counts down and when its bit 1 is set the tile is 4 + bit 2 (4 and 5 by turns, every 4 frames) with flip 0. After a ceiling the first fall draw holds tile 4 and the second catches up with the pose selected by the first fall count, then the regular sequence continues; leaving the shaft tile 7 ($19 while the round-start tune plays); landing on a floor tile 0 for one frame, then the stand pose"
     writer_pcs: ["$E841", "$E8F4", "$EA9C", "$EACD", "$EBF9"]
     confidence: verified
-    evidence: ["$E83C-$E841", "$E8E0-$E8F4", "$EA88-$EA9C", "$EABD-$EACD", "$EBF6-$EBF9", "idle 2070-2177", "coin-start 1206 ($19)", "name-entry 11060-11070, 11244-11254 (bug CK)", "coin-start with the bonus round reached by poke (1450:2031=01,2032=01) 2120-2445: $2017 f6 at the landing and through the dip and hold, f5 on the first rise step; 2410-2411 two sink steps through the torn trampoline with no count, 2412 fall start tile 4"]
+    evidence: ["$E83C-$E841", "$E8E0-$E8F4", "$EA88-$EA9C", "$EABD-$EACD", "$EBF6-$EBF9", "idle 2070-2177", "coin-start 1206 ($19)", "name-entry 11060-11070, 11244-11254 (bug CK)", "bug DE: $E82D-$E841 enters state 5 with tile 4 before the first count; 11071 counter/tile $D3/4, 11255-11256 $2C/$2B tile 4, 14240-14241 $A6/$A5 tile 5 while the 14240 raster still shows tile 4", "coin-start with the bonus round reached by poke (1450:2031=01,2032=01) 2120-2445: $2017 f6 at the landing and through the dip and hold, f5 on the first rise step; 2410-2411 two sink steps through the torn trampoline with no count, 2412 fall start tile 4"]
     reimpl:
       object: MappyActor
       property: null
-      note: "emit_draw: ShaftFall/FallThrough 4/5 every 4 steps, TrampolineDip 4, rise 7 or 4/5, BounceToFloor 7. Ceiling bounce pose uses the counter before the bounce's first step. BonusRoundScene keeps the same counter (anim_count_, advance_pose): it counts on each fall and rise step, not on the landing, dip, hold, ceiling bounce or the two sink steps through a torn trampoline; the fall after the ceiling, a balloon pop or a tear starts in pose 4 with no count (bonus round 3, MAME 2120-2700)"
+      note: "emit_draw: ShaftFall/FallThrough 4/5 every 4 steps, TrampolineDip 4, rise 7 or 4/5, BounceToFloor 7. Ceiling bounce pose uses the counter before the bounce's first step; after the ceiling, ShaftFall holds pose 4 on step 0, uses counter_pose(-ceiling_pose_count_, 1, 4) on step 1, then resumes fall_pose(fall_pose_base_ + step). BonusRoundScene keeps the same counter (anim_count_, advance_pose): it counts on each fall and rise step, not on the landing, dip, hold, ceiling bounce or the two sink steps through a torn trampoline; the fall after the ceiling, a balloon pop or a tear starts in pose 4 with no count (bonus round 3, MAME 2120-2700)"
     params:
       - {name: fall_pose_period, rom: 8, rom_unit: frame, reimpl: 0.132, reimpl_unit: s, evidence: ["$E8E6"]}
   - id: goro.floor_pose

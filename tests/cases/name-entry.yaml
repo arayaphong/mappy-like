@@ -3,10 +3,8 @@ scenario: name-entry
 mame_poke: []
 # Real play from power-on; 13955-15299 (the name entry to the title) is the case name-entry-tail.
 compare: pixel-diff
-compared: [410-8183, 8185-8239, 8241-11070, 11072-11254, 11257-13954]
+compared: [410-8183, 8185-8239, 8241-13954]
 skip:
   - {frame: 8184, reason: "Meowky เล็งออกจากแทรมโพลีนช้ากว่าเกมหนึ่งสเต็ป (แบบบั๊ก BR)"}
   - {frame: 8240, reason: "Meowky เล็งออกจากแทรมโพลีนช้ากว่าเกมหนึ่งสเต็ป (แบบบั๊ก BR)"}
-  - {frame: 11071, reason: "ท่าตกของ Mappy หลังเด้งเพดาน (ต่างแค่ภาพ)"}
-  - {frame: 11255-11256, reason: "ท่าตกของ Mappy หลังเด้งเพดาน (ต่างแค่ภาพ)"}
 cat_choices: tests/masters/name-entry.cat-choices

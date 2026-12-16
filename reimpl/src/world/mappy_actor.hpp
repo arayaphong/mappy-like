@@ -163,6 +163,8 @@ private:
     double door_held_next_wx_ = 0.0;
     bool rebound_flip_ = false;
     int ceiling_pose_count_ = 0;
+    // A ceiling exit has two held/catch-up draws before the regular falling sequence.
+    bool fall_from_ceiling_ = false;
     int target_floor_idx_ = 0;
     double bounce_base_uy_ = 240.0;
     int rise_aim_dir_ = 0;

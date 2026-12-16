@@ -1,3 +1,4 @@
 # Verifier index
 
 - 2026-12-16T20:12:08+08:00 — `v1/`: first slice, Meowky chimney offset at 10888–10920. Checks branch/case invariants and records every run; acceptance also requires real MAME comparisons, build/regressions, documentation, and commit. No prior version.
+- 2026-12-16T20:39:08+08:00 — `v2/`: second slice, Mappy falling poses at 11071, 11255–11256, and 14240. Adds target-specific coverage/count checks for the two replay cases and preserves v1 unchanged.

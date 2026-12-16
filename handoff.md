@@ -19,6 +19,29 @@
 
 ## บันทึก
 
+### 2026-12-16: แก้บั๊ก DE ท่าตกสอง draw แรกของ Mappy หลังเด้งเพดาน
+
+**สาขาและ commit ล่าสุด** `reimpl`, `4d968ed`
+**ทำอะไรไป**
+- ตรวจ raster, object tile และ counter ของรอบตกจากเพดานทั้ง 10887, 11071, 11255-11256 และ 14240; ความต่างเป็นเพียง 24 พิกเซลของแขน Mappy ตำแหน่งและฟิสิกส์ตรง
+- ยืนยันจาก `$E82D-$E841` ว่า ceiling exit บังคับ tile 4 ก่อนการนับครั้งแรก และ `$E8E0-$E8F4` ลด counter แล้วเลือก tile จาก bit 1/bit 2; แยกกรณี 11256 ที่คง tile 4 จาก 14241 ที่คง tile 5 ได้ตาม counter จริง
+- แก้ `MappyActor::pose_index` ให้ draw แรกหลังเพดานเป็น pose 4, draw ที่สองใช้ pose จากการนับครั้งแรก และ draw ถัดไปใช้ลำดับเดิม; ไม่เลื่อน base ทั้งช่วงซึ่งเคยทำ 11051 เสีย และไม่เปลี่ยนตำแหน่งหรือฟิสิกส์
+- ถอด skip 11071 และ 11255-11256 จาก `name-entry`, ถอด skip เดียวกันรวม 14240 จาก `12500-r2`; บันทึกบั๊ก DE และกฎใน `mappy.shaft_pose`, เพิ่ม `verifier/v2` โดยคง v1 ไว้ไม่แก้
+
+**ตรวจแล้ว**
+- `tools/poke-master.py compare` ช่วง 11050-11085 (36 เฟรม), 11240-11270 (31), 14225-14250 (26) และ regression 10870-10930 (61) ตรงทั้งหมด
+- `name-entry` ตรง 13,543 เฟรม (7774 + 55 + 5714) และ `12500-r2` ตรง 14,014 เฟรมต่อเนื่อง 410-14423 หลังถอด skip; verifier v2 ยืนยัน target compared 3/3 และ 4/4, target skipped 0 และจำนวนเฟรมเดียวกัน
+- `make -C reimpl -j2`, `tests/check_state_catalog.py`, `tests/check_coverage.py`, `tests/check_trace_state.py`, `tests/check_scenarios.py --with-mame` ผ่าน; `tests/check_range_and_assets.py` รหัสออก 0 พร้อม `All range-comparison and asset-rip checks passed.`; `git diff --check` ผ่าน
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ลำดับถัดไปคือ Goro หนึ่งเฟรมที่ `wave-clear` 5678 แล้วจึงบั๊ก E ส่วยเหลือ; commit ของ DD และ DE ยังไม่ได้ push
+
+**ข้อควรรู้** diagnostic ล่าสุดอยู่ใน `build/mappy-falls/` นอก Git; log แบบ state-only ไม่เรียก `pose_index()` จึงต้องเปิด `--trace-av` เมื่อสืบท่าที่ render จริง และรอบ 10887 ต้องใช้เป็น regression ของกฎนี้ทุกครั้ง
+
+**งานถัดไป** ตรวจ Goro ที่ `wave-clear` เฟรม 5678 จาก raster และ sprite state โดยไม่เริ่มงาน BR
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-16
+
 ### 2026-12-16: แก้บั๊ก DD ท่า blink ดับค้างของ Meowky ในปล่องที่ 10888-10920
 
 **สาขาและ commit ล่าสุด** `reimpl`, `18145d5`

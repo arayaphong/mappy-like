@@ -322,6 +322,7 @@ void MappyActor::update(double dt_sec,
         && state_ != State::TrampolineRise && state_ != State::WallRebound
         && state_ != State::FallThrough) {
         rebound_fall_ = false;
+        fall_from_ceiling_ = false;
     }
     if (state_ == State::Hidden || dt_sec <= 0.0) {
         return;
@@ -680,6 +681,7 @@ void MappyActor::update(double dt_sec,
                 rebound_fall_ = false;
                 // The falling poses go on from the count before the bounce's first step.
                 fall_pose_base_ = ceiling_pose_count_ - 1;
+                fall_from_ceiling_ = true;
                 return;
             }
             uy_ = ceiling_base_uy_ + sample_scalar(kCeilingBounceDy, state_sec_);
@@ -1102,8 +1104,12 @@ int MappyActor::pose_index() const {
 
             case State::ShaftFall: {
                 const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
-                // After a wall rebound the counter goes on down from 0.
-                sp = rebound_fall_ ? counter_pose(0, step, 4) : fall_pose(fall_pose_base_ + step);
+                // A ceiling exit holds pose 4 for the first fall draw. The second draw catches
+                // up with the pose selected by that fall's first count; later draws go on as usual.
+                sp = rebound_fall_ ? counter_pose(0, step, 4)
+                    : (fall_from_ceiling_ && step == 0) ? 4
+                    : (fall_from_ceiling_ && step == 1) ? counter_pose(-ceiling_pose_count_, 1, 4)
+                    : fall_pose(fall_pose_base_ + step);
                 break;
             }
 

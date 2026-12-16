@@ -660,6 +660,16 @@ void CatActor::update_meowky_ai(const LiveUpdateContext& ctx) {
                        std::floor(uy_ + 1e-6) <= std::floor(ctx.mappy_shaft_lead_uy + 1e-6)) {
                 // Any cat rising to Mappy's height (whole pixels) steps off toward his side.
                 begin_aimed_rise(mappy_side(ctx));
+                // When that height is one Mappy holds as he takes a direction this step, the
+                // game's cat, which saw the hold as it came, met it before its last rise and
+                // held there: this frame already shows it turned his way, at that height.
+                const double before_rise_uy = uy_ + shaft_speed_px_per_sec_ * kSimStepSec;
+                if (ctx.mappy_took_rise_aim && shown_.valid
+                    && std::floor(before_rise_uy + 1e-6) <= std::floor(ctx.mappy_uy + 1e-6)) {
+                    shown_.frame = select_sprite_frame();
+                    shown_.flip = facing_right_;
+                    shown_.uy = before_rise_uy;
+                }
             }
             break;
 
@@ -1404,10 +1414,12 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 // step as the cat sees it (the door works after the cats: frame 4 here).
                 if (d.is_closing() && (d.has_swung_shut() || move_dir_ == shut_dir)
                     && (move_dir_ != shut_dir || d.swing_frame() <= 4)) {
-                    const double col_wx = (move_dir_ < 0 && !d.opens_right()) ? d.wx() : hinge;
+                    // Walking right, the reach is counted from the column past the door's own.
+                    const double col_wx = (move_dir_ < 0 && !d.opens_right()) ? d.wx()
+                        : (move_dir_ > 0) ? d.wx() + 16.0 : hinge;
                     const bool in_swing = (move_dir_ < 0)
                         ? (whole_wx >= col_wx + 1.0 && whole_wx < col_wx + 25.0)
-                        : (whole_wx >= hinge - 30.0 && whole_wx < hinge - 6.0);
+                        : (whole_wx >= col_wx - 30.0 && whole_wx < col_wx - 6.0);
                     if (in_swing) {
                         if (d.mappy_request_pending()) {
                             ++ctx.door_knock_bonus_out;

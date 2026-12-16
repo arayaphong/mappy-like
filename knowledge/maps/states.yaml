@@ -1099,7 +1099,7 @@ variables:
     address: "$13DA"
     size: 2
     slots: null
-    meaning: "The door slot ($20E0 table) of the pending request; task 4 watches it while mappy.door_push is 1"
+    meaning: "The door slot ($20E0 table) of the pending request; task 4 watches it while mappy.door_push is 1. It stays on the last door Mappy pressed: a cat knocked by a moving door scores 50 only when that door is this slot ($ECC0-$ECCE), whoever opened it this time"
     values: []
     transitions:
       - from: any
@@ -1823,16 +1823,16 @@ variables:
         writer_pcs: ["$EC70"]
         decided_at: ["$EC59", "$EC64"]
         confidence: verified
-        evidence: ["$EC6E-$EC70", "coin-start 1424", "idle 3935"]
+        evidence: ["$EC6E-$EC70", "coin-start 1424", "idle 3935", "replays/search-name-entry-2500-r1 3163-3191: Mappy shut door $2100 at 3163, a cat opened it again at 3186, another cat walking right was knocked by it opening (swing 2) at 3191 and scored 50 (bug CV); reimpl: Door::last_mappy_press set by MansionWorld::press_door"]
         verified_by: [{scene: coin-start, frames: "1424"}]
       - from: any
         to: "2 or 8"
         when: "The brain ($C228): standing (state 0) the first Meowky slot ($13E1 = 0) turns towards Mappy every frame (right when Mappy's x >= its x); the others take a random side: left when $13E4 AND (B) is not 0, where B = $10, plus $08 when the carry left by the event check is set (event 0); rising (state 7) any cat whose y is at or above Mappy's turns towards him for the exit; and the event handler sets the exit side from bit 0 of the event"
-        reimpl: "CatActor::update_meowky_ai (Idle: choose_side, the Chaser towards Mappy, the others from cat_side_script or ctx.rng; TrampolineRise floor(uy_) <= floor(mappy_uy) -> begin_aimed_rise(mappy_side))"
+        reimpl: "CatActor::update_meowky_ai (Idle: choose_side, the Chaser towards Mappy, the others from cat_side_script or ctx.rng; TrampolineRise floor(uy_) <= floor(mappy_shaft_lead_uy) -> begin_aimed_rise(mappy_side); the lead is Mappy's height after his next step, worked out on a copy once he has taken a direction; when he takes it on this step the frame already shows the cat turned, at its height before its last rise (bug CU))"
         writer_pcs: ["$C298", "$C29D"]
         decided_at: ["$C22A", "$C232", "$C239", "$C27C", "$C280", "$C28C", "$C294", "$C2E9"]
         confidence: verified
-        evidence: ["$C279-$C29F", "$C235-$C239", "coin-start 1404 (all three right, $13E4 = $86)", "coin-start 2122 (slots 1 and 2 left, $13E4 = $2A)", "idle 3766 (slot 0 right, slots 1-2 left, $13E4 = $18)", "idle 4270, 4272 (rising, y 144 at Mappy's 144: right, before the rise moves)"]
+        evidence: ["$C279-$C29F", "$C235-$C239", "coin-start 1404 (all three right, $13E4 = $86)", "coin-start 2122 (slots 1 and 2 left, $13E4 = $2A)", "idle 3766 (slot 0 right, slots 1-2 left, $13E4 = $18)", "idle 4270, 4272 (rising, y 144 at Mappy's 144: right, before the rise moves)", "replays/search-r1 9335 (a cat at Mappy's y $D2 the frame he takes a direction and holds: it turns at once), 10247-10254 (Mappy aimed and leaving: the cat at his y $E3/$E5 before its move does not turn until $DA <= his $DB at 10254, bug CU)"]
         verified_by: [{scene: coin-start, frames: "1404"}, {scene: coin-start, frames: "2122"}, {scene: idle, frames: "3766"}, {scene: idle, frames: "4272"}]
       - from: any
         to: "goro.dir_memory AND $0A"

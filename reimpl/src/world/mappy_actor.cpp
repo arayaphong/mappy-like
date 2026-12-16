@@ -329,6 +329,7 @@ void MappyActor::update(double dt_sec,
         entry_shown_ = ShownPose{wx_, uy_, pose_index(), facing_right_, true};
     }
 
+    rise_aim_taken_now_ = false;
     switch (state_) {
         case State::Hidden:
             return;
@@ -546,6 +547,7 @@ void MappyActor::update(double dt_sec,
                     facing_right_ = (rise_aim_dir_ > 0);
                     rise_latch_sec_ += dt_sec;
                     latched_now = true;
+                    rise_aim_taken_now_ = true;
                 }
 
                 const double candidate_uy = rise_base_uy_ - shaft_speed_px_per_sec_ * (state_sec_ - rise_latch_sec_);
@@ -905,6 +907,15 @@ double MappyActor::shaft_lead_uy(double dt_sec, const MansionLayout& layout,
     }
     if (state_ == State::TrampolineRise && !rise_exit_ready_ && rise_aim_dir_ == 0) {
         return uy_ - shaft_speed_px_per_sec_ * dt_sec;
+    }
+    if (state_ == State::TrampolineRise) {
+        // With a direction taken his way out is set: where this step's rise or exit puts him
+        // (worked out on copies: nothing changes here).
+        MappyActor next = *this;
+        std::vector<Trampoline> tramps = trampolines;
+        std::vector<std::string> sfx;
+        next.update(dt_sec, PlayerInput{}, layout, {}, tramps, sfx);
+        return next.uy_;
     }
     if (state_ == State::HopOffLedge && shaft_idx_ < layout.shafts.size()) {
         // The next point of the hop, or the top of the fall it ends in off a floor above the

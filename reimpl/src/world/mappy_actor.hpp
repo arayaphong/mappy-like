@@ -70,6 +70,8 @@ public:
 
     State state() const { return state_; }
     const char* state_name() const;
+    // A direction was taken in the rise on the last step (the height held on it).
+    bool took_rise_aim_now() const { return rise_aim_taken_now_; }
     bool is_visible() const { return state_ != State::Hidden; }
     bool is_on_floor() const { return state_ == State::OnFloor; }
     // In a shaft as the cats' obstacle handler sees it: off the floor, but the turn back from
@@ -162,6 +164,7 @@ private:
     int target_floor_idx_ = 0;
     double bounce_base_uy_ = 240.0;
     int rise_aim_dir_ = 0;
+    bool rise_aim_taken_now_ = false;
     double rise_stall_sec_ = 0.0;
     bool rise_exit_ready_ = false;
     bool rise_bounced_ = false;

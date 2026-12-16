@@ -70,6 +70,9 @@ public:
         double mappy_catch_wx = 0.0;
         // Set by the cat that catches Mappy: its x (as Mappy's, whole pixels) and height then,
         // so the catch can be checked again when Mappy's own step of that moment is known.
+        // Mappy took a direction in his rise on this step (he holds his height on it). The
+        // game's cats saw that hold the step before, as it happened.
+        bool mappy_took_rise_aim = false;
         mutable bool caught_by_cat = false;
         mutable double caught_cat_wx = 0.0;
         mutable double caught_cat_uy = 0.0;

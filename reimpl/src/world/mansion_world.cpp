@@ -663,6 +663,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         (catch_grace_enabled_ && mappy_walked_on_floor && mappy_.is_on_floor())
             ? 2.0 * mappy_.wx() - mappy_wx_before : mappy_.wx(),
     };
+    cat_ctx.mappy_took_rise_aim = mappy_.took_rise_aim_now();
     auto update_cat = [&](CatActor& cat) {
         if (cat.is_live_ai()) {
             cat.update_live(dt_sec, cat_ctx);

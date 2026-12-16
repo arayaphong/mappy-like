@@ -1,9 +1,9 @@
 # Coverage of tests/cases/replay-search-name-entry-12500-r2.yaml: the instructions executed and the conditional branch
 # outcomes (T taken, F fall through) in its compared frames, on MAME. Addresses only.
 # Regenerate with: python3 tools/coverage-report.py collect replay-search-name-entry-12500-r2
-case b6c7f25a3cad0bbc54b0aae43395feaf98e5b53df8f3b098f57d414a4e51774c
-segments 410-8183 8185-8239 8241-10675 10677-10887 10921-11070 11072-11254 11257-13293 13295-13898 13900-14239 14241-14423
-stats lines=80607067 loops=0 inferred=0 unpaired=5255
+case f42619cf5043b209daf9a17d0108f9387ff2b4ecf56af4bffd417993dc566574
+segments 410-10675 10677-10887 10921-11070 11072-11254 11257-13293 13295-14239 14241-14423
+stats lines=80624307 loops=0 inferred=0 unpaired=5257
 x A000 A004 A007 A00A A00D A010 A012 A014 A016 A018 A01A A01D A01E A021 A024 A026
 x A029 A02B A02F A030 A033 A036 A038 A03C A03F A042 A045 A048 A04A A04D A050 A053
 x A056 A059 A05B A05D A05F A061 A063 A065 A067 A06A A06D A06F A071 A074 A077 A079

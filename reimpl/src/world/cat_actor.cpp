@@ -1326,12 +1326,13 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                     continue;
                 }
                 const double hinge = d.hinge_wx();
+                bool opened_now = false;
                 if (d.is_closed()) {
                     const bool touching = (probe_wx >= hinge - 0.5 && probe_wx < hinge + 7.5);
                     if (touching) {
                         if (!d.is_power()) {
                             if (waiting_door_idx_ < 0) {
-                                                            d.open();
+                                opened_now = d.open();
                                 waiting_door_idx_ = static_cast<int>(i);
                             }
                         } else {
@@ -1365,8 +1366,11 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 if (d.is_opening()) {
                     const bool swings_against =
                         (move_dir_ < 0 && d.opens_right()) || (move_dir_ > 0 && !d.opens_right());
-                    // Walking right, once the leaf shows its front column reaches the door's own column.
-                    const double right_from = (d.swing_frame() >= 1) ? (d.wx() - 7.0) : (hinge - 14.0);
+                    // Walking right, once the leaf shows its front column reaches the door's own
+                    // column; a door opening left that has swung out two columns meets it a
+                    // column sooner.
+                    const double right_from = (d.swing_frame() >= 2 && !d.opens_right()) ? (d.wx() - 14.0)
+                        : (d.swing_frame() >= 1) ? (d.wx() - 7.0) : (hinge - 14.0);
                     // Walking left, once the leaf has swung out two columns it meets the front
                     // column there.
                     const double left_to = (d.swing_frame() >= 2) ? (hinge + 24.0) : (hinge + 13.0);
@@ -1374,7 +1378,9 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                         ? (whole_wx >= hinge - 11.0 && whole_wx <= left_to)
                         : (whole_wx >= right_from && whole_wx <= hinge + 6.0);
                     if (swings_against && in_swing) {
-                        if (d.mappy_request_pending()) {
+                        // It scores when Mappy pushed it, or it is the last door he pressed and
+                        // another cat opened it (not the cat it meets as it opens it).
+                        if (d.mappy_request_pending() || (d.last_mappy_press() && !opened_now)) {
                             ++ctx.door_knock_bonus_out;
                         }
                         hit_by_door(d.opens_right() ? 1 : -1, true);

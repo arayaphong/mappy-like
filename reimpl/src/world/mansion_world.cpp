@@ -245,7 +245,11 @@ void MansionWorld::press_door(std::size_t door_index) {
     if (door_index >= doors_.size()) {
         return;
     }
+    for (Door& other : doors_) {
+        other.set_last_mappy_press(false);
+    }
     Door& door = doors_[door_index];
+    door.set_last_mappy_press(true);
     if (door.is_closed()) {
         open_door(door_index);
         if (door.mappy_request_pending()) {

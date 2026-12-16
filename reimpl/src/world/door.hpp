@@ -84,6 +84,9 @@ public:
     // Moving because Mappy pushed it, until the swing ends (a cat that opens it clears this).
     bool mappy_request_pending() const { return mappy_request_ && (is_opening() || closing_); }
     void set_mappy_request() { mappy_request_ = true; }
+    // The last door Mappy pressed: the cats it knocks score even when a cat opened it.
+    bool last_mappy_press() const { return last_mappy_press_; }
+    void set_last_mappy_press(bool last) { last_mappy_press_ = last; }
     bool is_power() const { return is_power_; }
     // A power door that has launched its wave is a normal door for the rest of the round.
     bool power_spent() const { return fired_microwave_ || (was_power_ && !is_power_); }
@@ -136,6 +139,7 @@ private:
     bool fired_microwave_ = false;
     bool power_leaf_ = false;
     bool mappy_request_ = false;
+    bool last_mappy_press_ = false;
     bool same_frame_due_ = false;
     double progress_before_ = 0.0;
     bool moved_by_beat_ = false;

@@ -19,6 +19,26 @@
 
 ## บันทึก
 
+### 2026-12-17: ล้างเอกสารที่ชวนเข้าใจผิดว่ามีเทสครบแล้วหรือโค้ดถูกแล้ว
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `3af053c`
+**ทำอะไรไป**
+- ลบ `knowledge/logic/interaction-matrix.md` และ `docs/object-interaction-test-plan.md` ออก เนื่องจากใช้การเขียนสถานะ `มีเทส` ด้วยมือใน Markdown และนับ semantic test ที่รันเฉพาะ `reimpl/` (ไม่ได้เทียบ MAME หรือตรวจเพียงผังบ้านเดียว) เป็นความครอบคลุม จนทำให้เข้าใจผิดว่าปฏิสัมพันธ์ต่างๆ มีเทสยืนยันครบแล้ว (รายการ handoff ก่อนหน้าที่อ้างว่าช่องใน `interaction-matrix.md` เป็น `มีเทส` จึงถูกยกเลิกโดยรายการนี้)
+- ปรับ `knowledge/logic/object-inventory.md` และ `knowledge/README.md` ให้เป็นเพียงบัญชีรายชื่อวัตถุอ้างอิงจาก ROM เท่านั้น และระบุชัดเจนว่าตัวนับ 1–4 = 100% ของ `states.yaml` วัดเฉพาะความครบของการแกะ ROM บน MAME ไม่ได้ยืนยันความถูกต้องของ `reimpl/`
+- เพิ่มคำเตือนและแก้ถ้อยคำที่ชวนเข้าใจผิดใน `docs/reimpl-from-states-plan.md`, `docs/state-catalog-plan.md`, `docs/coverage-plan.md`, `docs/roadmap.md` และ `docs/name-entry-play-fixes.md` (เปลี่ยนคำว่า `แผนนี้จบแล้ว`, ``reimpl/` ทำตามทุกเส้น`, `ไม่ต้องแก้` และ `เรื่องที่ไม่แก้ในข้อ ...` ให้ตรงข้อเท็จจริงว่าเป็นเพียงการผูกโค้ดรอบแรกหรือรายการที่เว้นไว้เฉพาะรอบนั้น และตัวนับ 5/6 วัดเฉพาะคำสั่ง/branch ฝั่ง ROM)
+- ล้างประโยคอ้างว่า `reimpl/` ทำถูกแล้วหรือมีเทสตรวจแล้วออกจากเอกสารความรู้ฝั่ง ROM ใน `knowledge/logic/state-table-*.md` ทั้ง 6 ไฟล์, `knowledge/logic/mappy-movement-and-trampoline.md`, `knowledge/logic/hurry-up-gosenzo-and-rounds.md` (รวมถึงลบประโยคเก่าที่เคยเขียนผิดว่าการตกทะลุแทรมโพลีนกลางจบที่พื้นข้างล่างเสมอ), `knowledge/flow/score-hud-and-camera.md` และ `knowledge/flow/game-over-and-name-entry.md`
+**ตรวจแล้ว**
+- `python3 tests/check_rom_probe.py` ผ่าน (offline frontmatter และ maps ทุกไฟล์)
+- `python3 tests/check_state_catalog.py` ผ่าน (116 variables, 81 draw rules, 1067 write sites, 24 sub-phases)
+- `python3 tests/check_coverage.py` ผ่าน (offline)
+- `python3 tests/check_scenarios.py` ผ่าน (offline)
+- `git diff --check` ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ไม่ได้แก้โค้ด C++ หรือไฟล์เทสในขั้นนี้ จึงไม่ได้รัน `make reimpl` หรือ MAME live checks; ยังไม่ได้เริ่มสร้างระบบ Transition Matrix แบบวัดอัตโนมัติชุดใหม่
+**ข้อควรรู้** ห้ามเขียนติ๊กสถานะ `มีเทส` ลงเอกสารด้วยมือ และห้ามนับเทสที่ไม่ได้เทียบ MAME เป็นสถานะความครอบคลุมหลักอีกต่อไป
+**งานถัดไป** ออกแบบและทำ Pilot ระบบ Transition Matrix แบบ 2 ชั้น (`State × State + Input Guards` และ `Topology Equivalence Classes`) ที่คำนวณสถานะความครอบคลุมอัตโนมัติจาก `--trace-state` บนเคสที่เทียบ MAME (`pixel-diff` / `poke-master`) ผ่านจริง โดยเริ่มจากกลุ่ม `Mappy + Trampoline + Input Guards`
+
+— ลายเซ็น: Gemini 4 Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-17, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
 ### 2026-12-17: Push การแก้ fall-through และ coverage ขึ้น origin/reimpl
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `b6c05d8`

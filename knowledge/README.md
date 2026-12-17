@@ -32,12 +32,11 @@
 - [ผัง Work RAM และโครงสร้างวัตถุในเกม](memory/ram-overview-and-objects.md) — ตัวแปรระบบ, ตัวนับเวลา, โครงสร้างข้อมูลของ Mappy (`DP=$20`), แทรมโพลีน, ประตู, ของที่เก็บ, Goro และ Meowky
 - [ram.yaml](maps/ram.yaml) — พิกัดตำแหน่ง RAM แบบโครงสร้างสำหรับสคริปต์ (`rom-probe` และเครื่องมือของแผนสำรวจสถานะ)
 - [symbols.yaml](maps/symbols.yaml) — ที่อยู่รูทีนและตารางสำคัญใน ROM สำหรับประกอบการอ่านผลการถอดคำสั่ง
-- [states.yaml](maps/states.yaml) — ตารางสถานะของเกม แยก game state, draw state, กฎการวาด และจุดเขียนหมวดเสียงกับระบบ ตาม [แผนสำรวจสถานะ](../docs/state-catalog-plan.md) ครบทุกจุดเขียนแล้ว (116 ตัวแปร, 81 กฎการวาด, จุดเขียน 1,067 จุดในหมวด `write_sites`) และยืนยันกับ master ครบ (ตัวนับ 4 = 100% เมื่อ 2026-12-08: เห็นจริง 1,738 จุด, เห็นเมื่อตั้งค่า RAM 509 จุด, อีก 29 จุดทำไม่ได้ตามกติกาพร้อมเหตุผล) แถวที่เห็นเฉพาะตอนตั้งค่า RAM เป็น `partial` และอ้างคำสั่ง poke ใน `verified_by` เป็นสเปกของ[แผนเขียน `reimpl/` ตามตาราง state](../docs/reimpl-from-states-plan.md)
+- [states.yaml](maps/states.yaml) — ตารางสถานะของเกมฝั่ง ROM แยก game state, draw state, กฎการวาด และจุดเขียนหมวดเสียงกับระบบ ตาม [แผนสำรวจสถานะ](../docs/state-catalog-plan.md) (116 ตัวแปร, 81 กฎการวาด, จุดเขียน 1,067 จุดในหมวด `write_sites`; ตัวนับ 4 = 100% เมื่อ 2026-12-08 วัดเฉพาะการสำรวจโค้ด/RAM ของ ROM บน MAME เท่านั้น **ไม่ได้ยืนยันว่าโค้ด `reimpl/` ทำงานถูกหรือมีเทสเทียบ MAME ครอบคลุมครบแล้ว**) แถวที่เห็นเฉพาะตอนตั้งค่า RAM เป็น `partial` และอ้างคำสั่ง poke ใน `verified_by`
 - [code-hints.yaml](maps/code-hints.yaml) — คำใบ้ให้ตัวแยกโค้ดออกจากข้อมูลใน ROM: ตาราง pointer, ตารางกระโดด, ข้อมูลแทรกหลัง `JSR`, ช่วงข้อมูล, dead code และจุดเริ่มที่เพิ่มเอง ทุกรายการมีหลักฐาน (`tools/rom-map.py` ใช้ไฟล์นี้แยก ROM ได้ครบ 100%)
 
 ### ตรรกะและฟิสิกส์ในเกม (`logic/`)
-- [บัญชีวัตถุสำหรับ interaction matrix](logic/object-inventory.md) — จุดยึดสำหรับไล่ปฏิสัมพันธ์ของตัวละคร วัตถุโต้ตอบ และสิ่งแวดล้อม พร้อมโครงของ transition matrix
-- [Object interaction matrix — Mappy, Goro และแทรมโพลีน](logic/interaction-matrix.md) — ตาราง transition, guard, evidence และช่องที่ยังขาดเทสชุดแรก
+- [บัญชีวัตถุในเกม](logic/object-inventory.md) — รายชื่อตัวละคร วัตถุโต้ตอบ สิ่งแวดล้อม และงาน 26 ช่องจาก ROM สำหรับใช้อ้างอิง (ไม่ได้ระบุสถานะเทสหรือความถูกต้องของ `reimpl/`)
 - **ตารางสถานะภาษาไทย** (สรุปทุกตัวแปรและกฎการวาดใน `states.yaml` พร้อมคำสั่งดูบน master และหัวข้อ "ถ้า...แล้วเกิดอะไร"; `tests/check_state_catalog.py` ตรวจว่าครบทุกแถว):
   - [Mappy และแทรมโพลีน](logic/state-table-mappy-and-trampoline.md) — แทรมโพลีนขาดตอนมีตัวละครอยู่บนนั้น, ลงพื้นหลังเด้ง, กดสองทาง
   - [แมว (Meowky และ Goro)](logic/state-table-cats.md) — ถูกประตูฟาดจนถึงขอบปล่อง, แมวชน Mappy, Goro ซ่อนหลังของ

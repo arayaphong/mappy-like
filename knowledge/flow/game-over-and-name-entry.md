@@ -26,7 +26,7 @@ updated: 2026-12-12
 | 3777 | 423 | เพลงจบ: `$1389 = $FF` แมวหยุด จอเหลือ HUD |
 | 3809 | 455 | ไม่ติด TOP 5 → `$1402 = $B0`; 3810 ล้างธงในเกม `$1014` แถบล่างเป็น `CREDIT 0`; หน้าชื่อเกม 3823 |
 
-`reimpl/`: `PlayScene` `Phase::GameOver`, `CatActor::update_game_over`; ตรงทุกพิกเซลใน game-over 2741–3899 (`check_game_over_pixels`)
+ฝั่ง `reimpl/`: `PlayScene` `Phase::GameOver`, `CatActor::update_game_over` (ดูเคส `tests/cases/game-over.yaml`)
 
 ## 2. ตาราง TOP 5 (`$B95D`)
 
@@ -51,7 +51,7 @@ updated: 2026-12-12
 - **ไม่มีเครดิตเหลือ (`$1372+$1373 = 0`):** ที่ t = 675 ล้างแถวล่างและขึ้น `CREDIT 0` จากนั้น 13 เฟรมจึงเริ่มหน้าชื่อเกม (เช่น `name-entry` 15080 → 15093)
 - **ยังมีเครดิตเหลือ (`$1372+$1373 > 0`):** `$A137` กระโดดไป `$A994` ทันที ข้ามการล้างแถวล่างและการรอ 13 เฟรม (คงคะแนน `1UP` และดอกไม้รอบเดิมไว้โดยยังไม่ขึ้น `CREDIT` ใน 3 เฟรมแรก) แล้วเริ่มฉาก `Credit` เลื่อนเข้าพร้อม `CREDIT N` หลังผ่านไป 5 เฟรมจาก `$B015` (และเปลี่ยนเป็น `1 OR 2 PLAYERS` เมื่อเลื่อนเข้าจนรอปุ่มเริ่มถ้ามี 2 เครดิตขึ้นไป); มีผลแบบเดียวกันเมื่อจบ `Game Over` โดยไม่ติด TOP 5
 
-`reimpl/`: `NameEntryScene`, `PlayScene::Phase::GameOver`, `CreditScene::enter_from_game_end` และ `GameSession::leave_game` ตรวจเทียบภาพทุกพิกเซลและเสียงกับ MAME ใน `check_name_entry_pixels` และ `check_name_entry_credit_pixels` (`tests/masters/pokes/name-entry-credit.sha256` 15065–15165 และ `game-over-credit.sha256` 3800–3880)
+ฝั่ง `reimpl/`: `NameEntryScene`, `PlayScene::Phase::GameOver`, `CreditScene::enter_from_game_end` และ `GameSession::leave_game` (ดูเคส `tests/cases/name-entry-tail.yaml`, `tests/cases/name-entry-credit.yaml` และ `tests/cases/game-over-credit.yaml`)
 
 ## 5. สลับผู้เล่น (`$AEF9`)
 

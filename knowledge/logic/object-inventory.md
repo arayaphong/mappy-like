@@ -54,7 +54,29 @@ updated: 2026-12-17
 | **อินพุตและตัวสุ่ม** | ปุ่มซ้าย/ขวา/ประตู/เริ่ม/เหรียญ การค้างหรือพัลส์ ทางเลือกสุ่มของ Meowky และการเล่นซ้ำที่ต้องเหมือนกันกับ MAME |
 | **เสียงและภาพ** | เหตุการณ์เสียงที่ต้องเกิดหรือหยุดพร้อม interaction และภาพที่ใช้ยืนยัน โดยแยกจากผล gameplay |
 
-## 4. รูปแบบของแต่ละช่องใน transition matrix
+## 4. วัตถุเสริมจากการ audit ตารางงาน 26 ช่อง
+
+วัตถุเหล่านี้ไม่ได้อยู่ใน `states.yaml` แยกเป็น object แต่มี task และผล gameplay ของตัวเอง จึงต้องอยู่ใน matrix หรือเชื่อมกับวัตถุหลักให้ชัดเจน:
+
+| วัตถุ/ระบบ | ต้องเชื่อม interaction และผลอะไร |
+| --- | --- |
+| **ป้ายโบนัส Goro (`$14F0`)** | Mappy เก็บของขณะ Goro ซ่อน ได้ 1,000 ท่าเซอร์ไพรส์ ตำแหน่งและอายุป้าย |
+| **ป้ายคะแนนลอย (`$1340`)** | คลื่นนับแมวที่พาไป ป้ายและตัวคูณ ตำแหน่ง ความเร็ว สี และเฟรมที่หาย |
+| **เอฟเฟกต์แทรมโพลีน (`$1350`)** | การเปลี่ยนสี/ทรงตามความสึก การรีเซ็ตเมื่อลงพื้นหรือเริ่มด่าน และภาพขาดที่ค้างหลังตกทะลุ |
+| **Hurry-Up และแมวเสริม** | ตัวจับเวลารอบแรก/สอง ป้าย HURRY การหยุดบ้าน เพลงเร่ง Meowky เสริม และ Gosenzo |
+| **TOP 5 และการป้อนชื่อ** | การแทรกคะแนนใหม่ ตัวอักษร เคอร์เซอร์ ปุ่มยืนยัน หมดเวลา และการกลับสู่ attract |
+
+## 5. ผล audit ความครบของบัญชี
+
+ตรวจเทียบแล้วดังนี้:
+
+- `states.yaml`: ครบทุก `object` ที่ใช้ ได้แก่ `bell`, `bonus`, `door`, `flow`, `goro`, `gosenzo`, `hud`, `item`, `mappy`, `meowky`, `microwave`, `trampoline`, `trap_floor` โดย `flow` และ `hud` ถูกแยกเป็นเวลา/ฉากและตัวนับคะแนน/ชีวิต
+- `reimpl/src/world/`: ครบทุกคลาสที่เป็น actor/system ได้แก่ MappyActor, CatActor (Goro/Meowky), GosenzoActor, Trampoline, Door, ItemSystem, MicrowaveBeam, Bell, TrapFloor, Camera และ MansionLayout ส่วน RoundDifficulty, DemoCatScript และ CatSideScript อยู่ในเงื่อนไขด่าน/อินพุต/ตัวสุ่ม
+- ตารางงาน 26 ช่อง: ครบ director, input overrides, Mappy, round clear, viewport, Gosenzo, Meowky, Goro, Goro bonus sign, trampoline, power-door flash, trap floors, microwave, items, bonus objects, trampoline effects, bells/stun signs, 1UP blink, HUD score และ floating score
+
+ข้อสรุปคือบัญชีนี้ครบ **ระดับวัตถุและระบบที่ต้องใช้เป็นจุดยึด** แล้ว แต่ยังไม่ได้ยืนยันว่าทุก interaction มีเทสครบ ช่อง `coverage` ใน matrix จะเป็นตัวบอกช่องที่ยังขาดหลักฐาน
+
+## 6. รูปแบบของแต่ละช่องใน transition matrix
 
 ทุกช่องควรระบุให้ครบ:
 

@@ -19,6 +19,20 @@
 
 ## บันทึก
 
+### 2026-12-17: Audit และเติมวัตถุให้ inventory ครบระดับจุดยึด
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `ed07ecf`
+**ทำอะไรไป**
+- เทียบ `object-inventory.md` กับ `states.yaml`: ครบทุก object (`bell`, `bonus`, `door`, `flow`, `goro`, `gosenzo`, `hud`, `item`, `mappy`, `meowky`, `microwave`, `trampoline`, `trap_floor`)
+- เทียบกับ `reimpl/src/world/`: ครบ actor/system และจัด RoundDifficulty, DemoCatScript, CatSideScript ไว้ในเงื่อนไขด่าน/อินพุต/ตัวสุ่ม
+- ตรวจ coroutine tasks 26 ช่องและเติมป้ายโบนัส Goro (`$14F0`), ป้ายคะแนนลอย (`$1340`), เอฟเฟกต์แทรมโพลีน (`$1350`), Hurry-Up/แมวเสริม และ TOP 5/การป้อนชื่อ พร้อม mapping ย้อนกลับเพื่อตรวจความครบได้
+**ตรวจแล้ว** `python3 tests/check_rom_probe.py` ผ่าน และ `git diff --check` ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ครบระดับวัตถุและระบบสำหรับเป็นจุดยึดแล้ว แต่ยังไม่ได้เติม transition matrix หรือยืนยันว่าทุก interaction มีเทสครบ การแก้เอกสารนี้ยังไม่ได้ commit
+**ข้อควรรู้** ช่อง `coverage` ใน matrix จะเป็นตัวบอกช่องที่ยังขาดหลักฐาน อย่าใช้ความครบของ inventory แทนความครบของเทส
+**งานถัดไป** เริ่ม Mappy + แทรมโพลีน และ Goro interactions ตาม `docs/object-interaction-test-plan.md`
+
+— ลายเซ็น: Kimi (Moonshot AI) ผ่าน Kimi Code CLI, 2026-12-17, session `f704f5dd-5c6f-4a9a-8c10-405a21c07bbf`
+
 ### 2026-12-17: สร้างบัญชีวัตถุสำหรับ interaction matrix
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `0dc66b4`

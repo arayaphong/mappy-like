@@ -45,9 +45,35 @@ constexpr double kFallThroughOutUy = 256.0;
 constexpr double kGroundFloorUy = 240.0;
 
 // Where a fall through a torn trampoline ends: below the screen under the ground floor, on
-// the floor below for a trampoline higher up (measured: round 8, row 22 -> uy 208).
-double fall_out_uy_for(const TrampolineShaftDef& sh) {
-    return sh.bottom_floor_uy >= kGroundFloorUy - 1.0 ? kFallThroughOutUy : sh.bottom_floor_uy + 32.0;
+// the floor below for a trampoline higher up (measured: round 8, row 22 -> uy 208). An intact
+// next lower trampoline beyond that point must still be reached; a torn one does not extend the
+// fall to another trampoline farther below.
+double fall_out_uy_for(const MansionLayout& layout, std::size_t shaft_idx,
+                       const std::vector<Trampoline>& trampolines) {
+    const TrampolineShaftDef& origin = layout.shafts[shaft_idx];
+    double out_uy = origin.bottom_floor_uy >= kGroundFloorUy - 1.0
+        ? kFallThroughOutUy : origin.bottom_floor_uy + 32.0;
+    const double origin_contact_uy = origin.tramp_uy - 21.0;
+    double next_contact_uy = 0.0;
+    const Trampoline* next = nullptr;
+    for (std::size_t i = 0; i < layout.shafts.size() && i < trampolines.size(); ++i) {
+        if (i == shaft_idx) {
+            continue;
+        }
+        const TrampolineShaftDef& sh = layout.shafts[i];
+        const double contact_uy = sh.tramp_uy - 21.0;
+        if (std::abs(origin.actor_center_wx - sh.actor_center_wx) > 3.0
+            || contact_uy <= origin_contact_uy + 1e-6
+            || (next != nullptr && contact_uy >= next_contact_uy - 1e-6)) {
+            continue;
+        }
+        next = &trampolines[i];
+        next_contact_uy = contact_uy;
+    }
+    if (next != nullptr && !next->is_broken() && next_contact_uy > out_uy + 1e-6) {
+        out_uy = kFallThroughOutUy;
+    }
+    return out_uy;
 }
 // Hopping straight from Floor 0 the fall starts one step above the contact height.
 constexpr double kDeepContactDy = 2.0;
@@ -471,7 +497,7 @@ void MappyActor::update(double dt_sec,
                 const bool from_own_floor = arc_origin_uy_ >= sh.bottom_floor_uy - 1.0;
                 if (from_own_floor && lands_on_broken(trampolines[shaft_idx_])) {
                     state_ = State::FallThrough;
-                    fall_out_uy_ = fall_out_uy_for(sh);
+                    fall_out_uy_ = fall_out_uy_for(layout, shaft_idx_, trampolines);
                     fall_start_uy_ = kDeepDipY[0] + dip_shift_uy_ + kDeepContactDy;
                     fall_contact_step_ = 1;
                     uy_ = fall_through_uy(0);
@@ -509,7 +535,7 @@ void MappyActor::update(double dt_sec,
                     fall_pose_base_ + static_cast<int>(std::floor((state_sec_ - dt_sec) / kSimStepSec + 1e-6));
                 state_ = State::FallThrough;
                 landed_on_trampoline_ = !entry_jump_;  // the 4th landing still scores
-                fall_out_uy_ = fall_out_uy_for(sh);
+                fall_out_uy_ = fall_out_uy_for(layout, shaft_idx_, trampolines);
                 state_sec_ = 0.0;
                 // The sink starts from where this step's fall took him (past the contact
                 // height when the fall was already there, as after a wall rebound).

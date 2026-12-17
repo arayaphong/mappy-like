@@ -385,7 +385,7 @@ variables:
         writer_pcs: ["$E926"]
         decided_at: ["$E87A", "$E883", "$E88F", "$E89F"]
         confidence: verified
-        evidence: ["$E865-$E8A4", "$E924-$E926", "$E932", "idle 2101", "coin-start 1201", "name-entry 1578 and 1602: +10 each in real play, pixel-identical with reimpl/"]
+        evidence: ["$E865-$E8A4", "$E924-$E926", "$E932", "idle 2101", "coin-start 1201", "name-entry 1578 and 1602: +10 each in real play, pixel-identical with reimpl/", "round 2 left, valid fall poked at 2200 with ROM upper slot 4 red: upper breaks at 2233, state 5 at 2234, lower ROM slot 5 ($20C8) catches at y $E1 in state 6 at 2263 and state 7 at 2267, $2033 stays 0", "round 2 right, valid fall poked at 2200 with ROM upper slot 0 red: upper breaks at 2226, state 5 at 2227, lower ROM slot 1 ($20A8) catches at y $E1 in state 6 at 2288 and state 7 at 2292, $2033 stays 0"]
         verified_by: [{scene: idle, frames: "2101"}, {scene: coin-start, frames: "1201"}]
       - from: 6
         to: 7
@@ -2059,7 +2059,7 @@ variables:
     reimpl:
       object: MappyActor
       property: shaft_idx_
-      note: "Index of the shaft; reimpl/ keeps one trampoline per shaft"
+      note: "Index of the trampoline shaft. reimpl/ sorts the house definitions by column then row, so its indices differ from the ROM table: in round 2 the left upper/lower pair is reimpl 0/1 but ROM $20C0/$20C8 (slots 4/5), and the right pair is reimpl 4/5 but ROM $20A0/$20A8 (slots 0/1)"
     params:
       - {name: column_reach, rom: 6, rom_unit: px, reimpl: null, reimpl_unit: px, evidence: ["$E88D", "reimpl/ snaps to sh.actor_center_wx"]}
 

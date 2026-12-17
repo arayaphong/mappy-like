@@ -258,17 +258,33 @@ def check_reimpl_sprite_test():
 
 
 def check_trampoline_fallthrough_catch():
-    def run(extra_poke):
+    def run(extra_poke, round_number=8):
         with tempfile.TemporaryDirectory(prefix="trampoline-fall-") as tmp_dir:
             trace_path = Path(tmp_dir) / "state.jsonl"
             env = dict(os.environ, MAPPY_TEST_POKE=extra_poke)
             proc = subprocess.run(
-                [str(REIMPL_BIN), "--headless", "400", "--scene", "play", "--round", "8",
+                [str(REIMPL_BIN), "--headless", "400", "--scene", "play", "--round", str(round_number),
                  "--trace-state", str(trace_path)],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, timeout=30,
             )
             states = [json.loads(line) for line in trace_path.read_text().splitlines()]
             return proc.returncode, states
+
+    for shaft, wx, start_uy, upper, lower in (
+            ("left", 11, 110, 0, 1), ("right", 427, 60, 4, 5)):
+        poke = f"300:fall={wx},{start_uy},{upper};300:tramp={upper},3,0"
+        rc, states = run(poke, 2)
+        fall = next((i for i, s in enumerate(states) if s["mappy"]["state"] == "fall_through"), None)
+        caught = next((i for i, s in enumerate(states) if fall is not None and i > fall
+                       and s["mappy"]["state"] == "trampoline_dip"
+                       and s["mappy"]["shaft"] == lower), None)
+        check(rc == 0 and fall is not None and caught is not None and not states[-1]["caught"],
+              f"round 2 {shaft}: the intact lower trampoline catches the fall "
+              f"(fall={fall}, dip={caught})")
+
+        rc, states = run(poke + f";300:tramp={lower},4,0", 2)
+        check(rc == 0 and states[-1]["caught"],
+              f"round 2 {shaft}: a torn lower trampoline does not save the fall")
 
     rc, states = run("300:fall=219,110,2;300:tramp=2,3,0")
     fall = next((i for i, s in enumerate(states) if s["mappy"]["state"] == "fall_through"), None)

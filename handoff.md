@@ -19,6 +19,36 @@
 
 ## บันทึก
 
+### 2026-12-17: เก็บ coverage ของ wave-clear และเคส stale ให้ตรวจผ่าน
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `c062a92`
+**ทำอะไรไป**
+- รัน `python3 tools/coverage-report.py collect wave-clear` ได้ 2,804 instructions, 679 branch outcomes, 5,671,538 บรรทัด, unpaired 375; header เป็น run key `451d93e04e3b221fcae73222cc58a76be4198a60928ba9af3415c44d0f85a644` ตรง case ปัจจุบัน
+- เมื่อตรวจรวมยังพบ case ที่เปลี่ยนหลังเก็บ coverage เดิม จึงเก็บเพิ่มเฉพาะ `round8`, `bonus-r11`, `idle`, `name-entry`, `r12-cat-catch`, `replay-search-name-entry-12500-r2`, `replay-wander` และ `round12`; ไม่ได้แก้ baseline หรือ digest ของ master
+**ตรวจแล้ว** `python3 tests/check_coverage.py --with-mame` ผ่านทั้งหมด: Counter 5 = 2035/2246 (90.6%), Counter 6 = 1627/2072 (78.5%); ตรวจ `coverage-report.gather` อีกครั้งได้ `no stale coverage`; `python3 verifier/v12/verify.py --phase coverage` exit 0 และ hash ของ `wave-clear` ตรงกัน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** งาน coverage นี้เสร็จแล้ว ยังไม่ได้ push
+**ข้อควรรู้** การเก็บเคสยาวใช้ MAME ที่ไม่ได้แก้ไขและเขียนเฉพาะ `.cov` ซึ่งเป็นที่อยู่คำสั่ง/branch outcomes; raw traces และภาพ master อยู่นอก Git เหมือนเดิม
+**งานถัดไป** commit รวมกับการแก้ fall-through แล้วรอคำสั่ง push
+
+— ลายเซ็น: Kimi K3.1 (Moonshot AI) ผ่าน Kimi agent, 2026-12-17, session 1a27a05d-3732-8160-8000-092b15d9fa99
+
+### 2026-12-17: แก้รอบ 2 ตกทะลุตัวขาดให้ตัวล่างรับและเพิ่ม verifier v12
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `c062a92`
+**ทำอะไรไป**
+- ยืนยัน MAME รอบ 2 จาก routine ตกปกติ: ปล่องซ้าย ROM slot 4 เปลี่ยน 3→4 ที่ 2233, Mappy state 5 ที่ 2234, ตัวล่าง ROM slot 5 รับ state 6 ที่ 2263 และ state 7 ที่ 2267; ปล่องขวา ROM slot 0 เปลี่ยน 3→4 ที่ 2226, state 5 ที่ 2227, ตัวล่าง ROM slot 1 รับ state 6 ที่ 2288 และ state 7 ที่ 2292; ทั้งสองข้าง `$2033 = 0` ตลอดและตัวล่างนับ bounce เป็น 1
+- ระหว่างตั้ง probe พบลำดับ table ไม่เหมือน reimpl: ซ้าย reimpl 0/1 = ROM 4/5 และขวา reimpl 4/5 = ROM 0/1 จึงบันทึก mapping และหลักฐานไว้ใน `knowledge/`; probe ชุดแรกที่ poke ผิด slot ไม่ถูกใช้เป็นหลักฐาน
+- ปรับ `fall_out_uy_for()` ให้การตกไปถึงตัวรองถัดไปในแนวเดียวกันที่ยังไม่ขาด แม้อยู่ต่ำกว่าจุดตายเดิม แต่ตัวขาดคั่นไม่ขยายการตกให้ข้ามไปหาตัวต่ำกว่า จึงคงกรณีรอบ 8 เดิม; เพิ่ม regression รอบ 2 ซ้าย/ขวาและตัวล่างขาด พร้อม verifier v12
+**ตรวจแล้ว**
+- v12 baseline ยืนยันอาการเดิม: ซ้าย/ขวาไม่เข้าตัวล่างและตาย; หลังแก้ `--phase fallthrough` ผ่าน ซ้ายเข้า dip 364 ขวา 389 โดยไม่ตาย ตัวล่างขาดยังตาย และรอบ 8 ตัวขาดคั่นยังตาย
+- `make reimpl` ผ่าน; `python3 tests/check_range_and_assets.py` มี 143 checks ผ่าน รวม pixel `round8` 2,658 เฟรม, `round12` 2,659 เฟรม, `wave-clear` 981 เฟรม และ regression ใหม่/เดิม แต่ exit 1 จาก 6 frame-range checks เพราะ `build/master/idle/` หายใน sandbox; อัด `idle` ใหม่โดยไม่ใช้ `--update` ได้ 6,312 เฟรม/3,203 ภาพและ stream digest ตรง Git จากนั้นรัน `check_frame_ranges()` แยกผ่านทั้ง 6 จุดและ invalid-range controls
+- `python3 tests/check_state_catalog.py` ผ่าน (116 variables, 81 draw rules), `python3 tests/check_trace_state.py` ผ่าน, `python3 tests/check_rom_probe.py` แบบ offline ผ่าน และ `git diff --check` ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ไม่ได้รัน full range รอบที่สามหลังอัด `idle` ใหม่ จึงบันทึกผล full run ที่มี 6 ความล้มเหลวจากไฟล์หายและผลรันเฉพาะส่วนที่ผ่านแยกไว้ ไม่ได้เขียนว่า full run exit 0; ยังไม่ได้ push
+**ข้อควรรู้** MAME ไม่ได้แก้และไม่มีการใช้ master `--update`; raw ROM, master frames, traces และ build outputs อยู่นอก Git ตัวอยู่ระหว่างเซสชันนี้ master image directories หายจาก sandbox ซ้ำได้ ต้องตรวจสาเหตุก่อนเรียกว่า regression
+**งานถัดไป** ปิดงาน coverage ตามรายการด้านบนและ commit โดยรอคำสั่ง push
+
+— ลายเซ็น: Kimi K3.1 (Moonshot AI) ผ่าน Kimi agent, 2026-12-17, session 1a27a05d-3732-8160-8000-092b15d9fa99
+
 ### 2026-12-17: พบบั๊ก ตกทะลุแทรมโปลีนขาดในรอบ 2 ไม่ถูกตัวล่างรับ
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `ed89ee9`

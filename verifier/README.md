@@ -11,3 +11,4 @@
 - 2026-12-17T08:12:06+08:00 — `v9/`: ninth slice, the second construction picture in `round8` 1768. Targets a 2,656-frame total while preserving the other round 8 exclusions.
 - 2026-12-17T09:10:00+07:00 — `v10/`: tenth slice, later construction pictures in `round8` 2484/3200 and `round12` 2350/2932. Targets 2,658- and 2,659-frame totals while preserving every other exclusion.
 - 2026-12-17T09:20:00+07:00 — `v11/`: eleventh slice, the second construction picture in `bonus-r11` 3273. Targets a 2,260-frame total while preserving roof-colour frame 3272 and every other exclusion.
+- 2026-12-17 — `v12/`: round-2 falls through torn upper trampolines onto intact lower ones in both outer shafts, preserving the fatal round-8 torn-intermediate control; its coverage phase also checks the refreshed `wave-clear` case hash.

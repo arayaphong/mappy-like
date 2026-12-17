@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-17: Push การแก้ fall-through และ coverage ขึ้น origin/reimpl
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `b6c05d8`
+**ทำอะไรไป** เจ้าของงานสั่ง push; GitHub CLI เดิมหายจาก sandbox จึงติดตั้ง GitHub CLI ทางการและยืนยันตัวตนผ่าน device authorization ของเจ้าของงานอีกครั้ง จากนั้น `gh auth setup-git` และ push `c062a92..b6c05d8` ไปที่ `origin/reimpl` สำเร็จ
+**ตรวจแล้ว** `git push origin reimpl` สำเร็จและ `git status --short --branch` แสดง `## reimpl...origin/reimpl` ไม่มี ahead หลัง push; ไม่ได้รัน test ใหม่เพราะขั้นนี้เปลี่ยนเฉพาะตำแหน่ง branch บน remote และเพิ่มบันทึกนี้
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** บันทึก push นี้จะถูก commit และ push ตามกติกา repository; ไม่มีงานแก้โค้ดค้างจากรายการก่อนหน้า
+**ข้อควรรู้** ไม่มี token หรือข้อมูลยืนยันตัวตนอยู่ใน repository; MAME และ master digests ไม่ได้แก้
+**งานถัดไป** ไม่มี รอคำสั่งจากเจ้าของงาน
+
+— ลายเซ็น: Kimi K3.1 (Moonshot AI) ผ่าน Kimi agent, 2026-12-17, session 1a27a05d-3732-8160-8000-092b15d9fa99
+
 ### 2026-12-17: เก็บ coverage ของ wave-clear และเคส stale ให้ตรวจผ่าน
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `c062a92`

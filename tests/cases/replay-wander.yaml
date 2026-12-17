@@ -5,5 +5,5 @@ mame_poke: []
 compare: poke-master
 compared: [410-3221, 3223-5173]
 skip:
-  - {frame: "3222", reason: "บั๊ก E: ต้นรอบเกมเดิมวาดหลังคาบ้านข้ามสองเฟรม (reimpl วาดครบในเฟรมเดียว)"}
+  - {frame: "3222", reason: "บั๊ก E: ช่องมุมหลังคาสีเขียว 8×8 หนึ่งเฟรมระหว่างการเขียนลายกับสี เหมือน coin-start 1996/2739"}
 cat_choices: tests/masters/replay-wander.cat-choices

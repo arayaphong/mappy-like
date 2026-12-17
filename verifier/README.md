@@ -6,3 +6,4 @@
 - 2026-12-16T23:58:35+08:00 — `v4/`: fourth slice, residual bug E outer-wall frames in `idle` 1974, `replay-wander` 2286, and `r12-cat-catch` 2209. Preserves all earlier verifier versions and the other bug E skips.
 - 2026-12-17T01:33:57+08:00 — `v5/`: fifth slice, round 12 partial house construction in `r12-cat-catch` 1768 and 2334. Preserves all earlier verifier versions, roof-colour cases, and round 8 exclusions.
 - 2026-12-17T07:48:54+08:00 — `v6/`: sixth slice, roof-corner colour investigation in `coin-start` 1996 and 2739. Its final `deferred` phase preserves both exclusions and the 2,588-frame total because no general high-level rule covers the matching `name-entry` counterparts.
+- 2026-12-17T07:58:45+08:00 — `v7/`: seventh slice, `replay-wander` 3222 investigation. Its final `deferred` phase keeps the 4,763-frame total after the target proved to be the same isolated roof-corner colour class as v6.

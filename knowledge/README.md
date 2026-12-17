@@ -36,6 +36,7 @@
 - [code-hints.yaml](maps/code-hints.yaml) — คำใบ้ให้ตัวแยกโค้ดออกจากข้อมูลใน ROM: ตาราง pointer, ตารางกระโดด, ข้อมูลแทรกหลัง `JSR`, ช่วงข้อมูล, dead code และจุดเริ่มที่เพิ่มเอง ทุกรายการมีหลักฐาน (`tools/rom-map.py` ใช้ไฟล์นี้แยก ROM ได้ครบ 100%)
 
 ### ตรรกะและฟิสิกส์ในเกม (`logic/`)
+- [บัญชีวัตถุสำหรับ interaction matrix](logic/object-inventory.md) — จุดยึดสำหรับไล่ปฏิสัมพันธ์ของตัวละคร วัตถุโต้ตอบ และสิ่งแวดล้อม พร้อมโครงของ transition matrix
 - **ตารางสถานะภาษาไทย** (สรุปทุกตัวแปรและกฎการวาดใน `states.yaml` พร้อมคำสั่งดูบน master และหัวข้อ "ถ้า...แล้วเกิดอะไร"; `tests/check_state_catalog.py` ตรวจว่าครบทุกแถว):
   - [Mappy และแทรมโพลีน](logic/state-table-mappy-and-trampoline.md) — แทรมโพลีนขาดตอนมีตัวละครอยู่บนนั้น, ลงพื้นหลังเด้ง, กดสองทาง
   - [แมว (Meowky และ Goro)](logic/state-table-cats.md) — ถูกประตูฟาดจนถึงขอบปล่อง, แมวชน Mappy, Goro ซ่อนหลังของ

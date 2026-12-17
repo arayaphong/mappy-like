@@ -19,6 +19,28 @@
 
 ## บันทึก
 
+### 2026-12-17: เปิดการเทียบ `bonus-r11` 3273 จากกฎสร้างบ้านเดิม
+
+**สาขาและ commit ล่าสุด** `reimpl`, `e804268`
+**ทำอะไรไป**
+- เปิด verifier v11 สำหรับ `bonus-r11` 3273 ซึ่งเป็นเฟรมสร้างบ้านถัดจากสีหลังคา 3272 พบว่า target ตรงจากกฎ v9 อยู่แล้ว จึงถอดเฉพาะ skip 3273 โดยไม่เปลี่ยนโค้ดเกม
+- เพิ่ม compared total จาก 2,259 เป็น 2,260 คง skip 3272 และ exclusions สีมุมหลังคาทั้งหมด พร้อมอัปเดตหลักฐานในเอกสารบั๊ก E และ `flow.house_floors`
+
+**ตรวจแล้ว**
+- focused comparison ช่วง 3271-3274 ข้ามเฉพาะ 3272 ตรง 3 เฟรม
+- เคสเต็มผ่าน `bonus-r11` 2,260, `bonus-r15` 2,260, `bonus-r3` 2,660, `round8` 2,658, `round12` 2,659 และ `r12-cat-catch` 956 เฟรม พร้อม skip เดิม
+- `make -C reimpl -j2` ผ่าน (ไม่มีไฟล์ต้องสร้างใหม่), `tests/check_state_catalog.py` ผ่าน 116 variables/81 draw rules/1,067 write sites/24 sub-phases และ `tests/check_coverage.py` ผ่าน 37 เคส
+- `python3 verifier/v11/verify.py --phase construction` รหัสออก 0, target compared `[3273]`, target skipped `[]`, compared count 2,260, preserved exclusions ครบ และ `git diff --check` ผ่าน
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ไม่ได้รัน range/assets, scenarios หรือ trace ซ้ำในชิ้นนี้เพราะไม่มีการเปลี่ยนโค้ดเกม; เคสเป้าหมายและ house regressions รันครบแล้ว กลุ่มสีมุมหลังคาที่เจ้าของงานเลื่อนไว้และ poke-specific exclusions ยังคงเดิม BR ไม่ได้เริ่ม และยังไม่ push
+
+**ข้อควรรู้** หลังเปิดเฟรมนี้ skip แถวเสาแทรมโพลีนก่อนตัวเสาที่ทราบใน round 8/12 และ bonus-r11 ถูกตรวจและเปิดครบแล้ว ส่วนเฟรมแรกของการสร้างบ้านยังเป็นกลุ่มสี attribute ที่เลื่อนการแก้ ห้ามถอดโดยอนุมานจากเฟรมถัดไป ไม่มีการใช้ master `--update` หรือแก้ MAME
+
+**งานถัดไป** ไม่มีเฟรม construction ในลำดับเดิมค้างแล้ว; หากทำต่อให้ทบทวนเฉพาะ exclusions ที่เหลือกับหลักฐาน raster และการตัดสินเดิม โดยไม่เริ่ม BR และไม่ push โดยไม่ได้รับอนุญาต
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-17
+
 ### 2026-12-17: เปิดการเทียบเฟรมสร้างบ้านภายหลังจากกฎ v9
 
 **สาขาและ commit ล่าสุด** `reimpl`, `4afa2a9`

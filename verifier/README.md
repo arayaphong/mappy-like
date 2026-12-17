@@ -10,3 +10,4 @@
 - 2026-12-17T08:05:49+08:00 — `v8/`: eighth slice, the second construction picture in `round12` 1768. Targets a 2,657-frame total with regression coverage for round 8 and r12-cat-catch.
 - 2026-12-17T08:12:06+08:00 — `v9/`: ninth slice, the second construction picture in `round8` 1768. Targets a 2,656-frame total while preserving the other round 8 exclusions.
 - 2026-12-17T09:10:00+07:00 — `v10/`: tenth slice, later construction pictures in `round8` 2484/3200 and `round12` 2350/2932. Targets 2,658- and 2,659-frame totals while preserving every other exclusion.
+- 2026-12-17T09:20:00+07:00 — `v11/`: eleventh slice, the second construction picture in `bonus-r11` 3273. Targets a 2,260-frame total while preserving roof-colour frame 3272 and every other exclusion.

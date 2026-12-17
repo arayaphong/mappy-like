@@ -19,6 +19,27 @@
 
 ## บันทึก
 
+### 2026-12-17: เปิดการเทียบ `round12` 1768 จากกฎข้อต่อพื้น–ผนังเดิม
+
+**สาขาและ commit ล่าสุด** `reimpl`, `fdb3a1f`
+**ทำอะไรไป**
+- เปิด verifier v8 สำหรับ `round12` 1768 พบว่ากฎ `BeamSpan` ถึงผนังจาก v5 ทำให้เฟรมนี้ตรงอยู่แล้ว เหลือเพียง skip ที่ค้างจากก่อนแก้ จึงถอดเฉพาะ 1768 และเพิ่ม compared total จาก 2,656 เป็น 2,657 โดยไม่เปลี่ยนโค้ดเกม
+- คง skip 1767, 2350, 2931-2932 และทุกเฟรมของ round 8; อัปเดตหลักฐาน `flow.house_floors` และเอกสารบั๊ก E ว่า round12 1768 ยืนยันกฎเดียวกับ `r12-cat-catch` 1768/2334
+
+**ตรวจแล้ว**
+- `poke-master compare round12` ช่วง 1766-1770 ข้ามเฉพาะ 1767 ตรง 4 เฟรม; คำสั่งเดียวกันของ `round8` ยังต่างที่ 1768 จึงไม่ถอด skip ของ round 8
+- เคสเต็มผ่าน `round12` 2,657, `round8` 2,655 และ `r12-cat-catch` 956 เฟรม พร้อม skip ที่เหลือตามเดิม
+- `python3 verifier/v8/verify.py --phase construction` รหัสออก 0, target compared `[1768]`, target skipped `[]`, compared count 2,657, preserved exclusions ครบ และ `git diff --check` ผ่าน; `tests/check_state_catalog.py` และ `tests/check_coverage.py` ผ่าน
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ไม่ได้รัน range/assets หรือ scenarios ซ้ำในชิ้นนี้เพราะไม่มีการเปลี่ยนโค้ดเกมและรันเคสที่เปลี่ยนครบแล้ว; เฟรมสร้างบ้านอื่นของ round 8/12, สีมุมหลังคา และ BR ยังไม่แก้ และยังไม่ push
+
+**ข้อควรรู้** นี่เป็นการเปิด coverage จากการแก้ v5 ไม่ใช่กฎใหม่ ห้ามถอด skip 1768 ของ `round8` ตามกันเพราะ focused comparison ยังต่างจริง; ไม่มีการใช้ master `--update` หรือแก้ MAME
+
+**งานถัดไป** เปิด verifier รุ่นใหม่เพื่อสืบ `round8` 1768 และ partial construction ที่เหลือ โดยไม่เริ่ม BR และไม่ push โดยไม่ได้รับอนุญาต
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-17
+
 ### 2026-12-17: จำแนก `replay-wander` 3222 เป็นสีมุมหลังคาและคงการเว้นไว้
 
 **สาขาและ commit ล่าสุด** `reimpl`, `62d6dcf`

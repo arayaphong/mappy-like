@@ -108,3 +108,5 @@ python3 tools/replay-check.py my-game.inputs
 ร่วมกับการตัดสินใจเลือกทางของ Meowky ทุกตัวและ Goro จาก `assets/data/demo_cat_decisions.tsv`
 ไฟล์หลังอัดจาก MAME ด้วย `python3 tools/cat-choices.py idle --from 3632 --to 5265 --demo-trace --out assets/data/demo_cat_decisions.tsv`
 เกมยังคำนวณฟิสิกส์และวาดภาพเองตามปกติ ส่วน `asset-rip` สร้างและตรวจ digest ของ trace นี้พร้อม assets อื่น
+
+เทส attract แบบไม่ใช้ MAME หรือไฟล์ master รันด้วย `make test-attract` ครอบคลุม 5,902 เฟรมตั้งแต่เปิดเครื่องจนจบรอบโดยไม่มี input ตรวจ SHA-256 ของภาพทั้ง 9 ช่วงและการใช้การตัดสินใจของแมวครบ 29 จุด baseline อยู่ใน `tests/check_attract_replay.py`

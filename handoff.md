@@ -19,6 +19,22 @@
 
 ## บันทึก
 
+### 2026-12-17: เทส attract ครบรอบแบบไม่ใช้ MAME หรือ master
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `d2d334f`
+**ทำอะไรไป**
+- เพิ่ม `tests/check_attract_replay.py`: รัน `reimpl/mappy` จากเปิดเครื่องจนจบ attract 5,902 เฟรม โดยไม่ส่ง input, ไม่เรียก MAME และไม่อ่าน `tests/masters` หรือ `build/master`
+- ตรวจ SHA-256 ของภาพ 9 ช่วง (sprite test, self test, title, starring, how-to, demo, TOP 5 drawing, TOP 5, blank) พร้อมจำนวนเฟรมและ `demo_decisions_unused=0`; baseline มาจากผลที่ตรวจแล้วของ `reimpl` อยู่ในตัวเทส
+- เพิ่ม target `make test-attract` และคำอธิบายใน `README.md` กับ `reimpl/README.md`
+**ตรวจแล้ว**
+- `make test-attract` ผ่านทั้ง 9 ช่วง 5,902 เฟรม และใช้ cat decisions ครบ 29 จุด โดยไม่ใช้ MAME/master files
+- `python3 tests/check_range_and_assets.py` ผ่านครบ 130 รายการ
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** การเพิ่มเทสและ handoff นี้ยังไม่ได้ commit
+**ข้อควรรู้** เทสนี้เป็น regression baseline ของ `reimpl` จึงตรวจความเปลี่ยนแปลงได้โดยไม่มี master; การพิสูจน์ความตรงกับต้นฉบับยังใช้ `pixel-diff` และ `check_range_and_assets` เหมือนเดิม ไฟล์ untracked เดิมไม่ได้แตะ
+**งานถัดไป** ใช้ `make test-attract` หลังแก้ฉาก attract หรือฟิสิกส์/การวาด และอัปเดต baseline เมื่อเปลี่ยนพฤติกรรมโดยตั้งใจหลังตรวจกับ MAME แล้ว
+
+— ลายเซ็น: Kimi (Moonshot AI) ผ่าน Kimi Code CLI, 2026-12-17, session `f704f5dd-5c6f-4a9a-8c10-405a21c07bbf`
+
 ### 2026-12-17: เปิดการเทียบ `bonus-r11` 3273 จากกฎสร้างบ้านเดิม
 
 **สาขาและ commit ล่าสุด** `reimpl`, `e804268`

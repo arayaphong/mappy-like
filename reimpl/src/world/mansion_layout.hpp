@@ -119,9 +119,17 @@ struct MansionLayout {
     std::vector<TileOverlay> overlays;
 };
 
+class Trampoline;
+
 // True when the shaft is open to the floor at `uy` (shafts stacked in one column serve
 // different floors).
 bool shaft_serves_floor(const TrampolineShaftDef& shaft, double uy);
+
+// When an upper trampoline in the same column is torn, its opening merges into the shaft below
+// so a rise continues upward through the torn gap.
+TrampolineShaftDef effective_rise_shaft(const MansionLayout& layout,
+                                        std::size_t shaft_idx,
+                                        const std::vector<Trampoline>& trampolines);
 
 // Where something dropped straight down at `wx` (Mappy's coordinates) from `from_uy` stops:
 // the uy of the first floor under it, or -1 when it falls into a shaft, whose index is then

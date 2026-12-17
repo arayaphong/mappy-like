@@ -1,0 +1,374 @@
+# 2-Layer Transition Matrix specification (docs/transition-matrix-plan.md).
+#
+# Coverage is NEVER written by hand in this file. tools/transition-matrix.py
+# measures coverage strictly from MAME-compared frame ranges (`compared` in
+# tests/cases/*.yaml, excluding `skip` frames and direct MAPPY_TEST_POKE
+# teleport steps).
+#
+# Pilot scope: Mappy + Trampoline + Input Guards (mansion gameplay).
+
+schema_version: 1
+scope: "Pilot: Mappy + Trampoline + Input Guards"
+
+layer1_state_machines:
+  - id: mappy
+    title: "MappyActor state transitions in mansion play"
+    actor_header: "reimpl/src/world/mappy_actor.hpp"
+    enum_name: "State"
+    excluded_states:
+      - state: hidden
+        reason: "Pre-spawn / non-play state before Mappy enters the mansion"
+    states:
+      - on_floor
+      - hop_off_ledge
+      - shaft_fall
+      - trampoline_dip
+      - trampoline_rise
+      - ceiling_bounce
+      - wall_rebound
+      - bounce_to_floor
+      - fall_through
+      - trap_fall
+      - door_knockback
+    # Every (from, to) pair with from != to not listed here is automatically
+    # enforced as `impossible` (must have 0 occurrences across all runs).
+    valid_transitions:
+      - id: MAPPY-L1-FLOOR-TO-HOP
+        from: on_floor
+        to: hop_off_ledge
+        summary: "เดินถึงขอบพื้นเหนือปล่องแล้วกระโดดโค้งลงปล่อง"
+        rom_evidence: ["states.yaml mappy.state 1-2 -> 3-4 ($E7FB)"]
+      - id: MAPPY-L1-FLOOR-TO-TRAP
+        from: on_floor
+        to: trap_fall
+        summary: "ก้าวเหยียบหลุมพื้นกับดักที่เปิดอยู่ (ด่าน 12+)"
+        rom_evidence: ["states.yaml trap_floor.state ($E672, $E7D0 -> $E82D)"]
+      - id: MAPPY-L1-FLOOR-TO-KNOCK
+        from: on_floor
+        to: door_knockback
+        summary: "ถูกบานประตูที่กำลังเปิดหรือปิดกระแทกบนพื้น"
+        rom_evidence: ["$EC5D-$EC76 (state $0B/$0C)"]
+      - id: MAPPY-L1-HOP-TO-FALL
+        from: hop_off_ledge
+        to: shaft_fall
+        summary: "จบโค้งกระโดดจากชั้นที่สูงกว่าฐานแทรมโพลีนแล้วเริ่มตกดิ่ง"
+        rom_evidence: ["states.yaml mappy.state 3-4 -> 5 ($E82F)"]
+      - id: MAPPY-L1-HOP-TO-DIP
+        from: hop_off_ledge
+        to: trampoline_dip
+        summary: "กระโดดลงจากชั้นฐานของแทรมโพลีนเองลงบนตัวที่ยังไม่แดง (bounces < 3)"
+        rom_evidence: ["states.yaml mappy.state 3-4 -> 5 -> 6 ($E926)"]
+      - id: MAPPY-L1-HOP-TO-FALLTHROUGH
+        from: hop_off_ledge
+        to: fall_through
+        summary: "กระโดดลงจากชั้นฐานของแทรมโพลีนเองลงบนตัวสีแดง (bounces = 3) แล้วขาดทันที"
+        rom_evidence: ["states.yaml trampoline.bounces 3 -> 4 ($E93D, $EA05-$EA22)"]
+      - id: MAPPY-L1-FALL-TO-DIP
+        from: shaft_fall
+        to: trampoline_dip
+        summary: "ตกดิ่งในปล่องลงแตะแทรมโพลีนที่ยังไม่แดง (bounces < 3)"
+        rom_evidence: ["states.yaml mappy.state 5 -> 6 ($E926)"]
+      - id: MAPPY-L1-FALL-TO-RISE-DIRECT
+        from: shaft_fall
+        to: trampoline_rise
+        summary: "ตกดิ่งลงแทรมโพลีนที่แมวกำลังเด้งอยู่ตรงจังหวะเฟรม 7 จึงดีดขึ้นทันทีโดยไม่ค้างขั้นยุบ"
+        rom_evidence: ["states.yaml trampoline.frame jump table $E950 slot 7 -> $EA27"]
+      - id: MAPPY-L1-FALL-TO-FALLTHROUGH
+        from: shaft_fall
+        to: fall_through
+        summary: "ตกดิ่งในปล่องลงแตะแทรมโพลีนสีแดง (bounces = 3) แล้วขาดตกทะลุ"
+        rom_evidence: ["states.yaml trampoline.bounces 3 -> 4 ($E93D, $EA19)"]
+      - id: MAPPY-L1-DIP-TO-RISE
+        from: trampoline_dip
+        to: trampoline_rise
+        summary: "ยุบบนแทรมโพลีนครบขั้นแล้วเริ่มดีดตัวลอยขึ้น"
+        rom_evidence: ["states.yaml mappy.state 6 -> 7 ($EA27)"]
+      - id: MAPPY-L1-RISE-TO-BOUNCE-FLOOR
+        from: trampoline_rise
+        to: bounce_to_floor
+        summary: "ลอยขึ้นพร้อมทิศที่ล็อกไว้จนถึงระดับพื้นด้านที่มีทางออกแล้วโค้งเข้าชั้น"
+        rom_evidence: ["states.yaml mappy.state 7 -> 9-10 ($EABB, $D111)"]
+      - id: MAPPY-L1-RISE-TO-WALL-REBOUND
+        from: trampoline_rise
+        to: wall_rebound
+        summary: "ลอยขึ้นพร้อมทิศที่ล็อกไปด้านที่เป็นผนังทึบไม่มีพื้น จึงชนผนังเด้งกลับลงปล่อง"
+        rom_evidence: ["states.yaml mappy.state 9-10 -> 8/11 ($EB9B, $D139)"]
+      - id: MAPPY-L1-RISE-TO-CEILING
+        from: trampoline_rise
+        to: ceiling_bounce
+        summary: "ลอยขึ้นถึงเพดานปล่องโดยยังไม่ได้โค้งออกพื้น จึงชนเพดานเด้งกลับ"
+        rom_evidence: ["$EA31-$EA75, table $EAE0"]
+      - id: MAPPY-L1-CEILING-TO-FALL
+        from: ceiling_bounce
+        to: shaft_fall
+        summary: "จบท่าเด้งชนเพดาน 11 ขั้นแล้วกลับเข้าสู่การตกดิ่งในปล่อง"
+        rom_evidence: ["states.yaml mappy.state -> 5 ($EA6F -> $E82F)"]
+      - id: MAPPY-L1-REBOUND-TO-FALL
+        from: wall_rebound
+        to: shaft_fall
+        summary: "จบท่าเด้งกลับจากผนังหรือประตูปิดแล้วตกลงปล่อง"
+        rom_evidence: ["states.yaml mappy.state 8/11 -> 5 ($EBB9 -> $E82F)"]
+      - id: MAPPY-L1-BOUNCE-TO-FLOOR
+        from: bounce_to_floor
+        to: on_floor
+        summary: "โค้งออกจากปล่องลงแตะพื้นชั้นสำเร็จและรีเซ็ตความสึกแทรมโพลีน"
+        rom_evidence: ["states.yaml mappy.state 9-10 -> 0 ($EBED), trampoline.bounces -> 0 ($EC2B)"]
+      - id: MAPPY-L1-BOUNCE-TO-DOOR-REBOUND
+        from: bounce_to_floor
+        to: wall_rebound
+        summary: "ระหว่างโค้งออกจากปล่องชนประตูธรรมดาที่ปิดขวางอยู่แล้วเด้งกลับลงปล่อง"
+        rom_evidence: ["states.yaml mappy.state 9-10 -> 8/11 ($EB58 tile $8C -> $EB9B)"]
+      - id: MAPPY-L1-FALLTHROUGH-TO-DIP
+        from: fall_through
+        to: trampoline_dip
+        summary: "ตกทะลุแทรมโพลีนตัวบนที่ขาดลงมาเจอตัวรองในแนวเดียวกันที่ยังไม่ขาดรับไว้"
+        rom_evidence: ["$E865-$E8A4 -> $E924"]
+      - id: MAPPY-L1-FALLTHROUGH-TO-RISE-DIRECT
+        from: fall_through
+        to: trampoline_rise
+        summary: "ตกทะลุตัวบนที่ขาดลงมาเจอตัวรองที่แมวกำลังเด้งอยู่ตรงเฟรม 7 พอดีจึงดีดขึ้นทันที"
+        rom_evidence: ["$E865-$E8A4 -> $E924 -> $E950 slot 7"]
+      - id: MAPPY-L1-KNOCK-TO-FLOOR
+        from: door_knockback
+        to: on_floor
+        summary: "ถูกประตูกระแทกครบ 15 ขั้นแล้วยืนหรือเดินต่อบนพื้นเดิม"
+        rom_evidence: ["$EC5D-$EC76 -> $E4DE"]
+      - id: MAPPY-L1-KNOCK-TO-HOP
+        from: door_knockback
+        to: hop_off_ledge
+        summary: "ถูกประตูกระแทกไถลพ้นขอบพื้นเหนือปล่องแล้วตกลงปล่อง"
+        rom_evidence: ["name-entry 9223-9229 (bug CA), $D146 -> $D0E6"]
+      - id: MAPPY-L1-KNOCK-TO-TRAP
+        from: door_knockback
+        to: trap_fall
+        summary: "จบการกระแทกประตูลงตรงหลุมพื้นกับดักที่เปิดอยู่พอดี"
+        rom_evidence: ["$D146 end -> $E672/$E7D0"]
+
+  - id: trampoline_fatigue
+    title: "Trampoline fatigue count transitions (per slot in mansion play)"
+    states: [0, 1, 2, 3, 4]
+    valid_transitions:
+      - id: TRAMP-L1-0-TO-1
+        from: 0
+        to: 1
+        summary: "แทรมโพลีนเขียวเปลี่ยนเป็นฟ้าหลังจบการเด้งครั้งที่ 1 ของ Mappy"
+        rom_evidence: ["states.yaml trampoline.bounces n -> n+1 ($C696)"]
+      - id: TRAMP-L1-1-TO-2
+        from: 1
+        to: 2
+        summary: "แทรมโพลีนฟ้าเปลี่ยนเป็นเหลืองหลังจบการเด้งครั้งที่ 2 ของ Mappy"
+        rom_evidence: ["states.yaml trampoline.bounces n -> n+1 ($C696)"]
+      - id: TRAMP-L1-2-TO-3
+        from: 2
+        to: 3
+        summary: "แทรมโพลีนเหลืองเปลี่ยนเป็นแดงหลังจบการเด้งครั้งที่ 3 ของ Mappy"
+        rom_evidence: ["states.yaml trampoline.bounces n -> n+1 ($C696)"]
+      - id: TRAMP-L1-3-TO-4
+        from: 3
+        to: 4
+        summary: "แทรมโพลีนแดงขาด (4) เมื่อ Mappy ตกลงซ้ำครั้งที่ 4"
+        rom_evidence: ["states.yaml trampoline.bounces 3 -> 4 ($EA19, $C696)"]
+      - id: TRAMP-L1-1-TO-0
+        from: 1
+        to: 0
+        summary: "รีเซ็ตความสึกจากฟ้า (1) กลับเป็นเขียว (0) เมื่อ Mappy ลงพื้นสำเร็จ"
+        rom_evidence: ["states.yaml trampoline.bounces any -> 0 ($EC2B)"]
+      - id: TRAMP-L1-2-TO-0
+        from: 2
+        to: 0
+        summary: "รีเซ็ตความสึกจากเหลือง (2) กลับเป็นเขียว (0) เมื่อ Mappy ลงพื้นสำเร็จ"
+        rom_evidence: ["states.yaml trampoline.bounces any -> 0 ($EC2B)"]
+      - id: TRAMP-L1-3-TO-0
+        from: 3
+        to: 0
+        summary: "รีเซ็ตความสึกจากแดง (3) กลับเป็นเขียว (0) เมื่อ Mappy ออกลงพื้นทันก่อนลงซ้ำ"
+        rom_evidence: ["states.yaml trampoline.bounces any -> 0 ($EC2B)"]
+      - id: TRAMP-L1-4-TO-0
+        from: 4
+        to: 0
+        summary: "ล้างค่านับจากขาด (4) กลับเป็น 0 หลัง Mappy ตกทะลุจนพลาด (ภาพขาดสีแดงยังค้าง)"
+        rom_evidence: ["states.yaml trampoline.bounces any -> 0 ($E900)"]
+
+layer1_input_guards:
+  - id: GUARD-FLOOR-MOVE-LEFT
+    state: on_floor
+    stimulus: hold_left_only
+    kind: active
+    summary: "กดซ้ายบนพื้น: Mappy หัน/เดินซ้าย"
+    rom_evidence: ["states.yaml mappy.state 0-2 -> 1 ($E552)"]
+  - id: GUARD-FLOOR-MOVE-RIGHT
+    state: on_floor
+    stimulus: hold_right_only
+    kind: active
+    summary: "กดขวาบนพื้น: Mappy หัน/เดินขวา"
+    rom_evidence: ["states.yaml mappy.state 0-2 -> 2 ($E6BC)"]
+  - id: GUARD-FLOOR-BOTH-DIRS
+    state: on_floor
+    stimulus: hold_both_dirs
+    kind: active
+    summary: "กดซ้ายและขวาพร้อมกันบนพื้น (ตรวจพฤติกรรมจริงเทียบ MAME)"
+    rom_evidence: ["states.yaml mappy.dir_input ($E4EE)"]
+  - id: GUARD-FLOOR-DOOR-PRESS
+    state: on_floor
+    stimulus: press_door
+    kind: active
+    summary: "กดปุ่มประตูขณะอยู่บนพื้นหน้าประตูในระยะจอ: ประตูเปิดหรือปิด"
+    rom_evidence: ["states.yaml mappy.door_push 0 -> 1 ($EF03-$EFBC)"]
+  - id: GUARD-HOP-OPPOSITE-DIR
+    state: hop_off_ledge
+    stimulus: hold_opposite_dir
+    kind: guarded
+    summary: "โยกทิศย้อนกลับระหว่างกระโดดโค้งลงปล่อง: ห้ามหักกลับกลางอากาศ"
+    rom_evidence: ["$E7FB-$E82B plays $D0E6 without reading $200D"]
+  - id: GUARD-HOP-DOOR-PRESS
+    state: hop_off_ledge
+    stimulus: press_door
+    kind: guarded
+    summary: "กดปุ่มประตูระหว่างกระโดดโค้งลงปล่อง: ห้ามเปิด/ปิดประตู (state > 2)"
+    rom_evidence: ["$EF0C checks mappy.state <= 2"]
+  - id: GUARD-FALL-DIR-HELD
+    state: shaft_fall
+    stimulus: hold_any_dir
+    kind: guarded
+    summary: "โยกซ้ายหรือขวาค้างระหว่างตกดิ่งในปล่อง: ห้ามเลี้ยวออกจากปล่องก่อนเด้ง"
+    rom_evidence: ["$E831 clears $200D; $E846-$E8A4 never reads $200D"]
+  - id: GUARD-FALL-DOOR-PRESS
+    state: shaft_fall
+    stimulus: press_door
+    kind: guarded
+    summary: "กดปุ่มประตูระหว่างตกดิ่งในปล่อง: ห้ามเปิด/ปิดประตู"
+    rom_evidence: ["$EF0C checks mappy.state <= 2"]
+  - id: GUARD-DIP-DIR-HELD
+    state: trampoline_dip
+    stimulus: hold_any_dir
+    kind: guarded
+    summary: "โยกทิศค้างระหว่างแทรมโพลีนกำลังยุบ: ต้องยุบจนจบก่อนจึงเริ่มล็อกทิศตอนลอยขึ้น"
+    rom_evidence: ["$E9F2-$EA27 runs dip steps before state 7"]
+  - id: GUARD-DIP-DOOR-PRESS
+    state: trampoline_dip
+    stimulus: press_door
+    kind: guarded
+    summary: "กดปุ่มประตูระหว่างยุบบนแทรมโพลีน: ห้ามเปิด/ปิดประตู"
+    rom_evidence: ["$EF0C checks mappy.state <= 2"]
+  - id: GUARD-RISE-UNAIMED-STEER
+    state: trampoline_rise_unaimed
+    stimulus: hold_single_dir
+    kind: active
+    summary: "โยกซ้ายหรือขวาขณะลอยขึ้นโดยยังไม่ได้ล็อกทิศ (aim_dir = 0): ล็อก aim_dir ทันที"
+    rom_evidence: ["states.yaml mappy.state 7 -> 9-10 ($EAA2-$EABB)"]
+  - id: GUARD-RISE-AIMED-RELEASE
+    state: trampoline_rise_aimed
+    stimulus: release_all_dirs
+    kind: guarded
+    summary: "ปล่อยคันโยกหลังล็อกทิศลอยขึ้นแล้ว (aim_dir != 0): ยังคงจำทิศเดิมจนออกจากปล่อง"
+    rom_evidence: ["$EAC0+ keeps state 9/10 without re-reading $200D"]
+  - id: GUARD-RISE-AIMED-REVERSE
+    state: trampoline_rise_aimed
+    stimulus: hold_opposite_dir
+    kind: guarded
+    summary: "โยกทิศตรงข้ามซ้ำหลังล็อกทิศลอยขึ้นแล้ว (aim_dir != 0): ห้ามเปลี่ยน aim_dir ไปอีกฝั่ง"
+    rom_evidence: ["$EA80 branches to $EAC0 once state != 7 (9/10 locked)"]
+  - id: GUARD-RISE-DOOR-PRESS
+    state: trampoline_rise
+    stimulus: press_door
+    kind: guarded
+    summary: "กดปุ่มประตูขณะลอยขึ้นในปล่อง: ห้ามเปิด/ปิดประตู"
+    rom_evidence: ["$EF0C checks mappy.state <= 2"]
+  - id: GUARD-BOUNCE-OPPOSITE-DIR
+    state: bounce_to_floor
+    stimulus: hold_opposite_dir
+    kind: guarded
+    summary: "โยกทิศตรงข้ามระหว่างโค้งลงพื้น: ห้ามเปลี่ยนทิศโค้งกลางอากาศ"
+    rom_evidence: ["$D111 arc runs fixed dx sign for state 9 vs 10"]
+  - id: GUARD-BOUNCE-DOOR-PRESS
+    state: bounce_to_floor
+    stimulus: press_door
+    kind: guarded
+    summary: "กดปุ่มประตูระหว่างโค้งลงพื้นก่อนเท้าแตะพื้น: ห้ามเปิด/ปิดประตู"
+    rom_evidence: ["$EF0C checks mappy.state <= 2"]
+  - id: GUARD-CEILING-DIR-HELD
+    state: ceiling_bounce
+    stimulus: hold_any_dir
+    kind: guarded
+    summary: "โยกทิศค้างระหว่างเด้งเพดาน: ห้ามเลี้ยวออกจากปล่องระหว่างตารางเด้งเพดาน"
+    rom_evidence: ["$EA35-$EA75 runs $EAE0 table then enters state 5"]
+  - id: GUARD-REBOUND-DIR-HELD
+    state: wall_rebound
+    stimulus: hold_any_dir
+    kind: guarded
+    summary: "โยกทิศค้างระหว่างเด้งผนังหรือประตูปิด: ห้ามเปลี่ยนทิศจนกว่าจะตกลงปล่อง"
+    rom_evidence: ["$EB9B-$EBC9 runs $D139 table then enters state 5"]
+
+layer2_equivalence_classes:
+  - id: L2-TRAMP-HOP-OWN-FLOOR
+    category: entry_and_dip
+    summary: "ก้าวลงปล่องจากชั้นฐานของแทรมโพลีนเอง (ยุบลึก deep dip)"
+    rom_evidence: ["name-entry 1578-1584, $E7FB -> $E926"]
+  - id: L2-TRAMP-FALL-UPPER-FLOOR
+    category: entry_and_dip
+    summary: "ตกลงปล่องจากชั้นที่สูงกว่าฐานแทรมโพลีน (ยุบตื้น shallow dip)"
+    rom_evidence: ["idle 2070-2152, $E82F -> $E926"]
+  - id: L2-TRAMP-RESET-FROM-RED
+    category: fatigue_and_reset
+    summary: "เด้งสะสมจนแทรมโพลีนเป็นสีแดง (bounces = 3) แล้วออกลงพื้นทัน รีเซ็ตกลับเป็นเขียว (0)"
+    rom_evidence: ["states.yaml trampoline.bounces 3 -> 0 ($EC2B)"]
+  - id: L2-TRAMP-BREAK-GROUND-FATAL
+    category: torn_trampoline_topology
+    summary: "แทรมโพลีนชั้นล่างสุด (uy 240) ขาดแล้วตกพ้นขอบล่างจนพลาด (caught)"
+    rom_evidence: ["name-entry 11336-11343 ($E8FA -> $2033 = 1)"]
+  - id: L2-TRAMP-BREAK-UPPER-FATAL
+    category: torn_trampoline_topology
+    summary: "แทรมโพลีนชั้นลอย (uy < 240) ขาดโดยไม่มีตัวรองไม่ขาดรับไว้ ตกจนพลาด (caught)"
+    rom_evidence: ["round 8/12 upper shaft break without intact lower catch ($E8A7-$E8FA)"]
+  - id: L2-TRAMP-BREAK-CATCH-SHORT
+    category: torn_trampoline_topology
+    summary: "ตกทะลุตัวบนที่ขาดแล้วตัวรองไม่ขาดในระยะประชิด 1 ชั้น (dy <= 48 px เช่น บ้าน C ด่าน 8) รับไว้ได้"
+    rom_evidence: ["ROM $E865-$E8A4 -> $E924 (House C stacked center shaft)"]
+  - id: L2-TRAMP-BREAK-CATCH-LONG
+    category: torn_trampoline_topology
+    summary: "ตกทะลุตัวบนที่ขาดแล้วตัวรองไม่ขาดที่อยู่ห่างข้ามหลายชั้น (dy > 48 px เช่น บ้าน A ด่าน 2) รับไว้ได้"
+    rom_evidence: ["ROM $E865-$E8A4 -> $E924 (House A round 2 outer shafts, dy >= 64 px)"]
+  - id: L2-TRAMP-CAT-NO-WEAR
+    category: multi_actor_trampoline
+    summary: "แมว (Goro หรือ Meowky) เด้งแทรมโพลีนจนจบวงรอบโดยความสึก bounces ไม่เพิ่มขึ้น"
+    rom_evidence: ["states.yaml trampoline.bouncer cat -> bounces unchanged ($C690-$C696)"]
+  - id: L2-TRAMP-JOIN-ACTIVE-BOUNCE
+    category: multi_actor_trampoline
+    summary: "Mappy ตกลงบนแทรมโพลีนที่กำลังเด้งค้างอยู่จากตัวละครอื่น (frame > 0) ร่วมจังหวะเด้งและยึด bouncer = 1"
+    rom_evidence: ["name-entry 1602 (bug F), jump table $E950"]
+  - id: L2-TRAMP-EXIT-OWN-FLOOR
+    category: shaft_exit_topology
+    summary: "ลอยขึ้นจากแทรมโพลีนแล้วโค้งออกลงบนชั้นฐานเดียวกับแทรมโพลีน"
+    rom_evidence: ["idle 2152-2177, name-entry 1584-1602"]
+  - id: L2-TRAMP-EXIT-OWN-FLOOR-3PX-EDGE
+    category: shaft_exit_topology
+    summary: "เพิ่งกดล็อกทิศตอนลอยขึ้นถึงระยะขอบ 3 px เหนือพื้นชั้นฐานพอดี (รอ 1 จังหวะก่อนเริ่มโค้ง)"
+    rom_evidence: ["replay-search-name-entry-12500-r2 13249 (bug CZ, $EAA2-$EB3C)"]
+  - id: L2-TRAMP-EXIT-UPPER-FLOOR
+    category: shaft_exit_topology
+    summary: "ลอยขึ้นข้ามชั้นฐานไปโค้งออกลงบนชั้นที่สูงกว่าฐานแทรมโพลีน"
+    rom_evidence: ["$EAC0-$EB3C upper floor catch window (1..3 px above floor)"]
+  - id: L2-TRAMP-SINGLE-FLOOR-SHAFT-CEILING
+    category: shaft_exit_topology
+    summary: "เด้งในปล่องเตี้ยช่วงสั้นที่มีเพดานคั่นกลางบ้าน (uy > 80) แล้วชนเพดานคั่น"
+    rom_evidence: ["House A(R2)/B/C/D enclosed mid-house shaft ceiling bounce ($EA31)"]
+  - id: L2-TRAMP-ROOF-SHAFT-CEILING
+    category: shaft_exit_topology
+    summary: "ลอยขึ้นสุดปล่องยาวถึงเพดานใต้หลังคาบนสุด (uy <= 80: ห้องใต้หลังคา 44 หรือหลังคาบ้าน A 76) แล้วชนเพดานเด้งกลับ"
+    rom_evidence: ["idle 4227, name-entry 10875/11060 ($EA31, $EAE0)"]
+  - id: L2-TRAMP-REBOUND-OUTER-WALL
+    category: obstacle_rebound
+    summary: "ลอยขึ้นแล้วเลี้ยวเข้าหาผนังนอกบ้านหรือปล่องด้านที่ไม่มีพื้น จึงเด้งผนังกลับลงปล่อง"
+    rom_evidence: ["name-entry 1591-1601 (bug D, $EB51-$EB9B tile $1D)"]
+  - id: L2-TRAMP-REBOUND-CLOSED-NORMAL-DOOR
+    category: obstacle_rebound
+    summary: "ระหว่างโค้งออกจากปล่องไปชนประตูธรรมดาที่ปิดอยู่ ($8C) แล้วเด้งกลับลงปล่อง"
+    rom_evidence: ["door-rebound 1890-2100 ($EB58 tile $8C -> $EB9B)"]
+  - id: L2-TRAMP-PASS-CLOSED-POWER-DOOR
+    category: obstacle_rebound
+    summary: "โค้งออกจากปล่องผ่านตำแหน่งประตูพลังที่ปิดอยู่ ($8D) ลงพื้นได้โดยไม่ถูกดีดกลับลงปล่อง"
+    rom_evidence: ["$EB58 tests tile $8C (normal shut door) only, not $8D (power door)"]
+  - id: L2-MAPPY-CAUGHT-IN-SHAFT
+    category: shaft_hazards
+    summary: "Mappy ถูกจับขณะอยู่ในสถานะปล่อง/แทรมโพลีน (ไม่อยู่บนพื้น on_floor)"
+    rom_evidence: ["states.yaml mappy.caught ($C24E/$C4AC/$C180)"]

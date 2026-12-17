@@ -158,9 +158,10 @@ ControlStepEvents InputScript::step_events(uint64_t step_index) {
         acc.p1_door_pressed = acc.p1_door_pressed || delta.p1_door_pressed;
         acc.p1_input.action_door = acc.p1_input.action_door || delta.p1_input.action_door;
     }
-    if (held_.p1_left && !held_.p1_right) {
+    // Left takes priority when both directions are held simultaneously.
+    if (held_.p1_left) {
         acc.p1_input.move_x = -1;
-    } else if (held_.p1_right && !held_.p1_left) {
+    } else if (held_.p1_right) {
         acc.p1_input.move_x = 1;
     }
     return acc;

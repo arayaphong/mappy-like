@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Tests for knowledge/maps/transitions.yaml and tools/transition-matrix.py."""
+
+import copy
+import importlib.util
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOL_PATH = ROOT / "tools" / "transition-matrix.py"
+SPEC_PATH = ROOT / "knowledge" / "maps" / "transitions.yaml"
+
+spec_loader = importlib.util.spec_from_file_location("transition_matrix", TOOL_PATH)
+tm = importlib.util.module_from_spec(spec_loader)
+spec_loader.loader.exec_module(tm)
+
+failures = []
+
+
+def check(ok, message):
+    print(f"[{'ok' if ok else 'FAIL'}] {message}")
+    if not ok:
+        failures.append(message)
+
+
+def make_frame(step, mappy_state="on_floor", x=100.0, y=240.0, facing_right=True, shaft=0, aim_dir=0,
+               bounces=(0, 0), bouncer=(0, 0), tframe=(0, 0), caught=False, doors=None, cats=None):
+    return {
+        "step": step,
+        "mode": "play",
+        "scene_phase": "caught_and_death" if caught else "active_play",
+        "round": 1,
+        "caught": caught,
+        "mappy": {
+            "state": mappy_state,
+            "x": x,
+            "y": y,
+            "facing_right": facing_right,
+            "shaft": shaft,
+            "aim_dir": aim_dir,
+        },
+        "cats": cats or [],
+        "trampolines": [
+            {"x": 12.0 + 100.0 * i, "bounces": bounces[i], "broken": bounces[i] >= 4,
+             "frame": tframe[i], "bouncer": bouncer[i]}
+            for i in range(len(bounces))
+        ],
+        "doors": doors or [],
+    }
+
+
+def check_schema_and_cpp_sync():
+    spec = tm.load_spec(SPEC_PATH)
+    mappy_sm = next(s for s in spec["layer1_state_machines"] if s["id"] == "mappy")
+    check(len(mappy_sm["states"]) == 11, f"mappy closed matrix has 11 active states (got {len(mappy_sm['states'])})")
+
+    # Dropping a state from the spec must fail C++ enum sync validation.
+    broken = copy.deepcopy(spec)
+    broken["layer1_state_machines"][0]["states"].pop()
+    with tempfile.TemporaryDirectory(prefix="tm-schema-") as td:
+        p = Path(td) / "bad.yaml"
+        p.write_text(yaml.safe_dump(broken))
+        caught_err = False
+        try:
+            tm.load_spec(p)
+        except tm.MatrixError:
+            caught_err = True
+        check(caught_err, "missing C++ enum state in transitions.yaml is rejected")
+
+
+def check_analyzer_rules():
+    spec = tm.load_spec(SPEC_PATH)
+
+    # 1. Impossible transition must be flagged as a violation.
+    bad_states = [
+        make_frame(0, mappy_state="on_floor"),
+        make_frame(1, mappy_state="ceiling_bounce"),
+    ]
+    inps = [{"left": False, "right": False, "door_held": False, "door_pressed": False}] * 2
+    res = tm.analyze_trace("syn", bad_states, inps, {410, 411}, 410, set(), spec)
+    check(len(res["l1_violations"]) == 1 and "on_floor -> ceiling_bounce" in res["l1_violations"][0],
+          f"impossible transition on_floor -> ceiling_bounce caught ({res['l1_violations']})")
+
+    # 2. Poke step teleport must NOT be flagged or counted as a natural transition.
+    res_poked = tm.analyze_trace("syn", bad_states, inps, {410, 411}, 410, {0}, spec)
+    check(not res_poked["l1_violations"] and not res_poked["l1_hits"],
+          "poke teleport step is excluded from natural transition counting and violations")
+
+    # 3. Skipped (uncompared) frames must NOT count toward coverage.
+    valid_states = [
+        make_frame(0, mappy_state="on_floor"),
+        make_frame(1, mappy_state="hop_off_ledge"),
+    ]
+    res_skip = tm.analyze_trace("syn", valid_states, inps, {410}, 410, set(), spec)
+    check("MAPPY-L1-FLOOR-TO-HOP" not in res_skip["l1_hits"],
+          "transition ending on an uncompared/skipped frame is not counted")
+
+    # 4. Guarded row gets 0 hits without stimulus, COVERED with stimulus, and VIOLATION if broken.
+    rise_states = [
+        make_frame(0, mappy_state="trampoline_rise", y=200.0, aim_dir=1),
+        make_frame(1, mappy_state="trampoline_rise", y=198.0, aim_dir=1),
+    ]
+    no_opp_inp = [{"left": False, "right": True, "door_held": False, "door_pressed": False}] * 2
+    res_no_stim = tm.analyze_trace("syn", rise_states, no_opp_inp, {410, 411}, 410, set(), spec)
+    check("GUARD-RISE-AIMED-REVERSE" not in res_no_stim["guard_hits"],
+          "guarded row does not pass for free when opposite direction was never pressed")
+
+    opp_inp = [{"left": True, "right": False, "door_held": False, "door_pressed": False}] * 2
+    res_stim = tm.analyze_trace("syn", rise_states, opp_inp, {410, 411}, 410, set(), spec)
+    check("GUARD-RISE-AIMED-REVERSE" in res_stim["guard_hits"] and not res_stim["guard_violations"],
+          "guarded row is COVERED when opposite direction is held and aim_dir stays locked")
+
+    broken_rise = [
+        make_frame(0, mappy_state="trampoline_rise", y=200.0, aim_dir=1),
+        make_frame(1, mappy_state="trampoline_rise", y=198.0, aim_dir=-1),
+    ]
+    res_broken = tm.analyze_trace("syn", broken_rise, opp_inp, {410, 411}, 410, set(), spec)
+    check(len(res_broken["guard_violations"]) == 1,
+          f"guarded row catches broken aim lock ({res_broken['guard_violations']})")
+
+
+def check_live_baseline():
+    proc = subprocess.run([sys.executable, str(TOOL_PATH), "check"], cwd=ROOT, capture_output=True, text=True, timeout=180)
+    check(proc.returncode == 0, f"transition-matrix.py check passes:\n{proc.stdout.strip()}{proc.stderr.strip()}")
+
+
+def main():
+    check_schema_and_cpp_sync()
+    check_analyzer_rules()
+    check_live_baseline()
+    if failures:
+        print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)
+        return 1
+    print("\nAll 2-layer transition matrix checks passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -75,6 +75,7 @@ double fall_out_uy_for(const MansionLayout& layout, std::size_t shaft_idx,
     }
     return out_uy;
 }
+
 // Hopping straight from Floor 0 the fall starts one step above the contact height.
 constexpr double kDeepContactDy = 2.0;
 
@@ -497,6 +498,7 @@ void MappyActor::update(double dt_sec,
                 const bool from_own_floor = arc_origin_uy_ >= sh.bottom_floor_uy - 1.0;
                 if (from_own_floor && lands_on_broken(trampolines[shaft_idx_])) {
                     state_ = State::FallThrough;
+                    fall_pose_count_ = 0;
                     fall_out_uy_ = fall_out_uy_for(layout, shaft_idx_, trampolines);
                     fall_start_uy_ = kDeepDipY[0] + dip_shift_uy_ + kDeepContactDy;
                     fall_contact_step_ = 1;
@@ -586,7 +588,7 @@ void MappyActor::update(double dt_sec,
             }
             state_sec_ += dt_sec;
 
-            const TrampolineShaftDef& sh = layout.shafts[shaft_idx_];
+            const TrampolineShaftDef sh = effective_rise_shaft(layout, shaft_idx_, trampolines);
 
             if (!rise_exit_ready_) {
 
@@ -611,7 +613,7 @@ void MappyActor::update(double dt_sec,
                 // The ceiling is looked for from where he is, before this step's rise: it is met
                 // once his head is in the tile row under it, less than a pixel below the bounce height.
                 if (!own_floor_exit && uy_ < sh.ceiling_bounce_uy + 1.0 - 1e-6) {
-                    ceiling_pose_count_ = rise_pose_count();
+                    ceiling_pose_count_ = rise_pose_count() - (rebound_fall_ ? 1 : 0);
                     state_ = State::CeilingBounce;
                     state_sec_ = 0.0;
                     ceiling_base_uy_ = uy_;
@@ -819,8 +821,7 @@ void MappyActor::update(double dt_sec,
                 }
                 // Another intact trampoline in this fall catches him just as it would in a shaft.
                 shaft_idx_ = i;
-                fall_pose_count_ =
-                    fall_pose_base_ + static_cast<int>(std::floor((state_sec_ - dt_sec) / kSimStepSec + 1e-6));
+                fall_pose_count_ += std::max(0, step - fall_contact_step_ - 3);
                 state_ = State::TrampolineDip;
                 landed_on_trampoline_ = !entry_jump_;
                 dip_from_floor0_ = false;

@@ -34,6 +34,7 @@
 - [symbols.yaml](maps/symbols.yaml) — ที่อยู่รูทีนและตารางสำคัญใน ROM สำหรับประกอบการอ่านผลการถอดคำสั่ง
 - [states.yaml](maps/states.yaml) — ตารางสถานะของเกมฝั่ง ROM แยก game state, draw state, กฎการวาด และจุดเขียนหมวดเสียงกับระบบ ตาม [แผนสำรวจสถานะ](../docs/state-catalog-plan.md) (116 ตัวแปร, 81 กฎการวาด, จุดเขียน 1,067 จุดในหมวด `write_sites`; ตัวนับ 4 = 100% เมื่อ 2026-12-08 วัดเฉพาะการสำรวจโค้ด/RAM ของ ROM บน MAME เท่านั้น **ไม่ได้ยืนยันว่าโค้ด `reimpl/` ทำงานถูกหรือมีเทสเทียบ MAME ครอบคลุมครบแล้ว**) แถวที่เห็นเฉพาะตอนตั้งค่า RAM เป็น `partial` และอ้างคำสั่ง poke ใน `verified_by`
 - [code-hints.yaml](maps/code-hints.yaml) — คำใบ้ให้ตัวแยกโค้ดออกจากข้อมูลใน ROM: ตาราง pointer, ตารางกระโดด, ข้อมูลแทรกหลัง `JSR`, ช่วงข้อมูล, dead code และจุดเริ่มที่เพิ่มเอง ทุกรายการมีหลักฐาน (`tools/rom-map.py` ใช้ไฟล์นี้แยก ROM ได้ครบ 100%)
+- [transitions.yaml](maps/transitions.yaml) — สเปก Transition Matrix 2 ชั้น (`Layer 1A` คู่เปลี่ยนสถานะแบบเซตปิด `N × (N - 1)`, `Layer 1B` อินพุตและ guard รายสถานะ, `Layer 2` กลุ่มสมมูลตามผังบ้านและหลายตัวละคร) สำหรับให้ `tools/transition-matrix.py` คำนวณความครอบคลุมอัตโนมัติจากเคสที่เทียบ MAME จริง ตาม [แผน Transition Matrix 2 ชั้น](../docs/transition-matrix-plan.md)
 
 ### ตรรกะและฟิสิกส์ในเกม (`logic/`)
 - [บัญชีวัตถุในเกม](logic/object-inventory.md) — รายชื่อตัวละคร วัตถุโต้ตอบ สิ่งแวดล้อม และงาน 26 ช่องจาก ROM สำหรับใช้อ้างอิง (ไม่ได้ระบุสถานะเทสหรือความถูกต้องของ `reimpl/`)

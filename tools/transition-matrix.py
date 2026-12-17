@@ -1,0 +1,926 @@
+#!/usr/bin/env python3
+"""transition-matrix: measure 2-layer state transition & input guard coverage on MAME-verified cases.
+
+Architecture plan: docs/transition-matrix-plan.md
+Specification:     knowledge/maps/transitions.yaml
+
+    python3 tools/transition-matrix.py report [--out FILE] [--no-cache] [--cases NAME ...]
+    python3 tools/transition-matrix.py report --update-baseline
+    python3 tools/transition-matrix.py check [--no-cache]
+
+Rules enforced:
+1. Only frames inside `compared` ranges of MAME-verified cases (tests/cases/*.yaml) count.
+   Frames in `skip`, outside `compared`, or on steps with MAPPY_TEST_POKE state-setup pokes
+   are never counted toward coverage.
+2. Layer 1A state machines are closed N x (N - 1) grids: every off-diagonal pair not listed
+   under `valid_transitions` is automatically `impossible` and must have 0 occurrences.
+3. Layer 1B `guarded` rows only count as COVERED when a MAME-compared step actually delivers
+   the guarded input stimulus during that state with 0 invariant violations.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "lib"))
+import cases as case_lib  # noqa: E402
+
+SPEC_PATH = ROOT / "knowledge" / "maps" / "transitions.yaml"
+BASELINE_PATH = ROOT / "tests" / "cases" / "coverage" / "transitions-baseline.txt"
+DEFAULT_REPORT = ROOT / "build" / "transitions" / "report.md"
+CACHE_DIR = ROOT / "build" / "transitions" / "cache"
+DEFAULT_PROGRAM = ROOT / "reimpl" / "mappy"
+MASTERS_DIR = ROOT / "tests" / "masters"
+
+# Custom cases that do not boot from power-on in mansion play are excluded from cold-boot tracing.
+NON_COLDBOOT_CUSTOM_CASES = {"name-entry-tail"}
+
+
+class MatrixError(Exception):
+    pass
+
+
+def camel_to_snake(name):
+    s1 = re.sub(r"(.)([A-Z][a-z]+)", r"\1_\2", name)
+    return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", s1).lower()
+
+
+def parse_cpp_enum_states(header_path, enum_name):
+    """Extract enum class values from a C++ header and convert CamelCase to snake_case."""
+    text = header_path.read_text()
+    pattern = rf"enum\s+class\s+{re.escape(enum_name)}\s*\{{([^}}]+)\}}"
+    m = re.search(pattern, text, re.DOTALL)
+    if not m:
+        raise MatrixError(f"{header_path}: enum class {enum_name} not found")
+    states = []
+    for raw_line in m.group(1).splitlines():
+        line = raw_line.split("//", 1)[0].strip().rstrip(",")
+        if not line:
+            continue
+        token = line.split("=", 1)[0].strip()
+        if token:
+            states.append(camel_to_snake(token))
+    return states
+
+
+def load_spec(path=SPEC_PATH):
+    if not path.exists():
+        raise MatrixError(f"missing spec {path}")
+    data = yaml.safe_load(path.read_text()) or {}
+    if data.get("schema_version") != 1:
+        raise MatrixError(f"{path}: expected schema_version 1")
+
+    seen_ids = set()
+
+    for sm in data.get("layer1_state_machines") or []:
+        sm_id = sm.get("id")
+        if not sm_id:
+            raise MatrixError("layer1_state_machines entry missing id")
+        states = sm.get("states") or []
+        if len(states) < 2 or len(states) != len(set(states)):
+            raise MatrixError(f"state machine {sm_id}: states must be unique and >= 2")
+        state_set = set(states)
+
+        if sm.get("actor_header") and sm.get("enum_name"):
+            hdr = ROOT / sm["actor_header"]
+            cpp_states = set(parse_cpp_enum_states(hdr, sm["enum_name"]))
+            excluded = {e["state"] for e in (sm.get("excluded_states") or [])}
+            unknown_excl = excluded - cpp_states
+            if unknown_excl:
+                raise MatrixError(f"{sm_id}: excluded_states not in C++ enum: {sorted(unknown_excl)}")
+            expected = cpp_states - excluded
+            if state_set != expected:
+                missing = sorted(expected - state_set)
+                extra = sorted(state_set - expected)
+                raise MatrixError(
+                    f"{sm_id}: states out of sync with {sm['actor_header']}::{sm['enum_name']} "
+                    f"(missing={missing}, extra={extra})"
+                )
+
+        pairs = set()
+        for tr in sm.get("valid_transitions") or []:
+            tid = tr.get("id")
+            if not tid or tid in seen_ids:
+                raise MatrixError(f"{sm_id}: duplicate or missing transition id {tid!r}")
+            seen_ids.add(tid)
+            frm, to = tr.get("from"), tr.get("to")
+            if frm not in state_set or to not in state_set or frm == to:
+                raise MatrixError(f"{tid}: invalid pair ({frm!r} -> {to!r})")
+            if (frm, to) in pairs:
+                raise MatrixError(f"{tid}: duplicate pair ({frm!r} -> {to!r})")
+            pairs.add((frm, to))
+            if not tr.get("summary") or not tr.get("rom_evidence"):
+                raise MatrixError(f"{tid}: summary and rom_evidence are required")
+
+    for row in data.get("layer1_input_guards") or []:
+        gid = row.get("id")
+        if not gid or gid in seen_ids:
+            raise MatrixError(f"layer1_input_guards: duplicate or missing id {gid!r}")
+        seen_ids.add(gid)
+        if row.get("kind") not in ("active", "guarded"):
+            raise MatrixError(f"{gid}: kind must be 'active' or 'guarded'")
+        if not row.get("state") or not row.get("stimulus") or not row.get("summary") or not row.get("rom_evidence"):
+            raise MatrixError(f"{gid}: state, stimulus, summary, and rom_evidence are required")
+
+    for row in data.get("layer2_equivalence_classes") or []:
+        cid = row.get("id")
+        if not cid or cid in seen_ids:
+            raise MatrixError(f"layer2_equivalence_classes: duplicate or missing id {cid!r}")
+        seen_ids.add(cid)
+        if not row.get("category") or not row.get("summary") or not row.get("rom_evidence"):
+            raise MatrixError(f"{cid}: category, summary, and rom_evidence are required")
+
+    return data
+
+
+def parse_poke_steps(reimpl_poke):
+    """Return set of reimpl step indices that inject test pokes (plus step-1 for pre-picture pokes)."""
+    steps = set()
+    if not reimpl_poke:
+        return steps
+    for item in str(reimpl_poke).split(";"):
+        item = item.strip()
+        if not item or ":" not in item:
+            continue
+        st_str, rest = item.split(":", 1)
+        try:
+            st = int(st_str)
+        except ValueError:
+            continue
+        cmd = rest.split("=", 1)[0].strip()
+        # Only actor/trampoline/round/trap placement pokes alter gameplay state directly.
+        if cmd not in ("hud", "hudpoke", "bonuslife", "top5", "nametick", "goroanim"):
+            steps.add(st)
+            if cmd == "clear" and st > 0:
+                steps.add(st - 1)
+    return steps
+
+
+def build_step_inputs(case, max_step):
+    """Reconstruct exact per-step button state matching InputScript::step_events."""
+    off = case["master_start"]
+    raw_events = []
+    order = 0
+    inputs_file = MASTERS_DIR / f"{case['scenario']}.inputs"
+    lines = inputs_file.read_text().splitlines() if inputs_file.exists() else []
+    lines = list(lines) + list(case.get("extra_inputs") or [])
+
+    for raw in lines:
+        clean = raw.split("#", 1)[0].strip()
+        if not clean:
+            continue
+        parts = clean.split()
+        if len(parts) != 3:
+            continue
+        step = int(parts[0]) - off
+        if step < 0:
+            continue
+        raw_events.append((step, order, parts[1], parts[2] == "press"))
+        order += 1
+
+    raw_events.sort(key=lambda e: (e[0], e[1]))
+
+    held = {"p1_left": False, "p1_right": False, "p1_button": False}
+    cursor = 0
+    per_step = []
+    for s in range(max_step + 1):
+        door_pressed = False
+        while cursor < len(raw_events) and raw_events[cursor][0] <= s:
+            _, _, btn, pressed = raw_events[cursor]
+            cursor += 1
+            if btn in held:
+                prev = held[btn]
+                held[btn] = pressed
+                if btn == "p1_button" and (not prev) and pressed:
+                    door_pressed = True
+        per_step.append({
+            "left": held["p1_left"],
+            "right": held["p1_right"],
+            "door_held": held["p1_button"],
+            "door_pressed": door_pressed,
+        })
+    return per_step
+
+
+def mappy_triggered_door(s0, s1):
+    """Detect whether Mappy's button press moved a door between s0 and s1.
+
+    Cats never close an open door and never open a power door; a cat only opens
+    a closed normal door when standing/walking on that door's floor within 24 px.
+    """
+    doors0 = s0.get("doors") or []
+    doors1 = s1.get("doors") or []
+    if len(doors0) != len(doors1):
+        return False
+    cats0 = s0.get("cats") or []
+    for d0, d1 in zip(doors0, doors1):
+        if d0.get("open") and d1.get("closing"):
+            return True
+        if d0.get("closed") and d1.get("opening"):
+            if d0.get("power"):
+                return True
+            door_floor_uy = d0["y"] + 8.0
+            cat_near = any(
+                c.get("active")
+                and abs(c["y"] - door_floor_uy) < 6.0
+                and (d0["x"] - 16.0 <= c["x"] <= d0["x"] + 28.0)
+                for c in cats0
+            )
+            if not cat_near:
+                return True
+    return False
+
+
+def analyze_trace(case_name, states, step_inputs, compared_frames, master_start, poke_steps, spec):
+    """Analyze a single case's JSONL trace and return hits & violations."""
+    l1_hits = {}       # (machine_id, from, to) -> [first_frame, count]
+    l1_violations = [] # list of strings
+    guard_hits = {}    # guard_id -> [first_frame, count]
+    guard_violations = []
+    l2_hits = {}       # class_id -> [first_frame, count]
+
+    valid_maps = {}
+    state_sets = {}
+    for sm in spec.get("layer1_state_machines") or []:
+        sm_id = sm["id"]
+        state_sets[sm_id] = set(sm["states"])
+        valid_maps[sm_id] = {(t["from"], t["to"]): t["id"] for t in (sm.get("valid_transitions") or [])}
+
+    def record(table, key, frame):
+        if key not in table:
+            table[key] = [frame, 1]
+        else:
+            table[key][1] += 1
+
+    # Context trackers across consecutive active_play frames:
+    fall_origin_kind = None      # "upper_hop" | "ceiling" | "rebound" | "other"
+    fall_through_start_y = None
+    rise_start_y = None
+    rise_latched_at_3px_edge = False
+
+    for s in range(len(states) - 1):
+        s0 = states[s]
+        s1 = states[s + 1]
+        f0 = master_start + s
+        f1 = f0 + 1
+
+        if s0.get("scene_phase") != "active_play":
+            fall_origin_kind = None
+            fall_through_start_y = None
+            rise_start_y = None
+            rise_latched_at_3px_edge = False
+            continue
+
+        m0 = s0.get("mappy")
+        m1 = s1.get("mappy")
+        if not m0 or not m1:
+            continue
+
+        st0 = m0["state"]
+        st1 = m1["state"]
+
+        # Track context even across skipped frames so geometric origins stay accurate,
+        # unless a poke teleport happened on this step.
+        if s in poke_steps:
+            fall_origin_kind = None
+            fall_through_start_y = None
+            rise_start_y = None
+            rise_latched_at_3px_edge = False
+            continue
+
+        prev_fall_origin = fall_origin_kind
+        prev_ft_start_y = fall_through_start_y
+        prev_rise_start_y = rise_start_y
+        prev_latched_3px = rise_latched_at_3px_edge
+
+        if st0 != "shaft_fall" and st1 == "shaft_fall":
+            if st0 == "hop_off_ledge":
+                fall_origin_kind = "upper_hop"
+            elif st0 == "ceiling_bounce":
+                fall_origin_kind = "ceiling"
+            elif st0 == "wall_rebound":
+                fall_origin_kind = "rebound"
+            else:
+                fall_origin_kind = "other"
+        elif st1 != "shaft_fall":
+            fall_origin_kind = None
+
+        if st0 != "fall_through" and st1 == "fall_through":
+            fall_through_start_y = m0["y"]
+        elif st1 != "fall_through":
+            fall_through_start_y = None
+
+        if st0 != "trampoline_rise" and st1 == "trampoline_rise":
+            rise_start_y = m1["y"]
+            rise_latched_at_3px_edge = False
+        elif st0 == "trampoline_rise" and st1 == "trampoline_rise":
+            if m0.get("aim_dir", 0) == 0 and m1.get("aim_dir", 0) != 0 and prev_rise_start_y is not None:
+                # Base floor is ~7..11 px above rise_start_y; latching right at fl_uy - 3 holds y for 1 extra step.
+                risen = prev_rise_start_y - m0["y"]
+                if 4.0 <= risen <= 12.0 and abs(m1["y"] - m0["y"]) < 1e-6:
+                    rise_latched_at_3px_edge = True
+        elif st1 != "trampoline_rise":
+            rise_start_y = None
+            rise_latched_at_3px_edge = False
+
+        # Strictly require BOTH frames to be inside MAME-compared ranges!
+        if f0 not in compared_frames or f1 not in compared_frames:
+            continue
+
+        if s1.get("scene_phase") not in ("active_play", "caught_and_death", "round_clear"):
+            continue
+
+        inp = step_inputs[s] if s < len(step_inputs) else {
+            "left": False, "right": False, "door_held": False, "door_pressed": False
+        }
+        left_held = inp["left"]
+        right_held = inp["right"]
+        door_pressed = inp["door_pressed"]
+
+        # ---------------- Layer 1A: Mappy state machine ----------------
+        mappy_states = state_sets["mappy"]
+        if st0 in mappy_states and st1 in mappy_states and st0 != st1:
+            tid = valid_maps["mappy"].get((st0, st1))
+            if tid:
+                record(l1_hits, tid, f"{case_name}:{f0}")
+            else:
+                l1_violations.append(f"mappy impossible transition {st0} -> {st1} at {case_name}:{f0}")
+
+        # ---------------- Layer 1A: Trampoline fatigue -----------------
+        tr0 = s0.get("trampolines") or []
+        tr1 = s1.get("trampolines") or []
+        if len(tr0) == len(tr1):
+            t_states = state_sets["trampoline_fatigue"]
+            for idx, (t0, t1) in enumerate(zip(tr0, tr1)):
+                b0, b1 = t0["bounces"], t1["bounces"]
+                if b0 in t_states and b1 in t_states and b0 != b1:
+                    tid = valid_maps["trampoline_fatigue"].get((b0, b1))
+                    if tid:
+                        record(l1_hits, tid, f"{case_name}:{f0}")
+                    else:
+                        l1_violations.append(
+                            f"trampoline_fatigue impossible transition {b0} -> {b1} "
+                            f"(slot {idx}) at {case_name}:{f0}"
+                        )
+
+        # ---------------- Layer 1B: Input Guards -----------------------
+        door_moved_by_mappy = mappy_triggered_door(s0, s1)
+
+        if st0 == "on_floor" and not s0.get("caught"):
+            if left_held and not right_held:
+                if m1["x"] < m0["x"] or st1 == "hop_off_ledge":
+                    record(guard_hits, "GUARD-FLOOR-MOVE-LEFT", f"{case_name}:{f0}")
+            if right_held and not left_held:
+                if m1["x"] > m0["x"] or st1 == "hop_off_ledge":
+                    record(guard_hits, "GUARD-FLOOR-MOVE-RIGHT", f"{case_name}:{f0}")
+            if left_held and right_held:
+                if m1["x"] < m0["x"] or st1 == "hop_off_ledge":
+                    record(guard_hits, "GUARD-FLOOR-BOTH-DIRS", f"{case_name}:{f0}")
+                elif m1["x"] > m0["x"]:
+                    guard_violations.append(f"GUARD-FLOOR-BOTH-DIRS moved right instead of left at {case_name}:{f0}")
+            if door_pressed and door_moved_by_mappy:
+                record(guard_hits, "GUARD-FLOOR-DOOR-PRESS", f"{case_name}:{f0}")
+
+        elif st0 == "hop_off_ledge":
+            hop_dir = 1 if m0["facing_right"] else -1
+            opp = (hop_dir > 0 and left_held and not right_held) or (hop_dir < 0 and right_held and not left_held)
+            if opp:
+                if st1 == "hop_off_ledge" and (m1["x"] - m0["x"]) * hop_dir < -1e-6:
+                    guard_violations.append(f"GUARD-HOP-OPPOSITE-DIR reversed mid-hop at {case_name}:{f0}")
+                else:
+                    record(guard_hits, "GUARD-HOP-OPPOSITE-DIR", f"{case_name}:{f0}")
+            if door_pressed:
+                if door_moved_by_mappy:
+                    guard_violations.append(f"GUARD-HOP-DOOR-PRESS opened door mid-hop at {case_name}:{f0}")
+                else:
+                    record(guard_hits, "GUARD-HOP-DOOR-PRESS", f"{case_name}:{f0}")
+
+        elif st0 == "shaft_fall":
+            if left_held or right_held:
+                if st1 in ("bounce_to_floor", "wall_rebound", "on_floor") or abs(m1["x"] - m0["x"]) > 1e-6:
+                    guard_violations.append(f"GUARD-FALL-DIR-HELD steered during fall at {case_name}:{f0}")
+                else:
+                    record(guard_hits, "GUARD-FALL-DIR-HELD", f"{case_name}:{f0}")
+            if door_pressed:
+                if door_moved_by_mappy:
+                    guard_violations.append(f"GUARD-FALL-DOOR-PRESS opened door during fall at {case_name}:{f0}")
+                else:
+                    record(guard_hits, "GUARD-FALL-DOOR-PRESS", f"{case_name}:{f0}")
+
+        elif st0 == "trampoline_dip":
+            if left_held or right_held:
+                if st1 not in ("trampoline_dip", "trampoline_rise") or abs(m1["x"] - m0["x"]) > 1e-6:
+                    guard_violations.append(f"GUARD-DIP-DIR-HELD steered out during dip at {case_name}:{f0}")
+                else:
+                    record(guard_hits, "GUARD-DIP-DIR-HELD", f"{case_name}:{f0}")
+            if door_pressed:
+                if door_moved_by_mappy:
+                    guard_violations.append(f"GUARD-DIP-DOOR-PRESS opened door during dip at {case_name}:{f0}")
+                else:
+                    record(guard_hits, "GUARD-DIP-DOOR-PRESS", f"{case_name}:{f0}")
+
+        elif st0 == "trampoline_rise":
+            aim0 = m0.get("aim_dir", 0)
+            aim1 = m1.get("aim_dir", 0)
+            if aim0 == 0 and (left_held != right_held):
+                want = -1 if left_held else 1
+                if aim1 == want or st1 in ("bounce_to_floor", "wall_rebound"):
+                    record(guard_hits, "GUARD-RISE-UNAIMED-STEER", f"{case_name}:{f0}")
+            elif aim0 != 0:
+                if not left_held and not right_held:
+                    if st1 == "trampoline_rise" and aim1 != aim0:
+                        guard_violations.append(f"GUARD-RISE-AIMED-RELEASE lost aim_dir at {case_name}:{f0}")
+                    else:
+                        record(guard_hits, "GUARD-RISE-AIMED-RELEASE", f"{case_name}:{f0}")
+                opp = (aim0 > 0 and left_held and not right_held) or (aim0 < 0 and right_held and not left_held)
+                if opp:
+                    bad_rise = (st1 == "trampoline_rise" and aim1 != aim0)
+                    bad_exit = (st1 in ("bounce_to_floor", "wall_rebound") and (m1["x"] - m0["x"]) * aim0 < -1e-6)
+                    if bad_rise or bad_exit:
+                        guard_violations.append(f"GUARD-RISE-AIMED-REVERSE reversed locked aim at {case_name}:{f0}")
+                    else:
+                        record(guard_hits, "GUARD-RISE-AIMED-REVERSE", f"{case_name}:{f0}")
+            if door_pressed:
+                if door_moved_by_mappy:
+                    guard_violations.append(f"GUARD-RISE-DOOR-PRESS opened door during rise at {case_name}:{f0}")
+                else:
+                    record(guard_hits, "GUARD-RISE-DOOR-PRESS", f"{case_name}:{f0}")
+
+        elif st0 == "bounce_to_floor":
+            arc_dir = 1 if m0["facing_right"] else -1
+            opp = (arc_dir > 0 and left_held and not right_held) or (arc_dir < 0 and right_held and not left_held)
+            if opp and st1 == "bounce_to_floor":
+                if (m1["x"] - m0["x"]) * arc_dir < -1e-6:
+                    guard_violations.append(f"GUARD-BOUNCE-OPPOSITE-DIR reversed arc at {case_name}:{f0}")
+                else:
+                    record(guard_hits, "GUARD-BOUNCE-OPPOSITE-DIR", f"{case_name}:{f0}")
+            if door_pressed and st1 == "bounce_to_floor":
+                if door_moved_by_mappy:
+                    guard_violations.append(f"GUARD-BOUNCE-DOOR-PRESS opened door mid-arc at {case_name}:{f0}")
+                else:
+                    record(guard_hits, "GUARD-BOUNCE-DOOR-PRESS", f"{case_name}:{f0}")
+
+        elif st0 == "ceiling_bounce":
+            if left_held or right_held:
+                if st1 not in ("ceiling_bounce", "shaft_fall") or abs(m1["x"] - m0["x"]) > 1e-6:
+                    guard_violations.append(f"GUARD-CEILING-DIR-HELD steered during ceiling bounce at {case_name}:{f0}")
+                else:
+                    record(guard_hits, "GUARD-CEILING-DIR-HELD", f"{case_name}:{f0}")
+
+        elif st0 == "wall_rebound":
+            if left_held or right_held:
+                if st1 not in ("wall_rebound", "shaft_fall"):
+                    guard_violations.append(f"GUARD-REBOUND-DIR-HELD broke rebound at {case_name}:{f0}")
+                else:
+                    record(guard_hits, "GUARD-REBOUND-DIR-HELD", f"{case_name}:{f0}")
+
+        # ---------------- Layer 2: Equivalence Classes -----------------
+        if st0 == "hop_off_ledge" and st1 in ("trampoline_dip", "fall_through"):
+            record(l2_hits, "L2-TRAMP-HOP-OWN-FLOOR", f"{case_name}:{f0}")
+
+        if st0 == "shaft_fall" and st1 == "trampoline_dip" and prev_fall_origin == "upper_hop":
+            record(l2_hits, "L2-TRAMP-FALL-UPPER-FLOOR", f"{case_name}:{f0}")
+
+        if len(tr0) == len(tr1):
+            for t0, t1 in zip(tr0, tr1):
+                if t0["bounces"] == 3 and t1["bounces"] == 0 and st0 == "bounce_to_floor" and st1 == "on_floor" and not s1.get("caught"):
+                    record(l2_hits, "L2-TRAMP-RESET-FROM-RED", f"{case_name}:{f0}")
+                if t0["bouncer"] == 2 and t0["frame"] > 0 and t1["frame"] == 0 and t1["bouncer"] == 0 and t1["bounces"] == t0["bounces"]:
+                    record(l2_hits, "L2-TRAMP-CAT-NO-WEAR", f"{case_name}:{f0}")
+
+        if st0 == "fall_through" and (not s0.get("caught")) and s1.get("caught"):
+            start_y = prev_ft_start_y if prev_ft_start_y is not None else m0["y"]
+            if start_y >= 235.0:
+                record(l2_hits, "L2-TRAMP-BREAK-GROUND-FATAL", f"{case_name}:{f0}")
+            else:
+                record(l2_hits, "L2-TRAMP-BREAK-UPPER-FATAL", f"{case_name}:{f0}")
+
+        if st0 == "fall_through" and st1 in ("trampoline_dip", "trampoline_rise"):
+            start_y = prev_ft_start_y if prev_ft_start_y is not None else m0["y"]
+            dy = m1["y"] - start_y
+            if dy <= 48.0:
+                record(l2_hits, "L2-TRAMP-BREAK-CATCH-SHORT", f"{case_name}:{f0}")
+            else:
+                record(l2_hits, "L2-TRAMP-BREAK-CATCH-LONG", f"{case_name}:{f0}")
+
+        if st0 in ("shaft_fall", "hop_off_ledge", "fall_through") and st1 in ("trampoline_dip", "trampoline_rise"):
+            sh = m1["shaft"]
+            if sh < len(tr0) and sh < len(tr1):
+                if tr0[sh]["frame"] > 0 and tr0[sh]["bouncer"] == 2 and tr1[sh]["bouncer"] == 1:
+                    record(l2_hits, "L2-TRAMP-JOIN-ACTIVE-BOUNCE", f"{case_name}:{f0}")
+
+        if st0 == "trampoline_rise" and st1 == "bounce_to_floor":
+            if prev_rise_start_y is not None:
+                risen_total = prev_rise_start_y - m0["y"]
+                if risen_total >= 24.0:
+                    record(l2_hits, "L2-TRAMP-EXIT-UPPER-FLOOR", f"{case_name}:{f0}")
+                else:
+                    record(l2_hits, "L2-TRAMP-EXIT-OWN-FLOOR", f"{case_name}:{f0}")
+                    if prev_latched_3px:
+                        record(l2_hits, "L2-TRAMP-EXIT-OWN-FLOOR-3PX-EDGE", f"{case_name}:{f0}")
+
+        if st0 == "trampoline_rise" and st1 == "ceiling_bounce":
+            if m0["y"] <= 80.0:
+                record(l2_hits, "L2-TRAMP-ROOF-SHAFT-CEILING", f"{case_name}:{f0}")
+            else:
+                record(l2_hits, "L2-TRAMP-SINGLE-FLOOR-SHAFT-CEILING", f"{case_name}:{f0}")
+
+        if st0 == "trampoline_rise" and st1 == "wall_rebound":
+            record(l2_hits, "L2-TRAMP-REBOUND-OUTER-WALL", f"{case_name}:{f0}")
+
+        if st0 == "bounce_to_floor" and st1 == "wall_rebound":
+            record(l2_hits, "L2-TRAMP-REBOUND-CLOSED-NORMAL-DOOR", f"{case_name}:{f0}")
+
+        if st0 == "bounce_to_floor" and st1 == "on_floor":
+            doors0 = s0.get("doors") or []
+            passed_shut_power = any(
+                d.get("power") and d.get("closed")
+                and abs((d["y"] + 8.0) - m1["y"]) < 6.0
+                and abs(d["x"] - m1["x"]) <= 22.0
+                for d in doors0
+            )
+            if passed_shut_power:
+                record(l2_hits, "L2-TRAMP-PASS-CLOSED-POWER-DOOR", f"{case_name}:{f0}")
+
+        if (not s0.get("caught")) and s1.get("caught") and st0 not in ("on_floor", "fall_through", "trap_fall"):
+            record(l2_hits, "L2-MAPPY-CAUGHT-IN-SHAFT", f"{case_name}:{f0}")
+
+    return {
+        "l1_hits": l1_hits,
+        "l1_violations": l1_violations,
+        "guard_hits": guard_hits,
+        "guard_violations": guard_violations,
+        "l2_hits": l2_hits,
+    }
+
+
+def file_sha256(path):
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        while True:
+            chunk = f.read(65536)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def run_case_analysis(case, program, spec, spec_hash, prog_hash, use_cache=True):
+    name = case["name"]
+    if case["compare"] == "custom" and name in NON_COLDBOOT_CUSTOM_CASES:
+        return None
+
+    last_frame = case["segments"][-1][1]
+    off = case["master_start"]
+    total_steps = last_frame - off + 2
+    if total_steps <= 1:
+        return None
+
+    poke_str = str(case.get("reimpl_poke") or "")
+    cat_rel = case.get("cat_choices") or ""
+    cat_hash = file_sha256(ROOT / cat_rel) if cat_rel and (ROOT / cat_rel).exists() else ""
+
+    cache_key_obj = {
+        "case": name,
+        "run_key": case["run_key"],
+        "reimpl_poke": poke_str,
+        "cat_hash": cat_hash,
+        "master_start": off,
+        "prog_hash": prog_hash,
+        "spec_hash": spec_hash,
+        "analyzer_v": 1,
+    }
+    cache_key = hashlib.sha256(json.dumps(cache_key_obj, sort_keys=True).encode()).hexdigest()
+    cache_file = CACHE_DIR / f"{name}-{cache_key[:16]}.json"
+
+    if use_cache and cache_file.exists():
+        return json.loads(cache_file.read_text())
+
+    step_inputs = build_step_inputs(case, total_steps)
+
+    # Build the shifted input script file for headless reimpl:
+    events = []
+    inputs_file = MASTERS_DIR / f"{case['scenario']}.inputs"
+    raw_lines = list(inputs_file.read_text().splitlines() if inputs_file.exists() else [])
+    raw_lines += list(case.get("extra_inputs") or [])
+    for raw in raw_lines:
+        parts = raw.split("#", 1)[0].split()
+        if len(parts) == 3 and int(parts[0]) - off >= 0:
+            events.append((int(parts[0]) - off, f"{int(parts[0]) - off} {parts[1]} {parts[2]}"))
+    events.sort(key=lambda item: item[0])
+
+    with tempfile.TemporaryDirectory(prefix=f"tm-{name}-") as tmp:
+        tmp_dir = Path(tmp)
+        inp_path = tmp_dir / "in.txt"
+        trace_path = tmp_dir / "state.jsonl"
+        inp_path.write_text("\n".join(line for _, line in events) + ("\n" if events else ""))
+
+        cmd = [str(program), "--headless", str(total_steps), "--trace-state", str(trace_path),
+               "--input", str(inp_path)]
+        if cat_rel:
+            cmd += ["--cat-choices", str(ROOT / cat_rel)]
+
+        env = dict(os.environ)
+        env.pop("MAPPY_TEST_POKE", None)
+        env.pop("MAPPY_TEST_SUBSTEPS", None)
+        if poke_str:
+            env["MAPPY_TEST_POKE"] = poke_str
+
+        proc = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=180)
+        if proc.returncode != 0:
+            raise MatrixError(f"case {name}: reimpl failed (exit {proc.returncode}): {proc.stderr.strip()}")
+
+        states = [json.loads(line) for line in trace_path.read_text().splitlines() if line.strip()]
+
+    compared_frames = set()
+    for a, b in case["segments"]:
+        compared_frames.update(range(a, b + 1))
+
+    poke_steps = parse_poke_steps(poke_str)
+    result = analyze_trace(name, states, step_inputs, compared_frames, off, poke_steps, spec)
+
+    if use_cache:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        cache_file.write_text(json.dumps(result, sort_keys=True))
+
+    return result
+
+
+def aggregate_results(case_names, program, spec, use_cache=True):
+    if not program.exists():
+        raise MatrixError(f"missing binary {program}; run 'make reimpl' first")
+    spec_hash = hashlib.sha256(SPEC_PATH.read_bytes()).hexdigest()
+    prog_hash = file_sha256(program)
+    cases = case_lib.load_cases(case_names)
+
+    merged = {
+        "cases_scanned": 0,
+        "l1_hits": {},
+        "l1_violations": [],
+        "guard_hits": {},
+        "guard_violations": [],
+        "l2_hits": {},
+    }
+
+    def merge_table(dst, src):
+        for k, (first_ref, cnt) in src.items():
+            if k not in dst:
+                dst[k] = [first_ref, cnt]
+            else:
+                dst[k][1] += cnt
+
+    for c in cases:
+        res = run_case_analysis(c, program, spec, spec_hash, prog_hash, use_cache=use_cache)
+        if res is None:
+            continue
+        merged["cases_scanned"] += 1
+        merge_table(merged["l1_hits"], res["l1_hits"])
+        merge_table(merged["guard_hits"], res["guard_hits"])
+        merge_table(merged["l2_hits"], res["l2_hits"])
+        merged["l1_violations"].extend(res["l1_violations"])
+        merged["guard_violations"].extend(res["guard_violations"])
+
+    return merged
+
+
+def compute_summary(spec, merged):
+    l1_total = 0
+    l1_covered = 0
+    impossible_total = 0
+    for sm in spec.get("layer1_state_machines") or []:
+        n = len(sm["states"])
+        v = len(sm.get("valid_transitions") or [])
+        l1_total += v
+        impossible_total += n * (n - 1) - v
+        for tr in sm.get("valid_transitions") or []:
+            if tr["id"] in merged["l1_hits"]:
+                l1_covered += 1
+
+    guards = spec.get("layer1_input_guards") or []
+    g_total = len(guards)
+    g_covered = sum(1 for g in guards if g["id"] in merged["guard_hits"])
+
+    l2 = spec.get("layer2_equivalence_classes") or []
+    l2_total = len(l2)
+    l2_covered = sum(1 for c in l2 if c["id"] in merged["l2_hits"])
+
+    return {
+        "l1_covered": l1_covered,
+        "l1_total": l1_total,
+        "impossible_total": impossible_total,
+        "guards_covered": g_covered,
+        "guards_total": g_total,
+        "l2_covered": l2_covered,
+        "l2_total": l2_total,
+        "violations": len(merged["l1_violations"]) + len(merged["guard_violations"]),
+    }
+
+
+def format_markdown_report(spec, merged, summary):
+    lines = [
+        "# รายงานความครอบคลุม Transition Matrix 2 ชั้น (MAME-Verified)",
+        "",
+        f"- **ขอบเขต:** {spec.get('scope', '')}",
+        f"- **จำนวนเคสเทียบ MAME ที่สแกน:** {merged['cases_scanned']} เคส",
+        f"- **Layer 1A (Valid State Transitions):** {summary['l1_covered']}/{summary['l1_total']} "
+        f"({100.0 * summary['l1_covered'] / max(1, summary['l1_total']):.1f}%)",
+        f"- **Layer 1A (Impossible Pairs Checked = 0):** {summary['impossible_total']} คู่ "
+        f"(การละเมิด: {len(merged['l1_violations'])})",
+        f"- **Layer 1B (Input Actions & Guards):** {summary['guards_covered']}/{summary['guards_total']} "
+        f"({100.0 * summary['guards_covered'] / max(1, summary['guards_total']):.1f}%, "
+        f"การละเมิด: {len(merged['guard_violations'])})",
+        f"- **Layer 2 (Topology & Interaction Equivalence Classes):** {summary['l2_covered']}/{summary['l2_total']} "
+        f"({100.0 * summary['l2_covered'] / max(1, summary['l2_total']):.1f}%)",
+        "",
+    ]
+
+    if merged["l1_violations"] or merged["guard_violations"]:
+        lines.append("## การละเมิดกติกาที่พบ (Violations)")
+        lines.append("")
+        for v in merged["l1_violations"] + merged["guard_violations"]:
+            lines.append(f"- **VIOLATION:** `{v}`")
+        lines.append("")
+
+    for sm in spec.get("layer1_state_machines") or []:
+        lines.append(f"## Layer 1A: `{sm['id']}` — {sm['title']}")
+        lines.append("")
+        n = len(sm["states"])
+        v_list = sm.get("valid_transitions") or []
+        lines.append(
+            f"เซตปิด {n} สถานะ = {n * (n - 1)} คู่เปลี่ยนสถานะ (`valid` {len(v_list)} คู่, "
+            f"`impossible` {n * (n - 1) - len(v_list)} คู่)"
+        )
+        lines.append("")
+        lines.append("| ID | From | To | Status | Hits | First MAME Case:Frame | Summary |")
+        lines.append("| --- | --- | --- | --- | ---: | --- | --- |")
+        for tr in v_list:
+            hit = merged["l1_hits"].get(tr["id"])
+            status = "COVERED" if hit else "**MISSING**"
+            cnt = hit[1] if hit else 0
+            ref = f"`{hit[0]}`" if hit else "—"
+            lines.append(
+                f"| `{tr['id']}` | `{tr['from']}` | `{tr['to']}` | {status} | {cnt} | {ref} | {tr['summary']} |"
+            )
+        lines.append("")
+
+    lines.append("## Layer 1B: Input Actions & Guards")
+    lines.append("")
+    lines.append("| ID | State | Stimulus | Kind | Status | Hits | First MAME Case:Frame | Summary |")
+    lines.append("| --- | --- | --- | --- | --- | ---: | --- | --- |")
+    for g in spec.get("layer1_input_guards") or []:
+        hit = merged["guard_hits"].get(g["id"])
+        status = "COVERED" if hit else "**MISSING**"
+        cnt = hit[1] if hit else 0
+        ref = f"`{hit[0]}`" if hit else "—"
+        lines.append(
+            f"| `{g['id']}` | `{g['state']}` | `{g['stimulus']}` | `{g['kind']}` | "
+            f"{status} | {cnt} | {ref} | {g['summary']} |"
+        )
+    lines.append("")
+
+    lines.append("## Layer 2: Topology & Interaction Equivalence Classes")
+    lines.append("")
+    lines.append("| ID | Category | Status | Hits | First MAME Case:Frame | Summary |")
+    lines.append("| --- | --- | --- | ---: | --- | --- |")
+    for c in spec.get("layer2_equivalence_classes") or []:
+        hit = merged["l2_hits"].get(c["id"])
+        status = "COVERED" if hit else "**MISSING**"
+        cnt = hit[1] if hit else 0
+        ref = f"`{hit[0]}`" if hit else "—"
+        lines.append(
+            f"| `{c['id']}` | `{c['category']}` | {status} | {cnt} | {ref} | {c['summary']} |"
+        )
+    lines.append("")
+
+    missing_ids = []
+    for sm in spec.get("layer1_state_machines") or []:
+        for tr in sm.get("valid_transitions") or []:
+            if tr["id"] not in merged["l1_hits"]:
+                missing_ids.append((tr["id"], f"{tr['from']} -> {tr['to']}: {tr['summary']}"))
+    for g in spec.get("layer1_input_guards") or []:
+        if g["id"] not in merged["guard_hits"]:
+            missing_ids.append((g["id"], f"[{g['kind']}] {g['state']} + {g['stimulus']}: {g['summary']}"))
+    for c in spec.get("layer2_equivalence_classes") or []:
+        if c["id"] not in merged["l2_hits"]:
+            missing_ids.append((c["id"], f"[{c['category']}] {c['summary']}"))
+
+    lines.append(f"## รายการช่องที่ยังเป็น 0 บนเคสเทียบ MAME ({len(missing_ids)} ช่อง)")
+    lines.append("")
+    for mid, desc in missing_ids:
+        lines.append(f"- `{mid}` — {desc}")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def write_baseline(summary, path=BASELINE_PATH):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = (
+        "# Minimum MAME-verified 2-layer transition matrix coverage (tools/transition-matrix.py).\n"
+        f"layer1_transitions {summary['l1_covered']}/{summary['l1_total']}\n"
+        f"layer1_input_guards {summary['guards_covered']}/{summary['guards_total']}\n"
+        f"layer2_equivalence_classes {summary['l2_covered']}/{summary['l2_total']}\n"
+    )
+    path.write_text(text)
+
+
+def read_baseline(path=BASELINE_PATH):
+    if not path.exists():
+        raise MatrixError(f"missing baseline {path}; run 'tools/transition-matrix.py report --update-baseline'")
+    out = {}
+    for raw in path.read_text().splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        key, val = line.split()
+        cov, tot = val.split("/")
+        out[key] = (int(cov), int(tot))
+    return out
+
+
+def cmd_report(args):
+    spec = load_spec()
+    merged = aggregate_results(args.cases, args.program, spec, use_cache=not args.no_cache)
+    summary = compute_summary(spec, merged)
+    report_md = format_markdown_report(spec, merged, summary)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(report_md)
+
+    print(
+        f"Scanned {merged['cases_scanned']} MAME-compared cases -> {args.out.relative_to(ROOT)}\n"
+        f"  Layer 1A transitions : {summary['l1_covered']}/{summary['l1_total']} "
+        f"(+{summary['impossible_total']} impossible pairs checked)\n"
+        f"  Layer 1B input guards: {summary['guards_covered']}/{summary['guards_total']}\n"
+        f"  Layer 2 eq. classes  : {summary['l2_covered']}/{summary['l2_total']}\n"
+        f"  Violations           : {summary['violations']}"
+    )
+    if args.update_baseline:
+        if args.cases:
+            raise MatrixError("--update-baseline requires scanning all cases")
+        if summary["violations"] > 0:
+            raise MatrixError("refusing to update baseline while violations exist")
+        write_baseline(summary)
+        print(f"Updated baseline -> {BASELINE_PATH.relative_to(ROOT)}")
+    return 1 if summary["violations"] > 0 else 0
+
+
+def cmd_check(args):
+    spec = load_spec()
+    merged = aggregate_results(None, args.program, spec, use_cache=not args.no_cache)
+    summary = compute_summary(spec, merged)
+    if summary["violations"] > 0:
+        for v in merged["l1_violations"] + merged["guard_violations"]:
+            print(f"[FAIL] {v}", file=sys.stderr)
+        return 1
+
+    base = read_baseline()
+    checks = [
+        ("layer1_transitions", summary["l1_covered"], summary["l1_total"]),
+        ("layer1_input_guards", summary["guards_covered"], summary["guards_total"]),
+        ("layer2_equivalence_classes", summary["l2_covered"], summary["l2_total"]),
+    ]
+    failed = False
+    for key, cov, tot in checks:
+        bcov, btot = base.get(key, (0, 0))
+        if cov < bcov:
+            print(f"[FAIL] {key} regressed: {cov}/{tot} < baseline {bcov}/{btot}", file=sys.stderr)
+            failed = True
+        else:
+            print(f"[ok] {key}: {cov}/{tot} (baseline {bcov}/{btot})")
+    print(f"[ok] 0 impossible/guard violations across {merged['cases_scanned']} MAME cases")
+    return 1 if failed else 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    rep = sub.add_parser("report")
+    rep.add_argument("--program", type=Path, default=DEFAULT_PROGRAM)
+    rep.add_argument("--out", type=Path, default=DEFAULT_REPORT)
+    rep.add_argument("--no-cache", action="store_true")
+    rep.add_argument("--update-baseline", action="store_true")
+    rep.add_argument("--cases", nargs="*")
+
+    chk = sub.add_parser("check")
+    chk.add_argument("--program", type=Path, default=DEFAULT_PROGRAM)
+    chk.add_argument("--no-cache", action="store_true")
+
+    args = parser.parse_args()
+    try:
+        return cmd_report(args) if args.cmd == "report" else cmd_check(args)
+    except MatrixError as exc:
+        print(f"transition-matrix: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

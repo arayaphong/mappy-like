@@ -74,6 +74,7 @@ public:
     const char* state_name() const;
     // A direction was taken in the rise on the last step (the height held on it).
     bool took_rise_aim_now() const { return rise_aim_taken_now_; }
+    int rise_aim_dir() const { return rise_aim_dir_; }
     bool is_visible() const { return state_ != State::Hidden; }
     bool is_on_floor() const { return state_ == State::OnFloor; }
     // In a shaft as the cats' obstacle handler sees it: off the floor, but the turn back from

@@ -1,0 +1,8 @@
+# A recorded game (tools/replay-check.py)
+name: replay-pilot-tramp-guards
+scenario: replays/pilot-tramp-guards
+mame_poke: []
+compare: poke-master
+compared: [410-2040]
+skip: []
+cat_choices: tests/masters/replay-pilot-tramp-guards.cat-choices

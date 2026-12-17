@@ -1,0 +1,10 @@
+# A recorded game (tools/replay-check.py)
+name: replay-pilot-r2-fallthrough
+scenario: replays/pilot-r2-fallthrough
+mame_poke:
+  - "1450:2031=00,2032=01"
+compare: poke-master
+compared: [410-2790]
+skip: []
+cat_choices: tests/masters/replay-pilot-r2-fallthrough.cat-choices
+reimpl_poke: "1040:clear=1,0,0"

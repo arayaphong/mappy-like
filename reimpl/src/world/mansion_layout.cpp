@@ -2,6 +2,7 @@
 
 #include "core/constants.hpp"
 #include "world/round_difficulty.hpp"
+#include "world/trampoline.hpp"
 
 #include <algorithm>
 #include <array>
@@ -619,6 +620,40 @@ void add_power_notches(MansionLayout& layout) {
 
 bool shaft_serves_floor(const TrampolineShaftDef& shaft, double uy) {
     return uy >= shaft.top_floor_uy - 2.0 && uy <= shaft.bottom_floor_uy + 2.0;
+}
+
+TrampolineShaftDef effective_rise_shaft(const MansionLayout& layout,
+                                        std::size_t shaft_idx,
+                                        const std::vector<Trampoline>& trampolines) {
+    TrampolineShaftDef merged = layout.shafts[shaft_idx];
+    while (true) {
+        const TrampolineShaftDef* upper = nullptr;
+        for (std::size_t i = 0; i < layout.shafts.size() && i < trampolines.size(); ++i) {
+            if (!trampolines[i].is_broken()) {
+                continue;
+            }
+            const TrampolineShaftDef& cand = layout.shafts[i];
+            if (std::abs(cand.actor_center_wx - merged.actor_center_wx) <= 3.0
+                && std::abs(cand.bottom_floor_uy - (merged.top_floor_uy - 32.0)) <= 2.0) {
+                upper = &cand;
+                break;
+            }
+        }
+        if (upper == nullptr) {
+            break;
+        }
+        merged.ceiling_bounce_uy = upper->ceiling_bounce_uy;
+        merged.top_floor_uy = upper->top_floor_uy;
+        if (upper->has_left_floors) {
+            merged.has_left_floors = true;
+            merged.left_ledge_wx = upper->left_ledge_wx;
+        }
+        if (upper->has_right_floors) {
+            merged.has_right_floors = true;
+            merged.right_ledge_wx = upper->right_ledge_wx;
+        }
+    }
+    return merged;
 }
 
 double drop_landing_uy(const MansionLayout& layout, double wx, double from_uy, std::size_t& shaft_out) {

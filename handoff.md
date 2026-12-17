@@ -19,6 +19,42 @@
 
 ## บันทึก
 
+### 2026-12-17: วางโครงและทำ Pilot ของ Transition Matrix 2 ชั้น (Mappy + Trampoline + Input Guards) พร้อมแก้ 5 บั๊กที่เจอจาก MAME จริง
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `e33c6ae`
+**ทำอะไรไป**
+- วางสถาปัตยกรรมและสเปก **Transition Matrix 2 ชั้น (MAME-Verified)** ใน `docs/transition-matrix-plan.md` และ `knowledge/maps/transitions.yaml` โดยห้ามเขียนสถานะความครอบคลุมด้วยมือ และนับเฉพาะเฟรมที่อยู่ในช่วง `compared` ของเคสใน `tests/cases/*.yaml` ที่ผ่านการเทียบ MAME จริง (ตัดเฟรมใน `skip`, ตัดก้าววาร์ปจาก `MAPPY_TEST_POKE`, และไม่นับ unit/semantic test ที่ไม่ได้เทียบ MAME):
+  - **Layer 1A (Closed State × State):** `mappy` 11 สถานะ = 110 คู่ (`valid` 22, `impossible` 88 ตรวจซิงก์กับ `enum class State` ใน `reimpl/src/world/mappy_actor.hpp` อัตโนมัติ) และ `trampoline_fatigue` 5 สถานะ = 20 คู่ (`valid` 8, `impossible` 12) พร้อมบังคับว่าคู่ `impossible` ทั้ง 100 คู่ต้องเป็น `0`
+  - **Layer 1B (State × Input Guards):** 18 แถว (`active` / `guarded`) บังคับว่าแถว `guarded` จะเป็น `COVERED` ได้ก็ต่อเมื่อมีเฟรมเทียบ MAME ที่ส่งอินพุตกระตุ้นในสถานะนั้นจริงและไม่ละเมิด invariant (เพิ่มฟิลด์ `aim_dir` ใน `--trace-state` ที่ `reimpl/src/world/mappy_actor.hpp` และ `reimpl/src/app/headless_runner.cpp`)
+  - **Layer 2 (Topology & Interaction Equivalence Classes):** 18 กลุ่มสมมูลครอบคลุมความต่างของผังบ้าน (A/B/C/D) เช่น ตกทะลุตัวบนเจอตัวรองระยะสั้น/ยาว, ลอยชนเพดานคั่นกลางบ้านเทียบกับเพดานหลังคา, เด้งประตูปิดเทียบกับผ่านประตูพลังปิด และการเด้งร่วมกับแมว
+- สร้างเครื่องมือ `tools/transition-matrix.py` (`report`, `check`, `--json`, `--update-baseline`, ระบบแคชผูก hash ของไบนารี+สเปก+เคส) และชุดทดสอบ `tests/check_transition_matrix.py` พร้อมไฟล์เกณฑ์ขั้นต่ำ `tests/cases/coverage/transitions-baseline.txt`
+- สแกนเคสเทียบ MAME เดิม 36 เคส พบช่องที่เป็น `0` จริง 19 ช่อง (`Layer 1A` 23/30, `Layer 1B` 12/18, `Layer 2` 12/18) เมื่อเขียนสคริปต์อินพุตสั้น 2 ชุดเพื่อปิดช่อง `0` ของ Pilot เทียบ MAME จริง (`replay-pilot-tramp-guards` และ `replay-pilot-r2-fallthrough`) **พบและแก้บั๊กจริงใน `reimpl/` รวม 5 จุด** (บันทึกใน `docs/name-entry-play-fixes.md` หัวข้อบั๊ก `DG`–`DK`):
+  1. **บั๊ก DG (`GUARD-FLOOR-BOTH-DIRS`):** กดซ้าย+ขวาพร้อมกันบนพื้น MAME ให้ซ้ายชนะ (`$1374` ตรวจบิต 3 ก่อน) แต่ `reimpl/` หักล้างเป็น `0` แก้ใน `reimpl/src/core/control_events.hpp` และ `reimpl/src/app/input_script.cpp`
+  2. **บั๊ก DH (`MAPPY-L1-FALLTHROUGH-TO-DIP`):** ตกทะลุตัวบนลงมาให้ตัวล่างรับ `fall_pose_count_` เดิมล้างค่าสะสมและนับก้าวเกิน 2 ขั้น แก้ใน `reimpl/src/world/mappy_actor.cpp`
+  3. **บั๊ก DI (`L2-TRAMP-BREAK-CATCH-LONG`):** ลอยขึ้นจากตัวล่างไม่ทะลุช่องตัวบนในคอลัมน์เดียวกันที่ขาดไปแล้ว (`bounces = 4`) เพิ่ม `effective_rise_shaft` ใน `reimpl/src/world/mansion_layout.hpp` และ `mansion_layout.cpp` ให้รวมเพดานและชั้นทางออกของปล่องบนที่ขาดเข้ากับปล่องล่างขณะลอยขึ้น (และยืนยันกับ MAME แล้วว่าตัวบนคง `bounces = 4` หลังตัวล่างรับ Mappy ได้ ตอบข้อสงสัยเดิมใน handoff)
+  4. **บั๊ก DJ (แมวบนแทรมโพลีนขาด):** Meowky กระโดดลงตัวบนที่ขาดแล้วเด้งค้างกลางอากาศใน `reimpl/` แทนที่จะตกทะลุลงไปให้ตัวล่างรับ แก้ `ShaftFall` และ `step_dip` ใน `reimpl/src/world/cat_actor.cpp` ให้ตกทะลุตัวขาดลงหาตัวรองที่ไม่ขาด พื้นทึบด้านล่าง หรือวนกลับเหนือปล่องไฟเมื่อพ้นขอบล่างจอ
+  5. **บั๊ก DK (`rebound_fall_` → `CeilingBounce`):** หลัง `WallRebound` ตัวนับท่าในเกมเริ่มจาก `0` แทน `255` ทำให้ท่าแขนหลังชนเพดานสลับเร็วไป 1 เฟรมทุก 4 เฟรม แก้การหักชดเชย `ceiling_pose_count_` ใน `reimpl/src/world/mappy_actor.cpp`
+- บันทึกเคส MAME ใหม่ทั้ง 2 เคส (`tests/cases/replay-pilot-tramp-guards.yaml` ตรง 1,631/1,631 เฟรม และ `tests/cases/replay-pilot-r2-fallthrough.yaml` ตรง 2,381/2,381 เฟรม) พร้อม `.sha256`, `.cat-choices` และ `.cov` ทั้งนี้ตัวนับฝั่ง ROM เดิม (Counter 5 = 2035, Counter 6 = 1627) เพิ่มขึ้น `+0/+0` ในทั้งสองเคส พิสูจน์ว่า Transition Matrix 2 ชั้นจับจุดบอดที่ coverage ฝั่ง ROM มองไม่เห็นได้จริง
+- ความครอบคลุมของ Pilot บนเคสเทียบ MAME เพิ่มขึ้นเป็น **`Layer 1A: 25/30` (83.3%)**, **`Layer 1B: 18/18` (100.0%)**, **`Layer 2: 14/18` (77.8%)** และการละเมิด `0`
+**ตรวจแล้ว**
+- `make reimpl` ผ่าน (ไม่มี warning)
+- `python3 tools/replay-check.py` เทียบ MAME สดผ่านทั้ง `pilot-tramp-guards` (1,631/1,631 เฟรม) และ `pilot-r2-fallthrough` (2,381/2,381 เฟรม)
+- `python3 tests/check_transition_matrix.py` ผ่าน (`25/30`, `18/18`, `14/18`, 0 violations บน 38 cold-boot MAME cases)
+- `python3 tests/check_coverage.py --with-mame` ผ่านครบทั้ง 39 เคส (Counter 5 = 2035/2246 = 90.6%, Counter 6 = 1627/2072 = 78.5%, ไม่มีเคส stale)
+- `make test-attract` ผ่าน
+- `python3 tests/check_range_and_assets.py` ผ่านครบทุกจุด (exit 0 รวม pixel-diff ทุกเคส, sound command timing ทุกฉาก และ `check_reimpl_clean_source`)
+- `python3 tests/check_trace_state.py`, `python3 tests/check_state_catalog.py`, `python3 tests/check_scenarios.py`, `python3 tests/check_rom_probe.py` และ `git diff --check` ผ่านทั้งหมด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ในขอบเขต Pilot ยังเหลือช่องที่เป็น `0` บนเคสเทียบ MAME อีก 9 ช่อง (รายงานอัตโนมัติใน `build/transitions/report.md`: `MAPPY-L1-FLOOR-TO-TRAP`, `MAPPY-L1-HOP-TO-FALLTHROUGH`, `MAPPY-L1-FALL-TO-RISE-DIRECT`, `MAPPY-L1-FALLTHROUGH-TO-RISE-DIRECT`, `MAPPY-L1-KNOCK-TO-TRAP`, `L2-TRAMP-BREAK-UPPER-FATAL`, `L2-TRAMP-BREAK-CATCH-SHORT`, `L2-TRAMP-SINGLE-FLOOR-SHAFT-CEILING`, `L2-TRAMP-PASS-CLOSED-POWER-DOOR`)
+- ระบบวัตถุกลุ่มอื่นนอก Pilot (ประตู + คลื่นไมโครเวฟ, แมว Meowky/Goro, Hurry-Up/Gosenzo/ระฆัง/พื้นกับดัก, ด่านโบนัส) ยังไม่ได้ขยายเข้า `knowledge/maps/transitions.yaml`
+- ยังไม่ได้ push ขึ้น remote (รอคำสั่งเจ้าของงาน)
+**ข้อควรรู้**
+- เคสที่ตัวนับ 5/6 ของ ROM ได้ `+0/+0` อาจยังเปิดเจอบั๊กใหญ่ใน `reimpl/` ได้ถ้าปิดช่องที่เป็น `0` ใน `tools/transition-matrix.py` ดังนั้นเวลาคัดเลือกเคสใหม่ให้ดู `python3 tools/transition-matrix.py report` ควบคู่เสมอ
+- รักษาความสะอาดของซอร์สใน `reimpl/` ตามกติกา `check_reimpl_clean_source` (ห้ามมีเลขที่อยู่ ROM/RAM, คำศัพท์ฮาร์ดแวร์ หรือเลขเฟรม MAME ในโค้ดและคอมเมนต์ C++)
+**งานถัดไป** เก็บช่อง `0` ที่เหลืออีก 9 ช่องของ Pilot (เช่น รอบ 8 แทรมโพลีนบนขาด/ตัวรองระยะสั้น, รอบ 12 พื้นกับดัก, โค้งผ่านประตูพลังปิด, ชนเพดานคั่นกลางบ้าน) หรือขยายสคีมา Transition Matrix 2 ชั้นไปยังกลุ่ม `Door + Microwave + Item` และ `Cats (Meowky/Goro)` ตามลำดับใน `docs/transition-matrix-plan.md`
+
+— ลายเซ็น: Gemini 4 Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-17, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
 ### 2026-12-17: ล้างเอกสารที่ชวนเข้าใจผิดว่ามีเทสครบแล้วหรือโค้ดถูกแล้ว
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `3af053c`

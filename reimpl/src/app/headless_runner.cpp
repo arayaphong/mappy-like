@@ -101,6 +101,7 @@ struct StateSnapshot {
     double mappy_y = 0.0;
     bool mappy_facing_right = true;
     std::size_t mappy_shaft = 0;
+    int mappy_aim_dir = 0;
 
     struct CatEntry {
         std::string kind;
@@ -410,6 +411,7 @@ StateSnapshot capture_snapshot(const GameSession& session) {
             snap.mappy_y = m.uy();
             snap.mappy_facing_right = m.facing_right();
             snap.mappy_shaft = m.shaft_idx();
+            snap.mappy_aim_dir = m.rise_aim_dir();
             append_cats(snap, *demo);
         }
         return snap;
@@ -459,6 +461,7 @@ StateSnapshot capture_snapshot(const GameSession& session) {
     snap.mappy_y = mappy.uy();
     snap.mappy_facing_right = mappy.facing_right();
     snap.mappy_shaft = mappy.shaft_idx();
+    snap.mappy_aim_dir = mappy.rise_aim_dir();
 
     append_cats(snap, world);
 
@@ -504,7 +507,8 @@ void write_mappy_and_cats_json(std::ostream& out, const StateSnapshot& snap) {
     out << ",\"y\":";
     write_json_num(out, snap.mappy_y);
     out << ",\"facing_right\":" << (snap.mappy_facing_right ? "true" : "false")
-        << ",\"shaft\":" << snap.mappy_shaft << "}";
+        << ",\"shaft\":" << snap.mappy_shaft
+        << ",\"aim_dir\":" << snap.mappy_aim_dir << "}";
 
     out << ",\"cats\":[";
     for (std::size_t i = 0; i < snap.cats.size(); ++i) {

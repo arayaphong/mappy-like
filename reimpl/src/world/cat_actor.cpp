@@ -94,6 +94,8 @@ constexpr double kGoroChimneyRestSec = 256.0 * kSimStepSec;
 
 constexpr double kChimneyDropWx = 221.0;
 constexpr double kChimneySpawnUy = 16.0;
+constexpr double kFallThroughOutUy = 256.0;
+constexpr double kFallThroughRespawnUy = 32.0;
 // The falling-pose count a cat drops from the chimney with.
 constexpr int kChimneyDropPoseCount = 0x01;
 constexpr double kTopFloorUy = 80.0;
@@ -1095,6 +1097,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 break;
             }
 
+            const double prev_uy = uy_;
             uy_ += shaft_speed_px_per_sec_ * dt_sec;
             anim_sec_ += dt_sec;
             const int count_before = anim_count_;
@@ -1102,6 +1105,17 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             const bool flip_before = anim_flip_;
             const double tick_before = anim_tick_sec_;
             advance_fall_anim(dt_sec);
+
+            if (uy_ + 1e-6 >= kFallThroughOutUy) {
+                // Falling past the bottom edge through a torn trampoline returns the cat to the
+                // top drop above the chimney.
+                begin_shaft_fall(kChimneyDropWx,
+                                 kFallThroughRespawnUy + shaft_speed_px_per_sec_ * kSimStepSec);
+                chimney_drop_ = true;
+                anim_count_ = count_before;
+                anim_flip_ = flip_before;
+                break;
+            }
 
             // Dropped down the chimney: it stops on the first floor under it, or falls on
             // into the shaft under it. A cat that fell into a shaft under the chimney from a
@@ -1131,7 +1145,9 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
 
             const double shaft_bottom_uy = (shaft_idx_ < ctx.layout.shafts.size())
                 ? ctx.layout.shafts[shaft_idx_].bottom_floor_uy : ctx.layout.bottom_floor_uy;
-            if (uy_ + 1e-6 >= shaft_bottom_uy) {
+            const bool own_trampoline_torn =
+                shaft_idx_ < ctx.trampolines.size() && ctx.trampolines[shaft_idx_].is_broken();
+            if (!own_trampoline_torn && uy_ + 1e-6 >= shaft_bottom_uy) {
                 // The step that lands on the trampoline leaves the pose counter alone.
                 anim_count_ = count_before;
                 anim_pose_ = pose_before;
@@ -1146,6 +1162,54 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 } else {
                     state_ = State::TrampolineRise;
                     state_sec_ = 0.0;
+                }
+            } else if (own_trampoline_torn) {
+                // Falling past a torn trampoline, an intact lower trampoline in the same column
+                // catches the cat, or a solid floor below stops the fall.
+                bool caught_below = false;
+                for (std::size_t i = 0; i < ctx.layout.shafts.size() && i < ctx.trampolines.size(); ++i) {
+                    if (i == shaft_idx_ || ctx.trampolines[i].is_broken()) {
+                        continue;
+                    }
+                    const TrampolineShaftDef& sh = ctx.layout.shafts[i];
+                    if (std::abs((wx_ - kCatLayoutOffsetX) - sh.actor_center_wx) <= sh.tramp_w * 0.5
+                        && sh.bottom_floor_uy > shaft_bottom_uy + 1.0
+                        && uy_ + 1e-6 >= sh.bottom_floor_uy) {
+                        shaft_idx_ = i;
+                        anim_count_ = count_before;
+                        anim_pose_ = pose_before;
+                        anim_flip_ = flip_before;
+                        anim_tick_sec_ = tick_before;
+                        dip_path_.begin(ctx.trampolines[shaft_idx_], true);
+                        state_ = State::TrampolineDip;
+                        state_sec_ = 0.0;
+                        step_dip(ctx);
+                        caught_below = true;
+                        break;
+                    }
+                }
+                if (!caught_below) {
+                    const double fx = wx_ - kCatLayoutOffsetX;
+                    for (const FloorSegment& fl : ctx.layout.floors) {
+                        if (fl.uy > shaft_bottom_uy + 2.0 && fx >= fl.x_min - 1e-6 && fx <= fl.x_max + 1e-6
+                            && prev_uy < fl.uy + 1e-6 && uy_ + 1e-6 >= fl.uy) {
+                            uy_ = fl.uy;
+                            anim_count_ = count_before;
+                            anim_pose_ = pose_before;
+                            anim_flip_ = flip_before;
+                            anim_tick_sec_ = tick_before;
+                            if (kind_ == Kind::Goro) {
+                                sitting_pose_ = true;
+                                facing_right_ = false;
+                                chimney_rest_sec_ = kGoroChimneyRestSec;
+                            } else {
+                                state_ = State::Idle;
+                                move_dir_ = 0;
+                                ai_goal_ = AiGoal::ChaseMappy;
+                            }
+                            break;
+                        }
+                    }
                 }
             }
             break;
@@ -1163,8 +1227,11 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             // point is this step (the rise's pose counter stops).
             // With the house tiles cleared only the game's height limit turns the rise.
             const bool known_shaft = shaft_idx_ < ctx.layout.shafts.size();
+            const TrampolineShaftDef merged_shaft = known_shaft
+                ? effective_rise_shaft(ctx.layout, shaft_idx_, ctx.trampolines)
+                : TrampolineShaftDef{};
             const double ceiling_uy = ceiling_tiles_gone_ ? kNoTileCeilingUy
-                : (known_shaft ? ctx.layout.shafts[shaft_idx_].ceiling_bounce_uy : -1.0e9);
+                : (known_shaft ? merged_shaft.ceiling_bounce_uy : -1.0e9);
             const bool ceiling_now = (known_shaft || ceiling_tiles_gone_)
                 && uy_ < ceiling_uy + 1.0 - 1e-6;
             if (!ceiling_now) {
@@ -1185,7 +1252,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 if (kind_ == Kind::Goro) {
                     // Turned back by the ceiling he takes the shaft's highest floor on a later
                     // rise; his way up or down through the house stays as it was.
-                    const double top_uy = known_shaft ? ctx.layout.shafts[shaft_idx_].top_floor_uy
+                    const double top_uy = known_shaft ? merged_shaft.top_floor_uy
                                                       : ctx.layout.top_floor_uy;
                     target_floor_uy_ = top_uy - patrol_vdir_ * kFloorSpacing;
                     waiting_for_rise_ = true;
@@ -1200,7 +1267,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
         }
 
         case State::AimedRise: {
-            const TrampolineShaftDef& sh = ctx.layout.shafts[shaft_idx_];
+            const TrampolineShaftDef sh = effective_rise_shaft(ctx.layout, shaft_idx_, ctx.trampolines);
             facing_right_ = (arc_dir_ > 0);
             double move_dt = dt_sec;
             if (!aim_latch_done_) {
@@ -1811,6 +1878,15 @@ void CatActor::advance_fall_anim(double dt_sec) {
 void CatActor::step_dip(LiveUpdateContext& ctx) {
     const TrampolineDipPath::Step st = dip_path_.step(ctx.trampolines[shaft_idx_], false, uy_, true);
     uy_ = st.uy;
+    if (st.fell_through) {
+        const int count = anim_count_;
+        const bool flip = anim_flip_;
+        begin_shaft_fall(wx_, 2.0 * std::floor((uy_ + 1e-6) / 2.0)
+                                  + shaft_speed_px_per_sec_ * kSimStepSec);
+        anim_count_ = count;
+        anim_flip_ = flip;
+        return;
+    }
     if (st.ended) {
         state_ = State::TrampolineRise;
         state_sec_ = 0.0;

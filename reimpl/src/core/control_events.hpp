@@ -39,9 +39,10 @@ inline ControlStepEvents compute_step_events(const ControlState& prev, const Con
     }
     ev.start1_pressed = (!prev.start1 && curr.start1);
     ev.start2_pressed = (!prev.start2 && curr.start2);
-    if (curr.p1_left && !curr.p1_right) {
+    // Left takes priority when both directions are held simultaneously.
+    if (curr.p1_left) {
         ev.p1_input.move_x = -1;
-    } else if (curr.p1_right && !curr.p1_left) {
+    } else if (curr.p1_right) {
         ev.p1_input.move_x = 1;
     }
     ev.p1_door_pressed = (!prev.p1_button && curr.p1_button);

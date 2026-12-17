@@ -58,7 +58,7 @@
 | `rom-map` | `tools/rom-map.py` แยกโค้ดออกจากข้อมูลใน ROM ของซีพียูหลักด้วยการถอดคำสั่งตามเส้นทางการกระโดด อ่านคำใบ้จาก `knowledge/maps/code-hints.yaml` และเทียบกับ PC ที่รันจริงบน master ผลอยู่ใน `build/probe/rom-map/` | แผนสำรวจสถานะเฟส 1 (ตัวนับที่ 1 = 100%) |
 | `write-scan` | `tools/write-scan.py` ทำบัญชีจุดเขียนหน่วยความจำทั้งหมด เก็บการเขียนจริงจาก master บน MAME ตรวจสองทาง จัดหมวดเท่าที่สคริปต์ทำได้ จัดกลุ่มที่เหลือพร้อมช่วงโค้ดและคำสั่งที่อ่านตัวแปรเดียวกันให้ AI ร่างเส้นเปลี่ยนจากรูปแบบคำสั่ง (`drafts.yaml`) และออกรายงานขนาดงานกับตัวนับ 2–4 ใน `build/probe/writes/` | แผนสำรวจสถานะเฟส 2, แผนเขียน `reimpl/` เฟส 1 |
 | `rom-tables` | `tools/rom-tables.py` ตัดช่วงข้อมูลของ ROM ตามที่อยู่ที่โค้ดอ้างและตามตารางตัวชี้ ออกเป็นตารางพร้อมคำสั่งที่ใช้ ลง `build/probe/tables/` | แผนเขียน `reimpl/` เฟส 1 |
-| ชุดทดสอบ | `tests/check_mame_trace.py`, `tests/check_master_av.py`, `tests/check_scenarios.py`, `tests/check_rom_probe.py`, `tests/check_range_and_assets.py`, `tests/check_trace_state.py`, `tests/check_state_catalog.py`, `tests/check_rom_map.py`, `tests/check_write_scan.py` | ตรวจว่าเครื่องมือฝั่ง master, คลังความรู้, assets และ `reimpl/` ทำงานถูกต้อง |
+| ชุดทดสอบ | `tests/check_mame_trace.py`, `tests/check_master_av.py`, `tests/check_scenarios.py`, `tests/check_rom_probe.py`, `tests/check_range_and_assets.py`, `tests/check_trace_state.py`, `tests/check_state_catalog.py`, `tests/check_rom_map.py`, `tests/check_write_scan.py`, `tests/check_coverage.py`, `tests/check_transition_matrix.py` | ตรวจว่าเครื่องมือฝั่ง master, คลังความรู้, assets, coverage/transition matrix และ `reimpl/` ทำงานถูกต้อง |
 
 ## งานที่ตกลงแล้ว
 
@@ -196,7 +196,7 @@ steps:
 3. **E สำรวจสถานะ** ตาม [แผนสำรวจสถานะ](state-catalog-plan.md) (อนุมัติ 2026-12-04, เฟส 0–4 ปิดแล้ว: ตัวนับ 1–4 = 100% เมื่อ 2026-12-08 วัดเฉพาะการสำรวจโค้ด/RAM ฝั่ง ROM บน MAME เท่านั้น) คู่กับ [แผนเขียน `reimpl/` ตามตาราง state](reimpl-from-states-plan.md) (ผูกช่อง `reimpl` และเขียนโค้ดรอบแรกเมื่อ 2026-12-07 แต่ยังไม่ได้พิสูจน์ว่า `reimpl/` ไร้บั๊กครบทุกสถานะหรือทุกผังบ้าน)
 4. **F assets** ทำคู่ขนานกับข้อ 2–3 ได้
 5. **A เสียงของ master และ C เทียบช่วงเฟรม** แทรกตามความจำเป็น
-6. **สะสม test case ให้ครอบคลุม** ตาม [แผนสะสม test case](coverage-plan.md) (อนุมัติ 2026-12-14) ตัวนับ 5 และ 6 วัดว่า case ที่เทียบภาพกับ master รันจุดเขียนและผลของ branch **ฝั่งโค้ด ROM** ไปแล้วเท่าไร (หมายเหตุ 2026-12-17: ตัวนับฝั่ง ROM อย่างเดียวยังมีจุดบอดฝั่งตรรกะและผังบ้านของ `reimpl/` จึงยังใช้ยืนยันความครอบคลุมจริงไม่ได้ ต้องวัดคู่กับ Transition Matrix บนเคสที่เทียบ MAME จริง)
+6. **สะสม test case ให้ครอบคลุม** ตาม [แผนสะสม test case](coverage-plan.md) (อนุมัติ 2026-12-14) ตัวนับ 5 และ 6 วัดว่า case ที่เทียบภาพกับ master รันจุดเขียนและผลของ branch **ฝั่งโค้ด ROM** ไปแล้วเท่าไร คู่กับ [แผน Transition Matrix 2 ชั้น](transition-matrix-plan.md) (เริ่ม Pilot 2026-12-17: `tools/transition-matrix.py` วัดคู่เปลี่ยนสถานะเซตปิด, input guards และกลุ่มสมมูลตามผังบ้านจาก `--trace-state` เฉพาะในช่วงเฟรม `compared` ของเคสที่เทียบ MAME ผ่านจริง เพื่อปิดจุดบอดของตัวนับฝั่ง ROM)
 
 ## ยังต้องคุยกัน
 

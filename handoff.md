@@ -19,6 +19,30 @@
 
 ## บันทึก
 
+### 2026-12-17: แก้บั๊ก E คานชั่วคราวของแถวพื้นต่อเนื่องใน round 8
+
+**สาขาและ commit ล่าสุด** `reimpl`, `a530df7`
+**ทำอะไรไป**
+- เปิด verifier v9 และตรวจ `round8` 1768 จาก raster: ต่างที่ x=0-13, y=128-135, 160-167 และ 192-199 ต้นฉบับเป็นคานเรียบต่อเนื่อง ส่วน `reimpl/` เว้นช่องและวาดเสาก่อนเวลา บ้าน C มีแทรมโพลีนอิสระซ้อนกันที่แถว 14, 18 และ 22
+- ปฏิเสธการวาดเส้นเขียวระหว่างสร้างเพราะเป็นพิกเซลเกิน การเติมทุกชนิดทำ `r12-cat-catch` 1768/2334 เสีย และกฎอิสระอย่างเดียวทำ `bonus-perfect`, `bonus-pop5`, `bonus-r3` ถดถอยที่ 3777 เพราะบ้าน B มีช่องว่างจริง กฎสุดท้ายจึงใช้ `plain_beam_during_build` เฉพาะแทรมโพลีนอิสระที่ทั้งห้าช่องใน `static_grid` ก่อนเขียน `L/R/T` เป็นพื้นต่อเนื่อง เติมคานและงดเสาเฉพาะตำแหน่งนั้นระหว่าง floor-row pass
+- ถอด skip เฉพาะ `round8` 1768 เพิ่ม compared total เป็น 2,656 อัปเดตเอกสารบั๊ก E และ `flow.house_floors` โดยคงช่องว่างบ้าน B ภาพแบบติดผนัง `rest=true`, simulation และ input timing เดิม ไม่มีการใช้ master `--update` หรือแก้ MAME
+
+**ตรวจแล้ว**
+- `make -C reimpl -j2` ผ่าน; focused `round8` 1766-1770 ข้ามเฉพาะ 1767 ตรง 4 เฟรม และทั้งสามเคสโบนัสตรงที่ 3777 เคสละ 1 เฟรม
+- เคสเต็มผ่าน `round8` 2,656, `round12` 2,657, `r12-cat-catch` 956, `bonus-perfect` 1,020, `bonus-pop5` 1,020 และ `bonus-r3` 2,660 เฟรม พร้อม skip เดิม
+- `tests/check_state_catalog.py` ผ่าน (116 variables, 81 draw rules, 1,067 write sites, 24 sub-phases), `tests/check_coverage.py` ผ่าน 37 เคส, `tests/check_trace_state.py` รวม record-input และ fuzz-playtest ผ่าน และ `tests/check_scenarios.py --with-mame` ผ่าน
+- `tests/check_range_and_assets.py` รหัสออก 0 และ `All range-comparison and asset-rip checks passed.` รวม `idle` 5,902, `coin-start` 2,588, `name-entry` 13,543, `replay-wander` 4,763 และ replay ยาวเดิม
+- `python3 verifier/v9/verify.py --phase construction` รหัสออก 0, target compared `[1768]`, target skipped `[]`, compared count 2,656, preserved exclusions ครบ และ `git diff --check` ผ่าน
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- เหลือบั๊ก E เฟรมสร้างบ้านอื่นของ round 8/12 และ r12-cat-catch รวม `round8` 2484/3200 และ `round12` 2350/2932; กลุ่มสีมุมหลังคา `coin-start` 1996/2739 และ `replay-wander` 3222 ยังเว้นตามการตัดสินเดิม BR ไม่ได้เริ่ม และยังไม่ push
+
+**ข้อควรรู้** ระหว่างชิ้นนี้ `.git`, coverage, SDL development files และภาพ master นอก Git หายจากสภาพแวดล้อมอีกครั้ง เชื่อม `.git` กลับ `repo-meta/gitdir`, restore เฉพาะ coverage จาก HEAD โดยไม่ reset งาน และติดตั้ง SDL ใน sandbox; อัด `idle`, `coin-start`, `name-entry` ใหม่ด้วยคำสั่งปกติได้ 6,312/3,000/15,300 เฟรมและ 3,203/1,139/11,549 ภาพ ทุกชุดตรง SHA-256 เดิม scenario รอบที่ล้มเพราะภาพหายไม่นับว่าผ่าน รอบ rerun ผ่านแล้ว ภาพ ล็อก และ build outputs ยังอยู่นอก Git
+
+**งานถัดไป** เปิด verifier รุ่นใหม่สำหรับเฟรม partial construction ที่เหลือ โดยไม่เริ่ม BR และไม่ push โดยไม่ได้รับอนุญาต
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-17
+
 ### 2026-12-17: เปิดการเทียบ `round12` 1768 จากกฎข้อต่อพื้น–ผนังเดิม
 
 **สาขาและ commit ล่าสุด** `reimpl`, `fdb3a1f`

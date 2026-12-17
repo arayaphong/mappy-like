@@ -545,6 +545,11 @@ void build_house(MansionLayout& layout, const HouseRows& house,
         sh.ceiling_bounce_uy = row_uy(ceiling_row) + 28.0;
         sh.bottom_floor_uy = row_uy(t.row);
         sh.top_floor_uy = row_uy(top);
+        sh.plain_beam_during_build = t.type == 0;
+        for (int k = 0; k <= 4; ++k) {
+            sh.plain_beam_during_build = sh.plain_beam_during_build
+                && is_floor_char(static_grid[static_cast<std::size_t>(t.row)][static_cast<std::size_t>(t.column + k)]);
+        }
         layout.shafts.push_back(sh);
         if (t.type != 1) {
             static constexpr std::array<std::array<int, 2>, 4> kPostFrames = {{{0, 1}, {0, 1}, {2, 1}, {0, 3}}};

@@ -892,6 +892,9 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
         }
         return 1.0e9;
     };
+    const auto plain_beam_trampoline = [&](std::size_t index) {
+        return index < layout_.shafts.size() && layout_.shafts[index].plain_beam_during_build;
+    };
     constexpr int kWallFoundationSrcY = 192;  // the wall picture's last two rows: the ground floor
     constexpr int kWallFoundationH = 16;
     // A wall piece of the top floor row (a plain wall where the picture has a joint) takes the
@@ -1032,6 +1035,28 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
             }
         }
     }
+    if (!rest) {
+        // A free-standing trampoline whose original map row was continuous floor is installed
+        // after that floor: its place is still plain beam, without posts or a green line. Real
+        // gaps in the original map stay open, and wall-mounted pictures retain their grouping.
+        for (std::size_t i = 0; i < trampolines_.size(); ++i) {
+            if (!plain_beam_trampoline(i)) {
+                continue;
+            }
+            const Trampoline& tramp = trampolines_[i];
+            const double floor_uy = tramp.uy() - 5.0;
+            const double from = row_from(floor_uy);
+            if (from > 1.0e8) {
+                continue;
+            }
+            const double left = tramp.wx() - 6.0;
+            const double right = left + 40.0;
+            const double draw_left = std::max(left, from);
+            if (right > draw_left) {
+                emit_piece(layout_.beam_image, 1, 8, draw_left, floor_uy, right - draw_left);
+            }
+        }
+    }
     if (!layout_.foundation_image.empty() && !layout_.foundation_caps_image.empty() && rest) {
         for (const FoundationSpan& fnd : layout_.foundations) {
             const double body_x0 = fnd.x_left + (fnd.has_left_cap ? 8.0 : 0.0);
@@ -1050,6 +1075,22 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
         }
     }
     for (const TileOverlay& o : layout_.overlays) {
+        if (!rest && o.trampoline_post) {
+            bool plain_beam_post = false;
+            for (std::size_t i = 0; i < trampolines_.size(); ++i) {
+                const Trampoline& tramp = trampolines_[i];
+                const double left_post = tramp.wx() - 6.0;
+                const double right_post = left_post + 32.0;
+                if (plain_beam_trampoline(i) && std::abs(o.uy - (tramp.uy() - 5.0)) < 0.5
+                    && (std::abs(o.wx - left_post) < 0.5 || std::abs(o.wx - right_post) < 0.5)) {
+                    plain_beam_post = true;
+                    break;
+                }
+            }
+            if (plain_beam_post) {
+                continue;
+            }
+        }
         // Wall pieces and their trampoline posts normally come with the walls. A joint in a
         // middle floor that runs all the way to the wall comes with that floor row instead.
         const bool on_wall = std::abs(o.wx - layout_.left_wall_wx) < 0.5 || std::abs(o.wx - layout_.right_wall_wx) < 0.5;

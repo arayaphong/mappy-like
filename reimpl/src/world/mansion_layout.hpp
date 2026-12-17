@@ -26,6 +26,7 @@ struct TrampolineShaftDef {
     double ceiling_bounce_uy = 76.0;     // top rebound height in this shaft (44.0 when open into attic)
     double bottom_floor_uy = 240.0;      // floor this trampoline lies in (the lowest floor it serves)
     double top_floor_uy = 80.0;          // highest floor this shaft is open to
+    bool plain_beam_during_build = false; // free-standing and its map row was continuous floor
 };
 
 struct BeamSpan {

@@ -8,3 +8,4 @@
 - 2026-12-17T07:48:54+08:00 — `v6/`: sixth slice, roof-corner colour investigation in `coin-start` 1996 and 2739. Its final `deferred` phase preserves both exclusions and the 2,588-frame total because no general high-level rule covers the matching `name-entry` counterparts.
 - 2026-12-17T07:58:45+08:00 — `v7/`: seventh slice, `replay-wander` 3222 investigation. Its final `deferred` phase keeps the 4,763-frame total after the target proved to be the same isolated roof-corner colour class as v6.
 - 2026-12-17T08:05:49+08:00 — `v8/`: eighth slice, the second construction picture in `round12` 1768. Targets a 2,657-frame total with regression coverage for round 8 and r12-cat-catch.
+- 2026-12-17T08:12:06+08:00 — `v9/`: ninth slice, the second construction picture in `round8` 1768. Targets a 2,656-frame total while preserving the other round 8 exclusions.

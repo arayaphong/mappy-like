@@ -84,6 +84,7 @@ struct StateSnapshot {
     std::vector<std::string> top5;  // "SCORE ROUND NAME" per row
     std::string mode;
     std::string scene_phase;
+    int demo_decisions_unused = -1;
     bool in_play = false;
     int round = 0;
     int score = 0;
@@ -340,6 +341,7 @@ StateSnapshot capture_snapshot(const GameSession& session) {
     if (!session.in_play_mode()) {
         if (const MansionWorld* demo = session.demo_world()) {
             snap.scene_phase = "demo";
+            snap.demo_decisions_unused = session.demo_cat_unused_decisions();
             snap.caught = demo->is_mappy_caught();
             const MappyActor& m = demo->mappy();
             snap.mappy_state = m.state_name();
@@ -565,6 +567,7 @@ void write_state_jsonl_line(std::ostream& out,
             << ",\"scroll_px\":null"
             << ",\"items_remaining\":null";
         if (snap.scene_phase == "demo") {
+            out << ",\"demo_decisions_unused\":" << snap.demo_decisions_unused;
             write_mappy_and_cats_json(out, snap);  // the attract demo's actors
         } else {
             out << ",\"mappy\":null"

@@ -125,6 +125,7 @@ void PlayScene::set_start_round(int round_number) {
 }
 
 void PlayScene::start_new_game(int credits, int high_score, int start_round) {
+    world_.set_demo_cat_script(nullptr);
     demo_ = false;
     death_shock_step_ = kDeathShockStep;
     set_start_round(start_round);
@@ -181,13 +182,17 @@ void PlayScene::reset() {
     start_new_game(0, 20000, start_round_);
 }
 
-void PlayScene::start_demo(const DemoScript& script) {
+void PlayScene::start_demo(const DemoScript& script, const DemoCatScript& cat_script) {
     demo_script_ = script;
+    demo_cat_script_ = cat_script;
     restart_demo();
+    world_.set_demo_cat_script(&demo_cat_script_);
 }
 
 void PlayScene::restart_demo() {
     start_new_game(0, 20000, 1);
+    demo_cat_script_.reset();
+    world_.set_demo_cat_script(&demo_cat_script_);
     demo_ = true;
     death_shock_step_ = kDemoDeathShockStep;
     demo_player_.start(&demo_script_);

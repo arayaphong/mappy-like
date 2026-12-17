@@ -402,6 +402,40 @@
 **งานถัดไป** รัน coverage batch จากจุดเริ่มชุดเดิมโดยค้นใหม่เพราะผลค้นเดิมหาย แล้วเก็บเฉพาะ case ที่เทียบภาพผ่านและเพิ่ม coverage จริง จากนั้นตรวจเฟรมที่ยังข้ามใน `12500-r2` และบั๊ก E ใน `4500-r2`; push เมื่อมีข้อมูลรับรองที่เหมาะสม
 
 — ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-16
+### 2026-12-17: เล่น trace การตัดสินใจของ Mappy และแมวครบทุกตัวในเดโม
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `75b6cd1`
+**ทำอะไรไป**
+- เปลี่ยนจากการ fix ทางเริ่มของ Meowky ในบันทึกก่อน เป็น `DemoCatScript` ที่โหลด `assets/data/demo_cat_decisions.tsv` เองทั้งตอน cold boot, `--scene demo-play` และรีเซ็ตฉาก เกมยังคำนวณฟิสิกส์และวาดเอง ไม่ลอกตำแหน่งหรือความเร็ว
+- เพิ่ม `--demo-trace` ใน `tools/cat-choices.py`: อัดจาก MAME ได้ 30 เหตุการณ์ดิบ ตัดการเขียนทิศเดิมซ้ำในเฟรมติดกันเหลือ 29 การตัดสินใจ (Meowky #0 12, #1 6, #2 7, Goro 4) แยก `FLOOR`, `RISE`, `RESUME` เล่นคำตอบตามลำดับของแต่ละตัว/ชนิด ครอบคลุมตัวไล่ Mappy และ Goro ด้วย
+- Mappy ยังใช้ `demo_play_inputs.tsv`; ตรวจกับ watch `$1405/$1408` ของ MAME แล้วว่าคันโยกและพัลส์ประตูตรงกับการรันจริง
+- `asset-rip` อัด trace ใหม่และตรวจ digest; ชุดทดสอบตรวจ 29 เหตุการณ์, ภาพโดยไม่มี `--cat-choices` และ `demo_decisions_unused=0`; เพิ่มเอกสารใน README และ knowledge
+**ตรวจแล้ว**
+- `make reimpl` ผ่าน, `pixel-diff` เดโม 3632–5532 ตรงทุกพิกเซล 1,901 เฟรม, `--scene demo-play` ใช้ trace ครบ 29 จุด
+- `python3 tests/check_range_and_assets.py` ผ่านครบ 134 รายการ, `check_coverage.py`, `check_trace_state.py`, `check_state_catalog.py`, `check_scenarios.py`, `check_rom_probe.py` ผ่านทั้งหมด
+- `cat-choices` โหมดเดิมยังได้ picks เฟรม 3766 เหมือนเดิม; `asset-rip --update` ได้ assets เดิมและเพิ่ม digest ของ trace
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** การแก้และ handoff นี้ยังไม่ได้ commit; `MAPPY_TEST_SUBSTEPS` ใช้ 25/29 จุดตามเส้นทาง semantic เดิม (เทส semantic ผ่าน) ส่วนเกณฑ์ครบ 29 จุดและ pixel-perfect ตรวจกับรันปกติ
+**ข้อควรรู้** มีชุดทดสอบก่อนสุดท้ายที่ถูกหยุดเพราะแก้ source ระหว่าง build จน `make` FAIL; ผลที่ใช้ยืนยันมาจากการรันใหม่ครบชุดบน source เดิมตลอดการทดสอบ ไฟล์ untracked เดิม `mame/`, `run.sh`, `third_party/mc6809/` ไม่ได้แตะ
+**งานถัดไป** ใช้ trace นี้ไล่บั๊กฟิสิกส์/การวาดจากเฟรมแรกที่ต่าง หรือกลับไปทำงาน `coverage-batch --reuse-search` เมื่อเจ้าของงานสั่ง
+
+— ลายเซ็น: Kimi (Moonshot AI) ผ่าน Kimi Code CLI, 2026-12-17, session `f704f5dd-5c6f-4a9a-8c10-405a21c07bbf`
+
+### 2026-12-17: แก้ทางเดินเริ่มต้นของแมวในเดโม
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `75b6cd1`
+**ทำอะไรไป**
+- เปิดเดโม `reimpl` บนหน้าต่างจริง และสร้าง master `idle` จาก MAME ที่ไม่ได้แก้ไขเพื่อเทียบการเดิน
+- ก่อนแก้ รันโดยไม่มี `--cat-choices` ต่างจาก MAME ครั้งแรกที่เฟรม 3768 ส่วนรันที่ส่ง `tests/masters/idle.cat-choices` ตรงครบ 1,901 เฟรม จึงระบุได้ว่าสคริปต์การเดินของ Mappy ตรงอยู่แล้ว แต่ Meowky สองตัวเลือกข้างจาก RNG ของ `reimpl` แทนที่จะเดินซ้ายเหมือน MAME
+- กำหนด `initial_hdir = -1` เฉพาะ Meowky บท Roamer ตอนเริ่มเดโมใน `PlayScene::spawn_round_cats` โดยไม่เปลี่ยนการเกิดแมวในเกมจริง และเพิ่ม regression ใน `check_range_and_assets.py` ให้เทียบเดโมเฟรม 3632–5532 โดยไม่ใช้ไฟล์ทางเลือกของแมว
+**ตรวจแล้ว**
+- `python3 tools/master-record.py idle` ได้ 6,312 เฟรม 3,203 ภาพ และตรงกับ `tests/masters/idle.sha256`
+- `make reimpl` ผ่าน; `pixel-diff` เดโม 3632–5532 โดยไม่มี `--cat-choices` ตรงทุกพิกเซล 1,901 เฟรม
+- `python3 tests/check_range_and_assets.py` ผ่านครบ 132 รายการ, `check_coverage.py`, `check_trace_state.py`, `check_state_catalog.py` และ `check_scenarios.py` ผ่านทั้งหมด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** การแก้และ handoff นี้ยังไม่ได้ commit
+**ข้อควรรู้** ภาพ master ที่สร้างอยู่ใน `build/master/idle` นอก Git; ไฟล์ untracked เดิม `mame/`, `run.sh`, `third_party/mc6809/` ยังอยู่และไม่ได้แตะ
+**งานถัดไป** กลับไปทำงานค้างด้าน `coverage-batch --reuse-search`, การรู้จักบั๊ก E และเฟส 4 ข้อ 4 เมื่อเจ้าของงานสั่ง
+
+— ลายเซ็น: Kimi (Moonshot AI) ผ่าน Kimi Code CLI, 2026-12-17, session `f704f5dd-5c6f-4a9a-8c10-405a21c07bbf`
 
 ### 2026-12-16: แก้บั๊ก CV และ CU (และป้ายคะแนนคลื่น)
 

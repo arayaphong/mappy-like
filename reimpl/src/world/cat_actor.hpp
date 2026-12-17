@@ -9,10 +9,13 @@
 #include "world/trampoline.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <random>
 #include <vector>
 
 namespace mappy {
+
+class DemoCatScript;
 
 // Police-chasing cat enemy (Meowky or Boss Goro).
 // Supports deterministic scripted playback (HowtoScene) and live domain AI/physics.
@@ -76,6 +79,7 @@ public:
         mutable bool caught_by_cat = false;
         mutable double caught_cat_wx = 0.0;
         mutable double caught_cat_uy = 0.0;
+        DemoCatScript* demo_cat_script = nullptr;
     };
 
     void reset();
@@ -182,7 +186,7 @@ private:
     void begin_shaft_fall(double center_wx, double start_uy);
     void begin_wall_rebound();
     void update_live_motion_wall_rebound(double dt_sec);
-    void begin_aimed_rise(int dir);
+    void begin_aimed_rise(int dir, const LiveUpdateContext& ctx);
     int select_sprite_frame() const;
 
     Kind kind_ = Kind::Meowky;

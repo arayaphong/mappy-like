@@ -172,6 +172,10 @@ def check_assets():
     demo_steps = [l for l in demo_tsv if l.startswith("STEP\t")]
     check(len(demo_steps) == 51,
           f"data/demo_play_inputs.tsv has 51 relative STEPs from ROM $A890-$A8F5 (got {len(demo_steps)})")
+    demo_cat_tsv = (ASSETS_DIR / "data/demo_cat_decisions.tsv").read_text().splitlines()
+    demo_cat_decisions = [l for l in demo_cat_tsv if l.startswith(("M ", "G "))]
+    check(len(demo_cat_decisions) == 29,
+          f"data/demo_cat_decisions.tsv has 29 recorded cat decisions (got {len(demo_cat_decisions)})")
 
     credit_roof = Image.open(ASSETS_DIR / "house/credit_roof.png")
     life_badge = Image.open(ASSETS_DIR / "ui/life_badge.png")
@@ -243,9 +247,28 @@ def check_reimpl_sprite_test():
     check(rc == 0 and "Matched 215 frames (frames 802-1016)" in line,
           f"reimpl/mappy matches master on title checkpoint (802-1016): {line[:85]}")
 
+    rc, line = run_diff(REIMPL_BIN, "--master-start", "410", "--from", "3632", "--to", "5532")
+    check(rc == 0 and "Matched 1901 frames (frames 3632-5532)" in line,
+          f"reimpl/mappy matches the demo without scripted cat choices (3632-5532): {line[:85]}")
+
     check_demo_play_semantic()
+    check_demo_decision_trace()
     check_top5_scene()
 
+
+def check_demo_decision_trace():
+    with tempfile.TemporaryDirectory(prefix="demo-decisions-") as tmp_dir:
+        trace_path = Path(tmp_dir) / "demo.jsonl"
+        proc = subprocess.run(
+            [str(REIMPL_BIN), "--headless", "1700", "--scene", "demo-play",
+             "--trace-state", str(trace_path)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30,
+        )
+        states = [json.loads(line) for line in trace_path.read_text().splitlines()]
+        demo = [state for state in states if state["scene_phase"] == "demo"]
+        unused = demo[-1]["demo_decisions_unused"] if demo else -1
+        check(proc.returncode == 0 and unused == 0,
+              f"demo-play consumes every recorded MAME cat decision (unused={unused}, exit={proc.returncode})")
 
 def check_demo_play_semantic():
     """Verify demo-play Phases 2-4 (3768-6000) via semantic milestones: camera scroll, Floor 0 walk,

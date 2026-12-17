@@ -26,6 +26,12 @@ sees a step later (docs/name-entry-play-fixes.md, bug BR). Such a line holds the
 side the chaser takes when it decides on that step (STEP = frame - --master-start - 1,
 the reimpl/ step, counted from 0 at its power-on, that ends on frame N); a step with
 no line leaves the chaser to its own logic.
+
+With --demo-trace it instead records every cat direction decision needed by the
+full-house demo: Meowky floor and rise picks, plus Goro's rise and item-resume
+picks. Lines are `M SLOT FLOOR|RISE L|R @STEP` or `G 0 RISE|RESUME L|R @STEP`.
+The demo loads this trace itself; STEP = frame - 3632, counted from the first
+frame of the full-house demo so cold-boot and --scene demo-play runs agree.
 """
 import argparse
 import subprocess
@@ -39,6 +45,8 @@ DIR_BYTE = 13
 STATE_RISING = 7
 SLOTS = 8
 PICK_PCS = {0xC298: "L", 0xC29D: "R"}
+GORO_DECISION_PCS = {0xC40B: "RISE", 0xC486: "RESUME", 0xC52E: "RISE"}
+DIRECTION_SIDES = {0x08: "L", 0x02: "R"}
 
 
 def main():
@@ -51,10 +59,14 @@ def main():
     parser.add_argument("--out", type=Path, help="output file (default: stdout)")
     parser.add_argument("--chaser", action="store_true",
                         help="also record the chaser's sides, by step (see above)")
+    parser.add_argument("--demo-trace", action="store_true",
+                        help="record the complete cat decision trace for the full-house demo")
     parser.add_argument("--master-start", type=int, default=410,
                         help="master frame of reimpl/'s first step (default 410)")
     parser.add_argument("--poke", action="append", default=[], metavar="FRAME:ADDR=VAL[,ADDR=VAL]",
                         help="RAM poke for the run, passed to rom-probe watch (repeatable)")
+    parser.add_argument("--mame", type=Path, default=ROOT / "third_party" / "mame" / "mappy")
+    parser.add_argument("--rom-path", type=Path, default=ROOT)
     args = parser.parse_args()
 
     to_frame = args.to_frame
@@ -65,6 +77,8 @@ def main():
 
     addrs = [MEOWKY_TABLE + SLOT_SIZE * k + DIR_BYTE for k in range(SLOTS)]
     addrs += [MEOWKY_TABLE + SLOT_SIZE * k for k in range(SLOTS)]
+    if args.demo_trace:
+        addrs += [0x2200 + DIR_BYTE]
     ranges = ",".join(f"{a:04X}" for a in addrs)
     out_dir = ROOT / "build" / "probe"
     cmd = [sys.executable, str(ROOT / "tools" / "rom-probe.py"), "watch",
@@ -73,6 +87,7 @@ def main():
            "--max-events", "1000000", "--top", "0", "--out-dir", str(out_dir)]
     for spec in args.poke:
         cmd += ["--poke", spec]
+    cmd += ["--mame", str(args.mame), "--rom-path", str(args.rom_path)]
     cmd.append(ranges)
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:
@@ -86,6 +101,7 @@ def main():
 
     picks = []
     chaser = []
+    demo = []
     state = [0] * SLOTS
     for line in Path(log).read_text().splitlines():
         parts = line.split("\t")
@@ -94,11 +110,25 @@ def main():
         frame, op, pc, addr = int(parts[1]), parts[2], int(parts[3], 16), int(parts[4], 16)
         if op != "W":
             continue
+        if args.demo_trace and addr == 0x2200 + DIR_BYTE:
+            kind = GORO_DECISION_PCS.get(pc)
+            side = DIRECTION_SIDES.get(int(parts[5], 16))
+            if kind and side:
+                demo.append((frame, f"G 0 {kind} {side} @{frame - 3632}"))
+            continue
         slot, offset = divmod(addr - MEOWKY_TABLE, SLOT_SIZE)
+        if not 0 <= slot < SLOTS:
+            continue
         if offset == 0:
             state[slot] = int(parts[5], 16)
             continue
-        if pc not in PICK_PCS or state[slot] == STATE_RISING:
+        if pc not in PICK_PCS:
+            continue
+        if args.demo_trace:
+            kind = "RISE" if state[slot] == STATE_RISING else "FLOOR"
+            demo.append((frame, f"M {slot} {kind} {PICK_PCS[pc]} @{frame - 3632}"))
+            continue
+        if state[slot] == STATE_RISING:
             continue  # a rising cat turns toward Mappy: not random
         if slot == 0:
             # The chaser follows Mappy: not random, recorded by step only on request.
@@ -106,6 +136,30 @@ def main():
                 chaser.append((frame, PICK_PCS[pc]))
             continue
         picks.append((frame, slot, PICK_PCS[pc]))
+
+    if args.demo_trace:
+        deduplicated = []
+        last_decision = {}
+        for frame, entry in demo:
+            actor, slot, kind, side, _ = entry.split()
+            key = (actor, slot, kind)
+            if last_decision.get(key) == (frame - 1, side):
+                last_decision[key] = (frame, side)
+                continue
+            last_decision[key] = (frame, side)
+            deduplicated.append((frame, entry))
+        demo = deduplicated
+        text = [f"# {args.scenario} frames {args.from_frame}-{to_frame}: every cat direction decision "
+                f"for the full-house demo (tools/cat-choices.py --demo-trace)",
+                "# STEP = frame - 3632 (the full-house demo's first frame); M slot = Meowky, G = Goro"]
+        text += [f"{entry}  # frame {frame}" for frame, entry in demo]
+        body = "\n".join(text) + "\n"
+        if args.out:
+            args.out.write_text(body)
+            print(f"{len(demo)} cat decisions -> {args.out}")
+        else:
+            sys.stdout.write(body)
+        return 0
 
     poked = "".join(f" --poke {spec}" for spec in args.poke)
     text = [f"# {args.scenario}{poked} frames {args.from_frame}-{to_frame}: random side picks of the "

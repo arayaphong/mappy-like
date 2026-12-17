@@ -31,14 +31,19 @@ bool build_attract_sequence(const std::filesystem::path& assets_dir,
     sequence.add_scene(std::make_unique<StarringScene>());
     sequence.add_scene(std::make_unique<HowtoScene>());
 
-    // The demo is a game on round 1 played by a script.
+    // The demo is a game on round 1 played by recorded actor decisions.
     DemoScript script;
     if (!script.load(assets_dir / "data" / "demo_play_inputs.tsv", error)) {
         error += " (run `python3 tools/asset-rip.py` first)";
         return false;
     }
+    DemoCatScript cat_script;
+    if (!cat_script.load(assets_dir / "data" / "demo_cat_decisions.tsv", error)) {
+        error += " (record it with `tools/cat-choices.py --demo-trace`)";
+        return false;
+    }
     auto demo_play = std::make_unique<PlayScene>();
-    demo_play->start_demo(script);
+    demo_play->start_demo(script, cat_script);
     sequence.add_scene(std::move(demo_play));
     auto top5 = std::make_unique<Top5Scene>();
     top5->set_after_demo(true);

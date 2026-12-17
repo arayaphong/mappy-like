@@ -39,6 +39,8 @@ Active runtime assets for `reimpl/` are written to grouped folders in `assets/` 
                              for the boot sprite-test stretch, verified bit-for-bit against master
   data/demo_play_inputs.tsv relative timed input steps (seconds) for Round 1 demo-play
                              extracted from mpx_3.1d table $A88E-$A8F5 (entries 1..51)
+  data/demo_cat_decisions.tsv every Meowky/Goro direction decision in the full-house demo,
+                             recorded from unmodified MAME by tools/cat-choices.py --demo-trace
 
 Unused raw hardware reference dumps stay outside Git in `tmp/` at the project root:
   sprites.png            2048 x 256 RGBA raw upright sprite reference (128 sprites x 16 palettes)
@@ -1459,6 +1461,20 @@ def extract_demo_play_inputs(rom_3_1d):
     return "".join(lines)
 
 
+def record_demo_cat_decisions(out_dir, mame_bin, rom_dir):
+    output = Path(out_dir) / "data/demo_cat_decisions.tsv"
+    cmd = [sys.executable, str(ROOT / "tools" / "cat-choices.py"), "idle",
+           "--from", "3632", "--to", "5265", "--demo-trace",
+           "--mame", str(mame_bin), "--rom-path", str(rom_dir), "--out", str(output)]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise AssetError("demo cat decision recording failed: " + proc.stdout + proc.stderr)
+    decisions = [line for line in output.read_text().splitlines()
+                 if line.startswith(("M ", "G "))]
+    if not decisions:
+        raise AssetError("demo cat decision recording produced no decisions")
+
+
 def load_recorded_digests(path):
     if not Path(path).exists():
         raise AssetError(f"No recorded asset digests at {path}; run with --update")
@@ -1621,6 +1637,7 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     demo_tsv_path = out_dir / "data/demo_play_inputs.tsv"
     demo_tsv_path.parent.mkdir(parents=True, exist_ok=True)
     demo_tsv_path.write_text(demo_tsv)
+    record_demo_cat_decisions(out_dir, mame_bin, rom_dir)
 
     house_parts = build_reusable_house_assets(tiles, rgb_list, char_lut, vram_1975)
     for fname, (pw, ph, prgba) in house_parts.items():
@@ -1769,6 +1786,7 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "fonts/mappy.ttf",
         "data/boot_sprite_test.tsv",
         "data/demo_play_inputs.tsv",
+        "data/demo_cat_decisions.tsv",
     )
     return {name: asset_digest(out_dir / name) for name in produced}
 

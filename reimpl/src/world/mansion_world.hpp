@@ -24,6 +24,8 @@
 
 namespace mappy {
 
+class DemoCatScript;
+
 // Shared mansion simulation uniting layout, follow-camera, Mappy, cats, doors,
 // trampolines, microwave wave, collectible items, HUD state, and Z-order drawing.
 // How far the game has got with building the house, for the frames it shows it unfinished:
@@ -42,6 +44,7 @@ public:
     void reset_for_respawn();
     void apply_difficulty(const RoundDifficulty& difficulty);
     void seed_rng(std::uint32_t seed) { rng_.seed(seed); }
+    void set_demo_cat_script(DemoCatScript* script) { demo_cat_script_ = script; }
     void set_frozen(bool frozen) { frozen_ = frozen; }
     bool is_frozen() const { return frozen_; }
 
@@ -171,6 +174,7 @@ private:
     ItemSystem items_;
     HudState hud_;
     std::mt19937 rng_{0x4D415050u};
+    DemoCatScript* demo_cat_script_ = nullptr;
     bool mappy_caught_ = false;
     bool items_shown_ = true;
     bool catch_grace_enabled_ = false;

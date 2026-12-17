@@ -41,6 +41,7 @@ public:
     const PlayScene& play_scene() const { return play_scene_; }
     // The attract demo's world while the demo plays (for state traces), otherwise null.
     const MansionWorld* demo_world() const;
+    int demo_cat_unused_decisions() const;
     PlayScene& test_play_scene() { return play_scene_; }
     NameEntryScene& test_name_entry_scene() { return name_entry_scene_; }
     // Test: sets one row of the TOP 5 table (score, round; the initials stay). The high score

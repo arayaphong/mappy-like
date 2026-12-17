@@ -295,6 +295,15 @@ const MansionWorld* GameSession::demo_world() const {
     return (demo != nullptr && demo->is_demo()) ? &demo->world() : nullptr;
 }
 
+int GameSession::demo_cat_unused_decisions() const {
+    if (mode_ != Mode::Attract) {
+        return -1;
+    }
+    const auto* demo = dynamic_cast<const PlayScene*>(attract_.current_scene());
+    return (demo != nullptr && demo->is_demo())
+        ? static_cast<int>(demo->demo_cat_unused_decisions()) : -1;
+}
+
 const char* GameSession::mode_name() const {
     switch (mode_) {
         case Mode::Attract: return "attract";

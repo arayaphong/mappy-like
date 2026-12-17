@@ -5,6 +5,7 @@
 #include "core/scene.hpp"
 #include "scenes/bonus_round_scene.hpp"
 #include "scenes/demo_script.hpp"
+#include "world/demo_cat_script.hpp"
 #include "world/mansion_world.hpp"
 #include "world/round_difficulty.hpp"
 
@@ -22,8 +23,9 @@ class PlayScene : public Scene {
 public:
     void start_new_game(int credits, int high_score, int start_round = 1);
     // The attract demo, played with this script.
-    void start_demo(const DemoScript& script);
+    void start_demo(const DemoScript& script, const DemoCatScript& cat_script);
     bool is_demo() const { return demo_; }
+    std::size_t demo_cat_unused_decisions() const { return demo_cat_script_.unused_decision_count(); }
     void set_start_round(int round_number);
     void reset() override;
 
@@ -167,6 +169,7 @@ private:
     bool demo_ = false;
     DemoScript demo_script_;
     DemoScriptPlayer demo_player_;
+    DemoCatScript demo_cat_script_;
     double demo_script_delay_sec_ = 0.0;
     bool demo_game_over_shown_ = false;
     int death_shock_step_ = 0;

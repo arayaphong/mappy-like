@@ -2,6 +2,7 @@
 
 #include "core/constants.hpp"
 #include "world/cat_side_script.hpp"
+#include "world/demo_cat_script.hpp"
 
 #include <algorithm>
 #include <array>
@@ -607,9 +608,18 @@ void CatActor::begin_shaft_fall(double center_wx, double start_uy) {
     anim_tick_sec_ = 0.0;
 }
 
-void CatActor::begin_aimed_rise(int dir) {
+void CatActor::begin_aimed_rise(int dir, const LiveUpdateContext& ctx) {
     catch_up_rise_picture_ = kind_ == Kind::Goro && control_mode_ == ControlMode::LiveAi
         && state_ == State::TrampolineRise && shown_.valid && anim_count_ == 0;
+    int recorded_dir = dir;
+    if (ctx.demo_cat_script != nullptr) {
+        const bool found = is_goro()
+            ? ctx.demo_cat_script->goro_next_side(DemoCatDecision::Rise, recorded_dir)
+            : ctx.demo_cat_script->meowky_next_side(ai_slot_, DemoCatDecision::Rise, recorded_dir);
+        if (found) {
+            dir = recorded_dir;
+        }
+    }
     arc_dir_ = (dir >= 0) ? 1 : -1;
     facing_right_ = (arc_dir_ > 0);
     state_ = State::AimedRise;
@@ -636,6 +646,11 @@ int CatActor::mappy_side(const LiveUpdateContext& ctx) const {
 // A standing cat with no direction: the chaser heads for Mappy's side; the others pick a side
 // at random.
 int CatActor::choose_side(const LiveUpdateContext& ctx) const {
+    int side = 0;
+    if (ctx.demo_cat_script != nullptr
+        && ctx.demo_cat_script->meowky_next_side(ai_slot_, DemoCatDecision::Floor, side)) {
+        return side;
+    }
     if (ai_role_ == AiRole::Chaser) {
         int held = 0;
         if (cat_side_script::at_step(ai_slot_, held)) {
@@ -643,7 +658,6 @@ int CatActor::choose_side(const LiveUpdateContext& ctx) const {
         }
         return mappy_side(ctx);
     }
-    int side = 0;
     if (!cat_side_script::pop(ai_slot_, side)) {
         side = ((ctx.rng() & 1u) != 0u) ? -1 : 1;
     }
@@ -667,7 +681,7 @@ void CatActor::update_meowky_ai(const LiveUpdateContext& ctx) {
             } else if (state_ == State::TrampolineRise &&
                        std::floor(uy_ + 1e-6) <= std::floor(ctx.mappy_shaft_lead_uy + 1e-6)) {
                 // Any cat rising to Mappy's height (whole pixels) steps off toward his side.
-                begin_aimed_rise(mappy_side(ctx));
+                begin_aimed_rise(mappy_side(ctx), ctx);
                 // When that height is one Mappy holds as he takes a direction this step, the
                 // game's cat, which saw the hold as it came, met it before its last rise and
                 // held there: this frame already shows it turned his way, at that height.
@@ -697,7 +711,7 @@ void CatActor::update_meowky_ai(const LiveUpdateContext& ctx) {
                 break;  // the height is looked at from the next step
             }
             if (std::floor(uy_ + 1e-6) <= target_floor_uy_) {
-                begin_aimed_rise(escape_dir_);
+                begin_aimed_rise(escape_dir_, ctx);
                 ai_goal_ = AiGoal::ChaseMappy;
             }
             break;
@@ -707,7 +721,7 @@ void CatActor::update_meowky_ai(const LiveUpdateContext& ctx) {
                 waiting_for_ceil_dip_ = false;
             } else if (!waiting_for_ceil_dip_ && state_ == State::TrampolineRise &&
                        std::floor(uy_ + 1e-6) <= ceiling_floor_uy(ctx.layout, shaft_idx_)) {
-                begin_aimed_rise(mappy_side(ctx));
+                begin_aimed_rise(mappy_side(ctx), ctx);
                 ai_goal_ = AiGoal::ChaseMappy;
             }
             break;
@@ -766,7 +780,7 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
                 }
                 if (std::floor(uy_ + 1e-6) <= goal_uy) {
                     waiting_for_rise_ = false;
-                    begin_aimed_rise(patrol_hdir_);
+                    begin_aimed_rise(patrol_hdir_, ctx);
                 }
             } else if (state_ == State::TrampolineDip) {
                 waiting_for_ceil_dip_ = false;
@@ -817,6 +831,9 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
             if (hide_timer_sec_ <= 1e-9) {
                 // He shows sitting until his walk count writes its next pose (the count runs on
                 // from before he sat down).
+                if (ctx.demo_cat_script != nullptr) {
+                    ctx.demo_cat_script->goro_next_side(DemoCatDecision::Resume, patrol_hdir_);
+                }
                 move_dir_ = patrol_hdir_;
                 facing_right_ = (move_dir_ > 0);
                 state_ = State::Walk;

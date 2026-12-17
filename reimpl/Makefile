@@ -24,6 +24,7 @@ SRCS    := \
 	src/world/microwave.cpp \
 	src/world/cat_actor.cpp \
 	src/world/cat_side_script.cpp \
+        src/world/demo_cat_script.cpp \
 	src/world/gosenzo_actor.cpp \
 	src/world/bell.cpp \
 	src/world/trap_floor.cpp \

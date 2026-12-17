@@ -103,3 +103,8 @@ python3 tools/replay-check.py my-game.inputs
 
 การเทียบกับเกมต้นฉบับ (MAME) และชุดทดสอบอยู่ใน `README.md` ที่รากของ repo
 (`tools/pixel-diff.py`, `tools/poke-master.py`, `tests/check_range_and_assets.py`)
+
+เดโมบ้านเต็มหลังใช้สคริปต์คันโยกของ Mappy จาก `assets/data/demo_play_inputs.tsv`
+ร่วมกับการตัดสินใจเลือกทางของ Meowky ทุกตัวและ Goro จาก `assets/data/demo_cat_decisions.tsv`
+ไฟล์หลังอัดจาก MAME ด้วย `python3 tools/cat-choices.py idle --from 3632 --to 5265 --demo-trace --out assets/data/demo_cat_decisions.tsv`
+เกมยังคำนวณฟิสิกส์และวาดภาพเองตามปกติ ส่วน `asset-rip` สร้างและตรวจ digest ของ trace นี้พร้อม assets อื่น

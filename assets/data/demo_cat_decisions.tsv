@@ -1,0 +1,31 @@
+# idle frames 3632-5265: every cat direction decision for the full-house demo (tools/cat-choices.py --demo-trace)
+# STEP = frame - 3632 (the full-house demo's first frame); M slot = Meowky, G = Goro
+M 0 FLOOR R @134  # frame 3766
+M 1 FLOOR L @134  # frame 3766
+M 2 FLOOR L @134  # frame 3766
+M 1 RISE R @231  # frame 3863
+M 0 RISE L @337  # frame 3969
+G 0 RISE R @347  # frame 3979
+M 2 RISE R @359  # frame 3991
+M 0 FLOOR L @374  # frame 4006
+G 0 RISE L @481  # frame 4113
+M 1 RISE R @638  # frame 4270
+M 0 RISE R @640  # frame 4272
+M 2 RISE R @640  # frame 4272
+G 0 RESUME L @642  # frame 4274
+M 0 FLOOR L @663  # frame 4295
+M 0 RISE L @763  # frame 4395
+M 0 FLOOR L @786  # frame 4418
+G 0 RISE L @848  # frame 4480
+M 2 RISE L @871  # frame 4503
+M 1 RISE L @902  # frame 4534
+M 0 RISE L @959  # frame 4591
+M 0 FLOOR L @982  # frame 4614
+M 2 RISE L @1065  # frame 4697
+M 1 RISE R @1130  # frame 4762
+M 2 RISE R @1274  # frame 4906
+M 0 FLOOR R @1391  # frame 5023
+M 2 RISE R @1499  # frame 5131
+M 1 RISE R @1533  # frame 5165
+M 0 RISE L @1587  # frame 5219
+M 0 FLOOR L @1609  # frame 5241

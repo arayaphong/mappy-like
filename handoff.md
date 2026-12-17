@@ -19,6 +19,25 @@
 
 ## บันทึก
 
+### 2026-12-17: ใช้ MAME ที่ build มาแล้วกับ `mappy.zip` บนเครื่อง cloud ใหม่
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `f0b55fc`
+**ทำอะไรไป**
+- เจ้าของงานอัปโหลด `mappy.zip` และ MAME ที่ build แล้ว (`mappy-mame0289-linux-x86_64.zip`) มาให้ จึงไม่ต้องรัน `make mame` ผมแตกไฟล์ไว้ที่ `third_party/mame/` (binary อยู่ที่ `third_party/mame/mappy` ตามที่ `tools/lib/pixel_compare.py` คาดไว้) และวาง `mappy.zip` ไว้ที่ root ทั้งสองอยู่นอก Git
+- `mappy.zip` ที่อัปโหลดมามี SHA-256 ตรงกับ `roms/mappy.zip` ในชุด MAME (`79c147f7...44d6cf`)
+- สร้างภาพของ master ใน `build/master/` ทั้ง `idle` และ `coin-start`
+**ตรวจแล้ว** (2026-12-17 บนเครื่อง cloud ของ session นี้)
+- `third_party/mame/mappy -version` ได้ `0.289 (mame0289)` ไม่มี library ที่หาไม่เจอ และ `-verifyroms` ได้ `1 romsets found, 1 were OK.`
+- smoke test 7,800 เฟรมได้ค่าตรงกับ `docs/setup.md` สถานะ 0
+- `master-record.py idle` และ `--scripted-play coin-start` ได้ `Matches` ทั้งคู่
+- ผ่าน: `check_scenarios.py`, `check_scenarios.py --with-mame`, `check_master_av.py` (19 กรณี), `check_mame_trace.py`, `check_rom_map.py` และ `--with-mame`, `check_write_scan.py` (ไม่ใช้ MAME), `check_coverage.py` (ไม่ใช้ MAME)
+- ล้ม: `check_coverage.py --with-mame` 1 ข้อ คือ `coverage-report: wave-clear: the case changed since it was collected` สาเหตุอยู่ในไฟล์ของ repo ไม่ใช่เครื่องนี้ เพราะโหมดนี้ไม่รัน MAME และ `tests/cases/coverage/wave-clear.cov` (commit `623f53a`) ไม่มีบรรทัด `case <sha256>` ในหัวไฟล์เหมือน `.cov` อื่น และหลังจากนั้น `tests/cases/wave-clear.yaml` ถูกแก้ใน `514c4a5`
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ยังไม่ได้รัน `check_write_scan.py --with-mame`, `check_trace_state.py`, `check_state_catalog.py` และยังไม่ได้ `make reimpl` ยังไม่ได้แก้ `wave-clear.cov` (ต้องเก็บใหม่ด้วย `python3 tools/coverage-report.py collect wave-clear`)
+**ข้อควรรู้** ชุด MAME ที่อัปโหลดมาไม่ใช่ worktree ของ Git ถ้ารัน `make mame` จะหยุดเพราะ `git -C third_party/mame rev-parse` ใช้ไม่ได้ ไม่ต้องรัน เพราะ binary ใช้งานได้แล้ว เครื่อง cloud ใหม่ทุกเครื่องต้องแตกไฟล์และสร้าง master ใหม่ (ราว 2 นาที)
+**งานถัดไป** เก็บ coverage ของ `wave-clear` ใหม่ให้ `check_coverage.py --with-mame` ผ่าน แล้วทำงานต่อจากรายการของ Kimi ด้านล่าง
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-17, session https://claude.ai/code/session_01LBrBzhAzYARDrbY44938jU
+
 ### 2026-12-17: ปิดเคส Goro การซ่อน/ความสึก และ Gosenzo ประตู/หลุม
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `6a6ea8e`

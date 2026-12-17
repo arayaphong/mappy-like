@@ -366,8 +366,9 @@ layer2_equivalence_classes:
     rom_evidence: ["door-rebound 1890-2100 ($EB58 tile $8C -> $EB9B)"]
   - id: L2-TRAMP-PASS-CLOSED-POWER-DOOR
     category: obstacle_rebound
-    summary: "โค้งออกจากปล่องผ่านตำแหน่งประตูพลังที่ปิดอยู่ ($8D) ลงพื้นได้โดยไม่ถูกดีดกลับลงปล่อง"
-    rom_evidence: ["$EB58 tests tile $8C (normal shut door) only, not $8D (power door)"]
+    unreachable_in_official_layouts: true
+    summary: "โค้งออกจากปล่องผ่านตำแหน่งประตูพลังที่ปิดอยู่ ($8D) ลงพื้นได้โดยไม่ถูกดีดกลับลงปล่อง (พิสูจน์แล้วว่าไม่เกิดในผังบ้านทั้ง 16 ด่านของเกมต้นฉบับ: ไม่มีประตูพลังใดวางอยู่ตรงคอลัมน์ทางออกของปล่องที่เปิดถึงชั้นนั้น)"
+    rom_evidence: ["$EB58 tests tile $8C (normal shut door) only, not $8D (power door); verified across all 16 round layouts (kRoundDoors x kHouseA..D) that no power door sits at any reachable shaft exit column"]
   - id: L2-MAPPY-CAUGHT-IN-SHAFT
     category: shaft_hazards
     summary: "Mappy ถูกจับขณะอยู่ในสถานะปล่อง/แทรมโพลีน (ไม่อยู่บนพื้น on_floor)"

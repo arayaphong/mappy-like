@@ -710,8 +710,9 @@ def compute_summary(spec, merged):
     g_covered = sum(1 for g in guards if g["id"] in merged["guard_hits"])
 
     l2 = spec.get("layer2_equivalence_classes") or []
-    l2_total = len(l2)
-    l2_covered = sum(1 for c in l2 if c["id"] in merged["l2_hits"])
+    l2_reachable = [c for c in l2 if not c.get("unreachable_in_official_layouts")]
+    l2_total = len(l2_reachable)
+    l2_covered = sum(1 for c in l2_reachable if c["id"] in merged["l2_hits"])
 
     return {
         "l1_covered": l1_covered,
@@ -793,7 +794,10 @@ def format_markdown_report(spec, merged, summary):
     lines.append("| --- | --- | --- | ---: | --- | --- |")
     for c in spec.get("layer2_equivalence_classes") or []:
         hit = merged["l2_hits"].get(c["id"])
-        status = "COVERED" if hit else "**MISSING**"
+        if c.get("unreachable_in_official_layouts") and not hit:
+            status = "UNREACHABLE"
+        else:
+            status = "COVERED" if hit else "**MISSING**"
         cnt = hit[1] if hit else 0
         ref = f"`{hit[0]}`" if hit else "—"
         lines.append(
@@ -810,7 +814,7 @@ def format_markdown_report(spec, merged, summary):
         if g["id"] not in merged["guard_hits"]:
             missing_ids.append((g["id"], f"[{g['kind']}] {g['state']} + {g['stimulus']}: {g['summary']}"))
     for c in spec.get("layer2_equivalence_classes") or []:
-        if c["id"] not in merged["l2_hits"]:
+        if not c.get("unreachable_in_official_layouts") and c["id"] not in merged["l2_hits"]:
             missing_ids.append((c["id"], f"[{c['category']}] {c['summary']}"))
 
     lines.append(f"## รายการช่องที่ยังเป็น 0 บนเคสเทียบ MAME ({len(missing_ids)} ช่อง)")

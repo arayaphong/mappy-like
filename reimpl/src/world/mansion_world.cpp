@@ -1161,9 +1161,14 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
         if (items_shown_) {
             items_.emit_draw(out, cam);
         }
+        for (const CatActor& cat : cats_) {
+            if (!cat.draws_behind_items() && cat.is_surprised()) {
+                cat.emit_draw(out, cam);
+            }
+        }
         mappy_.emit_draw(out, cam);
         for (const CatActor& cat : cats_) {
-            if (!cat.draws_behind_items()) {
+            if (!cat.draws_behind_items() && !cat.is_surprised()) {
                 cat.emit_draw(out, cam);
             }
         }

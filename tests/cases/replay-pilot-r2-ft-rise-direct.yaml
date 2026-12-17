@@ -1,0 +1,13 @@
+# A recorded game (tools/replay-check.py)
+name: replay-pilot-r2-ft-rise-direct
+scenario: replays/pilot-r2-ft-rise-direct
+mame_poke:
+  - "1450:2031=00,2032=01"
+  - "1900:2001=01,2002=81,2004=60,20A0=01,20A1=0A,20A2=02"
+  - "1956:2261=01,2262=91,2264=C0"
+compare: poke-master
+compared: [410-1955, 1957-2045]
+skip:
+  - {frame: 1956, reason: "เฟรมที่ poke แมว: แมวของ reimpl/ เดินนำหนึ่งสเต็ป จึงวางก่อนหนึ่งสเต็ปและขึ้นจอก่อนหนึ่งเฟรม"}
+cat_choices: tests/masters/replay-pilot-r2-ft-rise-direct.cat-choices
+reimpl_poke: "1040:clear=1,0,0;1490:mappy=384,112,-1;1490:tramp=4,3,0;1545:cat2=402.125,208,1"

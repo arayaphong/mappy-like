@@ -169,6 +169,7 @@ private:
         ApproachItem,
         HidingBehindItem,
         SurprisedBehindItem,
+        TrapLanded,
         LeaveItem,
     };
 
@@ -238,6 +239,8 @@ private:
     int wave_hit_frame_ = -1;
     double trap_land_uy_ = 240.0;
     bool trap_landed_ = false;
+    bool trap_land_delay_ = false;
+    int pre_walk_anim_count_ = 0;
 
     // Scripted microwave sweep origin:
     double sweep_start_wx_ = 0.0;

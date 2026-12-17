@@ -99,8 +99,9 @@ void ItemSystem::step(double dt_sec,
             continue;
         }
         const bool same_floor = std::abs(mappy_uy - inst.def.uy) < 4.0;
-        const bool in_x = (mappy_wx + 1e-6 >= inst.def.wx - inst.def.pickup_left_ext)
-                       && (mappy_wx - 1e-6 <= inst.def.wx + inst.def.pickup_right_ext);
+        const double whole_wx = std::floor(mappy_wx + 1e-6);
+        const bool in_x = (whole_wx + 1e-6 >= inst.def.wx - inst.def.pickup_left_ext)
+                       && (whole_wx - 1e-6 <= inst.def.wx + inst.def.pickup_right_ext);
         if (!same_floor || !in_x) {
             continue;
         }

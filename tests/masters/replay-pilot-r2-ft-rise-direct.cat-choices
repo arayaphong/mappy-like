@@ -1,0 +1,9 @@
+# replays/pilot-r2-ft-rise-direct --poke 1450:2031=00,2032=01 --poke 1900:2001=01,2002=81,2004=60,20A0=01,20A1=0A,20A2=02 --poke 1956:2261=01,2262=91,2264=C0 frames 0-2045: random side picks of the Meowkies other than the chaser, by slot, in order (tools/cat-choices.py)
+1 R  # frame 1404
+2 R  # frame 1404
+1 R  # frame 1893
+2 R  # frame 1893
+# the chaser's sides by step (frame - 410 - 1), from --chaser
+0 R @993  # frame 1404
+0 R @1482  # frame 1893
+0 R @1483  # frame 1894

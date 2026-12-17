@@ -1,0 +1,8 @@
+# A recorded game (tools/replay-check.py)
+name: replay-pilot-r1-fall-rise-direct
+scenario: replays/pilot-r1-fall-rise-direct
+mame_poke: []
+compare: poke-master
+compared: [410-1600]
+skip: []
+cat_choices: tests/masters/replay-pilot-r1-fall-rise-direct.cat-choices

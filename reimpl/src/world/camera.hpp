@@ -4,6 +4,7 @@
 #include "core/constants.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace mappy {
 
@@ -103,21 +104,23 @@ public:
     }
 
     double scroll_px() const { return scroll_px_; }
-    double scroll_rel_x() const { return scroll_px_ / kRefW; }
+    double snapped_scroll_px() const { return std::ceil(scroll_px_ - kStopEpsPx); }
+    double scroll_rel_x() const { return snapped_scroll_px() / kRefW; }
 
-    double world_to_screen_x(double wx) const { return wx - scroll_px_; }
+    double world_to_screen_x(double wx) const { return wx - snapped_scroll_px(); }
     // Sprites: when the follow runs into the far left, the playfield stops a pixel before
     // the sprites do; a camera held in place moves both together.
     double sprite_to_screen_x(double wx) const {
-        return wx - (locked_ ? scroll_px_ : std::max(scroll_px_, kSpriteMinScrollPx));
+        const double s = snapped_scroll_px();
+        return wx - (locked_ ? s : std::max(s, kSpriteMinScrollPx));
     }
     // The followed player holds its fixed screen column a little past where the playfield
     // stops scrolling at the far left.
     double player_to_screen_x(double wx) const {
-        return (has_target_ && wx == target_wx_) ? wx - player_scroll_px_ : wx - scroll_px_;
+        return (has_target_ && wx == target_wx_) ? wx - player_scroll_px_ : wx - snapped_scroll_px();
     }
     void forget_target() { has_target_ = false; }
-    double to_rel_x(double wx) const { return (wx - scroll_px_) / kRefW; }
+    double to_rel_x(double wx) const { return (wx - snapped_scroll_px()) / kRefW; }
     static double to_rel_y(double uy) { return uy / kRefH; }
 
 private:

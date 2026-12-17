@@ -1245,6 +1245,51 @@ python3 tools/pixel-diff.py --program reimpl/mappy --master name-entry --master-
 - การแก้: หักชดเชย `ceiling_pose_count_ = rise_pose_count() - (rebound_fall_ ? 1 : 0)` ตอนเข้าสู่ `CeilingBounce` ใน `MappyActor`
 - ผล: `replays/pilot-r2-fallthrough` ตรงกับ MAME ครบทั้ง 2,381 เฟรม (410-2790) และเคสเพดานเดิม (`name-entry` 10887, 11071, 11255-11256 และ `12500-r2` 14240) ไม่ถดถอย
 
+### บั๊ก DL: ความเร็วเดินและเลื่อนฉากแบบทศนิยมในรอบ 6+ ทำให้เก็บของ, กระโดดขอบปล่อง, ออกชั้นบน และเลื่อนจอคลาด 1 พิกเซล (`replays/pilot-r8-tramps`, `pilot-r12-*`) (แก้แล้ว)
+
+- อาการ: รอบ 6 ขึ้นไปที่ความเร็วเดินของ Mappy เป็นเลขทศนิยม (`1.125`, `1.1875 px/step`) จังหวะเก็บของ, จังหวะเริ่ม `HopOffLedge`, ระยะโค้ง `HopOffLedge`/`BounceToFloor`, จังหวะเลี้ยวออกชั้นบนขณะลอย และการเลื่อนฉากคลาดจาก MAME 1 พิกเซล
+- การแก้:
+  - `item_system.cpp`: เทียบตำแหน่งเก็บของด้วยพิกเซลเต็ม `std::floor(mappy_wx + 1e-6)`
+  - `camera.hpp`: เพิ่ม `snapped_scroll_px() = std::ceil(scroll_px_ - kStopEpsPx)` สำหรับ `scroll_rel_x`, `world_to_screen_x`, `sprite_to_screen_x` และ `to_rel_x`
+  - `mappy_actor.cpp`: เทียบขอบปล่องและชั้นทางออกด้วยพิกเซลเต็ม และคงเศษทศนิยมของ `wx_` และ `arc_origin_wx_` ตลอด `HopOffLedge`, `CeilingBounce` และ `BounceToFloor` (ยกเว้น `entry_jump_`)
+  - `mansion_layout.cpp`: ตั้ง `ceiling_bounce_uy = 40.0` สำหรับปล่องหลังคาเปิดของบ้าน D (รอบ 12–14) ให้ตรงเพดานความสูงของเกมต้นฉบับ
+- ผล: การเดิน/กระโดด/เลื่อนฉากในรอบ 8 และรอบ 12 ตรงกับ MAME ทุกพิกเซล
+
+### บั๊ก DM: ความเร็วตกทะลุ, ระยะจับตัวรอง, และท่าแขนหลังเด้งเพดานในรอบ 8 (`replays/pilot-r8-tramps` เฟรม 1936-2388) (แก้แล้ว)
+
+- อาการ: ในรอบ 8 ที่ความเร็วในปล่องเป็น `2.125 px/step` เมื่อ Mappy ชนเพดานคั่นกลางบ้าน, ตกทะลุแทรมโพลีนตัวบนระยะสั้น (`dy = 32 px`) ลงตัวล่าง (`L2-TRAMP-BREAK-CATCH-SHORT`) และตกทะลุตัวบนลงพื้นทึบ (`L2-TRAMP-BREAK-UPPER-FATAL`) ความสูงและท่าแขนคลาดจาก MAME
+- การแก้:
+  - `mappy_actor.cpp`: คำนวณความสูงออกจาก `CeilingBounce -> ShaftFall` ด้วย `2.0 * std::floor((uy_ + 1e-6) / 2.0) + shaft_speed_px_per_sec_ * kSimStepSec`, ใช้ `shaft_speed_px_per_sec_ * kSimStepSec` ใน `fall_through_uy`, ปรับเงื่อนไข `fall_out_uy_for` เป็น `next_contact_uy >= out_uy - 1e-6`, เพิ่ม `State::FallThrough` ใน `shaft_lead_uy`, และใช้ `counter_pose` ต่อเนื่องใน `ShaftFall` / `FallThrough` หลัง `CeilingBounce` (โดย clamp `out_step - 2` เฉพาะตอนตกพ้นขอบล่างจอ `fall_out_uy_ >= 256`)
+  - `cat_actor.cpp`: `RecoverFromCeiling` ใช้เพดานจาก `effective_rise_shaft` และ `ApproachItem` ไม่หลุดสถานะขณะ Goro อยู่ในปล่อง
+- ผล: `replays/pilot-r8-tramps` ตรงกับ MAME ครบ 2,050/2,050 เฟรม (ข้ามเฉพาะบั๊ก E เฟรม 1767)
+
+### บั๊ก DN: กระโดดจากขอบชั้นฐานลงแทรมโพลีนแดงตรงเข้า `FallThrough` ขาดคะแนน 10 แต้มและท่า/ทิศหันคลาด (`replays/pilot-r1-hop-fallthrough` เฟรม 1443-1446) (แก้แล้ว)
+
+- อาการ: ปิดช่อง `MAPPY-L1-HOP-TO-FALLTHROUGH` พบว่าเมื่อ Mappy กระโดดจากขอบชั้นล่างสุดลงแทรมโพลีนสีแดง (3 ครั้งแล้ว) เข้าสู่ `FallThrough` โดยตรง ขาดคะแนน `+10` แต้ม และท่าแขน/การหันด้านใน 4 เฟรมแรกไม่ตรงกับ MAME
+- การแก้: ตั้ง `land_points_next_step_ = !entry_jump_` ในทางเข้า `HopOffLedge -> FallThrough`, ปรับ `fall_through_pose_steps()` เป็น `std::max(0, last - 3)` เมื่อ `fall_contact_step_ > 0`, และคง `flip` จนถึง `step == 4` ใน `emit_draw`
+- ผล: `replays/pilot-r1-hop-fallthrough` ตรงกับ MAME ครบ 1,121/1,121 เฟรม (ไม่มีเฟรมข้าม)
+
+### บั๊ก DO: ท่าตกพื้นกับดักของ Goro และโบนัส 1000 แต้มเมื่อ Goro ตกพื้นกับดัก (`replays/pilot-r12-knock-trap` เฟรม 1950-1964) (แก้แล้ว)
+
+- อาการ: เมื่อ Goro เดินตกลงพื้นกับดักในรอบ 12 `reimpl/` วนท่าตกด้วย `anim_sec_` แทนตัวนับท่าเดิม, ไม่แจกโบนัส 1,000 แต้มและไม่แสดงป้าย `1000`/ท่าตกใจเมื่อลงถึงชั้นล่าง และวาดป้าย `1000`/Goro ที่ตกใจทับหน้า Mappy
+- สาเหตุใน ROM: พื้นกับดักใช้รูทีนตกเดียวกับปล่อง (`$E82D` ตั้งท่า 4 โดยไม่ลด `$17,X`, ก้าวถัดไปลด `$17,X` ที่ `$E8E0`), เมื่อ Goro ลงถึงพื้น `$EE85` ตั้งรูทีน AI ไปที่ `$C45A` ซึ่งแจก 1,000 แต้มและเปิดป้าย `1000` นาน 90 เฟรม (`$C60A`) ในสล็อตสไปรต์ `$1100/$1102` (อยู่หลัง Mappy `$111A`)
+- การแก้:
+  - `cat_actor.hpp` / `cat_actor.cpp`: เก็บ `pre_walk_anim_count_` ก่อน `advance_walk_anim`, ใช้ `anim_pose_ = 4` ตอนเข้า `begin_trap_fall` และเดิน `advance_fall_anim` ใน `TrapFall`, เพิ่ม `AiGoal::TrapLanded` ให้ Goro แจกโบนัส 1,000 แต้มพร้อมท่าตกใจและป้าย `1000` เมื่อลงถึงพื้น
+  - `mansion_world.cpp`: วาดแมวที่ `is_surprised()` (ป้าย `1000` + Goro ตกใจ) ก่อน `mappy_.emit_draw` ส่วนแมวปกติวาดหลัง Mappy ตามเดิม
+- ผล: การตกพื้นกับดัก, คะแนน 1,000 แต้ม, ป้าย `1000` และการซ้อนทับของ Goro กับ Mappy ตรงกับ MAME ทุกเฟรม
+
+### บั๊ก DP: ท่าตกพื้นกับดักของ Mappy หลังเดินหรือถูกประตูกระแทก และ `shaft_lead_uy` ของ `TrapFall` (`replays/pilot-r12-knock-trap` เฟรม 2017-2031) (แก้แล้ว)
+
+- อาการ: ปิดช่อง `MAPPY-L1-KNOCK-TO-TRAP` และ `MAPPY-L1-FLOOR-TO-TRAP` พบว่า `MappyActor::TrapFall` ใช้ `fall_pose(step)` แทนตัวนับท่าก่อนตก (`$2017`), ไม่เก็บทิศหันก่อน `walk_anim_step()`, ไม่หยุดนับท่าในเฟรมลงถึงพื้น (`$E8C5 -> $E8FA`), และ `shaft_lead_uy` ยังไม่รวม `State::TrapFall` ทำให้ Meowky ในปล่องซ้ายเลี้ยวช้าไป 1 เฟรมที่เฟรม 2025
+- การแก้: เก็บ `pre_walk_counter_`, `pre_walk_flip_` และตาราง `kDoorKnockCounter` ใน `mappy_actor.hpp`/`mappy_actor.cpp`, ใช้ `counter_pose(trap_anim_start_, fell_through_ ? std::max(0, step - 1) : step, 4)` ใน `TrapFall`, คง `trap_initial_flip_` จนกว่าตัวนับจะเขียนท่าใหม่, และเพิ่ม `State::TrapFall` ใน `shaft_lead_uy`
+- ผล: `replays/pilot-r12-knock-trap` (1,650/1,650 เฟรม) และ `replays/pilot-r12-floor-trap` (1,620/1,620 เฟรม) ตรงกับ MAME ทุกเฟรม
+
+### บั๊ก DQ: ท่าและทิศหันของ Mappy เมื่อถูกประตูกระแทกตกขอบปล่องทางขวา (`replays/pilot-r8-knock-hop` เฟรม 1975-1996) (แก้แล้ว)
+
+- อาการ: ปิดช่อง `MAPPY-L1-KNOCK-TO-HOP` พบว่าเมื่อ Mappy ถูกประตูกระแทกไปทางขวาตกขอบปล่อง (`knock_dir_ > 0`) `reimpl/` วาดท่า `kStandPose` (1) และหันขวา (`facing_right_ = true`) ขณะที่ MAME วาดท่า `0` และหันซ้าย (`facing_right_ = false` ทั้งสองทิศทาง)
+- การแก้: ปรับ `HopOffLedge` ใน `mappy_actor.cpp` เป็น `sp = knock_hop_ ? (arc_dir_ < 0 ? kStandPose : 0) : 7` และตั้ง `facing_right_ = false` ตอนเข้า `HopOffLedge` จาก `DoorKnockback`
+- ผล: `replays/pilot-r8-knock-hop` ตรงกับ MAME ครบ 1,620/1,620 เฟรม และ `name-entry` (เฟรม 9227-9248 ที่ถูกกระแทกทางซ้าย) ยังตรงครบทุกเฟรม
+
 ## บั๊กที่ยังไม่แก้
 
 ### เจอในรอบ batch เดียวกัน (ยังไม่แยกเป็นบั๊กใหม่)

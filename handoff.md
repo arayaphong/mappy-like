@@ -19,6 +19,47 @@
 
 ## บันทึก
 
+### 2026-12-17: ปิดช่อง 0 ของ Pilot Transition Matrix 2 ชั้นครบ 100% พร้อมแก้ 6 กลุ่มบั๊กจริง (DL–DQ)
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `55732cf`
+**ทำอะไรไป**
+- เก็บช่อง `0` ที่เหลือทั้งหมดของ Pilot (`Mappy + Trampoline + Input Guards`) ด้วยเคสเทียบ MAME จริง 8 เคสใหม่ (พร้อม `.sha256`, `.cat-choices`, `.cov` และ `.inputs`):
+  1. `tests/cases/replay-pilot-r8-tramps.yaml` (รอบ 8, ตรง 2,050/2,050 เฟรม ข้ามเฉพาะบั๊ก E เฟรม 1767): ปิด `L2-TRAMP-SINGLE-FLOOR-SHAFT-CEILING`, `L2-TRAMP-BREAK-CATCH-SHORT`, `L2-TRAMP-BREAK-UPPER-FATAL`
+  2. `tests/cases/replay-pilot-r1-hop-fallthrough.yaml` (รอบ 1, ตรง 1,121/1,121 เฟรม ไม่ข้าม): ปิด `MAPPY-L1-HOP-TO-FALLTHROUGH`
+  3. `tests/cases/replay-pilot-r12-knock-trap.yaml` (รอบ 12, ตรง 1,650/1,650 เฟรม ข้ามเฉพาะบั๊ก E เฟรม 1767): ปิด `MAPPY-L1-KNOCK-TO-TRAP`
+  4. `tests/cases/replay-pilot-r12-floor-trap.yaml` (รอบ 12, ตรง 1,620/1,620 เฟรม ข้ามเฉพาะบั๊ก E เฟรม 1767): ปิด `MAPPY-L1-FLOOR-TO-TRAP`
+  5. `tests/cases/replay-pilot-r1-fall-rise-direct.yaml` (รอบ 1 ไม่ใช้ poke เลย, ตรง 1,191/1,191 เฟรม): ปิด `MAPPY-L1-FALL-TO-RISE-DIRECT`
+  6. `tests/cases/replay-pilot-r2-ft-rise-direct.yaml` (รอบ 2, ตรง 1,635/1,635 เฟรม ข้ามเฉพาะเฟรม poke แมว 1956 แบบ `r12-cat-catch`): ปิด `MAPPY-L1-FALLTHROUGH-TO-RISE-DIRECT`
+  7. `tests/cases/replay-pilot-r8-knock-hop.yaml` (รอบ 8, ตรง 1,620/1,620 เฟรม ข้ามเฉพาะบั๊ก E เฟรม 1767): ปิด `MAPPY-L1-KNOCK-TO-HOP`
+  8. `tests/cases/replay-pilot-r1-caught-shaft.yaml` (รอบ 1 ไม่ใช้ poke เลย, ตรง 1,211/1,211 เฟรม): ปิด `L2-MAPPY-CAUGHT-IN-SHAFT`
+- ตรวจสอบผังบ้านและตำแหน่งประตูพลังครบทั้ง 16 ด่านของเกมต้นฉบับ (`kRoundDoors` × `kHouseA..D`) พิสูจน์ได้ว่าไม่มีประตูพลังปิดใดวางอยู่ตรงคอลัมน์ทางออกของปล่องที่เปิดถึงชั้นนั้น จึงระบุ `unreachable_in_official_layouts: true` ให้ `L2-TRAMP-PASS-CLOSED-POWER-DOOR` ใน `knowledge/maps/transitions.yaml` และให้ `tools/transition-matrix.py` รายงานสถานะเป็น `UNREACHABLE` แยกจากตัวส่วนที่เข้าถึงได้
+- แก้บั๊กจริงใน `reimpl/` ที่พบระหว่างปิดช่องเหล่านี้รวม 6 กลุ่ม (บันทึกไว้ใน `docs/name-entry-play-fixes.md` บั๊ก `DL`–`DQ`):
+  - **DL:** การปัดพิกเซลเต็มตอนเก็บของ (`item_system.cpp`), เลื่อนฉาก (`camera.hpp`), กระโดดขอบ/ออกชั้นบน (`mappy_actor.cpp`) และเพดานหลังคาเปิดบ้าน D (`mansion_layout.cpp`) สำหรับรอบ 6+ ที่ความเร็วเดินเป็นทศนิยม
+  - **DM:** ฟิสิกส์และท่าแขนช่วง `CeilingBounce -> ShaftFall -> FallThrough` ในรอบ 8 (รวม `effective_rise_shaft` และ `ApproachItem` ของ Goro ใน `cat_actor.cpp`)
+  - **DN:** คะแนน `+10` และท่า/การหันด้านของ `HopOffLedge -> FallThrough`
+  - **DO:** ท่าตกพื้นกับดักของ Goro (`anim_pose_ = 4`, `advance_fall_anim`), โบนัส 1,000 แต้มพร้อมท่าตกใจ/ป้าย `1000` (`AiGoal::TrapLanded`) และลำดับการวาด Goro ตกใจให้อยู่หลัง Mappy (`mansion_world.cpp`)
+  - **DP:** ตัวนับท่าตกพื้นกับดักของ Mappy (`pre_walk_counter_`, `pre_walk_flip_`, `kDoorKnockCounter`), เฟรมลงถึงพื้น และ `shaft_lead_uy` ของ `State::TrapFall`
+  - **DQ:** ท่า `0` และทิศหันซ้าย (`facing_right_ = false`) ตอน `DoorKnockback -> HopOffLedge` ทางขวา
+- อัปเดต baseline ทั้งสองชุด:
+  - `tests/cases/coverage/transitions-baseline.txt`: **`Layer 1A: 30/30` (100%)**, **`Layer 1B: 18/18` (100%)**, **`Layer 2: 17/17` (100% ของกลุ่มที่เข้าถึงได้ + 1 `UNREACHABLE`)**, **`0` violations**
+  - `tests/cases/coverage/baseline.txt`: Counter 5 = **`2056/2246` (`91.5%`, +21)**, Counter 6 = **`1659/2072` (`80.1%`, +32)** บน 47 เคส
+**ตรวจแล้ว**
+- `make reimpl` ผ่าน (ไม่มี warning)
+- `python3 tests/check_transition_matrix.py` ผ่าน (`30/30`, `18/18`, `17/17`, 0 violations บน 46 MAME cases)
+- `python3 tests/check_coverage.py --with-mame` ผ่านครบ 47 เคส (Counter 5 = 2056/2246 = 91.5%, Counter 6 = 1659/2072 = 80.1%, ไม่มีเคส stale)
+- `make test-attract` ผ่านครบทุกฉาก (รวม `demo-play`)
+- `python3 tests/check_range_and_assets.py` ผ่านครบทุกจุด (exit 0 รวม pixel-diff/poke-master ทุกเคสทั้ง 47 เคส, sound timing ทุกฉาก และ `check_reimpl_clean_source`)
+- `python3 tests/check_trace_state.py`, `python3 tests/check_state_catalog.py`, `python3 tests/check_scenarios.py`, `python3 tests/check_rom_probe.py`, `git diff --check` ผ่านทั้งหมด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ระบบกลุ่มอื่นนอก Pilot (`Door + Microwave + Item`, `Cats (Meowky/Goro)`, `Hurry-Up / Gosenzo / Bell / TrapFloor`, `Bonus Round`) ยังไม่ได้ขยายเข้า `knowledge/maps/transitions.yaml`
+- ยังไม่ได้ push ขึ้น remote (รอคำสั่งเจ้าของงาน)
+**ข้อควรรู้**
+- การปิดช่อง 0 ของ Pilot รอบนี้เปิดเจอบั๊กจริงถึง 6 กลุ่ม (`DL`–`DQ`) รวมถึงบั๊กคะแนน 1,000 แต้มของ Goro ตอนตกพื้นกับดักและบั๊กท่า `DoorKnockback -> HopOffLedge` ทางขวา ซึ่งเป็นพื้นที่ที่เคสเดิมไม่เคยพาไปถึง
+- การแก้ `CatActor` หรือ `MappyActor` ควรรัน `make test-attract` และ `python3 tests/check_range_and_assets.py` ครบทุกครั้ง เพราะเคสยาวอย่าง `name-entry` (14,000+ เฟรม) และ `demo-play` จับจุด edge case ระดับ 1 เฟรมได้แม่นยำมาก
+**งานถัดไป** ขยายสคีมา Transition Matrix 2 ชั้นไปยังกลุ่มถัดไปตาม `docs/transition-matrix-plan.md` (เริ่มจาก `Door + Microwave + Item` หรือ `Cats: Meowky/Goro`)
+
+— ลายเซ็น: Gemini 4 Neon (Google DeepMind) ผ่าน Antigravity, 2026-12-17, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
 ### 2026-12-17: วางโครงและทำ Pilot ของ Transition Matrix 2 ชั้น (Mappy + Trampoline + Input Guards) พร้อมแก้ 5 บั๊กที่เจอจาก MAME จริง
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `e33c6ae`

@@ -1,0 +1,10 @@
+# A recorded game (tools/replay-check.py)
+name: replay-pilot-r1-hop-fallthrough
+scenario: replays/pilot-r1-hop-fallthrough
+mame_poke:
+  - "1410:20A0=01,20A1=0A,20A2=02"
+compare: poke-master
+compared: [410-1530]
+skip: []
+cat_choices: tests/masters/replay-pilot-r1-hop-fallthrough.cat-choices
+reimpl_poke: "1000:tramp=3,3,0"

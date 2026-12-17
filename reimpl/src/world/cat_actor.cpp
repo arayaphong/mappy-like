@@ -478,6 +478,9 @@ void CatActor::begin_trap_fall(double land_uy) {
     behind_items_ = false;
     sitting_pose_ = false;
     uy_ += shaft_speed_px_per_sec_ * kSimStepSec;  // the first drop is in the step it steps on it
+    anim_count_ = pre_walk_anim_count_;
+    anim_pose_ = 4;
+    anim_tick_sec_ = 0.0;
 }
 
 void CatActor::test_start_shaft_fall(int shaft, double wx, double uy) {
@@ -732,10 +735,15 @@ void CatActor::update_meowky_ai(const LiveUpdateContext& ctx) {
         case AiGoal::RecoverFromCeiling:
             if (state_ == State::TrampolineDip) {
                 waiting_for_ceil_dip_ = false;
-            } else if (!waiting_for_ceil_dip_ && state_ == State::TrampolineRise &&
-                       std::floor(uy_ + 1e-6) <= ceiling_floor_uy(ctx.layout, shaft_idx_)) {
-                begin_aimed_rise(mappy_side(ctx), ctx);
-                ai_goal_ = AiGoal::ChaseMappy;
+            } else if (!waiting_for_ceil_dip_ && state_ == State::TrampolineRise) {
+                const double ceil_fl_uy = (shaft_idx_ < ctx.layout.shafts.size())
+                    ? (effective_rise_shaft(ctx.layout, shaft_idx_, ctx.trampolines).ceiling_bounce_uy
+                       + kCeilingToFloorUy)
+                    : ceiling_floor_uy(ctx.layout, shaft_idx_);
+                if (std::floor(uy_ + 1e-6) <= ceil_fl_uy) {
+                    begin_aimed_rise(mappy_side(ctx), ctx);
+                    ai_goal_ = AiGoal::ChaseMappy;
+                }
             }
             break;
 
@@ -805,7 +813,7 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
             const int scan = scan_goro_items(wx_, uy_, ctx.items, item_wx);
             // He waits for the item's spot and catches no one meanwhile; walking
             // past it (scan 0) keeps him waiting until a turn or a shaft.
-            if (waiting_for_rise_ || (state_ != State::Idle && state_ != State::Walk)) {
+            if (waiting_for_rise_) {
                 ai_goal_ = AiGoal::Patrol;
             } else if (scan == 2) {
                 // The game sets the whole pixel to the item's and keeps the fraction.
@@ -852,6 +860,22 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
                 state_ = State::Walk;
                 state_sec_ = 0.0;
                 ai_goal_ = AiGoal::LeaveItem;
+            }
+            break;
+
+        case AiGoal::TrapLanded:
+            if (trap_land_delay_) {
+                trap_land_delay_ = false;
+                break;
+            }
+            ++ctx.goro_surprise_bonus_out;
+            surprise_sec_ = kGoroSurpriseSec;
+            sign_wx_ = wx_ - kGoroSignOffset;
+            sign_uy_ = uy_ - kGoroSignOffset;
+            hide_timer_sec_ = kGoroSurpriseSec - kSimStepSec;
+            ai_goal_ = AiGoal::SurprisedBehindItem;
+            if (shown_.valid) {
+                shown_.frame = select_sprite_frame();
             }
             break;
 
@@ -1015,13 +1039,16 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                     uy_ = trap_land_uy_;
                     state_ = State::Idle;
                     patrol_hdir_ = facing_right_ ? 1 : -1;
-                    ai_goal_ = AiGoal::Patrol;
+                    ai_goal_ = AiGoal::TrapLanded;
+                    trap_land_delay_ = true;
                     waiting_for_rise_ = false;
                     waiting_for_ceil_dip_ = false;
                 } else {
                     state_ = State::TrapStunned;
                     trap_landed_ = true;
                 }
+            } else {
+                advance_fall_anim(dt_sec);
             }
             break;
 
@@ -1750,7 +1777,7 @@ int CatActor::select_sprite_frame() const {
         case State::TrapFall:
         case State::TrampolineDip:
         case State::TrampolineRise: {
-            if (control_mode_ == ControlMode::LiveAi && state_ != State::TrapFall && chimney_rest_sec_ <= 0.0) {
+            if (control_mode_ == ControlMode::LiveAi && chimney_rest_sec_ <= 0.0) {
                 return anim_pose_;
             }
             const int step = static_cast<int>(std::floor(anim_sec_ / (4.0 * kSimStepSec) + 1e-6));
@@ -1804,7 +1831,7 @@ void CatActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
         return;
     }
     // The 1000 sign: gone one step before Goro stops looking surprised.
-    if (surprise_sec_ > kSimStepSec + 1e-9) {
+    if (surprise_sec_ > kSimStepSec + 1e-9 && surprise_sec_ <= kGoroSurpriseSec + 1e-9) {
         const double sign_sx = cam.sprite_to_screen_x(sign_wx_);
         if (sign_sx + 16.0 > 0.0 && sign_sx < kRefW) {
             ImageDrawCmd sign;
@@ -1850,6 +1877,7 @@ void CatActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
 }
 
 void CatActor::advance_walk_anim(double dt_sec) {
+    pre_walk_anim_count_ = anim_count_;
     anim_tick_sec_ += dt_sec;
     while (anim_tick_sec_ + 1e-9 >= kSimStepSec) {
         anim_tick_sec_ -= kSimStepSec;
@@ -1907,7 +1935,7 @@ void CatActor::capture_shown() {
     }
     const bool counted = control_mode_ == ControlMode::LiveAi
         && (state_ == State::Walk || state_ == State::HopOffLedge || state_ == State::ShaftFall
-            || state_ == State::TrampolineDip || state_ == State::TrampolineRise);
+            || state_ == State::TrapFall || state_ == State::TrampolineDip || state_ == State::TrampolineRise);
     shown_.flip = catch_up_rise ? false
         : ((state_ == State::SweptByWave || state_ == State::ChimneyWait)
            && control_mode_ == ControlMode::LiveAi)

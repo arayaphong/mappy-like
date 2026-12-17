@@ -185,6 +185,10 @@ private:
     bool rise_facing_right_ = false;
     int walk_dir_ = 0;
     double trap_land_uy_ = 240.0;
+    int pre_walk_counter_ = 0;
+    bool pre_walk_flip_ = true;
+    int trap_anim_start_ = 0xFF;
+    bool trap_initial_flip_ = false;
     bool entry_ledge_enabled_ = false;
     bool entry_jump_ = false;  // in the jump into the mansion: its own sprites until he lands
     // On the way in he is shown as he was one frame before.

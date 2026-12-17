@@ -19,6 +19,28 @@
 
 ## บันทึก
 
+### 2026-12-17: เปิดการเทียบเฟรมสร้างบ้านภายหลังจากกฎ v9
+
+**สาขาและ commit ล่าสุด** `reimpl`, `4afa2a9`
+**ทำอะไรไป**
+- เปิด verifier v10 สำหรับ `round8` 2484/3200 และ `round12` 2350/2932 พบว่าทั้งสี่เฟรมตรงจากกฎ `plain_beam_during_build` ของ v9 อยู่แล้ว จึงถอดเฉพาะ skip ที่ค้างโดยไม่เปลี่ยนโค้ดเกม
+- เพิ่ม compared total ของ `round8` จาก 2,656 เป็น 2,658 และ `round12` จาก 2,657 เป็น 2,659 คง `round8` 1767/2483/3199, `round12` 1767/2931 และ exclusions อื่นทั้งหมด พร้อมอัปเดตหลักฐานในเอกสารบั๊ก E และ `flow.house_floors`
+
+**ตรวจแล้ว**
+- focused comparison ของ `round8` ตรง 6 เฟรมในช่วง 2482-3201 และ `round12` ตรง 8 เฟรมในช่วง 2348-2933 โดยข้ามช่องที่ไม่ใช่เป้าหมายและคงเฟรมเพื่อนบ้านที่ยังเว้น
+- เคสเต็มผ่าน `round8` 2,658, `round12` 2,659, `r12-cat-catch` 956, `bonus-perfect` 1,020, `bonus-pop5` 1,020 และ `bonus-r3` 2,660 เฟรม พร้อม skip เดิม
+- `make -C reimpl -j2` ผ่าน (ไม่มีไฟล์ต้องสร้างใหม่), `tests/check_state_catalog.py` ผ่าน 116 variables/81 draw rules/1,067 write sites/24 sub-phases และ `tests/check_coverage.py` ผ่าน 37 เคส
+- `python3 verifier/v10/verify.py --phase construction` รหัสออก 0, targets compared ครบทั้งสี่เฟรม, targets skipped `[]`, compared counts 2,658/2,659, preserved exclusions ครบ และ `git diff --check` ผ่าน
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ไม่ได้รัน range/assets, scenarios หรือ trace ซ้ำในชิ้นนี้เพราะไม่มีการเปลี่ยนโค้ดเกมและ v9 เพิ่งผ่านชุดเต็ม; เคสที่เปลี่ยนและ regression ที่เกี่ยวข้องรันครบแล้ว เหลือเฟรมสร้างบ้าน/สีมุมหลังคาที่ยังเว้นและ BR ซึ่งไม่ได้เริ่ม และยังไม่ push
+
+**ข้อควรรู้** นี่เป็นการเปิด coverage จากการแก้ v9 ไม่ใช่กฎใหม่ ห้ามถอด skip 1767, 2483, 3199 ของ `round8` หรือ 1767, 2931 ของ `round12` ตามกันโดยไม่ตรวจ raster; ไม่มีการใช้ master `--update` หรือแก้ MAME
+
+**งานถัดไป** เปิด verifier รุ่นใหม่เพื่อจำแนกและแก้ exclusions ที่เหลือของ round 8/12 และ r12-cat-catch โดยไม่เริ่ม BR และไม่ push โดยไม่ได้รับอนุญาต
+
+— ลายเซ็น: Kimi (K3.1), Kimi agent, 2026-12-17
+
 ### 2026-12-17: แก้บั๊ก E คานชั่วคราวของแถวพื้นต่อเนื่องใน round 8
 
 **สาขาและ commit ล่าสุด** `reimpl`, `a530df7`

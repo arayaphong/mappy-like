@@ -197,6 +197,18 @@ void GosenzoActor::begin_trap_fall(double land_uy) {
     uy_ += shaft_speed_px_per_sec_ * kSimStepSec;  // the first drop is in the step it steps on it
 }
 
+void GosenzoActor::test_place_walking(double wx, double uy, int dir) {
+    wx_ = wx;
+    uy_ = uy;
+    move_dir_ = (dir >= 0) ? 1 : -1;
+    facing_right_ = (move_dir_ > 0);
+    state_ = State::Walk;
+    state_sec_ = 0.0;
+    chimney_drop_ = false;
+    wait_steps_ = 0;
+    skip_wait_step_ = false;
+}
+
 const FloorSegment* GosenzoActor::find_floor_at(const MansionLayout& layout,
                                                 double wx,
                                                 double uy) const {

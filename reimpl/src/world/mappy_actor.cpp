@@ -195,6 +195,14 @@ void MappyActor::set_speeds(double walk_px_per_sec, double shaft_px_per_sec) {
     shaft_speed_px_per_sec_ = shaft_px_per_sec;
 }
 
+void MappyActor::test_place_on_floor(double wx, double uy, bool facing_right) {
+    reset();
+    wx_ = wx;
+    uy_ = uy;
+    facing_right_ = facing_right;
+    state_ = State::OnFloor;
+}
+
 void MappyActor::test_start_shaft_fall(int shaft, double wx, double uy) {
     reset();
     shaft_idx_ = static_cast<std::size_t>(shaft);

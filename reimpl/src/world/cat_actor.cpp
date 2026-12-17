@@ -478,6 +478,14 @@ void CatActor::begin_trap_fall(double land_uy) {
     uy_ += shaft_speed_px_per_sec_ * kSimStepSec;  // the first drop is in the step it steps on it
 }
 
+void CatActor::test_start_shaft_fall(int shaft, double wx, double uy) {
+    shaft_idx_ = static_cast<std::size_t>(shaft);
+    wx_ = wx;
+    uy_ = uy;
+    state_ = State::ShaftFall;
+    state_sec_ = 0.0;
+}
+
 void CatActor::test_place_walking(double wx, double uy, int dir) {
     wx_ = wx;
     uy_ = uy;
@@ -485,6 +493,9 @@ void CatActor::test_place_walking(double wx, double uy, int dir) {
     facing_right_ = (move_dir_ > 0);
     state_ = State::Walk;
     state_sec_ = 0.0;
+    ai_goal_ = (kind_ == Kind::Goro) ? AiGoal::Patrol : AiGoal::ChaseMappy;
+    waiting_for_rise_ = false;
+    waiting_for_ceil_dip_ = false;
     waiting_door_idx_ = -1;
 }
 

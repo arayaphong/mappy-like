@@ -37,6 +37,7 @@
 
 ### ตรรกะและฟิสิกส์ในเกม (`logic/`)
 - [บัญชีวัตถุสำหรับ interaction matrix](logic/object-inventory.md) — จุดยึดสำหรับไล่ปฏิสัมพันธ์ของตัวละคร วัตถุโต้ตอบ และสิ่งแวดล้อม พร้อมโครงของ transition matrix
+- [Object interaction matrix — Mappy, Goro และแทรมโพลีน](logic/interaction-matrix.md) — ตาราง transition, guard, evidence และช่องที่ยังขาดเทสชุดแรก
 - **ตารางสถานะภาษาไทย** (สรุปทุกตัวแปรและกฎการวาดใน `states.yaml` พร้อมคำสั่งดูบน master และหัวข้อ "ถ้า...แล้วเกิดอะไร"; `tests/check_state_catalog.py` ตรวจว่าครบทุกแถว):
   - [Mappy และแทรมโพลีน](logic/state-table-mappy-and-trampoline.md) — แทรมโพลีนขาดตอนมีตัวละครอยู่บนนั้น, ลงพื้นหลังเด้ง, กดสองทาง
   - [แมว (Meowky และ Goro)](logic/state-table-cats.md) — ถูกประตูฟาดจนถึงขอบปล่อง, แมวชน Mappy, Goro ซ่อนหลังของ

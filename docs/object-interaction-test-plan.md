@@ -48,7 +48,7 @@ python3 tests/check_rom_probe.py
 
 ## รูปแบบ interaction matrix
 
-สร้าง `knowledge/logic/interaction-matrix.md` โดยแยกตามวัตถุต้นทาง แต่ละแถวต้องมี:
+มี `knowledge/logic/interaction-matrix.md` ครอบคลุมวัตถุ gameplay หลักแล้ว ให้ใช้ไฟล์นี้เป็นตารางหลักและเติม interactions ต่อ
 
 | ช่อง | ความหมาย |
 | --- | --- |

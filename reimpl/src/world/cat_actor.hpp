@@ -126,6 +126,7 @@ public:
     void nudge_x(double dx);
     // Test hook: walking at (wx, uy) the way dir.
     void test_place_walking(double wx, double uy, int dir);
+    void test_start_shaft_fall(int shaft, double wx, double uy);
 
     bool is_active() const { return state_ != State::Inactive; }
     bool is_live_ai() const { return control_mode_ == ControlMode::LiveAi; }

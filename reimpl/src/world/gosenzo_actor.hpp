@@ -47,6 +47,7 @@ public:
     void on_door_slammed();
     // Walking onto an open trap floor: it drops to land_uy, then stands 60 steps.
     void begin_trap_fall(double land_uy);
+    void test_place_walking(double wx, double uy, int dir);
     bool is_walking() const { return state_ == State::Walk; }
     int move_dir() const { return move_dir_; }
 

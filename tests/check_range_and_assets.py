@@ -282,6 +282,155 @@ def check_trampoline_fallthrough_catch():
     check(rc == 0 and states[-1]["caught"],
           "fall through a torn upper trampoline is fatal when every lower trampoline is torn")
 
+    rc, states = run("300:fall=219,110,2;300:tramp=2,3,0;300:tramp=3,4,0;300:tramp=4,4,0")
+    fall = next((i for i, s in enumerate(states) if s["mappy"]["state"] == "fall_through"), None)
+    off_axis_dip = next((i for i, s in enumerate(states) if fall is not None and i > fall
+                         and s["mappy"]["state"] == "trampoline_dip" and s["mappy"]["shaft"] != 2), None)
+    check(rc == 0 and off_axis_dip is None and states[-1]["caught"],
+          "an intact trampoline on another shaft does not catch the fall")
+
+    rc, states = run("300:fall=219,110,2;300:tramp=2,3,0")
+    fall = next((i for i, s in enumerate(states) if s["mappy"]["state"] == "fall_through"), None)
+    first_intact = next((i for i, s in enumerate(states) if fall is not None and i > fall
+                         and s["mappy"]["state"] == "trampoline_dip" and s["mappy"]["shaft"] == 3), None)
+    check(rc == 0 and first_intact is not None and not states[-1]["caught"],
+          f"the first intact lower trampoline catches the fall (dip={first_intact})")
+
+    rc, states = run("300:fall=219,110,2;300:tramp=2,3,0;300:tramp=3,4,0;300:cat0=0,80,1;300:cat1=0,176,1;300:cat2=0,144,1")
+    fall = next((i for i, s in enumerate(states) if s["mappy"]["state"] == "fall_through"), None)
+    first_intact = next((i for i, s in enumerate(states) if fall is not None and i > fall
+                         and s["mappy"]["state"] == "trampoline_dip" and s["mappy"]["shaft"] == 4), None)
+    check(rc == 0 and first_intact is None and states[-1]["caught"],
+          f"a torn next lower trampoline cannot save the fall, even with another intact one below (dip={first_intact})")
+    check_occupied_trampoline_and_input_guards()
+
+
+def check_occupied_trampoline_and_input_guards():
+    def run(poke, inputs=""):
+        with tempfile.TemporaryDirectory(prefix="interaction-guards-") as tmp_dir:
+            trace_path = Path(tmp_dir) / "state.jsonl"
+            input_path = Path(tmp_dir) / "inputs.txt"
+            input_path.write_text(inputs)
+            proc = subprocess.run(
+                [str(REIMPL_BIN), "--headless", "400", "--scene", "play", "--round", "8",
+                 "--trace-state", str(trace_path), "--input", str(input_path)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                env=dict(os.environ, MAPPY_TEST_POKE=poke), timeout=30,
+            )
+            return proc.returncode, [json.loads(line) for line in trace_path.read_text().splitlines()]
+
+    rc, states = run("300:fall=219,110,2;300:tramp=2,3,0;300:tramp=3,0,2")
+    joined = any(s["mappy"]["state"] == "trampoline_dip" and s["mappy"]["shaft"] == 3
+                 and s["trampolines"][3]["bouncer"] == 1 for s in states)
+    check(rc == 0 and joined and not states[-1]["caught"],
+          "Mappy joins an occupied lower trampoline instead of falling through")
+
+    rc, states = run("300:fall=219,110,2", "301 p1_button press\n302 p1_button release\n")
+    microwave_started = any(s["microwave"]["active"] for s in states)
+    door_requested = any(d["opening"] for s in states if s["step"] >= 300 for d in s["doors"])
+    check(rc == 0 and not microwave_started and not door_requested,
+          "pressing the door button in mid-air does not open a door or fire a wave")
+
+    rc, states = run("300:cat0=200,240,1;300:cat1=200,240,1")
+    check(rc == 0 and not states[-1]["caught"] and states[-1]["score"] == 0,
+          "Meowkies crossing one another do not catch Mappy or create a score")
+
+    rc, states = run("300:catfall1=427,110,3")
+    selected_cat = any(s["step"] >= 300 and s["cats"][1]["x"] == 427
+                       and s["cats"][1]["state"] in {"shaft_fall", "trampoline_dip", "trampoline_rise"}
+                       for s in states)
+    check(rc == 0 and selected_cat, "catfall poke selects the requested cat")
+
+    check_goro_interactions()
+    check_gosenzo_interactions()
+
+
+def check_goro_interactions():
+    def run(poke, scene="play", frames=400):
+        with tempfile.TemporaryDirectory(prefix="goro-interactions-") as tmp_dir:
+            trace_path = Path(tmp_dir) / "state.jsonl"
+            proc = subprocess.run(
+                [str(REIMPL_BIN), "--headless", str(frames), "--scene", scene, "--round", "1",
+                 "--trace-state", str(trace_path)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                env=dict(os.environ, MAPPY_TEST_POKE=poke), timeout=30,
+            )
+            return proc.returncode, [json.loads(line) for line in trace_path.read_text().splitlines()]
+
+    rc, states = run("300:fall=427,110,3;300:cat0=427,80,1")
+    check(rc == 0 and not states[-1]["caught"],
+          "Goro does not catch Mappy while they are on different levels")
+
+    rc, states = run("300:cat0=0,240,0;301:stand=356,112,1;301:cat0=302,112,0")
+    check(rc == 0 and states[-1]["caught"],
+          "Goro catches Mappy when their level and x are in range")
+
+    rc, states = run("300:stand=0,240,1;300:catfall=427,110,3")
+    after_poke = [s for s in states if s["step"] >= 300]
+    bounces = {s["trampolines"][3]["bounces"] for s in after_poke}
+    goro_bounced = any(s["cats"][0]["state"] == "trampoline_dip" for s in after_poke)
+    check(rc == 0 and goro_bounced and bounces == {0},
+          f"Goro bouncing does not increase trampoline fatigue (bounced={goro_bounced}, bounces={bounces}, exit={rc})")
+
+    hide_setup = ("300:stand=100,240,1;300:cat0=371,80,1;300:cat1=0,240,1;"
+                  "300:cat2=0,208,1;300:cat3=0,176,1")
+    rc, states = run(hide_setup, frames=460)
+    after_poke = [s for s in states if s["step"] >= 300]
+    hid = any(s["cats"][0]["hiding"] and not s["cats"][0]["surprised"] for s in after_poke)
+    surprised = any(s["cats"][0]["surprised"] for s in after_poke)
+    check(rc == 0 and hid and not surprised and states[-1]["cats"][0]["state"] == "walk"
+          and states[-1]["score"] == 0 and states[-1]["items_remaining"] == 10
+          and not states[-1]["caught"],
+          f"Mappy outside Goro's range leaves the hide undisturbed (hid={hid}, surprised={surprised}, exit={rc})")
+
+    rc, states = run(hide_setup + ";320:stand=378.75,80,-1;321:stand=377.75,80,-1")
+    after_poke = [s for s in states if s["step"] >= 300]
+    hid = any(s["cats"][0]["hiding"] and not s["cats"][0]["surprised"] for s in after_poke)
+    surprised = any(s["cats"][0]["surprised"] for s in after_poke)
+    check(rc == 0 and hid and surprised and states[-1]["score"] == 1000
+          and states[-1]["items_remaining"] == 10 and not states[-1]["caught"],
+          f"Goro surprise can trigger before Mappy picks up the item (hid={hid}, surprised={surprised}, "
+          f"score={states[-1]['score']}, items={states[-1]['items_remaining']}, exit={rc})")
+
+
+def check_gosenzo_interactions():
+    def run(poke, round_number, frames=400):
+        with tempfile.TemporaryDirectory(prefix="gosenzo-interactions-") as tmp_dir:
+            trace_path = Path(tmp_dir) / "state.jsonl"
+            proc = subprocess.run(
+                [str(REIMPL_BIN), "--headless", str(frames), "--scene", "play",
+                 "--round", str(round_number), "--trace-state", str(trace_path)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                env=dict(os.environ, MAPPY_TEST_POKE=poke), timeout=30,
+            )
+            return proc.returncode, [json.loads(line) for line in trace_path.read_text().splitlines()]
+
+    setup = ("300:stand=100,240,1;300:cat0=412,80,1;300:cat1=412,240,1;"
+             "300:cat2=412,208,1;300:cat3=412,176,1")
+    rc, states = run(setup + ";300:gos=390,80,-1", 1, frames=360)
+    after_poke = [s for s in states if s["step"] >= 301]
+    door_opened = any(s["doors"][0]["opening"] or s["doors"][0]["open"] for s in after_poke)
+    crossed_door = any(s["gosenzo"]["x"] < 350 for s in after_poke[:50])
+    wave_started = any(s["microwave"]["active"] for s in after_poke)
+    caught_early = any(s["caught"] for s in after_poke[:50])
+    check(rc == 0 and door_opened and crossed_door and not wave_started and not caught_early,
+          f"Gosenzo opens a power door and crosses without firing a wave (opened={door_opened}, "
+          f"crossed={crossed_door}, wave={wave_started}, exit={rc})")
+
+    rc, states = run(setup + ";300:trapopen=0,0,0;300:gos=320,80,-1", 12, frames=430)
+    after_poke = [s for s in states if s["step"] >= 301]
+    fell = any(s["gosenzo"]["state"] == "trap_fall" for s in after_poke)
+    first_stand = next((s["step"] for s in after_poke
+                        if s["gosenzo"]["state"] == "stand" and s["gosenzo"]["y"] == 112), None)
+    next_walk = next((s["step"] for s in after_poke
+                      if first_stand is not None and s["step"] > first_stand
+                      and s["gosenzo"]["state"] == "walk"), None)
+    wait = next_walk - first_stand if first_stand is not None and next_walk is not None else None
+    check(rc == 0 and fell and wait == 61 and states[-1]["score"] == 0 and not states[-1]["caught"],
+          f"Gosenzo falls through a trap and waits 60 steps after landing (fell={fell}, "
+          f"stand={first_stand}, walk={next_walk}, wait={wait}, score={states[-1]['score']}, exit={rc})")
+
+
 def check_demo_decision_trace():
     with tempfile.TemporaryDirectory(prefix="demo-decisions-") as tmp_dir:
         trace_path = Path(tmp_dir) / "demo.jsonl"

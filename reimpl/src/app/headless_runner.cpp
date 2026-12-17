@@ -180,8 +180,12 @@ struct StateSnapshot {
 // "STEP:top5=SCORE,ROUND,ROW" sets row ROW (0-4) of the TOP 5 table; the initials stay.
 // "STEP:course=ROUND,0,0" has the bonus round, before its play starts, take the course of round
 // ROUND (and ROUND + 1 come after it); the round flags stay as drawn.
-// "STEP:tramp=INDEX,BOUNCES,0" sets a trampoline's fatigue count.
+// "STEP:tramp=INDEX,BOUNCES,BOUNCER" sets a trampoline's fatigue count and owner (0 none, 1 Mappy, 2 cat).
 // "STEP:fall=WX,UY,SHAFT" starts Mappy falling in a shaft.
+// "STEP:stand=WX,UY,DIR" places Mappy on a floor.
+// "STEP:catfall=INDEX,WX,UY,SHAFT" starts a cat falling in a shaft.
+// "STEP:gos=WX,UY,DIR" places Gosenzo walking on a floor.
+// "STEP:trapopen=INDEX,0,0" opens a trap floor as if Mappy had marked both tiles.
 struct TestPoke {
     uint64_t step = 0;
     int cat = -1;  // -1 = Mappy, -2 = pop Goro's balloon (bonus round)
@@ -210,7 +214,9 @@ std::vector<TestPoke> parse_test_pokes(const char* spec) {
         if (std::sscanf(item.c_str(), "%llu:%15[a-z0-9]=%lf,%lf,%d", &st, who, &p.wx, &p.uy, &p.dir) == 5) {
             p.step = st;
             const std::string w(who);
-            if (w.rfind("cat", 0) == 0) {
+            if (w.rfind("catfall", 0) == 0) {
+                p.cat = -100 - std::atoi(w.c_str() + 7);  // wx/uy = start position, dir = shaft index
+            } else if (w.rfind("cat", 0) == 0) {
                 p.cat = std::atoi(w.c_str() + 3);
             } else if (w == "goro") {
                 p.cat = -2;
@@ -240,6 +246,12 @@ std::vector<TestPoke> parse_test_pokes(const char* spec) {
                 p.cat = -15;  // wx = trampoline index, uy = fatigue count
             } else if (w == "fall") {
                 p.cat = -16;  // wx/uy = start position, dir = shaft index
+            } else if (w == "stand") {
+                p.cat = -17;  // wx/uy = floor position, dir = facing
+            } else if (w == "gos") {
+                p.cat = -19;  // wx/uy = floor position, dir = walking direction
+            } else if (w == "trapopen") {
+                p.cat = -20;  // wx = trap-floor index
             }
             out.push_back(p);
         }
@@ -287,11 +299,38 @@ void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, 
                 for (int i = 0; i < static_cast<int>(p.uy); ++i) {
                     trampoline.increment_bounce();
                 }
+                if (p.dir > 0) {
+                    trampoline.claim(p.dir == 1);
+                }
             }
             continue;
         }
         if (p.cat == -16) {
             session.test_play_scene().test_world().mappy().test_start_shaft_fall(p.dir, p.wx, p.uy);
+            continue;
+        }
+        if (p.cat == -17) {
+            session.test_play_scene().test_world().mappy().test_place_on_floor(p.wx, p.uy, p.dir > 0);
+            continue;
+        }
+        if (p.cat <= -100) {
+            MansionWorld& world = session.test_play_scene().test_world();
+            const int index = -p.cat - 100;
+            if (index >= 0 && static_cast<std::size_t>(index) < world.cats().size()) {
+                world.cats()[static_cast<std::size_t>(index)].test_start_shaft_fall(p.dir, p.wx, p.uy);
+            }
+            continue;
+        }
+        if (p.cat == -19) {
+            session.test_play_scene().test_world().gosenzo().test_place_walking(p.wx, p.uy, p.dir);
+            continue;
+        }
+        if (p.cat == -20) {
+            MansionWorld& world = session.test_play_scene().test_world();
+            const std::size_t index = static_cast<std::size_t>(p.wx);
+            if (index < world.trap_floors().size()) {
+                world.trap_floors()[index].open();
+            }
             continue;
         }
         if (p.cat == -7) {

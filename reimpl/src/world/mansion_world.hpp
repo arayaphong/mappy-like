@@ -66,6 +66,7 @@ public:
     const MappyActor& mappy() const { return mappy_; }
     std::vector<CatActor>& cats() { return cats_; }
     const std::vector<CatActor>& cats() const { return cats_; }
+    GosenzoActor& gosenzo() { return gosenzo_; }
     const GosenzoActor& gosenzo() const { return gosenzo_; }
     const MicrowaveBeam& microwave() const { return microwave_; }
     std::vector<Door>& doors() { return doors_; }
@@ -73,6 +74,7 @@ public:
     const std::vector<Trampoline>& trampolines() const { return trampolines_; }
     std::vector<Trampoline>& trampolines() { return trampolines_; }
     const std::vector<Bell>& bells() const { return bells_; }
+    std::vector<TrapFloor>& trap_floors() { return trap_floors_; }
     const std::vector<TrapFloor>& trap_floors() const { return trap_floors_; }
     ItemSystem& items() { return items_; }
     const ItemSystem& items() const { return items_; }

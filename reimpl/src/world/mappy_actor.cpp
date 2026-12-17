@@ -195,6 +195,15 @@ void MappyActor::set_speeds(double walk_px_per_sec, double shaft_px_per_sec) {
     shaft_speed_px_per_sec_ = shaft_px_per_sec;
 }
 
+void MappyActor::test_start_shaft_fall(int shaft, double wx, double uy) {
+    reset();
+    shaft_idx_ = static_cast<std::size_t>(shaft);
+    wx_ = wx;
+    uy_ = uy;
+    fall_start_uy_ = uy;
+    state_ = State::ShaftFall;
+}
+
 void MappyActor::spawn(double wx, double uy, bool facing_right, int floor_index) {
     const double saved_walk = (walk_speed_px_per_sec_ > 0.0) ? walk_speed_px_per_sec_ : kWalkSpeedPxPerSec;
     const double saved_shaft = (shaft_speed_px_per_sec_ > 0.0) ? shaft_speed_px_per_sec_ : kShaftSpeedPxPerSec;
@@ -763,7 +772,37 @@ void MappyActor::update(double dt_sec,
                 // The torn bounce: the trampoline task draws it and counts the 4th bounce.
                 trampolines[shaft_idx_].break_under_mappy();
             }
-            uy_ = fall_through_uy(step);
+            const double next_uy = fall_through_uy(step);
+            for (std::size_t i = 0; i < layout.shafts.size() && i < trampolines.size(); ++i) {
+                if (i == shaft_idx_ || trampolines[i].is_broken()) {
+                    continue;
+                }
+                const TrampolineShaftDef& sh = layout.shafts[i];
+                const double contact_uy = sh.tramp_uy - 21.0;
+                if (std::abs(wx_ - sh.actor_center_wx) > 3.0 || uy_ > contact_uy + 1e-6
+                    || next_uy + 1e-6 < contact_uy) {
+                    continue;
+                }
+                // Another intact trampoline in this fall catches him just as it would in a shaft.
+                shaft_idx_ = i;
+                fall_pose_count_ =
+                    fall_pose_base_ + static_cast<int>(std::floor((state_sec_ - dt_sec) / kSimStepSec + 1e-6));
+                state_ = State::TrampolineDip;
+                landed_on_trampoline_ = !entry_jump_;
+                dip_from_floor0_ = false;
+                dip_landing_pending_ = false;
+                dip_shift_uy_ = sh.bottom_floor_uy - kGroundFloorUy;
+                state_sec_ = 0.0;
+                uy_ = next_uy;
+                dip_path_.begin(trampolines[i], false);
+                const TrampolineDipPath::Step st = dip_path_.step(trampolines[i], true, uy_);
+                uy_ = st.uy;
+                if (st.ended) {
+                    begin_rise(layout);
+                }
+                return;
+            }
+            uy_ = next_uy;
             if (!fell_through_ && uy_ + 1e-6 >= fall_out_uy_) {
                 fell_through_ = true;
                 trampolines[shaft_idx_].clear_count_keep_picture();

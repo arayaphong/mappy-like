@@ -180,6 +180,8 @@ struct StateSnapshot {
 // "STEP:top5=SCORE,ROUND,ROW" sets row ROW (0-4) of the TOP 5 table; the initials stay.
 // "STEP:course=ROUND,0,0" has the bonus round, before its play starts, take the course of round
 // ROUND (and ROUND + 1 come after it); the round flags stay as drawn.
+// "STEP:tramp=INDEX,BOUNCES,0" sets a trampoline's fatigue count.
+// "STEP:fall=WX,UY,SHAFT" starts Mappy falling in a shaft.
 struct TestPoke {
     uint64_t step = 0;
     int cat = -1;  // -1 = Mappy, -2 = pop Goro's balloon (bonus round)
@@ -234,6 +236,10 @@ std::vector<TestPoke> parse_test_pokes(const char* spec) {
                 p.cat = -12;  // wx = bonus-life scores already reached
             } else if (w == "course") {
                 p.cat = -11;  // wx = the round whose bonus course is played
+            } else if (w == "tramp") {
+                p.cat = -15;  // wx = trampoline index, uy = fatigue count
+            } else if (w == "fall") {
+                p.cat = -16;  // wx/uy = start position, dir = shaft index
             }
             out.push_back(p);
         }
@@ -270,6 +276,22 @@ void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, 
         }
         if (p.cat == -10) {
             session.test_set_top5_row(p.dir, static_cast<int>(p.wx), static_cast<int>(p.uy));
+            continue;
+        }
+        if (p.cat == -15) {
+            MansionWorld& world = session.test_play_scene().test_world();
+            const std::size_t index = static_cast<std::size_t>(p.wx);
+            if (index < world.trampolines().size()) {
+                Trampoline& trampoline = world.trampolines()[index];
+                trampoline.reset_bounce();
+                for (int i = 0; i < static_cast<int>(p.uy); ++i) {
+                    trampoline.increment_bounce();
+                }
+            }
+            continue;
+        }
+        if (p.cat == -16) {
+            session.test_play_scene().test_world().mappy().test_start_shaft_fall(p.dir, p.wx, p.uy);
             continue;
         }
         if (p.cat == -7) {

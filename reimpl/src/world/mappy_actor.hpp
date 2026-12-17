@@ -35,6 +35,7 @@ public:
 
     void reset();
     void spawn(double wx, double uy, bool facing_right, int floor_index);
+    void test_start_shaft_fall(int shaft, double wx, double uy);
     void set_speeds(double walk_px_per_sec, double shaft_px_per_sec);
 
     void update(double dt_sec,

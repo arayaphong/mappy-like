@@ -15,7 +15,7 @@ constexpr double kMappyToCatX = 2.0;
 constexpr int kSwingSteps = 60;
 constexpr int kFirstSwingExtraSteps = 1;
 constexpr double kFallPxPerStep = 4.0;
-constexpr double kGoneUy = 268.0;
+constexpr double kGoneUy = 272.0;
 constexpr double kHitHalfSize = 15.0;
 }  // namespace
 

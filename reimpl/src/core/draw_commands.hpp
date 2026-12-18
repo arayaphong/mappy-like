@@ -81,6 +81,7 @@ struct FrameDrawList {
     std::vector<DoorDrawCmd> bg_doors;
     std::vector<TrampolineDrawCmd> bg_trampolines;
     std::vector<TextDrawCmd> bg_texts;
+    std::vector<ImageDrawCmd> hud_images;
     std::vector<ImageDrawCmd> sprites;
     std::vector<ImageDrawCmd> fg_images;
     std::vector<TextDrawCmd> fg_texts;
@@ -93,6 +94,7 @@ struct FrameDrawList {
         bg_doors.clear();
         bg_trampolines.clear();
         bg_texts.clear();
+        hud_images.clear();
         sprites.clear();
         fg_images.clear();
         fg_texts.clear();

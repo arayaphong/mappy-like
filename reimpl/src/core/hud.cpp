@@ -139,6 +139,25 @@ void take_same_frame_tiles(FrameDrawList& shown, const FrameDrawList& after, boo
                     shown_tiles[i]->frame_index = after_tiles[i]->frame_index;
                 }
             }
+        } else if (!after.bg_images.empty()) {
+            // A same-frame tile disappeared (e.g. a trap floor closed back into plain beam):
+            // keep only the ones still present after the step, updating their frame.
+            shown.bg_images.erase(
+                std::remove_if(shown.bg_images.begin(), shown.bg_images.end(),
+                               [&after_tiles](ImageDrawCmd& img) {
+                                   if (!img.same_frame) {
+                                       return false;
+                                   }
+                                   for (const ImageDrawCmd* a : after_tiles) {
+                                       if (a->image == img.image && std::abs(a->rel_y - img.rel_y) < 1e-6 &&
+                                           std::abs(a->rel_x - img.rel_x) < 0.05) {
+                                           img.frame_index = a->frame_index;
+                                           return false;
+                                       }
+                                   }
+                                   return true;
+                               }),
+                shown.bg_images.end());
         }
     }
     for (const DoorDrawCmd& d : after.bg_doors) {
@@ -184,7 +203,7 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
             badge.image = "ui/life_badge";
             badge.rel_x = (static_cast<double>(i) * 16.0) / kRefW;
             badge.rel_y = 272.0 / kRefH;
-            out.fg_images.push_back(std::move(badge));
+            out.hud_images.push_back(std::move(badge));
         }
     } else if (hud.show_credit_line) {
         put_grid_text(out.fg_texts, 2, 35, colors::kYellow, "CREDIT " + std::to_string(hud.credits));
@@ -205,7 +224,7 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
             ten.image = "ui/round_ten";
             ten.rel_x = right_x / kRefW;
             ten.rel_y = 272.0 / kRefH;
-            out.fg_images.push_back(std::move(ten));
+            out.hud_images.push_back(std::move(ten));
         }
         if ((shown_round % 10) >= 5 && right_x >= 16.0) {
             right_x -= 16.0;
@@ -213,7 +232,7 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
             five.image = "ui/round_five";
             five.rel_x = right_x / kRefW;
             five.rel_y = 272.0 / kRefH;
-            out.fg_images.push_back(std::move(five));
+            out.hud_images.push_back(std::move(five));
         }
         const int unit_roses = shown_round % 5;
         for (int i = 0; i < unit_roses && right_x >= 8.0; ++i) {
@@ -222,7 +241,7 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
             rose.image = "ui/round_rose";
             rose.rel_x = right_x / kRefW;
             rose.rel_y = 272.0 / kRefH;
-            out.fg_images.push_back(std::move(rose));
+            out.hud_images.push_back(std::move(rose));
         }
     }
 }

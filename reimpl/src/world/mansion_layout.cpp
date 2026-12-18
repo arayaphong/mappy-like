@@ -543,7 +543,9 @@ void build_house(MansionLayout& layout, const HouseRows& house,
         sh.left_ledge_wx = left ? col_wx(g) - 12.0 : 0.0;
         sh.has_right_floors = right;
         sh.right_ledge_wx = right ? col_wx(g) + 18.0 : 0.0;
-        sh.ceiling_bounce_uy = (ceiling_row == 2 && &house == &kHouseD)
+        const bool open_gable_ceiling = ceiling_row == 2 &&
+            (&house == &kHouseD || (&house == &kHouseC && (t.column <= 2 || t.column >= 50)));
+        sh.ceiling_bounce_uy = open_gable_ceiling
             ? 40.0 : (row_uy(ceiling_row) + 28.0);
         sh.bottom_floor_uy = row_uy(t.row);
         sh.top_floor_uy = row_uy(top);

@@ -379,6 +379,7 @@ void SdlRenderer::render_frame(const SDL_Rect& viewport, const FrameDrawList& fr
             SDL_RenderFillRect(renderer_, &mask);
         }
     }
+    draw_images(viewport, frame.hud_images);
     draw_images(viewport, frame.sprites);
     draw_images(viewport, frame.fg_images);
     draw_texts(viewport, frame.fg_texts);

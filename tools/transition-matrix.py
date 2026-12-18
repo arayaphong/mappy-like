@@ -63,12 +63,13 @@ def parse_cpp_enum_states(header_path, enum_name):
         raise MatrixError(f"{header_path}: enum class {enum_name} not found")
     states = []
     for raw_line in m.group(1).splitlines():
-        line = raw_line.split("//", 1)[0].strip().rstrip(",")
+        line = raw_line.split("//", 1)[0].strip()
         if not line:
             continue
-        token = line.split("=", 1)[0].strip()
-        if token:
-            states.append(camel_to_snake(token))
+        for part in line.split(","):
+            token = part.split("=", 1)[0].strip()
+            if token:
+                states.append(camel_to_snake(token))
     return states
 
 
@@ -318,6 +319,60 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
                     and f0 in compared_frames and f1 in compared_frames and s not in poke_steps
                     and microwave_state_of(s0.get("microwave")) in ("beam", "score_popup")):
                 record(l2_hits, "L2-MW-DEFER-CLEAR", f"{case_name}:{f0}")
+
+            # ---------------- Suite 5: Bonus Round (Layer 1A, 1B, 2) ---
+            sp0 = s0.get("scene_phase") or ""
+            sp1 = s1.get("scene_phase") or ""
+            if (sp0.startswith("bonus_") and sp1.startswith("bonus_")
+                    and f0 in compared_frames and f1 in compared_frames and s not in poke_steps):
+                bp0 = sp0[len("bonus_"):]
+                bp1 = sp1[len("bonus_"):]
+                if "bonus_phase" in state_sets and bp0 and bp1 and bp0 != bp1:
+                    bp_states = state_sets["bonus_phase"]
+                    if bp0 in bp_states and bp1 in bp_states:
+                        tid = valid_maps["bonus_phase"].get((bp0, bp1))
+                        if tid:
+                            record(l1_hits, tid, f"{case_name}:{f0}")
+                        else:
+                            l1_violations.append(
+                                f"bonus_phase impossible transition {bp0} -> {bp1} at {case_name}:{f0}"
+                            )
+                bm0 = s0.get("mappy")
+                bm1 = s1.get("mappy")
+                if ("bonus_mappy" in state_sets and bp0 == "playing" and bp1 == "playing"
+                        and bm0 and bm1 and bm0["state"] != bm1["state"]):
+                    bms0, bms1 = bm0["state"], bm1["state"]
+                    bm_states = state_sets["bonus_mappy"]
+                    if bms0 in bm_states and bms1 in bm_states:
+                        tid = valid_maps["bonus_mappy"].get((bms0, bms1))
+                        if tid:
+                            record(l1_hits, tid, f"{case_name}:{f0}")
+                        else:
+                            l1_violations.append(
+                                f"bonus_mappy impossible transition {bms0} -> {bms1} at {case_name}:{f0}"
+                            )
+                # Layer 1B & 2 for Bonus Round
+                if bp0 == "playing" and bp1 == "end_pause":
+                    if s1.get("lives", 0) < s0.get("lives", 0):
+                        guard_violations.append(f"GUARD-BONUS-NO-DEATH lost a life in bonus at {case_name}:{f0}")
+                    else:
+                        record(guard_hits, "GUARD-BONUS-NO-DEATH", f"{case_name}:{f0}")
+                        if bm0 and bm0["y"] >= 235.0:
+                            record(l2_hits, "L2-BONUS-FALL-OUT-END", f"{case_name}:{f0}")
+                brem0 = s0.get("items_remaining")
+                brem1 = s1.get("items_remaining")
+                if bp0 == "playing" and brem0 is not None and brem1 is not None and brem1 < brem0:
+                    if bp1 == "goro_reveal":
+                        record(l2_hits, "L2-BONUS-POP-GORO-BALLOON", f"{case_name}:{f0}")
+                    else:
+                        record(l2_hits, "L2-BONUS-POP-RED-BALLOON", f"{case_name}:{f0}")
+                if bp0 == "playing" and bp1 == "goro_reveal":
+                    record(l2_hits, "L2-BONUS-POP-GORO-BALLOON", f"{case_name}:{f0}")
+                if (bp0 == "end_pause" and bp1 == "tally" and brem1 == 0) or (
+                    bp0 == "tally" and bp1 == "tally" and (s1.get("score", 0) - s0.get("score", 0)) >= 10000
+                ):
+                    record(l2_hits, "L2-BONUS-PERFECT-CLEAR", f"{case_name}:{f0}")
+
             fall_origin_kind = None
             fall_through_start_y = None
             rise_start_y = None
@@ -552,6 +607,37 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
                         f"gosenzo impossible transition {gs0} -> {gs1} at {case_name}:{f0}"
                     )
 
+        # ---------------- Layer 1A: Bell & TrapFloor (Suite 5) ---------
+        bells0 = s0.get("bells") or []
+        bells1 = s1.get("bells") or []
+        if "bell" in state_sets and len(bells0) == len(bells1) and s1.get("scene_phase") == "active_play":
+            b_states = state_sets["bell"]
+            for bi, (b0, b1) in enumerate(zip(bells0, bells1)):
+                bs0, bs1 = b0.get("state"), b1.get("state")
+                if bs0 != bs1 and bs0 in b_states and bs1 in b_states:
+                    tid = valid_maps["bell"].get((bs0, bs1))
+                    if tid:
+                        record(l1_hits, tid, f"{case_name}:{f0}")
+                    else:
+                        l1_violations.append(
+                            f"bell impossible transition {bs0} -> {bs1} (slot {bi}) at {case_name}:{f0}"
+                        )
+
+        traps0 = s0.get("trap_floors") or []
+        traps1 = s1.get("trap_floors") or []
+        if "trap_floor" in state_sets and len(traps0) == len(traps1) and s1.get("scene_phase") == "active_play":
+            tf_states = state_sets["trap_floor"]
+            for ti, (tf0, tf1) in enumerate(zip(traps0, traps1)):
+                ts0, ts1 = tf0.get("state"), tf1.get("state")
+                if ts0 != ts1 and ts0 in tf_states and ts1 in tf_states:
+                    tid = valid_maps["trap_floor"].get((ts0, ts1))
+                    if tid:
+                        record(l1_hits, tid, f"{case_name}:{f0}")
+                    else:
+                        l1_violations.append(
+                            f"trap_floor impossible transition {ts0} -> {ts1} (slot {ti}) at {case_name}:{f0}"
+                        )
+
         # ---------------- Layer 1B: Input Guards -----------------------
         door_moved_by_mappy = mappy_triggered_door(s0, s1)
 
@@ -761,6 +847,36 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
                     guard_violations.append(f"GUARD-GOSENZO-STAND-NO-CATCH caught Mappy while {gos0['state']} at {case_name}:{f0}")
                 else:
                     record(guard_hits, "GUARD-GOSENZO-STAND-NO-CATCH", f"{case_name}:{f0}")
+
+        # ---------------- Layer 1B (Suite 5): Bell & TrapFloor Guards --
+        if st0 in ("shaft_fall", "trampoline_dip", "trampoline_rise", "ceiling_bounce") and not gosenzo_near:
+            overlaps_bell = any(
+                b.get("state") == "falling"
+                and abs(b["x"] - m0["x"]) <= 12.0 and abs(b["y"] - m0["y"]) <= 12.0
+                for b in bells0
+            )
+            if overlaps_bell:
+                if (not s0.get("caught")) and s1.get("caught"):
+                    guard_violations.append(f"GUARD-BELL-NO-HIT-MAPPY caught Mappy at {case_name}:{f0}")
+                else:
+                    record(guard_hits, "GUARD-BELL-NO-HIT-MAPPY", f"{case_name}:{f0}")
+
+        if traps0:
+            for tf0 in traps0:
+                if tf0.get("state") == "closed":
+                    tf_x = tf0["column"] * 8.0
+                    tf_y = tf0["y"]
+                    if st0 == "on_floor" and abs(m0["y"] - tf_y) <= 2.0 and (tf_x - 8.0) <= m0["x"] <= (tf_x + 16.0):
+                        if st1 == "trap_fall":
+                            guard_violations.append(f"GUARD-TRAP-CLOSED-NO-FALL dropped Mappy on closed trap at {case_name}:{f0}")
+                        else:
+                            record(guard_hits, "GUARD-TRAP-CLOSED-NO-FALL", f"{case_name}:{f0}")
+                    for c0, c1 in zip(cats0, cats1):
+                        if c0.get("state") == "walk" and abs(c0["y"] - tf_y) <= 2.0 and (tf_x - 8.0) <= c0["x"] <= (tf_x + 16.0):
+                            if c1.get("state") == "trap_fall":
+                                guard_violations.append(f"GUARD-TRAP-CLOSED-NO-FALL dropped cat on closed trap at {case_name}:{f0}")
+                            else:
+                                record(guard_hits, "GUARD-TRAP-CLOSED-NO-FALL", f"{case_name}:{f0}")
 
         # ---------------- Layer 2: Equivalence Classes -----------------
         if st0 == "hop_off_ledge" and st1 in ("trampoline_dip", "fall_through"):
@@ -984,6 +1100,26 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
                 for t0, t1 in zip(tr0, tr1):
                     if abs(t0["x"] - gos0["x"]) <= 12.0 and t1["bounces"] == t0["bounces"]:
                         record(l2_hits, "L2-GOSENZO-TRAMP-NO-WEAR", f"{case_name}:{f0}")
+
+        # ---------------- Layer 2 (Suite 5): Bell & TrapFloor ----------
+        if len(bells0) == len(bells1):
+            for b0, b1 in zip(bells0, bells1):
+                if b0.get("state") == "hanging" and b1.get("state") == "falling":
+                    record(l2_hits, "L2-BELL-TRIGGER-BY-MAPPY", f"{case_name}:{f0}")
+        if len(cats0) == len(cats1):
+            for c0, c1 in zip(cats0, cats1):
+                if c0.get("state") != "bell_stunned" and c1.get("state") == "bell_stunned":
+                    record(l2_hits, "L2-BELL-STUN-CAT", f"{case_name}:{f0}")
+                if c0.get("state") != "trap_fall" and c1.get("state") == "trap_fall":
+                    record(l2_hits, "L2-TRAP-DROP-CAT", f"{case_name}:{f0}")
+        if st0 != "trap_fall" and st1 == "trap_fall":
+            record(l2_hits, "L2-TRAP-DROP-MAPPY", f"{case_name}:{f0}")
+        if len(traps0) == len(traps1):
+            for tf0, tf1 in zip(traps0, traps1):
+                if tf0.get("state") == "armed" and tf1.get("state") == "open":
+                    record(l2_hits, "L2-TRAP-MAPPY-ARM-AND-OPEN", f"{case_name}:{f0}")
+                if tf0.get("state") == "open" and tf1.get("state") == "closed":
+                    record(l2_hits, "L2-TRAP-EXPIRE-TO-PLAIN", f"{case_name}:{f0}")
 
     return {
         "l1_hits": l1_hits,

@@ -28,11 +28,12 @@ def check(ok, message):
 
 
 def make_frame(step, mappy_state="on_floor", x=100.0, y=240.0, facing_right=True, shaft=0, aim_dir=0,
-               bounces=(0, 0), bouncer=(0, 0), tframe=(0, 0), caught=False, doors=None, cats=None):
+               bounces=(0, 0), bouncer=(0, 0), tframe=(0, 0), caught=False, doors=None, cats=None,
+               scene_phase=None):
     return {
         "step": step,
         "mode": "play",
-        "scene_phase": "caught_and_death" if caught else "active_play",
+        "scene_phase": scene_phase if scene_phase is not None else ("caught_and_death" if caught else "active_play"),
         "round": 1,
         "caught": caught,
         "mappy": {
@@ -176,6 +177,29 @@ def check_analyzer_rules():
     res_gos = tm.analyze_trace("syn", [f0_gos, f1_gos], inps, {410, 411}, 410, set(), spec)
     check(any("gosenzo impossible transition stand -> ceiling_bounce" in v for v in res_gos["l1_violations"]),
           f"gosenzo impossible transition stand -> ceiling_bounce caught ({res_gos['l1_violations']})")
+
+    # 8. Suite 5: bell, trap_floor, bonus_phase impossible transitions must be flagged.
+    f0_b = make_frame(0, mappy_state="on_floor")
+    f1_b = make_frame(1, mappy_state="on_floor")
+    f0_b["bells"] = [{"state": "hanging", "x": 30.0, "y": 48.0}]
+    f1_b["bells"] = [{"state": "gone", "x": 30.0, "y": 48.0}]
+    res_b = tm.analyze_trace("syn", [f0_b, f1_b], inps, {410, 411}, 410, set(), spec)
+    check(any("bell impossible transition hanging -> gone" in v for v in res_b["l1_violations"]),
+          f"bell impossible transition hanging -> gone caught ({res_b['l1_violations']})")
+
+    f0_tf = make_frame(0, mappy_state="on_floor")
+    f1_tf = make_frame(1, mappy_state="on_floor")
+    f0_tf["trap_floors"] = [{"state": "closed", "column": 10, "y": 176.0, "marks": 0, "open_steps": 0}]
+    f1_tf["trap_floors"] = [{"state": "open", "column": 10, "y": 176.0, "marks": 0, "open_steps": 180}]
+    res_tf = tm.analyze_trace("syn", [f0_tf, f1_tf], inps, {410, 411}, 410, set(), spec)
+    check(any("trap_floor impossible transition closed -> open" in v for v in res_tf["l1_violations"]),
+          f"trap_floor impossible transition closed -> open caught ({res_tf['l1_violations']})")
+
+    f0_bp = make_frame(0, scene_phase="bonus_intro", mappy_state="shaft_fall")
+    f1_bp = make_frame(1, scene_phase="bonus_tally", mappy_state="shaft_fall")
+    res_bp = tm.analyze_trace("syn", [f0_bp, f1_bp], inps, {410, 411}, 410, set(), spec)
+    check(any("bonus_phase impossible transition intro -> tally" in v for v in res_bp["l1_violations"]),
+          f"bonus_phase impossible transition intro -> tally caught ({res_bp['l1_violations']})")
 
 
 def check_live_baseline():

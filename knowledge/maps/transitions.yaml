@@ -397,6 +397,139 @@ layer1_state_machines:
         summary: "Gosenzo ตกลงปล่องหลังเด้งเพดาน"
         rom_evidence: ["GosenzoActor::update CeilingBounce -> ShaftFall"]
 
+  # ---------------- Suite 5: Bell + TrapFloor + BonusRound ----------------
+  - id: bell
+    suite: 5
+    title: "Closed state machine ของระฆัง (ผูกตรงกับ Bell::State)"
+    actor_header: reimpl/src/world/bell.hpp
+    enum_name: State
+    states: [hanging, falling, gone]
+    valid_transitions:
+      - id: BELL-L1-HANG-TO-FALL
+        from: hanging
+        to: falling
+        summary: "Mappy เด้งชนใต้ระฆัง ทำให้ระฆังหลุดร่วงลงตามปล่อง"
+        rom_evidence: ["Bell::step Hanging -> Falling"]
+      - id: BELL-L1-FALL-TO-GONE
+        from: falling
+        to: gone
+        summary: "ระฆังร่วงพ้นขอบล่างหน้าจอแล้วหายไป (ใช้ได้ครั้งเดียวต่อด่าน)"
+        rom_evidence: ["Bell::step Falling -> Gone"]
+
+  - id: trap_floor
+    suite: 5
+    title: "Closed state machine ของพื้นกับดัก (ผูกตรงกับ TrapFloor::State)"
+    actor_header: reimpl/src/world/trap_floor.hpp
+    enum_name: State
+    states: [armed, open, closed]
+    valid_transitions:
+      - id: TRAP-L1-ARMED-TO-OPEN
+        from: armed
+        to: open
+        summary: "Mappy เดินเหยียบครบสองช่องของพื้นกับดักแล้วก้าวออก ทำให้พื้นเปิดเป็นหลุม"
+        rom_evidence: ["TrapFloor::open Armed -> Open"]
+      - id: TRAP-L1-OPEN-TO-CLOSED
+        from: open
+        to: closed
+        summary: "พื้นกับดักเปิดครบ 180 สเต็ปแล้วปิดกลับเป็นพื้นธรรมดาตลอดด่านที่เหลือ"
+        rom_evidence: ["TrapFloor::step Open -> Closed"]
+
+  - id: bonus_phase
+    suite: 5
+    title: "Closed state machine ของเฟสรอบโบนัส (ผูกตรงกับ BonusRoundScene::Phase)"
+    actor_header: reimpl/src/scenes/bonus_round_scene.hpp
+    enum_name: Phase
+    states: [intro, pre_start, playing, goro_reveal, end_pause, tally]
+    valid_transitions:
+      - id: BONUS-L1-INTRO-TO-PRESTART
+        from: intro
+        to: pre_start
+        summary: "จบการ์ดแนะนำรอบโบนัสเข้าสู่ช่วงเตรียมปล่อย Mappy"
+        rom_evidence: ["BonusRoundScene Intro -> PreStart"]
+      - id: BONUS-L1-PRESTART-TO-PLAYING
+        from: pre_start
+        to: playing
+        summary: "เริ่มเล่นรอบโบนัสเก็บลูกโป่ง"
+        rom_evidence: ["BonusRoundScene PreStart -> Playing"]
+      - id: BONUS-L1-PLAYING-TO-GORO
+        from: playing
+        to: goro_reveal
+        summary: "Mappy เจาะลูกโป่ง Goro สำเร็จ แสดงท่า Goro โผล่"
+        rom_evidence: ["BonusRoundScene Playing -> GoroReveal"]
+      - id: BONUS-L1-GORO-TO-ENDPAUSE
+        from: goro_reveal
+        to: end_pause
+        summary: "จบช่วงแสดง Goro เข้าสู่พักจบด่านโบนัส"
+        rom_evidence: ["BonusRoundScene GoroReveal -> EndPause"]
+      - id: BONUS-L1-PLAYING-TO-ENDPAUSE
+        from: playing
+        to: end_pause
+        summary: "หมดเวลาหรือตกลงด้านล่างโดยไม่ได้เจาะลูกโป่ง Goro เข้าสู่พักจบด่านโบนัส"
+        rom_evidence: ["BonusRoundScene Playing -> EndPause"]
+      - id: BONUS-L1-ENDPAUSE-TO-TALLY
+        from: end_pause
+        to: tally
+        summary: "เข้าสู่หน้าสรุปคะแนน EARNINGS ของรอบโบนัส"
+        rom_evidence: ["BonusRoundScene EndPause -> Tally"]
+
+  - id: bonus_mappy
+    suite: 5
+    title: "Closed state machine ของ Mappy ในรอบโบนัส (ผูกตรงกับ BonusRoundScene::MappyState)"
+    actor_header: reimpl/src/scenes/bonus_round_scene.hpp
+    enum_name: MappyState
+    states: [shaft_fall, trampoline_dip, trampoline_rise, ceiling_bounce, leap_arc, wall_rebound]
+    valid_transitions:
+      - id: BMAPPY-L1-FALL-TO-DIP
+        from: shaft_fall
+        to: trampoline_dip
+        summary: "Mappy ตกลงบนแทรมโพลีนในรอบโบนัส"
+        rom_evidence: ["BonusRoundScene ShaftFall -> TrampolineDip"]
+      - id: BMAPPY-L1-DIP-TO-RISE
+        from: trampoline_dip
+        to: trampoline_rise
+        summary: "Mappy เด้งขึ้นจากแทรมโพลีนในรอบโบนัส"
+        rom_evidence: ["BonusRoundScene TrampolineDip -> TrampolineRise"]
+      - id: BMAPPY-L1-DIP-TO-FALL
+        from: trampoline_dip
+        to: shaft_fall
+        summary: "Mappy เด้งแทรมโพลีนสีแดงในรอบโบนัสจนขาดแล้วตกลงไป (shaft_fall)"
+        rom_evidence: ["BonusRoundScene TrampolineDip broken -> ShaftFall"]
+      - id: BMAPPY-L1-RISE-TO-FALL
+        from: trampoline_rise
+        to: shaft_fall
+        summary: "Mappy เด้งถึงจุดสูงสุดกลางอากาศแล้วตกลงมาโดยไม่ชนเพดาน"
+        rom_evidence: ["BonusRoundScene TrampolineRise -> ShaftFall"]
+      - id: BMAPPY-L1-RISE-TO-CEILING
+        from: trampoline_rise
+        to: ceiling_bounce
+        summary: "Mappy เด้งชนเพดานในรอบโบนัส"
+        rom_evidence: ["BonusRoundScene TrampolineRise -> CeilingBounce"]
+      - id: BMAPPY-L1-CEILING-TO-FALL
+        from: ceiling_bounce
+        to: shaft_fall
+        summary: "Mappy ตกลงมาหลังเด้งเพดานในรอบโบนัส"
+        rom_evidence: ["BonusRoundScene CeilingBounce -> ShaftFall"]
+      - id: BMAPPY-L1-RISE-TO-LEAP
+        from: trampoline_rise
+        to: leap_arc
+        summary: "Mappy พุ่งข้ามช่องปล่องในรอบโบนัสเมื่อกดซ้าย/ขวา"
+        rom_evidence: ["BonusRoundScene TrampolineRise -> LeapArc"]
+      - id: BMAPPY-L1-LEAP-TO-FALL
+        from: leap_arc
+        to: shaft_fall
+        summary: "Mappy จบโค้งพุ่งข้ามปล่องแล้วตกลงในปล่องถัดไป"
+        rom_evidence: ["BonusRoundScene LeapArc -> ShaftFall"]
+      - id: BMAPPY-L1-LEAP-TO-REBOUND
+        from: leap_arc
+        to: wall_rebound
+        summary: "Mappy พุ่งข้ามปล่องไปชนกำแพงกั้นแล้วเด้งกลับ"
+        rom_evidence: ["BonusRoundScene LeapArc -> WallRebound"]
+      - id: BMAPPY-L1-REBOUND-TO-FALL
+        from: wall_rebound
+        to: shaft_fall
+        summary: "Mappy จบจังหวะเด้งกำแพงแล้วตกลงปล่องเดิม"
+        rom_evidence: ["BonusRoundScene WallRebound -> ShaftFall"]
+
 layer1_input_guards:
   - id: GUARD-FLOOR-MOVE-LEFT
     state: on_floor
@@ -572,6 +705,28 @@ layer1_input_guards:
     kind: guarded
     summary: "Mappy ซ้อนตำแหน่ง Gosenzo ขณะ Gosenzo ยืนรอหลังลงจากปล่องไฟ (stand): ห้ามจับ Mappy"
     rom_evidence: ["GosenzoActor::update skips catch in Stand ($C13A)"]
+  # ---------------- Suite 5: Bell + TrapFloor + BonusRound Guards ----------------
+  - id: GUARD-BELL-NO-HIT-MAPPY
+    suite: 5
+    state: in_shaft
+    stimulus: overlap_falling_bell
+    kind: guarded
+    summary: "ระฆังที่กำลังตกลงปล่องผ่านตัว Mappy: ห้ามจับหรือทำอันตราย Mappy"
+    rom_evidence: ["Bell::hits only checks cats, never Mappy"]
+  - id: GUARD-TRAP-CLOSED-NO-FALL
+    suite: 5
+    state: on_floor
+    stimulus: walk_over_closed_trap
+    kind: guarded
+    summary: "Mappy หรือแมวเดินผ่านตำแหน่งพื้นกับดักที่ปิดถาวรแล้ว (closed): ห้ามตกลงหลุม"
+    rom_evidence: ["TrapFloor::is_hole_at returns false when Closed"]
+  - id: GUARD-BONUS-NO-DEATH
+    suite: 5
+    state: bonus_playing
+    stimulus: bonus_fall_out
+    kind: guarded
+    summary: "Mappy ตกพ้นขอบล่างในรอบโบนัส: จบรอบโบนัสเข้า end_pause โดยห้ามหักชีวิต (lives ไม่ลด)"
+    rom_evidence: ["BonusRoundScene fall-out -> EndPause, reserve_lives unchanged"]
 
 layer2_equivalence_classes:
   - id: L2-TRAMP-HOP-OWN-FLOOR
@@ -830,3 +985,54 @@ layer2_equivalence_classes:
     category: hurry_and_gosenzo
     summary: "Gosenzo เด้งบนแทรมโพลีนโดยไม่เพิ่มระดับความสึกของแทรมโพลีน"
     rom_evidence: ["GosenzoActor::step_dip bounces unchanged"]
+  # ---------------- Suite 5: Bell + TrapFloor + BonusRound ----------------
+  - id: L2-BELL-TRIGGER-BY-MAPPY
+    suite: 5
+    category: bell
+    summary: "Mappy เด้งใต้ระฆังในด่าน 8–10 ทำให้ระฆังร่วงลงตามปล่อง"
+    rom_evidence: ["Bell::step Hanging -> Falling"]
+  - id: L2-BELL-STUN-CAT
+    suite: 5
+    category: bell
+    summary: "ระฆังที่ร่วงลงมาทับแมว (Meowky หรือ Goro) เข้าสู่ bell_stunned และได้คะแนนโบนัส"
+    rom_evidence: ["MansionWorld::step_bells -> CatActor::stun_by_bell"]
+  - id: L2-TRAP-MAPPY-ARM-AND-OPEN
+    suite: 5
+    category: trap_floor
+    summary: "Mappy เดินเหยียบครบสองช่องของพื้นกับดักแล้วก้าวออก ทำให้พื้นเปิดเป็นหลุม"
+    rom_evidence: ["MansionWorld trap marks 3 -> TrapFloor::open"]
+  - id: L2-TRAP-DROP-CAT
+    suite: 5
+    category: trap_floor
+    summary: "แมว (Meowky หรือ Goro) เดินเหยียบพื้นกับดักที่เปิดอยู่แล้วตกลงไป (trap_fall)"
+    rom_evidence: ["MansionWorld::check_walkers_on_trap_floors -> CatActor::begin_trap_fall"]
+  - id: L2-TRAP-DROP-MAPPY
+    suite: 5
+    category: trap_floor
+    summary: "Mappy เดินเหยียบพื้นกับดักที่เปิดอยู่แล้วตกลงไป (trap_fall)"
+    rom_evidence: ["MansionWorld::check_walkers_on_trap_floors -> MappyActor::begin_trap_fall"]
+  - id: L2-TRAP-EXPIRE-TO-PLAIN
+    suite: 5
+    category: trap_floor
+    summary: "พื้นกับดักเปิดครบ 180 สเต็ปแล้วปิดกลับเป็นพื้นธรรมดา (open -> closed)"
+    rom_evidence: ["TrapFloor::step open_steps 180 -> Closed"]
+  - id: L2-BONUS-POP-RED-BALLOON
+    suite: 5
+    category: bonus_round
+    summary: "Mappy เจาะลูกโป่งแดงในรอบโบนัส (จำนวนลูกโป่งลดลงและคะแนนเพิ่ม +200)"
+    rom_evidence: ["BonusRoundScene::check_balloon_pops red +200"]
+  - id: L2-BONUS-POP-GORO-BALLOON
+    suite: 5
+    category: bonus_round
+    summary: "Mappy เจาะลูกโป่ง Goro ในรอบโบนัส เข้าสู่ goro_reveal"
+    rom_evidence: ["BonusRoundScene::check_balloon_pops goro -> GoroReveal"]
+  - id: L2-BONUS-PERFECT-CLEAR
+    suite: 5
+    category: bonus_round
+    summary: "เจาะลูกโป่งครบทั้ง 15 ลูกแดง + ลูก Goro (balloons_remaining == 0) เข้าสู่ tally โบนัส PERFECT"
+    rom_evidence: ["bonus-perfect EARNINGS PERFECT +5000"]
+  - id: L2-BONUS-FALL-OUT-END
+    suite: 5
+    category: bonus_round
+    summary: "Mappy ตกพ้นขอบล่างในรอบโบนัส จบช่วงเล่นเข้า end_pause -> tally โดยไม่เสียชีวิต"
+    rom_evidence: ["BonusRoundScene fall-out -> EndPause -> Tally"]

@@ -874,6 +874,7 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
             sign_uy_ = uy_ - kGoroSignOffset;
             hide_timer_sec_ = kGoroSurpriseSec - kSimStepSec;
             ai_goal_ = AiGoal::SurprisedBehindItem;
+            sitting_pose_ = true;
             if (shown_.valid) {
                 shown_.frame = select_sprite_frame();
             }

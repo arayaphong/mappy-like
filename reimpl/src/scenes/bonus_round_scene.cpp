@@ -429,6 +429,8 @@ void BonusRoundScene::setup_course() {
     active_tramp_idx_ = 0;
     mappy_wx_ = kShaftCenterWx[shaft_idx_];
     mappy_uy_ = 96.0;
+    goro_wx_ = kGoroStartWx;
+    goro_uy_ = kGoroStartUy;
     mappy_facing_right_ = false;
     mappy_state_ = MappyState::ShaftFall;
     state_sec_ = 0.0;
@@ -761,27 +763,8 @@ void BonusRoundScene::step_goro_run() {
         if (goro_step_ % kGoroCallSpacingSteps == 0) {
             pending_sfx_.emplace_back("sfx_bonus_goro");
         }
-    } else {
-        if (goro_step_ == last_call_start && goro_calls_ > 1) {
-            pending_sfx_.emplace_back("sfx_bonus_goro");
-        }
-        if (goro_uy_ <= kGoroTopUy + 1e-6) {
-            const int popped_total = red_popped_ + (goro_popped_ ? 1 : 0);
-            if (goro_target_balloon_ >= 0 && popped_total < 16) {
-                Balloon& target = balloons_[static_cast<std::size_t>(goro_target_balloon_)];
-                if (!target.popped) {
-                    target.popped = true;
-                    ++red_popped_;
-                    pending_sfx_.emplace_back("sfx_item");
-                }
-            }
-            end_goro_run();
-            return;
-        }
-        if (goro_step_ >= last_call_start + kGoroCallLengthSteps) {
-            end_goro_run();
-            return;
-        }
+    } else if (goro_step_ == last_call_start && goro_calls_ > 1) {
+        pending_sfx_.emplace_back("sfx_bonus_goro");
     }
 
     const double shaft_step = kShaftSpeedPxPerSec * kSimStepSec;
@@ -810,15 +793,37 @@ void BonusRoundScene::step_goro_run() {
             }
             break;
         case GoroMotion::Dip:
-            if (goro_uy_ + 1e-6 >= kGoroHopFloorUy) {
+            if (goro_uy_ + 1e-6 >= kGoroHopFloorUy + shaft_step) {
+                goro_uy_ = kGoroHopFloorUy;
                 goro_motion_ = GoroMotion::Rise;
             } else {
-                goro_uy_ = std::min(kGoroHopFloorUy, goro_uy_ + shaft_step);
+                goro_uy_ += shaft_step;
             }
             break;
         case GoroMotion::Rise:
-            goro_uy_ = std::max(kGoroTopUy - 1.0, goro_uy_ - shaft_step);
+            // The climb starts one step after the balloon pops (matching Hop).
+            if (goro_step_ >= 2) {
+                goro_uy_ = std::max(kGoroTopUy - 1.0, goro_uy_ - shaft_step);
+            }
             break;
+    }
+    if (goro_step_ >= last_call_start) {
+        if (goro_uy_ <= kGoroTopUy + 1e-6) {
+            const int popped_total = red_popped_ + (goro_popped_ ? 1 : 0);
+            if (goro_target_balloon_ >= 0 && popped_total < 16) {
+                Balloon& target = balloons_[static_cast<std::size_t>(goro_target_balloon_)];
+                if (!target.popped) {
+                    target.popped = true;
+                    ++red_popped_;
+                    pending_sfx_.emplace_back("sfx_item");
+                }
+            }
+            end_goro_run();
+            return;
+        }
+        if (goro_step_ >= last_call_start + kGoroCallLengthSteps) {
+            end_goro_run();
+        }
     }
 }
 
@@ -1222,8 +1227,11 @@ void BonusRoundScene::collect_draw_commands(FrameDrawList& out) const {
         return;
     }
 
-    // Mappy is the game's first sprite: the balloons and Goro are drawn over him.
-    const double msx = camera_.world_to_screen_x(mappy_wx_ + kActorDrawDx);
+    // Mappy is the game's first sprite, then Goro (already behind his balloon), then the balloons.
+    const double mappy_scroll = (camera_.scroll_px() <= 1.0 + 1e-6)
+        ? std::max(Camera::kPlayerMinScrollPx, mappy_wx_ - (kBonusCamLeftStopWx + 1.0))
+        : camera_.snapped_scroll_px();
+    const double msx = mappy_wx_ + kActorDrawDx - mappy_scroll;
     const bool mappy_held_hidden = phase_ == Phase::PreStart && phase_sec_ + kTimeEpsilon < kPreStartMappyShownSec;
     if (!mappy_held_hidden && msx + 16.0 > 0.0 && msx < kRefW) {
         ImageDrawCmd mappy;
@@ -1236,6 +1244,22 @@ void BonusRoundScene::collect_draw_commands(FrameDrawList& out) const {
         out.sprites.push_back(std::move(mappy));
     }
 
+    if (phase_ == Phase::Playing || phase_ == Phase::GoroReveal || phase_ == Phase::EndPause ||
+        (sprites_only && goro_popped_)) {
+        const double gsx = camera_.sprite_to_screen_x(goro_wx_ + kBalloonDrawDx);
+        if (gsx + 16.0 > 0.0 && gsx < kRefW) {
+            ImageDrawCmd goro;
+            goro.image = "sprites/goro";
+            goro.frame_index = (phase_ == Phase::Playing || (phase_ == Phase::GoroReveal && goro_step_ < 2))
+                ? 8
+                : (5 - ((std::max(0, goro_step_ - 2) / 4) & 1));
+            goro.frame_w = 16;
+            goro.rel_x = gsx / kRefW;
+            goro.rel_y = Camera::to_rel_y(goro_uy_);
+            out.sprites.push_back(std::move(goro));
+        }
+    }
+
     // The balloons swing every 40 steps of play, shown a step after the count.
     const double bob_sec = std::max(0.0, play_elapsed_sec_ - kSimStepSec);
     const int bob = static_cast<int>(std::floor(bob_sec / kBalloonBobIntervalSec + 1e-6)) & 1;
@@ -1243,9 +1267,9 @@ void BonusRoundScene::collect_draw_commands(FrameDrawList& out) const {
         if (b.popped) {
             continue;
         }
-        const double sx = camera_.world_to_screen_x(b.wx + kBalloonDrawDx);
-        const double w = b.is_goro ? 32.0 : 16.0;
-        if (sx + w <= 0.0 || sx >= kRefW) {
+        const double sx = camera_.sprite_to_screen_x(b.wx + kBalloonDrawDx);
+        const double cull_w = b.is_goro ? 19.0 : 16.0;
+        if (sx + cull_w <= 0.0 || sx >= kRefW) {
             continue;
         }
         ImageDrawCmd cmd;
@@ -1255,19 +1279,6 @@ void BonusRoundScene::collect_draw_commands(FrameDrawList& out) const {
         cmd.rel_x = sx / kRefW;
         cmd.rel_y = Camera::to_rel_y(b.uy);
         out.sprites.push_back(std::move(cmd));
-    }
-
-    if (phase_ == Phase::GoroReveal || ((phase_ == Phase::EndPause || sprites_only) && goro_popped_)) {
-        const double gsx = camera_.world_to_screen_x(goro_wx_ + kActorDrawDx);
-        if (gsx + 16.0 > 0.0 && gsx < kRefW) {
-            ImageDrawCmd goro;
-            goro.image = "sprites/goro";
-            goro.frame_index = 4;
-            goro.frame_w = 16;
-            goro.rel_x = gsx / kRefW;
-            goro.rel_y = Camera::to_rel_y(goro_uy_);
-            out.sprites.push_back(std::move(goro));
-        }
     }
 }
 

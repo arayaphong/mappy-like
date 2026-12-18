@@ -84,6 +84,7 @@ struct StateSnapshot {
     std::vector<std::string> top5;  // "SCORE ROUND NAME" per row
     std::string mode;
     std::string scene_phase;
+    std::string bonus_phase;
     int demo_decisions_unused = -1;
     bool in_play = false;
     int round = 0;
@@ -437,6 +438,7 @@ StateSnapshot capture_snapshot(const GameSession& session) {
 
     if (ps.in_bonus_round()) {
         const BonusRoundScene& bs = ps.bonus_scene();
+        snap.bonus_phase = bs.phase_name();
         snap.round = bs.round_number();
         snap.score = bs.score_1up();
         snap.high_score = bs.high_score();
@@ -563,6 +565,10 @@ void write_state_jsonl_line(std::ostream& out,
     write_json_str(out, snap.mode.c_str());
     out << ",\"scene_phase\":";
     write_json_str(out, snap.scene_phase.c_str());
+    if (!snap.bonus_phase.empty()) {
+        out << ",\"bonus_phase\":";
+        write_json_str(out, snap.bonus_phase.c_str());
+    }
 
     if (snap.in_play) {
         out << ",\"round\":" << snap.round

@@ -340,6 +340,10 @@ void MansionWorld::step_bells(double dt_sec, bool swing_only) {
         bell_step_sec_ -= kSimStepSec;
         for (StunSign& sign : stun_signs_) {
             ++sign.age_steps;
+            if (sign.age_steps == 1 && hud_.score_enabled) {
+                award_points(sign.goro ? kGoroBellPoints : kMeowkyBellPoints);
+                pending_sfx_.emplace_back("sfx_door");
+            }
         }
         stun_signs_.erase(std::remove_if(stun_signs_.begin(), stun_signs_.end(),
                                          [](const StunSign& s) { return s.age_steps > kStunSignSteps; }),
@@ -358,13 +362,10 @@ void MansionWorld::step_bells(double dt_sec, bool swing_only) {
                     }
                     StunSign sign;
                     sign.goro = cat.is_goro();
-                    sign.wx = cat.wx() + ((cat.wx() <= kStunSignSideWx) ? kStunSignOffset : -kStunSignOffset);
-                    sign.uy = cat.uy();
+                    const double cat_px_x = std::floor(cat.wx() + 1e-6);
+                    sign.wx = cat_px_x + ((cat_px_x <= kStunSignSideWx) ? kStunSignOffset : -kStunSignOffset);
+                    sign.uy = std::floor(cat.uy() + 1e-6);
                     stun_signs_.push_back(sign);
-                    if (hud_.score_enabled) {
-                        award_points(sign.goro ? kGoroBellPoints : kMeowkyBellPoints);
-                        pending_sfx_.emplace_back("sfx_door");
-                    }
                 }
             }
         }
@@ -421,14 +422,10 @@ void MansionWorld::check_walkers_on_trap_floors() {
             // A Meowky landed under the trap: 300 points and its sign for a while.
             StunSign sign;
             sign.goro = false;
-            sign.wx = cat.wx() + ((cat.wx() <= kStunSignSideWx) ? kStunSignOffset : -kStunSignOffset);
-            sign.uy = cat.uy();
-            sign.age_steps = 1;
+            const double cat_px_x = std::floor(cat.wx() + 1e-6);
+            sign.wx = cat_px_x + ((cat_px_x <= kStunSignSideWx) ? kStunSignOffset : -kStunSignOffset);
+            sign.uy = std::floor(cat.uy() + 1e-6);
             stun_signs_.push_back(sign);
-            if (hud_.score_enabled) {
-                award_points(kMeowkyTrapPoints);
-                pending_sfx_.emplace_back("sfx_door");
-            }
         }
     }
     if (gosenzo_.is_walking()) {
@@ -668,6 +665,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
             cat.update_scripted(dt_sec);
         }
     };
+    step_bells(dt_sec, false);
     for (CatActor& cat : cats_) {
         if (!cat.is_goro() && !cats_parked) {
             update_cat(cat);
@@ -678,7 +676,6 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
             update_cat(cat);
         }
     }
-    step_bells(dt_sec, false);
     // The cats run a step ahead of the game's: a cat's knock scores with the next step.
     add_door_knock_bonus(pending_cat_knock_bonus_);
     pending_cat_knock_bonus_ = door_knock_bonus;

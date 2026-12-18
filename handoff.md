@@ -19,6 +19,37 @@
 
 ## บันทึก
 
+### 2026-12-18: จบ Transition Matrix 2 ชั้น ชุด 5 (`Bell + TrapFloor + BonusRound`) ครบทั้ง 5 / 5 ชุด (100%) + แก้บั๊ก `DW`–`DY` — พร้อมสำหรับการทำชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนา
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `d317007`
+**ทำอะไรไป**
+- เพิ่มสเปก Transition Matrix ชุด 5 (`Bell + TrapFloor + BonusRound`) ใน `knowledge/maps/transitions.yaml`, ขยาย `--trace-state` (`bonus_phase` ใน `reimpl/src/app/headless_runner.cpp`), เพิ่มตัวตรวจจับและแก้ parser สำหรับ single-line C++ enum ใน `tools/transition-matrix.py`, และเพิ่ม unit test สังเคราะห์ใน `tests/check_transition_matrix.py`:
+  - Layer 1A: `bell` (`hanging/falling/gone`, 2 valid + 4 impossible), `trap_floor` (`armed/open/closed`, 2 valid + 4 impossible), `bonus_phase` (`6` สถานะ, 6 valid + 24 impossible), `bonus_mappy` (`6` สถานะ, 10 valid + 20 impossible)
+  - Layer 1B: `GUARD-BELL-NO-HIT-MAPPY`, `GUARD-TRAP-CLOSED-NO-FALL`, `GUARD-BONUS-NO-DEATH`
+  - Layer 2: 10 equivalence classes (`L2-BELL-TRIGGER-BY-MAPPY`, `L2-BELL-STUN-CAT`, `L2-TRAP-MAPPY-ARM-AND-OPEN`, `L2-TRAP-DROP-CAT`, `L2-TRAP-DROP-MAPPY`, `L2-TRAP-EXPIRE-TO-PLAIN`, `L2-BONUS-POP-RED-BALLOON`, `L2-BONUS-POP-GORO-BALLOON`, `L2-BONUS-PERFECT-CLEAR`, `L2-BONUS-FALL-OUT-END`)
+- เพิ่มเคส MAME-verified ใหม่ 3 เคสเพื่อปิดทุกช่องของชุด 5 แบบไม่ poke ตัวละคร/ลูกโป่ง:
+  - `replay-pilot-s5-bell` (`410–1766, 1768–2115`, 1,705/1,705 เฟรมที่เทียบตรงกับ MAME): Mappy ดีดปล่องริมขวาด่าน 8 แตะระฆังตกผ่านตัวเองโดยไม่เจ็บ หล่นชน Meowky มึน+ป้าย `300` และตกพ้นจอล่าง (`hanging -> falling -> gone`)
+  - `replay-pilot-s5-trap-close` (`410–1766, 1768–2180`, 1,770/1,770 เฟรมที่เทียบตรงกับ MAME): Mappy เปิดพื้นกับดักด่าน 12 รอครบ 180 สเต็ปจนปิดถาวร (`open -> closed`) แล้วเดินผ่านกลับโดยไม่ตก
+  - `replay-pilot-s5-bonus-goro` (`410–3220`, 2,811/2,811 เฟรมตรงกับ MAME ไม่มีเฟรมข้าม): Mappy กระโดดข้ามปล่อง 8→0 ใน Bonus Round ด่าน 3 ไปเจาะลูกโป่ง Goro เองตามธรรมชาติ ผ่าน `playing -> goro_reveal -> end_pause -> tally`
+- **พบและแก้บั๊กจริง 3 ชุด (`DW`, `DX`, `DY`)** (บันทึกใน `docs/name-entry-play-fixes.md`):
+  - `DW`: เพดานปล่องระฆังริมซ้าย/ขวาของ `kHouseC` (`40.0`), ลำดับ `step_bells()` ก่อนแมวและหน่วงคะแนน/เสียง 1 สเต็ปพร้อมปัดพิกัดป้ายด้วย `std::floor`, แยก `FrameDrawList::hud_images` ให้อยู่หลังสไปรต์แต่ไม่ถูก `bg_clip_w` ตัด, และปรับ `Bell::kGoneUy = 272.0`
+  - `DX`: ลบ `same_frame` tile ที่ปิดแล้วใน `hud.cpp` เมื่อ `!after.bg_images.empty()`, หน่วงคะแนน/ป้าย Meowky ตกพื้นกับดักผ่าน `age_steps = 0`, และตั้ง `sitting_pose_ = true` ให้ Goro ใน `AiGoal::TrapLanded`
+  - `DY`: ใช้ `sprite_to_screen_x` และ `kPlayerMinScrollPx` ที่ขอบซ้ายสุดใน `BonusRoundScene`, วาด Goro ซ่อนหลังลูกโป่งระหว่าง `Playing` (เฟรม `8`), ปรับ left-cull ของลูกโป่ง Goro (`19.0`), และปรับ `GoroReveal` (`goro_step_ >= 2`, สลับเฟรม `5`/`4` ทุก 4 สเต็ป, เลื่อนสเต็ปสุดท้ายก่อนเข้า `EndPause` และชดเชย `Dip` 1 สเต็ป)
+- อัปเดต `tests/cases/coverage/transitions-baseline.txt` (**`81/81`, `30/30`, `63/63`, `0` violations across 56 MAME cases**), `tests/cases/coverage/baseline.txt` (**C5 `2134/2246 = 95.0%`, C6 `1728/2072 = 83.4%` across 57 cases**) และสถานะใน `docs/transition-matrix-plan.md` (**`5 / 5 ชุด — 100%`**)
+**ตรวจแล้ว**
+- `python3 tests/check_transition_matrix.py`: ผ่าน (`81/81`, `30/30`, `63/63`, `0` violations)
+- `python3 tests/check_coverage.py --with-mame`: ผ่าน (`57` เคส, C5 `2134/2246 = 95.0%`, C6 `1728/2072 = 83.4%`)
+- `make test-attract`: ผ่านทั้งหมด
+- `python3 tests/check_range_and_assets.py`: ผ่านทั้งหมด (79 ไฟล์ C++ สะอาด, เทียบ pixel-diff/poke-master ครบทั้ง 57 เคส + sound + unit tests)
+- `python3 tests/check_trace_state.py`, `check_state_catalog.py`, `check_scenarios.py`, `check_rom_probe.py`, `git diff --check`: ผ่านทั้งหมด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push ขึ้น `origin/reimpl` (รอเจ้าของงานสั่ง)
+**ข้อควรรู้**
+- บรรลุหมุดหมาย Transition Matrix 2 ชั้นครบทั้ง 5 / 5 ชุดแล้ว — **พร้อมสำหรับการทำชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนา** (regression baseline ที่ไม่พึ่ง MAME และไม่เทียบพิกเซล โดยเทียบ `StateSnapshot` + `FrameDrawList` + `Sound Events`)
+**งานถัดไป** ออกแบบและสร้างชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนาตามที่ตกลงกับเจ้าของงาน
+
+— ลายเซ็น: Gemini 4 Neon (Google DeepMind) ผ่าน Antigravity, 2026-12-18, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
 ### 2026-12-18: จบ Transition Matrix 2 ชั้น ชุด 4 (`Meowky AI + Chimney + Hurry-Up + Gosenzo`) ครบ 100% + แก้บั๊ก `DT`–`DV`
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `080ca5d`

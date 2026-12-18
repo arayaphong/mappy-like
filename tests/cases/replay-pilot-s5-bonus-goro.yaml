@@ -1,0 +1,10 @@
+# A recorded game (tools/replay-check.py)
+name: replay-pilot-s5-bonus-goro
+scenario: replays/pilot-s5-bonus-goro
+mame_poke:
+  - "1450:2031=01,2032=01"
+compare: poke-master
+compared: [410-3220]
+skip: []
+cat_choices: tests/masters/replay-pilot-s5-bonus-goro.cat-choices
+reimpl_poke: "1040:clear=2,0,0"

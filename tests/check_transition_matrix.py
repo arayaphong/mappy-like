@@ -122,6 +122,23 @@ def check_analyzer_rules():
     check(len(res_broken["guard_violations"]) == 1,
           f"guarded row catches broken aim lock ({res_broken['guard_violations']})")
 
+    # 5. Suite 2: door & microwave impossible transitions must be flagged as violations.
+    f0_door = make_frame(0, mappy_state="on_floor")
+    f1_door = make_frame(1, mappy_state="on_floor")
+    f0_door["doors"] = [{"x": 80.0, "y": 232.0, "power": False, "power_spent": False, "opens_right": True, "mappy_req": False, "closed": True, "opening": False, "open": False, "closing": False}]
+    f1_door["doors"] = [{"x": 80.0, "y": 232.0, "power": False, "power_spent": False, "opens_right": True, "mappy_req": False, "closed": False, "opening": False, "open": True, "closing": False}]
+    res_door = tm.analyze_trace("syn", [f0_door, f1_door], inps, {410, 411}, 410, set(), spec)
+    check(any("door impossible transition closed -> open" in v for v in res_door["l1_violations"]),
+          f"door impossible transition closed -> open caught ({res_door['l1_violations']})")
+
+    f0_mw = make_frame(0, mappy_state="on_floor")
+    f1_mw = make_frame(1, mappy_state="on_floor")
+    f0_mw["microwave"] = {"active": False, "score": False, "x": 0.0, "dir": 0}
+    f1_mw["microwave"] = {"active": False, "score": True, "x": 100.0, "dir": -1}
+    res_mw = tm.analyze_trace("syn", [f0_mw, f1_mw], inps, {410, 411}, 410, set(), spec)
+    check(any("microwave impossible transition inactive -> score_popup" in v for v in res_mw["l1_violations"]),
+          f"microwave impossible transition inactive -> score_popup caught ({res_mw['l1_violations']})")
+
 
 def check_live_baseline():
     proc = subprocess.run([sys.executable, str(TOOL_PATH), "check"], cwd=ROOT, capture_output=True, text=True, timeout=180)

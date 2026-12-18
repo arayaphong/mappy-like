@@ -240,6 +240,26 @@ def mappy_triggered_door(s0, s1):
     return False
 
 
+def door_state_of(d):
+    if d.get("opening"):
+        return "opening"
+    if d.get("closing"):
+        return "closing"
+    if d.get("open"):
+        return "open"
+    return "closed"
+
+
+def microwave_state_of(mw):
+    if not mw:
+        return "inactive"
+    if mw.get("active"):
+        return "beam"
+    if mw.get("score"):
+        return "score_popup"
+    return "inactive"
+
+
 def analyze_trace(case_name, states, step_inputs, compared_frames, master_start, poke_steps, spec):
     """Analyze a single case's JSONL trace and return hits & violations."""
     l1_hits = {}       # (machine_id, from, to) -> [first_frame, count]
@@ -266,6 +286,9 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
     fall_through_start_y = None
     rise_start_y = None
     rise_latched_at_3px_edge = False
+    mw_swept_cats = set()        # cat indices swept during current active microwave beam
+    mw_swept_goro = False
+    door_knocked_cats = set()    # cat indices that entered door_knockback -> stunned -> blinking
 
     for s in range(len(states) - 1):
         s0 = states[s]
@@ -274,10 +297,18 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
         f1 = f0 + 1
 
         if s0.get("scene_phase") != "active_play":
+            # Round clear can be deferred while a microwave wave/score is still running (e.g. wave-clear).
+            if (s0.get("scene_phase") == "round_clear"
+                    and f0 in compared_frames and f1 in compared_frames and s not in poke_steps
+                    and microwave_state_of(s0.get("microwave")) in ("beam", "score_popup")):
+                record(l2_hits, "L2-MW-DEFER-CLEAR", f"{case_name}:{f0}")
             fall_origin_kind = None
             fall_through_start_y = None
             rise_start_y = None
             rise_latched_at_3px_edge = False
+            mw_swept_cats.clear()
+            mw_swept_goro = False
+            door_knocked_cats.clear()
             continue
 
         m0 = s0.get("mappy")
@@ -295,6 +326,9 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
             fall_through_start_y = None
             rise_start_y = None
             rise_latched_at_3px_edge = False
+            mw_swept_cats.clear()
+            mw_swept_goro = False
+            door_knocked_cats.clear()
             continue
 
         prev_fall_origin = fall_origin_kind
@@ -331,6 +365,22 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
         elif st1 != "trampoline_rise":
             rise_start_y = None
             rise_latched_at_3px_edge = False
+
+        # Track microwave swept cats across beam lifetime (even across skipped frames).
+        mw0_state = microwave_state_of(s0.get("microwave"))
+        mw1_state = microwave_state_of(s1.get("microwave"))
+        if mw0_state != "beam" and mw1_state == "beam":
+            mw_swept_cats.clear()
+            mw_swept_goro = False
+        if mw1_state == "beam":
+            for ci, c1 in enumerate(s1.get("cats") or []):
+                if c1.get("swept"):
+                    mw_swept_cats.add(ci)
+                    if c1.get("kind") == "goro":
+                        mw_swept_goro = True
+        elif mw0_state != "beam" and mw1_state != "beam":
+            mw_swept_cats.clear()
+            mw_swept_goro = False
 
         # Strictly require BOTH frames to be inside MAME-compared ranges!
         if f0 not in compared_frames or f1 not in compared_frames:
@@ -372,6 +422,34 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
                             f"(slot {idx}) at {case_name}:{f0}"
                         )
 
+        # ---------------- Layer 1A: Door state machine -----------------
+        doors0 = s0.get("doors") or []
+        doors1 = s1.get("doors") or []
+        if "door" in state_sets and len(doors0) == len(doors1) and s1.get("scene_phase") == "active_play":
+            d_states = state_sets["door"]
+            for idx, (a, b) in enumerate(zip(doors0, doors1)):
+                ds0, ds1 = door_state_of(a), door_state_of(b)
+                if ds0 in d_states and ds1 in d_states and ds0 != ds1:
+                    tid = valid_maps["door"].get((ds0, ds1))
+                    if tid:
+                        record(l1_hits, tid, f"{case_name}:{f0}")
+                    else:
+                        l1_violations.append(
+                            f"door impossible transition {ds0} -> {ds1} (slot {idx}) at {case_name}:{f0}"
+                        )
+
+        # ---------------- Layer 1A: Microwave state machine ------------
+        if "microwave" in state_sets and mw0_state != mw1_state:
+            mw_states = state_sets["microwave"]
+            if mw0_state in mw_states and mw1_state in mw_states:
+                tid = valid_maps["microwave"].get((mw0_state, mw1_state))
+                if tid:
+                    record(l1_hits, tid, f"{case_name}:{f0}")
+                else:
+                    l1_violations.append(
+                        f"microwave impossible transition {mw0_state} -> {mw1_state} at {case_name}:{f0}"
+                    )
+
         # ---------------- Layer 1B: Input Guards -----------------------
         door_moved_by_mappy = mappy_triggered_door(s0, s1)
 
@@ -389,6 +467,36 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
                     guard_violations.append(f"GUARD-FLOOR-BOTH-DIRS moved right instead of left at {case_name}:{f0}")
             if door_pressed and door_moved_by_mappy:
                 record(guard_hits, "GUARD-FLOOR-DOOR-PRESS", f"{case_name}:{f0}")
+            if door_pressed:
+                any_swinging0 = any(d.get("mappy_req") for d in doors0)
+                started_open = any(
+                    a.get("closed") and b.get("opening")
+                    and abs((a["y"] + 8.0) - m0["y"]) < 6.0 and abs(a["x"] - m0["x"]) <= 40.0
+                    for a, b in zip(doors0, doors1)
+                ) if len(doors0) == len(doors1) else False
+                started_close = any(
+                    a.get("open") and b.get("closing")
+                    and abs((a["y"] + 8.0) - m0["y"]) < 6.0 and abs(a["x"] - m0["x"]) <= 40.0
+                    for a, b in zip(doors0, doors1)
+                ) if len(doors0) == len(doors1) else False
+                if started_open:
+                    record(guard_hits, "GUARD-DOOR-BTN-ACTIVE-OPEN", f"{case_name}:{f0}")
+                if started_close:
+                    record(guard_hits, "GUARD-DOOR-BTN-ACTIVE-CLOSE", f"{case_name}:{f0}")
+                if any_swinging0:
+                    if door_moved_by_mappy:
+                        guard_violations.append(
+                            f"GUARD-DOOR-BTN-MID-SWING started door while swinging at {case_name}:{f0}"
+                        )
+                    else:
+                        record(guard_hits, "GUARD-DOOR-BTN-MID-SWING", f"{case_name}:{f0}")
+                elif not door_moved_by_mappy:
+                    near_any = any(
+                        abs((d["y"] + 8.0) - m0["y"]) < 6.0 and abs(d["x"] - m0["x"]) <= 40.0
+                        for d in doors0
+                    )
+                    if not near_any:
+                        record(guard_hits, "GUARD-DOOR-BTN-NO-DOOR", f"{case_name}:{f0}")
 
         elif st0 == "hop_off_ledge":
             hop_dir = 1 if m0["facing_right"] else -1
@@ -553,6 +661,78 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
 
         if (not s0.get("caught")) and s1.get("caught") and st0 not in ("on_floor", "fall_through", "trap_fall"):
             record(l2_hits, "L2-MAPPY-CAUGHT-IN-SHAFT", f"{case_name}:{f0}")
+
+        # ---------------- Layer 2 (Suite 2): Door + Microwave + Knockback ---
+        if len(doors0) == len(doors1) and s1.get("scene_phase") == "active_play":
+            mw1 = s1.get("microwave") or {}
+            cats0 = s0.get("cats") or []
+            cats1 = s1.get("cats") or []
+            for a, b in zip(doors0, doors1):
+                if a.get("power") and not b.get("power") and mw1_state == "beam":
+                    if mw1.get("dir", 0) < 0:
+                        record(l2_hits, "L2-DOOR-POWER-FIRE-LEFT", f"{case_name}:{f0}")
+                    elif mw1.get("dir", 0) > 0:
+                        record(l2_hits, "L2-DOOR-POWER-FIRE-RIGHT", f"{case_name}:{f0}")
+                if a.get("power_spent") and not a.get("power") and a.get("opening") and b.get("open") and mw1_state != "beam":
+                    record(l2_hits, "L2-DOOR-SPENT-POWER-RECLOSE", f"{case_name}:{f0}")
+                if not a.get("power") and a.get("closed") and b.get("opening"):
+                    mappy_near = abs((a["y"] + 8.0) - m0["y"]) < 6.0 and abs(a["x"] - m0["x"]) <= 40.0
+                    cat_near = any(
+                        c.get("active") and c.get("state") == "walk"
+                        and abs((a["y"] + 8.0) - c["y"]) < 6.0 and abs(a["x"] - c["x"]) <= 36.0
+                        for c in cats0
+                    )
+                    if cat_near and not (door_pressed and mappy_near):
+                        record(l2_hits, "L2-DOOR-CAT-OPEN-NORMAL", f"{case_name}:{f0}")
+                if a.get("power") and a.get("closed") and b.get("closed") and len(cats0) == len(cats1):
+                    hinge_x = a["x"] if a.get("opens_right") else (a["x"] + 16.0)
+                    for c0, c1 in zip(cats0, cats1):
+                        if (c0.get("active") and c0.get("state") == "walk" and c1.get("state") == "walk"
+                                and c0.get("dir", 0) != 0 and c1.get("dir", 0) == -c0.get("dir", 0)
+                                and abs((a["y"] + 8.0) - c0["y"]) < 6.0
+                                and abs(hinge_x - c0["x"]) <= 24.0):
+                            record(l2_hits, "L2-DOOR-CAT-BLOCKED-POWER", f"{case_name}:{f0}")
+
+            if st0 != "door_knockback" and st1 == "door_knockback":
+                near_opening = any(
+                    (a.get("opening") or b.get("opening") or (a.get("opening") and b.get("open")))
+                    and abs((a["y"] + 8.0) - m0["y"]) < 6.0 and abs(a["x"] - m0["x"]) <= 40.0
+                    for a, b in zip(doors0, doors1)
+                )
+                near_closing = any(
+                    (a.get("closing") or b.get("closing") or (a.get("closing") and b.get("closed")))
+                    and abs((a["y"] + 8.0) - m0["y"]) < 6.0 and abs(a["x"] - m0["x"]) <= 40.0
+                    for a, b in zip(doors0, doors1)
+                )
+                if near_opening:
+                    record(l2_hits, "L2-DOOR-KNOCK-MAPPY-OPEN", f"{case_name}:{f0}")
+                elif near_closing:
+                    record(l2_hits, "L2-DOOR-KNOCK-MAPPY-CLOSE", f"{case_name}:{f0}")
+
+            if len(cats0) == len(cats1):
+                for ci, (c0, c1) in enumerate(zip(cats0, cats1)):
+                    if c0.get("state") != "door_knockback" and c1.get("state") == "door_knockback":
+                        if st0 == "door_knockback" and abs(c0["y"] - m0["y"]) < 6.0 and abs(c0["x"] - m0["x"]) <= 12.0:
+                            record(l2_hits, "L2-DOOR-KNOCK-CAT-BUMPED-BY-MAPPY", f"{case_name}:{f0}")
+                        else:
+                            door_knocked_cats.add(ci)
+                    elif ci in door_knocked_cats and c0.get("state") == "stunned" and c1.get("state") == "blinking":
+                        record(l2_hits, "L2-DOOR-KNOCK-CAT-BY-MAPPY", f"{case_name}:{f0}")
+                        door_knocked_cats.discard(ci)
+
+        if mw0_state == "beam" and mw1_state == "inactive" and not mw_swept_cats:
+            record(l2_hits, "L2-MW-SWEEP-EMPTY", f"{case_name}:{f0}")
+        if mw0_state == "beam" and mw1_state == "score_popup":
+            if mw_swept_goro:
+                record(l2_hits, "L2-MW-SWEEP-WITH-GORO", f"{case_name}:{f0}")
+            elif mw_swept_cats:
+                record(l2_hits, "L2-MW-SWEEP-MEOWKY-ONLY", f"{case_name}:{f0}")
+
+        if mw0_state in ("beam", "score_popup") and s0.get("scene_phase") == "active_play":
+            if s0.get("items_remaining") == 0:
+                record(l2_hits, "L2-MW-DEFER-CLEAR", f"{case_name}:{f0}")
+            if s0.get("caught"):
+                record(l2_hits, "L2-MW-DEFER-CAUGHT", f"{case_name}:{f0}")
 
     return {
         "l1_hits": l1_hits,

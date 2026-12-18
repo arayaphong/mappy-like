@@ -1290,6 +1290,17 @@ python3 tools/pixel-diff.py --program reimpl/mappy --master name-entry --master-
 - การแก้: ปรับ `HopOffLedge` ใน `mappy_actor.cpp` เป็น `sp = knock_hop_ ? (arc_dir_ < 0 ? kStandPose : 0) : 7` และตั้ง `facing_right_ = false` ตอนเข้า `HopOffLedge` จาก `DoorKnockback`
 - ผล: `replays/pilot-r8-knock-hop` ตรงกับ MAME ครบ 1,620/1,620 เฟรม และ `name-entry` (เฟรม 9227-9248 ที่ถูกกระแทกทางซ้าย) ยังตรงครบทุกเฟรม
 
+### บั๊ก DR: ป้ายคะแนนไมโครเวฟคูณสอง (`200×2`) เมื่อพัด Goro ไปทางซ้าย ขาดตัวเลขหลักแรก 4 เฟรมและคลาด 1 พิกเซล (`replays/pilot-s2-goro-mw` เฟรม 1548-1624) (แก้แล้ว)
+
+- อาการ: ปิดช่องชุด 2 (`L2-MW-SWEEP-WITH-GORO`) พบ 2 อาการในป้ายคะแนน `200×2` ที่วิ่งจากซ้ายไปขวาหลังคลื่นพัด Goro ออกขอบซ้ายจอ:
+  1. เฟรม 1548–1551: ช่องที่สาม (`slot2`, ตัวเลขหลักแรก `2`) หายไป 4 เฟรมก่อนโผล่
+  2. เฟรม 1564–1624: ป้าย `200×2` เลื่อนซ้ายผิดไป 1 พิกเซลตลอดทางที่เหลือ
+- สาเหตุ:
+  1. ใน `microwave.cpp` การตรวจระยะจากขอบซ้ายสำหรับ `slot1` เทียบแบบ unsigned (`from_left >= 13.0 || from_left < 0.0`) แต่ของ `slot2` ลืมเงื่อนไข `|| from_left2 < 0.0` ทำให้ไม่เปิด `score_slot2_active_` ขณะยังอยู่ด้านซ้ายขอบจอ
+  2. `score_wx_` เริ่มที่ค่า `.5` (จาก `wx_ - 1.0`) และบวกสะสม `kScoreSpeedPxPerSec * dt_sec` จนทศนิยมลอยตัวคลาดต่ำกว่า `.5` ที่เฟรม 1564 ทำให้การปัดในตัววาดพลิกจาก `+1` ลงมา `0` (`1 px`)
+- การแก้: เพิ่ม `|| from_left2 < 0.0` ในเงื่อนไขเปิด `score_slot2_active_` และใช้ `std::round(sx + 1e-6) / kRefW` ใน `MicrowaveBeam::emit_draw` (`reimpl/src/world/microwave.cpp`)
+- ผล: `replays/pilot-s2-goro-mw` ตรงกับ MAME ครบ 1,240/1,240 เฟรมที่เทียบ และเคสไมโครเวฟเดิม (`idle`, `name-entry`, `wave-clear`) ผ่านทั้งหมด
+
 ## บั๊กที่ยังไม่แก้
 
 ### เจอในรอบ batch เดียวกัน (ยังไม่แยกเป็นบั๊กใหม่)

@@ -1,4 +1,4 @@
 # Minimum MAME-verified 2-layer transition matrix coverage (tools/transition-matrix.py).
-layer1_transitions 30/30
-layer1_input_guards 18/18
-layer2_equivalence_classes 17/17
+layer1_transitions 38/38
+layer1_input_guards 22/22
+layer2_equivalence_classes 31/31

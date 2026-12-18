@@ -129,8 +129,9 @@ MicrowaveBeam::StepResult MicrowaveBeam::update(double dt_sec, double scroll_px)
             if (!score_slot1_active_ && (from_left >= 13.0 || from_left < 0.0)) {
                 score_slot1_active_ = true;
             }
+            const double from_left2 = (score_wx_ - 16.0) - scroll_px;
             if (score_has_goro_ && score_slot1_active_ && !score_slot2_active_ &&
-                ((score_wx_ - 16.0) - scroll_px) >= 13.0) {
+                (from_left2 >= 13.0 || from_left2 < 0.0)) {
                 score_slot2_active_ = true;
             }
             double leftmost_wx = score_wx_;
@@ -225,7 +226,7 @@ void MicrowaveBeam::emit_draw(FrameDrawList& out, const Camera& cam) const {
             cmd.image = "sprites/wave_scores";
             cmd.frame_index = sprite_slot * 3 + pal;
             cmd.frame_w = 16;
-            cmd.rel_x = sx / kRefW;
+            cmd.rel_x = std::round(sx + 1e-6) / kRefW;
             cmd.rel_y = Camera::to_rel_y(score_uy_);
             cmd.flip_h = false;
             out.sprites.push_back(std::move(cmd));

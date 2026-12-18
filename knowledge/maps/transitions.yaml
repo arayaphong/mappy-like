@@ -189,6 +189,59 @@ layer1_state_machines:
         summary: "ล้างค่านับจากขาด (4) กลับเป็น 0 หลัง Mappy ตกทะลุจนพลาด (ภาพขาดสีแดงยังค้าง)"
         rom_evidence: ["states.yaml trampoline.bounces any -> 0 ($E900)"]
 
+  # ---------------- Suite 2: Door + Microwave ----------------
+  - id: door
+    suite: 2
+    title: "Closed state machine ของประตูทุกบานในบ้าน (door.swing: closed -> opening -> open -> closing -> closed)"
+    states: [closed, opening, open, closing]
+    valid_transitions:
+      - id: DOOR-L1-CLOSED-TO-OPENING
+        from: closed
+        to: opening
+        summary: "ประตูที่ปิดอยู่เริ่มเหวี่ยงเปิด (จากปุ่ม Mappy หรือแมวเดินชนประตูธรรมดา)"
+        rom_evidence: ["states.yaml door.swing 0 -> 1 ($CA2D-$CA60)"]
+      - id: DOOR-L1-OPENING-TO-OPEN
+        from: opening
+        to: open
+        summary: "ประตูเหวี่ยงเปิดครบ 3 ขั้นจนเปิดสุด (ประตูพลังยิงคลื่นไมโครเวฟที่ขั้นนี้)"
+        rom_evidence: ["states.yaml door.swing 2 -> 3 ($CA61-$CA90)"]
+      - id: DOOR-L1-OPEN-TO-CLOSING
+        from: open
+        to: closing
+        summary: "ประตูที่เปิดสุดเริ่มเหวี่ยงปิด (เมื่อ Mappy กดปุ่มประตู)"
+        rom_evidence: ["states.yaml door.swing 3 -> 4 ($CA2D-$CA60)"]
+      - id: DOOR-L1-CLOSING-TO-CLOSED
+        from: closing
+        to: closed
+        summary: "ประตูเหวี่ยงปิดครบ 3 ขั้นจนปิดสนิท"
+        rom_evidence: ["states.yaml door.swing 5 -> 0 ($CA91-$CAB0)"]
+
+  - id: microwave
+    suite: 2
+    title: "Closed state machine ของคลื่นไมโครเวฟและป้ายคะแนน (microwave.state: inactive -> beam -> score_popup/inactive)"
+    states: [inactive, beam, score_popup]
+    valid_transitions:
+      - id: MW-L1-INACTIVE-TO-BEAM
+        from: inactive
+        to: beam
+        summary: "ประตูพลังเปิดสุดและปล่อยคลื่นไมโครเวฟวิ่งตามพื้น"
+        rom_evidence: ["states.yaml microwave.state 0 -> 1/2 -> 3/4 ($C81A)"]
+      - id: MW-L1-BEAM-TO-INACTIVE
+        from: beam
+        to: inactive
+        summary: "คลื่นไมโครเวฟวิ่งพ้นขอบจอโดยไม่ได้พาแมวไปด้วย (ไม่ขึ้นป้ายคะแนน)"
+        rom_evidence: ["states.yaml microwave.state 3/4 -> 5/6 -> 0 (carried == 0)"]
+      - id: MW-L1-BEAM-TO-SCORE
+        from: beam
+        to: score_popup
+        summary: "คลื่นไมโครเวฟวิ่งพ้นขอบจอพร้อมแมวอย่างน้อย 1 ตัว เปลี่ยนเป็นป้ายคะแนนวิ่งกลับเข้าจอ"
+        rom_evidence: ["states.yaml microwave.state 3/4 -> 5/6 -> 7/8 ($C8FD)"]
+      - id: MW-L1-SCORE-TO-INACTIVE
+        from: score_popup
+        to: inactive
+        summary: "ป้ายคะแนนไมโครเวฟวิ่งพ้นขอบจอจบวงรอบ"
+        rom_evidence: ["states.yaml microwave.state 7/8 -> 0"]
+
 layer1_input_guards:
   - id: GUARD-FLOOR-MOVE-LEFT
     state: on_floor
@@ -298,6 +351,35 @@ layer1_input_guards:
     kind: guarded
     summary: "โยกทิศค้างระหว่างเด้งผนังหรือประตูปิด: ห้ามเปลี่ยนทิศจนกว่าจะตกลงปล่อง"
     rom_evidence: ["$EB9B-$EBC9 runs $D139 table then enters state 5"]
+  # ---------------- Suite 2: Door Button Guards ----------------
+  - id: GUARD-DOOR-BTN-ACTIVE-OPEN
+    suite: 2
+    state: on_floor
+    stimulus: press_door_at_closed
+    kind: active
+    summary: "กดปุ่มประตูหน้าประตูที่ปิดอยู่: ประตูเริ่มเปิด (closed -> opening)"
+    rom_evidence: ["states.yaml mappy.door_push ($EF03-$EFBC)"]
+  - id: GUARD-DOOR-BTN-ACTIVE-CLOSE
+    suite: 2
+    state: on_floor
+    stimulus: press_door_at_open
+    kind: active
+    summary: "กดปุ่มประตูหน้าประตูที่เปิดอยู่: ประตูเริ่มปิด (open -> closing)"
+    rom_evidence: ["states.yaml mappy.door_push ($EF03-$EFBC)"]
+  - id: GUARD-DOOR-BTN-MID-SWING
+    suite: 2
+    state: on_floor
+    stimulus: press_door_while_swinging
+    kind: guarded
+    summary: "กดปุ่มประตูซ้ำขณะที่ประตูยังกำลังเหวี่ยงเปิดหรือปิดอยู่: ห้ามย้อนกลับหรือเริ่มเหวี่ยงบานอื่น"
+    rom_evidence: ["states.yaml mappy.door_push ($EF03 checks door_push == 0)"]
+  - id: GUARD-DOOR-BTN-NO-DOOR
+    suite: 2
+    state: on_floor
+    stimulus: press_door_no_target
+    kind: guarded
+    summary: "กดปุ่มประตูบนพื้นที่ไม่มีประตูอยู่ในระยะใช้งาน: ต้องไม่มีประตูใดขยับ"
+    rom_evidence: ["states.yaml mappy.door_push ($EF03-$EFBC no door matched)"]
 
 layer2_equivalence_classes:
   - id: L2-TRAMP-HOP-OWN-FLOOR
@@ -373,3 +455,74 @@ layer2_equivalence_classes:
     category: shaft_hazards
     summary: "Mappy ถูกจับขณะอยู่ในสถานะปล่อง/แทรมโพลีน (ไม่อยู่บนพื้น on_floor)"
     rom_evidence: ["states.yaml mappy.caught ($C24E/$C4AC/$C180)"]
+  # ---------------- Suite 2: Door + Microwave + Knockback ----------------
+  - id: L2-DOOR-POWER-FIRE-LEFT
+    suite: 2
+    category: door_power
+    summary: "เปิดประตูพลังที่เหวี่ยงซ้าย ยิงคลื่นไมโครเวฟไปทางซ้าย (dir = -1) และเปลี่ยนเป็นประตูธรรมดา"
+    rom_evidence: ["states.yaml door.power ($CA61 -> $C81A, microwave dir -1)"]
+  - id: L2-DOOR-POWER-FIRE-RIGHT
+    suite: 2
+    category: door_power
+    summary: "เปิดประตูพลังที่เหวี่ยงขวา ยิงคลื่นไมโครเวฟไปทางขวา (dir = +1) และเปลี่ยนเป็นประตูธรรมดา"
+    rom_evidence: ["states.yaml door.power ($CA61 -> $C81A, microwave dir +1)"]
+  - id: L2-DOOR-SPENT-POWER-RECLOSE
+    suite: 2
+    category: door_power
+    summary: "ประตูพลังที่ยิงคลื่นไปแล้วถูกปิดและเปิดซ้ำเป็นประตูธรรมดาโดยไม่ยิงคลื่นรอบสอง"
+    rom_evidence: ["states.yaml door.power cleared on fire ($CA61)"]
+  - id: L2-DOOR-CAT-OPEN-NORMAL
+    suite: 2
+    category: door_cat_interaction
+    summary: "แมว (Meowky หรือ Goro) เดินชนประตูธรรมดาที่ปิดอยู่แล้วเปิดประตูเอง (door.push_request = 2)"
+    rom_evidence: ["states.yaml door.push_request = 2 ($EFD5-$F00C)"]
+  - id: L2-DOOR-CAT-BLOCKED-POWER
+    suite: 2
+    category: door_cat_interaction
+    summary: "แมวเดินชนประตูพลังที่ปิดอยู่แล้วหันกลับแทนที่จะเปิดประตู"
+    rom_evidence: ["states.yaml cat blocked by closed power door ($E601/$E7A8)"]
+  - id: L2-DOOR-KNOCK-MAPPY-OPEN
+    suite: 2
+    category: door_knockback
+    summary: "ประตูที่กำลังเปิดกระแทก Mappy เข้าสู่สถานะ door_knockback"
+    rom_evidence: ["states.yaml mappy.state -> 11/12 ($E4F3-$E54D)"]
+  - id: L2-DOOR-KNOCK-MAPPY-CLOSE
+    suite: 2
+    category: door_knockback
+    summary: "ประตูที่กำลังปิดกระแทก Mappy เข้าสู่สถานะ door_knockback"
+    rom_evidence: ["states.yaml mappy.state -> 11/12 ($E4F3-$E54D)"]
+  - id: L2-DOOR-KNOCK-CAT-BY-MAPPY
+    suite: 2
+    category: door_knockback
+    summary: "ประตูกระแทกแมวเข้าสู่ door_knockback -> stunned -> blinking"
+    rom_evidence: ["states.yaml cat door knockback ($ED00-$ED50)"]
+  - id: L2-DOOR-KNOCK-CAT-BUMPED-BY-MAPPY
+    suite: 2
+    category: door_knockback
+    summary: "Mappy ที่กำลังถูกประตูกระแทก (door_knockback) พุ่งชนแมวที่เดินอยู่ ทำให้แมวถูกกระแทกตามไปทางเดียวกัน"
+    rom_evidence: ["name-entry 3727 (bug AM, $C25C-$C275)"]
+  - id: L2-MW-SWEEP-EMPTY
+    suite: 2
+    category: microwave_sweep
+    summary: "คลื่นไมโครเวฟวิ่งพ้นจอโดยไม่โดนแมวเลย (ไม่เกิดป้ายคะแนน)"
+    rom_evidence: ["states.yaml microwave.carried == 0 -> inactive"]
+  - id: L2-MW-SWEEP-MEOWKY-ONLY
+    suite: 2
+    category: microwave_sweep
+    summary: "คลื่นไมโครเวฟพัด Meowky (ไม่มี Goro) ออกนอกจอ เกิดป้ายคะแนนปกติและแมวไปรอเหนือปล่องไฟ"
+    rom_evidence: ["states.yaml microwave.carried >= 1, score table $D49E"]
+  - id: L2-MW-SWEEP-WITH-GORO
+    suite: 2
+    category: microwave_sweep
+    summary: "คลื่นไมโครเวฟพัด Goro (เดี่ยวหรือพร้อม Meowky) ออกนอกจอ เกิดป้ายคะแนนคูณสอง (x2) และ Goro ไปรอเหนือปล่องไฟ"
+    rom_evidence: ["idle 4854, score table $D4B2 (x2 with Goro)"]
+  - id: L2-MW-DEFER-CLEAR
+    suite: 2
+    category: microwave_sweep
+    summary: "เก็บของครบด่านขณะที่คลื่นไมโครเวฟหรือป้ายคะแนนยังทำงานอยู่ (เกมรอจนคลื่น/ป้ายจบก่อนเข้าสู่ round_clear)"
+    rom_evidence: ["wave-clear 5020-6000, states.yaml microwave.current ($201C)"]
+  - id: L2-MW-DEFER-CAUGHT
+    suite: 2
+    category: microwave_sweep
+    summary: "Mappy ถูกจับขณะที่คลื่นไมโครเวฟหรือป้ายคะแนนยังทำงานอยู่ (เกมพักแมวอื่นและรอจนคลื่น/ป้ายจบก่อนเข้าสู่ caught_and_death)"
+    rom_evidence: ["states.yaml microwave.current ($201C), state-table-doors-microwave-items.md"]

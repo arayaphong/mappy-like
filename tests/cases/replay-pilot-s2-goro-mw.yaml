@@ -1,0 +1,11 @@
+# A recorded game (tools/replay-check.py)
+name: replay-pilot-s2-goro-mw
+scenario: replays/pilot-s2-goro-mw
+mame_poke:
+  - "1410:2001=01,2002=79,2004=40,2201=01,2202=57,2204=40"
+compare: poke-master
+compared: [410-1409, 1411-1650]
+skip:
+  - {frame: 1410, reason: "เฟรมที่ poke แมว: แมวของ reimpl/ เดินนำหนึ่งสเต็ป จึงวางก่อนหนึ่งสเต็ปและขึ้นจอก่อนหนึ่งเฟรม"}
+cat_choices: tests/masters/replay-pilot-s2-goro-mw.cat-choices
+reimpl_poke: "1000:mappy=376,80,-1;999:cat0=344,80,-1"

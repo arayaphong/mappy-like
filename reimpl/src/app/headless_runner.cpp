@@ -123,6 +123,7 @@ struct StateSnapshot {
     bool microwave_active = false;
     bool microwave_score = false;
     double microwave_x = 0.0;
+    int microwave_dir = 0;
 
     struct TrampEntry {
         double x = 0.0;
@@ -153,6 +154,9 @@ struct StateSnapshot {
         double x = 0.0;
         double y = 0.0;
         bool power = false;
+        bool power_spent = false;
+        bool opens_right = false;
+        bool mappy_req = false;
         bool closed = false;
         bool opening = false;
         bool open = false;
@@ -473,6 +477,7 @@ StateSnapshot capture_snapshot(const GameSession& session) {
     snap.microwave_active = world.microwave().is_active();
     snap.microwave_score = world.microwave().is_score_active();
     snap.microwave_x = world.microwave().wx();
+    snap.microwave_dir = world.microwave().dir();
 
     for (const Trampoline& tr : world.trampolines()) {
         snap.trampolines.push_back({tr.wx(), tr.bounce_count(), tr.is_broken(), tr.frame(), tr.bouncer()});
@@ -489,6 +494,9 @@ StateSnapshot capture_snapshot(const GameSession& session) {
             door.wx(),
             door.uy(),
             door.is_power(),
+            door.power_spent(),
+            door.opens_right(),
+            door.mappy_request_pending(),
             door.is_closed(),
             door.is_opening(),
             door.is_open(),
@@ -566,7 +574,7 @@ void write_state_jsonl_line(std::ostream& out,
         out << ",\"microwave\":{\"active\":" << (snap.microwave_active ? "true" : "false")
             << ",\"score\":" << (snap.microwave_score ? "true" : "false") << ",\"x\":";
         write_json_num(out, snap.microwave_x);
-        out << "}";
+        out << ",\"dir\":" << snap.microwave_dir << "}";
 
         out << ",\"trampolines\":[";
         for (std::size_t i = 0; i < snap.trampolines.size(); ++i) {
@@ -615,6 +623,9 @@ void write_state_jsonl_line(std::ostream& out,
             out << ",\"y\":";
             write_json_num(out, d.y);
             out << ",\"power\":" << (d.power ? "true" : "false")
+                << ",\"power_spent\":" << (d.power_spent ? "true" : "false")
+                << ",\"opens_right\":" << (d.opens_right ? "true" : "false")
+                << ",\"mappy_req\":" << (d.mappy_req ? "true" : "false")
                 << ",\"closed\":" << (d.closed ? "true" : "false")
                 << ",\"opening\":" << (d.opening ? "true" : "false")
                 << ",\"open\":" << (d.open ? "true" : "false")

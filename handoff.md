@@ -19,6 +19,38 @@
 
 ## บันทึก
 
+### 2026-12-18: ทำ Transition Matrix 2 ชั้น ชุด 2 (`Door + Microwave + Door Knockback`) ครบ 100% พร้อมแก้บั๊ก DR
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `749b4fd`
+**ทำอะไรไป**
+- ขยายสเปก Transition Matrix 2 ชั้นใน `knowledge/maps/transitions.yaml` และตัวตรวจจับใน `tools/transition-matrix.py` สำหรับ **ชุด 2 (`Door + Microwave + Mappy/Cat Door Knockback`)**:
+  - **Layer 1A:** เพิ่ม state machine แบบเซตปิด 2 ชุด: `door` (4 สถานะ = 12 คู่: `valid` 4, `impossible` 8) และ `microwave` (3 สถานะ = 6 คู่: `valid` 4, `impossible` 2)
+  - **Layer 1B:** เพิ่ม 4 แถว guard ของปุ่มประตู (`GUARD-DOOR-BTN-ACTIVE-OPEN`, `GUARD-DOOR-BTN-ACTIVE-CLOSE`, `GUARD-DOOR-BTN-MID-SWING`, `GUARD-DOOR-BTN-NO-DOOR`) โดยเพิ่มฟิลด์ `power_spent`, `opens_right`, `mappy_req` ใน `doors[]` และ `dir` ใน `microwave` ของ `--trace-state` (`reimpl/src/app/headless_runner.cpp`)
+  - **Layer 2:** เพิ่ม 14 กลุ่มสมมูลครอบคลุมประตูพลังซ้าย/ขวา, ประตูพลังที่ใช้แล้ว, แมวเปิดประตูธรรมดา/ถูกประตูพลังกั้น, ประตูเปิด/ปิดกระแทก Mappy และแมว, Mappy ชนแมวระหว่างถูกกระแทก, คลื่นเปล่า/พัด Meowky/พัด Goro (`x2`), และคลื่นค้างช่วงผ่านด่าน/ถูกจับ (`L2-MW-DEFER-CLEAR`, `L2-MW-DEFER-CAUGHT`)
+- เพิ่ม synthetic unit tests สำหรับ `door` และ `microwave` ใน `tests/check_transition_matrix.py`
+- สแกนเคสเดิม 46 เคส พบช่อง `0` ของชุด 2 จำนวน 2 ช่อง (`GUARD-DOOR-BTN-MID-SWING` และ `L2-MW-SWEEP-WITH-GORO`; ส่วน `L2-MW-DEFER-CLEAR` ปรับตัวตรวจจับให้จับเฟรม `round_clear` ระหว่างคลื่นทำงานใน `wave-clear` ได้ครบ)
+- สร้างเคสเทียบ MAME ใหม่ `tests/cases/replay-pilot-s2-goro-mw.yaml` (รอบ 1 ปิดทั้ง `GUARD-DOOR-BTN-MID-SWING` และ `L2-MW-SWEEP-WITH-GORO`, ตรงกับ MAME 1,240/1,240 เฟรมที่เทียบ ข้ามเฉพาะเฟรม poke แมว `1410`) **พบและแก้บั๊กจริง DR ใน `reimpl/src/world/microwave.cpp`** (บันทึกใน `docs/name-entry-play-fixes.md`):
+  - `slot2` ของป้ายคะแนน `200×2` (พัด Goro ไปทางซ้าย) ลืมเงื่อนไข unsigned `|| from_left2 < 0.0` ทำให้ตัวเลขหลักแรกหาย 4 เฟรม (1548–1551)
+  - ค่าทศนิยม `.5` ของ `score_wx_` คลาดจนป้าย `200×2` เลื่อนซ้าย 1 พิกเซลตั้งแต่เฟรม 1564 แก้ด้วย `std::round(sx + 1e-6) / kRefW`
+- อัปเดต baseline ทั้งสองชุด:
+  - `tests/cases/coverage/transitions-baseline.txt`: **`Layer 1A: 38/38` (100%)**, **`Layer 1B: 22/22` (100%)**, **`Layer 2: 31/31` (100% ของกลุ่มที่เข้าถึงได้ + 1 `UNREACHABLE`)**, **`0` violations** (จบครบทั้งชุด 1 และชุด 2 = 2/5 ชุด)
+  - `tests/cases/coverage/baseline.txt`: Counter 5 = **`2066/2246` (`92.0%`, +10)**, Counter 6 = **`1667/2072` (`80.5%`, +8)** บน 48 เคส
+**ตรวจแล้ว**
+- `make reimpl` ผ่าน (ไม่มี warning)
+- `python3 tests/check_transition_matrix.py` ผ่าน (`38/38`, `22/22`, `31/31`, 0 violations บน 47 MAME cases)
+- `python3 tests/check_coverage.py --with-mame` ผ่านครบ 48 เคส (Counter 5 = 2066/2246 = 92.0%, Counter 6 = 1667/2072 = 80.5%)
+- `make test-attract` ผ่าน
+- `python3 tests/check_range_and_assets.py` ผ่านครบทุกจุด (exit 0 รวม pixel-diff/poke-master ครบ 48 เคส, sound timing ทุกฉาก และ `check_reimpl_clean_source`)
+- `python3 tests/check_trace_state.py`, `python3 tests/check_state_catalog.py`, `python3 tests/check_scenarios.py`, `python3 tests/check_rom_probe.py`, `git diff --check` ผ่านทั้งหมด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- เหลือ Transition Matrix อีก 3 ชุดตามแผน (`ชุด 3: Goro + Item System`, `ชุด 4: Meowky AI + Chimney + Hurry-Up + Gosenzo`, `ชุด 5: Bell + TrapFloor + BonusRound`)
+- ยังไม่ได้ push ขึ้น remote (รอคำสั่งเจ้าของงาน)
+**ข้อควรรู้**
+- แม้ `L2-MW-SWEEP-WITH-GORO` จะเคยถูกทดสอบใน `idle` (demo-play) มาก่อน แต่เมื่อทดสอบในโหมดเล่นจริง (คลื่นพัดไปซ้ายแล้วป้าย `200×2` วิ่งขวา) ก็ยังเจอบั๊กจริงถึง 2 จุดใน `microwave.cpp` (บั๊ก DR)
+**งานถัดไป** ทำ Transition Matrix 2 ชั้น **ชุด 3: `Goro + Item System`**
+
+— ลายเซ็น: Gemini 4 Neon (Google DeepMind) ผ่าน Antigravity, 2026-12-18, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
 ### 2026-12-17: ปิดช่อง 0 ของ Pilot Transition Matrix 2 ชั้นครบ 100% พร้อมแก้ 6 กลุ่มบั๊กจริง (DL–DQ)
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `55732cf`

@@ -1,0 +1,6 @@
+# replays/s3-p --poke 1480:2001=00,2002=EB,2004=80,1389=82,138A=00 --poke 1500:2001=00,2002=F6,2004=E0,1389=77,138A=00 --poke 1520:2001=00,2002=36,2004=40,1389=FF,138A=00 --poke 1540:2001=00,2002=26,2004=80 --poke 1560:2001=01,2002=7B,2004=80,1389=18,138A=00 --poke 1580:2001=00,2002=B6,2004=A0,1389=F1,138A=00 --poke 1600:2001=01,2002=79,2004=40,1389=18,138A=00 --poke 1620:2001=00,2002=AB,2004=60,1389=FA,138A=00 --poke 1640:2001=00,2002=26,2004=E0,1389=FF,138A=00 frames 0-1690: random side picks of the Meowkies other than the chaser, by slot, in order (tools/cat-choices.py)
+1 R  # frame 1404
+2 R  # frame 1404
+# the chaser's sides by step (frame - 410 - 1), from --chaser
+0 R @993  # frame 1404
+0 L @1198  # frame 1609

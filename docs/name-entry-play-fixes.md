@@ -1301,6 +1301,13 @@ python3 tools/pixel-diff.py --program reimpl/mappy --master name-entry --master-
 - การแก้: เพิ่ม `|| from_left2 < 0.0` ในเงื่อนไขเปิด `score_slot2_active_` และใช้ `std::round(sx + 1e-6) / kRefW` ใน `MicrowaveBeam::emit_draw` (`reimpl/src/world/microwave.cpp`)
 - ผล: `replays/pilot-s2-goro-mw` ตรงกับ MAME ครบ 1,240/1,240 เฟรมที่เทียบ และเคสไมโครเวฟเดิม (`idle`, `name-entry`, `wave-clear`) ผ่านทั้งหมด
 
+### บั๊ก DS: ป้ายคะแนนของสะสมไม่เดินตัวนับ 1 สเต็ปตอนผ่านด่าน (replays/s3-p เฟรม 1647)
+
+- อาการ: ปิดช่องชุด 3 (`ITEM-L1-PAIR-3-TO-4`, `ITEM-L1-PAIR-4-TO-5`, `L2-ITEM-PAIR-COMPLETE-BADGE-BUSY`) เมื่อเก็บของชิ้นสุดท้ายของด่านโดยไม่มีคลื่นไมโครเวฟค้างอยู่ ป้ายคะแนน `300` ของชิ้นก่อนหน้าที่ครบอายุ `121` เฟรมในเฟรมถัดมาหายไปใน MAME แต่ใน `reimpl/` ค้างอยู่บนจอตลอดช่วง `RoundClear`
+- สาเหตุ: ใน ROM (`$ADE1: JSR $D08A` ก่อน `$ADEF: JSR $BC3A`) เมื่อผ่านด่านโดยไม่มีคลื่นไมโครเวฟ เกมยังปล่อยให้งานที่เหลือ (รวมถึงตัวนับป้ายคะแนนของสะสม) ทำงานต่ออีก 1 เฟรมก่อนหยุดงานทั้งหมด แต่ใน `PlayScene::RoundClear` ของ `reimpl/` เรียกเฉพาะ `world_.catch_up_shown()` โดยไม่ได้อัปเดตตัวนับป้ายของสะสม (`items_`) อีก 1 สเต็ป
+- การแก้: เพิ่ม `MansionWorld::step_item_popups_only(double dt_sec)` (`reimpl/src/world/mansion_world.hpp`, `mansion_world.cpp`) เพื่อเดินตัวนับป้ายคะแนนและสีป้ายตัวคูณโดยไม่รับของเพิ่ม แล้วเรียกคู่กับ `world_.catch_up_shown()` ในเฟรมแรกของ `PlayScene::RoundClear` (`reimpl/src/scenes/play_scene.cpp`)
+- ผล: `replays/s3-p` ตรงกับ MAME ครบ 1,273/1,273 เฟรมที่เทียบ และเคสผ่านด่านเดิมทั้งหมดผ่านโดยไม่ถดถอย
+
 ## บั๊กที่ยังไม่แก้
 
 ### เจอในรอบ batch เดียวกัน (ยังไม่แยกเป็นบั๊กใหม่)

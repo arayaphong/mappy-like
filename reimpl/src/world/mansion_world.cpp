@@ -482,6 +482,11 @@ void MansionWorld::catch_up_shown() {
     }
 }
 
+void MansionWorld::step_item_popups_only(double dt_sec) {
+    items_.step(dt_sec, mappy_.wx(), mappy_.uy(), false, hud_, pending_sfx_);
+    items_.step_badge_colour(dt_sec, camera_);
+}
+
 void MansionWorld::step_game_over(double dt_sec) {
     int door_knock_bonus = 0;
     int goro_surprise_bonus = 0;

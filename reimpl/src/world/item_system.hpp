@@ -42,6 +42,17 @@ public:
     // A new life: the score signs go, and the pairs start over (no blink, the count back to 0).
     void clear_popups_for_respawn();
     const std::vector<Instance>& items() const { return items_; }
+    int completed_pairs() const { return completed_pairs_; }
+    int active_blink_pair() const { return active_blink_pair_; }
+    bool any_badge_showing() const {
+        for (const Instance& inst : items_) {
+            if (inst.collected && inst.mult_badge >= 0
+                && inst.popup_sec + kTimeEpsilon < 120.0 * kSimStepSec) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     void step(double dt_sec,
               double mappy_wx,

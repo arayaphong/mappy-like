@@ -95,6 +95,16 @@ struct StateSnapshot {
     bool caught = false;
     double scroll_px = 0.0;
     int items_remaining = 0;
+    int item_pairs = 0;
+    int item_blink_pair = -1;
+    bool item_badge_showing = false;
+    struct ItemEntry {
+        double x = 0.0;
+        double y = 0.0;
+        int pair_id = 0;
+        bool collected = false;
+    };
+    std::vector<ItemEntry> items;
 
     std::string mappy_state;
     double mappy_x = 0.0;
@@ -458,6 +468,12 @@ StateSnapshot capture_snapshot(const GameSession& session) {
     snap.caught = world.is_mappy_caught();
     snap.scroll_px = world.camera().scroll_px();
     snap.items_remaining = world.items().remaining_count();
+    snap.item_pairs = world.items().completed_pairs();
+    snap.item_blink_pair = world.items().active_blink_pair();
+    snap.item_badge_showing = world.items().any_badge_showing();
+    for (const ItemSystem::Instance& inst : world.items().items()) {
+        snap.items.push_back({inst.def.wx, inst.def.uy, inst.def.pair_id, inst.collected});
+    }
 
     const MappyActor& mappy = world.mappy();
     snap.mappy_state = mappy.state_name();
@@ -558,7 +574,22 @@ void write_state_jsonl_line(std::ostream& out,
             << ",\"caught\":" << (snap.caught ? "true" : "false")
             << ",\"scroll_px\":";
         write_json_num(out, snap.scroll_px);
-        out << ",\"items_remaining\":" << snap.items_remaining;
+        out << ",\"items_remaining\":" << snap.items_remaining
+            << ",\"item_pairs\":" << snap.item_pairs
+            << ",\"item_blink_pair\":" << snap.item_blink_pair
+            << ",\"item_badge_showing\":" << (snap.item_badge_showing ? "true" : "false")
+            << ",\"items\":[";
+        for (std::size_t i = 0; i < snap.items.size(); ++i) {
+            if (i > 0) out << ',';
+            const auto& it = snap.items[i];
+            out << "{\"x\":";
+            write_json_num(out, it.x);
+            out << ",\"y\":";
+            write_json_num(out, it.y);
+            out << ",\"pair\":" << it.pair_id
+                << ",\"collected\":" << (it.collected ? "true" : "false") << "}";
+        }
+        out << "]";
 
         write_mappy_and_cats_json(out, snap);
 

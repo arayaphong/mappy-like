@@ -139,6 +139,24 @@ def check_analyzer_rules():
     check(any("microwave impossible transition inactive -> score_popup" in v for v in res_mw["l1_violations"]),
           f"microwave impossible transition inactive -> score_popup caught ({res_mw['l1_violations']})")
 
+    # 6. Suite 3: item_pair_chain & goro_hiding impossible transitions must be flagged.
+    f0_ip = make_frame(0, mappy_state="on_floor")
+    f1_ip = make_frame(1, mappy_state="on_floor")
+    f0_ip["round"] = 1; f1_ip["round"] = 1
+    f0_ip["lives"] = 2; f1_ip["lives"] = 2
+    f0_ip["item_pairs"] = 0; f1_ip["item_pairs"] = 2
+    res_ip = tm.analyze_trace("syn", [f0_ip, f1_ip], inps, {410, 411}, 410, set(), spec)
+    check(any("item_pair_chain impossible transition 0 -> 2" in v for v in res_ip["l1_violations"]),
+          f"item_pair_chain impossible transition 0 -> 2 caught ({res_ip['l1_violations']})")
+
+    f0_gh = make_frame(0, mappy_state="on_floor")
+    f1_gh = make_frame(1, mappy_state="on_floor")
+    f0_gh["cats"] = [{"kind": "goro", "state": "idle", "x": 100.0, "y": 80.0, "active": True, "swept": False, "hiding": True, "surprised": True, "dir": 0}]
+    f1_gh["cats"] = [{"kind": "goro", "state": "idle", "x": 100.0, "y": 80.0, "active": True, "swept": False, "hiding": True, "surprised": False, "dir": 0}]
+    res_gh = tm.analyze_trace("syn", [f0_gh, f1_gh], inps, {410, 411}, 410, set(), spec)
+    check(any("goro_hiding impossible transition surprised -> hiding" in v for v in res_gh["l1_violations"]),
+          f"goro_hiding impossible transition surprised -> hiding caught ({res_gh['l1_violations']})")
+
 
 def check_live_baseline():
     proc = subprocess.run([sys.executable, str(TOOL_PATH), "check"], cwd=ROOT, capture_output=True, text=True, timeout=180)

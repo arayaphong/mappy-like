@@ -1049,8 +1049,9 @@ double PlayScene::advance(double dt_sec) {
                     step_dt = std::min(step_dt, kClearFanfareSec - phase_sec_);
                 }
                 if (phase_sec_ <= kTimeEpsilon && step_dt > kTimeEpsilon && !clear_parked_) {
-                    // The cats show where the clearing step left them.
+                    // The cats and active item popups finish the clearing step before freezing.
                     world_.catch_up_shown();
+                    world_.step_item_popups_only(kSimStepSec);
                 }
                 phase_sec_ += step_dt;
                 remaining -= step_dt;

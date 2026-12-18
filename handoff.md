@@ -19,6 +19,36 @@
 
 ## บันทึก
 
+### 2026-12-18: จบ Transition Matrix 2 ชั้น ชุด 3 (`Goro + Item System`) ครบ 100% + แก้บั๊ก `DS`
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `4e34795`
+**ทำอะไรไป**
+- ขยาย telemetry `--trace-state` (`reimpl/src/world/item_system.hpp`, `reimpl/src/app/headless_runner.cpp`) ให้ส่ง `item_pairs`, `item_blink_pair`, `item_badge_showing`, และรายการ `items[]`
+- เพิ่มสเปก Transition Matrix ชุด 3 (`Goro + Item System`) ใน `knowledge/maps/transitions.yaml`, ตัวตรวจจับใน `tools/transition-matrix.py` และ unit test สังเคราะห์ใน `tests/check_transition_matrix.py`:
+  - Layer 1A: `item_pair_chain` (`0..5`, 5 valid + 25 impossible) และ `goro_hiding` (`patrol`/`hiding`/`surprised`, 5 valid + 1 impossible)
+  - Layer 1B: `GUARD-ITEM-NO-PICKUP-OFF-FLOOR` และ `GUARD-GORO-HIDING-NO-CATCH`
+  - Layer 2: 10 equivalence classes (`L2-ITEM-PICKUP-SINGLE`, `L2-ITEM-PAIR-BREAK`, `L2-ITEM-PAIR-COMPLETE-BADGE`, `L2-ITEM-PAIR-COMPLETE-BADGE-BUSY`, `L2-ITEM-RESPAWN-RESETS-PAIRS`, `L2-ITEM-LAST-CLEARS-ROUND`, `L2-GORO-HIDE-TIMEOUT-WALKOUT`, `L2-GORO-HIDE-SURPRISE-1000`, `L2-GORO-CATCH-MAPPY`, `L2-GORO-KNOCKED-BY-DOOR`)
+- เพิ่มเคส MAME-verified ใหม่ 2 เคสเพื่อปิดทุกช่องที่เป็น 0 ของชุด 3:
+  - `replay-pilot-s3-goro-catch` (`tests/cases/replay-pilot-s3-goro-catch.yaml`, 1,110/1,110 เฟรมตรงกับ MAME): ปิด `L2-GORO-CATCH-MAPPY`
+  - `replay-s3-p` (`tests/cases/replay-s3-p.yaml`, 1,273/1,273 เฟรมตรงกับ MAME): ปิด `ITEM-L1-PAIR-3-TO-4`, `ITEM-L1-PAIR-4-TO-5`, และ `L2-ITEM-PAIR-COMPLETE-BADGE-BUSY`
+- **พบและแก้บั๊กจริง `DS`** (บันทึกใน `docs/name-entry-play-fixes.md`): ในเฟรมแรกของ `PlayScene::RoundClear` (เมื่อไม่มีคลื่นไมโครเวฟค้างอยู่) เพิ่ม `MansionWorld::step_item_popups_only(kSimStepSec)` ให้เดินตัวนับป้ายคะแนนและสีป้ายตัวคูณต่ออีก 1 สเต็ปตามจังหวะต้นฉบับ (`$ADE1` ก่อน `$BC3A`)
+- อัปเดต `tests/cases/coverage/transitions-baseline.txt` (`48/48`, `24/24`, `41/41`, `0` violations across 49 MAME cases), `tests/cases/coverage/baseline.txt` (C5 `2067/2246 = 92.0%`, C6 `1671/2072 = 80.6%` across 50 cases) และสถานะใน `docs/transition-matrix-plan.md` (`3 / 5 ชุด` เสร็จ 100%)
+**ตรวจแล้ว**
+- `python3 tests/check_transition_matrix.py`: ผ่าน (`48/48`, `24/24`, `41/41`, `0` violations)
+- `python3 tests/check_coverage.py --with-mame`: ผ่าน (`50` เคส, C5 `2067/2246`, C6 `1671/2072`)
+- `make test-attract`: ผ่านทั้งหมด
+- `python3 tests/check_range_and_assets.py`: ผ่านทั้งหมด (79 ไฟล์ C++ สะอาด, เทียบ pixel-diff/poke-master ครบทุกเคส)
+- `python3 tests/check_trace_state.py`, `check_state_catalog.py`, `check_scenarios.py`, `check_rom_probe.py`, `git diff --check`: ผ่านทั้งหมด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ชุด 4 (`Meowky AI + Chimney + Hurry-Up + Gosenzo`) และชุด 5 (`Bell + TrapFloor + BonusRound`) ยังไม่เริ่ม
+- ยังไม่ได้ push ขึ้น `origin/reimpl` (รอเจ้าของงานสั่ง)
+**ข้อควรรู้**
+- ใน `tools/rom-probe.py` ชื่อไฟล์ watch จะต่อเลขเฟรมทุก `--poke` ทำให้ถ้าใส่หลาย poke มากพร้อมชื่อ scenario ยาวอาจชนขีดจำกัดความยาวชื่อไฟล์ 255 ไบต์ของ Linux (จึงใช้ชื่อ `s3-p` สำหรับเคส 9 poke)
+- เมื่อจบครบทั้ง 5 ชุดแล้ว ให้ประกาศ **"พร้อมสำหรับการทำชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนา"** ตามหมุดหมายใน `docs/transition-matrix-plan.md`
+**งานถัดไป** เริ่มทำ Transition Matrix 2 ชั้น **ชุด 4: `Meowky AI + Chimney + Hurry-Up + Gosenzo`**
+
+— ลายเซ็น: Gemini 4 Neon (Google DeepMind) ผ่าน Antigravity, 2026-12-18, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
 ### 2026-12-18: บันทึกหมุดหมายหลังจบ 5 ชุดในแผน Transition Matrix
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `ea764a8`

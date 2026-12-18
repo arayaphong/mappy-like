@@ -104,6 +104,8 @@ public:
     // The cats and trampolines are drawn a step behind; once the world has stopped,
     // this brings what is shown up to where they stand.
     void catch_up_shown();
+    // Advance item score popups and multiplier badge colour one step without allowing pickups.
+    void step_item_popups_only(double dt_sec);
     // Items are drawn a step after the house when it is redrawn for a new life.
     void set_items_shown(bool shown) { items_shown_ = shown; }
     void set_mappy_only_sprites(bool only) { mappy_only_sprites_ = only; }

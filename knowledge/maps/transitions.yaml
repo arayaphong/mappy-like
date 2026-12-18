@@ -242,6 +242,69 @@ layer1_state_machines:
         summary: "ป้ายคะแนนไมโครเวฟวิ่งพ้นขอบจอจบวงรอบ"
         rom_evidence: ["states.yaml microwave.state 7/8 -> 0"]
 
+  # ---------------- Suite 3: Goro + Item System ----------------
+  - id: item_pair_chain
+    suite: 3
+    title: "Closed state machine ของจำนวนคู่ของสะสมในหนึ่งชีวิต (item.pairs: 0 -> 1 -> 2 -> 3 -> 4 -> 5)"
+    states: [0, 1, 2, 3, 4, 5]
+    valid_transitions:
+      - id: ITEM-L1-PAIR-0-TO-1
+        from: 0
+        to: 1
+        summary: "เก็บคู่ของสะสมคู่ที่ 1 สำเร็จ (ตัวคูณ x2)"
+        rom_evidence: ["states.yaml item.pairs 0 -> 1 ($1392)"]
+      - id: ITEM-L1-PAIR-1-TO-2
+        from: 1
+        to: 2
+        summary: "เก็บคู่ของสะสมคู่ที่ 2 สำเร็จ (ตัวคูณ x3)"
+        rom_evidence: ["states.yaml item.pairs 1 -> 2 ($1392)"]
+      - id: ITEM-L1-PAIR-2-TO-3
+        from: 2
+        to: 3
+        summary: "เก็บคู่ของสะสมคู่ที่ 3 สำเร็จ (ตัวคูณ x4)"
+        rom_evidence: ["states.yaml item.pairs 2 -> 3 ($1392)"]
+      - id: ITEM-L1-PAIR-3-TO-4
+        from: 3
+        to: 4
+        summary: "เก็บคู่ของสะสมคู่ที่ 4 สำเร็จ (ตัวคูณ x5)"
+        rom_evidence: ["states.yaml item.pairs 3 -> 4 ($1392)"]
+      - id: ITEM-L1-PAIR-4-TO-5
+        from: 4
+        to: 5
+        summary: "เก็บคู่ของสะสมคู่ที่ 5 สำเร็จ (ตัวคูณ x6 ครบทุกคู่)"
+        rom_evidence: ["states.yaml item.pairs 4 -> 5 ($1392)"]
+
+  - id: goro_hiding
+    suite: 3
+    title: "Closed state machine ของวงจรการซ่อนและตกใจของ Goro (patrol / hiding / surprised)"
+    states: [patrol, hiding, surprised]
+    valid_transitions:
+      - id: GORO-L1-PATROL-TO-HIDING
+        from: patrol
+        to: hiding
+        summary: "Goro เดินไปซ่อนหลังของสะสม"
+        rom_evidence: ["states.yaml goro.ai -> HidingBehindItem"]
+      - id: GORO-L1-HIDING-TO-PATROL
+        from: hiding
+        to: patrol
+        summary: "Goro ซ่อนจนหมดเวลาแล้วเดินออกจากหลังของสะสมโดยไม่เจอ Mappy"
+        rom_evidence: ["states.yaml goro hide timer expires -> LeaveItem"]
+      - id: GORO-L1-HIDING-TO-SURPRISED
+        from: hiding
+        to: surprised
+        summary: "Mappy เก็บของสะสมขณะ Goro ซ่อนอยู่ ทำให้ Goro ตกใจชูป้าย 1000"
+        rom_evidence: ["states.yaml goro surprise bonus ($C45A, $C60A)"]
+      - id: GORO-L1-PATROL-TO-SURPRISED
+        from: patrol
+        to: surprised
+        summary: "Goro ตกพื้นกับดักลงถึงพื้นแล้วตกใจชูป้าย 1000 ($EE85 -> $C45A)"
+        rom_evidence: ["pilot-r12-knock-trap 1963 ($EE85 -> $C45A)"]
+      - id: GORO-L1-SURPRISED-TO-PATROL
+        from: surprised
+        to: patrol
+        summary: "Goro หมดเวลาตกใจ 90 เฟรม แล้วกลับมาเดินลาดตระเวนต่อ"
+        rom_evidence: ["states.yaml goro surprise timer 90 -> patrol ($C47E)"]
+
 layer1_input_guards:
   - id: GUARD-FLOOR-MOVE-LEFT
     state: on_floor
@@ -380,6 +443,21 @@ layer1_input_guards:
     kind: guarded
     summary: "กดปุ่มประตูบนพื้นที่ไม่มีประตูอยู่ในระยะใช้งาน: ต้องไม่มีประตูใดขยับ"
     rom_evidence: ["states.yaml mappy.door_push ($EF03-$EFBC no door matched)"]
+  # ---------------- Suite 3: Goro + Item Guards ----------------
+  - id: GUARD-ITEM-NO-PICKUP-OFF-FLOOR
+    suite: 3
+    state: off_floor
+    stimulus: overlap_item
+    kind: guarded
+    summary: "Mappy ผ่านตำแหน่งของสะสมขณะไม่อยู่บนพื้น (เช่น door_knockback หรือ bounce_to_floor): ห้ามเก็บของ"
+    rom_evidence: ["MansionWorld::step passes mappy_.is_on_floor() to ItemSystem::step"]
+  - id: GUARD-GORO-HIDING-NO-CATCH
+    suite: 3
+    state: on_floor
+    stimulus: overlap_hiding_goro
+    kind: guarded
+    summary: "Mappy เดินชนตำแหน่ง Goro ขณะ Goro ซ่อนหลังของสะสม: ห้ามจับ Mappy และต้องให้โบนัส 1,000 แทน"
+    rom_evidence: ["states.yaml goro hiding behind item -> +1000 surprise instead of catch ($C45A)"]
 
 layer2_equivalence_classes:
   - id: L2-TRAMP-HOP-OWN-FLOOR
@@ -526,3 +604,54 @@ layer2_equivalence_classes:
     category: microwave_sweep
     summary: "Mappy ถูกจับขณะที่คลื่นไมโครเวฟหรือป้ายคะแนนยังทำงานอยู่ (เกมพักแมวอื่นและรอจนคลื่น/ป้ายจบก่อนเข้าสู่ caught_and_death)"
     rom_evidence: ["states.yaml microwave.current ($201C), state-table-doors-microwave-items.md"]
+  # ---------------- Suite 3: Goro + Item System ----------------
+  - id: L2-ITEM-PICKUP-SINGLE
+    suite: 3
+    category: item_pairs
+    summary: "เก็บของชิ้นแรกของคู่ ทำให้ชิ้นคู่ที่เหลือเริ่มกะพริบรอเก็บคู่"
+    rom_evidence: ["states.yaml item.partner_flash ($2043)"]
+  - id: L2-ITEM-PAIR-BREAK
+    suite: 3
+    category: item_pairs
+    summary: "ระหว่างมีของกะพริบรอคู่ ไปเก็บของต่างชนิดแทน ทำให้คู่เดิมหยุดกะพริบโดยไม่ล้างจำนวนคู่ที่เก็บไปแล้ว"
+    rom_evidence: ["states.yaml item.pairs preserved on broken pair ($1392)"]
+  - id: L2-ITEM-PAIR-COMPLETE-BADGE
+    suite: 3
+    category: item_pairs
+    summary: "เก็บคู่ของสะสมสำเร็จตอนไม่มีป้ายตัวคูณค้างอยู่ เกิดป้ายตัวคูณ x2..x6"
+    rom_evidence: ["states.yaml item.badge ($1350)"]
+  - id: L2-ITEM-PAIR-COMPLETE-BADGE-BUSY
+    suite: 3
+    category: item_pairs
+    summary: "เก็บคู่ถัดไปสำเร็จขณะที่ป้ายตัวคูณของคู่ก่อนหน้ายังแสดงอยู่ (ได้คะแนนคูณแต่ไม่ขึ้นป้ายซ้อน)"
+    rom_evidence: ["states.yaml item.badge single-slot rule ($1350)"]
+  - id: L2-ITEM-RESPAWN-RESETS-PAIRS
+    suite: 3
+    category: item_pairs
+    summary: "หลังเก็บคู่ไปแล้วอย่างน้อย 1 คู่แล้วเสียชีวิต เมื่อเริ่มชีวิตใหม่จำนวนคู่รีเซ็ตกลับเป็น 0"
+    rom_evidence: ["ItemSystem::clear_popups_for_respawn"]
+  - id: L2-ITEM-LAST-CLEARS-ROUND
+    suite: 3
+    category: item_pairs
+    summary: "เก็บของสะสมชิ้นสุดท้ายของด่าน (items_remaining 1 -> 0) เข้าสู่ round_clear"
+    rom_evidence: ["states.yaml stage clear check ($C0EA)"]
+  - id: L2-GORO-HIDE-TIMEOUT-WALKOUT
+    suite: 3
+    category: goro_behavior
+    summary: "Goro ซ่อนหลังของสะสมจนหมดเวลาแล้วเดินออกมาเองโดยไม่เกิดโบนัส 1,000"
+    rom_evidence: ["CatActor::update_goro_ai HidingBehindItem -> LeaveItem"]
+  - id: L2-GORO-HIDE-SURPRISE-1000
+    suite: 3
+    category: goro_behavior
+    summary: "Mappy เก็บของที่ Goro ซ่อนอยู่ ได้โบนัส +1,000 คะแนนและ Goro ชูป้าย 1000"
+    rom_evidence: ["name-entry 3998 ($C45A, $C60A)"]
+  - id: L2-GORO-CATCH-MAPPY
+    suite: 3
+    category: goro_behavior
+    summary: "Goro ในสถานะเดินปกติ (ไม่ได้ซ่อน/ตกใจ) จับ Mappy บนพื้น"
+    rom_evidence: ["states.yaml mappy.caught by Goro"]
+  - id: L2-GORO-KNOCKED-BY-DOOR
+    suite: 3
+    category: goro_behavior
+    summary: "Goro ถูกประตูกระแทกเข้าสู่ door_knockback -> stunned -> blinking"
+    rom_evidence: ["states.yaml goro door knockback"]

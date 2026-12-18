@@ -1,0 +1,5 @@
+# replays/pilot-s3-goro-catch --poke 1410:2201=01,2202=A3,2204=E0,2221=C3,2222=F3 frames 0-1520: random side picks of the Meowkies other than the chaser, by slot, in order (tools/cat-choices.py)
+1 R  # frame 1404
+2 R  # frame 1404
+# the chaser's sides by step (frame - 410 - 1), from --chaser
+0 R @993  # frame 1404

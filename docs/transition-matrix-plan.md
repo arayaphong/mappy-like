@@ -66,7 +66,7 @@
 
 1. **ชุด 1 (`Mappy + Trampoline + Input Guards`):** เสร็จ 100% (ครบทั้ง Layer 1A ของ `mappy` กับ `trampoline`, Layer 1B ของอินพุตในทุกสถานะของ Mappy และ Layer 2 ของเรขาคณิตปล่อง/แทรมโพลีน)
 2. **ชุด 2 (`Door + Microwave + Mappy/Cat Door Knockback`):** เสร็จ 100% (ทิศบานพับ ประตูธรรมดา/พลัง คลื่นไมโครเวฟ ป้ายคะแนน `×2` และแรงกระแทก Mappy/แมว)
-3. **ชุด 3 (`Goro + Item System`):** ยังไม่เริ่ม (การเดิน การซ่อน ขอบระยะ 1,000 คะแนน vs เก็บของ คู่ของสะสมและตัวคูณ `×2..×6`)
+3. **ชุด 3 (`Goro + Item System`):** เสร็จ 100% (ครบทั้ง Layer 1A ของ `item_pair_chain` `0→1→2→3→4→5` และ `goro_hiding`, Layer 1B กันเก็บของขณะลอย/กัน Goro จับขณะซ่อน, และ Layer 2 ทั้ง 10 คลาส รวมถึง `badge_busy` และ Goro จับ Mappy บนพื้น)
 4. **ชุด 4 (`Meowky AI + Chimney + Hurry-Up + Gosenzo`):** ยังไม่เริ่ม (ตัวไล่ ตัวสุ่ม การเล็งออกตามความสูง Mappy ปล่องไฟ และเหรียญ Gosenzo)
 5. **ชุด 5 (`Bell + TrapFloor + BonusRound`):** ยังไม่เริ่ม (ด่านสูง 8–14 และรอบโบนัสลูกโป่ง)
 

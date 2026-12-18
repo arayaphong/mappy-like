@@ -260,6 +260,17 @@ def microwave_state_of(mw):
     return "inactive"
 
 
+def goro_hiding_state_of(snap):
+    for c in snap.get("cats") or []:
+        if c.get("kind") == "goro":
+            if c.get("surprised"):
+                return "surprised"
+            if c.get("hiding") and c.get("state") == "idle":
+                return "hiding"
+            return "patrol"
+    return None
+
+
 def analyze_trace(case_name, states, step_inputs, compared_frames, master_start, poke_steps, spec):
     """Analyze a single case's JSONL trace and return hits & violations."""
     l1_hits = {}       # (machine_id, from, to) -> [first_frame, count]
@@ -289,6 +300,10 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
     mw_swept_cats = set()        # cat indices swept during current active microwave beam
     mw_swept_goro = False
     door_knocked_cats = set()    # cat indices that entered door_knockback -> stunned -> blinking
+    goro_door_knocked = False
+    had_pairs_before_respawn = False
+    prev_lives = None
+    prev_round = None
 
     for s in range(len(states) - 1):
         s0 = states[s]
@@ -309,6 +324,7 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
             mw_swept_cats.clear()
             mw_swept_goro = False
             door_knocked_cats.clear()
+            goro_door_knocked = False
             continue
 
         m0 = s0.get("mappy")
@@ -329,6 +345,7 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
             mw_swept_cats.clear()
             mw_swept_goro = False
             door_knocked_cats.clear()
+            goro_door_knocked = False
             continue
 
         prev_fall_origin = fall_origin_kind
@@ -381,6 +398,21 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
         elif mw0_state != "beam" and mw1_state != "beam":
             mw_swept_cats.clear()
             mw_swept_goro = False
+
+        # Track respawn pair-reset across lives within the same round.
+        r0 = s0.get("round")
+        l0 = s0.get("lives")
+        p0 = s0.get("item_pairs")
+        if prev_round is not None and r0 == prev_round and prev_lives is not None and l0 is not None and l0 < prev_lives:
+            if had_pairs_before_respawn and p0 == 0 and f0 in compared_frames:
+                record(l2_hits, "L2-ITEM-RESPAWN-RESETS-PAIRS", f"{case_name}:{f0}")
+            had_pairs_before_respawn = False
+        elif prev_round is not None and r0 != prev_round:
+            had_pairs_before_respawn = False
+        if p0 is not None and p0 > 0:
+            had_pairs_before_respawn = True
+        prev_round = r0
+        prev_lives = l0
 
         # Strictly require BOTH frames to be inside MAME-compared ranges!
         if f0 not in compared_frames or f1 not in compared_frames:
@@ -448,6 +480,37 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
                 else:
                     l1_violations.append(
                         f"microwave impossible transition {mw0_state} -> {mw1_state} at {case_name}:{f0}"
+                    )
+
+        # ---------------- Layer 1A: Item pair chain (Suite 3) ----------
+        p0 = s0.get("item_pairs")
+        p1 = s1.get("item_pairs")
+        if ("item_pair_chain" in state_sets and p0 is not None and p1 is not None
+                and p0 != p1 and s1.get("scene_phase") in ("active_play", "round_clear")
+                and s0.get("round") == s1.get("round") and s0.get("lives") == s1.get("lives")):
+            ip_states = state_sets["item_pair_chain"]
+            if p0 in ip_states and p1 in ip_states:
+                tid = valid_maps["item_pair_chain"].get((p0, p1))
+                if tid:
+                    record(l1_hits, tid, f"{case_name}:{f0}")
+                else:
+                    l1_violations.append(
+                        f"item_pair_chain impossible transition {p0} -> {p1} at {case_name}:{f0}"
+                    )
+
+        # ---------------- Layer 1A: Goro hiding lifecycle (Suite 3) ----
+        gh0 = goro_hiding_state_of(s0)
+        gh1 = goro_hiding_state_of(s1)
+        if ("goro_hiding" in state_sets and gh0 is not None and gh1 is not None
+                and gh0 != gh1 and s1.get("scene_phase") == "active_play"):
+            gh_states = state_sets["goro_hiding"]
+            if gh0 in gh_states and gh1 in gh_states:
+                tid = valid_maps["goro_hiding"].get((gh0, gh1))
+                if tid:
+                    record(l1_hits, tid, f"{case_name}:{f0}")
+                else:
+                    l1_violations.append(
+                        f"goro_hiding impossible transition {gh0} -> {gh1} at {case_name}:{f0}"
                     )
 
         # ---------------- Layer 1B: Input Guards -----------------------
@@ -591,6 +654,31 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
                 else:
                     record(guard_hits, "GUARD-REBOUND-DIR-HELD", f"{case_name}:{f0}")
 
+        # ---------------- Layer 1B (Suite 3): Item & Goro Guards -------
+        items0 = s0.get("items") or []
+        rem0 = s0.get("items_remaining")
+        rem1 = s1.get("items_remaining")
+        if st0 != "on_floor" and st1 != "on_floor" and items0 and rem0 is not None and rem1 is not None:
+            overlaps_item = any(
+                (not it.get("collected"))
+                and abs(m0["y"] - it["y"]) < 4.0
+                and abs(m0["x"] - it["x"]) <= 4.0
+                for it in items0
+            )
+            if overlaps_item:
+                if rem1 < rem0:
+                    guard_violations.append(f"GUARD-ITEM-NO-PICKUP-OFF-FLOOR picked up item in {st0} at {case_name}:{f0}")
+                else:
+                    record(guard_hits, "GUARD-ITEM-NO-PICKUP-OFF-FLOOR", f"{case_name}:{f0}")
+
+        if st0 == "on_floor" and gh0 == "hiding":
+            g0 = next((c for c in (s0.get("cats") or []) if c.get("kind") == "goro"), None)
+            if g0 and abs(g0["y"] - m1["y"]) <= 2.0 and abs((g0["x"] - 2.0) - m1["x"]) <= 4.5:
+                if (not s0.get("caught")) and s1.get("caught"):
+                    guard_violations.append(f"GUARD-GORO-HIDING-NO-CATCH caught Mappy while hiding at {case_name}:{f0}")
+                else:
+                    record(guard_hits, "GUARD-GORO-HIDING-NO-CATCH", f"{case_name}:{f0}")
+
         # ---------------- Layer 2: Equivalence Classes -----------------
         if st0 == "hop_off_ledge" and st1 in ("trampoline_dip", "fall_through"):
             record(l2_hits, "L2-TRAMP-HOP-OWN-FLOOR", f"{case_name}:{f0}")
@@ -733,6 +821,39 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
                 record(l2_hits, "L2-MW-DEFER-CLEAR", f"{case_name}:{f0}")
             if s0.get("caught"):
                 record(l2_hits, "L2-MW-DEFER-CAUGHT", f"{case_name}:{f0}")
+
+        # ---------------- Layer 2 (Suite 3): Goro + Item System --------
+        if rem0 is not None and rem1 is not None and rem1 < rem0 and s1.get("scene_phase") in ("active_play", "round_clear"):
+            bp0 = s0.get("item_blink_pair", -1)
+            bp1 = s1.get("item_blink_pair", -1)
+            if p0 is not None and p1 is not None and p1 > p0:
+                if s0.get("item_badge_showing"):
+                    record(l2_hits, "L2-ITEM-PAIR-COMPLETE-BADGE-BUSY", f"{case_name}:{f0}")
+                else:
+                    record(l2_hits, "L2-ITEM-PAIR-COMPLETE-BADGE", f"{case_name}:{f0}")
+            else:
+                if bp0 is not None and bp0 >= 0 and bp1 != bp0:
+                    record(l2_hits, "L2-ITEM-PAIR-BREAK", f"{case_name}:{f0}")
+                if bp1 is not None and bp1 >= 0:
+                    record(l2_hits, "L2-ITEM-PICKUP-SINGLE", f"{case_name}:{f0}")
+            if rem0 == 1 and rem1 == 0:
+                record(l2_hits, "L2-ITEM-LAST-CLEARS-ROUND", f"{case_name}:{f0}")
+
+        if gh0 == "hiding" and gh1 == "patrol":
+            record(l2_hits, "L2-GORO-HIDE-TIMEOUT-WALKOUT", f"{case_name}:{f0}")
+        if gh0 == "hiding" and gh1 == "surprised":
+            record(l2_hits, "L2-GORO-HIDE-SURPRISE-1000", f"{case_name}:{f0}")
+
+        g0 = next((c for c in (s0.get("cats") or []) if c.get("kind") == "goro"), None)
+        g1 = next((c for c in (s1.get("cats") or []) if c.get("kind") == "goro"), None)
+        if g0 and g1:
+            if (not s0.get("caught")) and s1.get("caught") and g0.get("state") == "walk" and abs(g0["y"] - m0["y"]) <= 2.0 and abs((g0["x"] - 1.0) - m0["x"]) <= 6.0:
+                record(l2_hits, "L2-GORO-CATCH-MAPPY", f"{case_name}:{f0}")
+            if g0.get("state") != "door_knockback" and g1.get("state") == "door_knockback":
+                goro_door_knocked = True
+            elif goro_door_knocked and g0.get("state") == "stunned" and g1.get("state") == "blinking":
+                record(l2_hits, "L2-GORO-KNOCKED-BY-DOOR", f"{case_name}:{f0}")
+                goro_door_knocked = False
 
     return {
         "l1_hits": l1_hits,

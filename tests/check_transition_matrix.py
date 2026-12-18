@@ -157,6 +157,26 @@ def check_analyzer_rules():
     check(any("goro_hiding impossible transition surprised -> hiding" in v for v in res_gh["l1_violations"]),
           f"goro_hiding impossible transition surprised -> hiding caught ({res_gh['l1_violations']})")
 
+    # 7. Suite 4: hurry_stage & gosenzo impossible transitions must be flagged.
+    f0_hs = make_frame(0, mappy_state="on_floor")
+    f1_hs = make_frame(1, mappy_state="on_floor")
+    f0_hs["round"] = 1; f1_hs["round"] = 1
+    f0_hs["lives"] = 2; f1_hs["lives"] = 2
+    f0_hs["hurry_stage"] = 0; f1_hs["hurry_stage"] = 2
+    res_hs = tm.analyze_trace("syn", [f0_hs, f1_hs], inps, {410, 411}, 410, set(), spec)
+    check(any("hurry_stage impossible transition 0 -> 2" in v for v in res_hs["l1_violations"]),
+          f"hurry_stage impossible transition 0 -> 2 caught ({res_hs['l1_violations']})")
+
+    f0_gos = make_frame(0, mappy_state="on_floor")
+    f1_gos = make_frame(1, mappy_state="on_floor")
+    f0_gos["round"] = 1; f1_gos["round"] = 1
+    f0_gos["lives"] = 2; f1_gos["lives"] = 2
+    f0_gos["gosenzo"] = {"active": True, "state": "stand", "x": 200.0, "y": 80.0}
+    f1_gos["gosenzo"] = {"active": True, "state": "ceiling_bounce", "x": 200.0, "y": 80.0}
+    res_gos = tm.analyze_trace("syn", [f0_gos, f1_gos], inps, {410, 411}, 410, set(), spec)
+    check(any("gosenzo impossible transition stand -> ceiling_bounce" in v for v in res_gos["l1_violations"]),
+          f"gosenzo impossible transition stand -> ceiling_bounce caught ({res_gos['l1_violations']})")
+
 
 def check_live_baseline():
     proc = subprocess.run([sys.executable, str(TOOL_PATH), "check"], cwd=ROOT, capture_output=True, text=True, timeout=180)

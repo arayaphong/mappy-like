@@ -1308,6 +1308,25 @@ python3 tools/pixel-diff.py --program reimpl/mappy --master name-entry --master-
 - การแก้: เพิ่ม `MansionWorld::step_item_popups_only(double dt_sec)` (`reimpl/src/world/mansion_world.hpp`, `mansion_world.cpp`) เพื่อเดินตัวนับป้ายคะแนนและสีป้ายตัวคูณโดยไม่รับของเพิ่ม แล้วเรียกคู่กับ `world_.catch_up_shown()` ในเฟรมแรกของ `PlayScene::RoundClear` (`reimpl/src/scenes/play_scene.cpp`)
 - ผล: `replays/s3-p` ตรงกับ MAME ครบ 1,273/1,273 เฟรมที่เทียบ และเคสผ่านด่านเดิมทั้งหมดผ่านโดยไม่ถดถอย
 
+### บั๊ก DT: ฟิสิกส์ แอนิเมชัน และลำดับวาดของ Gosenzo (`pilot-s4-gosenzo-chase` / `pilot-s4-gosenzo-ceil`)
+
+- อาการ: เมื่อเปิดเคสเทียบ MAME จริงให้ Gosenzo ตื่นจาก `Stand` ออกไล่ Mappy เป็นครั้งแรกในโปรเจกต์ พบความต่างสะสมหลายจุดตลอดวงจรชีวิตของ Gosenzo (จังหวะตื่น `1856`, การกลับด้าน `flip_h` ตอนเดินขวา, ขอบก้าวลงปล่อง `1906`, ท่าหมุนระหว่าง `ShaftFall`/`TrampolineDip`/`TrampolineRise`/`CeilingBounce`, จังหวะเล็งออกและค้าง 1 เฟรมที่ `2087`, โค้ง `BounceToFloor` 20 สเต็ปและท่าลงพื้น `2109`, การเทียบจับแบบจำนวนเต็มที่ `2238`, และลำดับวาดทับคลื่นไมโครเวฟที่ `2155`)
+- สาเหตุ: `GosenzoActor` เดิมยังใช้สูตรประมาณการที่ยังไม่เคยเทียบ pixel-diff กับ MAME หลังช่วงตกปล่องไฟ
+- การแก้ (`reimpl/src/world/gosenzo_actor.hpp`, `gosenzo_actor.cpp`, `mansion_world.cpp`): ใช้ตัวนับ `advance_walk_anim` / `advance_fall_anim` แบบเดียวกับ `CatActor`, ชดเชยขอบพื้น/ขอบปล่อง `+1.0`, เล็งออกก่อนเลื่อน `uy_` พร้อมค้าง 1 สเต็ป, ใช้โค้ง `BounceToFloor` 20 สเต็ป (`anim_pose_ = 0` ตอนลงพื้น), ใช้สูตร `CeilingBounce` แบบ `CatActor`, เทียบจับด้วย `std::floor` และวาด `gosenzo_` หลัง `microwave_` (พร้อมจำกัด `catch_grace_steps_` ให้ใช้เฉพาะตอนแมวจับ)
+- ผล: `pilot-s4-gosenzo-chase` (`410–2238`, 1,829 เฟรม) และ `pilot-s4-gosenzo-ceil` (`410–2130`, 1,721 เฟรม) ตรงกับ MAME 100% โดยไม่มีเฟรมข้าม
+
+### บั๊ก DU: Gosenzo เปิดประตูพลังต้องยิงคลื่นไมโครเวฟด้วย (`pilot-s4-gosenzo-chase` เฟรม 2148–2155)
+
+- อาการ: เมื่อ Gosenzo เดินชนประตูพลังที่ปิดอยู่บนชั้น 5 ใน MAME ประตูเปิดและยิงคลื่นไมโครเวฟออกมา (โดย Gosenzo ไม่ถูกคลื่นพัด) แต่ใน `reimpl/` เรียก `d.open_without_beam()` และใช้ระยะชน `wx_ + 14.0` สั้นไป 1 พิกเซล
+- การแก้: ปรับระยะชนประตูเป็น `whole_wx` (ซ้าย) / `whole_wx + 15.0` (ขวา) และเรียก `d.open()` ใน `reimpl/src/world/gosenzo_actor.cpp` (พร้อมอัปเดต unit test เก่าใน `tests/check_range_and_assets.py`)
+- ผล: `pilot-s4-gosenzo-chase` เฟรม `2148–2180` ตรงกับ MAME ทุกพิกเซล
+
+### บั๊ก DV: Gosenzo ไม่ชะงักเมื่อ Mappy เปิดประตูธรรมดากระแทกใส่ (`pilot-s4-gosenzo-door` เฟรม 1607–1624)
+
+- อาการ: ใน `reimpl/` เดิมมี `State::DoorPause` และ `on_door_slammed()` ทำให้ Gosenzo หยุดชะงัก 60 สเต็ปเมื่อถูกประตูกระแทก แต่ใน MAME (`$E6E7: CMPA #$38 -> BEQ $E721`) Gosenzo ไม่ชะงักและเดินทะลุประตูที่กำลังเหวี่ยงเข้ามาจับ Mappy ทันที
+- การแก้: ลบ `State::DoorPause` และ `on_door_slammed()` ออกจาก `gosenzo_actor.hpp`, `gosenzo_actor.cpp`, และ `mansion_world.cpp`
+- ผล: `pilot-s4-gosenzo-door` (`410–1624`, 1,215 เฟรม) ตรงกับ MAME 100% โดยไม่มีเฟรมข้าม
+
 ## บั๊กที่ยังไม่แก้
 
 ### เจอในรอบ batch เดียวกัน (ยังไม่แยกเป็นบั๊กใหม่)

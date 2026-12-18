@@ -1,0 +1,13 @@
+# A recorded game (tools/replay-check.py)
+name: replay-pilot-s4-gosenzo-stand
+scenario: replays/pilot-s4-gosenzo-stand
+mame_poke:
+  - "1445:13B8=01,13B0=FB"
+  - "1595:13B8=01,13B0=FB"
+  - "1635:2001=00,2002=D5,2004=40,1389=D8,138A=00"
+compare: poke-master
+compared: [410-1634, 1636-1675]
+skip:
+  - {frame: "1635", reason: "เฟรมที่ poke เลื่อนจอ"}
+cat_choices: tests/masters/replay-pilot-s4-gosenzo-stand.cat-choices
+reimpl_poke: "1034:hurry=5,252,0;1184:hurry=5,252,0;1225:mappy=212,80,1"

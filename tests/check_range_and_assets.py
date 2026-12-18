@@ -429,8 +429,8 @@ def check_gosenzo_interactions():
     crossed_door = any(s["gosenzo"]["x"] < 350 for s in after_poke[:50])
     wave_started = any(s["microwave"]["active"] for s in after_poke)
     caught_early = any(s["caught"] for s in after_poke[:50])
-    check(rc == 0 and door_opened and crossed_door and not wave_started and not caught_early,
-          f"Gosenzo opens a power door and crosses without firing a wave (opened={door_opened}, "
+    check(rc == 0 and door_opened and crossed_door and wave_started and not caught_early,
+          f"Gosenzo opens a power door, fires its wave, and crosses unharmed (opened={door_opened}, "
           f"crossed={crossed_door}, wave={wave_started}, exit={rc})")
 
     rc, states = run(setup + ";300:trapopen=0,0,0;300:gos=320,80,-1", 12, frames=430)

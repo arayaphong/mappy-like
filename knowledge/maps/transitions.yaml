@@ -305,6 +305,98 @@ layer1_state_machines:
         summary: "Goro หมดเวลาตกใจ 90 เฟรม แล้วกลับมาเดินลาดตระเวนต่อ"
         rom_evidence: ["states.yaml goro surprise timer 90 -> patrol ($C47E)"]
 
+  # ---------------- Suite 4: Meowky AI + Chimney + Hurry-Up + Gosenzo ----------------
+  - id: hurry_stage
+    suite: 4
+    title: "Closed state machine ของระดับเร่งเวลา Hurry-Up ในหนึ่งชีวิต (0 -> 1 -> 2)"
+    states: [0, 1, 2]
+    valid_transitions:
+      - id: HURRY-L1-0-TO-1
+        from: 0
+        to: 1
+        summary: "เข้าสู่ Hurry-Up ระยะ 1 (ขึ้นป้าย HURRY เพลงเร็วขึ้น แมวเดินเร็วขึ้น)"
+        rom_evidence: ["states.yaml hurry.stage 0 -> 1"]
+      - id: HURRY-L1-1-TO-2
+        from: 1
+        to: 2
+        summary: "เข้าสู่ Hurry-Up ระยะ 2 (ปล่อยเหรียญ Gosenzo ลงจากปล่องไฟ)"
+        rom_evidence: ["states.yaml hurry.stage 1 -> 2"]
+
+  - id: gosenzo
+    suite: 4
+    title: "Closed state machine ของเหรียญ Gosenzo (ผูกตรงกับ GosenzoActor::State)"
+    actor_header: reimpl/src/world/gosenzo_actor.hpp
+    enum_name: State
+    states:
+      - inactive
+      - walk
+      - hop_off_ledge
+      - shaft_fall
+      - trampoline_dip
+      - trampoline_rise
+      - ceiling_bounce
+      - bounce_to_floor
+      - stand
+    excluded_states:
+      - state: trap_fall
+        reason: "พื้นกับดักอยู่ในชุด 5 (Bell + TrapFloor + BonusRound)"
+    valid_transitions:
+      - id: GOS-L1-SPAWN-CHIMNEY
+        from: inactive
+        to: shaft_fall
+        summary: "Gosenzo ถูกปล่อยลงมาจากปล่องไฟใต้หลังคาเมื่อเข้า Hurry-Up ระยะ 2"
+        rom_evidence: ["GosenzoActor::spawn -> enter_chimney_drop"]
+      - id: GOS-L1-CHIMNEY-LAND-STAND
+        from: shaft_fall
+        to: stand
+        summary: "Gosenzo ตกจากปล่องไฟลงถึงพื้นแล้วหยุดรอหมดตัวนับก่อนออกไล่"
+        rom_evidence: ["GosenzoActor::update ShaftFall chimney_drop -> Stand"]
+      - id: GOS-L1-STAND-TO-WALK
+        from: stand
+        to: walk
+        summary: "Gosenzo หมดเวลารอแล้วเริ่มเดินไล่ Mappy"
+        rom_evidence: ["GosenzoActor::update Stand -> Walk"]
+      - id: GOS-L1-WALK-TO-HOP
+        from: walk
+        to: hop_off_ledge
+        summary: "Gosenzo ก้าวลงขอบปล่องแทรมโพลีน"
+        rom_evidence: ["GosenzoActor::update Walk -> HopOffLedge"]
+      - id: GOS-L1-HOP-TO-FALL
+        from: hop_off_ledge
+        to: shaft_fall
+        summary: "Gosenzo จบโค้งก้าวลงปล่องแล้วตกลงในปล่อง"
+        rom_evidence: ["GosenzoActor::update HopOffLedge -> ShaftFall"]
+      - id: GOS-L1-FALL-TO-DIP
+        from: shaft_fall
+        to: trampoline_dip
+        summary: "Gosenzo ตกลงกระทบแทรมโพลีน (ไม่เพิ่มความสึก)"
+        rom_evidence: ["GosenzoActor::update ShaftFall -> TrampolineDip"]
+      - id: GOS-L1-DIP-TO-RISE
+        from: trampoline_dip
+        to: trampoline_rise
+        summary: "Gosenzo เด้งขึ้นจากแทรมโพลีน"
+        rom_evidence: ["GosenzoActor::step_dip -> TrampolineRise"]
+      - id: GOS-L1-RISE-TO-BOUNCE
+        from: trampoline_rise
+        to: bounce_to_floor
+        summary: "Gosenzo พุ่งออกจากปล่องเข้าหาชั้นเป้าหมาย"
+        rom_evidence: ["GosenzoActor::update TrampolineRise -> BounceToFloor"]
+      - id: GOS-L1-BOUNCE-TO-WALK
+        from: bounce_to_floor
+        to: walk
+        summary: "Gosenzo ลงพื้นหลังออกจากปล่องแล้วเดินไล่ต่อ"
+        rom_evidence: ["GosenzoActor::update BounceToFloor -> Walk"]
+      - id: GOS-L1-RISE-TO-CEILING
+        from: trampoline_rise
+        to: ceiling_bounce
+        summary: "Gosenzo เด้งชนเพดานปล่อง"
+        rom_evidence: ["GosenzoActor::update TrampolineRise -> CeilingBounce"]
+      - id: GOS-L1-CEILING-TO-FALL
+        from: ceiling_bounce
+        to: shaft_fall
+        summary: "Gosenzo ตกลงปล่องหลังเด้งเพดาน"
+        rom_evidence: ["GosenzoActor::update CeilingBounce -> ShaftFall"]
+
 layer1_input_guards:
   - id: GUARD-FLOOR-MOVE-LEFT
     state: on_floor
@@ -458,6 +550,28 @@ layer1_input_guards:
     kind: guarded
     summary: "Mappy เดินชนตำแหน่ง Goro ขณะ Goro ซ่อนหลังของสะสม: ห้ามจับ Mappy และต้องให้โบนัส 1,000 แทน"
     rom_evidence: ["states.yaml goro hiding behind item -> +1000 surprise instead of catch ($C45A)"]
+  # ---------------- Suite 4: Meowky AI + Chimney + Hurry-Up + Gosenzo Guards ----------------
+  - id: GUARD-MEOWKY-AIR-NO-CATCH
+    suite: 4
+    state: in_shaft
+    stimulus: overlap_meowky
+    kind: guarded
+    summary: "Mappy อยู่ในปล่อง/กลางอากาศแล้วซ้อนตำแหน่ง Meowky: Meowky ห้ามจับ Mappy กลางอากาศ"
+    rom_evidence: ["states.yaml mappy.caught by Meowky (Walk on floor only)"]
+  - id: GUARD-MEOWKY-STUNNED-NO-CATCH
+    suite: 4
+    state: on_floor
+    stimulus: overlap_stunned_meowky
+    kind: guarded
+    summary: "Mappy เดินผ่าน Meowky ที่กำลังมึนหรือกะพริบ (stunned/blinking): ห้ามจับ Mappy"
+    rom_evidence: ["CatActor::check_catch_mappy Walk only"]
+  - id: GUARD-GOSENZO-STAND-NO-CATCH
+    suite: 4
+    state: on_floor
+    stimulus: overlap_standing_gosenzo
+    kind: guarded
+    summary: "Mappy ซ้อนตำแหน่ง Gosenzo ขณะ Gosenzo ยืนรอหลังลงจากปล่องไฟ (stand): ห้ามจับ Mappy"
+    rom_evidence: ["GosenzoActor::update skips catch in Stand ($C13A)"]
 
 layer2_equivalence_classes:
   - id: L2-TRAMP-HOP-OWN-FLOOR
@@ -655,3 +769,64 @@ layer2_equivalence_classes:
     category: goro_behavior
     summary: "Goro ถูกประตูกระแทกเข้าสู่ door_knockback -> stunned -> blinking"
     rom_evidence: ["states.yaml goro door knockback"]
+  # ---------------- Suite 4: Meowky AI + Chimney + Hurry-Up + Gosenzo ----------------
+  - id: L2-MEOWKY-CATCH-MAPPY
+    suite: 4
+    category: meowky_ai
+    summary: "Meowky ในสถานะเดินปกติจับ Mappy บนพื้น"
+    rom_evidence: ["states.yaml mappy.caught by Meowky ($C276)"]
+  - id: L2-MEOWKY-AIMED-EXIT
+    suite: 4
+    category: meowky_ai
+    summary: "Meowky เล็งทิศออกระหว่างเด้งขึ้น (trampoline_rise -> aimed_rise -> bounce_to_floor)"
+    rom_evidence: ["CatActor::update_live AimedRise -> BounceToFloor"]
+  - id: L2-MEOWKY-CEILING-BOUNCE
+    suite: 4
+    category: meowky_ai
+    summary: "Meowky เด้งชนเพดานปล่องแล้วตกลงมา (ceiling_bounce -> shaft_fall)"
+    rom_evidence: ["CatActor::update_live CeilingBounce -> ShaftFall"]
+  - id: L2-MEOWKY-WALL-REBOUND
+    suite: 4
+    category: meowky_ai
+    summary: "Meowky พุ่งออกจากปล่องชนประตู/ผนังแล้วเด้งกลับเข้าปล่อง (wall_rebound -> shaft_fall)"
+    rom_evidence: ["CatActor::update_live WallRebound -> ShaftFall"]
+  - id: L2-CHIMNEY-RESPAWN-LAND
+    suite: 4
+    category: chimney_respawn
+    summary: "แมวที่ถูกคลื่นไมโครเวฟพัดรอใน chimney_wait แล้วตกลงปล่องไฟกลับลงมาเดินบนพื้น"
+    rom_evidence: ["CatActor ChimneyWait -> ShaftFall -> Walk"]
+  - id: L2-HURRY-PHASE1-SPEEDUP
+    suite: 4
+    category: hurry_and_gosenzo
+    summary: "เข้าสู่ Hurry-Up ระยะ 1 (hurry_stage 0 -> 1) ระหว่างเล่นจริง"
+    rom_evidence: ["states.yaml hurry.stage 0 -> 1"]
+  - id: L2-HURRY-PHASE2-GOSENZO
+    suite: 4
+    category: hurry_and_gosenzo
+    summary: "เข้าสู่ Hurry-Up ระยะ 2 (hurry_stage 1 -> 2) และปล่อย Gosenzo ลงจากปล่องไฟ"
+    rom_evidence: ["states.yaml hurry.stage 1 -> 2, GosenzoActor::spawn"]
+  - id: L2-GOSENZO-CATCH-FLOOR
+    suite: 4
+    category: hurry_and_gosenzo
+    summary: "Gosenzo จับ Mappy บนพื้นขณะเดินไล่"
+    rom_evidence: ["states.yaml mappy.caught by Gosenzo ($C1DE)"]
+  - id: L2-GOSENZO-CATCH-AIR
+    suite: 4
+    category: hurry_and_gosenzo
+    summary: "Gosenzo จับ Mappy กลางอากาศในปล่อง (ต่างจาก Meowky ที่จับได้เฉพาะบนพื้น)"
+    rom_evidence: ["GosenzoActor::update shaft catch |dy| <= 4 ($C1DE)"]
+  - id: L2-GOSENZO-OPEN-POWER-DOOR-FIRES-BEAM
+    suite: 4
+    category: hurry_and_gosenzo
+    summary: "Gosenzo เดินชนประตูพลังที่ปิดอยู่แล้วเปิดออกพร้อมยิงคลื่นไมโครเวฟ (โดยตัว Gosenzo เองไม่ถูกคลื่นพัด)"
+    rom_evidence: ["pilot-s4-gosenzo-chase 2148-2155 (MAME verified: Gosenzo opens power door -> beam fires)"]
+  - id: L2-GOSENZO-IMMUNE-DOOR-SLAM
+    suite: 4
+    category: hurry_and_gosenzo
+    summary: "Mappy เปิดประตูธรรมดากระแทกใส่ Gosenzo: Gosenzo ไม่มึนและไม่ชะงัก ยังคงเดินทะลุต่อไป"
+    rom_evidence: ["$E6E7: CMPA #$38 -> BEQ $E721 (pilot-s4-gosenzo-door 1607-1620 MAME verified)"]
+  - id: L2-GOSENZO-TRAMP-NO-WEAR
+    suite: 4
+    category: hurry_and_gosenzo
+    summary: "Gosenzo เด้งบนแทรมโพลีนโดยไม่เพิ่มระดับความสึกของแทรมโพลีน"
+    rom_evidence: ["GosenzoActor::step_dip bounces unchanged"]

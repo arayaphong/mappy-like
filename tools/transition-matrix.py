@@ -301,6 +301,7 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
     mw_swept_goro = False
     door_knocked_cats = set()    # cat indices that entered door_knockback -> stunned -> blinking
     goro_door_knocked = False
+    chimney_dropping_cats = set()
     had_pairs_before_respawn = False
     prev_lives = None
     prev_round = None
@@ -325,6 +326,7 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
             mw_swept_goro = False
             door_knocked_cats.clear()
             goro_door_knocked = False
+            chimney_dropping_cats.clear()
             continue
 
         m0 = s0.get("mappy")
@@ -346,6 +348,7 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
             mw_swept_goro = False
             door_knocked_cats.clear()
             goro_door_knocked = False
+            chimney_dropping_cats.clear()
             continue
 
         prev_fall_origin = fall_origin_kind
@@ -513,6 +516,42 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
                         f"goro_hiding impossible transition {gh0} -> {gh1} at {case_name}:{f0}"
                     )
 
+        # ---------------- Layer 1A: Hurry-Up stage (Suite 4) -----------
+        hs0 = s0.get("hurry_stage")
+        hs1 = s1.get("hurry_stage")
+        if ("hurry_stage" in state_sets and hs0 is not None and hs1 is not None
+                and hs0 != hs1 and s0.get("scene_phase") == "active_play"
+                and s1.get("scene_phase") == "active_play"
+                and s0.get("round") == s1.get("round") and s0.get("lives") == s1.get("lives")):
+            hs_states = state_sets["hurry_stage"]
+            if hs0 in hs_states and hs1 in hs_states:
+                tid = valid_maps["hurry_stage"].get((hs0, hs1))
+                if tid:
+                    record(l1_hits, tid, f"{case_name}:{f0}")
+                else:
+                    l1_violations.append(
+                        f"hurry_stage impossible transition {hs0} -> {hs1} at {case_name}:{f0}"
+                    )
+
+        # ---------------- Layer 1A: Gosenzo state machine (Suite 4) ----
+        gos0 = s0.get("gosenzo")
+        gos1 = s1.get("gosenzo")
+        gs0 = gos0.get("state") if gos0 else None
+        gs1 = gos1.get("state") if gos1 else None
+        if ("gosenzo" in state_sets and gs0 is not None and gs1 is not None
+                and gs0 != gs1 and s0.get("scene_phase") == "active_play"
+                and s1.get("scene_phase") == "active_play"
+                and s0.get("round") == s1.get("round") and s0.get("lives") == s1.get("lives")):
+            gs_states = state_sets["gosenzo"]
+            if gs0 in gs_states and gs1 in gs_states:
+                tid = valid_maps["gosenzo"].get((gs0, gs1))
+                if tid:
+                    record(l1_hits, tid, f"{case_name}:{f0}")
+                else:
+                    l1_violations.append(
+                        f"gosenzo impossible transition {gs0} -> {gs1} at {case_name}:{f0}"
+                    )
+
         # ---------------- Layer 1B: Input Guards -----------------------
         door_moved_by_mappy = mappy_triggered_door(s0, s1)
 
@@ -678,6 +717,50 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
                     guard_violations.append(f"GUARD-GORO-HIDING-NO-CATCH caught Mappy while hiding at {case_name}:{f0}")
                 else:
                     record(guard_hits, "GUARD-GORO-HIDING-NO-CATCH", f"{case_name}:{f0}")
+
+        # ---------------- Layer 1B (Suite 4): Meowky & Gosenzo Guards --
+        cats0 = s0.get("cats") or []
+        cats1 = s1.get("cats") or []
+        gosenzo_near = (
+            gos0 is not None and gos0.get("active")
+            and abs(gos0["y"] - m0["y"]) <= 6.0 and abs(gos0["x"] - m0["x"]) <= 6.0
+        )
+        if st0 in ("shaft_fall", "trampoline_dip", "trampoline_rise", "bounce_to_floor", "ceiling_bounce") and st1 != "on_floor" and not gosenzo_near:
+            overlaps_meowky_air = any(
+                c.get("kind") == "meowky" and c.get("active")
+                and abs(c["y"] - m0["y"]) <= 4.0 and abs((c["x"] - 2.0) - m0["x"]) <= 4.0
+                for c in cats0
+            )
+            if overlaps_meowky_air:
+                if (not s0.get("caught")) and s1.get("caught"):
+                    guard_violations.append(f"GUARD-MEOWKY-AIR-NO-CATCH caught Mappy in {st0} at {case_name}:{f0}")
+                else:
+                    record(guard_hits, "GUARD-MEOWKY-AIR-NO-CATCH", f"{case_name}:{f0}")
+
+        if st0 == "on_floor":
+            walking_cat_near = any(
+                c.get("active") and c.get("state") == "walk"
+                and abs(c["y"] - m0["y"]) <= 2.0 and abs((c["x"] - 2.0) - m0["x"]) <= 6.0
+                for c in cats0
+            )
+            if not gosenzo_near:
+                overlaps_stunned = any(
+                    c.get("kind") == "meowky" and c.get("active")
+                    and c.get("state") in ("stunned", "blinking")
+                    and abs(c["y"] - m0["y"]) <= 2.0 and abs((c["x"] - 2.0) - m0["x"]) <= 4.0
+                    for c in cats0
+                )
+                if overlaps_stunned and not walking_cat_near:
+                    if (not s0.get("caught")) and s1.get("caught"):
+                        guard_violations.append(f"GUARD-MEOWKY-STUNNED-NO-CATCH caught Mappy while stunned at {case_name}:{f0}")
+                    else:
+                        record(guard_hits, "GUARD-MEOWKY-STUNNED-NO-CATCH", f"{case_name}:{f0}")
+
+            if gos0 and gos0.get("state") == "stand" and abs(gos0["y"] - m0["y"]) <= 2.0 and abs(gos0["x"] - (m0["x"] + 1.0)) <= 4.0 and not walking_cat_near:
+                if (not s0.get("caught")) and s1.get("caught"):
+                    guard_violations.append(f"GUARD-GOSENZO-STAND-NO-CATCH caught Mappy while {gos0['state']} at {case_name}:{f0}")
+                else:
+                    record(guard_hits, "GUARD-GOSENZO-STAND-NO-CATCH", f"{case_name}:{f0}")
 
         # ---------------- Layer 2: Equivalence Classes -----------------
         if st0 == "hop_off_ledge" and st1 in ("trampoline_dip", "fall_through"):
@@ -854,6 +937,53 @@ def analyze_trace(case_name, states, step_inputs, compared_frames, master_start,
             elif goro_door_knocked and g0.get("state") == "stunned" and g1.get("state") == "blinking":
                 record(l2_hits, "L2-GORO-KNOCKED-BY-DOOR", f"{case_name}:{f0}")
                 goro_door_knocked = False
+
+        # ---------------- Layer 2 (Suite 4): Meowky AI, Chimney, Hurry, Gosenzo
+        if len(cats0) == len(cats1):
+            for c0, c1 in zip(cats0, cats1):
+                cs0, cs1 = c0.get("state"), c1.get("state")
+                if c0.get("kind") == "meowky":
+                    if ((not s0.get("caught")) and s1.get("caught")
+                            and cs0 == "walk" and st0 == "on_floor"
+                            and abs(c0["y"] - m0["y"]) <= 2.0 and abs((c0["x"] - 2.0) - m0["x"]) <= 6.0):
+                        record(l2_hits, "L2-MEOWKY-CATCH-MAPPY", f"{case_name}:{f0}")
+                    if cs0 == "aimed_rise" and cs1 == "bounce_to_floor":
+                        record(l2_hits, "L2-MEOWKY-AIMED-EXIT", f"{case_name}:{f0}")
+                    if cs0 == "ceiling_bounce" and cs1 == "shaft_fall":
+                        record(l2_hits, "L2-MEOWKY-CEILING-BOUNCE", f"{case_name}:{f0}")
+                    if cs0 == "wall_rebound" and cs1 == "shaft_fall":
+                        record(l2_hits, "L2-MEOWKY-WALL-REBOUND", f"{case_name}:{f0}")
+                if cs0 == "chimney_wait" and cs1 == "shaft_fall":
+                    chimney_dropping_cats.add((c0.get("kind"), round(c0["x"])))
+                elif cs0 == "shaft_fall" and cs1 in ("idle", "walk") and chimney_dropping_cats:
+                    record(l2_hits, "L2-CHIMNEY-RESPAWN-LAND", f"{case_name}:{f0}")
+                    chimney_dropping_cats.clear()
+
+        if hs0 == 0 and hs1 == 1 and s1.get("scene_phase") == "active_play":
+            record(l2_hits, "L2-HURRY-PHASE1-SPEEDUP", f"{case_name}:{f0}")
+        if hs0 == 1 and hs1 == 2 and s1.get("scene_phase") == "active_play":
+            record(l2_hits, "L2-HURRY-PHASE2-GOSENZO", f"{case_name}:{f0}")
+
+        if gos0 and gos1 and gos0.get("active"):
+            if (not s0.get("caught")) and s1.get("caught") and gs0 not in ("stand", "door_pause", "inactive"):
+                if st0 == "on_floor" and gs0 == "walk" and abs(gos0["y"] - m0["y"]) <= 3.0 and abs(gos0["x"] - m0["x"]) <= 6.0:
+                    record(l2_hits, "L2-GOSENZO-CATCH-FLOOR", f"{case_name}:{f0}")
+                elif st0 != "on_floor" and abs(gos0["y"] - m0["y"]) <= 6.0 and abs(gos0["x"] - m0["x"]) <= 6.0:
+                    record(l2_hits, "L2-GOSENZO-CATCH-AIR", f"{case_name}:{f0}")
+            if gs0 == "walk" and len(doors0) == len(doors1):
+                for a, b in zip(doors0, doors1):
+                    if a.get("power") and a.get("closed") and b.get("opening") and not b.get("mappy_req"):
+                        if abs((a["y"] + 8.0) - gos0["y"]) <= 3.0 and abs(a["x"] - gos0["x"]) <= 20.0:
+                            record(l2_hits, "L2-GOSENZO-OPEN-POWER-DOOR-FIRES-BEAM", f"{case_name}:{f0}")
+            if gs0 == "walk" and gs1 == "walk" and len(doors0) == len(doors1):
+                for a, b in zip(doors0, doors1):
+                    if (not a.get("power")) and a.get("closed") and b.get("opening") and b.get("mappy_req"):
+                        if abs((a["y"] + 8.0) - gos0["y"]) <= 3.0 and abs(a["x"] - gos0["x"]) <= 24.0:
+                            record(l2_hits, "L2-GOSENZO-IMMUNE-DOOR-SLAM", f"{case_name}:{f0}")
+            if gs0 == "trampoline_dip" and gs1 == "trampoline_rise" and len(tr0) == len(tr1):
+                for t0, t1 in zip(tr0, tr1):
+                    if abs(t0["x"] - gos0["x"]) <= 12.0 and t1["bounces"] == t0["bounces"]:
+                        record(l2_hits, "L2-GOSENZO-TRAMP-NO-WEAR", f"{case_name}:{f0}")
 
     return {
         "l1_hits": l1_hits,

@@ -19,6 +19,39 @@
 
 ## บันทึก
 
+### 2026-12-18: จบ Transition Matrix 2 ชั้น ชุด 4 (`Meowky AI + Chimney + Hurry-Up + Gosenzo`) ครบ 100% + แก้บั๊ก `DT`–`DV`
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `080ca5d`
+**ทำอะไรไป**
+- เพิ่มสเปก Transition Matrix ชุด 4 (`Meowky AI + Chimney + Hurry-Up + Gosenzo`) ใน `knowledge/maps/transitions.yaml`, ตัวตรวจจับใน `tools/transition-matrix.py` และ unit test สังเคราะห์ใน `tests/check_transition_matrix.py`:
+  - Layer 1A: `hurry_stage` (`0/1/2`, 2 valid + 4 impossible) และ `gosenzo` (`9` สถานะผูกตรงกับ `GosenzoActor::State`, 11 valid + 61 impossible; เว้น `trap_fall` ไว้ชุด 5)
+  - Layer 1B: `GUARD-MEOWKY-AIR-NO-CATCH`, `GUARD-MEOWKY-STUNNED-NO-CATCH`, `GUARD-GOSENZO-STAND-NO-CATCH`
+  - Layer 2: 12 equivalence classes (`L2-MEOWKY-CATCH-MAPPY`, `L2-MEOWKY-AIMED-EXIT`, `L2-MEOWKY-CEILING-BOUNCE`, `L2-MEOWKY-WALL-REBOUND`, `L2-CHIMNEY-RESPAWN-LAND`, `L2-HURRY-PHASE1-SPEEDUP`, `L2-HURRY-PHASE2-GOSENZO`, `L2-GOSENZO-CATCH-FLOOR`, `L2-GOSENZO-CATCH-AIR`, `L2-GOSENZO-OPEN-POWER-DOOR-FIRES-BEAM`, `L2-GOSENZO-IMMUNE-DOOR-SLAM`, `L2-GOSENZO-TRAMP-NO-WEAR`)
+- เพิ่มเคส MAME-verified ใหม่ 4 เคสเพื่อปิดทุกช่องของ Gosenzo ที่ไม่เคยถูกเทียบ MAME มาก่อน:
+  - `replay-pilot-s4-gosenzo-chase` (`410–2238`, 1,829/1,829 เฟรมตรงกับ MAME ไม่มีเฟรมข้าม): Gosenzo ปล่อยจากปล่องไฟ, `stand -> walk`, `hop_off_ledge`, `shaft_fall`, `trampoline_dip/rise`, `bounce_to_floor`, เปิดประตูพลังยิงคลื่น, และจับ Mappy กลางอากาศ
+  - `replay-pilot-s4-gosenzo-ceil` (`410–2130`, 1,721/1,721 เฟรมตรงกับ MAME ไม่มีเฟรมข้าม): Gosenzo เด้งเพดาน (`trampoline_rise -> ceiling_bounce -> shaft_fall`)
+  - `replay-pilot-s4-gosenzo-door` (`410–1624`, 1,215/1,215 เฟรมตรงกับ MAME ไม่มีเฟรมข้าม): Mappy เปิดประตูธรรมดากระแทกใส่ Gosenzo แต่ Gosenzo เดินทะลุเข้ามาจับบนพื้น
+  - `replay-pilot-s4-gosenzo-stand` (`410–1675`, 1,265/1,265 เฟรมที่เทียบตรงกับ MAME): Mappy เดินผ่าน Gosenzo ขณะ `stand` โดยไม่ถูกจับ
+- **พบและแก้บั๊กจริง 3 ชุด (`DT`, `DU`, `DV`)** (บันทึกใน `docs/name-entry-play-fixes.md`):
+  - `DT`: แก้ฟิสิกส์/แอนิเมชัน/ลำดับวาดของ `GosenzoActor` (`advance_walk_anim`, `advance_fall_anim`, layout offset `+1.0`, aim-before-move, `BounceToFloor` 20 สเต็ป, `CeilingBounce`, whole-pixel catch check, วาดทับหน้า `microwave_`, และจำกัด `catch_grace_steps_` เฉพาะแมว)
+  - `DU`: แก้ให้ Gosenzo เปิดประตูพลังแล้ว **ยิงคลื่นไมโครเวฟ** (`d.open()` แทน `d.open_without_beam()`) ตรงกับ MAME พร้อมอัปเดต unit test เก่าใน `tests/check_range_and_assets.py`
+  - `DV`: ลบ `State::DoorPause` และ `on_door_slammed()` ที่ไม่มีในเกมต้นฉบับออก เพราะใน MAME Gosenzo เดินทะลุประตูที่เหวี่ยงกระแทกโดยไม่ชะงัก
+- อัปเดต `tests/cases/coverage/transitions-baseline.txt` (`61/61`, `27/27`, `53/53`, `0` violations across 53 MAME cases), `tests/cases/coverage/baseline.txt` (C5 `2071/2246 = 92.2%`, C6 `1690/2072 = 81.6%` across 54 cases) และสถานะใน `docs/transition-matrix-plan.md` (`4 / 5 ชุด` เสร็จ 100%)
+**ตรวจแล้ว**
+- `python3 tests/check_transition_matrix.py`: ผ่าน (`61/61`, `27/27`, `53/53`, `0` violations)
+- `python3 tests/check_coverage.py --with-mame`: ผ่าน (`54` เคส, C5 `2071/2246`, C6 `1690/2072`)
+- `make test-attract`: ผ่านทั้งหมด
+- `python3 tests/check_range_and_assets.py`: ผ่านทั้งหมด (79 ไฟล์ C++ สะอาด, เทียบ pixel-diff/poke-master ครบทั้ง 54 เคส + sound + unit tests)
+- `python3 tests/check_trace_state.py`, `check_state_catalog.py`, `check_scenarios.py`, `check_rom_probe.py`, `git diff --check`: ผ่านทั้งหมด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- เหลือชุดสุดท้ายคือ **ชุด 5 (`Bell + TrapFloor + BonusRound`)** ยังไม่เริ่ม
+- ยังไม่ได้ push ขึ้น `origin/reimpl` (รอเจ้าของงานสั่ง)
+**ข้อควรรู้**
+- เมื่อจบชุด 5 ครบทั้ง 5 ชุดแล้ว ให้ประกาศ **"พร้อมสำหรับการทำชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนา"** ตามหมุดหมายใน `docs/transition-matrix-plan.md`
+**งานถัดไป** เริ่มทำ Transition Matrix 2 ชั้น **ชุด 5: `Bell + TrapFloor + BonusRound`**
+
+— ลายเซ็น: Gemini 4 Neon (Google DeepMind) ผ่าน Antigravity, 2026-12-18, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
 ### 2026-12-18: จบ Transition Matrix 2 ชั้น ชุด 3 (`Goro + Item System`) ครบ 100% + แก้บั๊ก `DS`
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `4e34795`

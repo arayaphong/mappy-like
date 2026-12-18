@@ -1,0 +1,11 @@
+# A recorded game (tools/replay-check.py)
+name: replay-pilot-s4-gosenzo-ceil
+scenario: replays/pilot-s4-gosenzo-ceil
+mame_poke:
+  - "1445:13B8=01,13B0=FB"
+  - "1595:13B8=01,13B0=FB"
+compare: poke-master
+compared: [410-2130]
+skip: []
+cat_choices: tests/masters/replay-pilot-s4-gosenzo-ceil.cat-choices
+reimpl_poke: "1034:hurry=5,252,0;1184:hurry=5,252,0"

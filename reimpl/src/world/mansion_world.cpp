@@ -229,15 +229,6 @@ void MansionWorld::open_door(std::size_t door_index) {
     if (!door.is_power()) {
         const int swing_dir = door.opens_right() ? 1 : -1;
         knock_cats_at_door(door, swing_dir);
-        if (gosenzo_.is_active()) {
-            const bool same_floor = std::abs(gosenzo_.uy() - (door.uy() + 8.0)) < 6.0;
-            const bool in_swing = (swing_dir > 0)
-                                ? (gosenzo_.wx() >= door.wx() - 4.0 && gosenzo_.wx() <= door.wx() + 24.0)
-                                : (gosenzo_.wx() <= door.wx() + 28.0 && gosenzo_.wx() >= door.wx() - 16.0);
-            if (same_floor && in_swing) {
-                gosenzo_.on_door_slammed();
-            }
-        }
     }
 }
 
@@ -702,9 +693,9 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
                     mappy_.uy(),
                     !mappy_.is_on_floor(),
                     mappy_caught_);
-    if (!caught_before_cats && mappy_caught_ && catch_grace_enabled_) {
+    if (!caught_before_cats && mappy_caught_ && catch_grace_enabled_ && cat_ctx.caught_by_cat) {
         catch_grace_steps_ = 1;
-        catch_recheck_ = cat_ctx.caught_by_cat;
+        catch_recheck_ = true;
         catch_cat_wx_ = cat_ctx.caught_cat_wx;
         catch_cat_uy_ = cat_ctx.caught_cat_uy;
     }
@@ -1177,8 +1168,8 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
                 cat.emit_draw(out, cam);
             }
         }
-        gosenzo_.emit_draw(out, cam);
         microwave_.emit_draw(out, cam);
+        gosenzo_.emit_draw(out, cam);
         // The bells come up with the items.
         for (const Bell& bell : bells_) {
             if (items_shown_) {

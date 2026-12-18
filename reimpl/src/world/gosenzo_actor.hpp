@@ -27,7 +27,6 @@ public:
         TrampolineRise,
         CeilingBounce,
         BounceToFloor,
-        DoorPause,
         Stand,
         TrapFall,  // dropped through an open trap floor
     };
@@ -44,7 +43,6 @@ public:
                 bool mappy_in_air,
                 bool& mappy_caught_out);
 
-    void on_door_slammed();
     // Walking onto an open trap floor: it drops to land_uy, then stands 60 steps.
     void begin_trap_fall(double land_uy);
     void test_place_walking(double wx, double uy, int dir);
@@ -63,6 +61,13 @@ private:
     void step_dip(std::vector<Trampoline>& trampolines);
     const FloorSegment* find_floor_at(const MansionLayout& layout, double wx, double uy) const;
     void count_wait_step();
+    void advance_fall_anim();
+    void advance_walk_anim();
+    void step_walk(double dt_sec,
+                   const MansionLayout& layout,
+                   std::vector<Door>& doors,
+                   double mappy_wx,
+                   double mappy_uy);
     void enter_chimney_drop();
 
     State state_ = State::Inactive;
@@ -89,6 +94,9 @@ private:
     // One counter for the stand after the chimney and after a door: it also
     // runs down every step of a fall, and he walks when it reaches zero.
     int wait_steps_ = 0;
+    int anim_pose_ = 4;
+    bool anim_flip_ = false;
+    int rise_aim_dir_ = 0;
     bool skip_wait_step_ = false;
     double trap_land_uy_ = 240.0;
     // After a ceiling bounce he leaves the shaft only at its top floor.

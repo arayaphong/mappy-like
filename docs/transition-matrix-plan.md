@@ -1,6 +1,6 @@
 # แผนและสถาปัตยกรรม Transition Matrix 2 ชั้น (MAME-Verified Coverage)
 
-สถานะ: **เริ่มใช้งาน (Pilot ชุด `Mappy + Trampoline + Input Guards`)** (2026-12-17)
+สถานะ: **ใช้งานจริง — เสร็จแล้ว 2 / 5 ชุด (`ชุด 1` และ `ชุด 2` ครบ 100%)** (อัปเดต 2026-12-18)
 
 ## เป้าหมาย
 
@@ -62,10 +62,14 @@
 | `tests/cases/coverage/transitions-baseline.txt` | ค่าขั้นต่ำของจำนวนช่องที่ `COVERED` ในแต่ละชั้น ห้ามลดลงเมื่อแก้โค้ด |
 | `tests/check_transition_matrix.py` | ชุดทดสอบความครบเซตปิดของ `transitions.yaml`, ตรรกะตัวตรวจจับ และ baseline |
 
-## ลำดับการขยายผล (Roadmap ของ Matrix)
+## ลำดับการขยายผล (Roadmap ของ Matrix ทั้ง 5 ชุด)
 
-1. **Pilot (ชุดปัจจุบัน):** `Mappy + Trampoline + Input Guards` (ครบทั้ง Layer 1A ของ `mappy` กับ `trampoline`, Layer 1B ของอินพุตในทุกสถานะของ Mappy และ Layer 2 ของเรขาคณิตปล่อง/แทรมโพลีน)
-2. **ชุดถัดไป 2:** `Door + Microwave + Mappy/Cat Door Knockback` (ทิศบานพับ ตำแหน่งขอบจอ ประตูธรรมดา/พลัง คลื่นและป้ายคะแนน)
-3. **ชุดถัดไป 3:** `Goro + Item System` (การเดิน การซ่อน ขอบระยะ 1,000 คะแนน vs เก็บของ คู่ของสะสมและตัวคูณ `×2..×6`)
-4. **ชุดถัดไป 4:** `Meowky AI + Chimney + Hurry-Up + Gosenzo` (ตัวไล่ ตัวสุ่ม การเล็งออกตามความสูง Mappy ปล่องไฟ และเหรียญ Gosenzo)
-5. **ชุดถัดไป 5:** `Bell + TrapFloor + BonusRound` (ด่านสูง 8–14 และรอบโบนัสลูกโป่ง)
+1. **ชุด 1 (`Mappy + Trampoline + Input Guards`):** เสร็จ 100% (ครบทั้ง Layer 1A ของ `mappy` กับ `trampoline`, Layer 1B ของอินพุตในทุกสถานะของ Mappy และ Layer 2 ของเรขาคณิตปล่อง/แทรมโพลีน)
+2. **ชุด 2 (`Door + Microwave + Mappy/Cat Door Knockback`):** เสร็จ 100% (ทิศบานพับ ประตูธรรมดา/พลัง คลื่นไมโครเวฟ ป้ายคะแนน `×2` และแรงกระแทก Mappy/แมว)
+3. **ชุด 3 (`Goro + Item System`):** ยังไม่เริ่ม (การเดิน การซ่อน ขอบระยะ 1,000 คะแนน vs เก็บของ คู่ของสะสมและตัวคูณ `×2..×6`)
+4. **ชุด 4 (`Meowky AI + Chimney + Hurry-Up + Gosenzo`):** ยังไม่เริ่ม (ตัวไล่ ตัวสุ่ม การเล็งออกตามความสูง Mappy ปล่องไฟ และเหรียญ Gosenzo)
+5. **ชุด 5 (`Bell + TrapFloor + BonusRound`):** ยังไม่เริ่ม (ด่านสูง 8–14 และรอบโบนัสลูกโป่ง)
+
+### หมุดหมายหลังจบครบทั้ง 5 ชุด
+
+เมื่อเก็บ Transition Matrix 2 ชั้นครบทั้ง 5 ชุด (ผ่านเทียบ MAME ทุกช่องและ `0` violations) ให้ประกาศสถานะว่า **"พร้อมสำหรับการทำชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนา"** เพื่อสร้างชุดทดสอบกันถดถอยที่ไม่พึ่ง MAME และไม่ผูกกับพิกเซล/กราฟิกของ Namco โดยเทียบ `StateSnapshot` + `FrameDrawList` (เจตนาการแสดงผล เช่น `sprite_frame`, `flip_h`, `scroll_px`, `bg_trampolines`, `bg_doors`, `texts`) + `Sound Events` เป็นฐานสำหรับเปลี่ยนกราฟิกเองหรือพอร์ตไปเอนจินอื่นต่อไป

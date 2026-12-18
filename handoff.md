@@ -19,6 +19,21 @@
 
 ## บันทึก
 
+### 2026-12-18: บันทึกหมุดหมายหลังจบ 5 ชุดในแผน Transition Matrix
+
+**สาขาและ commit ล่าสุด** `reimpl` ที่ `ea764a8`
+**ทำอะไรไป**
+- อัปเดต [docs/transition-matrix-plan.md](docs/transition-matrix-plan.md) ให้สะท้อนสถานะล่าสุด (`2/5 ชุด` เสร็จ 100%) และเพิ่มหมุดหมายหลังจบครบทั้ง 5 ชุดให้ประกาศว่า **"พร้อมสำหรับการทำชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนา"** (ชุดทดสอบกันถดถอยอิสระไม่พึ่ง MAME/กราฟิก Namco โดยเทียบ `StateSnapshot` + `FrameDrawList` + `Sound Events`)
+**ตรวจแล้ว**
+- `git diff --check` ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้เริ่มชุด 3 (`Goro + Item System`) และยังไม่ได้ push commit นี้ขึ้น remote
+**ข้อควรรู้**
+- เจ้าของงานต้องการให้เมื่อจบครบทั้ง 5 ชุดแล้วประกาศข้อความหมุดหมายดังกล่าวและเดินหน้าทำชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนาต่อ
+**งานถัดไป** เริ่มทำ Transition Matrix 2 ชั้น **ชุด 3: `Goro + Item System`**
+
+— ลายเซ็น: Gemini 4 Neon (Google DeepMind) ผ่าน Antigravity, 2026-12-18, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
 ### 2026-12-18: ทำ Transition Matrix 2 ชั้น ชุด 2 (`Door + Microwave + Door Knockback`) ครบ 100% พร้อมแก้บั๊ก DR
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `749b4fd`

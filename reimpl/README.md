@@ -110,3 +110,11 @@ python3 tools/replay-check.py my-game.inputs
 เกมยังคำนวณฟิสิกส์และวาดภาพเองตามปกติ ส่วน `asset-rip` สร้างและตรวจ digest ของ trace นี้พร้อม assets อื่น
 
 เทส attract แบบไม่ใช้ MAME หรือไฟล์ master รันด้วย `make test-attract` ครอบคลุม 5,902 เฟรมตั้งแต่เปิดเครื่องจนจบรอบโดยไม่มี input ตรวจ SHA-256 ของภาพทั้ง 9 ช่วงและการใช้การตัดสินใจของแมวครบ 29 จุด baseline อยู่ใน `tests/check_attract_replay.py`
+
+ชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนาและกฎเปลี่ยนสถานะ 57 เคส (149,745 สเต็ป) ที่ไม่พึ่ง MAME, ROM หรือไฟล์ `.png`/`.ttf`/`.wav` (ใช้เฉพาะสคริปต์ข้อความ `assets/data/*.tsv`) รันได้ในคำสั่งเดียว:
+
+```
+make test-intent
+```
+
+คำสั่งนี้ตรวจทั้งความสะอาดของโค้ด (`--clean-source-only`), สคีมา `--trace-state`/`--trace-intent`, Transition Matrix 2 ชั้น (`81/81`, `30/30`, `63/63`), ชุดทดสอบตัวตรวจเจตนา และการเทียบ `tests/intent/*.intent.jsonl.gz` ครบทั้ง 57 เคส รายละเอียดและวิธีใช้งานตอนเปลี่ยนกราฟิก แก้เกมเพลย์ หรือพอร์ตเอนจินอยู่ใน [../docs/intent-baseline-plan.md](../docs/intent-baseline-plan.md)

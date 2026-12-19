@@ -19,6 +19,35 @@
 
 ## บันทึก
 
+### 2026-12-20: จบเฟส 4 (เป้าหมาย `make test-intent`, ทดสอบซ่อน MAME/ROM/สื่อ และคู่มือใช้งานต่อยอด) — ครบ 4/4 เฟส
+
+**สาขาและ commit ล่าสุด** `intent-baseline` ที่ `e64f066`
+**ทำอะไรไป**
+- เพิ่มเป้าหมาย `test-intent` ใน `Makefile` (และเพิ่มใน `.PHONY`) เพื่อรันชุดตรวจมาตรฐานทั้ง 5 ด่านที่ไม่พึ่ง MAME, ROM หรือไฟล์สื่อ `.png`/`.ttf`/`.wav` ในคำสั่งเดียว:
+  1. `python3 tests/check_range_and_assets.py --clean-source-only`
+  2. `python3 tests/check_trace_state.py`
+  3. `python3 tests/check_transition_matrix.py`
+  4. `python3 tests/check_intent_baseline.py`
+  5. `python3 tools/intent-check.py verify --all`
+- ทดสอบรัน `make test-intent` จริงทั้งแบบปกติและแบบซ่อนไฟล์ครบ 10 พาธพร้อมกัน (`third_party/mame`, `third_party/mame.git`, `mappy.zip`, `build/master`, `build/transitions/cache`, และไฟล์สื่อทั้งหมด **70 ไฟล์** ใน `assets/{sprites,house,ui,fonts,audio}`: 48 PNG + 1 TTF + 21 WAV โดยคงเฉพาะไฟล์สคริปต์ข้อความ `assets/data/*.tsv` 3 ไฟล์) แล้วคืนไฟล์เดิมครบทุกพาธ
+- ตรวจยืนยันความเข้ากันได้ของเครื่องมือวินิจฉัย `tools/pixel-diff.py --program reimpl/mappy` หลังคืนไฟล์ทั้งหมดแล้ว
+- อัปเดต `docs/intent-baseline-plan.md` เป็นเสร็จสมบูรณ์ครบ `4 / 4 เฟส` พร้อมเพิ่มหัวข้อ **"คู่มือใช้งานต่อยอดสำหรับการพัฒนาเกมต่อในอนาคต"** (ตรวจประจำวัน, เปลี่ยนกราฟิก/ฟอนต์/สี/เสียง, แก้กติกาเกมเพลย์เฉพาะเคส, และพอร์ตไปเอนจินอื่นอย่าง Defold / Lua)
+- เพิ่มคำแนะนำคำสั่ง `make test-intent` และลิงก์แผนใน `reimpl/README.md`
+**ตรวจแล้ว**
+- `make test-intent` (แบบปกติ): ผ่านครบทั้ง 5 ด่าน (`exit 0`, `32.44s`) — `57/57` เคส (`149,745` สเต็ป), `81/81`, `30/30`, `63/63`, `0` violations
+- `make test-intent` (แบบซ่อน MAME, `mappy.zip`, `build/master`, `build/transitions/cache` และไฟล์สื่อ 70 ไฟล์): ผ่านครบทั้ง 5 ด่าน (`exit 0`, `46.92s`)
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master idle --master-start 410 --from 802 --to 820`: ผ่าน (`Matched 19 frames (frames 802-820) with master idle`)
+- ตรวจสอบการคืนสภาพไฟล์ทั้ง 10 พาธและ `git status --short assets/`: ว่างเปล่าครบถ้วน
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด (ตรวจก่อน commit)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push คอมมิทของเฟส 1–4 ขึ้น `origin/intent-baseline` และยังไม่ได้ merge กลับสาขาอื่น (รอเจ้าของงานตรวจทานความเข้าใจและสั่งปิดงาน)
+**ข้อควรรู้**
+- ในโฟลเดอร์ `assets/` มีไฟล์สื่อจริง **70 ไฟล์** (`sprites/` 12 PNG, `house/` 27 PNG, `ui/` 9 PNG, `fonts/` 1 TTF, `audio/` 21 WAV) และไฟล์สคริปต์ข้อความ 3 ไฟล์ (`assets/data/{boot_sprite_test,demo_play_inputs,demo_cat_decisions}.tsv`) ที่ `GameSession::init()` ใช้ตอนเริ่มฉาก attract
+- ระหว่างรอบทดสอบซ่อนไฟล์ครั้งแรก `check_transition_matrix.py` สร้างโฟลเดอร์ `build/transitions/cache` ขึ้นมาใหม่ ทำให้ `os.rename` คืนค่าเดิมชน `[Errno 39]` จึงเคลียร์โฟลเดอร์ที่สร้างใหม่แล้วคืนค่าแคชเดิมก่อนรันรอบซ่อนไฟล์ซ้ำจนผ่านสมบูรณ์และลบโฟลเดอร์สำรองออกหมดแล้ว
+**งานถัดไป** รอเจ้าของงานตรวจทานผลรวมทั้ง 4 เฟสและคู่มือการใช้งานต่อยอด เพื่อตัดสินใจ push `origin/intent-baseline` หรือปิดงาน/merge เข้าสาขาหลัก
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
 ### 2026-12-20: จบเฟส 3 (ผนึกฐานอ้างอิงครบ 57 เคส + Parallel CLI + ผูก Transition Matrix 5 ชุด)
 
 **สาขาและ commit ล่าสุด** `intent-baseline` ที่ `d33658e`

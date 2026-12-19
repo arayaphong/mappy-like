@@ -13,14 +13,14 @@ constexpr int kBlinkColours = 8;
 constexpr int kBlinkStepsPerColour = 4;
 constexpr int kRedrawFrame = 8;
 constexpr int kHoleFrame = 10;
-constexpr double kTileW = 8.0;
-constexpr double kTileRowBelowFloor = 16.0;  // the floor's tile row is drawn 16 px under its uy
+constexpr double kPanelW = 8.0;
+constexpr double kBeamOffsetBelowFloor = 16.0;
 }  // namespace
 
 TrapFloor::TrapFloor(const TrapFloorDef& def)
     : column_(def.column), floor_uy_(def.uy) {}
 
-int TrapFloor::tile_bit(int foot_col, double floor_uy) const {
+int TrapFloor::panel_mask(int foot_col, double floor_uy) const {
     if (state_ != State::Armed || std::abs(floor_uy - floor_uy_) > 0.5) {
         return 0;
     }
@@ -43,7 +43,7 @@ void TrapFloor::open() {
 void TrapFloor::step() {
     switch (state_) {
         case State::Armed:
-            blink_steps_ = (blink_steps_ + 1) & 0xFF;
+            blink_steps_ = (blink_steps_ + 1) % (kBlinkColours * kBlinkStepsPerColour);
             blinking_ = true;
             break;
         case State::Open:
@@ -83,8 +83,8 @@ void TrapFloor::emit_draw(FrameDrawList& out, const Camera& cam) const {
         ? kHoleFrame
         : (blinking_ ? (blink_steps_ / kBlinkStepsPerColour) % kBlinkColours : kRedrawFrame);
     for (int i = 0; i < 2; ++i) {
-        const double sx = cam.world_to_screen_x((column_ + i) * kTileW);
-        if (sx + kTileW <= 0.0 || sx >= kRefW) {
+        const double sx = cam.world_to_screen_x((column_ + i) * kPanelW);
+        if (sx + kPanelW <= 0.0 || sx >= kRefW) {
             continue;
         }
         ImageDrawCmd cmd;
@@ -92,10 +92,8 @@ void TrapFloor::emit_draw(FrameDrawList& out, const Camera& cam) const {
         cmd.frame_index = frame;
         cmd.frame_w = 8;
         cmd.rel_x = sx / kRefW;
-        cmd.rel_y = Camera::to_rel_y(floor_uy_ + kTileRowBelowFloor);
-        cmd.rel_w = kTileW / kRefW;
-        // The game writes the colour in the frame it counts the blink.
-        cmd.same_frame = true;
+        cmd.rel_y = Camera::to_rel_y(floor_uy_ + kBeamOffsetBelowFloor);
+        cmd.rel_w = kPanelW / kRefW;
         out.bg_images.push_back(std::move(cmd));
     }
 }

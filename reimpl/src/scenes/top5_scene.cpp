@@ -13,17 +13,13 @@ namespace {
 
 constexpr double kScrollStartPx = 236.0;
 constexpr double kScrollSpeedPxPerSec = 2.0 / kSimStepSec;
-constexpr double kPreScrollHoldSec = 32.0 * kSimStepSec;
+constexpr double kPreScrollHoldSec = 33.0 * kSimStepSec;
 constexpr double kRowHighlightSec = 75.0 * kSimStepSec;
 // Row 0 displays 1 step earlier as it settles from scroll, giving 8 white + 66 blink steps
 // (vs 9 white + 66 blink steps on rows 1..4).
 constexpr double kRow0InitialElapsedSec = 1.0 * kSimStepSec;
 constexpr double kPostHighlightHoldSec = 62.0 * kSimStepSec;
 constexpr double kPostScrollHoldSec = 73.0 * kSimStepSec;
-// The glimpse after the demo: the board where the demo's view puts it, first three rows written.
-constexpr double kAfterDemoGlimpseSec = 1.0 * kSimStepSec;
-constexpr double kAfterDemoBoardDx = 116.0;
-constexpr int kAfterDemoRowsDrawn = 3;
 
 bool advance_hold(double& hold_rem, double& dt) {
     if (dt + kTimeEpsilon >= hold_rem) {
@@ -73,9 +69,9 @@ Top5Scene::Top5Scene(std::array<HighScoreEntry, 5> entries)
 }
 
 void Top5Scene::reset() {
-    phase_ = after_demo_ ? Phase::AfterDemoGlimpse : Phase::PreScrollHold;
+    phase_ = Phase::PreScrollHold;
     scroll_offset_px_ = kScrollStartPx;
-    hold_rem_sec_ = after_demo_ ? kAfterDemoGlimpseSec : kPreScrollHoldSec;
+    hold_rem_sec_ = kPreScrollHoldSec;
     active_row_ = 0;
     row_elapsed_sec_ = kRow0InitialElapsedSec;
     finished_ = false;
@@ -89,13 +85,6 @@ double Top5Scene::advance(double dt_sec) {
     double dt = dt_sec;
     while (dt > kTimeEpsilon && !finished_) {
         switch (phase_) {
-            case Phase::AfterDemoGlimpse:
-                if (advance_hold(hold_rem_sec_, dt)) {
-                    phase_ = Phase::PreScrollHold;
-                    hold_rem_sec_ = kPreScrollHoldSec;
-                }
-                break;
-
             case Phase::PreScrollHold:
                 if (advance_hold(hold_rem_sec_, dt)) {
                     scroll_offset_px_ = kScrollStartPx;
@@ -149,7 +138,7 @@ double Top5Scene::advance(double dt_sec) {
 }
 
 RgbColor Top5Scene::entry_color(int idx) const {
-    if (phase_ == Phase::AfterDemoGlimpse || phase_ == Phase::PreScrollHold || phase_ == Phase::ScrollIn) {
+    if (phase_ == Phase::PreScrollHold || phase_ == Phase::ScrollIn) {
         return colors::kIceWhite;
     }
     if (phase_ != Phase::HighlightRows) {
@@ -185,13 +174,6 @@ void Top5Scene::collect_draw_commands(FrameDrawList& out) const {
     }
 
     RgbColor colors_by_row[5];
-    if (phase_ == Phase::AfterDemoGlimpse) {
-        for (RgbColor& c : colors_by_row) {
-            c = colors::kIceWhite;
-        }
-        emit_top5_board(out, entries_, kAfterDemoBoardDx, colors_by_row, -1, kAfterDemoRowsDrawn);
-        return;
-    }
     for (int i = 0; i < 5; ++i) {
         colors_by_row[i] = entry_color(i);
     }
@@ -212,7 +194,7 @@ int insert_high_score(std::array<HighScoreEntry, 5>& entries, int score, int rou
 }
 
 void emit_top5_board(FrameDrawList& out, const std::array<HighScoreEntry, 5>& entries, double dx,
-                     const RgbColor (&row_colors)[5], int skip_name_row, int rows_drawn) {
+                     const RgbColor (&row_colors)[5], int skip_name_row) {
     // Compact blue mansion roof (foreground layer, 216x40).
     {
         ImageDrawCmd roof;
@@ -293,8 +275,7 @@ void emit_top5_board(FrameDrawList& out, const std::array<HighScoreEntry, 5>& en
     put_top5_text(8, 12, colors::kRed, "\xE2\x94\x80\xE2\x94\x80 TOP 5 \xE2\x94\x80\xE2\x94\x80");
     put_top5_text(7, 15, colors::kCream, "SCORE  RND  NAME");
 
-    const int rows = std::min(rows_drawn, static_cast<int>(entries.size()));
-    for (int i = 0; i < rows; ++i) {
+    for (int i = 0; i < static_cast<int>(entries.size()); ++i) {
         const int row = 17 + i * 3;
         const RgbColor col = row_colors[i];
         const std::string score_str = std::to_string(entries[i].score);

@@ -28,16 +28,6 @@ class DemoCatScript;
 
 // Shared mansion simulation uniting layout, follow-camera, Mappy, cats, doors,
 // trampolines, microwave wave, collectible items, HUD state, and Z-order drawing.
-// How far the game has got with building the house, for the frames it shows it unfinished:
-// it draws the roof, then the floor rows from the top, each from its right end leftwards,
-// then the walls, the foundations, the trampolines and the doors.
-struct HouseBuild {
-    int floor_rows = -1;        // floor rows drawn, from the top (-1: all of them, -2: all but the last)
-    double row_from_wx = 0.0;   // the last of them is drawn only from here to its right end
-    bool rest = true;           // walls, foundations, trampolines, doors and trap floors drawn
-    double scroll_px = -1.0;    // the scroll it is drawn at (-1: the camera's)
-};
-
 class MansionWorld {
 public:
     void load(const MansionLayout& layout);
@@ -47,6 +37,18 @@ public:
     void set_demo_cat_script(DemoCatScript* script) { demo_cat_script_ = script; }
     void set_frozen(bool frozen) { frozen_ = frozen; }
     bool is_frozen() const { return frozen_; }
+    void reset_timers() {
+        door_timer_.reset();
+        chimney_timer_.reset();
+    }
+    void advance_timers(double dt_sec) {
+        door_timer_.advance(dt_sec);
+        chimney_timer_.advance(dt_sec);
+    }
+    DoorTimer& door_timer() { return door_timer_; }
+    const DoorTimer& door_timer() const { return door_timer_; }
+    ChimneyTimer& chimney_timer() { return chimney_timer_; }
+    const ChimneyTimer& chimney_timer() const { return chimney_timer_; }
 
     void step(double dt_sec, const PlayerInput& input);
     // Game over: only the Meowkies move (CatActor::update_game_over).
@@ -55,7 +57,7 @@ public:
     void emit_cats(FrameDrawList& out, const Camera& view) const;
 
     // Emit the house background, doors, trampolines, actors/items/wave sprites, and roof fg.
-    void emit_draw(FrameDrawList& out, bool include_hud = true, const HouseBuild& build = HouseBuild{}) const;
+    void emit_draw(FrameDrawList& out, bool include_hud = true) const;
     void drain_sfx(std::vector<std::string>& out);
     void queue_sfx(const std::string& name) { pending_sfx_.push_back(name); }
 
@@ -101,9 +103,8 @@ public:
     // cats move on, and may catch him too); is_catch_settled() is true once it has.
     void set_catch_grace(bool on) { catch_grace_enabled_ = on; }
     bool is_catch_settled() const { return mappy_caught_ && catch_grace_steps_ == 0; }
-    // The cats and trampolines are drawn a step behind; once the world has stopped,
-    // this brings what is shown up to where they stand.
-    void catch_up_shown();
+    // Settle pending trampoline claims and trap-floor timers once the world halts on a catch.
+    void settle_after_catch();
     // Advance item score popups and multiplier badge colour one step without allowing pickups.
     void step_item_popups_only(double dt_sec);
     // Items are drawn a step after the house when it is redrawn for a new life.
@@ -167,6 +168,8 @@ private:
     MappyActor mappy_;
     std::vector<CatActor> cats_;
     GosenzoActor gosenzo_;
+    DoorTimer door_timer_;
+    ChimneyTimer chimney_timer_;
     std::vector<Door> doors_;
     std::vector<Trampoline> trampolines_;
     std::vector<Bell> bells_;

@@ -6,7 +6,7 @@
 
 namespace mappy {
 
-// Render `opt.headless_frames` using SDL software surface and stream MPNF v2 trace to stdout.
+// Run `opt.headless_frames` simulation steps offscreen and emit JSONL state telemetry.
 int run_headless(const CliOptions& opt, GameSession& session);
 
 }  // namespace mappy

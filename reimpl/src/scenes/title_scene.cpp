@@ -48,8 +48,9 @@ double TitleScene::advance(double dt_sec) {
 }
 
 void TitleScene::collect_draw_commands(FrameDrawList& out) const {
-    // Persistent top/bottom HUD:
-    emit_hud(out, attract_hud());
+    HudState hud;
+    hud.score_1up = last_score_;
+    emit_hud(out, hud);
 
     // Step 1: "NAMCO PRESENTS."
     put_stage_text(out.bg_texts, 7, 5, kIceWhite, "NAMCO PRESENTS.");

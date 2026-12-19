@@ -7,17 +7,17 @@
 
 namespace mappy {
 
-// A trap floor of rounds 12-14: two floor tiles that blink. Mappy walking over both
-// of them and stepping off opens them; the hole stays open 180 steps, then it is
-// plain floor for the rest of the round.
+// A trap floor of rounds 12-14: two blinking floor panels. Mappy walking over both
+// panels and stepping off opens them; the hole stays open 180 steps, then becomes
+// solid floor for the rest of the round.
 class TrapFloor {
 public:
     enum class State { Armed, Open, Closed };
 
     explicit TrapFloor(const TrapFloorDef& def);
 
-    // Mappy's foot column on a floor row: 1 = the right tile, 2 = the left tile, 0 = neither.
-    int tile_bit(int foot_col, double floor_uy) const;
+    // Mappy's foot column on a floor row: 1 = right panel, 2 = left panel, 0 = neither.
+    int panel_mask(int foot_col, double floor_uy) const;
     void add_mark(int bit) { marks_ |= bit; }
     int marks() const { return marks_; }
     void clear_marks() { marks_ = 0; }

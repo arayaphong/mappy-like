@@ -155,11 +155,9 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                 update_window_title(window, opt.start_scene, auto_loop, displayed_fps);
 
                 mappy::FrameDrawList draw_list;
-                mappy::FrameDrawList after_list;
                 std::vector<std::string> sfx_queue;
                 mappy::ControlState curr_keys;
                 mappy::ControlState prev_keys;
-                // The step count from power-on, for --record-input.
                 mappy::InputRecorder recorder;
                 uint64_t step_index = 0;
                 bool recorder_ok = true;
@@ -239,14 +237,8 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
 
                     // Step simulation in fixed time increments so physics & Cat AI stay deterministic across any display FPS.
                     sim_accum_sec += dt_sec;
-                    // A frame shows the sprites from before its last step and the score row from after it.
-                    bool stepped = false;
-                    int mode_before_step = -1;
                     while (sim_accum_sec >= mappy::kSimStepSec) {
                         sim_accum_sec -= mappy::kSimStepSec;
-                        session.collect_draw_commands(draw_list);
-                        mode_before_step = session.mode_index();
-                        stepped = true;
                         const bool prev_attract = session.in_attract_mode();
                         const mappy::ControlStepEvents step_ev = mappy::compute_step_events(prev_keys, curr_keys);
                         recorder.record_step(step_index, prev_keys, curr_keys);
@@ -263,7 +255,6 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                         }
                         if (session.is_attract_cycle_finished()) {
                             if (auto_loop) {
-                                // The headless replay does not jump back to the title like this.
                                 recorder.stop(step_index, "the attract cycle was restarted from the title");
                                 sdl_audio.stop_all();
                                 if (!opt.start_scene.empty()) {
@@ -282,13 +273,8 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                     SDL_GetRendererOutputSize(renderer, &win_w, &win_h);
                     const SDL_Rect viewport = letterbox_viewport(win_w, win_h);
 
-                    if (!stepped && draw_list.fg_texts.empty() && draw_list.bg_images.empty()) {
-                        session.collect_draw_commands(draw_list);
-                    } else if (stepped && mode_before_step == session.mode_index()) {
-                        session.collect_draw_commands(after_list);
-                        mappy::take_same_frame_tiles(draw_list, after_list,
-                                                     session.in_play_mode() || session.in_credit_mode());
-                    }
+                    draw_list.clear();
+                    session.collect_draw_commands(draw_list);
                     sdl_renderer.render_frame(viewport, draw_list);
 
                     if (opt.fps_cap > 0) {

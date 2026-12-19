@@ -96,16 +96,15 @@ constexpr double kChimneyDropWx = 221.0;
 constexpr double kChimneySpawnUy = 16.0;
 constexpr double kFallThroughOutUy = 256.0;
 constexpr double kFallThroughRespawnUy = 32.0;
-// The falling-pose count a cat drops from the chimney with.
-constexpr int kChimneyDropPoseCount = 0x01;
+constexpr int kChimneyDropPoseCount = 1;
 constexpr double kTopFloorUy = 80.0;
 constexpr double kBottomFloorUy = 240.0;
 constexpr double kFloorSpacing = 32.0;
 // A shaft's ceiling bounce height (TrampolineShaftDef::ceiling_bounce_uy) lies this far above its top floor.
 constexpr double kCeilingToFloorUy = 4.0;
 constexpr double kCeilingTriggerUy = 75.5;
-// The height limit of a rise in a shaft when no ceiling tile is above.
-constexpr double kNoTileCeilingUy = 40.0;
+// Upper rise limit in a shaft during the game-over screen when the mansion structure is cleared.
+constexpr double kOpenSkyCeilingUy = 40.0;
 // MansionLayout floor/shaft coords use Mappy's sprite origin; cat horizontal triggers sit +2 px right.
 constexpr double kCatLayoutOffsetX = 2.0;
 
@@ -208,7 +207,6 @@ void CatActor::reset() {
     control_mode_ = ControlMode::Scripted;
     ai_role_ = AiRole::Chaser;
     ai_slot_ = 0;
-    shown_ = ShownPose{};
     anim_count_ = 0;
     anim_pose_ = 0;
     anim_flip_ = false;
@@ -229,7 +227,6 @@ void CatActor::reset() {
     state_sec_ = 0.0;
     anim_sec_ = 0.0;
     sweep_start_wx_ = 0.0;
-    wave_hit_frame_ = -1;
 
     ai_goal_ = AiGoal::ChaseMappy;
     obstacle_floor_uy_ = kBottomFloorUy;
@@ -247,7 +244,7 @@ void CatActor::reset() {
     chimney_beats_ = 0;
     chimney_checked_step_ = -1;
     chimney_drop_ = false;
-    ceiling_tiles_gone_ = false;
+    house_cleared_ = false;
 
     waiting_door_idx_ = -1;
     shaft_idx_ = 0;
@@ -259,7 +256,6 @@ void CatActor::reset() {
     dip_start_uy_ = kBottomFloorUy;
     dip_duration_sec_ = 0.0;
     aim_latch_done_ = false;
-    catch_up_rise_picture_ = false;
     rise_tick_sec_ = 0.0;
     knock_origin_wx_ = 0.0;
     knock_dir_ = -1;
@@ -392,7 +388,6 @@ int CatActor::knock_by_shut_press(const Door& d) {
     }
     wx_ = prev_step_start_wx_;
     hit_by_door(shut_dir, false);
-    shut_press_patch_ = true;
     return 1;
 }
 
@@ -402,15 +397,9 @@ void CatActor::sweep_by_microwave(int dir) {
         || state_ == State::TrapStunned) {
         return;
     }
-    // The wave carries the cat off in whatever picture and facing it had when it was hit.
-    const bool shown_live = shown_.valid && control_mode_ == ControlMode::LiveAi;
-    const bool blink_hit = shown_live && state_ == State::Blinking;
-    // One that landed this very step is taken in its landed picture. A blinking cat keeps its
-    // visible picture after the catch draw; only that draw may use the dark blink picture.
-    frozen_frame_ = blink_hit ? (bumped_ ? 8 : 6)
-        : ((shown_live && state_ != State::Idle) ? shown_.frame : select_sprite_frame());
-    frozen_flip_ = shown_live && shown_.flip;
-    wave_hit_frame_ = blink_hit ? select_sprite_frame() : -1;
+    // The wave carries the cat off in the pose and facing it had when hit.
+    frozen_frame_ = (state_ == State::Blinking) ? (bumped_ ? 8 : 6) : select_sprite_frame();
+    frozen_flip_ = facing_right_;
     move_dir_ = (dir >= 0) ? 1 : -1;
     state_sec_ = 0.0;
     behind_items_ = false;
@@ -428,7 +417,7 @@ void CatActor::sweep_by_microwave(int dir) {
     state_ = State::SweptByWave;
 }
 
-void CatActor::enter_chimney_wait(int slot_index, bool clears_clock) {
+void CatActor::enter_chimney_wait(int slot_index, ChimneyTimer& chimney_timer, bool restarts_cooldown) {
     if (control_mode_ != ControlMode::LiveAi || state_ == State::Inactive) {
         return;
     }
@@ -439,11 +428,9 @@ void CatActor::enter_chimney_wait(int slot_index, bool clears_clock) {
     state_ = State::ChimneyWait;
     state_sec_ = 0.0;
     chimney_beats_ = 4 + std::max(0, slot_index);
-    chimney_checked_step_ = ChimneyClock::steps();  // its first check is on the next step
-    if (clears_clock) {
-        // The game counts the carried cat and clears the counter a step after the wave ends;
-        // its first check is the step after that.
-        ChimneyClock::clear();
+    chimney_checked_step_ = chimney_timer.steps();
+    if (restarts_cooldown) {
+        chimney_timer.restart_cooldown();
         ++chimney_checked_step_;
     }
     // Only the whole pixel moves to the chimney: the fraction of a pixel stays.
@@ -619,14 +606,12 @@ void CatActor::begin_shaft_fall(double center_wx, double start_uy) {
     rise_tick_sec_ = 0.0;
     move_dir_ = 0;
     facing_right_ = false;
-    anim_count_ = 0xFF;  // the facing of the hop stays until the first pose step
+    anim_count_ = 0;
     anim_pose_ = 4;
     anim_tick_sec_ = 0.0;
 }
 
 void CatActor::begin_aimed_rise(int dir, const LiveUpdateContext& ctx) {
-    catch_up_rise_picture_ = kind_ == Kind::Goro && control_mode_ == ControlMode::LiveAi
-        && state_ == State::TrampolineRise && shown_.valid && anim_count_ == 0;
     int recorded_dir = dir;
     if (ctx.demo_cat_script != nullptr) {
         const bool found = is_goro()
@@ -698,16 +683,6 @@ void CatActor::update_meowky_ai(const LiveUpdateContext& ctx) {
                        std::floor(uy_ + 1e-6) <= std::floor(ctx.mappy_shaft_lead_uy + 1e-6)) {
                 // Any cat rising to Mappy's height (whole pixels) steps off toward his side.
                 begin_aimed_rise(mappy_side(ctx), ctx);
-                // When that height is one Mappy holds as he takes a direction this step, the
-                // game's cat, which saw the hold as it came, met it before its last rise and
-                // held there: this frame already shows it turned his way, at that height.
-                const double before_rise_uy = uy_ + shaft_speed_px_per_sec_ * kSimStepSec;
-                if (ctx.mappy_took_rise_aim && shown_.valid
-                    && std::floor(before_rise_uy + 1e-6) <= std::floor(ctx.mappy_uy + 1e-6)) {
-                    shown_.frame = select_sprite_frame();
-                    shown_.flip = facing_right_;
-                    shown_.uy = before_rise_uy;
-                }
             }
             break;
 
@@ -839,10 +814,6 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
                 // Mappy is met a step behind the cats' clock: the surprise has already run a step.
                 hide_timer_sec_ = kGoroSurpriseSec - kSimStepSec;
                 ai_goal_ = AiGoal::SurprisedBehindItem;
-                // He shows surprised with the sign at once, not a step later like his other pictures.
-                if (shown_.valid) {
-                    shown_.frame = select_sprite_frame();
-                }
                 break;
             }
             [[fallthrough]];
@@ -875,9 +846,6 @@ void CatActor::update_goro_ai(double dt_sec, const LiveUpdateContext& ctx) {
             hide_timer_sec_ = kGoroSurpriseSec - kSimStepSec;
             ai_goal_ = AiGoal::SurprisedBehindItem;
             sitting_pose_ = true;
-            if (shown_.valid) {
-                shown_.frame = select_sprite_frame();
-            }
             break;
 
         case AiGoal::LeaveItem: {
@@ -911,10 +879,9 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
 
         case State::ChimneyWait:
             state_sec_ += dt_sec;
-            if (ChimneyClock::steps() != chimney_checked_step_) {
-                chimney_checked_step_ = ChimneyClock::steps();
-                // It drops on its last beat.
-                if (ChimneyClock::take_beat() && --chimney_beats_ <= 0) {
+            if (ctx.chimney_timer != nullptr && ctx.chimney_timer->steps() != chimney_checked_step_) {
+                chimney_checked_step_ = ctx.chimney_timer->steps();
+                if (ctx.chimney_timer->try_take_release_beat() && --chimney_beats_ <= 0) {
                     chimney_beats_ = -1;
                 }
             }
@@ -1253,14 +1220,14 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
             // The game looks for the ceiling from where the cat is, before the step's rise: it is
             // met while less than a pixel below the bounce height, and the bounce path's first
             // point is this step (the rise's pose counter stops).
-            // With the house tiles cleared only the game's height limit turns the rise.
+            // Once the mansion structure is cleared at game over, only the upper rise bound limits the shaft.
             const bool known_shaft = shaft_idx_ < ctx.layout.shafts.size();
             const TrampolineShaftDef merged_shaft = known_shaft
                 ? effective_rise_shaft(ctx.layout, shaft_idx_, ctx.trampolines)
                 : TrampolineShaftDef{};
-            const double ceiling_uy = ceiling_tiles_gone_ ? kNoTileCeilingUy
+            const double ceiling_uy = house_cleared_ ? kOpenSkyCeilingUy
                 : (known_shaft ? merged_shaft.ceiling_bounce_uy : -1.0e9);
-            const bool ceiling_now = (known_shaft || ceiling_tiles_gone_)
+            const bool ceiling_now = (known_shaft || house_cleared_)
                 && uy_ < ceiling_uy + 1.0 - 1e-6;
             if (!ceiling_now) {
                 uy_ -= shaft_speed_px_per_sec_ * dt_sec;
@@ -1343,8 +1310,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                     state_ = State::BounceToFloor;
                 } else {
                     begin_wall_rebound();
-                    // The game turns back once the tile column ahead is the shaft's wall: five
-                    // steps from the shaft's centre, fewer when the rise was caught off it.
+                    // Turn back when the grid column ahead hits the shaft wall (5 steps from center).
                     const double center_wx = sh.actor_center_wx + kCatLayoutOffsetX;
                     const int off_center = static_cast<int>(std::floor(arc_origin_wx_ + 1e-6) - std::floor(center_wx + 1e-6));
                     rebound_out_steps_ = std::clamp(5 - arc_dir_ * off_center, 1, 6);
@@ -1396,9 +1362,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
         }
 
         case State::BounceToFloor: {
-            // The game looks at the tile column ahead each step (its own column going left, the
-            // one under its right edge going right): a shut door's hinge there turns the hop into
-            // the rebound, which shares the start of the arc.
+            // Check the grid column ahead each step; a closed door hinge rebounds the landing arc.
             {
                 const int gx = static_cast<int>(std::floor(wx_ - 1.0 + 1e-6));
                 const int ahead_col = (arc_dir_ < 0 ? gx : gx + 15) >> 3;
@@ -1531,7 +1495,7 @@ void CatActor::step_live_physics(double dt_sec, LiveUpdateContext& ctx) {
                 // A closing door knocks a cat that has its hinge column ahead, from the
                 // column under its front edge to two columns on, whichever way the cat
                 // walks, back the way the door shuts.
-                // The door is found by its own column (its left tile, whichever way it opens).
+                // Door collision checks the door's left grid column regardless of swing direction.
                 // Until it has swung a step it knocks only a cat walking the way it shuts.
                 const int shut_dir = d.opens_right() ? -1 : 1;
                 if (d.has_swung_shut() && front_on_open_leaf(d, wx_, move_dir_)) {
@@ -1656,7 +1620,6 @@ void CatActor::update_live(double dt_sec, LiveUpdateContext& ctx) {
     if (control_mode_ != ControlMode::LiveAi || state_ == State::Inactive || dt_sec <= 0.0) {
         return;
     }
-    shut_press_patch_ = false;
     prev_step_start_wx_ = step_start_wx_;
     prev_step_start_walking_ = step_start_walking_;
     step_start_wx_ = wx_;
@@ -1710,7 +1673,7 @@ void CatActor::update_game_over(double dt_sec, LiveUpdateContext& ctx) {
         case State::TrampolineRise:
         case State::CeilingBounce:
             // A cat in a shaft keeps bouncing up and down it (no floor is taken).
-            ceiling_tiles_gone_ = true;
+            house_cleared_ = true;
             step_live_physics(dt_sec, ctx);
             break;
         default:
@@ -1750,9 +1713,8 @@ int CatActor::select_sprite_frame() const {
 
         case State::Blinking: {
             const int blink_ticks = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
-            // The blink count runs down from 45; the cat is hidden while bit 2 of the count is clear.
-            const int count = 45 - blink_ticks;
-            const bool dark = blink_ticks > 0 && count > 0 && (count & 4) == 0;
+            const int remaining = 45 - blink_ticks;
+            const bool dark = blink_ticks > 0 && remaining > 0 && ((remaining / 4) % 2) == 0;
             if (bumped_) {
                 return (dark && kind_ == Kind::Meowky) ? 10 : 8;
             }
@@ -1831,7 +1793,6 @@ void CatActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     if (state_ == State::Inactive) {
         return;
     }
-    // The 1000 sign: gone one step before Goro stops looking surprised.
     if (surprise_sec_ > kSimStepSec + 1e-9 && surprise_sec_ <= kGoroSurpriseSec + 1e-9) {
         const double sign_sx = cam.sprite_to_screen_x(sign_wx_);
         if (sign_sx + 16.0 > 0.0 && sign_sx < kRefW) {
@@ -1844,36 +1805,33 @@ void CatActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
             out.sprites.push_back(std::move(sign));
         }
     }
-    const bool lagged = shown_.valid && control_mode_ == ControlMode::LiveAi;
-    if (lagged && !shown_.visible) {
-        return;
-    }
-    // A live cat's position has a fraction (8.8 fixed point in the original): its sprite sits at the
-    // whole pixel part.
-    const double draw_wx = lagged ? std::floor(shown_.wx + 1e-6) : wx_;
-    const double draw_uy = lagged ? std::floor(shown_.uy + 1e-6) : uy_;
+    const double draw_wx = (control_mode_ == ControlMode::LiveAi) ? std::floor(wx_ + 1e-6) : wx_;
+    const double draw_uy = (control_mode_ == ControlMode::LiveAi) ? std::floor(uy_ + 1e-6) : uy_;
     const double sx = cam.sprite_to_screen_x(draw_wx);
     if (sx + 16.0 <= 0.0 || sx >= kRefW) {
         return;
     }
 
+    const int frame = select_sprite_frame();
+    if (frame < 0) {
+        return;
+    }
+
+    const bool counted = control_mode_ == ControlMode::LiveAi
+        && (state_ == State::Walk || state_ == State::HopOffLedge || state_ == State::ShaftFall
+            || state_ == State::TrapFall || state_ == State::TrampolineDip || state_ == State::TrampolineRise);
+    const bool flip = ((state_ == State::SweptByWave || state_ == State::ChimneyWait)
+                       && control_mode_ == ControlMode::LiveAi)
+        ? frozen_flip_
+        : (counted ? anim_flip_ : facing_right_);
+
     ImageDrawCmd cmd;
     cmd.image = (kind_ == Kind::Goro) ? "sprites/goro" : "sprites/meowky";
-    cmd.frame_index = lagged ? shown_.frame : select_sprite_frame();
+    cmd.frame_index = frame;
     cmd.frame_w = 16;
     cmd.rel_x = sx / kRefW;
     cmd.rel_y = Camera::to_rel_y(draw_uy);
-    cmd.flip_h = lagged ? shown_.flip : facing_right_;
-    if (lagged && state_ == State::SweptByWave
-        && std::abs(state_sec_ - kSimStepSec) < kTimeEpsilon && wave_hit_frame_ >= 0) {
-        cmd.frame_index = wave_hit_frame_;
-    }
-    if (shut_press_patch_) {
-        // Knocked late by Mappy's press: it shows thrown where it stood, not the step it walked on.
-        cmd.frame_index = 6;
-        cmd.flip_h = facing_right_;
-        cmd.rel_x = cam.sprite_to_screen_x(std::floor(knock_origin_wx_ + 1e-6)) / kRefW;
-    }
+    cmd.flip_h = flip;
     out.sprites.push_back(std::move(cmd));
 }
 
@@ -1882,10 +1840,9 @@ void CatActor::advance_walk_anim(double dt_sec) {
     anim_tick_sec_ += dt_sec;
     while (anim_tick_sec_ + 1e-9 >= kSimStepSec) {
         anim_tick_sec_ -= kSimStepSec;
-        anim_count_ = (anim_count_ + 1) & 0xFF;
-        if ((anim_count_ & 2) != 0) {
-            anim_count_ = (anim_count_ + 4) & 0xFF;
-            anim_pose_ = (anim_count_ & 0x0C) >> 2;
+        ++anim_count_;
+        if ((anim_count_ % 2) == 0) {
+            anim_pose_ = (anim_count_ / 2) % 4;
             anim_flip_ = (move_dir_ > 0);
             sitting_pose_ = false;
         }
@@ -1896,9 +1853,9 @@ void CatActor::advance_fall_anim(double dt_sec) {
     anim_tick_sec_ += dt_sec;
     while (anim_tick_sec_ + 1e-9 >= kSimStepSec) {
         anim_tick_sec_ -= kSimStepSec;
-        anim_count_ = (anim_count_ - 1) & 0xFF;
-        if ((anim_count_ & 2) != 0) {
-            anim_pose_ = 4 + ((anim_count_ & 4) >> 2);
+        ++anim_count_;
+        if ((anim_count_ % 2) == 0) {
+            anim_pose_ = 4 + ((anim_count_ / 4) % 2);
             anim_flip_ = false;
         }
     }
@@ -1920,34 +1877,6 @@ void CatActor::step_dip(LiveUpdateContext& ctx) {
         state_ = State::TrampolineRise;
         state_sec_ = 0.0;
     }
-}
-
-void CatActor::capture_shown() {
-    shown_.wx = wx_;
-    shown_.uy = uy_;
-    // A fresh rising count still has its first draw due when Goro takes his aim. Catch up
-    // that rising draw before the aimed picture; the actor's counter and movement are unchanged.
-    const bool catch_up_rise = catch_up_rise_picture_ && shown_.valid;
-    catch_up_rise_picture_ = false;
-    const int rise_count = (anim_count_ - 1) & 0xFF;
-    shown_.frame = catch_up_rise ? 4 + ((rise_count & 4) >> 2) : select_sprite_frame();
-    if (catch_up_rise) {
-        shown_.uy = uy_ - shaft_speed_px_per_sec_ * kSimStepSec;
-    }
-    const bool counted = control_mode_ == ControlMode::LiveAi
-        && (state_ == State::Walk || state_ == State::HopOffLedge || state_ == State::ShaftFall
-            || state_ == State::TrapFall || state_ == State::TrampolineDip || state_ == State::TrampolineRise);
-    shown_.flip = catch_up_rise ? false
-        : ((state_ == State::SweptByWave || state_ == State::ChimneyWait)
-           && control_mode_ == ControlMode::LiveAi)
-        ? frozen_flip_
-        : (counted ? anim_flip_ : facing_right_);
-    // A cat the wave carried off waits on top of the chimney, still in its swept picture,
-    // from the step after it is put there.
-    shown_.visible = state_ != State::Inactive
-        && !(state_ == State::ChimneyWait && state_sec_ < kTimeEpsilon);
-    shown_.behind_items = behind_items_;
-    shown_.valid = true;
 }
 
 }  // namespace mappy

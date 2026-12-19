@@ -22,10 +22,9 @@ std::array<HighScoreEntry, 5> default_top5_entries();
 int insert_high_score(std::array<HighScoreEntry, 5>& entries, int score, int round);
 
 // The TOP 5 board (blue-roof mansion, headings, the five rows) shifted right by dx pixels.
-// row_color gives each row's colour; skip_name_row's initials are left for the caller to draw.
-// rows_drawn leaves the later rows out, as while the table is still being written.
+// row_colors gives each row's colour; skip_name_row's initials are left for the caller to draw.
 void emit_top5_board(FrameDrawList& out, const std::array<HighScoreEntry, 5>& entries, double dx,
-                     const RgbColor (&row_colors)[5], int skip_name_row = -1, int rows_drawn = 5);
+                     const RgbColor (&row_colors)[5], int skip_name_row = -1);
 
 // High-score table attract scene (`top5`):
 //   - Blank pause (with persistent HUD + Round 1 rose flag)
@@ -40,9 +39,6 @@ public:
     void set_entries(const std::array<HighScoreEntry, 5>& entries) { entries_ = entries; }
     // The high score at the top is a value of its own, not the table's first row.
     void set_high_score(int high_score) { high_score_ = high_score; }
-    // After the demo, the half-written table shows for one step through the demo's view
-    // before the screen goes blank.
-    void set_after_demo(bool after_demo) { after_demo_ = after_demo; reset(); }
 
     void reset() override;
     double advance(double dt_sec) override;
@@ -51,7 +47,6 @@ public:
 
 private:
     enum class Phase {
-        AfterDemoGlimpse,
         PreScrollHold,
         ScrollIn,
         HighlightRows,
@@ -70,7 +65,6 @@ private:
     int active_row_ = 0;
     double row_elapsed_sec_ = 0.0;
     bool finished_ = false;
-    bool after_demo_ = false;
 };
 
 }  // namespace mappy

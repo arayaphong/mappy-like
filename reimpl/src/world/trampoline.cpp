@@ -22,23 +22,21 @@ void Trampoline::increment_bounce() {
     if (bounce_count_ < 4) {
         ++bounce_count_;
     }
-    drawn_count_ = bounce_count_;
+    if (bounce_count_ >= 4) {
+        torn_ = true;
+    }
 }
 
 void Trampoline::reset_round() {
     frame_ = 0;
     bouncer_ = 0;
     shape_frame_ = 0;
-    const int drawn = drawn_count_;
     reset_bounce();
-    // The count is cleared now; the green picture is drawn with the next step.
-    repaint_pending_ = true;
-    drawn_count_ = drawn;
 }
 
 void Trampoline::reset_bounce() {
     bounce_count_ = 0;
-    drawn_count_ = 0;
+    torn_ = false;
 }
 
 int Trampoline::frame_after_task() const {
@@ -48,16 +46,12 @@ int Trampoline::frame_after_task() const {
     return frame_ >= 10 ? 0 : frame_ + 1;
 }
 
-bool Trampoline::capture_shown() {
+bool Trampoline::apply_pending_claim() {
     bool claimed = false;
     if (claim_pending_) {
         claim_pending_ = false;
         claimed = bouncer_ == 0;
         claim(false);
-    }
-    if (repaint_pending_) {
-        repaint_pending_ = false;
-        drawn_count_ = bounce_count_;
     }
     return claimed;
 }
@@ -73,6 +67,7 @@ void Trampoline::claim(bool mappy) {
 void Trampoline::break_under_mappy() {
     bouncer_ = kBouncerMappy;
     frame_ = 11;
+    torn_ = true;
 }
 
 bool Trampoline::task_step() {
@@ -95,7 +90,7 @@ bool Trampoline::task_step() {
 
 void TrampolineDipPath::begin(const Trampoline& tr, bool early) {
     const int trampoline_frame = early ? tr.frame_after_task() : tr.frame();
-    // The jump table by frame: 0 1 2 3 4 5 6 7 8 9 10 11.
+    // Deflection phase entry points for frames 0..11.
     static constexpr std::array<At, 12> kPath = {
         At::Odd, At::Sink3, At::Sink3, At::Claim, At::Sink2, At::Sink1,
         At::Sink1, At::Rise, At::Late1, At::Late1, At::Odd, At::Odd,
@@ -168,7 +163,10 @@ TrampolineDipPath::Step TrampolineDipPath::step(Trampoline& tr, bool mappy, doub
 }
 
 RgbColor Trampoline::current_color() const {
-    switch (drawn_count_) {
+    if (torn_) {
+        return colors::kRed;
+    }
+    switch (bounce_count_) {
         case 0:  return colors::kGreen;
         case 1:  return colors::kBlue;
         case 2:  return colors::kYellow;
@@ -177,15 +175,15 @@ RgbColor Trampoline::current_color() const {
 }
 
 void Trampoline::emit_draw(FrameDrawList& out, const Camera& cam) const {
-    // Drawn even off screen (clipped there), so the lists before and after a step match up.
     const double sx = cam.world_to_screen_x(wx_);
+    if (sx + width_ <= 0.0 || sx >= kRefW) {
+        return;
+    }
     TrampolineDrawCmd cmd;
     cmd.rel_x = sx / kRefW;
     cmd.rel_y = Camera::to_rel_y(uy_);
     cmd.rel_w = width_ / kRefW;
-    cmd.torn = drawn_count_ >= 4;  // states.yaml draw rule trampoline.dip: torn shape, still red
-    // The shape of the frame last drawn (states.yaml trampoline.dip: the shape table).
-    cmd.torn = cmd.torn || shape_frame_ == 11;
+    cmd.torn = torn_ || shape_frame_ == 11;
     cmd.dip = cmd.torn ? 0.0 : kDipWave[static_cast<std::size_t>(std::clamp(shape_frame_, 0, 10))];
     cmd.color = current_color();
     out.bg_trampolines.push_back(cmd);

@@ -18,11 +18,10 @@ constexpr int kStunSignSteps = 30;
 constexpr double kStunSignOffset = 16.0;
 constexpr double kStunSignSideWx = 129.0;
 constexpr int kMeowkyTrapPoints = 300;
-// Mappy lands on a trampoline: 10 points (states.yaml mappy.state 5 -> 6, the score table entry for it).
 constexpr int kTrampolineLandPoints = 10;
 constexpr double kTrapDropPx = 32.0;   // a trap floor drops a walker onto the floor under it
 
-// The tile column under a walker's front foot (8 px columns from the world's left edge).
+// The 8-px grid column under a walker's front foot from the world's left edge.
 // The foot is ahead of the actor's x by an amount that depends on the way it walks.
 int foot_column(double x, int dir, double right_foot, double left_foot) {
     return static_cast<int>(std::floor((x + (dir > 0 ? right_foot : left_foot)) / 8.0));
@@ -60,7 +59,7 @@ void MansionWorld::load(const MansionLayout& layout) {
     pending_sfx_.clear();
 
     for (const DoorDef& d : layout_.doors) {
-        doors_.emplace_back(d.wx, d.uy, d.is_power, d.opens_right);
+        doors_.emplace_back(d.wx, d.uy, d.is_power, d.opens_right, &door_timer_);
     }
     for (const TrampolineShaftDef& s : layout_.shafts) {
         trampolines_.emplace_back(s.tramp_wx, s.tramp_uy, s.tramp_w);
@@ -85,8 +84,7 @@ void MansionWorld::reset_for_respawn() {
     mappy_.reset();
     cats_.clear();
     gosenzo_.reset();
-    // The game keeps its door table over a miss: a power door that fired stays a normal door
-    // (states.yaml door.power is cleared when it fires).
+    // Preserve spent power doors across a respawn within the same round.
     std::vector<bool> power_spent;
     for (const Door& door : doors_) {
         power_spent.push_back(door.power_spent());
@@ -122,7 +120,7 @@ void MansionWorld::reset_for_respawn() {
                 }
             }
         }
-        doors_.emplace_back(d.wx, d.uy, d.is_power, d.opens_right);
+        doors_.emplace_back(d.wx, d.uy, d.is_power, d.opens_right, &door_timer_);
     }
     for (const TrampolineShaftDef& s : layout_.shafts) {
         trampolines_.emplace_back(s.tramp_wx, s.tramp_uy, s.tramp_w);
@@ -171,7 +169,7 @@ void MansionWorld::spawn_hurry_reinforcements() {
         cat.configure_tuning(boosted_walk,
                              difficulty_.meowky_shaft_speed_px_per_sec,
                              difficulty_.stun_and_hide_sec);
-        cat.enter_chimney_wait(slot, false);
+        cat.enter_chimney_wait(slot, chimney_timer_, false);
         cat.set_ai_slot(next_slot + slot);
         cats_.push_back(cat);
     }
@@ -390,9 +388,9 @@ void MansionWorld::check_mappy_on_trap_floors() {
         mappy_.begin_trap_fall(std::min(layout_.bottom_floor_uy, hole->floor_uy() + kTrapDropPx));
         return;
     }
-    // His foot on an armed floor's tile marks it; off them, a floor with both tiles marked opens.
+    // Stepping onto an armed trap floor panel marks it; stepping off with both panels marked opens the trap.
     for (TrapFloor& tf : trap_floors_) {
-        const int bit = tf.tile_bit(col, mappy_.uy());
+        const int bit = tf.panel_mask(col, mappy_.uy());
         if (bit != 0) {
             tf.add_mark(bit);
             return;
@@ -449,16 +447,10 @@ void MansionWorld::step_trap_floor_timers(double dt_sec) {
     }
 }
 
-void MansionWorld::catch_up_shown() {
-    for (CatActor& cat : cats_) {
-        cat.capture_shown();
-    }
-    // The cats find Mappy a step ahead of the game, which still counts its trap floors once
-    // and, after the cats in that frame, draws one more frame of every trampoline's bounce
-    // (the first, for a cat that took it then).
+void MansionWorld::settle_after_catch() {
     const bool catch_tail = catch_trap_tail_pending_;
     for (Trampoline& tr : trampolines_) {
-        if (tr.capture_shown() || catch_tail) {
+        if (tr.apply_pending_claim() || catch_tail) {
             tr.task_step();
         }
     }
@@ -495,13 +487,13 @@ void MansionWorld::step_game_over(double dt_sec) {
         mappy_.thrown_lead_wx(),
         mappy_.wx(),
     };
+    cat_ctx.chimney_timer = &chimney_timer_;
     // The trampoline task is off: a cat's claim still takes the trampoline, whose frame then
     // stays where it is.
     for (Trampoline& tr : trampolines_) {
-        tr.capture_shown();
+        tr.apply_pending_claim();
     }
     for (CatActor& cat : cats_) {
-        cat.capture_shown();
         cat.update_game_over(dt_sec, cat_ctx);
     }
 }
@@ -523,11 +515,8 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
         award_points(deferred_wave_points_);
         deferred_wave_points_ = 0;
     }
-    for (CatActor& cat : cats_) {
-        cat.capture_shown();
-    }
     for (Trampoline& tr : trampolines_) {
-        tr.capture_shown();
+        tr.apply_pending_claim();
     }
 
     const bool in_catch_grace = mappy_caught_ && catch_grace_steps_ > 0;
@@ -629,9 +618,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     // they move again.
     const bool cats_parked = mappy_caught_ && in_catch_grace && microwave_busy();
     step_door_flash();
-    // Out through a broken trampoline it is a miss like being caught (states.yaml
-    // trampoline.bounces any -> 0); the rest of the house still takes this step (Mappy runs a
-    // step behind the game's).
+    // Falling out through a torn bottom trampoline counts as a miss.
     const bool fell_out = mappy_.fell_through();
     // The wave sees the playfield already scrolled by Mappy's walk this step.
     const MicrowaveBeam::StepResult mw_res = microwave_.update(dt_sec, scroll_after_mappy_px());
@@ -658,6 +645,7 @@ void MansionWorld::step(double dt_sec, const PlayerInput& input) {
     };
     cat_ctx.mappy_took_rise_aim = mappy_.took_rise_aim_now();
     cat_ctx.demo_cat_script = demo_cat_script_;
+    cat_ctx.chimney_timer = &chimney_timer_;
     auto update_cat = [&](CatActor& cat) {
         if (cat.is_live_ai()) {
             cat.update_live(dt_sec, cat_ctx);
@@ -773,14 +761,14 @@ void MansionWorld::resolve_microwave(const MicrowaveBeam::StepResult& mw_res) {
         for (CatActor& cat : cats_) {
             if (cat.is_live_ai() && !cat.is_goro() && cat.is_wave_carried()) {
                 ++swept_count;
-                cat.enter_chimney_wait(slot_idx++);
+                cat.enter_chimney_wait(slot_idx++, chimney_timer_);
             }
         }
         for (CatActor& cat : cats_) {
             if (cat.is_live_ai() && cat.is_goro() && cat.is_wave_carried()) {
                 ++swept_count;
                 goro_swept = true;
-                cat.enter_chimney_wait(slot_idx++);
+                cat.enter_chimney_wait(slot_idx++, chimney_timer_);
             }
         }
         if (swept_count > 0) {
@@ -816,11 +804,11 @@ void MansionWorld::step_microwave_only(double dt_sec) {
         mappy_.thrown_dir(),
         mappy_.thrown_lead_wx(),
     };
+    cat_ctx.chimney_timer = &chimney_timer_;
     // Every other cat is parked; the ones the wave carries keep moving with it, and the ones it
     // has put above the chimney keep waiting there.
     for (CatActor& cat : cats_) {
         if (cat.is_live_ai() && (cat.is_wave_carried() || cat.is_chimney_waiting())) {
-            cat.capture_shown();
             cat.update_live(dt_sec, cat_ctx);
         }
     }
@@ -830,18 +818,15 @@ void MansionWorld::step_microwave_only(double dt_sec) {
     items_.step_badge_colour(dt_sec, camera_);
     // The trampolines' work goes on: a parked cat's bounce runs out under it.
     for (Trampoline& tr : trampolines_) {
-        tr.capture_shown();
+        tr.apply_pending_claim();
         if (trampoline_task_on_ && tr.task_step()) {
             pending_sfx_.emplace_back("sfx_trampoline");
         }
     }
 }
 
-void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBuild& build) const {
-    Camera cam = camera_;
-    if (build.scroll_px >= 0.0) {
-        cam.lock_unclamped(build.scroll_px);  // the game builds this part at another scroll
-    }
+void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud) const {
+    const Camera& cam = camera_;
     const double scroll_rel_x = cam.scroll_rel_x();
 
     auto emit_piece = [&](const std::string& image,
@@ -865,36 +850,10 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
     };
 
     // 1. Reusable outer walls, horizontal beams, brick foundations & foreground roof.
-    // While the game is still building the house (build), only what it has drawn is shown.
-    const bool rest = build.rest;
-    std::vector<double> row_uys;
-    for (const BeamSpan& beam : layout_.beams) {
-        if (std::none_of(row_uys.begin(), row_uys.end(), [&](double u) { return std::abs(u - beam.uy) < 0.5; })) {
-            row_uys.push_back(beam.uy);
-        }
-    }
-    std::sort(row_uys.begin(), row_uys.end());
-    const int all_rows = static_cast<int>(row_uys.size());
-    const int rows_drawn = (build.floor_rows < 0) ? std::max(0, all_rows + 1 + build.floor_rows)
-                                                  : std::min(build.floor_rows, all_rows);
-    // From which x a floor row at uy is drawn (the game draws a row from its right end); none: +inf.
-    const auto row_from = [&](double uy) {
-        for (int i = 0; i < rows_drawn; ++i) {
-            if (std::abs(row_uys[static_cast<std::size_t>(i)] - uy) < 0.5) {
-                return (i == rows_drawn - 1) ? build.row_from_wx : -1.0e9;
-            }
-        }
-        return 1.0e9;
-    };
-    const auto plain_beam_trampoline = [&](std::size_t index) {
-        return index < layout_.shafts.size() && layout_.shafts[index].plain_beam_during_build;
-    };
-    constexpr int kWallFoundationSrcY = 192;  // the wall picture's last two rows: the ground floor
+    constexpr int kWallFoundationSrcY = 192;
     constexpr int kWallFoundationH = 16;
-    // A wall piece of the top floor row (a plain wall where the picture has a joint) takes the
-    // place of the picture's top tile: the joint is not drawn under it.
-    const auto top_tile_replaced = [&](double wall_wx) {
-        for (const TileOverlay& o : layout_.overlays) {
+    const auto top_joint_replaced = [&](double wall_wx) {
+        for (const DecorOverlay& o : layout_.overlays) {
             if (!o.trampoline_post && o.frame >= 4 && o.frame <= 6 && std::abs(o.wx - wall_wx) < 0.5 &&
                 std::abs(o.uy - layout_.walls_uy) < 0.5) {
                 return true;
@@ -903,37 +862,9 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
         return false;
     };
     constexpr int kWallTopH = 8;
-    if (!layout_.walls_image.empty() && !rest) {
-        // The wall joints at the ends of the top floor row come with that row; the walls after.
-        for (const double wall_wx : {layout_.left_wall_wx, layout_.right_wall_wx}) {
-            const double sx = cam.world_to_screen_x(wall_wx);
-            if (sx + 8.0 <= 0.0 || sx >= kRefW || wall_wx < row_from(layout_.walls_uy)) {
-                continue;
-            }
-            if (top_tile_replaced(wall_wx)) {
-                for (const TileOverlay& o : layout_.overlays) {
-                    if (!o.trampoline_post && o.frame >= 4 && o.frame <= 6 && std::abs(o.wx - wall_wx) < 0.5 &&
-                        std::abs(o.uy - layout_.walls_uy) < 0.5) {
-                        emit_piece(layout_.extra_tiles_image, o.frame, 8, o.wx, o.uy, 8.0);
-                    }
-                }
-                continue;
-            }
-            ImageDrawCmd joint;
-            joint.image = layout_.walls_image;
-            joint.frame_index = (wall_wx == layout_.left_wall_wx) ? 0 : 1;
-            joint.frame_w = 8;
-            joint.src_h = 8;
-            joint.rel_x = sx / kRefW;
-            joint.rel_y = Camera::to_rel_y(layout_.walls_uy);
-            joint.rel_w = 8.0 / kRefW;
-            joint.rel_h = 8.0 / kRefH;
-            out.bg_images.push_back(std::move(joint));
-        }
-    }
-    if (!layout_.walls_image.empty() && rest) {
+    if (!layout_.walls_image.empty()) {
         const double lw_sx = cam.world_to_screen_x(layout_.left_wall_wx);
-        if (top_tile_replaced(layout_.left_wall_wx) && lw_sx + 8.0 > 0.0 && lw_sx < kRefW) {
+        if (top_joint_replaced(layout_.left_wall_wx) && lw_sx + 8.0 > 0.0 && lw_sx < kRefW) {
             ImageDrawCmd lwall;
             lwall.image = layout_.walls_image;
             lwall.frame_index = 0;
@@ -954,7 +885,7 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
             rwall.image = layout_.walls_image;
             rwall.frame_index = 1;
             rwall.frame_w = 8;
-            const int top = top_tile_replaced(layout_.right_wall_wx) ? kWallTopH : 0;
+            const int top = top_joint_replaced(layout_.right_wall_wx) ? kWallTopH : 0;
             const int full_h = entry_doorway_open_ ? 168 : kWallFoundationSrcY + kWallFoundationH;
             if (entry_doorway_open_ || top > 0) {
                 rwall.src_y = top;
@@ -966,7 +897,6 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
             rwall.rel_w = 8.0 / kRefW;
             out.bg_images.push_back(std::move(rwall));
             if (entry_doorway_open_) {
-                // The doorway opens the wall above the ground floor only: its foundation tile stays.
                 ImageDrawCmd base;
                 base.image = layout_.walls_image;
                 base.frame_index = 1;
@@ -983,15 +913,10 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
     }
     if (!layout_.beam_image.empty()) {
         for (const BeamSpan& beam : layout_.beams) {
-            const double from = row_from(beam.uy);
-            if (from > 1.0e8) {
-                continue;
-            }
-            const double body_x0 = std::max(beam.x_left + (beam.has_left_cap ? 8.0 : 0.0), from);
+            const double body_x0 = beam.x_left + (beam.has_left_cap ? 8.0 : 0.0);
             const double body_x1 = beam.x_right - (beam.has_right_cap ? 8.0 : 0.0);
-            // An attic hatch takes the place of its beam tile: the body is not drawn under it.
             std::vector<double> hatches;
-            for (const TileOverlay& o : layout_.overlays) {
+            for (const DecorOverlay& o : layout_.overlays) {
                 if (o.frame == 7 && !o.trampoline_post && std::abs(o.uy - beam.uy) < 0.5 &&
                     o.wx + 8.0 > body_x0 && o.wx < body_x1) {
                     hatches.push_back(o.wx);
@@ -1008,50 +933,21 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
             if (body_x1 > seg_x0) {
                 emit_piece(layout_.beam_image, 1, 8, seg_x0, beam.uy, body_x1 - seg_x0);
             }
-            if (beam.has_left_cap && beam.x_left >= from) {
+            if (beam.has_left_cap) {
                 emit_piece(layout_.beam_image, 0, 8, beam.x_left, beam.uy, 8.0);
             }
-            if (beam.has_right_cap && beam.x_right - 8.0 >= from) {
+            if (beam.has_right_cap) {
                 emit_piece(layout_.beam_image, 3, 8, beam.x_right - 8.0, beam.uy, 8.0);
             }
             for (double nx : beam.notches) {
-                if (nx < from) {
-                    continue;
-                }
                 emit_piece(layout_.beam_image, 2, 8, nx, beam.uy, 8.0);
             }
             for (double px : beam.power_notches) {
-                if (px < from) {
-                    continue;
-                }
-                // The door pass puts the power bracket over the plain notch.
-                emit_piece(layout_.beam_image, rest ? 4 : 2, 8, px, beam.uy, 8.0);
+                emit_piece(layout_.beam_image, 4, 8, px, beam.uy, 8.0);
             }
         }
     }
-    if (!rest) {
-        // A free-standing trampoline whose original map row was continuous floor is installed
-        // after that floor: its place is still plain beam, without posts or a green line. Real
-        // gaps in the original map stay open, and wall-mounted pictures retain their grouping.
-        for (std::size_t i = 0; i < trampolines_.size(); ++i) {
-            if (!plain_beam_trampoline(i)) {
-                continue;
-            }
-            const Trampoline& tramp = trampolines_[i];
-            const double floor_uy = tramp.uy() - 5.0;
-            const double from = row_from(floor_uy);
-            if (from > 1.0e8) {
-                continue;
-            }
-            const double left = tramp.wx() - 6.0;
-            const double right = left + 40.0;
-            const double draw_left = std::max(left, from);
-            if (right > draw_left) {
-                emit_piece(layout_.beam_image, 1, 8, draw_left, floor_uy, right - draw_left);
-            }
-        }
-    }
-    if (!layout_.foundation_image.empty() && !layout_.foundation_caps_image.empty() && rest) {
+    if (!layout_.foundation_image.empty() && !layout_.foundation_caps_image.empty()) {
         for (const FoundationSpan& fnd : layout_.foundations) {
             const double body_x0 = fnd.x_left + (fnd.has_left_cap ? 8.0 : 0.0);
             const double body_x1 = fnd.x_right - (fnd.has_right_cap ? 8.0 : 0.0);
@@ -1068,43 +964,8 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
             }
         }
     }
-    for (const TileOverlay& o : layout_.overlays) {
-        if (!rest && o.trampoline_post) {
-            bool plain_beam_post = false;
-            for (std::size_t i = 0; i < trampolines_.size(); ++i) {
-                const Trampoline& tramp = trampolines_[i];
-                const double left_post = tramp.wx() - 6.0;
-                const double right_post = left_post + 32.0;
-                if (plain_beam_trampoline(i) && std::abs(o.uy - (tramp.uy() - 5.0)) < 0.5
-                    && (std::abs(o.wx - left_post) < 0.5 || std::abs(o.wx - right_post) < 0.5)) {
-                    plain_beam_post = true;
-                    break;
-                }
-            }
-            if (plain_beam_post) {
-                continue;
-            }
-        }
-        // Wall pieces and their trampoline posts normally come with the walls. A joint in a
-        // middle floor that runs all the way to the wall comes with that floor row instead.
-        const bool on_wall = std::abs(o.wx - layout_.left_wall_wx) < 0.5 || std::abs(o.wx - layout_.right_wall_wx) < 0.5;
-        bool with_walls = o.trampoline_post ? on_wall : (o.frame >= 4 && o.frame <= 6);
-        if (with_walls && !o.trampoline_post && on_wall && std::abs(o.uy - layout_.walls_uy) >= 0.5) {
-            for (const BeamSpan& beam : layout_.beams) {
-                const bool left_floor = std::abs(o.wx - layout_.left_wall_wx) < 0.5
-                    && std::abs(beam.x_left - layout_.left_wall_wx) < 0.5;
-                const bool right_floor = std::abs(o.wx - layout_.right_wall_wx) < 0.5
-                    && std::abs(beam.x_right - layout_.right_wall_wx) < 0.5;
-                if (std::abs(beam.uy - o.uy) < 0.5 && (left_floor || right_floor)) {
-                    with_walls = false;
-                    break;
-                }
-            }
-        }
-        if (!rest && (with_walls || o.wx < row_from(o.uy))) {
-            continue;
-        }
-        emit_piece(layout_.extra_tiles_image, o.frame, 8, o.wx, o.uy, 8.0);
+    for (const DecorOverlay& o : layout_.overlays) {
+        emit_piece(layout_.decor_image, o.frame, 8, o.wx, o.uy, 8.0);
     }
     if (!layout_.roof_image.empty()) {
         ImageDrawCmd roof;
@@ -1122,23 +983,14 @@ void MansionWorld::emit_draw(FrameDrawList& out, bool include_hud, const HouseBu
     }
 
     for (const TrapFloor& tf : trap_floors_) {
-        if (!rest) {
-            break;
-        }
         tf.emit_draw(out, cam);
     }
 
     // 2. Doors & procedural trampolines in background layer.
     for (const Door& door : doors_) {
-        if (!rest) {
-            break;
-        }
         door.emit_draw(out, cam);
     }
     for (const Trampoline& tramp : trampolines_) {
-        if (!rest) {
-            break;
-        }
         tramp.emit_draw(out, cam);
     }
 

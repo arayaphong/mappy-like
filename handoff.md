@@ -19,6 +19,31 @@
 
 ## บันทึก
 
+### 2026-12-19: ล้างร่องรอยวงจรฮาร์ดแวร์/VRAM/รีจิสเตอร์ 8 บิตหลังบ้านออกจาก `reimpl/src/` ทั้งหมดบนสาขา `refactor`
+
+**สาขาและ commit ล่าสุด** `refactor` ที่ `063e2cc`
+**ทำอะไรไป**
+- ตรวจหลังบ้าน (`reimpl/src/`) ทั้ง 79 ไฟล์ และล้างโค้ดจำลองวงจรวิดีโอ/ซีพียู/รีจิสเตอร์ 8 บิตของบอร์ดตู้เกมย้อนยุคออกทั้งหมดตามมติเจ้าของงาน (คงส่วนหน้าม่านไว้ และปลดแอกเกณฑ์ `pixel-diff` รายเฟรมบนสาขา `refactor`):
+  - **ล้างวงจรแยกจังหวะ VRAM vs Sprite Buffer (Double-Buffered Loop แท้):** ลบ `take_same_frame_tiles()`, ฟิลด์ `same_frame`, `HudState::stale_score` / `stale_badges` (`hudpoke`), `CatActor::ShownPose` / `capture_shown()`, `MappyActor::entry_shown_` / `turn_shows_late_`, และ `Trampoline::drawn_count_` / `repaint_pending_` ให้ลูปใน `main.cpp` เดิน `step()` แล้วค่อย `collect_draw_commands()` วาดสถานะปัจจุบันตรงๆ ครั้งเดียว
+  - **ล้างการจำลองเฟรมที่ซีพียูเขียน/ล้าง VRAM ไม่ทันสแกนจอและสแกนจอ CRT แนวนอน:** ลบ `HouseBuild`, `plain_beam_during_build`, `FrameDrawList::bg_clip_w`, `Top5Scene::AfterDemoGlimpse`, เพดานธง `kMaxFlaggedRound = 49`, และโหมด `--trace-av` (`portrait_to_raw_raster` หมุนจอ `288x224`, คล็อก `25344`, เสียง `192000 Hz`) ออกจาก `headless_runner.cpp`
+  - **เปลี่ยน Global Static 8-bit Hardware Clocks เป็น Instance Timers:** ลบตัวแปรโกลบอล `DoorClock` (`0xB8`, `(count & 7) == 5`), `ChimneyClock` (`0xF0`, `& 0x20`), และ `g_attract_hud` เปลี่ยนเป็นคลาส `DoorTimer` และ `ChimneyTimer` ที่เป็นสมาชิกของ `MansionWorld` และเก็บ `last_game_score_` ใน `GameSession`
+  - **แปลงลอจิก ALU 8 บิต / บิตมาสก์เป็นตัวนับสมัยใหม่:** ล้าง `& 0xFF`, `(count & 0x0C) >> 2`, `0x32`, `tick_ & 0x10`, `course_round_ & 12`, `kDoorKnockCounter` (`0xFD`), `counter_pose`, การแชร์ byte เดียวระหว่างตัวนับยืนรอกับแอนิเมชันของ `GosenzoActor` (`0xFE`), การส่ง byte `goro_anim_count` ข้ามฉากไป `NameEntryScene`, และรหัสตำแหน่ง VRAM ดิบ `{0x028A, ...}` ของพื้นกับดักใน `mansion_layout.cpp`
+  - **ล้างคำศัพท์อิงสเปกถอดรหัสฮาร์ดแวร์และยกระดับชุดตรวจโค้ดสะอาด:** ล้างคำอ้างอิง `states.yaml`, `knowledge/`, `power-on`, `tile`, `palette`, `sprite_slot` ออกจาก `reimpl/src/` ทั้งหมด และขยาย `check_reimpl_clean_source()` ใน `tests/check_range_and_assets.py` (เพิ่ม `--clean-source-only`) ให้ดักจับคำและรูปแบบเหล่านี้ทั้งหมด
+**ตรวจแล้ว**
+- `make -j$(nproc) -C reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` ไม่มี warning หรือ error)
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านทั้ง 79 ไฟล์ C++
+- `python3 tests/check_trace_state.py`: ผ่านทั้งหมด (`--trace-state`, `--record-input`, `fuzz-playtest`)
+- `python3 tests/check_transition_matrix.py` (รันสดทั้ง 56 เคส): ผ่านครบ 100% (`layer1_transitions: 81/81`, `layer1_input_guards: 30/30`, `layer2_equivalence_classes: 63/63`, `0` violations)
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ชุดทดสอบเดิมที่ผูกกับ `--trace-av` / `pixel-diff` รายเฟรมกับ MAME (`make test-attract`, `check_cases()` ใน `check_range_and_assets.py`) ไม่ได้ใช้เป็นเกณฑ์บนสาขา `refactor` ตามที่เจ้าของงานตกลงปลดแอก `pixel-diff`
+- ยังไม่ได้ push สาขา `main` และ `refactor` ขึ้น `origin` (รอเจ้าของงานสั่ง)
+**ข้อควรรู้**
+- โหมด `--headless` บนสาขา `refactor` ใช้คู่กับ `--trace-state <path>` โดยไม่ต้องพึ่ง SDL software surface หรือฟอร์แมตไบนารี `MPNF` อีกต่อไป
+**งานถัดไป** รอคำสั่งเจ้าของงานสำหรับก้าวถัดไปบนสาขา `refactor` (เช่น ปรับชุดทดสอบ regression ฝั่งกราฟิก/เจตนาให้สอดคล้องกับสถาปัตยกรรมใหม่ หรือรีแฟกเตอร์โครงสร้างโมดูลเพิ่มเติม)
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-19, session dd95bcb0-6418-4354-b31b-a192fd3712fc
+
 ### 2026-12-19: Merge `reimpl` เข้า `main` และแตกสาขา `refactor` จาก `main`
 
 **สาขาและ commit ล่าสุด** `refactor` (แตกจาก `main` ที่ `8338bcc`)

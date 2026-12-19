@@ -1,22 +1,16 @@
 #include "app/headless_runner.hpp"
 
-#include "app/input_script.hpp"
 #include "app/input_recorder.hpp"
+#include "app/input_script.hpp"
 #include "core/constants.hpp"
-#include "platform/sdl_renderer.hpp"
-
-#include <SDL.h>
-#include <SDL_ttf.h>
 
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
-#include <memory>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -24,39 +18,6 @@
 namespace mappy {
 
 namespace {
-
-constexpr uint32_t kTraceVersion = 2;
-constexpr uint32_t kTraceSampleRate = 192000;
-constexpr uint32_t kTraceSamples = 3168;
-constexpr int kRawRasterW = 288;
-constexpr int kRawRasterH = 224;
-constexpr uint64_t kTraceTimestampStep = 25344;
-
-void write_u32_le(uint8_t* dst, uint32_t v) {
-    dst[0] = static_cast<uint8_t>(v & 0xFF);
-    dst[1] = static_cast<uint8_t>((v >> 8) & 0xFF);
-    dst[2] = static_cast<uint8_t>((v >> 16) & 0xFF);
-    dst[3] = static_cast<uint8_t>((v >> 24) & 0xFF);
-}
-
-void write_u64_le(uint8_t* dst, uint64_t v) {
-    for (int i = 0; i < 8; ++i) {
-        dst[i] = static_cast<uint8_t>((v >> (8 * i)) & 0xFF);
-    }
-}
-
-// Rotate 224x288 upright ARGB8888 surface 90 deg CCW to 288x224 binary trace raster.
-void portrait_to_raw_raster(const SDL_Surface* portrait, std::vector<uint32_t>& raw_out) {
-    const auto* pitch_bytes = static_cast<const uint8_t*>(portrait->pixels);
-    for (int ry = 0; ry < kRawRasterH; ++ry) {
-        const int ux = (kRefPortraitW - 1) - ry;
-        uint32_t* dst_row = raw_out.data() + ry * kRawRasterW;
-        for (int rx = 0; rx < kRawRasterW; ++rx) {
-            const auto* src_row = reinterpret_cast<const uint32_t*>(pitch_bytes + rx * portrait->pitch);
-            dst_row[rx] = (src_row[ux] | 0xFF000000u);
-        }
-    }
-}
 
 void write_json_str(std::ostream& out, const char* s) {
     out << '"';
@@ -180,12 +141,7 @@ struct StateSnapshot {
 // somewhere before a step runs, to reach a state the inputs alone do not.
 // "STEP:goro=0,0,0" pops Goro's balloon in the bonus round.
 // "STEP:hud=SCORE,LIVES,HIGH" sets the score, the lives in reserve and (unless 0) the high score.
-// "STEP:hudpoke=SCORE,LIVES,HIGH" sets them the way a write to the game's memory does: the old
-// score and badges stay on the screen until the game next draws them (HudState::stale_*).
 // "STEP:bonuslife=N,0,0" has N of the bonus-life scores counted as reached.
-// "STEP:goroanim=N,0,0" sets Goro's walk animation counter in the name entry (the game leaves it
-// as Goro's last walk in play, which a poked game does not reach the same way).
-// "STEP:nametick=N,0,0" sets the name entry's free-running countdown (it runs from power-on).
 // "STEP:clear=ROUND,0,0" sets the round number and has the house count as cleared (the next round
 // comes after it, as when the last item is taken).
 // "STEP:hurry=N,COUNT,0" has the Hurry-Up (or, once it has been, the coin) come after N more
@@ -201,7 +157,7 @@ struct StateSnapshot {
 // "STEP:stand=WX,UY,DIR" places Mappy on a floor.
 // "STEP:catfall=INDEX,WX,UY,SHAFT" starts a cat falling in a shaft.
 // "STEP:gos=WX,UY,DIR" places Gosenzo walking on a floor.
-// "STEP:trapopen=INDEX,0,0" opens a trap floor as if Mappy had marked both tiles.
+// "STEP:trapopen=INDEX,0,0" opens a trap floor as if Mappy had stepped across both panels.
 struct TestPoke {
     uint64_t step = 0;
     int cat = -1;  // -1 = Mappy, -2 = pop Goro's balloon (bonus round)
@@ -241,11 +197,7 @@ std::vector<TestPoke> parse_test_pokes(const char* spec) {
             } else if (w == "hud") {
                 p.cat = -4;  // wx = score, uy = lives in reserve
             } else if (w == "hudpoke") {
-                p.cat = -14;  // as hud, the old values left on the screen
-            } else if (w == "nametick") {
-                p.cat = -6;  // wx = the name entry's countdown
-            } else if (w == "goroanim") {
-                p.cat = -5;  // wx = Goro's walk animation counter in the name entry
+                p.cat = -14;
             } else if (w == "clear") {
                 p.cat = -7;  // wx = round number; the house counts as cleared
             } else if (w == "pops") {
@@ -357,22 +309,8 @@ void apply_test_pokes(GameSession& session, const std::vector<TestPoke>& pokes, 
             session.test_play_scene().test_set_hurry_steps(static_cast<int>(p.wx), static_cast<int>(p.uy));
             continue;
         }
-        if (p.cat == -6) {
-            session.test_name_entry_scene().test_set_tick(static_cast<int>(p.wx));
-            continue;
-        }
-        if (p.cat == -5) {
-            session.test_name_entry_scene().test_set_goro_count(static_cast<int>(p.wx));
-            continue;
-        }
         if (p.cat == -4 || p.cat == -14) {
             HudState& hud = session.test_play_scene().test_world().hud();
-            if (p.cat == -14 && hud.stale_score < 0 && hud.score_1up != static_cast<int>(p.wx)) {
-                hud.stale_score = hud.score_1up;
-            }
-            if (p.cat == -14 && hud.stale_badges < 0 && hud.reserve_lives != static_cast<int>(p.uy)) {
-                hud.stale_badges = hud.reserve_lives;
-            }
             hud.score_1up = static_cast<int>(p.wx);
             hud.reserve_lives = static_cast<int>(p.uy);
             if (p.dir > 0) {
@@ -729,51 +667,6 @@ int run_headless(const CliOptions& opt, GameSession& session) {
         }
     }
 
-    SDL_Surface* target = nullptr;
-    SDL_Renderer* renderer = nullptr;
-    std::unique_ptr<SdlRenderer> sdl_renderer;
-    bool sdl_active = false;
-
-    if (opt.trace_av) {
-        setenv("SDL_VIDEODRIVER", "dummy", 0);
-        setenv("SDL_AUDIODRIVER", "dummy", 0);
-        if (SDL_Init(0) != 0) {
-            std::cerr << "SDL_Init failed: " << SDL_GetError() << "\n";
-            return 2;
-        }
-        sdl_active = true;
-
-        target = SDL_CreateRGBSurfaceWithFormat(
-            0, kRefPortraitW, kRefPortraitH, 32, SDL_PIXELFORMAT_ARGB8888);
-        if (!target) {
-            std::cerr << "SDL_CreateRGBSurfaceWithFormat failed: " << SDL_GetError() << "\n";
-            SDL_Quit();
-            return 2;
-        }
-
-        renderer = SDL_CreateSoftwareRenderer(target);
-        if (!renderer) {
-            std::cerr << "SDL_CreateSoftwareRenderer failed: " << SDL_GetError() << "\n";
-            SDL_FreeSurface(target);
-            SDL_Quit();
-            return 2;
-        }
-
-        sdl_renderer = std::make_unique<SdlRenderer>();
-        std::string error;
-        if (!sdl_renderer->init(renderer, opt.assets_dir, error)) {
-            std::cerr << error << "\n";
-            sdl_renderer.reset();
-            SDL_DestroyRenderer(renderer);
-            SDL_FreeSurface(target);
-            if (TTF_WasInit()) {
-                TTF_Quit();
-            }
-            SDL_Quit();
-            return 2;
-        }
-    }
-
     int exit_code = 0;
     if (!opt.start_scene.empty()) {
         if (!session.seek_scene(opt.start_scene)) {
@@ -788,18 +681,8 @@ int run_headless(const CliOptions& opt, GameSession& session) {
     if (exit_code == 0) {
         const bool substep_test = (std::getenv("MAPPY_TEST_SUBSTEPS") != nullptr);
         const std::vector<TestPoke> test_pokes = parse_test_pokes(std::getenv("MAPPY_TEST_POKE"));
-        const SDL_Rect viewport{0, 0, kRefPortraitW, kRefPortraitH};
-        FrameDrawList draw_list;
-        std::vector<uint32_t> raw_raster;
-        std::vector<int16_t> silence_pcm;
-        if (opt.trace_av) {
-            raw_raster.assign(kRawRasterW * kRawRasterH, 0xFF000000u);
-            silence_pcm.assign(kTraceSamples, 0);
-        }
-        uint8_t header[40];
         std::vector<std::string> step_sfx;
 
-        FrameDrawList after_list;
         InputRecorder recorder;
         if (!opt.record_input_path.empty()) {
             std::string rec_err;
@@ -810,10 +693,6 @@ int run_headless(const CliOptions& opt, GameSession& session) {
         }
         for (uint64_t step = 0; exit_code == 0 && step < opt.headless_frames; ++step) {
             apply_test_pokes(session, test_pokes, step, true);
-            const int mode_before = session.mode_index();
-            if (opt.trace_av) {
-                session.collect_draw_commands(draw_list);
-            }
 
             StateSnapshot snap;
             if (write_state) {
@@ -834,47 +713,11 @@ int run_headless(const CliOptions& opt, GameSession& session) {
                 session.step(kSimStepSec, ev);
             }
 
-            if (opt.trace_av) {
-                if (mode_before == session.mode_index()) {
-                    after_list.clear();
-                    session.collect_draw_commands(after_list);
-                    take_same_frame_tiles(draw_list, after_list,
-                                          session.in_play_mode() || session.in_credit_mode());
-                }
-                sdl_renderer->render_frame(viewport, draw_list);
-
-                if (SDL_MUSTLOCK(target)) {
-                    SDL_LockSurface(target);
-                }
-                portrait_to_raw_raster(target, raw_raster);
-                if (SDL_MUSTLOCK(target)) {
-                    SDL_UnlockSurface(target);
-                }
-
-                std::memcpy(header, "MPNF", 4);
-                write_u32_le(header + 4, kTraceVersion);
-                write_u64_le(header + 8, step);
-                write_u64_le(header + 16, kTraceTimestampStep * (step + 1));
-                write_u64_le(header + 24, kTraceTimestampStep * step);
-                write_u32_le(header + 32, kTraceSampleRate);
-                write_u32_le(header + 36, kTraceSamples);
-
-                if (std::fwrite(header, 1, sizeof(header), stdout) != sizeof(header)
-                    || std::fwrite(raw_raster.data(), sizeof(uint32_t), raw_raster.size(), stdout) != raw_raster.size()
-                    || std::fwrite(silence_pcm.data(), sizeof(int16_t), silence_pcm.size(), stdout) != silence_pcm.size()) {
-                    exit_code = 2;
-                    break;
-                }
-            }
-
             if (write_state) {
                 step_sfx.clear();
                 session.drain_sfx(step_sfx);
                 write_state_jsonl_line(state_out, step, snap, step_sfx);
             }
-        }
-        if (opt.trace_av) {
-            std::fflush(stdout);
         }
         if (write_state) {
             state_out.flush();
@@ -885,19 +728,6 @@ int run_headless(const CliOptions& opt, GameSession& session) {
         }
     }
 
-    sdl_renderer.reset();
-    if (renderer != nullptr) {
-        SDL_DestroyRenderer(renderer);
-    }
-    if (target != nullptr) {
-        SDL_FreeSurface(target);
-    }
-    if (TTF_WasInit()) {
-        TTF_Quit();
-    }
-    if (sdl_active) {
-        SDL_Quit();
-    }
     return exit_code;
 }
 

@@ -18,10 +18,9 @@ constexpr double kScrollInPxPerStep = 2.0;
 constexpr int kScrollInStartStep = 3;   // the first step the board moves in
 constexpr int kEntryStartStep = 228;    // prompt, cursor; Goro starts walking
 constexpr int kEntryTimeoutStep = 2019; // the name-entry tune is over: the entry ends as it is
-// A free-running countdown, as it stands at the hand-over in the recorded game; the lever moves
-// the letter on steps where its bit 4 is clear (17 steps apart while held, as a change clears it),
-// and after the entry the new row changes colour every step its bit 3 is clear.
-constexpr int kTickAtHandOver = 0x32;
+constexpr int kLetterRepeatIntervalSteps = 16;
+constexpr int kPromptBlinkPeriodSteps = 8;
+constexpr int kRowBlinkPeriodSteps = 8;
 
 // Steps from the end of the entry.
 constexpr int kGoroLeaveStep = 405;
@@ -47,7 +46,6 @@ constexpr double kGoroHopArc[kGoroHopSteps][2] = {
 constexpr double kGoroHopDropX = 15.0;
 constexpr double kGoroFallPxPerStep = 2.5;
 constexpr double kGoroGoneY = 232.0;
-constexpr int kGoroWalkCountStart = 8;
 constexpr int kGoroStandFrame = 8;
 constexpr int kGoroHopFrame = 7;
 
@@ -64,16 +62,12 @@ char next_letter(char c, int dir) {
 
 }  // namespace
 
-void NameEntryScene::begin(const std::array<HighScoreEntry, 5>& entries, int rank, const HudState& hud,
-                           int goro_anim_count) {
-    goro_count_at_hand_over_ = goro_anim_count & 0xFF;
+void NameEntryScene::begin(const std::array<HighScoreEntry, 5>& entries, int rank, const HudState& hud) {
     entries_ = entries;
     rank_ = std::clamp(rank, 0, 4);
     hud_ = hud;
-    // The screen is cleared but for the lives' row, which is empty after the last life unless a
-    // test's lives were never drawn (HudState::stale_badges).
-    hud_.show_lives = hud_.stale_badges > 0;
-    hud_.show_credit_line = false;  // the bottom line stays clear until the title
+    hud_.show_lives = false;
+    hud_.show_credit_line = false;
     reset();
 }
 
@@ -85,7 +79,8 @@ void NameEntryScene::reset() {
     entry_done_step_ = -1;
     entry_end_step_ = -1;
     pending_sfx_.clear();
-    tick_ = kTickAtHandOver;
+    letter_repeat_cooldown_ = 0;
+    row_blink_steps_ = 0;
     prompt_alt_ = false;
     row_alt_ = true;
     row_blink_started_ = false;
@@ -95,7 +90,7 @@ void NameEntryScene::reset() {
     goro_x_ = kGoroHomeX;
     goro_y_ = kGoroRoofY;
     goro_dir_ = -1;
-    goro_count_ = goro_count_at_hand_over_;
+    goro_walk_steps_ = 0;
     goro_pose_ = kGoroStandFrame;
     goro_flip_ = false;
     goro_mode_steps_ = 0;
@@ -138,12 +133,13 @@ char NameEntryScene::current_letter() const {
 
 void NameEntryScene::step_once() {
     ++step_;
-    tick_ = (tick_ - 1) & 0xFF;
+    if (letter_repeat_cooldown_ > 0) {
+        --letter_repeat_cooldown_;
+    }
     if (step_ == kTuneStartStep) {
         pending_sfx_.emplace_back("bgm_name_entry");
     }
     if (entry_end_step_ >= 0 && step_ == entry_end_step_ + 1) {
-        // The game cuts the name-entry tune the step after the entry ends, and starts the next one a step later.
         pending_sfx_.emplace_back("stop:bgm_name_entry");
     }
     if (entry_end_step_ >= 0 && step_ == entry_end_step_ + 2) {
@@ -153,9 +149,8 @@ void NameEntryScene::step_once() {
     button_pressed_ = false;
 
     if (entry_done_step_ < 0 && step_ >= kEntryStartStep) {
-        // The prompt changes colour every step while bit 3 of a countdown from 255 is clear.
         const int k = step_ - kEntryStartStep;
-        if (((0xFF - k) & 8) == 0) {
+        if (((k / kPromptBlinkPeriodSteps) % 2) == 1) {
             prompt_alt_ = !prompt_alt_;
         }
         std::string& name = entries_[static_cast<std::size_t>(rank_)].name;
@@ -168,41 +163,40 @@ void NameEntryScene::step_once() {
                 entry_done_step_ = step_;
                 entry_end_step_ = step_;
             }
-        } else if (k > 0 && input_.move_x != 0 && (tick_ & 0x10) == 0) {
+        } else if (k > 0 && input_.move_x != 0 && letter_repeat_cooldown_ == 0) {
             name[static_cast<std::size_t>(cursor_)] = next_letter(current_letter(), input_.move_x);
-            tick_ = 0;
+            letter_repeat_cooldown_ = kLetterRepeatIntervalSteps;
+        } else if (input_.move_x == 0) {
+            letter_repeat_cooldown_ = 0;
         }
         if (entry_done_step_ >= 0 && goro_mode_ == GoroMode::Walk) {
             goro_mode_ = GoroMode::Settle;
         }
     } else if (entry_done_step_ >= 0) {
-        // On the step Goro walks onto his home spot the row does not blink (the original's work for
-        // that frame ends early; Goro stands on the next).
         const bool goro_stands_now = goro_mode_ == GoroMode::Settle &&
                                      std::abs(goro_x_ + goro_dir_ - kGoroHomeX) < 0.5;
-        if ((tick_ & 8) == 0 && !goro_stands_now) {
+        ++row_blink_steps_;
+        if (((row_blink_steps_ / kRowBlinkPeriodSteps) % 2) == 0 && !goro_stands_now) {
             row_alt_ = !row_alt_;
             row_blink_started_ = true;
         }
         if (goro_stands_now) {
-            ++entry_done_step_;  // the lost step: the timers counted from the entry's end wait too
+            ++entry_done_step_;
         }
         const int k = step_ - entry_done_step_;
         if (k == kGoroLeaveStep) {
             goro_mode_ = GoroMode::Leave;
-            goro_dir_ = -1;  // the walk counter goes on as it was
+            goro_dir_ = -1;
         }
-        // The scene ends with the tune, which the lost step does not hold up.
-        // When credits remain, the credit screen starts immediately instead of the title wait.
         const int end_step = has_credits_ ? kCreditEndStep : kSceneEndStep;
         if (step_ - entry_end_step_ >= end_step) {
             finished_ = true;
         }
     }
 
-    if (step_ == kEntryStartStep + 1) {  // Goro sets off the step after the prompt
+    if (step_ == kEntryStartStep + 1) {
         goro_mode_ = GoroMode::Walk;
-        goro_dir_ = -1;  // the walk counter goes on from where the game left it
+        goro_dir_ = -1;
     }
     step_goro();
 }
@@ -213,10 +207,9 @@ void NameEntryScene::step_goro() {
             goro_dir_ = -goro_dir_;
         }
         goro_x_ += goro_dir_;
-        goro_count_ = (goro_count_ + 1) & 0xFF;
-        if ((goro_count_ & 2) != 0) {
-            goro_count_ = (goro_count_ + 4) & 0xFF;
-            goro_pose_ = (goro_count_ & 0x0C) >> 2;
+        ++goro_walk_steps_;
+        if ((goro_walk_steps_ % 2) == 0) {
+            goro_pose_ = (goro_walk_steps_ / 2) % 4;
             goro_flip_ = (goro_dir_ > 0);
         }
     };

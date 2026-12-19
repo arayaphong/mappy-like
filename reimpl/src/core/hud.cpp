@@ -8,9 +8,8 @@ namespace mappy {
 
 namespace {
 
-// Bonus lives at 20000 and 70000 (the default bonus-life setting); none after that.
+// Bonus lives at 20000 and 70000; none after that.
 constexpr std::array<int, 2> kBonusLifeScores = {20000, 70000};
-constexpr int kMaxFlaggedRound = 49;
 
 }  // namespace
 
@@ -19,7 +18,6 @@ bool add_score(HudState& hud, int points) {
         return false;
     }
     hud.score_1up += points;
-    hud.stale_score = -1;
     if (hud.score_1up > hud.high_score) {
         hud.high_score = hud.score_1up;
     }
@@ -27,7 +25,6 @@ bool add_score(HudState& hud, int points) {
     if (given < kBonusLifeScores.size() && hud.score_1up >= kBonusLifeScores[given]) {
         ++hud.bonus_lives_given;
         ++hud.reserve_lives;
-        hud.stale_badges = -1;
         return true;
     }
     return false;
@@ -77,105 +74,6 @@ void put_stage_text(std::vector<TextDrawCmd>& dst,
     });
 }
 
-namespace {
-HudState g_attract_hud;
-}  // namespace
-
-const HudState& attract_hud() {
-    return g_attract_hud;
-}
-
-void set_attract_score(int score) {
-    g_attract_hud.score_1up = std::max(0, score);
-}
-
-void take_same_frame_tiles(FrameDrawList& shown, const FrameDrawList& after, bool score_row) {
-    auto take_row = [&shown, &after](double row_y) {
-        auto in_row = [row_y](const TextDrawCmd& t) { return std::abs(t.rel_y - row_y) < 1e-9; };
-        shown.fg_texts.erase(std::remove_if(shown.fg_texts.begin(), shown.fg_texts.end(), in_row),
-                             shown.fg_texts.end());
-        for (const TextDrawCmd& t : after.fg_texts) {
-            if (in_row(t)) {
-                shown.fg_texts.push_back(t);
-            }
-        }
-    };
-    std::vector<double> rows;
-    if (score_row) {
-        rows.push_back(1.0 / kGridRows);
-    }
-    for (const TextDrawCmd& t : shown.fg_texts) {
-        if (t.same_frame && std::find(rows.begin(), rows.end(), t.rel_y) == rows.end()) {
-            rows.push_back(t.rel_y);
-        }
-    }
-    for (double row_y : rows) {
-        take_row(row_y);
-    }
-    if (shown.bg_trampolines.size() == after.bg_trampolines.size()) {
-        for (std::size_t i = 0; i < shown.bg_trampolines.size(); ++i) {
-            shown.bg_trampolines[i].dip = after.bg_trampolines[i].dip;
-            shown.bg_trampolines[i].torn = after.bg_trampolines[i].torn;
-            shown.bg_trampolines[i].color = after.bg_trampolines[i].color;
-        }
-    }
-    // Same-frame tiles (the trap floors): the picture after the step, where the shown frame puts it.
-    {
-        std::vector<ImageDrawCmd*> shown_tiles;
-        std::vector<const ImageDrawCmd*> after_tiles;
-        for (ImageDrawCmd& img : shown.bg_images) {
-            if (img.same_frame) {
-                shown_tiles.push_back(&img);
-            }
-        }
-        for (const ImageDrawCmd& img : after.bg_images) {
-            if (img.same_frame) {
-                after_tiles.push_back(&img);
-            }
-        }
-        if (shown_tiles.size() == after_tiles.size()) {
-            for (std::size_t i = 0; i < shown_tiles.size(); ++i) {
-                if (shown_tiles[i]->image == after_tiles[i]->image) {
-                    shown_tiles[i]->frame_index = after_tiles[i]->frame_index;
-                }
-            }
-        } else if (!after.bg_images.empty()) {
-            // A same-frame tile disappeared (e.g. a trap floor closed back into plain beam):
-            // keep only the ones still present after the step, updating their frame.
-            shown.bg_images.erase(
-                std::remove_if(shown.bg_images.begin(), shown.bg_images.end(),
-                               [&after_tiles](ImageDrawCmd& img) {
-                                   if (!img.same_frame) {
-                                       return false;
-                                   }
-                                   for (const ImageDrawCmd* a : after_tiles) {
-                                       if (a->image == img.image && std::abs(a->rel_y - img.rel_y) < 1e-6 &&
-                                           std::abs(a->rel_x - img.rel_x) < 0.05) {
-                                           img.frame_index = a->frame_index;
-                                           return false;
-                                       }
-                                   }
-                                   return true;
-                               }),
-                shown.bg_images.end());
-        }
-    }
-    for (const DoorDrawCmd& d : after.bg_doors) {
-        if (!d.same_frame) {
-            continue;
-        }
-        // The same door, found by its place in the house: the scroll may have moved this step,
-        // and the picture stays where the shown frame puts it.
-        for (DoorDrawCmd& s : shown.bg_doors) {
-            if (std::abs(s.wx - d.wx) < 1e-9 && std::abs(s.rel_y - d.rel_y) < 1e-9) {
-                const double shown_rel_x = s.rel_x;
-                s = d;
-                s.rel_x = shown_rel_x;
-            }
-        }
-    }
-}
-
 void emit_hud(FrameDrawList& out, const HudState& hud) {
     if (hud.show_1up_label) {
         put_grid_text(out.fg_texts, 3, 0, colors::kRed, "1UP   HIGH SCORE");
@@ -183,7 +81,7 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
         put_grid_text(out.fg_texts, 9, 0, colors::kRed, "HIGH SCORE");
     }
 
-    const int shown_score = (hud.stale_score >= 0) ? hud.stale_score : hud.score_1up;
+    const int shown_score = hud.score_1up;
     if (shown_score == 0 && hud.high_score == 20000) {
         put_grid_text(out.fg_texts, 5, 1, colors::kCream, "00     20000");
     } else {
@@ -196,8 +94,7 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
     }
 
     if (hud.show_lives) {
-        const int lives = (hud.stale_badges >= 0) ? hud.stale_badges : hud.reserve_lives;
-        const int badge_count = std::clamp(lives, 0, 5);
+        const int badge_count = std::clamp(hud.reserve_lives, 0, 5);
         for (int i = 0; i < badge_count; ++i) {
             ImageDrawCmd badge;
             badge.image = "ui/life_badge";
@@ -207,26 +104,23 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
         }
     } else if (hud.show_credit_line) {
         put_grid_text(out.fg_texts, 2, 35, colors::kYellow, "CREDIT " + std::to_string(hud.credits));
-        out.fg_texts.back().same_frame = hud.credit_same_frame;
     }
 
     if (hud.round_number > 0) {
-        // From round 50 on the flags are not redrawn: they stay as for round 49.
-        const int shown_round = std::min(hud.round_number, kMaxFlaggedRound);
         double right_x = 224.0;
-        const int tens = shown_round / 10;
+        const int tens = hud.round_number / 10;
         for (int i = 0; i < tens; ++i) {
-            right_x -= 16.0;
-            if (right_x < 0.0) {
+            if (right_x < 16.0) {
                 break;
             }
+            right_x -= 16.0;
             ImageDrawCmd ten;
             ten.image = "ui/round_ten";
             ten.rel_x = right_x / kRefW;
             ten.rel_y = 272.0 / kRefH;
             out.hud_images.push_back(std::move(ten));
         }
-        if ((shown_round % 10) >= 5 && right_x >= 16.0) {
+        if ((hud.round_number % 10) >= 5 && right_x >= 16.0) {
             right_x -= 16.0;
             ImageDrawCmd five;
             five.image = "ui/round_five";
@@ -234,7 +128,7 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
             five.rel_y = 272.0 / kRefH;
             out.hud_images.push_back(std::move(five));
         }
-        const int unit_roses = shown_round % 5;
+        const int unit_roses = hud.round_number % 5;
         for (int i = 0; i < unit_roses && right_x >= 8.0; ++i) {
             right_x -= 8.0;
             ImageDrawCmd rose;

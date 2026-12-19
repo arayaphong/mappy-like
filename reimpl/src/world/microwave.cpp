@@ -216,15 +216,15 @@ void MicrowaveBeam::emit_draw(FrameDrawList& out, const Camera& cam) const {
     if (score_active_) {
         const int age_int = static_cast<int>(std::floor(score_age_sec_ / kSimStepSec + 1e-6));
         // Three colours, four steps each, counted on from the wave's own colour count.
-        const int pal = ((age_int + score_lead_steps_) / 4) % 3;
-        auto emit_tile = [&](int sprite_slot, double tile_wx) {
-            const double sx = cam.sprite_to_screen_x(tile_wx);
+        const int color_variant = ((age_int + score_lead_steps_) / 4) % 3;
+        auto emit_glyph = [&](int glyph_idx, double glyph_wx) {
+            const double sx = cam.sprite_to_screen_x(glyph_wx);
             if (sx + 16.0 <= 0.0 || sx >= kRefW) {
                 return;
             }
             ImageDrawCmd cmd;
             cmd.image = "sprites/wave_scores";
-            cmd.frame_index = sprite_slot * 3 + pal;
+            cmd.frame_index = glyph_idx * 3 + color_variant;
             cmd.frame_w = 16;
             cmd.rel_x = std::round(sx + 1e-6) / kRefW;
             cmd.rel_y = Camera::to_rel_y(score_uy_);
@@ -234,27 +234,27 @@ void MicrowaveBeam::emit_draw(FrameDrawList& out, const Camera& cam) const {
 
         if (score_dir_ < 0) {
             // Swept right -> moving left: [score_count_idx_]["00"]["x2"]
-            emit_tile(score_count_idx_, score_wx_);
+            emit_glyph(score_count_idx_, score_wx_);
             if (score_slot1_active_) {
-                emit_tile(0, score_wx_ + 16.0);
+                emit_glyph(0, score_wx_ + 16.0);
             }
             if (score_has_goro_ && score_slot2_active_) {
-                emit_tile(11, score_wx_ + 32.0);
+                emit_glyph(11, score_wx_ + 32.0);
             }
         } else {
-            // Swept left -> moving right: leftmost slot appears last, preserving [count]["00"]["x2"]
+            // Swept left -> moving right: leftmost glyph appears last, preserving [count]["00"]["x2"]
             if (score_has_goro_) {
-                emit_tile(11, score_wx_);
+                emit_glyph(11, score_wx_);
                 if (score_slot1_active_) {
-                    emit_tile(0, score_wx_ - 16.0);
+                    emit_glyph(0, score_wx_ - 16.0);
                 }
                 if (score_slot2_active_) {
-                    emit_tile(score_count_idx_, score_wx_ - 32.0);
+                    emit_glyph(score_count_idx_, score_wx_ - 32.0);
                 }
             } else {
-                emit_tile(0, score_wx_);
+                emit_glyph(0, score_wx_);
                 if (score_slot1_active_) {
-                    emit_tile(score_count_idx_, score_wx_ - 16.0);
+                    emit_glyph(score_count_idx_, score_wx_ - 16.0);
                 }
             }
         }

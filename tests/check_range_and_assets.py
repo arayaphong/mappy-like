@@ -1571,8 +1571,15 @@ def check_reimpl_clean_source():
     check(len(files) > 0, f"reimpl/src contains C++ source files ({len(files)})")
 
     forbidden = re.compile(
-        r"(\b(?:mame|vblank|vblanks|tilemap|rom|ram|vram|prom|6809|15xx|lfsr|spriteram|cpu|master|arcade)\b"
+        r"(\b(?:mame|vblank|vblanks|tilemap|tiles?|palettes?|rom|ram|vram|prom|6809|15xx|lfsr|spriteram|cpu|master|arcade)\b"
         r"|\bdip\s+switch(?:es)?\b"
+        r"|\bpower-on\b"
+        r"|\bstates\.yaml\b"
+        r"|\bknowledge/"
+        r"|\bsprite_slot\b"
+        r"|\b(?:same_frame|take_same_frame_tiles|DoorClock|ChimneyClock|g_attract_hud|stale_score|stale_badges|bg_clip_w|HouseBuild|portrait_to_raw_raster)\b"
+        r"|&\s*0xff\b"
+        r"|\b(?:25344|192000)\b"
         r"|\battr\s+bit\b"
         r"|\bram_x\b"
         r"|\$[0-9A-Fa-f]{2,4}\b"
@@ -1589,14 +1596,14 @@ def check_reimpl_clean_source():
         re.IGNORECASE,
     )
     frame_var = re.compile(r"\b\w+_frames\b")
-    front_of_house_literals = re.compile(r'"(?:RAM OK|ROM OK|ROM)"')
+    allowed_literals = re.compile(r'"(?:RAM OK|ROM OK|ROM|house/extra_tiles)"')
 
     violations = []
     for path in files:
         rel = path.relative_to(ROOT)
         in_game_layer = rel.parts[2] in ("core", "world", "scenes", "platform") if len(rel.parts) > 2 else False
         for lineno, raw in enumerate(path.read_text().splitlines(), 1):
-            masked = front_of_house_literals.sub('""', raw)
+            masked = allowed_literals.sub('""', raw)
             match = forbidden.search(masked)
             if match:
                 violations.append(f"{rel}:{lineno}: [{match.group(0)}]")
@@ -1608,12 +1615,18 @@ def check_reimpl_clean_source():
 
     detail = ", ".join(violations[:8]) + (" ..." if len(violations) > 8 else "")
     check(not violations,
-          f"reimpl/src is free of hardware/MAME/VBlank/frame-counter terminology"
+          f"reimpl/src is free of hardware/VRAM/8-bit-register/MAME/VBlank terminology"
           + (f" ({len(violations)} found: {detail})" if violations else ""))
 
 
 def main():
     check_reimpl_clean_source()
+    if "--clean-source-only" in sys.argv[1:]:
+        if failures:
+            print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)
+            return 1
+        print("\nAll clean-source architecture checks passed.")
+        return 0
     check_frame_ranges()
     check_assets()
     check_reimpl_sprite_test()

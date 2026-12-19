@@ -22,6 +22,8 @@ namespace mappy {
 class PlayScene : public Scene {
 public:
     void start_new_game(int credits, int high_score, int start_round = 1);
+    void reset_timers() { world_.reset_timers(); }
+    void advance_timers(double dt_sec) { world_.advance_timers(dt_sec); }
     // The attract demo, played with this script.
     void start_demo(const DemoScript& script, const DemoCatScript& cat_script);
     bool is_demo() const { return demo_; }
@@ -43,13 +45,6 @@ public:
     void set_high_score_cutoff(int score) { high_score_cutoff_ = score; }
     bool name_entry_due() const { return world_.hud().score_1up >= high_score_cutoff_; }
     const HudState& final_hud() const { return world_.hud(); }
-    // Goro's walk animation counter (0 when the round has no Goro).
-    int goro_anim_count() const {
-        for (const CatActor& c : world_.cats()) {
-            if (c.is_goro()) return c.anim_count();
-        }
-        return 0;
-    }
     const char* phase_name() const;
     bool in_bonus_round() const { return phase_ == Phase::BonusRound; }
     const MansionWorld& world() const { return world_; }
@@ -138,7 +133,6 @@ private:
         std::string name;
     };
     std::vector<DelayedSfx> delayed_sfx_;
-    double score_redraw_sec_ = 0.0;
     double story_clock_sec_ = 0.0;
     double blink_base_sec_ = 0.0;
     bool is_respawn_ = false;

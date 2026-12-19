@@ -1,8 +1,9 @@
 #include "app/game_session.hpp"
 
 #include "app/attract_sequence.hpp"
+#include "scenes/starring_scene.hpp"
+#include "scenes/title_scene.hpp"
 #include "world/cat_side_script.hpp"
-#include "world/door.hpp"
 
 #include <algorithm>
 #include <string>
@@ -29,6 +30,15 @@ void GameSession::push_top5() {
     }
 }
 
+void GameSession::push_attract_score() {
+    if (auto* title = dynamic_cast<TitleScene*>(attract_.find_scene("title"))) {
+        title->set_last_score(last_game_score_);
+    }
+    if (auto* starring = dynamic_cast<StarringScene*>(attract_.find_scene("starring"))) {
+        starring->set_last_score(last_game_score_);
+    }
+}
+
 void GameSession::test_set_top5_row(int row, int score, int round) {
     if (row < 0 || row >= 5) {
         return;
@@ -47,7 +57,8 @@ void GameSession::sync_top5() {
 
 void GameSession::leave_game(double rem_sec) {
     const HudState& hud = play_scene_.final_hud();
-    set_attract_score(hud.score_1up);
+    last_game_score_ = std::max(0, hud.score_1up);
+    push_attract_score();
     if (credits_ > 0) {
         credit_scene_.enter_from_game_end(credits_, high_score_, hud.score_1up, hud.round_number);
         mode_ = Mode::Credit;
@@ -65,9 +76,8 @@ void GameSession::leave_game(double rem_sec) {
 }
 
 void GameSession::reset() {
-    DoorClock::reset();
-    ChimneyClock::reset();
-    set_attract_score(0);
+    last_game_score_ = 0;
+    push_attract_score();
     sync_top5();
     mode_ = Mode::Attract;
     credits_ = 0;
@@ -76,6 +86,7 @@ void GameSession::reset() {
     story_intro_scene_.reset();
     play_scene_.set_start_round(start_round_);
     play_scene_.reset();
+    play_scene_.reset_timers();
     pending_sfx_.clear();
 }
 
@@ -146,8 +157,7 @@ bool GameSession::can_interrupt_attract() const {
 }
 
 void GameSession::step(double dt_sec, const ControlStepEvents& ev) {
-    DoorClock::advance(dt_sec);
-    ChimneyClock::advance(dt_sec);
+    play_scene_.advance_timers(dt_sec);
     cat_side_script::advance_step();
     switch (mode_) {
         case Mode::Attract:
@@ -155,7 +165,7 @@ void GameSession::step(double dt_sec, const ControlStepEvents& ev) {
                 const int prev = credits_;
                 credits_ = std::clamp(credits_ + ev.coins_inserted, 0, 99);
                 credit_scene_.set_high_score(high_score_);
-                credit_scene_.enter_from_coin(prev, credits_, attract_hud().score_1up);
+                credit_scene_.enter_from_coin(prev, credits_, last_game_score_);
                 mode_ = Mode::Credit;
                 return;
             }
@@ -214,7 +224,7 @@ void GameSession::step(double dt_sec, const ControlStepEvents& ev) {
                     ? insert_high_score(top5_, hud.score_1up, std::max(1, hud.round_number))
                     : -1;
                 if (rank >= 0) {
-                    name_entry_scene_.begin(top5_, rank, hud, play_scene_.goro_anim_count());
+                    name_entry_scene_.begin(top5_, rank, hud);
                     name_entry_scene_.set_has_credits(credits_ > 0);
                     mode_ = Mode::NameEntry;
                     if (rem > 1e-12) {

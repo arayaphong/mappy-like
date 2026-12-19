@@ -27,22 +27,10 @@ constexpr double kReadyBlankSec = 2.0 * kSimStepSec;
 constexpr double kReadyOnlySec = 63.0 * kSimStepSec;
 constexpr double kReadyTotalSec = 124.0 * kSimStepSec;
 constexpr double kRoundOnlySec = 62.0 * kSimStepSec;
-// From a cleared house: the house stays a step, is wiped over the next, a black step, then the card.
-constexpr int kClearWipeStep = 1;
-constexpr double kClearWipeEdgePx = 16.0;
 constexpr int kClearCardStep = 3;
 
 constexpr double kRespawnSpawnSec = 64.0 * kSimStepSec;
-// The house is redrawn for a new life: dark for a step, the house, then its items.
 constexpr double kRespawnHouseSec = 1.0 * kSimStepSec;
-// What the game has drawn of the house on the first frame it shows while building it: after a
-// life or a cleared round the top row of the roof from column 22 on (the view still at 1 px),
-// at the round start the whole roof and the top floor row from column 13 on.
-constexpr int kRebuildRoofFromCol = 22;
-constexpr double kRebuildScrollPx = 1.0;
-constexpr int kHouseCols = 60;
-constexpr double kFirstBuildRowFromWx = 13.0 * 8.0;
-constexpr double kDemoBuildRowFromWx = 40.0 * 8.0;
 constexpr double kRespawnItemsSec = 3.0 * kSimStepSec;
 // The power doors stay one steady color until this long into play, then flash from red.
 constexpr double kRespawnDoorFlashSec = 0.0;
@@ -190,6 +178,7 @@ void PlayScene::start_demo(const DemoScript& script, const DemoCatScript& cat_sc
 }
 
 void PlayScene::restart_demo() {
+    world_.reset_timers();
     start_new_game(0, 20000, 1);
     demo_cat_script_.reset();
     world_.set_demo_cat_script(&demo_cat_script_);
@@ -244,7 +233,7 @@ void PlayScene::step_demo_entry(double& remaining) {
                 door.enable_flashing(true);
             }
         }
-        DoorClock::set_running(true);
+        world_.door_timer().set_running(true);
     }
     if (reached(kDemoFlashStep)) {
         demo_game_over_shown_ = true;
@@ -298,8 +287,6 @@ void PlayScene::setup_round_layout(int round_number,
     hud.round_number = round_number;
     hud.reserve_lives = reserve_lives;
     hud.bonus_lives_given = bonus_lives_given;
-    hud.stale_score = -1;
-    hud.stale_badges = -1;
     hud.show_lives = true;
     hud.show_1up_label = true;
     hud.score_enabled = true;
@@ -357,7 +344,7 @@ bool PlayScene::bonus_round_next() const {
 void PlayScene::begin_round_clear() {
     stop_all_bgm();
     // The doors stop with the house.
-    DoorClock::set_running(false);
+    world_.door_timer().set_running(false);
     world_.set_frozen(true);
     phase_ = Phase::RoundClear;
     phase_sec_ = 0.0;
@@ -431,9 +418,6 @@ void PlayScene::enter_active_play() {
     phase_ = Phase::ActivePlay;
     phase_sec_ = 0.0;
     play_elapsed_sec_ = 0.0;
-    // The routine that turns the tune on draws the score too (the badges stay as they are), in
-    // the picture of that same step: the step before it as this world draws.
-    score_redraw_sec_ = static_cast<double>(tune_after_steps - 1) * kSimStepSec;
     hurry_stage_ = 0;
     hurry_timer_sec_ = difficulty_.hurry_first_sec;
     hurry_banner_wx_ = 0.0;
@@ -487,17 +471,13 @@ double PlayScene::advance(double dt_sec) {
     }
     scene_clock_sec_ += dt_sec;
     release_delayed_sfx(dt_sec);
-    if (score_redraw_sec_ > 0.0) {
-        score_redraw_sec_ -= dt_sec;
-        if (score_redraw_sec_ <= kTimeEpsilon) {
-            score_redraw_sec_ = 0.0;
-            world_.hud().stale_score = -1;
-        }
-    }
     if (phase_ == Phase::FirstRoundEntry && story_entry_) {
         story_clock_sec_ += dt_sec;
     }
 
+    if (demo_) {
+        world_.advance_timers(dt_sec);
+    }
     double remaining = dt_sec;
     while (remaining > kTimeEpsilon && !finished_) {
         switch (phase_) {
@@ -528,7 +508,7 @@ double PlayScene::advance(double dt_sec) {
                                     door.enable_flashing(true);
                                 }
                             }
-                            DoorClock::set_running(true);
+                            world_.door_timer().set_running(true);
                         }
                         if (story_entry_) {
                             for (Door& door : world_.doors()) {
@@ -545,8 +525,6 @@ double PlayScene::advance(double dt_sec) {
                             world_.mappy().set_walk_anim(1, 0);  // round setup clears the counter (the first step in here counts once more)
                             world_.mappy().set_moving_visual(true);
                             world_.mappy().set_entry_ledge_enabled(true);  // spawn clears it
-                            // The frame before, he stood one step further right.
-                            world_.mappy().set_entry_shown(455.0, 240.0, 0);
                             world_.set_frozen(false);
                             world_.queue_sfx("bgm_round_start");
                             entry_stage_ = EntryStage::WalkAndBounce;
@@ -630,7 +608,7 @@ double PlayScene::advance(double dt_sec) {
                                     door.enable_flashing(true);
                                 }
                             }
-                            DoorClock::set_running(true);
+                            world_.door_timer().set_running(true);
                             entry_stage_ = EntryStage::DoorFlashDelay;
                             phase_sec_ = 0.0;
                         }
@@ -770,7 +748,7 @@ double PlayScene::advance(double dt_sec) {
                                 door.enable_flashing(true);
                             }
                         }
-                        if (DoorClock::start_with_this_step()) {
+                        if (world_.door_timer().start_with_this_step()) {
                             for (Door& door : world_.doors()) {
                                 door.show_beat_color();
                             }
@@ -792,9 +770,9 @@ double PlayScene::advance(double dt_sec) {
                         one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
                     const double until_done = std::max(0.0, hurry_end_sec_ - hurry_banner_sec_);
                     // The doors start again once the banner has gone, a step before the house.
-                    if (!DoorClock::running()
+                    if (!world_.door_timer().running()
                         && hurry_banner_sec_ + kTimeEpsilon >= hurry_end_sec_ - kHurryEndWaitSec) {
-                        DoorClock::set_running(true);
+                        world_.door_timer().set_running(true);
                     }
                     if (until_done <= kTimeEpsilon) {
                         world_.unfreeze_before_mappy_step();
@@ -854,7 +832,7 @@ double PlayScene::advance(double dt_sec) {
                 if (hurry_stage_ == 0 && hurry_timer_sec_ <= step_dt + kTimeEpsilon
                     && !world_.is_mappy_caught()) {
                     world_.freeze_after_mappy_step();
-                    DoorClock::set_running(false);  // the doors stop with the house
+                    world_.door_timer().set_running(false);  // the doors stop with the house
                 }
                 world_.step(step_dt, controls);
                 play_elapsed_sec_ += step_dt;
@@ -880,14 +858,14 @@ double PlayScene::advance(double dt_sec) {
                             door.enable_flashing(true);
                         }
                     }
-                    DoorClock::set_running(true);
+                    world_.door_timer().set_running(true);
                 }
 
                 HudState& hud = world_.hud();
                 if (world_.is_catch_settled()) {
                     // The game stops the doors before their task runs in the frame it finds
                     // Mappy caught, so that frame has no beat.
-                    DoorClock::set_running(false);
+                    world_.door_timer().set_running(false);
                 }
                 if (demo_ && world_.is_catch_settled()) {
                     phase_ = Phase::CaughtAndDeath;
@@ -938,7 +916,7 @@ double PlayScene::advance(double dt_sec) {
                     remaining -= step_dt;
                     if (phase_sec_ + kTimeEpsilon >= kDemoDeathTotalSec) {
                         finished_ = true;
-                        DoorClock::set_running(false);
+                        world_.door_timer().set_running(false);
                         break;
                     }
                     if (caught_step() < kDemoClearStep) {
@@ -946,7 +924,7 @@ double PlayScene::advance(double dt_sec) {
                     }
                     break;
                 }
-                world_.catch_up_shown();
+                world_.settle_after_catch();
                 if (death_tasks_steps_ > 0) {
                     // The game's other tasks (the items' blink among them) run a step more.
                     --death_tasks_steps_;
@@ -1008,7 +986,6 @@ double PlayScene::advance(double dt_sec) {
                     HudState& hud = world_.hud();
                     if (hud.reserve_lives > 0) {
                         --hud.reserve_lives;
-                        hud.stale_badges = -1;
                         death_life_taken_ = true;
                     }
                 }
@@ -1050,7 +1027,7 @@ double PlayScene::advance(double dt_sec) {
                 }
                 if (phase_sec_ <= kTimeEpsilon && step_dt > kTimeEpsilon && !clear_parked_) {
                     // The cats and active item popups finish the clearing step before freezing.
-                    world_.catch_up_shown();
+                    world_.settle_after_catch();
                     world_.step_item_popups_only(kSimStepSec);
                 }
                 phase_sec_ += step_dt;
@@ -1204,26 +1181,12 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
         }
         if (k < kDemoHouseStep) {
             emit_hud(out, HudState{});
-            if (k == kDemoHouseStep - 1) {
-                // The game is building the house: the roof, the top floor row and the next one
-                // from a column on.
-                FrameDrawList house;
-                world_.emit_draw(house, false, HouseBuild{2, kDemoBuildRowFromWx, false});
-                out.bg_images.insert(out.bg_images.end(), house.bg_images.begin(), house.bg_images.end());
-                out.fg_images.insert(out.fg_images.end(), house.fg_images.begin(), house.fg_images.end());
-            }
             return;
         }
     }
 
     if (phase_ == Phase::FirstRoundEntry && entry_stage_ == EntryStage::Black) {
         emit_hud(out, world_.hud());
-        // The game is building the house at the left scroll stop: the roof and the top floor
-        // row from a column on.
-        FrameDrawList house;
-        world_.emit_draw(house, false, HouseBuild{1, kFirstBuildRowFromWx, false, kRebuildScrollPx});
-        out.bg_images.insert(out.bg_images.end(), house.bg_images.begin(), house.bg_images.end());
-        out.fg_images.insert(out.fg_images.end(), house.fg_images.begin(), house.fg_images.end());
         return;
     }
 
@@ -1233,9 +1196,6 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
             HudState hud = world_.hud();
             hud.show_1up_label = one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
             emit_hud(out, hud);
-            if (k == kClearBonusBlankStep) {
-                world_.mappy().emit_draw(out, world_.camera());
-            }
             return;
         }
     }
@@ -1243,52 +1203,6 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
     if (phase_ == Phase::RespawnReady) {
         emit_hud(out, world_.hud());
         if (is_respawn_) {
-            if (phase_sec_ + kTimeEpsilon < kSimStepSec) {
-                // The house goes dark a step before Mappy does; its left edge stays for this step.
-                FrameDrawList house;
-                world_.emit_draw(house, false);
-                for (ImageDrawCmd& img : house.bg_images) {
-                    if (img.image != "house/beam") {
-                        out.bg_images.push_back(std::move(img));
-                    }
-                }
-                out.bg_doors = std::move(house.bg_doors);
-                const double edge_px = kClearWipeEdgePx - (world_.camera().scroll_px() - 1.0);
-                const int scene_step = static_cast<int>(std::floor(scene_clock_sec_ / kSimStepSec + kTimeEpsilon));
-                // The first column is intact. On alternating steps the next column remains only
-                // in its two ground rows; on the others that column is already clear too.
-                const bool ground_rows_remain = (scene_step & 1) == 0;
-                const double first_column_right_px = edge_px - 9.0;
-                for (TrampolineDrawCmd tr : house.bg_trampolines) {
-                    const double left_px = tr.rel_x * kRefW;
-                    double right_px = std::min(left_px + tr.rel_w * kRefW, edge_px - 1.0);
-                    if (tr.rel_y * kRefH < 256.0 || !ground_rows_remain) {
-                        right_px = std::min(right_px, first_column_right_px);
-                    }
-                    if (right_px > left_px) {
-                        tr.rel_w = (right_px - left_px) / kRefW;
-                        out.bg_trampolines.push_back(tr);
-                    }
-                }
-                out.bg_texts = std::move(house.bg_texts);
-                for (ImageDrawCmd roof : house.fg_images) {
-                    roof.frame_w = 8;
-                    roof.frame_index = 0;
-                    if (roof.rel_x * kRefW + 8.0 > 0.0) {
-                        out.fg_images.push_back(std::move(roof));
-                    }
-                }
-                if (edge_px <= 0.0) {
-                    out.bg_images.clear();
-                    out.bg_doors.clear();
-                    out.bg_trampolines.clear();
-                    out.bg_texts.clear();
-                    out.bg_clip_w = 0;
-                } else {
-                    out.bg_clip_w = static_cast<int>(std::ceil(edge_px));
-                }
-                world_.mappy().emit_draw(out, world_.camera());
-            }
             if (phase_sec_ + kTimeEpsilon >= kReadyBlankSec) {
                 put_stage_text(out.fg_texts, 7, 13, colors::kGreen, "PLAYER 1  READY!");
             }
@@ -1298,48 +1212,6 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
             }
         } else {
             const int k = static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6));
-            if (round_from_clear_ && k <= kClearWipeStep) {
-                // The cleared house shows the new round's flags, then is wiped but for its first two
-                // tile columns (the house's own, so they show only with the view at its left end).
-                if (k < kClearWipeStep) {
-                    world_.emit_draw(out, true);
-                    return;
-                }
-                FrameDrawList house;
-                world_.emit_draw(house, false);
-                // (kClearWipeEdgePx is where the wipe ends on the screen with the view at its left end, 1 px.)
-                const double edge_px = kClearWipeEdgePx - (world_.camera().scroll_px() - 1.0);
-                if (edge_px > 0.0) {
-                    // The floor beams start past the outer wall and are already wiped on this step.
-                    for (ImageDrawCmd& img : house.bg_images) {
-                        if (img.image != "house/beam") {
-                            out.bg_images.push_back(std::move(img));
-                        }
-                    }
-                    out.bg_doors = std::move(house.bg_doors);
-                }
-                // A trampoline cut at the wipe ends one pixel short of it.
-                for (TrampolineDrawCmd tr : house.bg_trampolines) {
-                    const double left_px = tr.rel_x * kRefW;
-                    const double right_px = std::min(left_px + tr.rel_w * kRefW, edge_px - 1.0);
-                    if (right_px > left_px) {
-                        tr.rel_w = (right_px - left_px) / kRefW;
-                        out.bg_trampolines.push_back(tr);
-                    }
-                }
-                out.bg_texts = std::move(house.bg_texts);
-                // Of the roof only its first column of tiles is left.
-                for (ImageDrawCmd roof : house.fg_images) {
-                    roof.frame_w = 8;
-                    roof.frame_index = 0;
-                    if (roof.rel_x * kRefW + 8.0 > 0.0) {
-                        out.fg_images.push_back(std::move(roof));
-                    }
-                }
-                out.sprites = std::move(house.sprites);
-                out.bg_clip_w = std::max(1, static_cast<int>(std::ceil(edge_px)));
-                return;
-            }
             if (!round_from_clear_ || k >= kClearCardStep) {
                 put_stage_text(out.fg_texts, 11, 17, colors::kCream,
                                "ROUND " + std::to_string(world_.hud().round_number));
@@ -1350,32 +1222,6 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
 
     if (phase_ == Phase::RespawnPrePlay && phase_sec_ + kTimeEpsilon < kRespawnHouseSec) {
         emit_hud(out, world_.hud());
-        // The game is building the house again: of the roof only its top row is drawn yet, from
-        // a column on to its right end, and the view is still where the card left it. A roof with
-        // a row above it (the twin roof's tower tips) has that row drawn whole already.
-        if (!world_.layout().roof_top_image.empty()) {
-            ImageDrawCmd top;
-            top.image = world_.layout().roof_top_image;
-            top.rel_x = -kRebuildScrollPx / kRefW;
-            top.rel_y = (world_.layout().roof_uy - 8.0) / kRefH;
-            out.bg_images.push_back(std::move(top));
-        }
-        for (int col = kRebuildRoofFromCol; col < kHouseCols; ++col) {
-            const double sx = col * 8.0 - kRebuildScrollPx;
-            if (sx >= kRefW) {
-                break;
-            }
-            ImageDrawCmd roof;
-            roof.image = world_.layout().roof_image;
-            roof.frame_w = 8;
-            roof.frame_index = col;
-            roof.src_h = 8;
-            roof.rel_x = sx / kRefW;
-            roof.rel_y = world_.layout().roof_uy / kRefH;
-            roof.rel_w = 8.0 / kRefW;
-            roof.rel_h = 8.0 / kRefH;
-            out.bg_images.push_back(std::move(roof));
-        }
         return;
     }
 
@@ -1393,15 +1239,7 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
             world_.mappy().emit_draw(out, world_.camera());
             return;
         }
-        if (g > kGameOverClearStep) {
-            return;
-        }
-        if (g == kGameOverClearStep) {
-            // The text is cleared, but the cats (stopped now) show for this frame still: their
-            // pictures go a frame after the screen.
-            Camera view = world_.camera();
-            view.lock_unclamped(view.scroll_px() - kGameOverViewShiftPx);
-            world_.emit_cats(out, view);
+        if (g >= kGameOverClearStep) {
             return;
         }
         const double shift = (g >= kGameOverViewStep) ? 0.0 : -kGameOverViewShiftPx;
@@ -1424,13 +1262,7 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
         return;
     }
 
-    HouseBuild build;
-    if (phase_ == Phase::RespawnPrePlay && phase_sec_ + kTimeEpsilon < 2.0 * kRespawnHouseSec) {
-        // A step later the roof and all floor rows but the last are drawn: no walls yet.
-        build.floor_rows = -2;
-        build.rest = false;
-    }
-    world_.emit_draw(out, true, build);
+    world_.emit_draw(out, true);
     if (demo_ && demo_game_over_shown_) {
         const bool spinning = phase_ == Phase::CaughtAndDeath
             && static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6)) >= death_shock_step_;

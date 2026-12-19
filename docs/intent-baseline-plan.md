@@ -1,6 +1,6 @@
 # แผนและสถาปัตยกรรมชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนา (Intent-Verification Baseline Plan)
 
-สถานะ: **ปรับปรุงแผนหลังรวมสาขา `refactor` แล้ว — รอซิงค์ความเข้าใจและอนุมัติก่อนเริ่มเฟส 1** (อัปเดต 2026-12-19 บนสาขา `intent-baseline`)
+สถานะ: **กำลังดำเนินการ — เฟส 1 เสร็จแล้ว (1 / 4 เฟส), รอตรวจทานความเข้าใจก่อนเริ่มเฟส 2** (อัปเดต 2026-12-19 บนสาขา `intent-baseline`)
 
 ## เป้าหมายและบทบาทหลังรวมสาขา `refactor`
 
@@ -37,15 +37,16 @@
 
 แบ่งงานเป็น 4 เฟสเรียงตามลำดับ โดยจบแต่ละเฟสจะมีผลลัพธ์ที่จับต้องและตรวจทานความเข้าใจได้ก่อนก้าวไปเฟสถัดไป:
 
-### เฟส 1: นิยามสัญญาข้อมูลเจตนา และโหมดส่งออกไร้เรนเดอร์ (`--trace-intent`)
+### เฟส 1: นิยามสัญญาข้อมูลเจตนา และโหมดส่งออกไร้เรนเดอร์ (`--trace-intent`) — เสร็จแล้ว
 
-- **สิ่งที่ทำ:**
-  1. กำหนดสคีมา JSON มาตรฐานของ 1 สเต็ป (`step`, `state`, `draw` ทั้ง 8 เลเยอร์ตาม `FrameDrawList` ปัจจุบัน, `sfx`) พร้อมตารางแปลง `RgbColor` เป็น `color_role`
-  2. เพิ่มตัวเลือก `--trace-intent <path>` ใน `reimpl/mappy --headless` (`cli_options`, `headless_runner`) ให้รันลอจิกเกม `step()` แล้วจับ `state` + `collect_draw_commands` + `drain_sfx` ออกเป็นไฟล์ JSONL โดยไม่เปิด SDL Video/Renderer และไม่อ่านไฟล์ใดๆ ใน `assets/`
-- **สิ่งที่ใช้ตรวจเมื่อจบเฟส 1:**
-  - รัน `./reimpl/mappy --headless 500 --trace-intent /tmp/sample.jsonl` ได้สำเร็จแม้จำลองซ่อนโฟลเดอร์ `assets/`
-  - ผ่าน `python3 tests/check_range_and_assets.py --clean-source-only` และ `python3 tests/check_trace_state.py`
-  - เปิดดูตัวอย่างข้อมูล 1–2 เฟรมจริงร่วมกับเจ้าของงาน เพื่อยืนยันว่าฟิลด์ที่จับไว้สื่อความหมายตรงตามที่ต้องการครบทุกวัตถุ
+- **สิ่งที่ทำแล้ว:**
+  1. กำหนดสคีมา JSON มาตรฐานของ 1 สเต็ป (`{"step", "state", "draw", "sfx"}`) ใน `reimpl/src/app/headless_runner.cpp`:
+     - `state`: สถานะเกมหลังจบ `session.step()` (`StateSnapshot`)
+     - `draw`: ใบสั่งวาดครบทั้ง 8 เลเยอร์ (`bg_images`, `bg_doors`, `bg_trampolines`, `bg_texts`, `hud_images`, `sprites`, `fg_images`, `fg_texts`) โดยแปลงพิกัดสัมพัทธ์เป็นพิกัดผืนผ้าใบอ้างอิง `224×288` (`x`, `y`, `w`, `h` ความละเอียดทศนิยม 3 ตำแหน่ง) และแปลง `RgbColor` เป็นรหัสบทบาทสีเชิงความหมาย `color_role` (`green`, `blue`, `yellow`, `red`, `ice_white`, `cream`, `orange`, `pink`, `cyan`, `white`, `custom` สำหรับข้อความ และ `tramp_stage_0..3`, `custom` สำหรับแทรมโพลีน)
+     - `sfx`: รายการคำสั่งเสียงที่เกิดขึ้นในสเต็ปนั้น (รองรับการเปิดคู่กับ `--trace-state` พร้อมกันโดยไม่แย่งคิว `drain_sfx`)
+  2. เพิ่มตัวเลือก `--trace-intent <path>` ใน `reimpl/mappy --headless` (`cli_options.hpp`, `cli_options.cpp`, `headless_runner.cpp`) โดยไม่เรียก `SDL_Init`, ไม่สร้าง `SdlRenderer` และไม่อ่านไฟล์สื่อ `.png` / `.ttf` / `.wav` แม้แต่ไฟล์เดียว (อ่านเฉพาะตารางสคริปต์ข้อความ `assets/data/*.tsv` ของฉาก attract)
+  3. เพิ่มชุดทดสอบอัตโนมัติของเฟส 1 ใน `tests/check_trace_state.py` (`check_reimpl_trace_intent`) ตรวจการรันแบบไร้ไฟล์ `.png`/`.ttf`/`.wav`, ความครบถ้วนของทั้ง 8 เลเยอร์, การปลอดค่า RGB ดิบ, ความสอดคล้องหลังสเต็ป (`intent[t].state == state_trace[t+1]`) และการรักษาคิว `sfx`
+- **ผลตรวจจบเฟส 1:** ผ่านครบทุกข้อ (`check_range_and_assets.py --clean-source-only`, `check_trace_state.py`, `check_transition_matrix.py`)
 
 ### เฟส 2: เครื่องมือเปรียบเทียบ (`tools/intent-check.py`), Pilot 3 เคส และการทดลองแกล้งทำพัง
 

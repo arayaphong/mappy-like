@@ -19,6 +19,32 @@
 
 ## บันทึก
 
+### 2026-12-19: Push สาขา `intent-baseline` ที่รวม `refactor` แล้วขึ้น `origin` และทำเฟส 1 (`--trace-intent`) เสร็จ 100%
+
+**สาขาและ commit ล่าสุด** `intent-baseline` ที่ `5a709e8`
+**ทำอะไรไป**
+- Push สาขา `intent-baseline` (`5a709e8`, ที่ merge `refactor` และปรับแผนแล้ว) ขึ้น `origin/intent-baseline` ตามคำสั่งเจ้าของงาน
+- ลงมือทำ **เฟส 1** ของชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนาตาม `docs/intent-baseline-plan.md` จนเสร็จสมบูรณ์:
+  - เพิ่มตัวเลือก CLI `--trace-intent <path>` ใน `reimpl/src/app/cli_options.hpp` และ `reimpl/src/app/cli_options.cpp`
+  - เพิ่มตัวส่งออก JSONL รายสเต็ป (`{"step", "state", "draw", "sfx"}`) ใน `reimpl/src/app/headless_runner.cpp` โดยจับ `StateSnapshot` + `FrameDrawList` (ครบทั้ง 8 เลเยอร์บนพิกัดผืนผ้าใบอ้างอิง `224×288`) + `drain_sfx` **หลังจบ `session.step()` พร้อมกันในจังหวะเดียว** (โดยไม่แตะจังหวะก่อนสเต็ปของ `--trace-state` เดิม และแชร์คิว `step_sfx` ได้เมื่อเปิดทั้งสองแฟล็กพร้อมกัน)
+  - แปลงค่า `RgbColor` เป็นรหัสบทบาทสีเชิงความหมาย `color_role` (`green`, `blue`, `yellow`, `red`, `ice_white`, `cream`, `orange`, `pink`, `cyan`, `white`, `custom` สำหรับข้อความ และ `tramp_stage_0..3`, `custom` สำหรับแทรมโพลีน) โดยเทียบกับค่าคงที่ใน `colors::` ทำให้เปลี่ยนเฉดสีของธีมเกมในอนาคตได้โดยไม่กระทบผลการตรวจเจตนา
+  - ไม่เรียก `SDL_Init`, ไม่สร้าง `SdlRenderer`, และไม่โหลดไฟล์สื่อ `.png` / `.ttf` / `.wav` แม้แต่ไฟล์เดียวเมื่อรัน `--trace-intent`
+  - เพิ่มชุดทดสอบอัตโนมัติ `check_reimpl_trace_intent()` ใน `tests/check_trace_state.py` และอัปเดตสถานะเฟส 1 ใน `docs/intent-baseline-plan.md`
+**ตรวจแล้ว**
+- `make -j$(nproc) -C reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings)
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านครบ 79 ไฟล์ C++
+- `python3 tests/check_trace_state.py`: ผ่านทั้งหมด (รวมการทดสอบรัน `--trace-intent` ด้วยโฟลเดอร์ `--assets` ที่ไม่มีไฟล์ `.png`/`.ttf`/`.wav` เลย, ตรวจครบ 8 เลเยอร์, ตรวจ `color_role`, ตรวจความสอดคล้อง `intent[t].state == state_trace[t+1]`, และตรวจ `sfx` เมื่อเปิดคู่กับ `--trace-state`)
+- `python3 tests/check_transition_matrix.py`: ผ่านครบ (`81/81`, `30/30`, `63/63`, `0` violations)
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push commit ของเฟส 1 นี้ขึ้น `origin/intent-baseline` (รอเจ้าของงานตรวจดูตัวอย่างข้อมูลจริงของเฟส 1 ก่อนไปเฟส 2)
+- เหลือเฟส 2–4 ตาม `docs/intent-baseline-plan.md`
+**ข้อควรรู้**
+- โหมด `--trace-intent` ไม่แตะไฟล์สื่อ `.png` / `.ttf` / `.wav` เลย แต่อ่านตารางข้อความสคริปต์ของฉาก attract 3 ไฟล์ใน `assets/data/*.tsv` ตอน `GameSession::init()`
+**งานถัดไป** ให้เจ้าของงานตรวจทานตัวอย่างข้อมูลเฟส 1 และเมื่อยืนยันความเข้าใจตรงกันแล้วจึงเริ่มทำ **เฟส 2 (`tools/intent-check.py` + Pilot 3 เคส + เทสต์แกล้งทำพัง)**
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-19, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
 ### 2026-12-19: Merge สาขา `refactor` เข้า `intent-baseline` และปรับแผน `docs/intent-baseline-plan.md` ให้ตรงกับสถาปัตยกรรมสมัยใหม่
 
 **สาขาและ commit ล่าสุด** `intent-baseline` ที่ `59166b1` (merge `refactor` `6b4c67f` เข้า `intent-baseline` `f23b32e`)

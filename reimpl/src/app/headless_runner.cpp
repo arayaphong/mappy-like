@@ -500,11 +500,8 @@ void write_mappy_and_cats_json(std::ostream& out, const StateSnapshot& snap) {
     out << "]";
 }
 
-void write_state_jsonl_line(std::ostream& out,
-                            uint64_t step_idx,
-                            const StateSnapshot& snap,
-                            const std::vector<std::string>& sfx) {
-    out << "{\"step\":" << step_idx << ",\"mode\":";
+void write_state_fields_json(std::ostream& out, const StateSnapshot& snap) {
+    out << "\"mode\":";
     write_json_str(out, snap.mode.c_str());
     out << ",\"scene_phase\":";
     write_json_str(out, snap.scene_phase.c_str());
@@ -643,13 +640,164 @@ void write_state_jsonl_line(std::ostream& out,
         write_json_str(out, snap.top5[i].c_str());
     }
     out << "]";
+}
 
-    out << ",\"sfx\":[";
+void write_sfx_array_json(std::ostream& out, const std::vector<std::string>& sfx) {
+    out << '[';
     for (std::size_t i = 0; i < sfx.size(); ++i) {
         if (i > 0) out << ',';
         write_json_str(out, sfx[i].c_str());
     }
-    out << "]}\n";
+    out << ']';
+}
+
+void write_state_jsonl_line(std::ostream& out,
+                            uint64_t step_idx,
+                            const StateSnapshot& snap,
+                            const std::vector<std::string>& sfx) {
+    out << "{\"step\":" << step_idx << ',';
+    write_state_fields_json(out, snap);
+    out << ",\"sfx\":";
+    write_sfx_array_json(out, sfx);
+    out << "}\n";
+}
+
+const char* text_color_role(RgbColor c) {
+    if (c == colors::kGreen) return "green";
+    if (c == colors::kBlue) return "blue";
+    if (c == colors::kYellow) return "yellow";
+    if (c == colors::kRed) return "red";
+    if (c == colors::kIceWhite) return "ice_white";
+    if (c == colors::kCream) return "cream";
+    if (c == colors::kOrange) return "orange";
+    if (c == colors::kPink) return "pink";
+    if (c == colors::kCyan) return "cyan";
+    if (c == RgbColor{255, 255, 255}) return "white";
+    return "custom";
+}
+
+const char* trampoline_color_role(RgbColor c) {
+    if (c == colors::kGreen) return "tramp_stage_0";
+    if (c == colors::kBlue) return "tramp_stage_1";
+    if (c == colors::kYellow) return "tramp_stage_2";
+    if (c == colors::kRed) return "tramp_stage_3";
+    return "custom";
+}
+
+void write_image_cmd_array_json(std::ostream& out, const std::vector<ImageDrawCmd>& cmds) {
+    out << '[';
+    for (std::size_t i = 0; i < cmds.size(); ++i) {
+        if (i > 0) out << ',';
+        const ImageDrawCmd& cmd = cmds[i];
+        out << "{\"image\":";
+        write_json_str(out, cmd.image.c_str());
+        out << ",\"frame\":" << cmd.frame_index << ",\"x\":";
+        write_json_num(out, cmd.rel_x * kRefW);
+        out << ",\"y\":";
+        write_json_num(out, cmd.rel_y * kRefH);
+        out << ",\"flip_h\":" << (cmd.flip_h ? "true" : "false");
+        if (cmd.flip_v) {
+            out << ",\"flip_v\":true";
+        }
+        if (cmd.frame_w > 0) {
+            out << ",\"frame_w\":" << cmd.frame_w;
+        }
+        if (cmd.src_y != 0 || cmd.src_h != 0) {
+            out << ",\"src_y\":" << cmd.src_y << ",\"src_h\":" << cmd.src_h;
+        }
+        if (cmd.rel_w > 0.0 || cmd.rel_h > 0.0) {
+            out << ",\"w\":";
+            write_json_num(out, cmd.rel_w * kRefW);
+            out << ",\"h\":";
+            write_json_num(out, cmd.rel_h * kRefH);
+        }
+        out << '}';
+    }
+    out << ']';
+}
+
+void write_text_cmd_array_json(std::ostream& out, const std::vector<TextDrawCmd>& cmds) {
+    out << '[';
+    for (std::size_t i = 0; i < cmds.size(); ++i) {
+        if (i > 0) out << ',';
+        const TextDrawCmd& cmd = cmds[i];
+        out << "{\"text\":";
+        write_json_str(out, cmd.text.c_str());
+        out << ",\"x\":";
+        write_json_num(out, cmd.rel_x * kRefW);
+        out << ",\"y\":";
+        write_json_num(out, cmd.rel_y * kRefH);
+        out << ",\"color_role\":";
+        write_json_str(out, text_color_role(cmd.color));
+        out << '}';
+    }
+    out << ']';
+}
+
+void write_draw_list_json(std::ostream& out, const FrameDrawList& draw) {
+    out << "\"bg_images\":";
+    write_image_cmd_array_json(out, draw.bg_images);
+
+    out << ",\"bg_doors\":[";
+    for (std::size_t i = 0; i < draw.bg_doors.size(); ++i) {
+        if (i > 0) out << ',';
+        const DoorDrawCmd& d = draw.bg_doors[i];
+        out << "{\"x\":";
+        write_json_num(out, d.rel_x * kRefW);
+        out << ",\"y\":";
+        write_json_num(out, d.rel_y * kRefH);
+        out << ",\"progress\":";
+        write_json_num(out, d.progress);
+        out << ",\"is_power\":" << (d.is_power ? "true" : "false")
+            << ",\"opens_right\":" << (d.opens_right ? "true" : "false")
+            << ",\"closed_color_idx\":" << d.closed_color_idx
+            << ",\"leaf_color_idx\":" << d.leaf_color_idx << '}';
+    }
+    out << ']';
+
+    out << ",\"bg_trampolines\":[";
+    for (std::size_t i = 0; i < draw.bg_trampolines.size(); ++i) {
+        if (i > 0) out << ',';
+        const TrampolineDrawCmd& tr = draw.bg_trampolines[i];
+        out << "{\"x\":";
+        write_json_num(out, tr.rel_x * kRefW);
+        out << ",\"y\":";
+        write_json_num(out, tr.rel_y * kRefH);
+        out << ",\"w\":";
+        write_json_num(out, tr.rel_w * kRefW);
+        out << ",\"dip\":";
+        write_json_num(out, tr.dip);
+        out << ",\"torn\":" << (tr.torn ? "true" : "false")
+            << ",\"color_role\":";
+        write_json_str(out, trampoline_color_role(tr.color));
+        out << '}';
+    }
+    out << ']';
+
+    out << ",\"bg_texts\":";
+    write_text_cmd_array_json(out, draw.bg_texts);
+    out << ",\"hud_images\":";
+    write_image_cmd_array_json(out, draw.hud_images);
+    out << ",\"sprites\":";
+    write_image_cmd_array_json(out, draw.sprites);
+    out << ",\"fg_images\":";
+    write_image_cmd_array_json(out, draw.fg_images);
+    out << ",\"fg_texts\":";
+    write_text_cmd_array_json(out, draw.fg_texts);
+}
+
+void write_intent_jsonl_line(std::ostream& out,
+                             uint64_t step_idx,
+                             const StateSnapshot& post_snap,
+                             const FrameDrawList& draw,
+                             const std::vector<std::string>& sfx) {
+    out << "{\"step\":" << step_idx << ",\"state\":{";
+    write_state_fields_json(out, post_snap);
+    out << "},\"draw\":{";
+    write_draw_list_json(out, draw);
+    out << "},\"sfx\":";
+    write_sfx_array_json(out, sfx);
+    out << "}\n";
 }
 
 }  // namespace
@@ -668,6 +816,16 @@ int run_headless(const CliOptions& opt, GameSession& session) {
         state_out.open(opt.state_trace_path, std::ios::out | std::ios::trunc);
         if (!state_out) {
             std::cerr << "mappy-reimpl: cannot open state trace output: " << opt.state_trace_path << "\n";
+            return 2;
+        }
+    }
+
+    std::ofstream intent_out;
+    const bool write_intent = !opt.intent_trace_path.empty();
+    if (write_intent) {
+        intent_out.open(opt.intent_trace_path, std::ios::out | std::ios::trunc);
+        if (!intent_out) {
+            std::cerr << "mappy-reimpl: cannot open intent trace output: " << opt.intent_trace_path << "\n";
             return 2;
         }
     }
@@ -769,9 +927,12 @@ int run_headless(const CliOptions& opt, GameSession& session) {
                 session.step(kSimStepSec, ev);
             }
 
-            if (opt.dump_frames) {
+            if (opt.dump_frames || write_intent) {
                 draw_list.clear();
                 session.collect_draw_commands(draw_list);
+            }
+
+            if (opt.dump_frames) {
                 sdl_renderer->render_frame(viewport, draw_list);
 
                 if (SDL_MUSTLOCK(target)) {
@@ -796,10 +957,16 @@ int run_headless(const CliOptions& opt, GameSession& session) {
                 }
             }
 
-            if (write_state) {
+            if (write_state || write_intent) {
                 step_sfx.clear();
                 session.drain_sfx(step_sfx);
-                write_state_jsonl_line(state_out, step, snap, step_sfx);
+                if (write_state) {
+                    write_state_jsonl_line(state_out, step, snap, step_sfx);
+                }
+                if (write_intent) {
+                    const StateSnapshot post_snap = capture_snapshot(session);
+                    write_intent_jsonl_line(intent_out, step, post_snap, draw_list, step_sfx);
+                }
             }
         }
         if (opt.dump_frames) {
@@ -809,6 +976,13 @@ int run_headless(const CliOptions& opt, GameSession& session) {
             state_out.flush();
             if (!state_out) {
                 std::cerr << "mappy-reimpl: failed writing state trace: " << opt.state_trace_path << "\n";
+                exit_code = 2;
+            }
+        }
+        if (write_intent) {
+            intent_out.flush();
+            if (!intent_out) {
+                std::cerr << "mappy-reimpl: failed writing intent trace: " << opt.intent_trace_path << "\n";
                 exit_code = 2;
             }
         }

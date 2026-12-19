@@ -19,6 +19,33 @@
 
 ## บันทึก
 
+### 2026-12-19: Merge สาขา `refactor` เข้า `intent-baseline` และปรับแผน `docs/intent-baseline-plan.md` ให้ตรงกับสถาปัตยกรรมสมัยใหม่
+
+**สาขาและ commit ล่าสุด** `intent-baseline` ที่ `59166b1` (merge `refactor` `6b4c67f` เข้า `intent-baseline` `f23b32e`)
+**ทำอะไรไป**
+- Merge สาขา `refactor` (`6b4c67f`) เข้ามาใน `intent-baseline` เรียบร้อย โดยรวมรายการบันทึกใน `handoff.md` ของทั้งสองสาขาเรียงตามลำดับเวลาครบถ้วนไม่ตกหล่น
+- คอมไพล์และรันชุดทดสอบของสถาปัตยกรรมหลัง `refactor` ยืนยันความถูกต้องหลัง merge
+- ทบทวนและปรับปรุงแผน 4 เฟสใน `docs/intent-baseline-plan.md` ให้สอดคล้องกับการเปลี่ยนแปลงบนสาขา `refactor` ทั้ง 5 จุด:
+  1. **ลูป Double-Buffered Coherent:** ถอดการอ้างอิงถึง `take_same_frame_tiles()`, `same_frame`, และ `bg_clip_w` (ที่ถูกลบไปแล้ว) อัปเดตชื่อฟิลด์ `DoorDrawCmd::leaf_color_idx` และกำหนดให้ `--trace-intent` จับ `state` + `draw` + `sfx` **หลังจบ `session.step()` พร้อมกัน** (โดยไม่แก้จังหวะของ `--trace-state` เดิมที่จับก่อน `step()` เพื่อไม่ให้กระทบ `transition-matrix.py`)
+  2. **บทบาทหลังปลดแอก `pixel-diff`:** เชื่อมโยงกับข้อยกเว้นทั้ง 7 หมวดใน `docs/pixel-diff-exceptions.md` โดยให้ชุดทดสอบเจตนารับหน้าที่เป็นเกณฑ์หลักในการล็อกชั้นการแสดงผล (`FrameDrawList`), จังหวะเวลา และเสียงของสถาปัตยกรรมสมัยใหม่คู่กับ `check_transition_matrix.py`
+  3. **กฎโค้ดสะอาด (`--clean-source-only`):** ระบุข้อกำหนดการตั้งชื่อใน `reimpl/src/` ไม่ให้ชนคำต้องห้ามใหม่ของ `refactor` (เช่น ใช้ `color_role` แทน `palette`, ไม่ใช้ `tile` หรือ `*_frames` ในชั้นเกม)
+  4. **ขอบเขต 57 เคสในเฟส 3:** บันทึกจากพฤติกรรมสะอาดแบบ Atomic Scene Transitions หลัง `refactor` (ไม่มีเฟรมวาดบ้านแหว่งของ VRAM MAME) ควบคู่กับความครอบคลุม `81/81`, `30/30`, `63/63`, `0` violations
+  5. **เป้าหมาย `make test-intent` ในเฟส 4:** รวม `check_range_and_assets.py --clean-source-only`, `check_trace_state.py`, `check_transition_matrix.py`, `check_intent_baseline.py`, และ `intent-check.py verify --all` เข้าเป็นชุดตรวจมาตรฐานเดียวที่ไม่พึ่งทั้ง MAME และ `assets/`
+**ตรวจแล้ว**
+- `make -j$(nproc) -C reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings)
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านครบ 79 ไฟล์ C++
+- `python3 tests/check_trace_state.py`: ผ่านทั้งหมด
+- `python3 tests/check_transition_matrix.py`: ผ่านครบ (`81/81`, `30/30`, `63/63`, `0` violations)
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push merge commit และการปรับแผนนี้ขึ้น `origin/intent-baseline` (รอเจ้าของงานตรวจทานและสั่ง)
+- ยังไม่ได้เริ่มเขียนโค้ดของเฟส 1
+**ข้อควรรู้**
+- ใน `reimpl/src/app/headless_runner.cpp` ปัจจุบัน `--trace-state` จับ `capture_snapshot` ก่อน `session.step()` ส่วนเมื่อเพิ่ม `--trace-intent` ในเฟส 1 ให้จับหลัง `session.step()` พร้อมกับ `collect_draw_commands` และ `drain_sfx` เสมอ
+**งานถัดไป** รอเจ้าของงานยืนยันแผนที่ปรับแล้วเพื่อเริ่มทำ **เฟส 1** (หรือ push ขึ้น `origin/intent-baseline`)
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-19, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
 ### 2026-12-19: Push สาขา `main` และ `refactor` ขึ้น `origin`
 
 **สาขาและ commit ล่าสุด** `refactor` ที่ `dac5930`

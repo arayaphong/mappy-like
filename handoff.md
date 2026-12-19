@@ -19,6 +19,25 @@
 
 ## บันทึก
 
+### 2026-12-19: Merge `reimpl` เข้า `main` และแตกสาขา `refactor` จาก `main`
+
+**สาขาและ commit ล่าสุด** `refactor` (แตกจาก `main` ที่ `8338bcc`)
+**ทำอะไรไป**
+- Fast-forward merge `reimpl` (`8338bcc`) เข้าสู่ `main` (เลื่อนจาก `5a305cc` เป็น `8338bcc`, รวม 315 commit แบบไม่มี conflict)
+- แตกสาขาใหม่ `refactor` จาก `main` (`8338bcc`) และสลับมาอยู่ที่สาขา `refactor` พร้อมเริ่มงานรีแฟกเตอร์
+**ตรวจแล้ว**
+- `git status`: working tree สะอาด
+- `git log --oneline --decorate -n 5`: ยืนยัน `main` และ `reimpl` อยู่ที่ `8338bcc` และ `refactor` แตกจากจุดเดียวกัน
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push `main` และ `refactor` ขึ้น `origin` (รอเจ้าของงานสั่ง)
+- ยังไม่ได้เริ่มแก้งานรีแฟกเตอร์ในโค้ด
+**ข้อควรรู้**
+- งานวางแผน `intent-baseline` และบันทึกการลบสาขาเก่า/ติด tag `native-final` อยู่ในสาขา `intent-baseline` (`f23b32e`) ไม่ได้รวมอยู่ใน `main` และ `refactor`
+**งานถัดไป** ดำเนินการรีแฟกเตอร์บนสาขา `refactor` ตามคำสั่งเจ้าของงาน (และ push `main` / `refactor` ขึ้น `origin` เมื่อเจ้าของงานต้องการ)
+
+— ลายเซ็น: Gemini Neon (Google DeepMind) ผ่าน Antigravity, 2026-12-19, session dd95bcb0-6418-4354-b31b-a192fd3712fc
+
 ### 2026-12-18: จบ Transition Matrix 2 ชั้น ชุด 5 (`Bell + TrapFloor + BonusRound`) ครบทั้ง 5 / 5 ชุด (100%) + แก้บั๊ก `DW`–`DY` — พร้อมสำหรับการทำชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนา
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `d317007`

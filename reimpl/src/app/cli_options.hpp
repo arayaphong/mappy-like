@@ -22,6 +22,7 @@ struct CliOptions {
     std::filesystem::path record_input_path;  // windowed play from initial attract start only
     std::filesystem::path cat_choices_path;
     std::filesystem::path state_trace_path;
+    std::filesystem::path intent_trace_path;
     std::filesystem::path assets_dir;
 };
 

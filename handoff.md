@@ -19,6 +19,153 @@
 
 ## บันทึก
 
+### 2026-12-20: จบเฟส 4 (เป้าหมาย `make test-intent`, ทดสอบซ่อน MAME/ROM/สื่อ และคู่มือใช้งานต่อยอด) — ครบ 4/4 เฟส
+
+**สาขาและ commit ล่าสุด** `intent-baseline` ที่ `e64f066`
+**ทำอะไรไป**
+- เพิ่มเป้าหมาย `test-intent` ใน `Makefile` (และเพิ่มใน `.PHONY`) เพื่อรันชุดตรวจมาตรฐานทั้ง 5 ด่านที่ไม่พึ่ง MAME, ROM หรือไฟล์สื่อ `.png`/`.ttf`/`.wav` ในคำสั่งเดียว:
+  1. `python3 tests/check_range_and_assets.py --clean-source-only`
+  2. `python3 tests/check_trace_state.py`
+  3. `python3 tests/check_transition_matrix.py`
+  4. `python3 tests/check_intent_baseline.py`
+  5. `python3 tools/intent-check.py verify --all`
+- ทดสอบรัน `make test-intent` จริงทั้งแบบปกติและแบบซ่อนไฟล์ครบ 10 พาธพร้อมกัน (`third_party/mame`, `third_party/mame.git`, `mappy.zip`, `build/master`, `build/transitions/cache`, และไฟล์สื่อทั้งหมด **70 ไฟล์** ใน `assets/{sprites,house,ui,fonts,audio}`: 48 PNG + 1 TTF + 21 WAV โดยคงเฉพาะไฟล์สคริปต์ข้อความ `assets/data/*.tsv` 3 ไฟล์) แล้วคืนไฟล์เดิมครบทุกพาธ
+- ตรวจยืนยันความเข้ากันได้ของเครื่องมือวินิจฉัย `tools/pixel-diff.py --program reimpl/mappy` หลังคืนไฟล์ทั้งหมดแล้ว
+- อัปเดต `docs/intent-baseline-plan.md` เป็นเสร็จสมบูรณ์ครบ `4 / 4 เฟส` พร้อมเพิ่มหัวข้อ **"คู่มือใช้งานต่อยอดสำหรับการพัฒนาเกมต่อในอนาคต"** (ตรวจประจำวัน, เปลี่ยนกราฟิก/ฟอนต์/สี/เสียง, แก้กติกาเกมเพลย์เฉพาะเคส, และพอร์ตไปเอนจินอื่นอย่าง Defold / Lua)
+- เพิ่มคำแนะนำคำสั่ง `make test-intent` และลิงก์แผนใน `reimpl/README.md`
+**ตรวจแล้ว**
+- `make test-intent` (แบบปกติ): ผ่านครบทั้ง 5 ด่าน (`exit 0`, `32.44s`) — `57/57` เคส (`149,745` สเต็ป), `81/81`, `30/30`, `63/63`, `0` violations
+- `make test-intent` (แบบซ่อน MAME, `mappy.zip`, `build/master`, `build/transitions/cache` และไฟล์สื่อ 70 ไฟล์): ผ่านครบทั้ง 5 ด่าน (`exit 0`, `46.92s`)
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master idle --master-start 410 --from 802 --to 820`: ผ่าน (`Matched 19 frames (frames 802-820) with master idle`)
+- ตรวจสอบการคืนสภาพไฟล์ทั้ง 10 พาธและ `git status --short assets/`: ว่างเปล่าครบถ้วน
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด (ตรวจก่อน commit)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push คอมมิทของเฟส 1–4 ขึ้น `origin/intent-baseline` และยังไม่ได้ merge กลับสาขาอื่น (รอเจ้าของงานตรวจทานความเข้าใจและสั่งปิดงาน)
+**ข้อควรรู้**
+- ในโฟลเดอร์ `assets/` มีไฟล์สื่อจริง **70 ไฟล์** (`sprites/` 12 PNG, `house/` 27 PNG, `ui/` 9 PNG, `fonts/` 1 TTF, `audio/` 21 WAV) และไฟล์สคริปต์ข้อความ 3 ไฟล์ (`assets/data/{boot_sprite_test,demo_play_inputs,demo_cat_decisions}.tsv`) ที่ `GameSession::init()` ใช้ตอนเริ่มฉาก attract
+- ระหว่างรอบทดสอบซ่อนไฟล์ครั้งแรก `check_transition_matrix.py` สร้างโฟลเดอร์ `build/transitions/cache` ขึ้นมาใหม่ ทำให้ `os.rename` คืนค่าเดิมชน `[Errno 39]` จึงเคลียร์โฟลเดอร์ที่สร้างใหม่แล้วคืนค่าแคชเดิมก่อนรันรอบซ่อนไฟล์ซ้ำจนผ่านสมบูรณ์และลบโฟลเดอร์สำรองออกหมดแล้ว
+**งานถัดไป** รอเจ้าของงานตรวจทานผลรวมทั้ง 4 เฟสและคู่มือการใช้งานต่อยอด เพื่อตัดสินใจ push `origin/intent-baseline` หรือปิดงาน/merge เข้าสาขาหลัก
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
+### 2026-12-20: จบเฟส 3 (ผนึกฐานอ้างอิงครบ 57 เคส + Parallel CLI + ผูก Transition Matrix 5 ชุด)
+
+**สาขาและ commit ล่าสุด** `intent-baseline` ที่ `d33658e`
+**ทำอะไรไป**
+- เพิ่มการทำงานแบบขนานด้วยหลายโปรเซส (`--jobs` / `-j`, ค่าเริ่มต้น `min(16, os.cpu_count() or 1)`) ใน `tools/intent-check.py` ทั้งโหมด `record` และ `verify` โดยรักษาลำดับผลลัพธ์ตามชื่อเคสให้คงที่ (deterministic)
+- บันทึกไฟล์ `.intent.jsonl.gz` ครบทั้ง **57 เคส** ใน `tests/intent/` (รวม `149,745` สเต็ป, `7,170,891` ไบต์ / `7,002.8 KB` / `6.84 MB`):
+  - `record --all` ใช้เวลา `10.70s` (รอบแรก) และ `11.74s` (รอบสอง) โดย SHA-256 ตรงกันทุกไบต์ครบทั้ง 57 ไฟล์ (`Determinism diffs: []`)
+  - ไฟล์ Pilot 3 เคสจากเฟส 2 (`idle`, `replay-pilot-s5-bell`, `replay-pilot-s5-bonus-goro`) ไม่เปลี่ยนแปลง (`git diff --stat tests/intent/` ว่างเปล่า)
+  - `verify --all` ใช้เวลา `13.23s` สำหรับทั้ง 57 เคส (`149,745` สเต็ป)
+- ขยายชุดทดสอบ `tests/check_intent_baseline.py` (21 รายการ):
+  - เพิ่ม `check_full_catalog_and_transition_sync()` ตรวจความครบถ้วนของทั้ง 57 เคส (ไม่มีขาด/ไม่มีเกิน), ตรวจ header ทุกไฟล์ให้ตรงกับ YAML และรวม `149,745` สเต็ป, ตรวจความครอบคลุมเคสของ `tools/transition-matrix.py` (56 เคส cold-boot + `name-entry-tail`), และตรวจ CLI `verify --all` กับโฟลเดอร์ว่าง (exit `1`, `0/57`)
+  - อัปเดต `check_media_independence()` ให้รัน `verify --all` ด้วยไฟล์สื่อปลอมที่ไม่ใช่ PNG/TTF/WAV ครบทั้ง **57 เคส (`149,745` สเต็ป)**
+  - แก้การเทียบรายชื่อไฟล์ใน `check_full_catalog_and_transition_sync()` ให้เทียบแบบเซต เพราะ `discover_baselines()` เรียงตามชื่อไฟล์ที่มี `.intent.jsonl.gz` ต่อท้าย (ASCII `'-' < '.'`)
+- อัปเดตสถานะเฟส 3 ใน `docs/intent-baseline-plan.md` (`3 / 4 เฟส`)
+**ตรวจแล้ว**
+- `make -j$(nproc) -C reimpl`: `Nothing to be done for 'all'`
+- `python3 tests/check_intent_baseline.py`: ผ่านครบทั้ง 21 รายการ (รวม `57/57`, `149,745` สเต็ปด้วยไฟล์สื่อปลอม)
+- `python3 tools/intent-check.py verify --all`: ผ่าน `57/57` (`149,745` สเต็ป, `13.23s` จากรอบจับเวลา และผ่านซ้ำในชุดตรวจ)
+- `python3 tools/transition-matrix.py check --no-cache`: ผ่านครบ (`81/81`, `30/30`, `63/63`, `0` violations จาก 56 เคส)
+- `python3 tests/check_transition_matrix.py`: ผ่านครบทั้งหมด
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านครบ 79 ไฟล์ C++
+- `python3 tests/check_trace_state.py`: ผ่านทั้งหมด
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้เริ่ม **เฟส 4** (`make test-intent` ใน `Makefile`, ทดสอบซ่อน `third_party/mame` + `assets/`, และคู่มือใช้งานต่อยอด)
+- ยังไม่ได้ push คอมมิทของเฟส 1–3 ขึ้น `origin/intent-baseline` (รอเจ้าของงานสั่ง)
+**ข้อควรรู้**
+- ใน `tools/lib/intent_baseline.py` ฟังก์ชัน `discover_baselines()` เรียงตามชื่อไฟล์ที่มี `.intent.jsonl.gz` ทำให้เคสชื่อซ้อนอย่าง `game-over-credit` มาก่อน `game-over` (ไม่กระทบ `verify` แต่อาจพบได้เมื่อตรวจลำดับชื่อเคส)
+- ขนาดรวม `tests/intent/` อยู่ที่ `6.84 MB` (เฉลี่ย ~47.9 ไบต์/สเต็ป) เก็บใน Git ได้สบาย
+**งานถัดไป** ให้เจ้าของงานตรวจทานผลเฟส 3 แล้วจึงเริ่ม **เฟส 4 (เป้าหมาย `make test-intent` และคู่มือใช้งานต่อยอด)**
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
+### 2026-12-20: จบเฟส 2 (`tools/intent-check.py`, Pilot 3 เคส และ `tests/check_intent_baseline.py`)
+
+**สาขาและ commit ล่าสุด** `intent-baseline` ที่ `20b9bde`
+**ทำอะไรไป**
+- สร้างไลบรารีกลาง `tools/lib/intent_baseline.py` และเครื่องมือ CLI `tools/intent-check.py` (รองรับ `record` และ `verify`):
+  - เข้ารหัสแบบ Delta 2 ชั้นบีบอัด gzip ที่ deterministic ระดับบิต (`mappy-intent-v1`, `mtime=0`, filename ว่าง) และรองรับเคสทั้ง `pixel-diff`, `poke-master` และ `custom` (รวมถึงการ map `name-entry` ที่ `master_start=11765`, `--round 2`)
+  - เทียบข้อมูลแบบเข้มงวดแยก `bool` กับ `int` และ tolerating ทศนิยม `1e-6` พร้อมตัวชี้ diff รายฟิลด์ที่มีป้ายชื่อวัตถุ (เช่น `draw.sprites[5]("sprites/mappy").frame: expected 5, got 2`)
+- บันทึกและตรวจ **Pilot 3 เคสตัวแทน** ใน `tests/intent/` (รวม `10,418` สเต็ป, `356.4 KB`, ยืนยัน SHA-256 ตรงกันทุกไบต์เมื่อ record ซ้ำ):
+  - `tests/intent/idle.intent.jsonl.gz` (`5,902` สเต็ป, `253.8 KB`)
+  - `tests/intent/replay-pilot-s5-bell.intent.jsonl.gz` (`1,705` สเต็ป, `47.4 KB`)
+  - `tests/intent/replay-pilot-s5-bonus-goro.intent.jsonl.gz` (`2,811` สเต็ป, `55.1 KB`)
+- สร้างชุดทดสอบอัตโนมัติ `tests/check_intent_baseline.py` (16 รายการ):
+  - ตรวจ `equal_strict`, determinism และ lossless delta round-trip
+  - ตรวจการจับบั๊กสังเคราะห์ (negative tests) ครบทั้ง 8 มิติที่สเต็ป `1659` (`frame`, `flip_h`, สลับ z-order, `trampoline dip`, `door progress`, `scroll_px`, `state.mappy.y`, และ `sfx`) พร้อม CLI verify บนไฟล์ที่แก้แล้ว (exit `1`)
+  - ตรวจอิสระทางกราฟิก/ฟอนต์/เสียง โดยรัน `intent-check.py verify` ทั้ง 3 เคส Pilot ด้วยโฟลเดอร์ `--assets` ที่มีเฉพาะ `data/*.tsv` และไฟล์ปลอมที่ไม่ใช่ PNG/TTF/WAV (ผ่าน `3/3`, `10,418` สเต็ป)
+- อัปเดตสถานะเฟส 2 ใน `docs/intent-baseline-plan.md` (`2 / 4 เฟส`)
+**ตรวจแล้ว**
+- `python3 tests/check_intent_baseline.py`: ผ่านครบทั้ง 16 รายการ
+- `python3 tools/intent-check.py verify`: ผ่าน `3/3` (`10418 steps`)
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านครบ 79 ไฟล์ C++
+- `python3 tests/check_trace_state.py`: ผ่านทั้งหมด
+- `python3 tests/check_transition_matrix.py`: ผ่านครบ (`81/81`, `30/30`, `63/63`, `0` violations)
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้บันทึกฐานอ้างอิงครบทั้ง 57 เคส (เป็นงานของ **เฟส 3**)
+- ยังไม่ได้ push คอมมิทของเฟส 1–2 ขึ้น `origin/intent-baseline` (รอเจ้าของงานสั่ง)
+**ข้อควรรู้**
+- ใน `read_baseline_gz()` เฟรมที่ไม่มีการเปลี่ยนแปลงจะแชร์ reference dict/list จากเฟรมก่อนหน้าเพื่อความเร็วและประหยัดหน่วยความจำ (หากโค้ดทดสอบต้องการแก้ข้อมูลเฟรมเดียวในหน่วยความจำ ให้ `copy.deepcopy` เฉพาะสเต็ปเป้าหมายนั้น)
+**งานถัดไป** ให้เจ้าของงานตรวจทานขนาดไฟล์ Pilot และตัวอย่างข้อความแจ้งเตือน `[FAIL]` แล้วจึงเริ่ม **เฟส 3 (ผนึกฐานอ้างอิงครบทั้ง 57 เคส + ผูกกับ Transition Matrix 5 ชุด)**
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
+### 2026-12-19: Push สาขา `intent-baseline` ที่รวม `refactor` แล้วขึ้น `origin` และทำเฟส 1 (`--trace-intent`) เสร็จ 100%
+
+**สาขาและ commit ล่าสุด** `intent-baseline` ที่ `5a709e8`
+**ทำอะไรไป**
+- Push สาขา `intent-baseline` (`5a709e8`, ที่ merge `refactor` และปรับแผนแล้ว) ขึ้น `origin/intent-baseline` ตามคำสั่งเจ้าของงาน
+- ลงมือทำ **เฟส 1** ของชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนาตาม `docs/intent-baseline-plan.md` จนเสร็จสมบูรณ์:
+  - เพิ่มตัวเลือก CLI `--trace-intent <path>` ใน `reimpl/src/app/cli_options.hpp` และ `reimpl/src/app/cli_options.cpp`
+  - เพิ่มตัวส่งออก JSONL รายสเต็ป (`{"step", "state", "draw", "sfx"}`) ใน `reimpl/src/app/headless_runner.cpp` โดยจับ `StateSnapshot` + `FrameDrawList` (ครบทั้ง 8 เลเยอร์บนพิกัดผืนผ้าใบอ้างอิง `224×288`) + `drain_sfx` **หลังจบ `session.step()` พร้อมกันในจังหวะเดียว** (โดยไม่แตะจังหวะก่อนสเต็ปของ `--trace-state` เดิม และแชร์คิว `step_sfx` ได้เมื่อเปิดทั้งสองแฟล็กพร้อมกัน)
+  - แปลงค่า `RgbColor` เป็นรหัสบทบาทสีเชิงความหมาย `color_role` (`green`, `blue`, `yellow`, `red`, `ice_white`, `cream`, `orange`, `pink`, `cyan`, `white`, `custom` สำหรับข้อความ และ `tramp_stage_0..3`, `custom` สำหรับแทรมโพลีน) โดยเทียบกับค่าคงที่ใน `colors::` ทำให้เปลี่ยนเฉดสีของธีมเกมในอนาคตได้โดยไม่กระทบผลการตรวจเจตนา
+  - ไม่เรียก `SDL_Init`, ไม่สร้าง `SdlRenderer`, และไม่โหลดไฟล์สื่อ `.png` / `.ttf` / `.wav` แม้แต่ไฟล์เดียวเมื่อรัน `--trace-intent`
+  - เพิ่มชุดทดสอบอัตโนมัติ `check_reimpl_trace_intent()` ใน `tests/check_trace_state.py` และอัปเดตสถานะเฟส 1 ใน `docs/intent-baseline-plan.md`
+**ตรวจแล้ว**
+- `make -j$(nproc) -C reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings)
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านครบ 79 ไฟล์ C++
+- `python3 tests/check_trace_state.py`: ผ่านทั้งหมด (รวมการทดสอบรัน `--trace-intent` ด้วยโฟลเดอร์ `--assets` ที่ไม่มีไฟล์ `.png`/`.ttf`/`.wav` เลย, ตรวจครบ 8 เลเยอร์, ตรวจ `color_role`, ตรวจความสอดคล้อง `intent[t].state == state_trace[t+1]`, และตรวจ `sfx` เมื่อเปิดคู่กับ `--trace-state`)
+- `python3 tests/check_transition_matrix.py`: ผ่านครบ (`81/81`, `30/30`, `63/63`, `0` violations)
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push commit ของเฟส 1 นี้ขึ้น `origin/intent-baseline` (รอเจ้าของงานตรวจดูตัวอย่างข้อมูลจริงของเฟส 1 ก่อนไปเฟส 2)
+- เหลือเฟส 2–4 ตาม `docs/intent-baseline-plan.md`
+**ข้อควรรู้**
+- โหมด `--trace-intent` ไม่แตะไฟล์สื่อ `.png` / `.ttf` / `.wav` เลย แต่อ่านตารางข้อความสคริปต์ของฉาก attract 3 ไฟล์ใน `assets/data/*.tsv` ตอน `GameSession::init()`
+**งานถัดไป** ให้เจ้าของงานตรวจทานตัวอย่างข้อมูลเฟส 1 และเมื่อยืนยันความเข้าใจตรงกันแล้วจึงเริ่มทำ **เฟส 2 (`tools/intent-check.py` + Pilot 3 เคส + เทสต์แกล้งทำพัง)**
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-19, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
+### 2026-12-19: Merge สาขา `refactor` เข้า `intent-baseline` และปรับแผน `docs/intent-baseline-plan.md` ให้ตรงกับสถาปัตยกรรมสมัยใหม่
+
+**สาขาและ commit ล่าสุด** `intent-baseline` ที่ `59166b1` (merge `refactor` `6b4c67f` เข้า `intent-baseline` `f23b32e`)
+**ทำอะไรไป**
+- Merge สาขา `refactor` (`6b4c67f`) เข้ามาใน `intent-baseline` เรียบร้อย โดยรวมรายการบันทึกใน `handoff.md` ของทั้งสองสาขาเรียงตามลำดับเวลาครบถ้วนไม่ตกหล่น
+- คอมไพล์และรันชุดทดสอบของสถาปัตยกรรมหลัง `refactor` ยืนยันความถูกต้องหลัง merge
+- ทบทวนและปรับปรุงแผน 4 เฟสใน `docs/intent-baseline-plan.md` ให้สอดคล้องกับการเปลี่ยนแปลงบนสาขา `refactor` ทั้ง 5 จุด:
+  1. **ลูป Double-Buffered Coherent:** ถอดการอ้างอิงถึง `take_same_frame_tiles()`, `same_frame`, และ `bg_clip_w` (ที่ถูกลบไปแล้ว) อัปเดตชื่อฟิลด์ `DoorDrawCmd::leaf_color_idx` และกำหนดให้ `--trace-intent` จับ `state` + `draw` + `sfx` **หลังจบ `session.step()` พร้อมกัน** (โดยไม่แก้จังหวะของ `--trace-state` เดิมที่จับก่อน `step()` เพื่อไม่ให้กระทบ `transition-matrix.py`)
+  2. **บทบาทหลังปลดแอก `pixel-diff`:** เชื่อมโยงกับข้อยกเว้นทั้ง 7 หมวดใน `docs/pixel-diff-exceptions.md` โดยให้ชุดทดสอบเจตนารับหน้าที่เป็นเกณฑ์หลักในการล็อกชั้นการแสดงผล (`FrameDrawList`), จังหวะเวลา และเสียงของสถาปัตยกรรมสมัยใหม่คู่กับ `check_transition_matrix.py`
+  3. **กฎโค้ดสะอาด (`--clean-source-only`):** ระบุข้อกำหนดการตั้งชื่อใน `reimpl/src/` ไม่ให้ชนคำต้องห้ามใหม่ของ `refactor` (เช่น ใช้ `color_role` แทน `palette`, ไม่ใช้ `tile` หรือ `*_frames` ในชั้นเกม)
+  4. **ขอบเขต 57 เคสในเฟส 3:** บันทึกจากพฤติกรรมสะอาดแบบ Atomic Scene Transitions หลัง `refactor` (ไม่มีเฟรมวาดบ้านแหว่งของ VRAM MAME) ควบคู่กับความครอบคลุม `81/81`, `30/30`, `63/63`, `0` violations
+  5. **เป้าหมาย `make test-intent` ในเฟส 4:** รวม `check_range_and_assets.py --clean-source-only`, `check_trace_state.py`, `check_transition_matrix.py`, `check_intent_baseline.py`, และ `intent-check.py verify --all` เข้าเป็นชุดตรวจมาตรฐานเดียวที่ไม่พึ่งทั้ง MAME และ `assets/`
+**ตรวจแล้ว**
+- `make -j$(nproc) -C reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings)
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านครบ 79 ไฟล์ C++
+- `python3 tests/check_trace_state.py`: ผ่านทั้งหมด
+- `python3 tests/check_transition_matrix.py`: ผ่านครบ (`81/81`, `30/30`, `63/63`, `0` violations)
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push merge commit และการปรับแผนนี้ขึ้น `origin/intent-baseline` (รอเจ้าของงานตรวจทานและสั่ง)
+- ยังไม่ได้เริ่มเขียนโค้ดของเฟส 1
+**ข้อควรรู้**
+- ใน `reimpl/src/app/headless_runner.cpp` ปัจจุบัน `--trace-state` จับ `capture_snapshot` ก่อน `session.step()` ส่วนเมื่อเพิ่ม `--trace-intent` ในเฟส 1 ให้จับหลัง `session.step()` พร้อมกับ `collect_draw_commands` และ `drain_sfx` เสมอ
+**งานถัดไป** รอเจ้าของงานยืนยันแผนที่ปรับแล้วเพื่อเริ่มทำ **เฟส 1** (หรือ push ขึ้น `origin/intent-baseline`)
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-19, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
 ### 2026-12-19: Merge สาขา `refactor` เข้า `main` และ push ขึ้น `origin`
 
 **สาขาและ commit ล่าสุด** `main` ที่ `6b4c67f` (fast-forward จาก `8338bcc` รับงานทั้งหมดจาก `refactor`)
@@ -117,6 +264,45 @@
 **งานถัดไป** ดำเนินการรีแฟกเตอร์บนสาขา `refactor` ตามคำสั่งเจ้าของงาน (และ push `main` / `refactor` ขึ้น `origin` เมื่อเจ้าของงานต้องการ)
 
 — ลายเซ็น: Gemini Neon (Google DeepMind) ผ่าน Antigravity, 2026-12-19, session dd95bcb0-6418-4354-b31b-a192fd3712fc
+
+### 2026-12-19: จัดระเบียบสาขาบน `origin` และติด tag `native-final` เก็บประวัติ emulator เดิมแทนสาขา `native-cpp`
+
+**สาขาและ commit ล่าสุด** `intent-baseline` ที่ `518e962`
+**ทำอะไรไป**
+- ตรวจสาขาบน `origin` ตามคำถามเจ้าของงาน (ยืนยันว่าไม่มีสาขา `refactor`) และตรวจยืนยันว่าสาขาเก่าทั้ง 4 สาขา (`ccr-4e4993d2-x2r9o5` ที่ `97bd2ef`, `claude/trusting-galileo-l74a3w` ที่ `75b6cd1`, `kimi/gathering-cases` ที่ `329bcf5`, และ `native-cpp` ที่ `63227b4`) รวมอยู่ในประวัติของ `reimpl` และ `intent-baseline` แล้วทั้งหมด
+- สร้าง annotated tag `native-final` ชี้ไปที่ `63227b437ef2892698da249aeda0733d4a802d5d` (ปลายเดิมของสาขา `native-cpp`) และ push ขึ้น `origin` ตามที่เจ้าของงานตกลง
+- ลบสาขาทั้ง 4 ออกจาก `origin` (`git push origin --delete`) พร้อม `git fetch --prune origin` ให้เหลือเฉพาะ 3 สาขาที่ใช้งานจริง: `main`, `reimpl`, และ `intent-baseline`
+- ปรับข้อความอ้างอิงใน `AGENTS.md` และ `docs/setup.md` จากสาขา `native-cpp` เป็น tag `native-final` (`63227b4`) ให้ตรงกับสถานะจริงบน remote
+**ตรวจแล้ว**
+- `git ls-remote --heads --tags origin`: เหลือเฉพาะ `refs/heads/main`, `refs/heads/reimpl`, `refs/heads/intent-baseline` และมี `refs/tags/native-final` ชี้ไปยัง `63227b4` ถูกต้อง
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- commit ปรับเอกสารและบันทึก handoff นี้อยู่บนสาขา `intent-baseline` ในเครื่อง (ยังไม่ได้ push commit เอกสารนี้ขึ้น `origin/intent-baseline`)
+**ข้อควรรู้**
+- หากต้องการดูสถานะสุดท้ายของโค้ด emulator C++ เดิม ให้อ้างอิง tag `native-final` (`63227b4`) แทนสาขา `native-cpp`
+**งานถัดไป** เริ่มลงมือทำ **เฟส 1** ตาม `docs/intent-baseline-plan.md` เมื่อเจ้าของงานสั่งเริ่ม
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-19, session dd95bcb0-6418-4354-b31b-a192fd3712fc
+
+### 2026-12-19: แตกสาขา `intent-baseline` และเขียนแผนแบ่ง 4 เฟสสำหรับชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนา
+
+**สาขาและ commit ล่าสุด** `intent-baseline` (แตกจาก `reimpl` ที่ `8338bcc`)
+**ทำอะไรไป**
+- แตกสาขาใหม่ `intent-baseline` จาก `reimpl` (`8338bcc`) ตามคำขอของเจ้าของงาน เพื่อพัฒนาชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนาแยกเป็นสัดส่วน
+- ออกแบบสถาปัตยกรรมและเขียนแผนงานแบ่งเป็น 4 เฟสใน `docs/intent-baseline-plan.md`:
+  - **เฟส 1:** นิยามสัญญาข้อมูลเจตนา (`state` + `draw` 8 เลเยอร์หลัง `take_same_frame_tiles` + `sfx`, แปลง `RgbColor` เป็น Semantic Color Token) และเพิ่มโหมด `--trace-intent` ใน `reimpl/mappy` แบบไม่เปิด SDL Renderer และไม่อ่านไฟล์ใน `assets/`
+  - **เฟส 2:** สร้าง `tools/intent-check.py` (`record` / `verify` บนไฟล์ Delta บีบอัด `.intent.jsonl.gz`), ทำ Pilot 3 เคสตัวแทน (`idle`, `replay-pilot-s5-bell`, `replay-pilot-s5-bonus-goro`) และชุดทดสอบพิสูจน์ทั้งด้านจับบั๊กและด้านอิสระทางกราฟิก (`tests/check_intent_baseline.py`)
+  - **เฟส 3:** ผนึกฐานอ้างอิงครบทั้ง 57 เคส และเชื่อมให้ตรวจร่วมกับ Transition Matrix ทั้ง 5 ชุด (`81/81`, `30/30`, `63/63`, `0` violations) โดยไม่พึ่ง MAME
+  - **เฟส 4:** สร้างเป้าหมาย `make test-intent`, ทดสอบรันจริงโดยซ่อนทั้ง `third_party/mame` และ `assets/`, และเขียนคู่มือใช้งานสำหรับพัฒนาต่อยอด
+**ตรวจแล้ว**
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้เริ่มเขียนโค้ดของเฟส 1–4 (คอมมิทและดันแผนขึ้น `origin/intent-baseline` เก็บไว้ก่อนตามคำสั่งเจ้าของงาน)
+**ข้อควรรู้**
+- เป้าหมายสำคัญที่ตกลงกับเจ้าของงานคือทำทีละเฟสพร้อมเปิดผลลัพธ์ให้เจ้าของงานตรวจสอบและทำความเข้าใจร่วมกันก่อนปิดงานแต่ละช่วง
+**งานถัดไป** เริ่มลงมือทำ **เฟส 1** ตาม `docs/intent-baseline-plan.md` เมื่อเจ้าของงานสั่งเริ่ม
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-19, session c5d8ec72-7fdd-470c-ad06-affd19124d96
 
 ### 2026-12-18: จบ Transition Matrix 2 ชั้น ชุด 5 (`Bell + TrapFloor + BonusRound`) ครบทั้ง 5 / 5 ชุด (100%) + แก้บั๊ก `DW`–`DY` — พร้อมสำหรับการทำชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนา
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Tests for reimpl --trace-state, --record-input and tools/fuzz-playtest.py."""
+"""Tests for reimpl --trace-state, --trace-intent, --record-input and tools/fuzz-playtest.py."""
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -44,6 +45,91 @@ def check_reimpl_trace_state():
             missing = sorted(required - set(first))
             check(not missing and first["step"] == 0 and first["mode"] == "play",
                   f"JSONL schema contains required telemetry keys (missing={missing})")
+
+
+def check_reimpl_trace_intent():
+    draw_layers = {
+        "bg_images", "bg_doors", "bg_trampolines", "bg_texts",
+        "hud_images", "sprites", "fg_images", "fg_texts",
+    }
+    valid_text_roles = {
+        "green", "blue", "yellow", "red", "ice_white",
+        "cream", "orange", "pink", "cyan", "white", "custom",
+    }
+    valid_tramp_roles = {
+        "tramp_stage_0", "tramp_stage_1", "tramp_stage_2", "tramp_stage_3", "custom",
+    }
+
+    with tempfile.TemporaryDirectory(prefix="trace-intent-test-") as td:
+        td_path = Path(td)
+        # Media-free assets dir: copy only plain-text choreography TSVs (zero .png/.ttf/.wav).
+        media_free_assets = td_path / "media_free_assets"
+        shutil.copytree(ROOT / "assets" / "data", media_free_assets / "data")
+
+        intent_path = td_path / "intent.jsonl"
+        state_path = td_path / "state.jsonl"
+        proc = subprocess.run(
+            [
+                str(REIMPL_BIN),
+                "--assets", str(media_free_assets),
+                "--headless", "320",
+                "--scene", "play",
+                "--round", "8",
+                "--trace-intent", str(intent_path),
+                "--trace-state", str(state_path),
+            ],
+            capture_output=True, text=True, timeout=30,
+        )
+        check(proc.returncode == 0,
+              f"--trace-intent succeeds without any PNG/TTF/WAV files (exit {proc.returncode})")
+
+        intent_rows = [json.loads(line) for line in intent_path.read_text().splitlines()] if intent_path.exists() else []
+        state_rows = [json.loads(line) for line in state_path.read_text().splitlines()] if state_path.exists() else []
+        check(len(intent_rows) == 320 and len(state_rows) == 320,
+              f"--trace-intent and --trace-state both write 320 JSONL lines (got {len(intent_rows)}, {len(state_rows)})")
+
+        if len(intent_rows) == 320 and len(state_rows) == 320:
+            active = intent_rows[-1]
+            check(set(active.keys()) == {"step", "state", "draw", "sfx"} and active["step"] == 319,
+                  f"--trace-intent top-level keys match {{step, state, draw, sfx}} (got {sorted(active.keys())})")
+            check(set(active["draw"].keys()) == draw_layers,
+                  f"--trace-intent draw contains all 8 layers (got {sorted(active['draw'].keys())})")
+
+            # Active round-8 frame must draw house background, doors, procedural trampolines, HUD, sprites, roof, and HUD text.
+            d = active["draw"]
+            has_all_play_visuals = (
+                len(d["bg_images"]) > 0
+                and len(d["bg_doors"]) > 0
+                and len(d["bg_trampolines"]) > 0
+                and len(d["hud_images"]) > 0
+                and len(d["sprites"]) > 0
+                and len(d["fg_images"]) > 0
+                and len(d["fg_texts"]) > 0
+            )
+            check(has_all_play_visuals,
+                  "--trace-intent active round-8 frame populates bg, doors, trampolines, hud, sprites, fg, texts")
+
+            tramp_roles_ok = all(
+                t.get("color_role") in valid_tramp_roles and "color" not in t
+                for t in d["bg_trampolines"]
+            )
+            text_roles_ok = all(
+                t.get("color_role") in valid_text_roles and "color" not in t
+                for t in (d["bg_texts"] + d["fg_texts"])
+            )
+            check(tramp_roles_ok and text_roles_ok,
+                  "--trace-intent uses semantic color_role tokens without raw RGB values")
+
+            # Post-step coherence: intent[t].state (captured after step t) must equal state_trace[t+1] (captured before step t+1).
+            s_next = {k: v for k, v in state_rows[300].items() if k not in ("step", "sfx")}
+            check(intent_rows[299]["state"] == s_next,
+                  "--trace-intent state at step t matches post-step state before step t+1")
+
+            # Dual trace must preserve identical sfx events on every step.
+            sfx_match = all(intent_rows[i]["sfx"] == state_rows[i]["sfx"] for i in range(320))
+            any_sfx = any(len(r["sfx"]) > 0 for r in intent_rows)
+            check(sfx_match and any_sfx,
+                  f"dual --trace-state + --trace-intent preserves non-empty sfx events (any_sfx={any_sfx})")
 
 
 def check_record_input():
@@ -95,6 +181,7 @@ def check_fuzz_playtest_tool():
 
 def main():
     check_reimpl_trace_state()
+    check_reimpl_trace_intent()
     check_record_input()
     check_fuzz_playtest_tool()
     if failures:

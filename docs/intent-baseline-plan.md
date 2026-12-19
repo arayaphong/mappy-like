@@ -1,6 +1,6 @@
 # แผนและสถาปัตยกรรมชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนา (Intent-Verification Baseline Plan)
 
-สถานะ: **กำลังดำเนินการ — เสร็จแล้ว 2 / 4 เฟส (เฟส 1 และ เฟส 2), รอตรวจทานความเข้าใจก่อนเริ่มเฟส 3** (อัปเดต 2026-12-20 บนสาขา `intent-baseline`)
+สถานะ: **กำลังดำเนินการ — เสร็จแล้ว 3 / 4 เฟส (เฟส 1, เฟส 2 และ เฟส 3), รอตรวจทานความเข้าใจก่อนเริ่มเฟส 4** (อัปเดต 2026-12-20 บนสาขา `intent-baseline`)
 
 ## เป้าหมายและบทบาทหลังรวมสาขา `refactor`
 
@@ -62,15 +62,21 @@
      - **ด้านอิสระทางกราฟิก (Media-Independence Test):** รัน `intent-check.py verify` ทั้ง 3 เคส Pilot ด้วยโฟลเดอร์ `--assets` ที่มีเฉพาะ `data/*.tsv` และใส่ไฟล์ปลอมที่ไม่ใช่ `.png`/`.ttf`/`.wav` → ผ่าน `3/3` (`10,418` สเต็ป)
 - **ผลตรวจจบเฟส 2:** ผ่านครบทุกข้อ (`check_intent_baseline.py`, `intent-check.py verify`, `check_range_and_assets.py --clean-source-only`, `check_trace_state.py`, `check_transition_matrix.py`)
 
-### เฟส 3: ผนึกฐานอ้างอิงครบทั้ง 57 เคส และผูกกับ Transition Matrix 5 ชุด
+### เฟส 3: ผนึกฐานอ้างอิงครบทั้ง 57 เคส และผูกกับ Transition Matrix 5 ชุด — เสร็จแล้ว
 
-- **สิ่งที่ทำ:**
-  1. บันทึกไฟล์ `.intent.jsonl.gz` ครบทั้ง **57 เคส** ใน `tests/cases/*.yaml` จากพฤติกรรมสะอาดของสถาปัตยกรรมหลัง `refactor` (ไม่ต้องพะวงกับเฟรมวาดบ้านครึ่งจอของ VRAM MAME อีกต่อไป แต่ยังคงสอดคล้องกับอินพุต `reimpl_poke` และ `cat_choices` ของแต่ละเคส)
-  2. ตรวจความสอดคล้องร่วมกับ `tools/transition-matrix.py` เพื่อยืนยันว่าทั้งชุดเคสยังคงครอบคลุม Transition Matrix ครบทุกช่อง (`Layer 1A: 81/81`, `Layer 1B: 30/30`, `Layer 2: 63/63`, `0` violations) โดยไม่ต้องรัน MAME
-- **สิ่งที่ใช้ตรวจเมื่อจบเฟส 3:**
-  - `python3 tools/intent-check.py verify --all` ผ่านครบ 57/57 เคสภายในไม่กี่วินาที
-  - ขนาดไฟล์ฐานอ้างอิงรวมทั้งหมดใน `tests/intent/` กะทัดรัดเหมาะสำหรับเก็บใน Git
-  - `python3 tests/check_transition_matrix.py` ยืนยันความครอบคลุม `81/81, 30/30, 63/63, 0 violations`
+- **สิ่งที่ทำแล้ว:**
+  1. เพิ่มการทำงานแบบขนานด้วยหลายโปรเซส (`--jobs` / `-j`, ค่าเริ่มต้น `min(16, os.cpu_count() or 1)`) ใน `tools/intent-check.py` ทั้งโหมด `record` และ `verify` โดยรักษาลำดับผลลัพธ์ตามชื่อเคสให้คงที่ (deterministic output order)
+  2. บันทึกไฟล์ `.intent.jsonl.gz` ครบทั้ง **57 เคส** ใน `tests/intent/` (รวม **149,745 สเต็ป** จาก 192,671 สเต็ปที่จำลอง, ขนาดรวม **7,002.8 KB / 6.84 MB**, `7,170,891` ไบต์) จากพฤติกรรมสะอาดของสถาปัตยกรรมหลัง `refactor` พร้อมยืนยัน:
+     - `record --all` ใช้เวลา `10.70s` / `11.74s` และได้ค่า **SHA-256 ตรงกันทุกไบต์ครบทั้ง 57 ไฟล์** เมื่อบันทึกซ้ำ
+     - ไฟล์ Pilot 3 เคสจากเฟส 2 (`idle`, `replay-pilot-s5-bell`, `replay-pilot-s5-bonus-goro`) ไม่เปลี่ยนแปลงแม้แต่ไบต์เดียว
+     - `verify --all` ใช้เวลา **`13.23s`** สำหรับครบทั้ง 57/57 เคส (149,745 สเต็ป)
+  3. ขยาย `tests/check_intent_baseline.py` (21 รายการ) ให้ตรวจความครบถ้วนของ 57 เคสแบบไม่มีไฟล์ขาดหรือไฟล์เกิน, ตรวจ header ของทั้ง 57 ไฟล์ให้ตรงกับ YAML (`149,745` สเต็ป), ตรวจความสอดคล้องกับรายการเคสของ `tools/transition-matrix.py` (56 เคส cold-boot + `name-entry-tail`), ตรวจ CLI `verify --all` กับโฟลเดอร์ว่าง (คืน exit `1` และ `0/57`), และตรวจอิสระทางสื่อ `.png`/`.ttf`/`.wav` **ครบทั้ง 57 เคส**
+- **ผลตรวจจบเฟส 3 (ไร้ MAME ทั้งหมด):**
+  - `python3 tests/check_intent_baseline.py`: ผ่านครบ 21 รายการ (รวม `57/57`, `149,745` สเต็ปด้วยไฟล์สื่อปลอม)
+  - `python3 tools/intent-check.py verify --all`: ผ่าน `57/57` (`149,745` สเต็ป, `13.23s`)
+  - `python3 tools/transition-matrix.py check --no-cache` และ `python3 tests/check_transition_matrix.py`: ผ่านครบ (`Layer 1A: 81/81`, `Layer 1B: 30/30`, `Layer 2: 63/63`, `0` violations จาก 56 เคส)
+  - `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านครบ 79 ไฟล์ C++
+  - `python3 tests/check_trace_state.py`: ผ่านทั้งหมด
 
 ### เฟส 4: ประตูตรวจประจำวันไร้ MAME (`make test-intent`) และคู่มือใช้งานต่อยอด
 

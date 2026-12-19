@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Tests for Phase 2 Intent-Verification Baseline codec, tool, fault detection, and media independence."""
+"""Tests for Intent-Verification Baseline codec, tool, fault detection, full 57-case coverage, and media independence."""
 
 import copy
+import gzip
 import hashlib
+import importlib.util
+import json
 import shutil
 import subprocess
 import sys
@@ -14,6 +17,7 @@ sys.path.insert(0, str(ROOT / "tools" / "lib"))
 import intent_baseline as ib  # noqa: E402
 
 INTENT_CHECK = ROOT / "tools" / "intent-check.py"
+TRANSITION_MATRIX = ROOT / "tools" / "transition-matrix.py"
 PILOT_BELL = ROOT / "tests" / "intent" / "replay-pilot-s5-bell.intent.jsonl.gz"
 
 failures = []
@@ -209,6 +213,77 @@ def check_fault_injection():
         check(ok, f"CLI verify reports exit 1 and field diff on mutated baseline (exit={proc.returncode})")
 
 
+def check_full_catalog_and_transition_sync():
+    all_cases = ib.load_cases_by_names(None)
+    stored = ib.discover_baselines()
+    expected_names = sorted(c["name"] for c in all_cases)
+    check(len(all_cases) == 57, f"tests/cases catalog contains 57 cases (got {len(all_cases)})")
+    stored_set = set(stored)
+    expected_set = set(expected_names)
+    check(
+        len(stored) == len(expected_names) and stored_set == expected_set,
+        f"tests/intent matches all 57 cases with no missing or orphan baselines "
+        f"(stored={len(stored)}, missing={sorted(expected_set - stored_set)}, extra={sorted(stored_set - expected_set)})",
+    )
+
+    header_errors = []
+    total_steps = 0
+    for case in all_cases:
+        name = case["name"]
+        gz_path = ib.baseline_path(name)
+        if not gz_path.exists():
+            header_errors.append(f"{name}: missing")
+            continue
+        spec = ib.build_case_run_spec(case)
+        with gzip.open(gz_path, "rt", encoding="utf-8") as fh:
+            header = json.loads(fh.readline())
+        if (
+            header.get("format") != ib.FORMAT_VERSION
+            or header.get("case") != name
+            or header.get("master_start") != spec["master_start"]
+            or header.get("segments") != spec["step_segments"]
+            or header.get("total_steps") != len(spec["wanted_steps"])
+        ):
+            header_errors.append(f"{name}: header mismatch {header}")
+        else:
+            total_steps += int(header["total_steps"])
+
+    check(
+        not header_errors and total_steps == 149745,
+        f"all 57 baseline headers match YAML specs and total 149745 steps (total={total_steps}, errors={header_errors[:3]})",
+    )
+
+    tm_spec = importlib.util.spec_from_file_location("transition_matrix", TRANSITION_MATRIX)
+    tm = importlib.util.module_from_spec(tm_spec)
+    tm_spec.loader.exec_module(tm)
+    tm_cases = sorted(
+        c["name"]
+        for c in all_cases
+        if not (c["compare"] == "custom" and c["name"] in tm.NON_COLDBOOT_CUSTOM_CASES)
+    )
+    stored_set = set(stored)
+    missing_tm = [name for name in tm_cases if name not in stored_set]
+    check(
+        len(tm_cases) == 56 and not missing_tm and "name-entry-tail" in stored_set,
+        f"all {len(tm_cases)} transition-matrix cases plus name-entry-tail are covered in tests/intent (missing={missing_tm})",
+    )
+
+    with tempfile.TemporaryDirectory(prefix="intent-empty-") as td:
+        proc = subprocess.run(
+            [sys.executable, str(INTENT_CHECK), "verify", "--all", "--intent-dir", td],
+            capture_output=True, text=True, timeout=60,
+        )
+        ok = (
+            proc.returncode == 1
+            and "missing baseline" in proc.stdout
+            and "Verified 0/57 intent baselines (0 steps)" in proc.stdout
+        )
+        check(
+            ok,
+            f"CLI verify --all rejects empty intent dir with exit 1 and 0/57 count (exit={proc.returncode})",
+        )
+
+
 def check_media_independence():
     with tempfile.TemporaryDirectory(prefix="intent-media-free-") as td:
         fake_assets = Path(td) / "assets"
@@ -222,16 +297,16 @@ def check_media_independence():
         (fake_assets / "audio" / "sfx_door.wav").write_bytes(b"NOT_A_WAV_FILE")
 
         proc = subprocess.run(
-            [sys.executable, str(INTENT_CHECK), "verify", "--assets", str(fake_assets)],
+            [sys.executable, str(INTENT_CHECK), "verify", "--all", "--assets", str(fake_assets)],
             capture_output=True, text=True, timeout=120,
         )
         ok = (
             proc.returncode == 0
-            and "Verified 3/3 intent baselines (10418 steps)" in proc.stdout
+            and "Verified 57/57 intent baselines (149745 steps)" in proc.stdout
         )
         check(
             ok,
-            f"all 3 Pilot baselines pass with dummy/missing PNG/TTF/WAV assets (exit={proc.returncode})",
+            f"all 57 intent baselines (149745 steps) pass with dummy/missing PNG/TTF/WAV assets (exit={proc.returncode})",
         )
         if not ok:
             print(proc.stdout, file=sys.stderr)
@@ -241,11 +316,12 @@ def check_media_independence():
 def main():
     check_codec_and_typing()
     check_fault_injection()
+    check_full_catalog_and_transition_sync()
     check_media_independence()
     if failures:
         print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)
         return 1
-    print("\nAll Phase 2 intent baseline checks passed.")
+    print("\nAll intent baseline checks passed.")
     return 0
 
 

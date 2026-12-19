@@ -19,6 +19,39 @@
 
 ## บันทึก
 
+### 2026-12-20: จบเฟส 3 (ผนึกฐานอ้างอิงครบ 57 เคส + Parallel CLI + ผูก Transition Matrix 5 ชุด)
+
+**สาขาและ commit ล่าสุด** `intent-baseline` ที่ `d33658e`
+**ทำอะไรไป**
+- เพิ่มการทำงานแบบขนานด้วยหลายโปรเซส (`--jobs` / `-j`, ค่าเริ่มต้น `min(16, os.cpu_count() or 1)`) ใน `tools/intent-check.py` ทั้งโหมด `record` และ `verify` โดยรักษาลำดับผลลัพธ์ตามชื่อเคสให้คงที่ (deterministic)
+- บันทึกไฟล์ `.intent.jsonl.gz` ครบทั้ง **57 เคส** ใน `tests/intent/` (รวม `149,745` สเต็ป, `7,170,891` ไบต์ / `7,002.8 KB` / `6.84 MB`):
+  - `record --all` ใช้เวลา `10.70s` (รอบแรก) และ `11.74s` (รอบสอง) โดย SHA-256 ตรงกันทุกไบต์ครบทั้ง 57 ไฟล์ (`Determinism diffs: []`)
+  - ไฟล์ Pilot 3 เคสจากเฟส 2 (`idle`, `replay-pilot-s5-bell`, `replay-pilot-s5-bonus-goro`) ไม่เปลี่ยนแปลง (`git diff --stat tests/intent/` ว่างเปล่า)
+  - `verify --all` ใช้เวลา `13.23s` สำหรับทั้ง 57 เคส (`149,745` สเต็ป)
+- ขยายชุดทดสอบ `tests/check_intent_baseline.py` (21 รายการ):
+  - เพิ่ม `check_full_catalog_and_transition_sync()` ตรวจความครบถ้วนของทั้ง 57 เคส (ไม่มีขาด/ไม่มีเกิน), ตรวจ header ทุกไฟล์ให้ตรงกับ YAML และรวม `149,745` สเต็ป, ตรวจความครอบคลุมเคสของ `tools/transition-matrix.py` (56 เคส cold-boot + `name-entry-tail`), และตรวจ CLI `verify --all` กับโฟลเดอร์ว่าง (exit `1`, `0/57`)
+  - อัปเดต `check_media_independence()` ให้รัน `verify --all` ด้วยไฟล์สื่อปลอมที่ไม่ใช่ PNG/TTF/WAV ครบทั้ง **57 เคส (`149,745` สเต็ป)**
+  - แก้การเทียบรายชื่อไฟล์ใน `check_full_catalog_and_transition_sync()` ให้เทียบแบบเซต เพราะ `discover_baselines()` เรียงตามชื่อไฟล์ที่มี `.intent.jsonl.gz` ต่อท้าย (ASCII `'-' < '.'`)
+- อัปเดตสถานะเฟส 3 ใน `docs/intent-baseline-plan.md` (`3 / 4 เฟส`)
+**ตรวจแล้ว**
+- `make -j$(nproc) -C reimpl`: `Nothing to be done for 'all'`
+- `python3 tests/check_intent_baseline.py`: ผ่านครบทั้ง 21 รายการ (รวม `57/57`, `149,745` สเต็ปด้วยไฟล์สื่อปลอม)
+- `python3 tools/intent-check.py verify --all`: ผ่าน `57/57` (`149,745` สเต็ป, `13.23s` จากรอบจับเวลา และผ่านซ้ำในชุดตรวจ)
+- `python3 tools/transition-matrix.py check --no-cache`: ผ่านครบ (`81/81`, `30/30`, `63/63`, `0` violations จาก 56 เคส)
+- `python3 tests/check_transition_matrix.py`: ผ่านครบทั้งหมด
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านครบ 79 ไฟล์ C++
+- `python3 tests/check_trace_state.py`: ผ่านทั้งหมด
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้เริ่ม **เฟส 4** (`make test-intent` ใน `Makefile`, ทดสอบซ่อน `third_party/mame` + `assets/`, และคู่มือใช้งานต่อยอด)
+- ยังไม่ได้ push คอมมิทของเฟส 1–3 ขึ้น `origin/intent-baseline` (รอเจ้าของงานสั่ง)
+**ข้อควรรู้**
+- ใน `tools/lib/intent_baseline.py` ฟังก์ชัน `discover_baselines()` เรียงตามชื่อไฟล์ที่มี `.intent.jsonl.gz` ทำให้เคสชื่อซ้อนอย่าง `game-over-credit` มาก่อน `game-over` (ไม่กระทบ `verify` แต่อาจพบได้เมื่อตรวจลำดับชื่อเคส)
+- ขนาดรวม `tests/intent/` อยู่ที่ `6.84 MB` (เฉลี่ย ~47.9 ไบต์/สเต็ป) เก็บใน Git ได้สบาย
+**งานถัดไป** ให้เจ้าของงานตรวจทานผลเฟส 3 แล้วจึงเริ่ม **เฟส 4 (เป้าหมาย `make test-intent` และคู่มือใช้งานต่อยอด)**
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
 ### 2026-12-20: จบเฟส 2 (`tools/intent-check.py`, Pilot 3 เคส และ `tests/check_intent_baseline.py`)
 
 **สาขาและ commit ล่าสุด** `intent-baseline` ที่ `20b9bde`

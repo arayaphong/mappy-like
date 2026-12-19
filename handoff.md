@@ -19,6 +19,22 @@
 
 ## บันทึก
 
+### 2026-12-19: Push สาขา `main` และ `refactor` ขึ้น `origin`
+
+**สาขาและ commit ล่าสุด** `refactor` ที่ `dac5930`
+**ทำอะไรไป**
+- Push สาขา `main` (`8338bcc`) และสร้าง/ตั้ง upstream สาขา `refactor` (`dac5930` พร้อมบันทึกนี้) ขึ้น `origin` ตามคำสั่งเจ้าของงาน
+**ตรวจแล้ว**
+- `git push origin main`: ผ่าน (`5a305cc..8338bcc`)
+- `git push -u origin refactor`: ผ่าน ตั้ง `origin/refactor` เรียบร้อย
+- `git ls-remote --heads origin main refactor` และ `git status`: ตรงกันทั้งหมดและ working tree สะอาด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ไม่มี
+**ข้อควรรู้**
+- บันทึกการลบสาขาเก่าและติด tag `native-final` ตอนต้นเซสชั่น (`f23b32e`) ยังคงอยู่บนสาขา `intent-baseline` เท่านั้นตามประวัติที่แยกสาขาไว้
+**งานถัดไป** รอคำสั่งเจ้าของงานสำหรับก้าวถัดไปบนสาขา `refactor`
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-19, session dd95bcb0-6418-4354-b31b-a192fd3712fc
+
 ### 2026-12-19: บันทึกข้อยกเว้นของ `pixel-diff` เทียบ MAME ทั้ง 7 หมวดใน `docs/pixel-diff-exceptions.md` และแยกตัวแปลงเฟรมแนวตั้งไว้ที่ชั้น `tools/`
 
 **สาขาและ commit ล่าสุด** `refactor` ที่ `9d84342`

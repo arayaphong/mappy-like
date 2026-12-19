@@ -19,6 +19,28 @@
 
 ## บันทึก
 
+### 2026-12-19: บันทึกข้อยกเว้นของ `pixel-diff` เทียบ MAME ทั้ง 7 หมวดใน `docs/pixel-diff-exceptions.md` และแยกตัวแปลงเฟรมแนวตั้งไว้ที่ชั้น `tools/`
+
+**สาขาและ commit ล่าสุด** `refactor` ที่ `9d84342`
+**ทำอะไรไป**
+- สร้างเอกสาร [`docs/pixel-diff-exceptions.md`](docs/pixel-diff-exceptions.md) บันทึกรายละเอียดข้อยกเว้นทั้ง 7 หมวดที่ทำให้ภาพจาก `reimpl/` ต่างจาก MAME ใน `pixel-diff` โดยตั้งใจหลังเปลี่ยนเป็นสถาปัตยกรรมสมัยใหม่ (ความเหลื่อม 1 เฟรมของ Double Buffer vs Split Tilemap/Sprite Latch, เฟรมรอยต่อที่ซีพียูเขียน/ล้าง VRAM ไม่ทัน 1–2 เฟรม, เฟสแอนิเมชันที่เลิกพึ่งบิตมาสก์ 8 บิตข้ามสถานะ, ตัวนับฉาก `NameEntryScene` ที่ไม่ผูกกับเวลาตั้งแต่เปิดตู้, การแยก `DoorTimer`/`ChimneyTimer` เป็นระดับอินสแตนซ์, การวาดธงด่าน 50+ ตามด่านจริง, และการไม่จำลองภาพค้าง `stale_*` เมื่อ poke RAM)
+- อัปเดตการอ้างอิงเกณฑ์ `pixel-diff` ใน `AGENTS.md` และ `docs/roadmap.md` ให้ชี้ไปยัง `docs/pixel-diff-exceptions.md` ควบคู่กับเกณฑ์ความถูกต้องของสถานะเกมใน `tests/check_transition_matrix.py`
+- เพิ่ม `--dump-frames` ใน `reimpl/mappy` (ส่งออกเฉพาะเฟรมภาพแนวตั้งปกติ `224x288` ARGB8888 โดยไม่มีการหมุนจอหลอด CRT `288x224`, เลขคล็อก `25344`, หรือเสียง `192000 Hz` ในโค้ดเกม) และย้ายการหมุนภาพ 90° ทวนเข็มเพื่อเทียบระนาบ MAME ไปกักไว้ในชั้นเครื่องมือ `tools/lib/av_trace.py` (`ReimplTrace`) เพื่อให้ยังรัน `tools/pixel-diff.py --program reimpl/mappy` วินิจฉัยภาพเทียบ MAME ได้ตลอดเวลา
+**ตรวจแล้ว**
+- `make -j$(nproc) -C reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings)
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านครบ 79 ไฟล์ C++
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master-start 411 --from 411 --to 1973`: ผ่าน (`Matched 1563 frames (frames 411-1973) ... 100832256 pixels`) ยืนยันทั้งสะพานวินิจฉัย `--dump-frames` ใน `tools/lib/av_trace.py` และพิสูจน์ข้อยกเว้นหมวดที่ 1 ว่าเมื่อชดเชยดีเลย์ Sprite Latch 1 เฟรม (`410 -> 411`) ภาพตั้งแต่บูตจนจบ `starring` ตรงกับ MAME 100% ทุกพิกเซล
+- `python3 tests/check_trace_state.py`: ผ่านทั้งหมด
+- `python3 tests/check_transition_matrix.py`: ผ่านครบ (`81/81`, `30/30`, `63/63`, `0` violations)
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push สาขา `main` และ `refactor` ขึ้น `origin` (รอเจ้าของงานสั่ง)
+**ข้อควรรู้**
+- เมื่อรัน `tools/pixel-diff.py --program reimpl/mappy` แล้วพบเฟรมที่ต่างจาก MAME ให้ตรวจสอบเทียบกับ 7 หมวดใน `docs/pixel-diff-exceptions.md` ก่อนตัดสินว่าเป็นบั๊กการวาดหรือบั๊กลอจิก
+**งานถัดไป** รอคำสั่งเจ้าของงานสำหรับงานถัดไปบนสาขา `refactor`
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-19, session dd95bcb0-6418-4354-b31b-a192fd3712fc
+
 ### 2026-12-19: ล้างร่องรอยวงจรฮาร์ดแวร์/VRAM/รีจิสเตอร์ 8 บิตหลังบ้านออกจาก `reimpl/src/` ทั้งหมดบนสาขา `refactor`
 
 **สาขาและ commit ล่าสุด** `refactor` ที่ `063e2cc`

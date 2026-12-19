@@ -147,19 +147,39 @@ class _ProcessTrace:
 
 
 class ReimplTrace(_ProcessTrace):
-    """`PROGRAM --headless N --trace-av [arguments]`: version 2 records on stdout."""
+    """Stream frames from `PROGRAM --headless N`:
+    - `reimpl/mappy` runs with `--dump-frames` (raw upright 224x288 ARGB8888 portrait frames)
+      and this test-tool adapter rotates them 90 deg CCW to MAME's 288x224 raster layout.
+    - Stand-in programs (`master-replay.py` wrappers) run with `--trace-av` (MPNF v2 records).
+    """
 
     def __init__(self, program, frames, name="reimpl", arguments=()):
         if frames < 1:
             raise ValueError("frames must be positive")
         self.name = name
         self.frames = frames
-        self.command = [str(Path(program)), "--headless", str(frames), "--trace-av",
-                        *arguments]
+        prog_path = Path(program)
+        self._upright_frames = prog_path.name == "mappy"
+        flag = "--dump-frames" if self._upright_frames else "--trace-av"
+        self.command = [str(prog_path), "--headless", str(frames), flag, *arguments]
         self._buffers()
+        if self._upright_frames:
+            self._upright_buf = bytearray(RASTER_BYTES)
         self._process = None
         self._stderr = None
         self._stream = None
+
+    def __iter__(self):
+        if not self._upright_frames:
+            yield from super().__iter__()
+            return
+        from PIL import Image
+        for frame in range(self.first, self.frames):
+            self._fill(self._upright_buf, frame, "upright frame")
+            img = Image.frombuffer("RGBA", (RASTER_HEIGHT, RASTER_WIDTH), self._upright_buf, "raw", "RGBA", 0, 1)
+            rotated = img.transpose(Image.Transpose.ROTATE_90)
+            self.raster[:] = rotated.tobytes()
+            yield frame, self.raster, self.pcm
 
     def __enter__(self):
         # stderr goes to a file so a chatty process can never block on a full pipe.

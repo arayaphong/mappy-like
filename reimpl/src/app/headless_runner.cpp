@@ -3,6 +3,10 @@
 #include "app/input_recorder.hpp"
 #include "app/input_script.hpp"
 #include "core/constants.hpp"
+#include "platform/sdl_renderer.hpp"
+
+#include <SDL.h>
+#include <SDL_ttf.h>
 
 #include <cmath>
 #include <cstdint>
@@ -11,6 +15,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -667,6 +672,51 @@ int run_headless(const CliOptions& opt, GameSession& session) {
         }
     }
 
+    SDL_Surface* target = nullptr;
+    SDL_Renderer* renderer = nullptr;
+    std::unique_ptr<SdlRenderer> sdl_renderer;
+    bool sdl_active = false;
+
+    if (opt.dump_frames) {
+        setenv("SDL_VIDEODRIVER", "dummy", 0);
+        setenv("SDL_AUDIODRIVER", "dummy", 0);
+        if (SDL_Init(0) != 0) {
+            std::cerr << "SDL_Init failed: " << SDL_GetError() << "\n";
+            return 2;
+        }
+        sdl_active = true;
+
+        target = SDL_CreateRGBSurfaceWithFormat(
+            0, kRefPortraitW, kRefPortraitH, 32, SDL_PIXELFORMAT_ARGB8888);
+        if (!target) {
+            std::cerr << "SDL_CreateRGBSurfaceWithFormat failed: " << SDL_GetError() << "\n";
+            SDL_Quit();
+            return 2;
+        }
+
+        renderer = SDL_CreateSoftwareRenderer(target);
+        if (!renderer) {
+            std::cerr << "SDL_CreateSoftwareRenderer failed: " << SDL_GetError() << "\n";
+            SDL_FreeSurface(target);
+            SDL_Quit();
+            return 2;
+        }
+
+        sdl_renderer = std::make_unique<SdlRenderer>();
+        std::string error;
+        if (!sdl_renderer->init(renderer, opt.assets_dir, error)) {
+            std::cerr << error << "\n";
+            sdl_renderer.reset();
+            SDL_DestroyRenderer(renderer);
+            SDL_FreeSurface(target);
+            if (TTF_WasInit()) {
+                TTF_Quit();
+            }
+            SDL_Quit();
+            return 2;
+        }
+    }
+
     int exit_code = 0;
     if (!opt.start_scene.empty()) {
         if (!session.seek_scene(opt.start_scene)) {
@@ -681,6 +731,12 @@ int run_headless(const CliOptions& opt, GameSession& session) {
     if (exit_code == 0) {
         const bool substep_test = (std::getenv("MAPPY_TEST_SUBSTEPS") != nullptr);
         const std::vector<TestPoke> test_pokes = parse_test_pokes(std::getenv("MAPPY_TEST_POKE"));
+        const SDL_Rect viewport{0, 0, kRefPortraitW, kRefPortraitH};
+        FrameDrawList draw_list;
+        std::vector<uint32_t> upright_pixels;
+        if (opt.dump_frames) {
+            upright_pixels.assign(kRefPortraitW * kRefPortraitH, 0u);
+        }
         std::vector<std::string> step_sfx;
 
         InputRecorder recorder;
@@ -713,11 +769,41 @@ int run_headless(const CliOptions& opt, GameSession& session) {
                 session.step(kSimStepSec, ev);
             }
 
+            if (opt.dump_frames) {
+                draw_list.clear();
+                session.collect_draw_commands(draw_list);
+                sdl_renderer->render_frame(viewport, draw_list);
+
+                if (SDL_MUSTLOCK(target)) {
+                    SDL_LockSurface(target);
+                }
+                const auto* pitch_bytes = static_cast<const uint8_t*>(target->pixels);
+                for (int y = 0; y < kRefPortraitH; ++y) {
+                    const auto* src_row = reinterpret_cast<const uint32_t*>(pitch_bytes + y * target->pitch);
+                    uint32_t* dst_row = upright_pixels.data() + y * kRefPortraitW;
+                    for (int x = 0; x < kRefPortraitW; ++x) {
+                        dst_row[x] = (src_row[x] | 0xFF000000u);
+                    }
+                }
+                if (SDL_MUSTLOCK(target)) {
+                    SDL_UnlockSurface(target);
+                }
+
+                if (std::fwrite(upright_pixels.data(), sizeof(uint32_t), upright_pixels.size(), stdout)
+                    != upright_pixels.size()) {
+                    exit_code = 2;
+                    break;
+                }
+            }
+
             if (write_state) {
                 step_sfx.clear();
                 session.drain_sfx(step_sfx);
                 write_state_jsonl_line(state_out, step, snap, step_sfx);
             }
+        }
+        if (opt.dump_frames) {
+            std::fflush(stdout);
         }
         if (write_state) {
             state_out.flush();
@@ -728,6 +814,19 @@ int run_headless(const CliOptions& opt, GameSession& session) {
         }
     }
 
+    sdl_renderer.reset();
+    if (renderer != nullptr) {
+        SDL_DestroyRenderer(renderer);
+    }
+    if (target != nullptr) {
+        SDL_FreeSurface(target);
+    }
+    if (TTF_WasInit()) {
+        TTF_Quit();
+    }
+    if (sdl_active) {
+        SDL_Quit();
+    }
     return exit_code;
 }
 

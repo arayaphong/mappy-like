@@ -19,6 +19,23 @@
 
 ## บันทึก
 
+### 2026-12-19: Merge สาขา `refactor` เข้า `main` และ push ขึ้น `origin`
+
+**สาขาและ commit ล่าสุด** `main` ที่ `6b4c67f` (fast-forward จาก `8338bcc` รับงานทั้งหมดจาก `refactor`)
+**ทำอะไรไป**
+- Fast-forward merge สาขา `refactor` (`6b4c67f`) เข้าสู่ `main` และ push `main` ขึ้น `origin` ตามคำสั่งเจ้าของงาน
+**ตรวจแล้ว**
+- `git checkout main && git merge --ff-only refactor`: ผ่าน (`8338bcc..6b4c67f`, 51 ไฟล์ `+721 / -1418` บรรทัด)
+- `make -j$(nproc) -C reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings)
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านครบ 79 ไฟล์ C++
+- `git push origin main`: ผ่าน และ `git status` สะอาด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ไม่มี
+**ข้อควรรู้**
+- สาขา `refactor` (`6b4c67f`) และ `reimpl` (`8338bcc`) บนเครื่องและบน `origin` ยังคงเก็บไว้ตามเดิม ไม่ได้ลบ
+**งานถัดไป** รอคำสั่งเจ้าของงาน
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-19, session dd95bcb0-6418-4354-b31b-a192fd3712fc
+
 ### 2026-12-19: Push สาขา `main` และ `refactor` ขึ้น `origin`
 
 **สาขาและ commit ล่าสุด** `refactor` ที่ `dac5930`

@@ -19,6 +19,25 @@
 
 ## บันทึก
 
+### 2026-12-19: จัดระเบียบสาขาบน `origin` และติด tag `native-final` เก็บประวัติ emulator เดิมแทนสาขา `native-cpp`
+
+**สาขาและ commit ล่าสุด** `intent-baseline` ที่ `518e962`
+**ทำอะไรไป**
+- ตรวจสาขาบน `origin` ตามคำถามเจ้าของงาน (ยืนยันว่าไม่มีสาขา `refactor`) และตรวจยืนยันว่าสาขาเก่าทั้ง 4 สาขา (`ccr-4e4993d2-x2r9o5` ที่ `97bd2ef`, `claude/trusting-galileo-l74a3w` ที่ `75b6cd1`, `kimi/gathering-cases` ที่ `329bcf5`, และ `native-cpp` ที่ `63227b4`) รวมอยู่ในประวัติของ `reimpl` และ `intent-baseline` แล้วทั้งหมด
+- สร้าง annotated tag `native-final` ชี้ไปที่ `63227b437ef2892698da249aeda0733d4a802d5d` (ปลายเดิมของสาขา `native-cpp`) และ push ขึ้น `origin` ตามที่เจ้าของงานตกลง
+- ลบสาขาทั้ง 4 ออกจาก `origin` (`git push origin --delete`) พร้อม `git fetch --prune origin` ให้เหลือเฉพาะ 3 สาขาที่ใช้งานจริง: `main`, `reimpl`, และ `intent-baseline`
+- ปรับข้อความอ้างอิงใน `AGENTS.md` และ `docs/setup.md` จากสาขา `native-cpp` เป็น tag `native-final` (`63227b4`) ให้ตรงกับสถานะจริงบน remote
+**ตรวจแล้ว**
+- `git ls-remote --heads --tags origin`: เหลือเฉพาะ `refs/heads/main`, `refs/heads/reimpl`, `refs/heads/intent-baseline` และมี `refs/tags/native-final` ชี้ไปยัง `63227b4` ถูกต้อง
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- commit ปรับเอกสารและบันทึก handoff นี้อยู่บนสาขา `intent-baseline` ในเครื่อง (ยังไม่ได้ push commit เอกสารนี้ขึ้น `origin/intent-baseline`)
+**ข้อควรรู้**
+- หากต้องการดูสถานะสุดท้ายของโค้ด emulator C++ เดิม ให้อ้างอิง tag `native-final` (`63227b4`) แทนสาขา `native-cpp`
+**งานถัดไป** เริ่มลงมือทำ **เฟส 1** ตาม `docs/intent-baseline-plan.md` เมื่อเจ้าของงานสั่งเริ่ม
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-19, session dd95bcb0-6418-4354-b31b-a192fd3712fc
+
 ### 2026-12-19: แตกสาขา `intent-baseline` และเขียนแผนแบ่ง 4 เฟสสำหรับชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนา
 
 **สาขาและ commit ล่าสุด** `intent-baseline` (แตกจาก `reimpl` ที่ `8338bcc`)

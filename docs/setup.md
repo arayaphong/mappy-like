@@ -68,7 +68,7 @@ cd mappy-like
 git checkout reimpl
 ```
 
-งานปัจจุบันอยู่บนสาขา `reimpl` ส่วนสาขา `native-cpp` เป็นงาน emulator เดิมที่เก็บไว้เป็นประวัติ ไม่ต้องใช้
+งานปัจจุบันอยู่บนสาขา `reimpl` ส่วนงาน emulator เดิมเก็บไว้เป็นประวัติที่ tag `native-final` (`63227b4`, เดิมคือสาขา `native-cpp`) ไม่ต้องใช้
 
 ## 3. วางไฟล์เกม
 

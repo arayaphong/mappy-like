@@ -19,6 +19,27 @@
 
 ## บันทึก
 
+### 2026-12-20: Push `intent-baseline`, merge เข้า `main`, ซิงก์และ push ครบทุกสาขา (`main`, `refactor`, `reimpl`, `intent-baseline`)
+
+**สาขาและ commit ล่าสุด** `main`, `refactor`, `reimpl`, และ `intent-baseline` ที่ `171633d` (merge `intent-baseline` `6f4b36a` เข้า `main` `9d3d239`)
+**ทำอะไรไป**
+- Push สาขา `intent-baseline` (`6f4b36a`, ครบทั้ง 4 เฟส) ขึ้น `origin/intent-baseline` ก่อนตามคำสั่งเจ้าของงาน
+- Merge `intent-baseline` เข้า `main` (`171633d`) โดยรวมบันทึกใน `handoff.md` จาก `9d3d239` เข้าไว้ตามลำดับเวลาครบทุกบรรทัดไม่ตกหล่น (`4,605` บรรทัด, 0 conflict markers)
+- รัน `make test-intent` ยืนยันบน `main` ที่ merge แล้ว จากนั้น fast-forward สาขา `refactor`, `reimpl`, และ `intent-baseline` มาที่ `171633d` และ push ทั้ง 4 สาขาขึ้น `origin`
+- ลงบันทึกปิดรอบนี้และซิงก์/push ทั้ง 4 สาขาให้ชี้ที่ commit ล่าสุดเดียวกันทั้งหมด
+**ตรวจแล้ว**
+- `git push origin intent-baseline`: ผ่าน (`5a709e8..6f4b36a`)
+- `make test-intent` บน `main` (`171633d`): ผ่านครบทั้ง 5 ด่าน (`exit 0`, รวม `g++ -Wall -Wextra -Wpedantic` 0 warnings, `check_range_and_assets.py --clean-source-only`, `check_trace_state.py`, `check_transition_matrix.py`, `check_intent_baseline.py`, และ `intent-check.py verify --all`)
+- `git push origin main refactor reimpl intent-baseline`: ผ่านทั้งหมดที่ `171633d`
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด (ตรวจก่อน commit บันทึกนี้)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ไม่มี
+**ข้อควรรู้**
+- สาขารีโมต `origin/claude/blissful-hawking-7qdk9t` (`ede22c6`) เป็นสาขาร่างแผนเดิมที่ไม่มีสาขาโลคอลคู่กัน จึงตั้งใจปล่อยไว้ตามเดิมไม่แตะต้อง
+- หลังจบงานนี้ทุกสาขาหลัก (`main`, `reimpl`, `refactor`, `intent-baseline`) ทั้งโลคอลและบน `origin` ตรงกันทั้งหมด และเช็คเอาต์ไว้ที่สาขา `reimpl` ตามกติกาใน `AGENTS.md`
+**งานถัดไป** พร้อมเริ่มงานต่อยอดบนฐานอ้างอิงสมัยใหม่ (เช่น เปลี่ยนชุดกราฟิก/ฟอนต์/สี/เสียง หรือพอร์ตไปเอนจินอื่น) โดยมี `make test-intent` คอยคุม pacing และเกมเพลย์
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
 ### 2026-12-20: จบเฟส 4 (เป้าหมาย `make test-intent`, ทดสอบซ่อน MAME/ROM/สื่อ และคู่มือใช้งานต่อยอด) — ครบ 4/4 เฟส
 
 **สาขาและ commit ล่าสุด** `intent-baseline` ที่ `e64f066`

@@ -19,6 +19,38 @@
 
 ## บันทึก
 
+### 2026-12-20: จบเฟส 2 (`tools/intent-check.py`, Pilot 3 เคส และ `tests/check_intent_baseline.py`)
+
+**สาขาและ commit ล่าสุด** `intent-baseline` ที่ `20b9bde`
+**ทำอะไรไป**
+- สร้างไลบรารีกลาง `tools/lib/intent_baseline.py` และเครื่องมือ CLI `tools/intent-check.py` (รองรับ `record` และ `verify`):
+  - เข้ารหัสแบบ Delta 2 ชั้นบีบอัด gzip ที่ deterministic ระดับบิต (`mappy-intent-v1`, `mtime=0`, filename ว่าง) และรองรับเคสทั้ง `pixel-diff`, `poke-master` และ `custom` (รวมถึงการ map `name-entry` ที่ `master_start=11765`, `--round 2`)
+  - เทียบข้อมูลแบบเข้มงวดแยก `bool` กับ `int` และ tolerating ทศนิยม `1e-6` พร้อมตัวชี้ diff รายฟิลด์ที่มีป้ายชื่อวัตถุ (เช่น `draw.sprites[5]("sprites/mappy").frame: expected 5, got 2`)
+- บันทึกและตรวจ **Pilot 3 เคสตัวแทน** ใน `tests/intent/` (รวม `10,418` สเต็ป, `356.4 KB`, ยืนยัน SHA-256 ตรงกันทุกไบต์เมื่อ record ซ้ำ):
+  - `tests/intent/idle.intent.jsonl.gz` (`5,902` สเต็ป, `253.8 KB`)
+  - `tests/intent/replay-pilot-s5-bell.intent.jsonl.gz` (`1,705` สเต็ป, `47.4 KB`)
+  - `tests/intent/replay-pilot-s5-bonus-goro.intent.jsonl.gz` (`2,811` สเต็ป, `55.1 KB`)
+- สร้างชุดทดสอบอัตโนมัติ `tests/check_intent_baseline.py` (16 รายการ):
+  - ตรวจ `equal_strict`, determinism และ lossless delta round-trip
+  - ตรวจการจับบั๊กสังเคราะห์ (negative tests) ครบทั้ง 8 มิติที่สเต็ป `1659` (`frame`, `flip_h`, สลับ z-order, `trampoline dip`, `door progress`, `scroll_px`, `state.mappy.y`, และ `sfx`) พร้อม CLI verify บนไฟล์ที่แก้แล้ว (exit `1`)
+  - ตรวจอิสระทางกราฟิก/ฟอนต์/เสียง โดยรัน `intent-check.py verify` ทั้ง 3 เคส Pilot ด้วยโฟลเดอร์ `--assets` ที่มีเฉพาะ `data/*.tsv` และไฟล์ปลอมที่ไม่ใช่ PNG/TTF/WAV (ผ่าน `3/3`, `10,418` สเต็ป)
+- อัปเดตสถานะเฟส 2 ใน `docs/intent-baseline-plan.md` (`2 / 4 เฟส`)
+**ตรวจแล้ว**
+- `python3 tests/check_intent_baseline.py`: ผ่านครบทั้ง 16 รายการ
+- `python3 tools/intent-check.py verify`: ผ่าน `3/3` (`10418 steps`)
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านครบ 79 ไฟล์ C++
+- `python3 tests/check_trace_state.py`: ผ่านทั้งหมด
+- `python3 tests/check_transition_matrix.py`: ผ่านครบ (`81/81`, `30/30`, `63/63`, `0` violations)
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้บันทึกฐานอ้างอิงครบทั้ง 57 เคส (เป็นงานของ **เฟส 3**)
+- ยังไม่ได้ push คอมมิทของเฟส 1–2 ขึ้น `origin/intent-baseline` (รอเจ้าของงานสั่ง)
+**ข้อควรรู้**
+- ใน `read_baseline_gz()` เฟรมที่ไม่มีการเปลี่ยนแปลงจะแชร์ reference dict/list จากเฟรมก่อนหน้าเพื่อความเร็วและประหยัดหน่วยความจำ (หากโค้ดทดสอบต้องการแก้ข้อมูลเฟรมเดียวในหน่วยความจำ ให้ `copy.deepcopy` เฉพาะสเต็ปเป้าหมายนั้น)
+**งานถัดไป** ให้เจ้าของงานตรวจทานขนาดไฟล์ Pilot และตัวอย่างข้อความแจ้งเตือน `[FAIL]` แล้วจึงเริ่ม **เฟส 3 (ผนึกฐานอ้างอิงครบทั้ง 57 เคส + ผูกกับ Transition Matrix 5 ชุด)**
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session c5d8ec72-7fdd-470c-ad06-affd19124d96
+
 ### 2026-12-19: Push สาขา `intent-baseline` ที่รวม `refactor` แล้วขึ้น `origin` และทำเฟส 1 (`--trace-intent`) เสร็จ 100%
 
 **สาขาและ commit ล่าสุด** `intent-baseline` ที่ `5a709e8`

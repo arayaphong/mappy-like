@@ -1,6 +1,6 @@
 # แผนและสถาปัตยกรรมชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนา (Intent-Verification Baseline Plan)
 
-สถานะ: **กำลังดำเนินการ — เฟส 1 เสร็จแล้ว (1 / 4 เฟส), รอตรวจทานความเข้าใจก่อนเริ่มเฟส 2** (อัปเดต 2026-12-19 บนสาขา `intent-baseline`)
+สถานะ: **กำลังดำเนินการ — เสร็จแล้ว 2 / 4 เฟส (เฟส 1 และ เฟส 2), รอตรวจทานความเข้าใจก่อนเริ่มเฟส 3** (อัปเดต 2026-12-20 บนสาขา `intent-baseline`)
 
 ## เป้าหมายและบทบาทหลังรวมสาขา `refactor`
 
@@ -48,21 +48,19 @@
   3. เพิ่มชุดทดสอบอัตโนมัติของเฟส 1 ใน `tests/check_trace_state.py` (`check_reimpl_trace_intent`) ตรวจการรันแบบไร้ไฟล์ `.png`/`.ttf`/`.wav`, ความครบถ้วนของทั้ง 8 เลเยอร์, การปลอดค่า RGB ดิบ, ความสอดคล้องหลังสเต็ป (`intent[t].state == state_trace[t+1]`) และการรักษาคิว `sfx`
 - **ผลตรวจจบเฟส 1:** ผ่านครบทุกข้อ (`check_range_and_assets.py --clean-source-only`, `check_trace_state.py`, `check_transition_matrix.py`)
 
-### เฟส 2: เครื่องมือเปรียบเทียบ (`tools/intent-check.py`), Pilot 3 เคส และการทดลองแกล้งทำพัง
+### เฟส 2: เครื่องมือเปรียบเทียบ (`tools/intent-check.py`), Pilot 3 เคส และการทดลองแกล้งทำพัง — เสร็จแล้ว
 
-- **สิ่งที่ทำ:**
-  1. สร้าง `tools/intent-check.py` รองรับ 2 คำสั่งหลัก:
-     - `record`: อ่านนิยามเคสแล้วสร้างไฟล์ฐานอ้างอิงแบบ Delta บีบอัด (`tests/intent/<case>.intent.jsonl.gz`)
-     - `verify`: รัน `--trace-intent` เทียบกับไฟล์ฐานอ้างอิงสเต็ปต่อสเต็ป และพิมพ์รายงาน diff รายฟิลด์เมื่อพบความไม่ตรง
-  2. ทำ **Pilot 3 เคสตัวแทน** ที่มีกลไกและการวาดต่างกันชัดเจนบนสถาปัตยกรรมหลัง `refactor`:
-     - `idle` (ฉากเปิดเครื่องแสร้งเช็กตู้, ตัวอักษร, ฉากสอนเล่น, แทรมโพลีนพาราโบลา + ประตู)
-     - `replay-pilot-s5-bell` (เกมเพลย์ในบ้าน, สไปรต์หลายเลเยอร์, ระฆัง, ป้ายคะแนน, ธงด่าน HUD ล่าง)
-     - `replay-pilot-s5-bonus-goro` (รอบโบนัส, กล้องชนขอบซ้ายสุด, ลูกโป่ง + Goro + หน้าสรุปคะแนน)
-  3. สร้างชุดทดสอบพิสูจน์เครื่องมือ (`tests/check_intent_baseline.py`) ทดสอบทั้ง 2 ด้าน:
-     - **ด้านจับบั๊ก (Negative Tests):** แกล้งแก้ `frame_index`, `flip_h`, ลำดับวาดซ้อนกัน (z-order), ระยะยุบแทรมโพลีน `dip`, จังหวะเหวี่ยงประตู `progress`, ตำแหน่งกล้อง `scroll_px`, พิกัดตัวละคร และเสียง `sfx` อย่างละจุด → ต้องจับได้และชี้ชื่อฟิลด์ถูกทั้งหมด
-     - **ด้านอิสระทางกราฟิก (Graphic-Independence Tests):** จำลองรันโดยไม่มีไฟล์ `.png`/`.ttf`/`.wav` → เทสต์ทั้ง 3 เคสต้องยังเขียว 100%
-- **สิ่งที่ใช้ตรวจเมื่อจบเฟส 2:**
-  - Pilot ทั้ง 3 เคสผ่าน 100%, เห็นขนาดไฟล์ `.intent.jsonl.gz` จริง และเห็นหน้าตาข้อความแจ้งเตือนตอนเทสต์จับความผิดพลาดแต่ละแบบชัดเจน
+- **สิ่งที่ทำแล้ว:**
+  1. สร้างไลบรารีกลาง `tools/lib/intent_baseline.py` และเครื่องมือ CLI `tools/intent-check.py` รองรับ 2 คำสั่งหลัก (`record` / `verify`) พร้อมการเข้ารหัสแบบ Delta 2 ชั้นบีบอัด gzip ที่ deterministic ระดับบิต (`mtime=0`, ฟอร์แมต `mappy-intent-v1`), การเทียบค่าแบบเข้มงวดแยก `bool` ออกจาก `int` และ tolerating ทศนิยม `1e-6`, และการพิมพ์รายงาน diff รายฟิลด์พร้อมป้ายชื่อวัตถุ (เช่น `draw.sprites[5]("sprites/mappy").frame`)
+  2. บันทึก **Pilot 3 เคสตัวแทน** ใน `tests/intent/` (รวม **10,418 สเต็ป, 356.4 KB** และตรวจยืนยันว่า record ซ้ำได้ SHA-256 ตรงกันทุกไบต์):
+     - `tests/intent/idle.intent.jsonl.gz` (`5,902` สเต็ป, `253.8 KB`)
+     - `tests/intent/replay-pilot-s5-bell.intent.jsonl.gz` (`1,705` สเต็ป, `47.4 KB`)
+     - `tests/intent/replay-pilot-s5-bonus-goro.intent.jsonl.gz` (`2,811` สเต็ป, `55.1 KB`)
+  3. สร้างชุดทดสอบพิสูจน์เครื่องมือ `tests/check_intent_baseline.py` ครบทั้ง:
+     - การทดสอบ codec, `equal_strict`, และความ deterministic ของไฟล์ `.intent.jsonl.gz`
+     - **ด้านจับบั๊ก (Negative Tests 8 มิติ + CLI):** แกล้งแก้ `frame`, `flip_h`, สลับลำดับ z-order (`sprites/bell` ↔ `sprites/item_scores`), ระยะยุบแทรมโพลีน `dip`, จังหวะเหวี่ยงประตู `progress`, ตำแหน่งกล้อง `scroll_px`, พิกัดตัวละคร `state.mappy.y`, และเสียง `sfx` ที่สเต็ป `1659` → จับได้และชี้ชื่อฟิลด์ถูกครบทั้ง 8 มิติ (และ CLI `verify` คืน exit `1` พร้อมรายงาน diff)
+     - **ด้านอิสระทางกราฟิก (Media-Independence Test):** รัน `intent-check.py verify` ทั้ง 3 เคส Pilot ด้วยโฟลเดอร์ `--assets` ที่มีเฉพาะ `data/*.tsv` และใส่ไฟล์ปลอมที่ไม่ใช่ `.png`/`.ttf`/`.wav` → ผ่าน `3/3` (`10,418` สเต็ป)
+- **ผลตรวจจบเฟส 2:** ผ่านครบทุกข้อ (`check_intent_baseline.py`, `intent-check.py verify`, `check_range_and_assets.py --clean-source-only`, `check_trace_state.py`, `check_transition_matrix.py`)
 
 ### เฟส 3: ผนึกฐานอ้างอิงครบทั้ง 57 เคส และผูกกับ Transition Matrix 5 ชุด
 

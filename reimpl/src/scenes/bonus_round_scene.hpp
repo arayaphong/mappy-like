@@ -146,7 +146,7 @@ private:
     double ceil_base_uy_ = 36.0;
     int ceiling_step_ = 0;
     TrampolineDipPath dip_path_;
-    // The game's pose counter (states.yaml mappy.shaft_pose) and the pose it gives.
+    // Active shaft pose step counter and current sprite pose index.
     int anim_count_ = 0;
     int mappy_pose_ = 4;
     int tear_steps_left_ = -1;  // the sink steps left through a torn trampoline, -1 none

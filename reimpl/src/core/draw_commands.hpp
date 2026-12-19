@@ -32,7 +32,6 @@ struct ImageDrawCmd {
     double rel_h = 0.0;
     bool flip_h = false;
     bool flip_v = false;
-    bool same_frame = false;  // a tile the game redraws in the frame of this step (take_same_frame_tiles)
 };
 
 // Engine-agnostic UTF-8 text draw command rendered via mappy.ttf (SDL_ttf / FreeType).
@@ -41,7 +40,6 @@ struct TextDrawCmd {
     double rel_x = 0.0;  // left edge as fraction of screen width (e.g. col / 28.0)
     double rel_y = 0.0;  // top edge as fraction of screen height (e.g. row / 36.0)
     RgbColor color{};
-    bool same_frame = false;  // its row is redrawn in the frame of this step (take_same_frame_tiles)
 };
 
 // Procedural parabola trampoline drawn in background layer (no trampoline sprite PNG).
@@ -67,9 +65,7 @@ struct DoorDrawCmd {
     bool is_power = false;     // false = normal door, true = power door
     bool opens_right = true;   // true = hinges on left & opens right; false = hinges on right & opens left
     int closed_color_idx = 0;  // closed color frame index for power door (0..4)
-    int leaf_palette = 0;      // power door leaf palette while it swings (0..7)
-    bool same_frame = false;   // shown on the frame of this step, not the next
-    double wx = 0.0;           // the door's place in the house (matches it across a scroll)
+    int leaf_color_idx = 0;    // power door open-panel color variant while swinging (0..7)
 };
 
 // Layered draw list:
@@ -85,11 +81,8 @@ struct FrameDrawList {
     std::vector<ImageDrawCmd> sprites;
     std::vector<ImageDrawCmd> fg_images;
     std::vector<TextDrawCmd> fg_texts;
-    // When above zero, the background layers show only their leftmost columns, this many pixels wide.
-    int bg_clip_w = 0;
 
     void clear() {
-        bg_clip_w = 0;
         bg_images.clear();
         bg_doors.clear();
         bg_trampolines.clear();

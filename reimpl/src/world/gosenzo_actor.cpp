@@ -47,7 +47,7 @@ constexpr double kBounceDurationSec = 20.0 * kSimStepSec;
 constexpr double kCeilingBounceDurationSec = 11.0 * kSimStepSec;
 // Its wait after landing under a trap floor.
 constexpr int kTrapLandingWaitSteps = 60;
-constexpr int kWaitCounterWrap = 256;
+constexpr int kInitialStandWaitSteps = 255;
 constexpr double kFloorCatchDy = 2.0;
 constexpr double kShaftCatchDy = 4.0;
 constexpr double kCatchDx = 4.5;
@@ -145,6 +145,7 @@ void GosenzoActor::reset() {
     dip_duration_sec_ = 0.0;
     ceil_base_uy_ = 76.0;
     wait_steps_ = 0;
+    anim_steps_ = 0;
     anim_pose_ = 4;
     anim_flip_ = false;
     rise_aim_dir_ = 0;
@@ -154,23 +155,24 @@ void GosenzoActor::reset() {
 }
 
 void GosenzoActor::count_wait_step() {
-    wait_steps_ = (wait_steps_ + kWaitCounterWrap - 1) % kWaitCounterWrap;
+    if (wait_steps_ > 0) {
+        --wait_steps_;
+    }
 }
 
 void GosenzoActor::advance_fall_anim() {
-    const int c = wait_steps_;
     count_wait_step();
-    if (c != 0xFF && (c & 2) != 0) {
-        anim_pose_ = 4 + ((c & 4) >> 2);
+    ++anim_steps_;
+    if ((anim_steps_ % 2) == 0) {
+        anim_pose_ = 4 + ((anim_steps_ / 4) % 2);
         anim_flip_ = false;
     }
 }
 
 void GosenzoActor::advance_walk_anim() {
-    wait_steps_ = (wait_steps_ + 1) & 0xFF;
-    if ((wait_steps_ & 2) != 0) {
-        wait_steps_ = (wait_steps_ + 4) & 0xFF;
-        anim_pose_ = (wait_steps_ & 0x0C) >> 2;
+    ++anim_steps_;
+    if ((anim_steps_ % 2) == 0) {
+        anim_pose_ = (anim_steps_ / 2) % 4;
         anim_flip_ = (move_dir_ > 0);
     }
 }
@@ -184,7 +186,7 @@ void GosenzoActor::spawn(double wx,
     uy_ = uy;
     walk_speed_px_per_sec_ = walk_speed_px_per_sec;
     shaft_speed_px_per_sec_ = shaft_speed_px_per_sec;
-    count_wait_step();  // the brain runs once on the spawn step, still standing
+    wait_steps_ = kInitialStandWaitSteps;
     enter_chimney_drop();
 }
 
@@ -310,7 +312,7 @@ void GosenzoActor::update(double dt_sec,
                 state_ = State::ShaftFall;
                 state_sec_ = 0.0;
                 anim_sec_ = kSimStepSec;
-                wait_steps_ = 0xFE;
+                anim_steps_ = 0;
                 anim_pose_ = 4;
                 anim_flip_ = (arc_dir_ > 0);
             }
@@ -341,6 +343,7 @@ void GosenzoActor::update(double dt_sec,
                 return;
             }
             const int prev_wait = wait_steps_;
+            const int prev_anim = anim_steps_;
             const int prev_pose = anim_pose_;
             const bool prev_flip = anim_flip_;
             advance_fall_anim();
@@ -358,6 +361,7 @@ void GosenzoActor::update(double dt_sec,
                 }
                 // Landing on the trampoline leaves the fall counter/pose untouched.
                 wait_steps_ = prev_wait;
+                anim_steps_ = prev_anim;
                 anim_pose_ = prev_pose;
                 anim_flip_ = prev_flip;
                 state_sec_ = 0.0;
@@ -469,7 +473,7 @@ void GosenzoActor::update(double dt_sec,
                 facing_right_ = (move_dir_ > 0);
                 state_ = State::Walk;
                 state_sec_ = 0.0;
-                wait_steps_ = 1;
+                anim_steps_ = 0;
                 anim_pose_ = 0;
                 anim_flip_ = (arc_dir_ > 0);
                 ceiling_exit_ = false;

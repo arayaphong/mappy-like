@@ -6,46 +6,55 @@
 
 namespace mappy {
 
-// Game-wide door clock. One counter for the whole game counts down every step; while the doors run,
-// the door work happens each time its low three bits read 5, and the counter starts over from 0.
-// Every door swing step and every power-door colour change waits for this beat.
-class DoorClock {
+// Periodic beat scheduler for mansion doors (3 simulation steps per swing/flash beat).
+class DoorTimer {
 public:
-    static void reset();
-    static void advance(double dt_sec);
-    static void set_running(bool running);
-    // Starts the doors as if they had run this step: a beat due on this step's count is taken.
-    // Returns true when it is.
-    static bool start_with_this_step();
-    static bool running();
-    // Number of beats since the game started.
-    static long beats();
-    // Beats before this step's door work: a door asked to move during a step still takes
-    // that step's beat (the door work runs after everyone else).
-    static long beats_before_step();
-    // True when the step before this one had a beat.
-    static bool beat_last_step();
+    static constexpr int kBeatIntervalSteps = 3;
+    static constexpr int kIdleCycleSteps = 8;
+
+    void reset();
+    void advance(double dt_sec);
+    void set_running(bool running);
+    bool start_with_this_step();
+    bool running() const { return running_; }
+    long beats() const { return beats_; }
+    long beats_before_step() const { return beats_ - (beat_this_step_ ? 1 : 0); }
+    bool beat_last_step() const { return beat_last_step_; }
+
+private:
+    int steps_until_beat_ = kBeatIntervalSteps;
+    bool running_ = false;
+    long beats_ = 0;
+    double carry_sec_ = 0.0;
+    int saved_steps_before_beat_ = -1;
+    bool beat_this_step_ = false;
+    bool beat_last_step_ = false;
 };
 
-// Game-wide chimney clock: another counter that counts down every step. A cat waiting above the
-// chimney counts one beat on each step that finds bit 5 of it clear, and clears it; a cat carried
-// there by the wave clears it as it arrives, a HURRY reinforcement does not.
-class ChimneyClock {
+// Cooldown timer pacing cat releases from the roof chimney (32-step cooldown, 32-step release window).
+class ChimneyTimer {
 public:
-    static void reset();
-    static void advance(double dt_sec);
-    static void clear();
-    // Number of whole steps played since reset (one check a step for a waiting cat).
-    static long steps();
-    // A waiting cat's check for this step: true on a beat (the counter is cleared).
-    static bool take_beat();
+    static constexpr int kCooldownSteps = 32;
+    static constexpr int kReleaseWindowSteps = 32;
+
+    void reset();
+    void advance(double dt_sec);
+    void restart_cooldown();
+    long steps() const { return steps_; }
+    bool try_take_release_beat();
+
+private:
+    int cooldown_steps_ = 17;
+    int window_steps_ = kReleaseWindowSteps;
+    long steps_ = 0;
+    double carry_sec_ = 0.0;
 };
 
 // Mansion door (normal wooden door or flashing power microwave door).
 // Uses continuous progress [0..3] for Hybrid Smooth rendering.
 class Door {
 public:
-    Door(double wx, double uy, bool is_power, bool opens_right);
+    Door(double wx, double uy, bool is_power, bool opens_right, const DoorTimer* timer = nullptr);
 
     // Power doors take the game-wide colour on every door clock beat from now on.
     void enable_flashing(bool enabled);
@@ -77,9 +86,8 @@ public:
     bool has_swung_shut() const { return closing_ && progress_ < 3.0 - 1e-6; }
     // Shutting, and its first shutting step falls in this step's door work.
     bool takes_shut_step_now() const;
-    // The shutting step a press takes on the previous step's beat (the game's press and swing
-    // came in one step, a step before Mappy's here).
-    bool took_press_beat() const { return same_frame_due_; }
+    // True when a press consumed the previous beat immediately.
+    bool took_press_beat() const { return press_beat_taken_; }
     bool is_open() const { return !closing_ && progress_ >= 3.0; }
     // Moving because Mappy pushed it, until the swing ends (a cat that opens it clears this).
     bool mappy_request_pending() const { return mappy_request_ && (is_opening() || closing_); }
@@ -90,8 +98,8 @@ public:
     bool is_power() const { return is_power_; }
     // A power door that has launched its wave is a normal door for the rest of the round.
     bool power_spent() const { return fired_microwave_ || (was_power_ && !is_power_); }
-    // A power door that fired keeps its open picture until the swing next redraws it; those
-    // leaf tiles are not door tiles to Mappy's standing check.
+    // A fired power door keeps its open panel appearance until the next swing step;
+    // that open panel does not count as a closed barrier for Mappy's standing check.
     bool shows_power_open_leaf() const { return power_leaf_ && mappy_swing_frame() == 3; }
     bool opens_right() const { return opens_right_; }
     double wx() const { return wx_; }
@@ -129,6 +137,7 @@ private:
     bool is_power_ = false;
     bool was_power_ = false;
     bool opens_right_ = true;
+    const DoorTimer* timer_ = nullptr;
 
     bool opening_ = false;
     double open_sec_ = 0.0;
@@ -140,17 +149,16 @@ private:
     bool power_leaf_ = false;
     bool mappy_request_ = false;
     bool last_mappy_press_ = false;
-    bool same_frame_due_ = false;
+    bool press_beat_taken_ = false;
     double progress_before_ = 0.0;
     bool moved_by_beat_ = false;
     bool closing_before_ = false;
-    bool same_frame_draw_ = false;
 
     long swing_seen_beats_ = 0;
     bool flashing_ = false;
     long flash_start_beats_ = 0;
     int closed_color_idx_ = 0;
-    int leaf_palette_ = 0;
+    int leaf_color_idx_ = 0;
 
     bool emitted_slam_ = false;
     bool emitted_microwave_ = false;

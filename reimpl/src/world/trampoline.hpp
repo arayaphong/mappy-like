@@ -8,10 +8,6 @@ namespace mappy {
 
 // A trampoline in a mansion shaft or the bonus round, drawn as a procedural line.
 // Tracks bounce fatigue color: Green (0) -> Blue (1) -> Yellow (2) -> Red (3) -> Broken (4).
-// Spec: knowledge/maps/states.yaml trampoline.* and draw rules trampoline.color/dip.
-// The count and the picture are kept apart: the picture is redrawn only when the
-// count goes up or Mappy lands on a floor, so clearing the count after Mappy fell
-// through leaves the torn red picture in place.
 class Trampoline {
 public:
     Trampoline(double wx, double uy, double width);
@@ -20,15 +16,12 @@ public:
     void reset_bounce();
     // A round (re)starts: no bounce, flat and green.
     void reset_round();
-    // Mappy fell through; the count goes back to 0, the picture stays.
-    void clear_count_keep_picture() { bounce_count_ = 0; }
-    // Before anything moves in a step (MansionWorld): a cat's claim from the step before lands,
-    // and a picture cleared at a round (re)start is redrawn. Returns true when a claim landed.
-    bool capture_shown();
+    // Mappy fell out of the house through a torn trampoline: fatigue count resets while remaining visually torn.
+    void on_fall_out_miss() { bounce_count_ = 0; }
+    // Apply any queued cat bounce claim at the start of a simulation step.
+    bool apply_pending_claim();
 
-
-    // The game's bounce (states.yaml trampoline.bouncer, trampoline.frame): who bounces
-    // (0 none, kBouncerMappy, kBouncerCat) and the frame of the bounce (0 idle, 1-10, 11 break).
+    // Active bounce owner (0 none, kBouncerMappy, kBouncerCat) and deflection wave step (0 idle, 1-10, 11 break).
     static constexpr int kBouncerMappy = 1;
     static constexpr int kBouncerCat = 2;
     int frame() const { return frame_; }
@@ -63,11 +56,10 @@ private:
     double uy_ = 261.0;
     double width_ = 28.0;
     int bounce_count_ = 0;
-    int drawn_count_ = 0;  // count the picture was last drawn for
+    bool torn_ = false;
     int frame_ = 0;
     int bouncer_ = 0;
-    int shape_frame_ = 0;  // the frame the shape was last drawn for
-    bool repaint_pending_ = false;
+    int shape_frame_ = 0;
     bool claim_pending_ = false;
 };
 

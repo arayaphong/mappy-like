@@ -12,6 +12,7 @@ namespace mappy {
 class TitleScene final : public Scene {
 public:
     const char* name() const override { return "title"; }
+    void set_last_score(int score) { last_score_ = score; }
 
     void reset() override;
     double advance(double dt_sec) override;
@@ -21,6 +22,7 @@ public:
 private:
     std::size_t phase_ = 0;
     double phase_elapsed_sec_ = 0.0;
+    int last_score_ = 0;
     bool finished_ = false;
 };
 

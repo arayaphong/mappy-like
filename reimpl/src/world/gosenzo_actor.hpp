@@ -91,9 +91,9 @@ private:
     double dip_duration_sec_ = 0.0;
     double ceil_base_uy_ = 76.0;
 
-    // One counter for the stand after the chimney and after a door: it also
-    // runs down every step of a fall, and he walks when it reaches zero.
+    // Remaining stand-pause countdown steps after dropping from the chimney or through a trap floor.
     int wait_steps_ = 0;
+    int anim_steps_ = 0;
     int anim_pose_ = 4;
     bool anim_flip_ = false;
     int rise_aim_dir_ = 0;

@@ -13,6 +13,7 @@ namespace mappy {
 class StarringScene final : public Scene {
 public:
     const char* name() const override { return "starring"; }
+    void set_last_score(int score) { last_score_ = score; }
 
     void reset() override;
     double advance(double dt_sec) override;
@@ -49,6 +50,7 @@ private:
     int revealed_ = 0;
     bool show_starring_text_ = true;
     bool show_cast_sprites_ = true;
+    int last_score_ = 0;
     bool finished_ = false;
 };
 

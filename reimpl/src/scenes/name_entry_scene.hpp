@@ -17,15 +17,8 @@ namespace mappy {
 // board scrolls away while Goro walks off the roof. Ends when the screen is empty again.
 class NameEntryScene final : public Scene {
 public:
-    // entries already hold the new score at rank (insert_high_score).
-    // goro_anim_count: Goro's walk animation counter as the game left it (it carries over).
-    // Test hook (headless MAPPY_TEST_POKE "goroanim"): Goro's walk animation counter.
     void drain_sfx(std::vector<std::string>& out) override;
-    void test_set_goro_count(int count) { goro_count_ = count & 0xFF; }
-    // Test hook ("nametick"): the free-running countdown the lever is read against.
-    void test_set_tick(int tick) { tick_ = tick & 0xFF; }
-    void begin(const std::array<HighScoreEntry, 5>& entries, int rank, const HudState& hud,
-               int goro_anim_count);
+    void begin(const std::array<HighScoreEntry, 5>& entries, int rank, const HudState& hud);
     void set_has_credits(bool has_credits) { has_credits_ = has_credits; }
 
     const char* name() const override { return "name-entry"; }
@@ -58,10 +51,11 @@ private:
 
     int cursor_ = 0;              // initial being chosen (0-2)
     int entry_done_step_ = -1;    // step the third initial was set (or the time ran out)
-    int tick_ = 0;                // countdown by one a step (0-255), cleared when a letter changes
+    int letter_repeat_cooldown_ = 0;
+    int row_blink_steps_ = 0;
     bool prompt_alt_ = false;     // prompt colour (green / blue)
     bool row_alt_ = true;         // the new row's colour after the entry (green / blue)
-    bool row_blink_started_ = false;  // the row has changed colour since the entry
+    bool row_blink_started_ = false;
     PlayerInput input_{};
     bool button_pressed_ = false;
 
@@ -69,9 +63,8 @@ private:
     double goro_x_ = 0.0;
     double goro_y_ = 0.0;
     int goro_dir_ = -1;
-    int goro_count_ = 0;
-    int goro_count_at_hand_over_ = 0;
-    int entry_end_step_ = -1;     // the step the entry ended (entry_done_step_ also counts the lost step)
+    int goro_walk_steps_ = 0;
+    int entry_end_step_ = -1;
     std::vector<std::string> pending_sfx_;
     int goro_pose_ = 8;
     bool goro_flip_ = false;

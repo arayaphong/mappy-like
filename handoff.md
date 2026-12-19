@@ -19,6 +19,88 @@
 
 ## บันทึก
 
+### 2026-12-19: Push สาขา `main` และ `refactor` ขึ้น `origin`
+
+**สาขาและ commit ล่าสุด** `refactor` ที่ `dac5930`
+**ทำอะไรไป**
+- Push สาขา `main` (`8338bcc`) และสร้าง/ตั้ง upstream สาขา `refactor` (`dac5930` พร้อมบันทึกนี้) ขึ้น `origin` ตามคำสั่งเจ้าของงาน
+**ตรวจแล้ว**
+- `git push origin main`: ผ่าน (`5a305cc..8338bcc`)
+- `git push -u origin refactor`: ผ่าน ตั้ง `origin/refactor` เรียบร้อย
+- `git ls-remote --heads origin main refactor` และ `git status`: ตรงกันทั้งหมดและ working tree สะอาด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ไม่มี
+**ข้อควรรู้**
+- บันทึกการลบสาขาเก่าและติด tag `native-final` ตอนต้นเซสชั่น (`f23b32e`) ยังคงอยู่บนสาขา `intent-baseline` เท่านั้นตามประวัติที่แยกสาขาไว้
+**งานถัดไป** รอคำสั่งเจ้าของงานสำหรับก้าวถัดไปบนสาขา `refactor`
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-19, session dd95bcb0-6418-4354-b31b-a192fd3712fc
+
+### 2026-12-19: บันทึกข้อยกเว้นของ `pixel-diff` เทียบ MAME ทั้ง 7 หมวดใน `docs/pixel-diff-exceptions.md` และแยกตัวแปลงเฟรมแนวตั้งไว้ที่ชั้น `tools/`
+
+**สาขาและ commit ล่าสุด** `refactor` ที่ `9d84342`
+**ทำอะไรไป**
+- สร้างเอกสาร [`docs/pixel-diff-exceptions.md`](docs/pixel-diff-exceptions.md) บันทึกรายละเอียดข้อยกเว้นทั้ง 7 หมวดที่ทำให้ภาพจาก `reimpl/` ต่างจาก MAME ใน `pixel-diff` โดยตั้งใจหลังเปลี่ยนเป็นสถาปัตยกรรมสมัยใหม่ (ความเหลื่อม 1 เฟรมของ Double Buffer vs Split Tilemap/Sprite Latch, เฟรมรอยต่อที่ซีพียูเขียน/ล้าง VRAM ไม่ทัน 1–2 เฟรม, เฟสแอนิเมชันที่เลิกพึ่งบิตมาสก์ 8 บิตข้ามสถานะ, ตัวนับฉาก `NameEntryScene` ที่ไม่ผูกกับเวลาตั้งแต่เปิดตู้, การแยก `DoorTimer`/`ChimneyTimer` เป็นระดับอินสแตนซ์, การวาดธงด่าน 50+ ตามด่านจริง, และการไม่จำลองภาพค้าง `stale_*` เมื่อ poke RAM)
+- อัปเดตการอ้างอิงเกณฑ์ `pixel-diff` ใน `AGENTS.md` และ `docs/roadmap.md` ให้ชี้ไปยัง `docs/pixel-diff-exceptions.md` ควบคู่กับเกณฑ์ความถูกต้องของสถานะเกมใน `tests/check_transition_matrix.py`
+- เพิ่ม `--dump-frames` ใน `reimpl/mappy` (ส่งออกเฉพาะเฟรมภาพแนวตั้งปกติ `224x288` ARGB8888 โดยไม่มีการหมุนจอหลอด CRT `288x224`, เลขคล็อก `25344`, หรือเสียง `192000 Hz` ในโค้ดเกม) และย้ายการหมุนภาพ 90° ทวนเข็มเพื่อเทียบระนาบ MAME ไปกักไว้ในชั้นเครื่องมือ `tools/lib/av_trace.py` (`ReimplTrace`) เพื่อให้ยังรัน `tools/pixel-diff.py --program reimpl/mappy` วินิจฉัยภาพเทียบ MAME ได้ตลอดเวลา
+**ตรวจแล้ว**
+- `make -j$(nproc) -C reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings)
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านครบ 79 ไฟล์ C++
+- `python3 tools/pixel-diff.py --program reimpl/mappy --master-start 411 --from 411 --to 1973`: ผ่าน (`Matched 1563 frames (frames 411-1973) ... 100832256 pixels`) ยืนยันทั้งสะพานวินิจฉัย `--dump-frames` ใน `tools/lib/av_trace.py` และพิสูจน์ข้อยกเว้นหมวดที่ 1 ว่าเมื่อชดเชยดีเลย์ Sprite Latch 1 เฟรม (`410 -> 411`) ภาพตั้งแต่บูตจนจบ `starring` ตรงกับ MAME 100% ทุกพิกเซล
+- `python3 tests/check_trace_state.py`: ผ่านทั้งหมด
+- `python3 tests/check_transition_matrix.py`: ผ่านครบ (`81/81`, `30/30`, `63/63`, `0` violations)
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push สาขา `main` และ `refactor` ขึ้น `origin` (รอเจ้าของงานสั่ง)
+**ข้อควรรู้**
+- เมื่อรัน `tools/pixel-diff.py --program reimpl/mappy` แล้วพบเฟรมที่ต่างจาก MAME ให้ตรวจสอบเทียบกับ 7 หมวดใน `docs/pixel-diff-exceptions.md` ก่อนตัดสินว่าเป็นบั๊กการวาดหรือบั๊กลอจิก
+**งานถัดไป** รอคำสั่งเจ้าของงานสำหรับงานถัดไปบนสาขา `refactor`
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-19, session dd95bcb0-6418-4354-b31b-a192fd3712fc
+
+### 2026-12-19: ล้างร่องรอยวงจรฮาร์ดแวร์/VRAM/รีจิสเตอร์ 8 บิตหลังบ้านออกจาก `reimpl/src/` ทั้งหมดบนสาขา `refactor`
+
+**สาขาและ commit ล่าสุด** `refactor` ที่ `063e2cc`
+**ทำอะไรไป**
+- ตรวจหลังบ้าน (`reimpl/src/`) ทั้ง 79 ไฟล์ และล้างโค้ดจำลองวงจรวิดีโอ/ซีพียู/รีจิสเตอร์ 8 บิตของบอร์ดตู้เกมย้อนยุคออกทั้งหมดตามมติเจ้าของงาน (คงส่วนหน้าม่านไว้ และปลดแอกเกณฑ์ `pixel-diff` รายเฟรมบนสาขา `refactor`):
+  - **ล้างวงจรแยกจังหวะ VRAM vs Sprite Buffer (Double-Buffered Loop แท้):** ลบ `take_same_frame_tiles()`, ฟิลด์ `same_frame`, `HudState::stale_score` / `stale_badges` (`hudpoke`), `CatActor::ShownPose` / `capture_shown()`, `MappyActor::entry_shown_` / `turn_shows_late_`, และ `Trampoline::drawn_count_` / `repaint_pending_` ให้ลูปใน `main.cpp` เดิน `step()` แล้วค่อย `collect_draw_commands()` วาดสถานะปัจจุบันตรงๆ ครั้งเดียว
+  - **ล้างการจำลองเฟรมที่ซีพียูเขียน/ล้าง VRAM ไม่ทันสแกนจอและสแกนจอ CRT แนวนอน:** ลบ `HouseBuild`, `plain_beam_during_build`, `FrameDrawList::bg_clip_w`, `Top5Scene::AfterDemoGlimpse`, เพดานธง `kMaxFlaggedRound = 49`, และโหมด `--trace-av` (`portrait_to_raw_raster` หมุนจอ `288x224`, คล็อก `25344`, เสียง `192000 Hz`) ออกจาก `headless_runner.cpp`
+  - **เปลี่ยน Global Static 8-bit Hardware Clocks เป็น Instance Timers:** ลบตัวแปรโกลบอล `DoorClock` (`0xB8`, `(count & 7) == 5`), `ChimneyClock` (`0xF0`, `& 0x20`), และ `g_attract_hud` เปลี่ยนเป็นคลาส `DoorTimer` และ `ChimneyTimer` ที่เป็นสมาชิกของ `MansionWorld` และเก็บ `last_game_score_` ใน `GameSession`
+  - **แปลงลอจิก ALU 8 บิต / บิตมาสก์เป็นตัวนับสมัยใหม่:** ล้าง `& 0xFF`, `(count & 0x0C) >> 2`, `0x32`, `tick_ & 0x10`, `course_round_ & 12`, `kDoorKnockCounter` (`0xFD`), `counter_pose`, การแชร์ byte เดียวระหว่างตัวนับยืนรอกับแอนิเมชันของ `GosenzoActor` (`0xFE`), การส่ง byte `goro_anim_count` ข้ามฉากไป `NameEntryScene`, และรหัสตำแหน่ง VRAM ดิบ `{0x028A, ...}` ของพื้นกับดักใน `mansion_layout.cpp`
+  - **ล้างคำศัพท์อิงสเปกถอดรหัสฮาร์ดแวร์และยกระดับชุดตรวจโค้ดสะอาด:** ล้างคำอ้างอิง `states.yaml`, `knowledge/`, `power-on`, `tile`, `palette`, `sprite_slot` ออกจาก `reimpl/src/` ทั้งหมด และขยาย `check_reimpl_clean_source()` ใน `tests/check_range_and_assets.py` (เพิ่ม `--clean-source-only`) ให้ดักจับคำและรูปแบบเหล่านี้ทั้งหมด
+**ตรวจแล้ว**
+- `make -j$(nproc) -C reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` ไม่มี warning หรือ error)
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านทั้ง 79 ไฟล์ C++
+- `python3 tests/check_trace_state.py`: ผ่านทั้งหมด (`--trace-state`, `--record-input`, `fuzz-playtest`)
+- `python3 tests/check_transition_matrix.py` (รันสดทั้ง 56 เคส): ผ่านครบ 100% (`layer1_transitions: 81/81`, `layer1_input_guards: 30/30`, `layer2_equivalence_classes: 63/63`, `0` violations)
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ชุดทดสอบเดิมที่ผูกกับ `--trace-av` / `pixel-diff` รายเฟรมกับ MAME (`make test-attract`, `check_cases()` ใน `check_range_and_assets.py`) ไม่ได้ใช้เป็นเกณฑ์บนสาขา `refactor` ตามที่เจ้าของงานตกลงปลดแอก `pixel-diff`
+- ยังไม่ได้ push สาขา `main` และ `refactor` ขึ้น `origin` (รอเจ้าของงานสั่ง)
+**ข้อควรรู้**
+- โหมด `--headless` บนสาขา `refactor` ใช้คู่กับ `--trace-state <path>` โดยไม่ต้องพึ่ง SDL software surface หรือฟอร์แมตไบนารี `MPNF` อีกต่อไป
+**งานถัดไป** รอคำสั่งเจ้าของงานสำหรับก้าวถัดไปบนสาขา `refactor` (เช่น ปรับชุดทดสอบ regression ฝั่งกราฟิก/เจตนาให้สอดคล้องกับสถาปัตยกรรมใหม่ หรือรีแฟกเตอร์โครงสร้างโมดูลเพิ่มเติม)
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-19, session dd95bcb0-6418-4354-b31b-a192fd3712fc
+
+### 2026-12-19: Merge `reimpl` เข้า `main` และแตกสาขา `refactor` จาก `main`
+
+**สาขาและ commit ล่าสุด** `refactor` (แตกจาก `main` ที่ `8338bcc`)
+**ทำอะไรไป**
+- Fast-forward merge `reimpl` (`8338bcc`) เข้าสู่ `main` (เลื่อนจาก `5a305cc` เป็น `8338bcc`, รวม 315 commit แบบไม่มี conflict)
+- แตกสาขาใหม่ `refactor` จาก `main` (`8338bcc`) และสลับมาอยู่ที่สาขา `refactor` พร้อมเริ่มงานรีแฟกเตอร์
+**ตรวจแล้ว**
+- `git status`: working tree สะอาด
+- `git log --oneline --decorate -n 5`: ยืนยัน `main` และ `reimpl` อยู่ที่ `8338bcc` และ `refactor` แตกจากจุดเดียวกัน
+- `git diff --check`: ผ่าน ไม่มีปัญหาช่องว่างท้ายบรรทัด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push `main` และ `refactor` ขึ้น `origin` (รอเจ้าของงานสั่ง)
+- ยังไม่ได้เริ่มแก้งานรีแฟกเตอร์ในโค้ด
+**ข้อควรรู้**
+- งานวางแผน `intent-baseline` และบันทึกการลบสาขาเก่า/ติด tag `native-final` อยู่ในสาขา `intent-baseline` (`f23b32e`) ไม่ได้รวมอยู่ใน `main` และ `refactor`
+**งานถัดไป** ดำเนินการรีแฟกเตอร์บนสาขา `refactor` ตามคำสั่งเจ้าของงาน (และ push `main` / `refactor` ขึ้น `origin` เมื่อเจ้าของงานต้องการ)
+
+— ลายเซ็น: Gemini Neon (Google DeepMind) ผ่าน Antigravity, 2026-12-19, session dd95bcb0-6418-4354-b31b-a192fd3712fc
+
 ### 2026-12-19: จัดระเบียบสาขาบน `origin` และติด tag `native-final` เก็บประวัติ emulator เดิมแทนสาขา `native-cpp`
 
 **สาขาและ commit ล่าสุด** `intent-baseline` ที่ `518e962`

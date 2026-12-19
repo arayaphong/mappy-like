@@ -253,8 +253,8 @@ void SdlRenderer::draw_doors(const SDL_Rect& viewport,
             if (!open_tex || !open_tex->tex) {
                 continue;
             }
-            // A pair of rows (opens left, opens right) for each leaf palette.
-            const int open_src_y = (cmd.leaf_palette * 2 + (cmd.opens_right ? 1 : 0)) * 24;
+            // A pair of rows (opens left, opens right) for each open-panel color variant.
+            const int open_src_y = (cmd.leaf_color_idx * 2 + (cmd.opens_right ? 1 : 0)) * 24;
             bool snapped = false;
             for (int kf = 1; kf <= 3; ++kf) {
                 if (std::abs(u - static_cast<double>(kf)) < kSnap) {
@@ -371,14 +371,6 @@ void SdlRenderer::render_frame(const SDL_Rect& viewport, const FrameDrawList& fr
     draw_doors(viewport, frame.bg_doors);
     draw_trampolines(viewport, frame.bg_trampolines);
     draw_texts(viewport, frame.bg_texts);
-    if (frame.bg_clip_w > 0) {
-        const int keep_w = static_cast<int>(std::lround(frame.bg_clip_w * viewport.w / kRefW));
-        if (keep_w < viewport.w) {
-            SDL_SetRenderDrawColor(renderer_, 0, 0, 0, 255);
-            const SDL_Rect mask{keep_w, 0, viewport.w - keep_w, viewport.h};
-            SDL_RenderFillRect(renderer_, &mask);
-        }
-    }
     draw_images(viewport, frame.hud_images);
     draw_images(viewport, frame.sprites);
     draw_images(viewport, frame.fg_images);

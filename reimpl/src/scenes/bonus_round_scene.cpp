@@ -74,8 +74,13 @@ constexpr std::array<Vec2d, 8> kCommonBalloons = {{
     { 76.0,  48.0},
 }};
 
-// The other 8 balloons: the first set when (round & 12) is 0 (rounds 3, 19, 35, ...),
-// the second for rounds 7, 11, 15, 23, ...
+// Bonus course variant (0..3 across the 4-bonus-round cycle: rounds 3, 7, 11, 15, ...):
+int bonus_course_variant(int round_number) {
+    const int cycle = std::max(0, (round_number - 3) / 4);
+    return cycle % 4;
+}
+
+// Secondary 8-balloon formation: variant 0 uses kFirstSetBalloons; variants 1..3 use kSecondSetBalloons.
 constexpr std::array<Vec2d, 8> kFirstSetBalloons = {{
     {364.0,  64.0},
     {312.0,  48.0},
@@ -132,7 +137,7 @@ constexpr double kShaftSpeedPxPerSec = 2.0 / kSimStepSec;
 constexpr double kActorDrawDx = -1.0;
 constexpr double kBalloonDrawDx = 1.0;
 
-// When (round & 8) is set, balloon 3 of the common set moves here (rounds 11, 15, 27, ...).
+// In bonus course variants 2 and 3 (rounds 11, 15, 27, ...), balloon 3 shifts position.
 constexpr Vec2d kMovedBalloon3 = {220.0, 56.0};
 
 // Intro card (from the step the title appears).
@@ -156,8 +161,8 @@ constexpr double kPreStartSpritesSec = 50.0 * kSimStepSec;
 // Mappy shows from the step after his first drop.
 constexpr double kPreStartMappyShownSec = 96.0 * kSimStepSec;
 
-// Goro's run after his balloon pops: 1 to 4 calls (by round & 12), one every 38 steps,
-// each 27 steps long. Goro climbs his shaft (hops one shaft right first when round & 12 is 12);
+// Goro's run after his balloon pops: 1 to 4 calls (by course variant 0..3), one every 38 steps,
+// each 27 steps long. Goro climbs his shaft (hops one shaft right first in variant 3);
 // reaching the top during the last call, he pops balloon 6 (or 7 after the hop).
 constexpr int kGoroCallSpacingSteps = 38;
 constexpr int kGoroCallLengthSteps = 27;
@@ -187,7 +192,7 @@ constexpr int kTallyPerfectLineStep = 341;
 constexpr int kTallyPerfectPointsStep = 362;
 constexpr int kTallyTotalLineStep = 423;
 constexpr int kTallyTotalPointsStep = 444;
-constexpr int kTallyAwardStep = 486;  // the score tile shows it the next frame (the game adds it at 485)
+constexpr int kTallyAwardStep = 486;
 constexpr int kTallySecretStep = 486;
 constexpr int kSecretComplete = 9;
 constexpr int kSecretRound = 11;
@@ -416,11 +421,12 @@ void BonusRoundScene::setup_course() {
     for (std::size_t i = 0; i < kCommonBalloons.size(); ++i) {
         balloons_.push_back({kCommonBalloons[i].x, kCommonBalloons[i].y, i == 0, false});
     }
-    if ((course_round_ & 8) != 0) {
+    const int variant = bonus_course_variant(course_round_);
+    if (variant >= 2) {
         balloons_[3].wx = kMovedBalloon3.x;
         balloons_[3].uy = kMovedBalloon3.y;
     }
-    const auto& alt_set = ((course_round_ & 12) == 0) ? kFirstSetBalloons : kSecondSetBalloons;
+    const auto& alt_set = (variant == 0) ? kFirstSetBalloons : kSecondSetBalloons;
     for (const Vec2d& pt : alt_set) {
         balloons_.push_back({pt.x, pt.y, false, false, 1});
     }
@@ -502,11 +508,9 @@ void BonusRoundScene::begin_rise() {
 }
 
 void BonusRoundScene::advance_pose() {
-    // states.yaml mappy.shaft_pose: the counter counts down a step; when its bit 1 is set the
-    // pose becomes 4 or 5 by bit 2, on the other steps it holds.
-    anim_count_ = (anim_count_ - 1) & 0xFF;
-    if ((anim_count_ & 2) != 0) {
-        mappy_pose_ = 4 + ((anim_count_ >> 2) & 1);
+    ++anim_count_;
+    if ((anim_count_ % 2) == 0) {
+        mappy_pose_ = 4 + ((anim_count_ / 4) % 2);
         mappy_facing_right_ = false;
     }
 }
@@ -589,9 +593,8 @@ void BonusRoundScene::step_mappy_motion(double dt_sec) {
                     anim_count_ = prev_anim_count;
                     mappy_pose_ = prev_pose;
                     if (tr.bounce_count() >= 3) {
-                        // The 4th landing tears the red trampoline (states.yaml mappy.y in the
-                        // fall through): he sinks 3, then 2 (it tears at that step), then falls
-                        // from an even height.
+                        // The 4th landing tears the red trampoline: Mappy sinks 3 px, then 2 px,
+                        // and falls on through.
                         active_tramp_idx_ = ti;
                         mappy_state_ = MappyState::TrampolineDip;
                         state_sec_ = 0.0;
@@ -599,8 +602,7 @@ void BonusRoundScene::step_mappy_motion(double dt_sec) {
                         mappy_uy_ += kTearFirstDy;
                         return;
                     }
-                    // The game's dip (states.yaml trampoline.frame): the path is picked by the
-                    // trampoline's frame at the landing.
+                    // Trampoline dip trajectory selected from the trampoline's current deflection phase.
                     active_tramp_idx_ = ti;
                     mappy_state_ = MappyState::TrampolineDip;
                     state_sec_ = 0.0;
@@ -735,10 +737,10 @@ void BonusRoundScene::step_mappy_motion(double dt_sec) {
 }
 
 void BonusRoundScene::start_goro_run() {
-    const int sel = course_round_ & 12;
-    goro_calls_ = 1 + sel / 4;
-    goro_hops_ = (sel == 12);
-    goro_target_balloon_ = (sel == 0) ? -1 : (goro_hops_ ? 7 : 6);
+    const int variant = bonus_course_variant(course_round_);
+    goro_calls_ = 1 + variant;
+    goro_hops_ = (variant == 3);
+    goro_target_balloon_ = (variant == 0) ? -1 : (goro_hops_ ? 7 : 6);
     goro_step_ = 0;
     goro_step_accum_sec_ = 0.0;
     goro_wx_ = kGoroStartWx;

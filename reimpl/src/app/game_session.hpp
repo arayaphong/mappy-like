@@ -67,8 +67,8 @@ private:
     // After the game (and the name entry): the credit screen with credits left, else the title.
     void leave_game(double rem_sec);
     void sync_top5();
-    // Hands the table and the high score to the TOP 5 screen.
     void push_top5();
+    void push_attract_score();
 
     SceneSequence attract_;
     CreditScene credit_scene_;
@@ -80,6 +80,7 @@ private:
     int start_round_ = 1;
     int credits_ = 0;
     int high_score_ = 20000;
+    int last_game_score_ = 0;
     std::vector<std::string> pending_sfx_;
 };
 

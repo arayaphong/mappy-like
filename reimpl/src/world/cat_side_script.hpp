@@ -17,8 +17,7 @@ bool load(const std::filesystem::path& path, std::string& error);
 bool pop(int slot, int& side);
 
 // A line "<slot> L|R @<step>" holds the side a cat takes when it decides on that step, counted
-// from power-on (tests copy the chaser's sides from a recording this way: it reads the lever of
-// the step it decides on, which here comes a step later). False when the step has none.
+// from session start. False when the step has none.
 bool at_step(int slot, int& side);
 
 // Counts the steps for `at_step`; the game session calls it once per step, before the step.

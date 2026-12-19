@@ -45,8 +45,8 @@ bool parse_cli_options(int argc, char** argv, CliOptions& opt, std::string& erro
             }
             opt.headless = true;
             opt.headless_frames = static_cast<uint64_t>(n);
-        } else if (arg == "--trace-av") {
-            opt.trace_av = true;
+        } else if (arg == "--dump-frames") {
+            opt.dump_frames = true;
         } else if (arg == "--trace-state") {
             const char* v = need_val("--trace-state");
             if (!v) return false;
@@ -97,12 +97,12 @@ bool parse_cli_options(int argc, char** argv, CliOptions& opt, std::string& erro
         }
     }
     if (!opt.record_input_path.empty() && (!opt.start_scene.empty() || opt.start_round != 1)) {
-        // The original can only be replayed from power-on.
+        // Recorded replays start from the initial session sequence.
         error = "--record-input needs a game from the start (no --scene or --round)";
         return false;
     }
-    if (opt.headless && !opt.trace_av && opt.state_trace_path.empty()) {
-        error = "--headless requires --trace-av or --trace-state";
+    if (opt.headless && !opt.dump_frames && opt.state_trace_path.empty()) {
+        error = "--headless requires --dump-frames or --trace-state";
         return false;
     }
     return true;
@@ -119,8 +119,8 @@ void print_cli_usage(std::ostream& out, const char* argv0) {
         << "  --fps <N>                    Explicit FPS cap in windowed mode (0 = VSync, default: 0)\n"
         << "  --no-vsync                   Disable VSync (with --fps 0, runs uncapped)\n"
         << "  --assets <dir>               Path to assets directory (default: auto-detected assets/)\n"
-        << "  --headless <N>               Run N steps offscreen (requires --trace-av or --trace-state)\n"
-        << "  --trace-av                   Write raw binary AV trace to stdout (used with --headless)\n"
+        << "  --headless <N>               Run N simulation steps offscreen (requires --dump-frames or --trace-state)\n"
+        << "  --dump-frames                Write upright 224x288 ARGB8888 frames to stdout (used with --headless)\n"
         << "  --trace-state <path>         Write per-step JSONL telemetry to path (used with --headless)\n"
         << "  --input <path>               Input event script file (optional)\n"
         << "  --record-input <path>        Write the switches pressed while playing as an input script\n"

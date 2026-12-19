@@ -26,7 +26,6 @@ struct TrampolineShaftDef {
     double ceiling_bounce_uy = 76.0;     // top rebound height in this shaft (44.0 when open into attic)
     double bottom_floor_uy = 240.0;      // floor this trampoline lies in (the lowest floor it serves)
     double top_floor_uy = 80.0;          // highest floor this shaft is open to
-    bool plain_beam_during_build = false; // free-standing and its map row was continuous floor
 };
 
 struct BeamSpan {
@@ -71,20 +70,20 @@ struct BellDef {
     double uy = 48.0;
 };
 
-// A trap floor (rounds 12-14): its left tile's world column (the right one is column + 1)
-// and the floor it lies in.
+// A trap floor (rounds 12-14): its left panel's world column (the right panel is column + 1)
+// and the floor height it lies in.
 struct TrapFloorDef {
     int column = 0;
     double uy = 176.0;
 };
 
-// One 8x8 piece of `MansionLayout::extra_tiles_image` drawn over the walls and beams
-// (trampoline posts above the ground floor, wall joints, the rounds 8-10 attic hatch).
-struct TileOverlay {
+// One 8x8 decorative piece drawn over walls and beams
+// (trampoline posts above the ground floor, wall joints, and the rounds 8-10 attic hatch).
+struct DecorOverlay {
     double wx = 0.0;
     double uy = 0.0;
     int frame = 0;
-    bool trampoline_post = false;  // drawn with the trampolines, after the floors and walls
+    bool trampoline_post = false;
 };
 
 struct MansionLayout {
@@ -95,7 +94,7 @@ struct MansionLayout {
     std::string beam_image = "house/beam";
     std::string foundation_image = "house/foundation";
     std::string foundation_caps_image = "house/foundation_caps";
-    std::string extra_tiles_image = "house/extra_tiles";
+    std::string decor_image = "house/extra_tiles";
 
     double roof_uy = 24.0;
     double walls_uy = 64.0;
@@ -116,7 +115,7 @@ struct MansionLayout {
     std::vector<ItemDef> items;
     std::vector<BellDef> bells;
     std::vector<TrapFloorDef> trap_floors;
-    std::vector<TileOverlay> overlays;
+    std::vector<DecorOverlay> overlays;
 };
 
 class Trampoline;
@@ -142,7 +141,7 @@ MansionLayout make_howto_layout();
 // Build the 6-floor Round 1 / `demo-play` mansion layout using the same 5 reusable house assets.
 MansionLayout make_round1_layout();
 
-// Build the Round N playable mansion layout (roof palette, door layout, and optional attic floor).
+// Build the Round N playable mansion layout (roof color theme, door layout, and optional attic floor).
 MansionLayout make_round_layout(int round_number);
 
 }  // namespace mappy

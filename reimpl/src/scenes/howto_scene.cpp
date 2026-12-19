@@ -84,6 +84,7 @@ double HowtoScene::stage_duration_sec(Stage s) {
 }
 
 void HowtoScene::reset() {
+    world_.reset_timers();
     world_.load(make_howto_layout());
     world_.hud().score_enabled = false;
     world_.items().set_visible(false);
@@ -127,9 +128,8 @@ void HowtoScene::on_enter_stage(Stage s) {
             break;
 
         case Stage::DoorIntro:
-            // The power door flashes on the door clock from the moment the text shows.
             world_.doors()[1].enable_flashing(true);
-            DoorClock::set_running(true);
+            world_.door_timer().set_running(true);
             break;
 
         case Stage::MeowkyApproach:
@@ -275,6 +275,7 @@ double HowtoScene::advance(double dt_sec) {
     if (finished_ || dt_sec <= 0.0) {
         return std::max(0.0, dt_sec);
     }
+    world_.advance_timers(dt_sec);
 
     constexpr double kMilestones[] = {
         1.0 * kSimStepSec,
@@ -339,14 +340,8 @@ void HowtoScene::collect_draw_commands(FrameDrawList& out) const {
         out.sprites.push_back(std::move(logo));
     }
 
-    // The tutorial's first picture has the roof and top floor row; the rest is next.
-    HouseBuild build;
-    if (stage_ == Stage::IntroHold && stage_sec_ + kTimeEpsilon < kSimStepSec) {
-        build.floor_rows = 1;
-        build.rest = false;
-    }
     // Core world rendering (house bg, doors, trampolines, items, actors, wave, roof fg, HUD):
-    world_.emit_draw(out, true, build);
+    world_.emit_draw(out, true);
 
     // Tutorial & copyright overlays inside the scrolled playfield:
     const char* title_text = nullptr;

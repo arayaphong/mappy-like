@@ -9,161 +9,138 @@
 namespace mappy {
 
 namespace {
-// Power-door color cycle: 8 steps [cyan, cyan, red, red, gold, pink, pink, gold] advancing one step on each door clock beat.
+// Power-door color cycle: 8 steps [cyan, cyan, red, red, gold, pink, pink, gold] advancing one step on each door beat.
 constexpr std::array<int, 8> kPowerDoorColorCycle = {1, 1, 2, 2, 3, 4, 4, 3};
-// The door clock counter at the first step, its beat value, and the mask that reads it.
-constexpr int kClockStartCount = 0xB8;
-constexpr int kClockBeatValue = 5;
-constexpr int kClockBeatMask = 7;
-// The beat count the colour cycle reads before the first beat of the game.
-constexpr long kFlashBeatBase = 0;
-// The palette a swinging power door's leaf takes on a beat (a game-wide count of beats).
-constexpr long kLeafBeatBase = 6;
-// The power door sends its wave on the beat that swings it fully open; the sound starts a step later.
+constexpr long kLeafColorCycleOffset = 6;
 constexpr double kMicrowaveSfxLagSec = 1.0 * kSimStepSec;
-
-struct DoorClockState {
-    int count = kClockStartCount;
-    bool running = false;
-    long beats = 0;
-    double carry_sec = 0.0;
-    // The count just before this step's beat, while the beat is still this step's.
-    int count_before_beat = -1;
-    bool beat_last_step = false;
-};
-DoorClockState g_clock;
+const DoorTimer kDefaultDoorTimer{};
 }  // namespace
 
-namespace {
-// The chimney counter at the first step: the game holds it for the first steps after power-on
-// and counts it down from there; counted down from the first step it reads the same later on.
-constexpr int kChimneyClockStartCount = 0xF0;
-constexpr int kChimneyBeatBit = 0x20;
-struct ChimneyClockState {
-    int count = kChimneyClockStartCount;
-    long steps = 0;
-    double carry_sec = 0.0;
-};
-ChimneyClockState g_chimney;
-}  // namespace
-
-void ChimneyClock::reset() {
-    g_chimney = ChimneyClockState{};
+void ChimneyTimer::reset() {
+    cooldown_steps_ = 17;
+    window_steps_ = kReleaseWindowSteps;
+    steps_ = 0;
+    carry_sec_ = 0.0;
 }
 
-void ChimneyClock::advance(double dt_sec) {
-    g_chimney.carry_sec += dt_sec;
-    while (g_chimney.carry_sec + kTimeEpsilon >= kSimStepSec) {
-        g_chimney.carry_sec -= kSimStepSec;
-        g_chimney.count = (g_chimney.count + 255) & 255;
-        ++g_chimney.steps;
+void ChimneyTimer::advance(double dt_sec) {
+    carry_sec_ += dt_sec;
+    while (carry_sec_ + kTimeEpsilon >= kSimStepSec) {
+        carry_sec_ -= kSimStepSec;
+        if (cooldown_steps_ > 0) {
+            --cooldown_steps_;
+            if (cooldown_steps_ == 0) {
+                window_steps_ = kReleaseWindowSteps;
+            }
+        } else if (--window_steps_ <= 0) {
+            cooldown_steps_ = kCooldownSteps;
+            window_steps_ = kReleaseWindowSteps;
+        }
+        ++steps_;
     }
 }
 
-void ChimneyClock::clear() {
-    // Cleared in the game's next step: 0 then, counting down from the step after.
-    g_chimney.count = 1;
+void ChimneyTimer::restart_cooldown() {
+    cooldown_steps_ = 1;
+    window_steps_ = kReleaseWindowSteps;
 }
 
-long ChimneyClock::steps() {
-    return g_chimney.steps;
-}
-
-bool ChimneyClock::take_beat() {
-    if ((g_chimney.count & kChimneyBeatBit) != 0) {
+bool ChimneyTimer::try_take_release_beat() {
+    if (cooldown_steps_ > 0) {
         return false;
     }
-    g_chimney.count = 0;
+    cooldown_steps_ = kCooldownSteps;
+    window_steps_ = kReleaseWindowSteps;
     return true;
 }
 
-void DoorClock::reset() {
-    g_clock = DoorClockState{};
+void DoorTimer::reset() {
+    steps_until_beat_ = kBeatIntervalSteps;
+    running_ = false;
+    beats_ = 0;
+    carry_sec_ = 0.0;
+    saved_steps_before_beat_ = -1;
+    beat_this_step_ = false;
+    beat_last_step_ = false;
 }
 
-void DoorClock::advance(double dt_sec) {
-    g_clock.carry_sec += dt_sec;
-    while (g_clock.carry_sec + kTimeEpsilon >= kSimStepSec) {
-        g_clock.carry_sec -= kSimStepSec;
-        g_clock.count = (g_clock.count + 255) & 255;
-        g_clock.beat_last_step = g_clock.count_before_beat >= 0;
-        g_clock.count_before_beat = -1;
-        if (g_clock.running && (g_clock.count & kClockBeatMask) == kClockBeatValue) {
-            g_clock.count_before_beat = g_clock.count;
-            g_clock.count = 0;
-            ++g_clock.beats;
+void DoorTimer::advance(double dt_sec) {
+    carry_sec_ += dt_sec;
+    while (carry_sec_ + kTimeEpsilon >= kSimStepSec) {
+        carry_sec_ -= kSimStepSec;
+        --steps_until_beat_;
+        beat_last_step_ = beat_this_step_;
+        beat_this_step_ = false;
+        saved_steps_before_beat_ = -1;
+        if (running_ && steps_until_beat_ == 0) {
+            saved_steps_before_beat_ = 0;
+            beat_this_step_ = true;
+            steps_until_beat_ = kBeatIntervalSteps;
+            ++beats_;
+        } else if (steps_until_beat_ < 0) {
+            steps_until_beat_ += kIdleCycleSteps;
         }
     }
 }
 
-void DoorClock::set_running(bool running) {
-    if (!running && g_clock.running && g_clock.count_before_beat >= 0) {
-        // Stopping the doors comes first within a step, so this step had no beat.
-        g_clock.count = g_clock.count_before_beat;
-        --g_clock.beats;
+void DoorTimer::set_running(bool running) {
+    if (!running && running_ && beat_this_step_) {
+        steps_until_beat_ = saved_steps_before_beat_;
+        beat_this_step_ = false;
+        --beats_;
     }
-    g_clock.count_before_beat = -1;
-    g_clock.running = running;
+    saved_steps_before_beat_ = -1;
+    running_ = running;
 }
 
-bool DoorClock::start_with_this_step() {
-    g_clock.running = true;
-    if ((g_clock.count & kClockBeatMask) == kClockBeatValue) {
-        g_clock.count_before_beat = g_clock.count;
-        g_clock.count = 0;
-        ++g_clock.beats;
+bool DoorTimer::start_with_this_step() {
+    running_ = true;
+    if (steps_until_beat_ == 0) {
+        saved_steps_before_beat_ = 0;
+        beat_this_step_ = true;
+        steps_until_beat_ = kBeatIntervalSteps;
+        ++beats_;
         return true;
     }
     return false;
 }
 
-bool DoorClock::running() {
-    return g_clock.running;
-}
-
-long DoorClock::beats() {
-    return g_clock.beats;
-}
-
-bool DoorClock::beat_last_step() {
-    return g_clock.beat_last_step;
-}
-
-long DoorClock::beats_before_step() {
-    return g_clock.beats - (g_clock.count_before_beat >= 0 ? 1 : 0);
-}
-
-Door::Door(double wx, double uy, bool is_power, bool opens_right)
-    : wx_(wx), uy_(uy), is_power_(is_power), was_power_(is_power), opens_right_(opens_right) {}
+Door::Door(double wx, double uy, bool is_power, bool opens_right, const DoorTimer* timer)
+    : wx_(wx),
+      uy_(uy),
+      is_power_(is_power),
+      was_power_(is_power),
+      opens_right_(opens_right),
+      timer_(timer != nullptr ? timer : &kDefaultDoorTimer) {}
 
 void Door::enable_flashing(bool enabled) {
     if (enabled && !flashing_) {
-        // The colour holds until the next beat.
         flashing_ = true;
-        flash_start_beats_ = DoorClock::beats();
+        flash_start_beats_ = timer_->beats();
     } else if (!enabled) {
         flashing_ = false;
     }
 }
 
 void Door::update_flash(double dt_sec) {
-    if (!is_power_ || !flashing_ || dt_sec <= 0.0 || DoorClock::beats() == flash_start_beats_) {
+    if (!is_power_ || !flashing_ || dt_sec <= 0.0 || timer_->beats() == flash_start_beats_) {
         return;
     }
-    // The colour follows the game-wide beat count, so every power door shows the same colour.
-    const int idx = static_cast<int>((DoorClock::beats() + kFlashBeatBase) & 7);
+    const int idx = static_cast<int>(timer_->beats() % static_cast<long>(kPowerDoorColorCycle.size()));
     closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>(idx)];
 }
 
 void Door::show_beat_color() {
     if (is_power_ && flashing_) {
-        closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>((DoorClock::beats() + kFlashBeatBase) & 7)];
+        const int idx = static_cast<int>(timer_->beats() % static_cast<long>(kPowerDoorColorCycle.size()));
+        closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>(idx)];
     }
 }
 
 void Door::refresh_flash_color() {
-    if (is_power_ && flashing_ && DoorClock::beats() != flash_start_beats_) {
-        closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>((DoorClock::beats() + kFlashBeatBase) & 7)];
+    if (is_power_ && flashing_ && timer_->beats() != flash_start_beats_) {
+        const int idx = static_cast<int>(timer_->beats() % static_cast<long>(kPowerDoorColorCycle.size()));
+        closed_color_idx_ = kPowerDoorColorCycle[static_cast<std::size_t>(idx)];
     }
 }
 
@@ -174,7 +151,7 @@ bool Door::open() {
     opening_ = true;
     open_sec_ = 0.0;
     microwave_due_ = false;
-    swing_seen_beats_ = DoorClock::beats_before_step();
+    swing_seen_beats_ = timer_->beats_before_step();
     mappy_request_ = false;
     return true;
 }
@@ -189,7 +166,7 @@ bool Door::open_without_beam() {
 }
 
 bool Door::takes_shut_step_now() const {
-    return closing_ && progress_ >= 3.0 - 1e-6 && DoorClock::beats() > swing_seen_beats_;
+    return closing_ && progress_ >= 3.0 - 1e-6 && timer_->beats() > swing_seen_beats_;
 }
 
 bool Door::close() {
@@ -198,7 +175,7 @@ bool Door::close() {
     }
     opening_ = false;
     closing_ = true;
-    swing_seen_beats_ = DoorClock::beats_before_step();
+    swing_seen_beats_ = timer_->beats_before_step();
     mappy_request_ = false;
     power_leaf_ = fired_microwave_ && is_power_;
     if (fired_microwave_) {
@@ -208,9 +185,9 @@ bool Door::close() {
 }
 
 void Door::take_last_beat() {
-    if (DoorClock::beat_last_step() && swing_seen_beats_ == DoorClock::beats()) {
+    if (timer_->beat_last_step() && swing_seen_beats_ == timer_->beats()) {
         --swing_seen_beats_;
-        same_frame_due_ = true;
+        press_beat_taken_ = true;
     }
 }
 
@@ -219,15 +196,14 @@ Door::UpdateEvents Door::update(double dt_sec) {
     if (dt_sec <= 0.0) {
         return ev;
     }
-    same_frame_draw_ = same_frame_due_;
-    same_frame_due_ = false;
+    const bool press_beat = press_beat_taken_;
+    press_beat_taken_ = false;
     progress_before_ = progress_;
     closing_before_ = closing_;
     moved_by_beat_ = false;
-    // One swing step for each beat of the door clock since the last update.
-    const long new_beats = DoorClock::beats() - swing_seen_beats_;
-    swing_seen_beats_ = DoorClock::beats();
-    moved_by_beat_ = new_beats > 0 && !same_frame_draw_;
+    const long new_beats = timer_->beats() - swing_seen_beats_;
+    swing_seen_beats_ = timer_->beats();
+    moved_by_beat_ = new_beats > 0 && !press_beat;
     if (closing_) {
         progress_ = std::max(0.0, progress_ - static_cast<double>(new_beats));
         if (progress_ <= kTimeEpsilon) {
@@ -250,7 +226,7 @@ Door::UpdateEvents Door::update(double dt_sec) {
     open_sec_ += dt_sec;
     progress_ = std::min(3.0, progress_ + static_cast<double>(new_beats));
     if (new_beats > 0) {
-        leaf_palette_ = static_cast<int>((DoorClock::beats() + kLeafBeatBase) & 7);
+        leaf_color_idx_ = static_cast<int>((timer_->beats() + kLeafColorCycleOffset) % 8);
     }
 
     if (!is_power_ && !emitted_slam_ && progress_ >= 1.0) {
@@ -294,9 +270,7 @@ void Door::emit_draw(FrameDrawList& out, const Camera& cam) const {
     cmd.is_power = is_power_ || (power_leaf_ && closing_ && progress_ >= 3.0 - kTimeEpsilon);
     cmd.opens_right = opens_right_;
     cmd.closed_color_idx = closed_color_idx_;
-    cmd.leaf_palette = leaf_palette_;
-    cmd.same_frame = same_frame_draw_;
-    cmd.wx = wx_;
+    cmd.leaf_color_idx = leaf_color_idx_;
     out.bg_doors.push_back(cmd);
 }
 

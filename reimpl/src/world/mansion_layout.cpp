@@ -297,7 +297,7 @@ const std::array<std::vector<DoorDef>, 16> kRoundDoors = {{
 }};
 
 // Floor map of each house, rows 6, 10, ..., 26 (row r is the floor at uy 8r, its beam is
-// drawn at uy 8r + 16), one character a tile column from the world's left edge:
+// drawn at uy 8r + 16), one character per 8-px grid column from the world's left edge:
 //   '.' empty   '#' floor   '=' floor with a notch   'x' left end   '*' right end
 //   '|' plain wall   'j' wall joint   'h' attic hatch (rounds 8-10)
 // Columns 0 and 56 are the outer walls; rows 10-26 leave them empty and the walls show.
@@ -392,9 +392,7 @@ bool is_floor_char(char c) {
     return c == '#' || c == '=' || c == 'x' || c == '*' || c == 'h' || c == 'L' || c == 'R' || c == 'f';
 }
 
-// A shaft column is closed at a row by anything but an empty tile: floor, or the body of
-// another trampoline above (measured: rising from the bottom of round 2's left shaft turns
-// back under the trampoline at row 22).
+// A shaft column is closed at a row by any non-empty cell: a floor beam or an upper trampoline.
 bool closes_shaft(char c) {
     return c != '.';
 }
@@ -407,7 +405,7 @@ double row_uy(int row) {
     return 8.0 * static_cast<double>(row);
 }
 
-// Build the architecture of one house: beams, foundations, floors, shafts and extra tiles.
+// Build the architecture of one house: beams, foundations, floors, shafts and structural overlays.
 // Doors, items, bells and trap floors are set by the caller.
 void build_house(MansionLayout& layout, const HouseRows& house,
                  const std::vector<HouseTrampoline>& tramps) {
@@ -435,8 +433,7 @@ void build_house(MansionLayout& layout, const HouseRows& house,
     }
     auto at = [&](int row, int col) { return grid[static_cast<std::size_t>(row)][static_cast<std::size_t>(col)]; };
 
-    // Beams (rows 6-26): runs of floor tiles, split by trampolines; their ends are capped
-    // where the map has an end tile.
+    // Beams (rows 6-26): horizontal floor spans split by trampolines and capped at end markers.
     layout.beams.clear();
     layout.overlays.clear();
     for (int row = 6; row <= 26; row += 4) {
@@ -549,11 +546,6 @@ void build_house(MansionLayout& layout, const HouseRows& house,
             ? 40.0 : (row_uy(ceiling_row) + 28.0);
         sh.bottom_floor_uy = row_uy(t.row);
         sh.top_floor_uy = row_uy(top);
-        sh.plain_beam_during_build = t.type == 0;
-        for (int k = 0; k <= 4; ++k) {
-            sh.plain_beam_during_build = sh.plain_beam_during_build
-                && is_floor_char(static_grid[static_cast<std::size_t>(t.row)][static_cast<std::size_t>(t.column + k)]);
-        }
         layout.shafts.push_back(sh);
         if (t.type != 1) {
             static constexpr std::array<std::array<int, 2>, 4> kPostFrames = {{{0, 1}, {0, 1}, {2, 1}, {0, 3}}};
@@ -706,16 +698,15 @@ MansionLayout make_round_layout(int round_number) {
         layout.bells = {{12.0, 48.0}, {428.0, 48.0}};
     }
 
-    // Rounds 12-14 of each 16: two trap floors. Each is given by its tile cell
-    // (column x 32 + row, column counted from the world's right edge).
+    // Rounds 12-14 of each 16-round cycle feature two two-panel trap floors.
     if (cycle_pos >= 11 && cycle_pos <= 13) {
-        static constexpr std::array<std::array<int, 2>, 3> kTrapCells = {{
-            {0x028A, 0x0696},
-            {0x0192, 0x0512},
-            {0x02AE, 0x0632},
+        static constexpr std::array<std::array<TrapFloorDef, 2>, 3> kRoundTrapFloors = {{
+            {{{38, 80.0}, {6, 176.0}}},
+            {{{46, 144.0}, {18, 144.0}}},
+            {{{37, 112.0}, {9, 144.0}}},
         }};
-        for (int cell : kTrapCells[static_cast<std::size_t>(cycle_pos - 11)]) {
-            layout.trap_floors.push_back({58 - cell / 32, 8.0 * (cell % 32)});
+        for (const TrapFloorDef& def : kRoundTrapFloors[static_cast<std::size_t>(cycle_pos - 11)]) {
+            layout.trap_floors.push_back(def);
         }
     }
 

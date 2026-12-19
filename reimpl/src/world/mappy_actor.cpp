@@ -32,10 +32,8 @@ constexpr std::array<Vec2, 19> kBounceArc = {{
     {16.0, -1.0}, {16.0, 0.0},  {17.0, 1.0},  {17.0, 2.0},
 }};
 
-// Landing on a red trampoline (knowledge/maps/states.yaml trampoline.bounces 3 -> 4
-// and any -> 0, mappy.y in state FallThrough): from the contact height he sinks 3,
-// then 2 (the count becomes 4, torn), then falls at 2 px a step from an even height;
-// at the bottom edge he is out, a miss like being caught, and the count goes back to 0.
+// Falling through a torn red trampoline: sinks 3 px on contact, then 2 px as the trampoline tears,
+// then drops at shaft speed until passing the bottom of the screen.
 constexpr double kFallThroughFirstDy = 3.0;
 constexpr double kFallThroughSecondDy = 2.0;
 constexpr double kFallThroughFallDy = 2.0;
@@ -102,9 +100,7 @@ constexpr std::array<double, 11> kCeilingBounceDy = {
 };
 constexpr double kCeilingFallDy = 1.0;
 
-// WallRebound, one point a step from where the rise was caught, toward the wall (px): the
-// start of the floor arc, a step held at the wall, back again, then the fall down the shaft
-// (states.yaml mappy.state 9-10 -> 8 or 11).
+// WallRebound trajectory: 5 steps toward the shaft wall, 1 step held, 4 steps rebounding back to shaft center.
 constexpr std::array<Vec2, 10> kWallReboundArc = {{
     {1.0, -1.0}, {2.0, -2.0}, {3.0, -2.0}, {4.0, -3.0}, {5.0, -3.0},
     {5.0, -3.0},
@@ -125,8 +121,6 @@ constexpr double kWaveTriggerSec = 2.0 * kSimStepSec;
 constexpr double kRiseReboundSec = 5.0 * kSimStepSec;
 constexpr double kShallowRiseReboundSec = 6.0 * kSimStepSec;
 constexpr double kRiseStallDurationSec = 2.5 * kSimStepSec;
-// Standing pose and the counter a landing leaves (states.yaml draw rule mappy.stand_pose,
-// variable mappy.anim_counter).
 constexpr int kStandPose = 1;
 
 // Pushed back by a door, one point a step (px, the same path as the cats').
@@ -134,12 +128,6 @@ constexpr std::array<double, 15> kDoorKnockDx = {
     0.0, 1.0, 8.0, 12.0, 16.0, 20.0, 24.0, 28.0,
     30.0, 32.0, 34.0, 35.0, 36.0, 37.0, 38.0,
 };
-constexpr std::array<int, 15> kDoorKnockCounter = {
-    0, 0, 4, 3, 2, 1, 3, 2, 1, 4, 3, 2, 1, 0xFD, 0xFD,
-};
-constexpr int kWalkCounterAfterLanding = 1;
-// The knock-back's own count runs down and leaves this, so his first step shows pose 0.
-constexpr int kWalkCounterAfterKnock = 0xFD;
 
 template <std::size_t N>
 Vec2 sample_curve(const std::array<Vec2, N>& pts, double elapsed_sec) {
@@ -188,7 +176,7 @@ void MappyActor::reset() {
     knock_hop_ = false;
     opening_knock_dir_ = 0;
     floor_index_ = 0;
-    walk_counter_ = 0;
+    walk_steps_ = 0;
     walk_pose_ = 0;
     walk_step_accum_sec_ = 0.0;
     state_sec_ = 0.0;
@@ -214,7 +202,6 @@ void MappyActor::reset() {
     dip_landing_pending_ = false;
     entry_ledge_enabled_ = false;
     entry_jump_ = false;
-    entry_shown_ = ShownPose{};
     ceiling_base_uy_ = 64.0;
     walk_speed_px_per_sec_ = kWalkSpeedPxPerSec;
     shaft_speed_px_per_sec_ = kShaftSpeedPxPerSec;
@@ -249,7 +236,6 @@ void MappyActor::spawn(double wx, double uy, bool facing_right, int floor_index)
     walk_speed_px_per_sec_ = saved_walk;
     shaft_speed_px_per_sec_ = saved_shaft;
     state_ = State::OnFloor;
-    turn_shows_late_ = false;
     wx_ = wx;
     uy_ = uy;
     facing_right_ = facing_right;
@@ -257,9 +243,7 @@ void MappyActor::spawn(double wx, double uy, bool facing_right, int floor_index)
 }
 
 bool MappyActor::lands_on_broken(const Trampoline& trampoline) {
-    // states.yaml trampoline.bounces 3 -> 4: Mappy on a red trampoline does not bounce;
-    // the bounce he marks there is counted one step after contact (FallThrough), so it
-    // reads 4 (torn). A trampoline already at 4 does not hold him either.
+    // Landing on a red trampoline (3 prior bounces) tears it rather than bouncing.
     return trampoline.bounce_count() >= 3;
 }
 
@@ -282,14 +266,9 @@ double MappyActor::fall_through_uy(int step) const {
 }
 
 void MappyActor::walk_anim_step() {
-    // states.yaml mappy.anim_counter: one count a step; when bit 1 of the count is set
-    // it jumps 4 more and the pose becomes bits 2-3, so the pose changes on two steps of
-    // every four (poses 2 and 3 look like 0 and 1).
-    walk_counter_ = (walk_counter_ + 1) & 0xFF;
-    if ((walk_counter_ & 0x02) != 0) {
-        walk_counter_ = (walk_counter_ + 4) & 0xFF;
-        walk_pose_ = (walk_counter_ & 0x0C) >> 2;
-        turn_shows_late_ = false;
+    ++walk_steps_;
+    if ((walk_steps_ % 2) == 0) {
+        walk_pose_ = (walk_steps_ / 2) % 4;
     }
 }
 
@@ -363,20 +342,8 @@ void MappyActor::update(double dt_sec,
     door_held_col_ = -1;
     landed_on_trampoline_ = land_points_next_step_;
     land_points_next_step_ = false;
-    if (state_ != State::OnFloor) {
-        turn_shows_late_ = false;
-    }
-    if (state_ != State::ShaftFall && state_ != State::TrampolineDip
-        && state_ != State::TrampolineRise && state_ != State::WallRebound
-        && state_ != State::FallThrough) {
-        rebound_fall_ = false;
-        fall_from_ceiling_ = false;
-    }
     if (state_ == State::Hidden || dt_sec <= 0.0) {
         return;
-    }
-    if (entry_ledge_enabled_) {
-        entry_shown_ = ShownPose{wx_, uy_, pose_index(), facing_right_, true};
     }
 
     rise_aim_taken_now_ = false;
@@ -385,8 +352,6 @@ void MappyActor::update(double dt_sec,
             return;
 
         case State::OnFloor: {
-            pre_walk_counter_ = walk_counter_;
-            pre_walk_flip_ = turn_shows_late_ ? !facing_right_ : facing_right_;
             if (opening_knock_dir_ != 0) {
                 knock_dir_ = opening_knock_dir_;
                 begin_door_knock();
@@ -402,10 +367,6 @@ void MappyActor::update(double dt_sec,
                 walk_pose_ = kStandPose;
                 return;
             }
-            if (facing_right_ != (input.move_x > 0)) {
-                // A turn on the floor shows from his next change of walking pose.
-                turn_shows_late_ = !turn_shows_late_;
-            }
             facing_right_ = (input.move_x > 0);
             moving_visual_ = true;
             walk_step_accum_sec_ += dt_sec;
@@ -416,10 +377,8 @@ void MappyActor::update(double dt_sec,
 
             double next_wx = wx_ + input.move_x * walk_speed_px_per_sec_ * dt_sec;
 
-            // Closed-door blocking on the current floor: the game looks at the tile column ahead
-            // (his own column walking left, the one under his right edge walking right) and holds
-            // him while it is a shut door's hinge column and his x within a column is at 6 or 7
-            // walking left, or 2 or more walking right.
+            // Closed-door blocking on the current floor: check the 8-px grid column ahead
+            // against any closed door hinge column on the same floor.
             {
                 const int gx = static_cast<int>(std::floor(wx_ + 1.0 + 1e-6));
                 const int ahead_col = (input.move_x < 0 ? gx : gx + 15) >> 3;
@@ -622,10 +581,9 @@ void MappyActor::update(double dt_sec,
                 const bool own_floor_exit = rise_aim_dir_ != 0
                     && find_exit_floor_segment(layout, sh, rise_aim_dir_, sh.bottom_floor_uy) >= 0
                     && candidate_uy >= sh.bottom_floor_uy - 7.0 - 1e-6;
-                // The ceiling is looked for from where he is, before this step's rise: it is met
-                // once his head is in the tile row under it, less than a pixel below the bounce height.
+                // Trigger ceiling rebound once Mappy reaches the shaft's upper ceiling bound.
                 if (!own_floor_exit && uy_ < sh.ceiling_bounce_uy + 1.0 - 1e-6) {
-                    ceiling_pose_count_ = rise_pose_count() - (rebound_fall_ ? 1 : 0);
+                    ceiling_pose_count_ = rise_pose_count();
                     state_ = State::CeilingBounce;
                     state_sec_ = 0.0;
                     ceiling_base_uy_ = uy_;
@@ -734,10 +692,7 @@ void MappyActor::update(double dt_sec,
                     + shaft_speed_px_per_sec_ * kSimStepSec;
                 uy_ = fall_start_uy_;
                 facing_right_ = false;
-                rebound_fall_ = false;
-                // The falling poses go on from the count before the bounce's first step.
                 fall_pose_base_ = ceiling_pose_count_ - 1;
-                fall_from_ceiling_ = true;
                 return;
             }
             uy_ = ceiling_base_uy_ + sample_scalar(kCeilingBounceDy, state_sec_);
@@ -753,15 +708,14 @@ void MappyActor::update(double dt_sec,
                 state_sec_ = 0.0;
                 moving_visual_ = false;
                 walk_pose_ = kStandPose;
-                walk_counter_ = kWalkCounterAfterKnock;
+                walk_steps_ = 1;
                 // He walks on in the same step the knock ends.
                 update(dt_sec, input, layout, doors, mansion_trampolines, sfx_out);
                 return;
             }
             const double from_wx = wx_;
             wx_ = knock_origin_wx_ + knock_dir_ * kDoorKnockDx[static_cast<std::size_t>(step)];
-            // Thrown past the end of his floor over a shaft he hops off the ledge from where the
-            // knock left him. The table's last point may rest on the edge instead (bug DB).
+            // If thrown past a floor ledge above a shaft, transition into HopOffLedge.
             const bool last_knock_step = step == static_cast<int>(kDoorKnockDx.size()) - 1;
             for (const TrampolineShaftDef& s : layout.shafts) {
                 if (uy_ < s.top_floor_uy - 2.0 || uy_ > s.bottom_floor_uy + 2.0) {
@@ -798,9 +752,6 @@ void MappyActor::update(double dt_sec,
                 wx_ = arc_origin_wx_;
                 fall_start_uy_ = arc_origin_uy_ + 1.0 + shaft_speed_px_per_sec_ * kSimStepSec;
                 uy_ = fall_start_uy_;
-                // The fall keeps the rebound's look until the rise draws its first pose.
-                rebound_fall_ = true;
-                rebound_flip_ = facing_right_;
                 facing_right_ = false;
                 fall_pose_base_ = 0;
                 return;
@@ -851,7 +802,7 @@ void MappyActor::update(double dt_sec,
             uy_ = next_uy;
             if (!fell_through_ && uy_ + 1e-6 >= fall_out_uy_) {
                 fell_through_ = true;
-                trampolines[shaft_idx_].clear_count_keep_picture();
+                trampolines[shaft_idx_].on_fall_out_miss();
             }
             return;
         }
@@ -914,7 +865,7 @@ void MappyActor::update(double dt_sec,
                 // The landing step shows the first walk pose, then he stands or walks on.
                 moving_visual_ = true;
                 walk_pose_ = 0;
-                walk_counter_ = kWalkCounterAfterLanding;
+                walk_steps_ = 1;
                 walk_step_accum_sec_ = 0.0;
                 state_sec_ = 0.0;
                 return;
@@ -928,21 +879,11 @@ void MappyActor::update(double dt_sec,
 }
 
 void MappyActor::begin_trap_fall(double land_uy) {
-    if (state_ == State::DoorKnockback) {
-        const std::size_t step = std::min(
-            static_cast<std::size_t>(std::max(0, static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6)))),
-            kDoorKnockCounter.size() - 1);
-        trap_anim_start_ = kDoorKnockCounter[step];
-        trap_initial_flip_ = facing_right_;
-    } else {
-        trap_anim_start_ = pre_walk_counter_;
-        trap_initial_flip_ = pre_walk_flip_;
-    }
     state_ = State::TrapFall;
     state_sec_ = 0.0;
     moving_visual_ = false;
     trap_land_uy_ = land_uy;
-    uy_ += shaft_speed_px_per_sec_ * kSimStepSec;  // the first drop is in the step he steps on it
+    uy_ += shaft_speed_px_per_sec_ * kSimStepSec;
 }
 
 const char* MappyActor::state_name() const {
@@ -964,23 +905,9 @@ const char* MappyActor::state_name() const {
 }
 
 namespace {
-// Falling pose for a count of steps: 4 and 5 by turns every 4 steps.
+// Falling pose for a count of steps: alternates 4 and 5 every 4 steps.
 int fall_pose(int step) {
-    return (step == 0) ? 4 : (((step / 4) & 1) ? 4 : 5);
-}
-
-// The rising pose from the game's animation counter: it counts down one a step from `start`;
-// on the steps where bit 1 is set the pose becomes 4 or 5 by bit 2, on the others it holds.
-// fall_pose(n) is this from 255; the wall rebound leaves the counter at 0 instead.
-int counter_pose(int start, int steps, int initial) {
-    int sp = initial;
-    for (int k = 1; k <= steps; ++k) {
-        const int v = (start - k) & 0xFF;
-        if (v & 2) {
-            sp = 4 + ((v >> 2) & 1);
-        }
-    }
-    return sp;
+    return (step <= 0) ? 4 : (((step / 4) % 2 != 0) ? 4 : 5);
 }
 }  // namespace
 
@@ -1116,8 +1043,7 @@ int MappyActor::door_knock_dir(const std::vector<Door>& doors, bool standing) {
             continue;
         }
         const int ahead = (static_cast<int>(std::floor(d.wx() / 8.0 + 1e-6)) - col) * dir;
-        // Standing, a door counts when the column under his front edge is in its block (the
-        // hinge column and the two it opens over), wherever the door's left tile is.
+        // When standing, a door also matches if Mappy's front edge lies within its 3-column span.
         const int front_gx = static_cast<int>(std::floor(wx_ + 1.0 + 1e-6));
         const int front_col_s = (dir < 0 ? front_gx : front_gx + 15) >> 3;
         const int hinge_col_s = static_cast<int>(std::floor(d.hinge_wx() / 8.0 + 1e-6));
@@ -1201,63 +1127,32 @@ int MappyActor::pose_index() const {
 
             case State::ShaftFall: {
                 const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
-                // A ceiling exit holds pose 4 for the first fall draw. The second draw catches
-                // up with the pose selected by that fall's first count; later draws go on as usual.
-                sp = rebound_fall_ ? counter_pose(0, step, 4)
-                    : (fall_from_ceiling_ && step == 0) ? 4
-                    : fall_from_ceiling_ ? counter_pose(-ceiling_pose_count_, step, 4)
-                    : fall_pose(fall_pose_base_ + step);
+                sp = fall_pose(fall_pose_base_ + step);
                 break;
             }
 
             case State::FallThrough: {
-                // The falling poses go on from the shaft fall's count, held for the torn
-                // bounce's step.
-                // After a wall rebound the counter stands until the fall goes on below the
-                // torn trampoline (its second step).
-                const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
-                if (rebound_fall_) {
-                    sp = counter_pose(0, std::max(0, step - 2), 4);
-                } else if (fall_from_ceiling_) {
-                    int out_step = step;
-                    while (out_step < step + 2 && fall_through_uy(out_step) + 1e-6 < fall_out_uy_) {
-                        ++out_step;
-                    }
-                    const int last = (fall_out_uy_ >= kFallThroughOutUy - 1e-6)
-                        ? std::min(step, out_step - 2)
-                        : step;
-                    sp = (step < 2) ? fall_pose(fall_pose_count_)
-                                    : counter_pose(-fall_pose_count_ - 1, std::max(0, last - 2), 4);
-                } else {
-                    sp = fall_pose(fall_through_pose_steps());
-                }
+                sp = fall_pose(fall_through_pose_steps());
                 break;
             }
 
             case State::TrapFall: {
                 const int step = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
-                sp = counter_pose(trap_anim_start_, fell_through_ ? std::max(0, step - 1) : step, 4);
+                sp = fall_pose(step);
                 break;
             }
 
             case State::TrampolineDip:
-                sp = dip_from_floor0_ ? 4
-                   : rebound_fall_ ? counter_pose(0, fall_pose_count_, 4)
-                   : fall_pose(fall_pose_count_);
+                sp = dip_from_floor0_ ? 4 : fall_pose(fall_pose_count_);
                 break;
 
             case State::CeilingBounce:
-                // The count holds through the bounce, at the one before its first step (as the
-                // fall after it goes on).
                 sp = fall_pose(ceiling_pose_count_ - 1);
                 break;
 
             case State::TrampolineRise:
-                // With a direction taken he is leaving the shaft (7); with none the falling
-                // poses go on, 4 and 5 by turns every 4 steps.
                 sp = in_deep_dip_end() ? 4
                    : (rise_exit_ready_ || rise_aim_dir_ != 0) ? 7
-                   : rebound_fall_ ? counter_pose(-fall_pose_count_, rise_step(), counter_pose(0, fall_pose_count_, 4))
                    : fall_pose(rise_pose_count());
                 break;
         }
@@ -1270,56 +1165,19 @@ void MappyActor::emit_draw(FrameDrawList& out, const Camera& cam) const {
     if (state_ == State::Hidden) {
         return;
     }
-    double wx = wx_;
-    double uy = uy_;
-    int sp = 0;
+    const double wx = entry_ledge_enabled_ ? (wx_ + 2.0) : wx_;
+    const double uy = uy_;
+    const int sp = pose_index();
     bool flip = facing_right_;
-    if (state_ == State::OnFloor && turn_shows_late_ && pose_override_ < 0) {
-        flip = !flip;
-    }
-    if (entry_ledge_enabled_) {
-        // Outside the mansion, until he stands inside, he is shown a frame late
-        // and 2 px further right.
-        if (!entry_shown_.valid) {
-            return;
-        }
-        wx = entry_shown_.wx + 2.0;
-        uy = entry_shown_.uy;
-        sp = entry_shown_.sp;
-        flip = entry_shown_.flip;
-    } else {
-        sp = pose_index();
-        if ((state_ == State::ShaftFall || state_ == State::FallThrough)
-            && state_sec_ + kTimeEpsilon >= (state_ == State::FallThrough && fall_contact_step_ > 0 ? 4.0 : 1.0) * kSimStepSec) {
-            flip = false;  // the falling poses are drawn unflipped after the first step
-        }
-        if (state_ == State::TrapFall) {
-            flip = trap_initial_flip_;
-            const int trap_steps = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
-            for (int k = 1; k <= trap_steps; ++k) {
-                if (((trap_anim_start_ - k) & 2) != 0) {
-                    flip = false;
-                    break;
-                }
-            }
+    if (!entry_ledge_enabled_) {
+        if ((state_ == State::ShaftFall || state_ == State::FallThrough || state_ == State::TrapFall)
+            && state_sec_ + kTimeEpsilon >= kSimStepSec) {
+            flip = false;
         }
         if ((sp == 4 || sp == 5)
             && ((!dip_from_floor0_ && (state_ == State::TrampolineDip || state_ == State::TrampolineRise))
                 || state_ == State::CeilingBounce)) {
-            flip = false;  // so are they through the bounce that ends a shaft fall
-        }
-        // After a wall rebound the counter runs down from 0 and it keeps the rebound's flip until
-        // the counter writes its first pose (the fall's second step, or the rise's when the
-        // trampoline is met at once); a fall through a torn trampoline keeps it for its
-        // first step.
-        const int fall_steps = static_cast<int>(std::floor(state_sec_ / kSimStepSec + 1e-6));
-        if (rebound_fall_
-            && ((state_ == State::ShaftFall && fall_steps == 0)
-                || (state_ == State::FallThrough && fall_steps <= 2)
-                || (fall_pose_count_ == 0
-                    && (state_ == State::TrampolineDip
-                        || (state_ == State::TrampolineRise && rise_step() == 0))))) {
-            flip = rebound_flip_;
+            flip = false;
         }
     }
     const double sx = std::floor(cam.player_to_screen_x(wx) + 1e-6);

@@ -80,6 +80,7 @@ public:
         mutable double caught_cat_wx = 0.0;
         mutable double caught_cat_uy = 0.0;
         DemoCatScript* demo_cat_script = nullptr;
+        ChimneyTimer* chimney_timer = nullptr;
     };
 
     void reset();
@@ -108,9 +109,8 @@ public:
     // 0: not knocked; 1: knocked, scoring now; 2: knocked on this step, scoring with the next.
     int knock_by_shut_press(const Door& d);
     void sweep_by_microwave(int dir);
-    // Waits above the chimney for 4 beats (the next cat one more). Carried there by the wave the
-    // cat clears the chimney clock; a HURRY reinforcement leaves it running.
-    void enter_chimney_wait(int slot_index, bool clears_clock = true);
+    // Waits above the chimney for 4 release beats (plus slot_index). Wave-carried cats restart the cooldown.
+    void enter_chimney_wait(int slot_index, ChimneyTimer& chimney_timer, bool restarts_cooldown = true);
     // A falling bell touched it: it freezes for the score sign and the stun, then drops down
     // the shaft. False when it cannot be hit (not live, not in play, already stunned by a bell).
     bool hit_by_bell();
@@ -137,10 +137,9 @@ public:
     bool is_chimney_waiting() const { return state_ == State::ChimneyWait; }
     bool is_bell_stunned() const { return state_ == State::BellStunned; }
     bool draws_behind_items() const {
-        return (shown_.valid && control_mode_ == ControlMode::LiveAi) ? shown_.behind_items : behind_items_;
+        return behind_items_;
     }
     bool is_goro() const { return kind_ == Kind::Goro; }
-    int anim_count() const { return anim_count_; }
     const char* kind_name() const { return (kind_ == Kind::Goro) ? "goro" : "meowky"; }
     State state() const { return state_; }
     const char* state_name() const;
@@ -156,9 +155,6 @@ public:
     bool is_surprised() const { return ai_goal_ == AiGoal::SurprisedBehindItem; }
 
     void emit_draw(FrameDrawList& out, const Camera& cam) const;
-    // Live cats are drawn as they stood at the start of the step (the screen shows the cat one
-    // step behind its movement): MansionWorld calls this before anything moves in a step.
-    void capture_shown();
 
 private:
     enum class AiGoal {
@@ -195,20 +191,6 @@ private:
     ControlMode control_mode_ = ControlMode::Scripted;
     AiRole ai_role_ = AiRole::Chaser;
     int ai_slot_ = 0;  // the Meowky's place in the cat table (0 = the chaser)
-    struct ShownPose {
-        double wx = 0.0;
-        double uy = 0.0;
-        int frame = 0;
-        bool flip = false;
-        bool visible = false;
-        bool behind_items = false;
-        bool valid = false;
-    };
-    ShownPose shown_;
-    // Live pose counter: walking it goes up each step, and on a step where it has bit 1 set it jumps
-    // 4 more and the pose ((count & 12) / 4) and the facing are written, so both change on two steps
-    // out of four. Falling down a shaft it starts at 255 and goes down each step, writing pose 4 or 5
-    // (bit 2) and facing left on the steps with bit 1 set.
     int anim_count_ = 0;
     int anim_pose_ = 0;
     bool anim_flip_ = false;
@@ -235,8 +217,6 @@ private:
     int frozen_frame_ = 0;
     // The facing the wave found it with: the swept picture keeps it.
     bool frozen_flip_ = false;
-    // A blink's visibility on the wave-hit step applies only to the following swept draw.
-    int wave_hit_frame_ = -1;
     double trap_land_uy_ = 240.0;
     bool trap_landed_ = false;
     bool trap_land_delay_ = false;
@@ -263,14 +243,13 @@ private:
     double prev_step_start_wx_ = 0.0;
     bool step_start_walking_ = false;
     bool prev_step_start_walking_ = false;
-    bool shut_press_patch_ = false;
     bool sitting_pose_ = false;
     double hide_timer_sec_ = 0.0;
     double chimney_rest_sec_ = 0.0;
     int chimney_beats_ = 0;          // beats of the chimney clock still to wait
     long chimney_checked_step_ = -1; // the clock step this cat last checked
     bool chimney_drop_ = false;      // this fall started at the chimney
-    bool ceiling_tiles_gone_ = false;  // the house tiles are cleared (game over): no ceiling tile
+    bool house_cleared_ = false;     // game-over screen: mansion ceiling no longer bounds shaft rises
 
     // Shaft / arc / knockback motion state:
     int waiting_door_idx_ = -1;
@@ -286,7 +265,6 @@ private:
     double dip_duration_sec_ = 0.0;
     TrampolineDipPath dip_path_;
     bool aim_latch_done_ = false;
-    bool catch_up_rise_picture_ = false;
     double rise_tick_sec_ = 0.0;  // time toward the next whole rise step after the aim latch
     double knock_origin_wx_ = 0.0;
     int knock_dir_ = -1;

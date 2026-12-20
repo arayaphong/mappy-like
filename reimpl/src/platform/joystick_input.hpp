@@ -43,10 +43,15 @@ using ControllerHintMap = std::unordered_map<std::string, std::string>;
 std::string format_joy_binding_display(const JoyBinding& binding, const ControllerHintMap& hints);
 
 // Evaluates a JoyProfile against raw device state using deadzone + release hysteresis.
+// D-pad Left/Right also work automatically unless explicitly bound to another action.
 class JoyProfileEvaluator {
 public:
     void reset();
-    EvaluatedJoyActions evaluate(const JoyProfile& profile, const RawJoystickSnapshot& snap);
+    EvaluatedJoyActions evaluate(
+        const JoyProfile& profile,
+        const RawJoystickSnapshot& snap,
+        const JoyBinding& auto_dpad_left = JoyBinding{JoyBindKind::Hat, 0, JoyHatDir::Left, 1},
+        const JoyBinding& auto_dpad_right = JoyBinding{JoyBindKind::Hat, 0, JoyHatDir::Right, 1});
 
 private:
     std::array<std::array<bool, 2>, kJoyActionCount> latch_{};
@@ -94,6 +99,8 @@ public:
     std::vector<RawJoystickSnapshot> capture_all_snapshots() const;
     RawJoystickSnapshot capture_raw_snapshot(int index = -1) const;
     ControllerHintMap active_hints() const;
+    JoyBinding active_auto_dpad_left() const;
+    JoyBinding active_auto_dpad_right() const;
     JoyProfile build_default_profile_for_device(int index = -1) const;
 
     EvaluatedJoyActions poll_active();
@@ -106,6 +113,8 @@ private:
         std::string guid;
         std::string name;
         bool is_game_controller = false;
+        JoyBinding auto_dpad_left{JoyBindKind::Hat, 0, JoyHatDir::Left, 1};
+        JoyBinding auto_dpad_right{JoyBindKind::Hat, 0, JoyHatDir::Right, 1};
         ControllerHintMap hints;
         JoyProfile fallback_preset;
     };

@@ -25,11 +25,14 @@ public:
              const JoystickConfig& initial_config,
              bool file_existed);
 
-    void set_device_state(int device_count,
-                          int active_index,
-                          const RawJoystickSnapshot& snap,
-                          const ControllerHintMap& hints,
-                          const JoyProfile& preset);
+    void set_device_state(
+        int device_count,
+        int active_index,
+        const RawJoystickSnapshot& snap,
+        const ControllerHintMap& hints,
+        const JoyProfile& preset,
+        const JoyBinding& auto_dpad_left = JoyBinding{JoyBindKind::Hat, 0, JoyHatDir::Left, 1},
+        const JoyBinding& auto_dpad_right = JoyBinding{JoyBindKind::Hat, 0, JoyHatDir::Right, 1});
 
     void handle_key(const TuiKeyEvent& key);
     void update_joystick(const RawJoystickSnapshot& snap);
@@ -77,6 +80,8 @@ private:
     RawJoystickSnapshot current_snap_;
     ControllerHintMap current_hints_;
     JoyProfile current_preset_;
+    JoyBinding auto_dpad_left_{JoyBindKind::Hat, 0, JoyHatDir::Left, 1};
+    JoyBinding auto_dpad_right_{JoyBindKind::Hat, 0, JoyHatDir::Right, 1};
     JoyProfile preview_profile_;
     bool using_fallback_preset_ = false;
 

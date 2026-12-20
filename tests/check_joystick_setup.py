@@ -209,6 +209,61 @@ void test_evaluator_hysteresis_and_hat() {
     expect(!eval.evaluate(profile, snap).controls.p1_left, "disconnect clears hysteresis latch");
 }
 
+void test_auto_dpad_without_setup() {
+    RawJoystickSnapshot snap;
+    snap.connected = true;
+    snap.buttons.assign(16, false);
+    snap.hats.assign(1, SDL_HAT_CENTERED);
+    snap.axes.assign(6, 0);
+
+    JoyProfileEvaluator eval;
+
+    // 1. Empty profile: hat0:left / hat0:leftup / hat0:right work automatically.
+    JoyProfile empty_profile;
+    snap.hats[0] = SDL_HAT_LEFT;
+    expect(eval.evaluate(empty_profile, snap).controls.p1_left,
+           "empty profile automatically maps hat0:left to p1_left");
+    snap.hats[0] = SDL_HAT_LEFTUP;
+    expect(eval.evaluate(empty_profile, snap).controls.p1_left,
+           "empty profile automatically maps diagonal hat SDL_HAT_LEFTUP to p1_left");
+    snap.hats[0] = SDL_HAT_RIGHT;
+    auto er = eval.evaluate(empty_profile, snap);
+    expect(er.controls.p1_right && !er.controls.p1_left,
+           "empty profile automatically maps hat0:right to p1_right");
+
+    // 2. Profile that binds only analog stick still allows automatic D-pad Left/Right.
+    JoyProfile stick_only;
+    stick_only.assign_binding(JoyAction::P1Left, 0, JoyBinding{JoyBindKind::Axis, 0, JoyHatDir::Up, -1});
+    stick_only.assign_binding(JoyAction::P1Right, 0, JoyBinding{JoyBindKind::Axis, 0, JoyHatDir::Up, 1});
+    snap.hats[0] = SDL_HAT_LEFT;
+    expect(eval.evaluate(stick_only, snap).controls.p1_left,
+           "stick-only profile still activates p1_left from D-pad left automatically");
+    snap.hats[0] = SDL_HAT_RIGHT;
+    expect(eval.evaluate(stick_only, snap).controls.p1_right,
+           "stick-only profile still activates p1_right from D-pad right automatically");
+
+    // 3. Button-based D-pad reported by SDL_GameController works automatically.
+    snap.hats[0] = SDL_HAT_CENTERED;
+    const JoyBinding btn_left{JoyBindKind::Button, 13, JoyHatDir::Up, 1};
+    const JoyBinding btn_right{JoyBindKind::Button, 14, JoyHatDir::Up, 1};
+    snap.buttons[13] = true;
+    expect(eval.evaluate(empty_profile, snap, btn_left, btn_right).controls.p1_left,
+           "button-based D-pad left activates p1_left automatically");
+    snap.buttons[13] = false;
+    snap.buttons[14] = true;
+    expect(eval.evaluate(empty_profile, snap, btn_left, btn_right).controls.p1_right,
+           "button-based D-pad right activates p1_right automatically");
+    snap.buttons[14] = false;
+
+    // 4. If user explicitly binds hat0:left to another action, auto D-pad yields to it.
+    JoyProfile rebound;
+    rebound.assign_binding(JoyAction::Reset, 0, JoyBinding{JoyBindKind::Hat, 0, JoyHatDir::Left, 1});
+    snap.hats[0] = SDL_HAT_LEFT;
+    auto rr = eval.evaluate(rebound, snap);
+    expect(rr.shortcuts.reset && !rr.controls.p1_left,
+           "explicitly remapping hat0:left to Reset suppresses automatic p1_left");
+}
+
 void test_capturer_resting_baseline_and_wizard_guard() {
     JoyInputCapturer cap;
     RawJoystickSnapshot snap;
@@ -417,6 +472,7 @@ int main(int argc, char** argv) {
     const std::filesystem::path tmp(argv[1]);
     test_config_roundtrip_and_errors(tmp);
     test_evaluator_hysteresis_and_hat();
+    test_auto_dpad_without_setup();
     test_capturer_resting_baseline_and_wizard_guard();
     test_terminal_helpers();
     test_setup_app_workflows();

@@ -91,6 +91,8 @@ make
 
 ไฟล์คอนฟิกหลายโปรไฟล์แยกตาม `SDL_JoystickGUID` ถูกเก็บแบบ atomic ที่ `$XDG_CONFIG_HOME/mappy/joystick.ini` (หรือ `~/.config/mappy/joystick.ini`) รองรับทั้งปุ่มเล่นเกมหลัก 6 คำสั่ง (`p1_left`, `p1_right`, `p1_button`, `coin1`, `start1`, `start2`) และปุ่มลัดควบคุมหน้าต่าง 4 คำสั่ง (`reset`, `next_scene`, `toggle_loop`, `quit`) ช่องละ 2 อินพุต (`Primary` / `Secondary` แบบ Logical OR)
 
+หมายเหตุ: แป้น **D-Pad ซ้าย/ขวา** ทำงานให้อัตโนมัติทันทีโดยไม่ต้องตั้งค่าใน `joystick.ini` (รวมถึงเมื่อผูกเฉพาะก้าน Analog ไว้แล้ว) เว้นแต่จะตั้งใจผูกปุ่ม D-Pad นั้นไปเป็นคำสั่งอื่นเอง
+
 ปุ่มควบคุมในหน้า TUI:
 
 | ปุ่ม | หน้าที่ |

@@ -55,6 +55,36 @@ bool binding_from_sdl_bind(const SDL_GameControllerButtonBind& bind,
     return false;
 }
 
+bool binding_used_by_other_action(const JoyProfile& profile, JoyAction self, const JoyBinding& b) {
+    if (b.is_none()) {
+        return false;
+    }
+    const std::size_t self_idx = static_cast<std::size_t>(self);
+    for (std::size_t a = 0; a < kJoyActionCount; ++a) {
+        if (a == self_idx) {
+            continue;
+        }
+        if (profile.bindings[a][0] == b || profile.bindings[a][1] == b) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool eval_digital_binding(const JoyBinding& b, const RawJoystickSnapshot& snap) {
+    if (b.kind == JoyBindKind::Button) {
+        return b.index >= 0 &&
+               static_cast<std::size_t>(b.index) < snap.buttons.size() &&
+               snap.buttons[static_cast<std::size_t>(b.index)];
+    }
+    if (b.kind == JoyBindKind::Hat) {
+        return b.index >= 0 &&
+               static_cast<std::size_t>(b.index) < snap.hats.size() &&
+               (snap.hats[static_cast<std::size_t>(b.index)] & hat_dir_mask(b.hat_dir)) != 0;
+    }
+    return false;
+}
+
 }  // namespace
 
 std::string format_joy_binding_display(const JoyBinding& binding, const ControllerHintMap& hints) {
@@ -77,7 +107,9 @@ void JoyProfileEvaluator::reset() {
 }
 
 EvaluatedJoyActions JoyProfileEvaluator::evaluate(const JoyProfile& profile,
-                                                  const RawJoystickSnapshot& snap) {
+                                                  const RawJoystickSnapshot& snap,
+                                                  const JoyBinding& auto_dpad_left,
+                                                  const JoyBinding& auto_dpad_right) {
     EvaluatedJoyActions out;
     if (!snap.connected) {
         reset();
@@ -125,8 +157,25 @@ EvaluatedJoyActions JoyProfileEvaluator::evaluate(const JoyProfile& profile,
         out.active[a] = any;
     }
 
-    out.controls.p1_left = out.active[static_cast<std::size_t>(JoyAction::P1Left)];
-    out.controls.p1_right = out.active[static_cast<std::size_t>(JoyAction::P1Right)];
+    // Automatic D-pad Left/Right without requiring manual setup in joystick.ini,
+    // unless the user explicitly bound that D-pad input to a different action.
+    const std::size_t left_idx = static_cast<std::size_t>(JoyAction::P1Left);
+    const std::size_t right_idx = static_cast<std::size_t>(JoyAction::P1Right);
+    if (!out.active[left_idx] &&
+        !auto_dpad_left.is_none() &&
+        !binding_used_by_other_action(profile, JoyAction::P1Left, auto_dpad_left) &&
+        eval_digital_binding(auto_dpad_left, snap)) {
+        out.active[left_idx] = true;
+    }
+    if (!out.active[right_idx] &&
+        !auto_dpad_right.is_none() &&
+        !binding_used_by_other_action(profile, JoyAction::P1Right, auto_dpad_right) &&
+        eval_digital_binding(auto_dpad_right, snap)) {
+        out.active[right_idx] = true;
+    }
+
+    out.controls.p1_left = out.active[left_idx];
+    out.controls.p1_right = out.active[right_idx];
     out.controls.p1_button = out.active[static_cast<std::size_t>(JoyAction::P1Button)];
     out.controls.coin1 = out.active[static_cast<std::size_t>(JoyAction::Coin1)];
     out.controls.start1 = out.active[static_cast<std::size_t>(JoyAction::Start1)];
@@ -315,6 +364,19 @@ void JoystickManager::open_device_at(int sdl_index) {
     if (SDL_IsGameController(sdl_index) == SDL_TRUE) {
         entry.controller = SDL_GameControllerOpen(sdl_index);
         entry.is_game_controller = (entry.controller != nullptr);
+    }
+    if (entry.controller) {
+        JoyBinding dpad_bind;
+        if (binding_from_sdl_bind(
+                SDL_GameControllerGetBindForButton(entry.controller, SDL_CONTROLLER_BUTTON_DPAD_LEFT),
+                1, dpad_bind)) {
+            entry.auto_dpad_left = dpad_bind;
+        }
+        if (binding_from_sdl_bind(
+                SDL_GameControllerGetBindForButton(entry.controller, SDL_CONTROLLER_BUTTON_DPAD_RIGHT),
+                1, dpad_bind)) {
+            entry.auto_dpad_right = dpad_bind;
+        }
     }
     entry.hints = build_hints_for(entry);
     entry.fallback_preset = build_preset_for(entry);
@@ -600,6 +662,20 @@ ControllerHintMap JoystickManager::active_hints() const {
     return devices_[static_cast<std::size_t>(active_index_)].hints;
 }
 
+JoyBinding JoystickManager::active_auto_dpad_left() const {
+    if (active_index_ < 0 || active_index_ >= device_count()) {
+        return JoyBinding{JoyBindKind::Hat, 0, JoyHatDir::Left, 1};
+    }
+    return devices_[static_cast<std::size_t>(active_index_)].auto_dpad_left;
+}
+
+JoyBinding JoystickManager::active_auto_dpad_right() const {
+    if (active_index_ < 0 || active_index_ >= device_count()) {
+        return JoyBinding{JoyBindKind::Hat, 0, JoyHatDir::Right, 1};
+    }
+    return devices_[static_cast<std::size_t>(active_index_)].auto_dpad_right;
+}
+
 JoyProfile JoystickManager::build_default_profile_for_device(int index) const {
     const int target = (index < 0) ? active_index_ : index;
     if (target < 0 || target >= device_count()) {
@@ -616,13 +692,12 @@ EvaluatedJoyActions JoystickManager::poll_active() {
     const DeviceEntry& entry = devices_[static_cast<std::size_t>(active_index_)];
     const RawJoystickSnapshot snap = capture_raw_snapshot(active_index_);
     if (const JoyProfile* saved = config_.find_profile(entry.guid)) {
-        return evaluator_.evaluate(*saved, snap);
+        return evaluator_.evaluate(*saved, snap, entry.auto_dpad_left, entry.auto_dpad_right);
     }
     if (entry.is_game_controller) {
-        return evaluator_.evaluate(entry.fallback_preset, snap);
+        return evaluator_.evaluate(entry.fallback_preset, snap, entry.auto_dpad_left, entry.auto_dpad_right);
     }
-    evaluator_.reset();
-    return {};
+    return evaluator_.evaluate(JoyProfile{}, snap, entry.auto_dpad_left, entry.auto_dpad_right);
 }
 
 }  // namespace mappy

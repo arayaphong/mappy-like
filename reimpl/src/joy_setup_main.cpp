@@ -138,7 +138,9 @@ int main(int argc, char** argv) {
                          mgr.active_device_index(),
                          mgr.capture_raw_snapshot(),
                          mgr.active_hints(),
-                         mgr.build_default_profile_for_device());
+                         mgr.build_default_profile_for_device(),
+                         mgr.active_auto_dpad_left(),
+                         mgr.active_auto_dpad_right());
 
     if (args.dump_screen) {
         std::cout << app.render(92, 32, false);
@@ -191,7 +193,9 @@ int main(int argc, char** argv) {
                                  mgr.active_device_index(),
                                  mgr.capture_raw_snapshot(),
                                  mgr.active_hints(),
-                                 mgr.build_default_profile_for_device());
+                                 mgr.build_default_profile_for_device(),
+                                 mgr.active_auto_dpad_left(),
+                                 mgr.active_auto_dpad_right());
         } else {
             app.update_joystick(mgr.capture_raw_snapshot());
         }

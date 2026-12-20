@@ -19,6 +19,35 @@
 
 ## บันทึก
 
+### 2026-12-20: เปิดใช้งานแป้น D-Pad ซ้าย/ขวาอัตโนมัติโดยไม่ต้องตั้งค่าใน `joystick.ini`
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `57d9968`
+**ทำอะไรไป**
+- เพิ่มการรองรับแป้น D-Pad ซ้าย/ขวาอัตโนมัติใน `reimpl/src/platform/joystick_input.{hpp,cpp}`:
+  - เพิ่มพารามิเตอร์ `auto_dpad_left` และ `auto_dpad_right` (ค่าเริ่มต้น `hat0:left` / `hat0:right`) ใน `JoyProfileEvaluator::evaluate()` โดยตรวจแบบ bitmask (`SDL_HAT_LEFT` / `SDL_HAT_RIGHT` จึงรองรับการกดเฉียงเช่น `SDL_HAT_LEFTUP`) และรองรับปุ่ม D-Pad จาก `SDL_GameControllerGetBindForButton` ด้วย
+  - ใน `JoystickManager::poll_active()` เปิดให้ D-Pad ทำงานอัตโนมัติทั้งกรณีมีโปรไฟล์ที่ผูกเฉพาะก้าน Analog (เช่น `p1_left = axis0:-` ใน `~/.config/mappy/joystick.ini` ของเจ้าของงาน), กรณีใช้ fallback preset และกรณีจอยทั่วไปที่ยังไม่มีโปรไฟล์เลย
+  - หากผู้ใช้ตั้งใจผูกปุ่ม D-Pad นั้นไปเป็นคำสั่งอื่นเอง (เช่น `Reset`) ระบบจะไม่สั่งเดินซ้าย/ขวาซ้ำให้โดยอัตโนมัติ
+- ส่งค่า `auto_dpad_left` / `auto_dpad_right` ให้ `SetupApp` ใน `reimpl/src/tui/setup_app.{hpp,cpp}` และ `reimpl/src/joy_setup_main.cpp` พร้อมเพิ่มหมายเหตุบนหน้าจอ TUI และใน `reimpl/README.md`
+- เพิ่มชุดทดสอบ `test_auto_dpad_without_setup()` ใน `tests/check_joystick_setup.py` ครบทั้งโปรไฟล์ว่าง, โปรไฟล์ที่ผูกเฉพาะก้าน Analog, D-Pad แบบปุ่ม และกรณีผูก `hat0:left` ไปเป็นคำสั่งอื่น
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings ทั้ง `reimpl/mappy` และ `reimpl/mappy-joystick`)
+- `./reimpl/mappy-joystick --dump-screen`: แสดงหมายเหตุ D-Pad อัตโนมัติและโหลดโปรไฟล์เดิม (`~/.config/mappy/joystick.ini`) โดยไม่ได้แก้ไฟล์ของผู้ใช้
+- `make test-intent`: ผ่านทั้งหมด (`exit 0`, `42s`):
+  - `check_range_and_assets.py --clean-source-only`: ผ่านครบ `88` ไฟล์ C++
+  - `check_joystick_setup.py`: ผ่านครบทั้งหมด (รวม `test_auto_dpad_without_setup()`)
+  - `check_trace_state.py`: ผ่านครบทั้งหมด
+  - `check_transition_matrix.py`: ผ่าน (`layer1_transitions: 81/81`, `layer1_input_guards: 30/30`, `layer2_equivalence_classes: 63/63`, `0` violations จาก 56 เคส)
+  - `check_intent_baseline.py` และ `intent-check.py verify --all`: ผ่าน `57/57` (`149745` สเต็ป)
+- `git diff --check`: ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ทดลองกด D-Pad เล่นจริงในหน้าต่างเกม `./reimpl/mappy` ด้วยมือเจ้าของงาน
+- ยังไม่ได้ push สาขา `joystick` ขึ้น `origin` และยังไม่ได้ merge เข้า `reimpl`/`main`
+**ข้อควรรู้**
+- ไม่ได้แก้ไขไฟล์ `~/.config/mappy/joystick.ini` ของเจ้าของงาน (`p1_left = axis0:-, none`, `p1_right = axis0:+, none`) เพราะโค้ดใหม่เปิด D-Pad ซ้าย/ขวาให้ทำงานคู่กันโดยอัตโนมัติทันที
+**งานถัดไป** ให้เจ้าของงานทดลองกด D-Pad ทั้งใน `./reimpl/mappy-joystick` และ `./reimpl/mappy` จริง
+
+— ลายเซ็น: Gemini Neon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session cfb49157-3705-4465-8f7c-a907dd67c8f5
+
 ### 2026-12-20: พัฒนาโปรแกรมตั้งค่าจอยสติ๊กแบบ TUI (`reimpl/mappy-joystick`) และเชื่อมจอยเข้า `reimpl/mappy` ครบ 4/4 เฟส
 
 **สาขาและ commit ล่าสุด** `joystick` ที่ `9ae99d6` (เฟส 1: `16d821c`, เฟส 2: `88239b0`, เฟส 3: `9ae99d6`)

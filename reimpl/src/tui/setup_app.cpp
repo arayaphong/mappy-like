@@ -119,7 +119,9 @@ void SetupApp::set_device_state(int device_count,
                                 int active_index,
                                 const RawJoystickSnapshot& snap,
                                 const ControllerHintMap& hints,
-                                const JoyProfile& preset) {
+                                const JoyProfile& preset,
+                                const JoyBinding& auto_dpad_left,
+                                const JoyBinding& auto_dpad_right) {
     const bool device_changed =
         (current_snap_.connected != snap.connected) ||
         (current_snap_.instance_id != snap.instance_id) ||
@@ -130,6 +132,8 @@ void SetupApp::set_device_state(int device_count,
     current_snap_ = snap;
     current_hints_ = hints;
     current_preset_ = preset;
+    auto_dpad_left_ = auto_dpad_left;
+    auto_dpad_right_ = auto_dpad_right;
 
     if (device_changed) {
         evaluator_.reset();
@@ -141,7 +145,7 @@ void SetupApp::set_device_state(int device_count,
     }
 
     refresh_active_profile_view();
-    evaluated_ = evaluator_.evaluate(active_profile_view(), current_snap_);
+    evaluated_ = evaluator_.evaluate(active_profile_view(), current_snap_, auto_dpad_left_, auto_dpad_right_);
 }
 
 void SetupApp::refresh_active_profile_view() {
@@ -443,7 +447,7 @@ void SetupApp::handle_key(const TuiKeyEvent& key) {
 
 void SetupApp::update_joystick(const RawJoystickSnapshot& snap) {
     current_snap_ = snap;
-    evaluated_ = evaluator_.evaluate(active_profile_view(), current_snap_);
+    evaluated_ = evaluator_.evaluate(active_profile_view(), current_snap_, auto_dpad_left_, auto_dpad_right_);
 
     if (mode_ != SetupMode::CaptureSingle && mode_ != SetupMode::CaptureWizard) {
         return;
@@ -461,7 +465,7 @@ void SetupApp::update_joystick(const RawJoystickSnapshot& snap) {
         profile.assign_binding(action, cursor_col_, captured);
         dirty_ = true;
         refresh_active_profile_view();
-        evaluated_ = evaluator_.evaluate(active_profile_view(), current_snap_);
+        evaluated_ = evaluator_.evaluate(active_profile_view(), current_snap_, auto_dpad_left_, auto_dpad_right_);
         mode_ = SetupMode::Navigate;
         set_status(std::string("ผูก ") + joy_action_key(action) +
                    (cursor_col_ == 0 ? " (ช่องหลัก)" : " (ช่องรอง)") +
@@ -471,7 +475,7 @@ void SetupApp::update_joystick(const RawJoystickSnapshot& snap) {
         profile.assign_binding(action, 0, captured);
         dirty_ = true;
         refresh_active_profile_view();
-        evaluated_ = evaluator_.evaluate(active_profile_view(), current_snap_);
+        evaluated_ = evaluator_.evaluate(active_profile_view(), current_snap_, auto_dpad_left_, auto_dpad_right_);
         advance_wizard(captured);
     }
 }
@@ -622,6 +626,7 @@ std::string SetupApp::render(int cols, int /*rows*/, bool ansi_color) const {
                          (dz_sel ? th.invert : "") + " " + format_double_2(prof.deadzone) + " " +
                          (dz_sel ? th.reset : "") + "  " + render_deadzone_bar(prof.deadzone);
     box_line(dz_str);
+    box_line(std::string(" ") + th.dim + "หมายเหตุ: แป้น D-Pad ซ้าย/ขวา ทำงานอัตโนมัติเสมอ (ไม่ต้องตั้งค่า)" + th.reset);
 
     // Live raw monitor & mini preview
     hline("├", "─", "┤");

@@ -52,7 +52,9 @@ SRCS    := \
 	src/scenes/play_scene.cpp \
 	src/platform/png_loader.cpp \
 	src/platform/sdl_renderer.cpp \
-	src/platform/sdl_audio.cpp
+	src/platform/sdl_audio.cpp \
+	src/platform/joystick_config.cpp \
+	src/platform/joystick_input.cpp
 OBJS    := $(patsubst src/%.cpp,$(OBJ_DIR)/%.o,$(SRCS))
 DEPS    := $(OBJS:.o=.d)
 

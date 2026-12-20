@@ -37,7 +37,7 @@ cd reimpl
 make
 ```
 
-ได้ไฟล์ `reimpl/mappy` (ไฟล์ object อยู่ใน `build/reimpl/` นอก Git)
+ได้ไฟล์ `reimpl/mappy` และโปรแกรมตั้งค่าจอยสติ๊กแบบ TUI `reimpl/mappy-joystick` (ไฟล์ object อยู่ใน `build/reimpl/` นอก Git)
 
 ## รัน
 
@@ -57,6 +57,8 @@ make
 | `--round N` | ด่านเริ่มต้นตอนเล่น (1-99) |
 | `--fps N` | จำกัดเฟรมเรต (0 = ตาม VSync ค่าเริ่ม) |
 | `--no-vsync` | ปิด VSync |
+| `--joystick-config FILE` | กำหนดพาธไฟล์ตั้งค่าจอยสติ๊กเอง (โหมดหน้าต่างเท่านั้น ค่าเริ่ม `$XDG_CONFIG_HOME/mappy/joystick.ini` หรือ `~/.config/mappy/joystick.ini`) |
+| `--no-joystick` | ปิดการอ่านจอยสติ๊กในโหมดหน้าต่าง |
 | `--record-input FILE` | บันทึกปุ่มที่กดระหว่างเล่นลงไฟล์ เพื่อเทียบกับเกมต้นฉบับด้วย `tools/replay-check.py` (ดูด้านล่าง) |
 | `--help` | แสดงตัวเลือกทั้งหมด |
 
@@ -78,6 +80,38 @@ make
 | `N` หรือ `Tab` | ข้ามไปฉากถัดไป |
 | `L` | เปิดหรือปิดการวนฉากอัตโนมัติ |
 | `Esc` | ออก |
+
+## การตั้งค่าและใช้งานจอยสติ๊ก (TUI)
+
+`reimpl/mappy-joystick` เป็นโปรแกรมตั้งค่าจอยสติ๊กแบบเทอร์มินัล (TUI) แยกจากตัวเกม ไม่เปิดหน้าต่างกราฟิก และใช้โมดูลคอนฟิกกับ SDL2 ชุดเดียวกับ `reimpl/mappy`
+
+```
+./reimpl/mappy-joystick
+```
+
+ไฟล์คอนฟิกหลายโปรไฟล์แยกตาม `SDL_JoystickGUID` ถูกเก็บแบบ atomic ที่ `$XDG_CONFIG_HOME/mappy/joystick.ini` (หรือ `~/.config/mappy/joystick.ini`) รองรับทั้งปุ่มเล่นเกมหลัก 6 คำสั่ง (`p1_left`, `p1_right`, `p1_button`, `coin1`, `start1`, `start2`) และปุ่มลัดควบคุมหน้าต่าง 4 คำสั่ง (`reset`, `next_scene`, `toggle_loop`, `quit`) ช่องละ 2 อินพุต (`Primary` / `Secondary` แบบ Logical OR)
+
+ปุ่มควบคุมในหน้า TUI:
+
+| ปุ่ม | หน้าที่ |
+|---|---|
+| `↑` `↓` (`k`/`j`) | เลือกคำสั่งหรือแถบ Deadzone |
+| `←` `→` (`h`/`l`) | สลับช่องหลัก/ช่องรอง หรือปรับ Deadzone ทีละ `0.05` (`0.10–0.90`) |
+| `Enter` | จับสัญญาณจอยในช่องที่เลือก (`Esc` ยกเลิก) |
+| `Delete` / `Backspace` / `X` | ล้างช่องที่เลือก |
+| `W` | เริ่ม Quick Setup Wizard ตั้งค่า 6 ปุ่มหลักทีละขั้น (`Tab`/`Space` ข้าม) |
+| `P` | โหลดค่ามาตรฐานของ `SDL_GameController` (ไม่ผูกปุ่มลัดหน้าต่างอัตโนมัติ) |
+| `[` / `]` | สลับจอยสติ๊กเมื่อเสียบหลายตัว (รองรับ Hotplug) |
+| `S` | บันทึกไฟล์คอนฟิก |
+| `Q` / `Esc` | ออก (ถามยืนยันหากยังมีค่าที่ยังไม่บันทึก) |
+
+ตัวเลือก CLI เสริมของ `reimpl/mappy-joystick`:
+- `--joystick-config FILE` — ระบุพาธไฟล์คอนฟิกเอง
+- `--list-devices` — แสดงรายชื่อจอยสติ๊กที่ SDL2 ตรวจพบพร้อม GUID และจำนวน Axes/Buttons/Hats
+- `--show-config` — แสดงไฟล์คอนฟิกที่อ่านได้แล้วออก
+- `--dump-screen` — แสดงภาพหน้าจอ TUI แบบข้อความล้วน 1 ครั้ง (สำหรับตรวจหน้าจอในเทอร์มินัลที่ไม่ใช่ TTY)
+
+โหมด `--headless` ของ `reimpl/mappy` จะไม่แตะจอยสติ๊กและไม่อ่าน `joystick.ini` เพื่อให้ชุดทดสอบคงความ deterministic เสมอ
 
 ## เล่นแล้วเทียบกับเกมต้นฉบับ
 
@@ -117,4 +151,4 @@ python3 tools/replay-check.py my-game.inputs
 make test-intent
 ```
 
-คำสั่งนี้ตรวจทั้งความสะอาดของโค้ด (`--clean-source-only`), สคีมา `--trace-state`/`--trace-intent`, Transition Matrix 2 ชั้น (`81/81`, `30/30`, `63/63`), ชุดทดสอบตัวตรวจเจตนา และการเทียบ `tests/intent/*.intent.jsonl.gz` ครบทั้ง 57 เคส รายละเอียดและวิธีใช้งานตอนเปลี่ยนกราฟิก แก้เกมเพลย์ หรือพอร์ตเอนจินอยู่ใน [../docs/intent-baseline-plan.md](../docs/intent-baseline-plan.md)
+คำสั่งนี้ตรวจทั้งความสะอาดของโค้ด (`--clean-source-only`), ระบบคอนฟิกและ TUI จอยสติ๊ก (`check_joystick_setup.py`), สคีมา `--trace-state`/`--trace-intent`, Transition Matrix 2 ชั้น (`81/81`, `30/30`, `63/63`), ชุดทดสอบตัวตรวจเจตนา และการเทียบ `tests/intent/*.intent.jsonl.gz` ครบทั้ง 57 เคส รายละเอียดและวิธีใช้งานตอนเปลี่ยนกราฟิก แก้เกมเพลย์ หรือพอร์ตเอนจินอยู่ใน [../docs/intent-baseline-plan.md](../docs/intent-baseline-plan.md)

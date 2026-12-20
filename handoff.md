@@ -19,6 +19,34 @@
 
 ## บันทึก
 
+### 2026-12-20: พัฒนาโปรแกรมตั้งค่าจอยสติ๊กแบบ TUI (`reimpl/mappy-joystick`) และเชื่อมจอยเข้า `reimpl/mappy` ครบ 4/4 เฟส
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `9ae99d6` (เฟส 1: `16d821c`, เฟส 2: `88239b0`, เฟส 3: `9ae99d6`)
+**ทำอะไรไป**
+- **เฟส 1 (`16d821c`):** สร้างโมดูลกลางที่ใช้ร่วมกันระหว่างตัวเกมและตัวตั้งค่า ได้แก่ `reimpl/src/platform/joystick_config.{hpp,cpp}` (สคีมา `joystick.ini`, multi-GUID profile, XDG path, atomic save, ตรวจปุ่มซ้ำ/dedupe) และ `reimpl/src/platform/joystick_input.{hpp,cpp}` (`JoystickManager`, hotplug, preset จาก `SDL_GameController`, deadzone + release hysteresis, resting-baseline capture กันไกปืนพัก `-32768` ลั่นผูกเอง และ held-stick guard สำหรับ Wizard) พร้อมชุดทดสอบ `tests/check_joystick_setup.py` ชุดแรก
+- **เฟส 2 (`88239b0`):** สร้างโปรแกรม TUI แยก `reimpl/mappy-joystick` (ลิงก์เฉพาะ `sdl2` ไม่เปิด `SDL_INIT_VIDEO`) ประกอบด้วย `reimpl/src/tui/terminal.{hpp,cpp}` (RAII `termios`, `SIGWINCH`, `poll()`, Alternate Screen ANSI/UTF-8 รองรับอักขระผสมภาษาไทย), `reimpl/src/tui/setup_app.{hpp,cpp}` (ตาราง 10 คำสั่ง × 2 ช่องกว้าง 22 คอลัมน์ไม่ตัดชื่อปุ่ม, Deadzone, สถานะสด, ป้ายเตือน `[!ซ้ำ]`, Single Capture, Quick Setup Wizard `W`, Preset `P`, Live Raw Monitor, Mini Preview, หน้าถามยืนยันเมื่อมีค่าที่ยังไม่บันทึก) และ `reimpl/src/joy_setup_main.cpp` (`--help`, `--joystick-config`, `--list-devices`, `--show-config`, `--dump-screen`), อัปเดต `reimpl/Makefile` + `.gitignore` และขยาย `tests/check_joystick_setup.py` รวมเทสต์เซสชัน `pty.openpty()` จริง
+- **เฟส 3 (`9ae99d6`):** เพิ่ม `combine_control_states()` ใน `reimpl/src/core/control_events.hpp`, เพิ่มตัวเลือก `--joystick-config <path>` กับ `--no-joystick` ใน `reimpl/src/app/cli_options.{hpp,cpp}` และเชื่อม `JoystickManager` เข้า `run_windowed()` ใน `reimpl/src/main.cpp` แบบแยก `kb_keys` OR `joy_keys` (รองรับ `--record-input`, ปุ่มลัด 4 คำสั่ง และล้าง `joy_keys`/`prev_shortcuts` ทันทีเมื่อจอยหลุด) โดยไม่แตะ `run_headless()`
+- **เฟส 4:** เพิ่ม `python3 tests/check_joystick_setup.py` เข้าเป้าหมาย `test-intent` ใน `Makefile`, อัปเดตคู่มือภาษาไทยใน `reimpl/README.md`, อัปเดต `README.md` และอัปเดตสถานะครบ 4/4 เฟสใน `docs/joystick-setup-plan.md`
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings ทั้ง `reimpl/mappy` และ `reimpl/mappy-joystick`)
+- `./reimpl/mappy-joystick --list-devices` และ `--dump-screen`: ตรวจพบ `Generic X-Box pad` (`guid=03008665242f0000b700000000010000`, `game_controller=yes`, 6 axes, 11 buttons, 1 hat) และแสดงตารางชื่อปุ่มครบไม่ถูกตัด (`hat0:left (D-Left)`, `axis0:- (LeftX-)`, เห็นแกนไกปืน `A2`/`A5` พักที่ `-32768`)
+- `make test-intent && SDL_JOYSTICK_DEVICE=/dev/null python3 tests/check_joystick_setup.py`: ผ่านทั้งหมด (`exit 0`, `52s`):
+  - `check_range_and_assets.py --clean-source-only`: ผ่านครบ `88` ไฟล์ C++
+  - `check_joystick_setup.py`: ผ่านครบ (รวม unit tests, TUI workflows, CLI, PTY atomic save, และพิสูจน์ `--headless` trace ตรงกันทุกไบต์) ทั้งแบบปกติและแบบ `SDL_JOYSTICK_DEVICE=/dev/null`
+  - `check_trace_state.py`: ผ่านครบทั้งหมด
+  - `check_transition_matrix.py`: ผ่าน (`layer1_transitions: 81/81`, `layer1_input_guards: 30/30`, `layer2_equivalence_classes: 63/63`, `0` violations จาก 56 เคส)
+  - `check_intent_baseline.py` และ `intent-check.py verify --all`: ผ่าน `57/57` (`149745` สเต็ป, `missing=[]`, `extra=[]`)
+- `git diff --check`: ผ่าน (รันยืนยันก่อน commit เฟส 4)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ทดลองกดใช้งานจริงแบบ interactive ด้วยมือเจ้าของงานทั้งใน `./reimpl/mappy-joystick` (ผูกปุ่มจริงบน `Generic X-Box pad`) และโหมดหน้าต่าง `./reimpl/mappy` (เนื่องจากเซสชันนี้ทำงานผ่าน CLI ไม่มีจอ/คนกดจอยจริง)
+- ยังไม่ได้ push สาขา `joystick` ขึ้น `origin` และยังไม่ได้ merge เข้า `reimpl`/`main` (รอเจ้าของงานทดลองใช้งานจริงและสั่ง)
+**ข้อควรรู้**
+- ใน `./reimpl/mappy-joystick --dump-screen` จะเห็นว่า `Generic X-Box pad` มี `A2` และ `A5` พักที่ `-32768` จริง ซึ่งตัวจับสัญญาณ Resting-Baseline Capture จัดการไม่ให้ลั่นผูกเองและจะจับเป็น `axis2:+` / `axis5:+` เมื่อกดไกปืนข้ามฝั่งบวกเท่านั้น
+- `tests/check_joystick_setup.py` จะคอมไพล์ test harness ชั่วคราวลิงก์กับ object files ใน `build/reimpl/` จึงต้องรันหลัง `make reimpl` (เป้าหมาย `make test-intent` มี dependency `reimpl` อยู่แล้ว)
+**งานถัดไป** ให้เจ้าของงานทดลองรัน `./reimpl/mappy-joystick` และ `./reimpl/mappy` กับจอยสติ๊กจริง หากพอใจแล้วจึงพิจารณา merge สาขา `joystick` เข้า `reimpl`/`main` และ push ขึ้น `origin`
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session cfb49157-3705-4465-8f7c-a907dd67c8f5
+
 ### 2026-12-20: ออกแบบและเขียนแผนแบ่ง 4 เฟสสำหรับโปรแกรมตั้งค่าจอยสติ๊กแบบ TUI (`docs/joystick-setup-plan.md`)
 
 **สาขาและ commit ล่าสุด** `joystick` ที่ `f5147e4`

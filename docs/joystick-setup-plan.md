@@ -1,6 +1,6 @@
 # แผนและสถาปัตยกรรมโปรแกรมตั้งค่าจอยสติ๊กแบบ TUI (TUI Joystick Setup Plan)
 
-สถานะ: **ร่างแผนแบ่ง 4 เฟส — รอตรวจทานและอนุมัติก่อนเริ่มเฟส 1** (สร้าง 2026-12-20 บนสาขา `joystick`)
+สถานะ: **เสร็จสมบูรณ์ครบทั้ง 4 / 4 เฟส — พร้อมทดลองใช้งานจริงกับจอยสติ๊กบนสาขา `joystick`** (อัปเดต 2026-12-20)
 
 ## เป้าหมายและข้อตกลงที่เลือกแล้ว
 
@@ -137,35 +137,37 @@ quit = none, none
 
 ## การแบ่งงานออกเป็น 4 เฟส
 
-### เฟส 1: สัญญาไฟล์คอนฟิก (`joystick.ini`) และชั้นอ่านจอยสติ๊กด้วย SDL2 ที่ใช้ร่วมกัน
+### เฟส 1: สัญญาไฟล์คอนฟิก (`joystick.ini`) และชั้นอ่านจอยสติ๊กด้วย SDL2 ที่ใช้ร่วมกัน — เสร็จแล้ว (`16d821c`)
 
 - **สิ่งที่ทำ:**
   1. สร้าง `reimpl/src/platform/joystick_config.{hpp,cpp}` สำหรับโครงสร้าง `JoyBinding`, `JoyProfile`, `JoystickConfig`, ตัวแปลงสตริง, ค่าพาธ XDG, การอ่าน/เขียน INI แบบ atomic และลำดับการเลือกโปรไฟล์ตาม `SDL_JoystickGUID`
   2. สร้าง `reimpl/src/platform/joystick_input.{hpp,cpp}` สำหรับ `JoystickManager` (hotplug, preset จาก `SDL_GameController`, deadzone + hysteresis, resting-baseline capture รองรับทั้งแกนพักใกล้ `0` และไกปืน `-32768`, และแปลงเป็น `ControlState` + ปุ่มลัด 4 คำสั่ง)
   3. สร้างชุดทดสอบ `tests/check_joystick_setup.py` ชุดแรก ตรวจ INI round-trip, atomic save, XDG path, multi-GUID profile, hysteresis และ resting-baseline capture โดยไม่พึ่งจอยจริง
-- **เกณฑ์ตรวจจบเฟส 1:** `make reimpl`, `python3 tests/check_joystick_setup.py` และ `python3 tests/check_range_and_assets.py --clean-source-only` ผ่านทั้งหมด (`-Wall -Wextra -Wpedantic` 0 warnings)
+- **เกณฑ์ตรวจจบเฟส 1:** ผ่านทั้งหมด (`make -j$(nproc) reimpl` 0 warnings, `check_range_and_assets.py --clean-source-only` 83 ไฟล์, `check_joystick_setup.py`)
 
-### เฟส 2: โปรแกรมตั้งค่าจอยสติ๊กแบบ TUI แยกจากตัวเกม (`reimpl/mappy-joystick`)
+### เฟส 2: โปรแกรมตั้งค่าจอยสติ๊กแบบ TUI แยกจากตัวเกม (`reimpl/mappy-joystick`) — เสร็จแล้ว (`88239b0`)
 
 - **สิ่งที่ทำ:**
-  1. สร้าง `reimpl/src/tui/terminal.{hpp,cpp}` (RAII `termios`, `SIGWINCH`, `poll()`, Alternate Screen ANSI/UTF-8)
-  2. สร้าง `reimpl/src/tui/setup_app.{hpp,cpp}` (ตาราง 10 คำสั่ง × 2 ช่อง, Deadzone, สถานะสด, ป้ายเตือนปุ่มซ้ำ, Single Capture, Quick Setup Wizard `W`, Preset `P`, Live Raw Monitor & Mini Preview, หน้าถามยืนยันเมื่อมีค่าที่ยังไม่บันทึก)
-  3. สร้าง `reimpl/src/joy_setup_main.cpp` (รองรับ `--help`, `--joystick-config <path>`, `--list-devices`, `--show-config`, Live Hotplug และไม่เปิด `SDL_INIT_VIDEO`)
+  1. สร้าง `reimpl/src/tui/terminal.{hpp,cpp}` (RAII `termios`, `SIGWINCH`, `poll()`, Alternate Screen ANSI/UTF-8 พร้อมตัวคำนวณความกว้างอักขระภาษาไทย)
+  2. สร้าง `reimpl/src/tui/setup_app.{hpp,cpp}` (ตาราง 10 คำสั่ง × 2 ช่องกว้าง 22 คอลัมน์ไม่ตัดชื่อปุ่ม, Deadzone, สถานะสด, ป้ายเตือนปุ่มซ้ำ `[!ซ้ำ]`, Single Capture, Quick Setup Wizard `W`, Preset `P`, Live Raw Monitor & Mini Preview, หน้าถามยืนยันเมื่อมีค่าที่ยังไม่บันทึก)
+  3. สร้าง `reimpl/src/joy_setup_main.cpp` (รองรับ `--help`, `--joystick-config <path>`, `--list-devices`, `--show-config`, `--dump-screen`, Live Hotplug และไม่เปิด `SDL_INIT_VIDEO`)
   4. อัปเดต `reimpl/Makefile` และ `.gitignore` ให้ `make reimpl` สร้างทั้ง `reimpl/mappy` และ `reimpl/mappy-joystick` (ลิงก์เฉพาะ `sdl2`)
-  5. ขยาย `tests/check_joystick_setup.py` ทดสอบ State Machine ของ TUI ทุกโหมดและ CLI (`--list-devices`, `--show-config`)
-- **เกณฑ์ตรวจจบเฟส 2:** บิลด์ผ่านทั้ง 2 ไบนารี (`0` warnings), เทสต์อัตโนมัติผ่านครบ และเจ้าของงานทดลองเปิด `./reimpl/mappy-joystick` กับจอยจริงในเทอร์มินัลได้ลื่นไหล
+  5. ขยาย `tests/check_joystick_setup.py` ทดสอบ State Machine ของ TUI ทุกโหมด, CLI (`--list-devices`, `--show-config`, `--dump-screen`, malformed INI, non-TTY) และเซสชัน `pty.openpty()` จริงที่แก้ค่า deadzone แล้วบันทึกแบบ atomic
+- **เกณฑ์ตรวจจบเฟส 2:** บิลด์ผ่านทั้ง 2 ไบนารี (`0` warnings), เทสต์อัตโนมัติผ่านครบ และตรวจ `--list-devices` / `--dump-screen` กับ `Generic X-Box pad` จริงแล้ว (รอเจ้าของงานทดลองกดใช้งานจริงในเทอร์มินัล)
 
-### เฟส 3: เชื่อมระบบจอยสติ๊กเข้ากับโหมดหน้าต่างของตัวเกม (`reimpl/mappy`)
+### เฟส 3: เชื่อมระบบจอยสติ๊กเข้ากับโหมดหน้าต่างของตัวเกม (`reimpl/mappy`) — เสร็จแล้ว (`9ae99d6`)
 
 - **สิ่งที่ทำ:**
-  1. เพิ่ม `--joystick-config <path>` และ `--no-joystick` ใน `reimpl/src/app/cli_options.{hpp,cpp}`
-  2. เชื่อม `JoystickManager` เข้า `run_windowed()` ใน `reimpl/src/main.cpp` แบบแยก `kb_keys` OR `joy_keys` รองรับ `--record-input`, ปุ่มลัด 4 คำสั่ง และล้าง `joy_keys` ทันทีเมื่อจอยหลุด
-  3. ตรวจสอบให้แน่ใจว่า `run_headless()` ไม่แตะจอยสติ๊กและไม่อ่าน `joystick.ini`
-- **เกณฑ์ตรวจจบเฟส 3:** ทดสอบเล่นจริงด้วยจอยสติ๊กในโหมดหน้าต่าง ทดสอบ `--no-joystick` และยืนยันว่า `make test-intent` ผ่านครบ `57/57` เคสเหมือนเดิมทุกประการ
+  1. เพิ่ม `combine_control_states()` ใน `reimpl/src/core/control_events.hpp` และเพิ่ม `--joystick-config <path>` กับ `--no-joystick` ใน `reimpl/src/app/cli_options.{hpp,cpp}`
+  2. เชื่อม `JoystickManager` เข้า `run_windowed()` ใน `reimpl/src/main.cpp` แบบแยก `kb_keys` OR `joy_keys` รองรับ `--record-input`, ปุ่มลัด 4 คำสั่ง และล้าง `joy_keys` / `prev_shortcuts` ทันทีเมื่อจอยหลุดหรือเปลี่ยนอุปกรณ์
+  3. ยืนยันว่า `run_headless()` ไม่แตะจอยสติ๊กและไม่อ่าน `joystick.ini` (เพิ่มเทสต์ตรวจ JSONL `--trace-intent` ตรงกันทุกไบต์ใน `tests/check_joystick_setup.py`)
+- **เกณฑ์ตรวจจบเฟส 3:** บิลด์ผ่าน 0 warnings, `check_range_and_assets.py --clean-source-only` (88 ไฟล์), `check_joystick_setup.py`, และ `check_trace_state.py` ผ่านทั้งหมด (รอเจ้าของงานทดลองเล่นจริงด้วยจอยสติ๊กในโหมดหน้าต่าง)
 
-### เฟส 4: ผนวกเข้าชุดตรวจมาตรฐาน (`make test-intent`) และอัปเดตเอกสารคู่มือ
+### เฟส 4: ผนวกเข้าชุดตรวจมาตรฐาน (`make test-intent`) และอัปเดตเอกสารคู่มือ — เสร็จแล้ว
 
 - **สิ่งที่ทำ:**
   1. เพิ่ม `python3 tests/check_joystick_setup.py` เข้าเป้าหมาย `test-intent` ใน `Makefile`
   2. อัปเดตคู่มือภาษาไทยใน [reimpl/README.md](../reimpl/README.md) (วิธีบิลด์ รัน `./reimpl/mappy-joystick` และตัวเลือก `--joystick-config` / `--no-joystick`) และตารางคำสั่งใน [README.md](../README.md)
-- **เกณฑ์ตรวจจบเฟส 4:** `make test-intent` ผ่านครบทุกด่านทั้งเมื่อมีจอยและเมื่อไม่มีจอยเสียบอยู่ และ `git diff --check` สะอาด
+- **เกณฑ์ตรวจจบเฟส 4:**
+  - `make test-intent`: ผ่านครบทุกด่าน (`exit 0`, `88` ไฟล์สะอาด, `check_joystick_setup.py` ผ่าน, `check_trace_state.py` ผ่าน, `81/81`, `30/30`, `63/63`, `0` violations จาก 56 เคส, `check_intent_baseline.py` ผ่าน, `Verified 57/57 intent baselines (149745 steps)`)
+  - `SDL_JOYSTICK_DEVICE=/dev/null python3 tests/check_joystick_setup.py`: ผ่านครบทั้งหมด

@@ -307,14 +307,9 @@ void SetupApp::request_test_rumble() {
         set_status("Rumble ปิดอยู่ — เปิดที่แถว Rumble ก่อนเพื่อทดสอบสั่น");
         return;
     }
-    const int idx = next_test_rumble_index_;
-    const auto ev = static_cast<RumbleEvent>(idx);
-    next_test_rumble_index_ = (idx + 1) % kRumbleEventCount;
-    test_rumble_event_ = ev;
+    test_rumble_event_ = RumbleEvent::TrampolineBounce1;
     test_rumble_requested_ = true;
-    const RumbleProfileSpec spec = rumble_spec_for(ev);
-    set_status("ทดสอบสั่น [" + std::to_string(idx + 1) + "/" + std::to_string(kRumbleEventCount) +
-               "]: " + spec.label + " (" + std::to_string(spec.duration_ms) + " ms)");
+    set_status("ทดสอบสั่นจอย (Low 56% / High 70%, 115 ms)");
 }
 
 void SetupApp::load_preset_into_profile() {

@@ -454,18 +454,14 @@ void test_setup_app_workflows() {
     app.handle_key(TuiKeyEvent{TuiKeyKind::Escape, '\0'});
     expect(app.mode() == SetupMode::Navigate && !app.should_quit(), "SetupApp Esc cancels ConfirmQuit");
 
-    // Test Rumble cycler ('T') & Rumble toggle row (row 11)
-    RumbleEvent r_ev = RumbleEvent::TrampolineBounce1;
+    // Test Rumble ('T') & Rumble toggle row (row 11)
+    RumbleEvent r_ev = RumbleEvent::DoorHitMappy;
     snap.has_rumble = true;
     app.set_device_state(1, 0, snap, hints, preset);
-    bool all_five = true;
-    for (int i = 0; i < kRumbleEventCount; ++i) {
-        app.handle_key(TuiKeyEvent{TuiKeyKind::Char, 't'});
-        if (!app.consume_test_rumble_request(r_ev) || static_cast<int>(r_ev) != i) {
-            all_five = false;
-        }
-    }
-    expect(all_five, "SetupApp 'T' cycles all 5 rumble profiles when supported and enabled");
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Char, 't'});
+    expect(app.consume_test_rumble_request(r_ev) &&
+               app.status_message().find("Low 56% / High 70%, 115 ms") != std::string::npos,
+           "SetupApp 'T' triggers uniform rumble test when supported and enabled");
 
     app.handle_key(TuiKeyEvent{TuiKeyKind::Down, '\0'});  // move to Rumble row (row 11)
     app.handle_key(TuiKeyEvent{TuiKeyKind::Right, '\0'});
@@ -496,6 +492,15 @@ void test_rumble_specs_and_mappy_actor() {
     expect(rumble_event_priority(RumbleEvent::DoorHitMappy) > rumble_event_priority(RumbleEvent::TrampolineBreak) &&
                rumble_event_priority(RumbleEvent::TrampolineBreak) > rumble_event_priority(RumbleEvent::TrampolineBounce3),
            "rumble priorities ordered DoorHit > Break > Bounce3");
+
+    bool uniform_ok = true;
+    for (int i = 0; i < kRumbleEventCount; ++i) {
+        const RumbleProfileSpec s = rumble_spec_for(static_cast<RumbleEvent>(i));
+        if (s.low_freq != 36700u || s.high_freq != 45875u || s.duration_ms != 115u) {
+            uniform_ok = false;
+        }
+    }
+    expect(uniform_ok, "all rumble events use uniform Low 56% / High 70% (115 ms) profile");
 
     MansionLayout layout = make_round_layout(1);
     std::vector<Trampoline> tramps;

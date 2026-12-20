@@ -81,7 +81,6 @@ private:
     int device_cycle_delta_ = 0;
     bool test_rumble_requested_ = false;
     RumbleEvent test_rumble_event_ = RumbleEvent::TrampolineBounce1;
-    int next_test_rumble_index_ = 0;
 
     int device_count_ = 0;
     int active_device_index_ = -1;

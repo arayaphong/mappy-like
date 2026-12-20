@@ -29,7 +29,7 @@ void print_usage(std::ostream& out, const char* argv0) {
         << "  Delete/Backspace   Clear selected binding\n"
         << "  W                  Run Quick Setup Wizard for the 6 core controls\n"
         << "  P                  Load standard SDL GameController preset\n"
-        << "  T                  Test controller rumble (cycles all 5 rumble profiles)\n"
+        << "  T                  Test controller rumble (Low 56% / High 70%, 115 ms)\n"
         << "  [ / ]              Cycle connected joysticks\n"
         << "  S                  Save configuration atomically\n"
         << "  Q / Esc            Quit (prompts if unsaved changes exist)\n";

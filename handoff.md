@@ -19,6 +19,26 @@
 
 ## บันทึก
 
+### 2026-12-20: ใช้ค่า Rumble เดียวกันทุกเหตุการณ์ (Low 56% / High 70%, 115 ms)
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `10ba1e0`
+**ทำอะไรไป**
+- ปรับ `reimpl/src/core/rumble_events.hpp` ให้เหตุการณ์สั่นทั้งหมดใช้ค่าเดียวกันคือ `kRumbleLowFreq = 36700` (~56%), `kRumbleHighFreq = 45875` (~70%), `kRumbleDurationMs = 115` ms ตามคำตัดสินของเจ้าของงาน
+- ปรับปุ่มทดสอบ `T` ใน `reimpl/src/tui/setup_app.{hpp,cpp}` และคำอธิบายใน `reimpl/src/joy_setup_main.cpp` ให้ยิงสัญญาณทดสอบค่าเดียวกันครั้งเดียว (ข้อความ `ทดสอบสั่นจอย (Low 56% / High 70%, 115 ms)`) โดยไม่ต้องไล่วน 5 ขั้น
+- อัปเดตเทสต์ใน `tests/check_joystick_setup.py`, คู่มือ `reimpl/README.md` และ `docs/joystick-setup-plan.md` ให้ตรงกัน
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings ทั้ง `reimpl/mappy` และ `reimpl/mappy-joystick`)
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านครบ `89` ไฟล์ C++
+- `python3 tests/check_joystick_setup.py`: ผ่านครบทั้งหมด (รวมเทสต์ยืนยันว่าทุก `RumbleEvent` คืนค่า `36700`/`45875`/`115 ms`)
+- `git diff --check`: ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push สาขา `joystick` ขึ้น `origin` และยังไม่ได้ merge เข้า `reimpl`/`main`
+**ข้อควรรู้**
+- คง enum `RumbleEvent` และช่องทาง `drain_rumble()` แยกจาก `drain_sfx()` ไว้ตามเดิม จึงไม่กระทบ `--trace-intent` และ `make test-intent`
+**งานถัดไป** รอเจ้าของงานลองเล่นจริงและสั่งขั้นตอนถัดไป (เช่น merge สาขา `joystick` เข้า `reimpl`/`main` หรือ push ขึ้น `origin`)
+
+— ลายเซ็น: Gemini Neon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session cfb49157-3705-4465-8f7c-a907dd67c8f5
+
 ### 2026-12-20: ปรับเพิ่มความแรงและระยะเวลา Rumble ให้รับรู้ได้ชัดเจนบนมอเตอร์จอยจริง
 
 **สาขาและ commit ล่าสุด** `joystick` ที่ `bd8e16e`

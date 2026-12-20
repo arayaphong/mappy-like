@@ -25,18 +25,22 @@ struct RumbleProfileSpec {
     const char* label = "";
 };
 
+constexpr uint16_t kRumbleLowFreq = 36700u;   // ~56% heavy/deep motor
+constexpr uint16_t kRumbleHighFreq = 45875u;  // ~70% sharp/buzz motor
+constexpr uint32_t kRumbleDurationMs = 115u;
+
 inline RumbleProfileSpec rumble_spec_for(RumbleEvent ev) {
     switch (ev) {
         case RumbleEvent::TrampolineBounce1:
-            return RumbleProfileSpec{27525u, 36044u, 95u, "เด้งแทรมโปลีน #1 (เขียว)"};
+            return RumbleProfileSpec{kRumbleLowFreq, kRumbleHighFreq, kRumbleDurationMs, "เด้งแทรมโปลีน #1 (เขียว)"};
         case RumbleEvent::TrampolineBounce2:
-            return RumbleProfileSpec{36700u, 45875u, 115u, "เด้งแทรมโปลีน #2 (น้ำเงิน)"};
+            return RumbleProfileSpec{kRumbleLowFreq, kRumbleHighFreq, kRumbleDurationMs, "เด้งแทรมโปลีน #2 (น้ำเงิน)"};
         case RumbleEvent::TrampolineBounce3:
-            return RumbleProfileSpec{47185u, 57671u, 140u, "เด้งแทรมโปลีน #3 (เหลือง->แดง!)"};
+            return RumbleProfileSpec{kRumbleLowFreq, kRumbleHighFreq, kRumbleDurationMs, "เด้งแทรมโปลีน #3 (เหลือง->แดง!)"};
         case RumbleEvent::TrampolineBreak:
-            return RumbleProfileSpec{60292u, 62258u, 210u, "แทรมโปลีนแดงขาด!"};
+            return RumbleProfileSpec{kRumbleLowFreq, kRumbleHighFreq, kRumbleDurationMs, "แทรมโปลีนแดงขาด!"};
         case RumbleEvent::DoorHitMappy:
-            return RumbleProfileSpec{65535u, 55705u, 190u, "ประตูฟาดใส่ตัว Mappy!"};
+            return RumbleProfileSpec{kRumbleLowFreq, kRumbleHighFreq, kRumbleDurationMs, "ประตูฟาดใส่ตัว Mappy!"};
         case RumbleEvent::Count:
             break;
     }

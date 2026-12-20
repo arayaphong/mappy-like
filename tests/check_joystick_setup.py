@@ -2,14 +2,18 @@
 """Automated checks for joystick INI config, input evaluation, baseline capture, TUI, and CLI."""
 
 import os
+import pty
+import select
 import shlex
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OBJ_DIR = ROOT / "build" / "reimpl"
+JOY_BIN = ROOT / "reimpl" / "mappy-joystick"
 
 failures = []
 
@@ -32,6 +36,8 @@ def run_cpp_harness():
     harness_src = r"""
 #include "platform/joystick_config.hpp"
 #include "platform/joystick_input.hpp"
+#include "tui/setup_app.hpp"
+#include "tui/terminal.hpp"
 
 #include <SDL.h>
 
@@ -245,6 +251,142 @@ void test_capturer_resting_baseline_and_wizard_guard() {
            "wizard captures axis0:+ cleanly after release");
 }
 
+void test_terminal_helpers() {
+    expect(utf8_display_width("เดินซ้าย") == 6, "utf8_display_width matches Thai combining marks ('เดินซ้าย' == 6)");
+    expect(utf8_display_width("เปิด/ปิดประตู") == 10, "utf8_display_width handles Thai + ASCII ('เปิด/ปิดประตู' == 10)");
+    expect(utf8_display_width("\x1b[32mช่องหลัก\x1b[0m") == 6, "utf8_display_width ignores ANSI color sequences");
+    expect(utf8_display_width(pad_utf8_right("เดินซ้าย", 12)) == 12, "pad_utf8_right pads Thai text to target columns");
+
+    expect(decode_ansi_input_bytes("\x1b[A").kind == TuiKeyKind::Up, "decode_ansi_input_bytes recognizes Up");
+    expect(decode_ansi_input_bytes("\x1b[B").kind == TuiKeyKind::Down, "decode_ansi_input_bytes recognizes Down");
+    expect(decode_ansi_input_bytes("\x1b[C").kind == TuiKeyKind::Right, "decode_ansi_input_bytes recognizes Right");
+    expect(decode_ansi_input_bytes("\x1b[D").kind == TuiKeyKind::Left, "decode_ansi_input_bytes recognizes Left");
+    expect(decode_ansi_input_bytes("\x1b[3~").kind == TuiKeyKind::Delete, "decode_ansi_input_bytes recognizes Delete");
+    expect(decode_ansi_input_bytes("\x1b").kind == TuiKeyKind::Escape, "decode_ansi_input_bytes recognizes Escape");
+    expect(decode_ansi_input_bytes("\r").kind == TuiKeyKind::Enter, "decode_ansi_input_bytes recognizes Enter");
+    expect(decode_ansi_input_bytes("\t").kind == TuiKeyKind::Tab, "decode_ansi_input_bytes recognizes Tab");
+    expect(decode_ansi_input_bytes("\x7f").kind == TuiKeyKind::Backspace, "decode_ansi_input_bytes recognizes Backspace");
+    auto ch = decode_ansi_input_bytes("W");
+    expect(ch.kind == TuiKeyKind::Char && ch.ch == 'W', "decode_ansi_input_bytes recognizes printable char");
+}
+
+RawJoystickSnapshot make_rest_snap() {
+    RawJoystickSnapshot snap;
+    snap.connected = true;
+    snap.instance_id = 1;
+    snap.guid = "0300aabbccddeeff0011223344556677";
+    snap.name = "Mock Pad";
+    snap.is_game_controller = true;
+    snap.buttons.assign(11, false);
+    snap.hats.assign(1, SDL_HAT_CENTERED);
+    snap.axes.assign(6, 0);
+    snap.axes[2] = -32768;
+    snap.axes[5] = -32768;
+    return snap;
+}
+
+void test_setup_app_workflows() {
+    JoystickConfig init_cfg;
+    SetupApp app("/tmp/mock/joystick.ini", init_cfg, false);
+
+    JoyProfile preset;
+    preset.guid = "0300aabbccddeeff0011223344556677";
+    preset.name = "Mock Pad";
+    preset.assign_binding(JoyAction::P1Left, 0, JoyBinding{JoyBindKind::Hat, 0, JoyHatDir::Left, 1});
+    preset.assign_binding(JoyAction::P1Right, 0, JoyBinding{JoyBindKind::Hat, 0, JoyHatDir::Right, 1});
+    preset.assign_binding(JoyAction::P1Button, 0, JoyBinding{JoyBindKind::Button, 0, JoyHatDir::Up, 1});
+    preset.assign_binding(JoyAction::Coin1, 0, JoyBinding{JoyBindKind::Button, 6, JoyHatDir::Up, 1});
+    preset.assign_binding(JoyAction::Start1, 0, JoyBinding{JoyBindKind::Button, 7, JoyHatDir::Up, 1});
+
+    ControllerHintMap hints;
+    hints["btn0"] = "A";
+
+    RawJoystickSnapshot snap = make_rest_snap();
+    app.set_device_state(1, 0, snap, hints, preset);
+
+    // Preset load
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Char, 'p'});
+    expect(app.is_dirty() && format_joy_binding(app.active_profile_view().bindings[2][0]) == "btn0",
+           "SetupApp 'P' loads preset and marks dirty");
+
+    // Clear binding
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Down, '\0'});  // P1Right
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Down, '\0'});  // P1Button
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Delete, '\0'});
+    expect(app.active_profile_view().bindings[2][0].is_none(), "SetupApp Delete clears selected binding");
+
+    // Single capture + conflict warning
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Enter, '\0'});
+    expect(app.mode() == SetupMode::CaptureSingle, "SetupApp Enter starts CaptureSingle");
+    app.update_joystick(snap);  // arm at rest
+    snap.buttons[6] = true;     // same as Coin1 -> conflict
+    app.update_joystick(snap);
+    snap.buttons[6] = false;
+    expect(app.mode() == SetupMode::Navigate &&
+               format_joy_binding(app.active_profile_view().bindings[2][0]) == "btn6",
+           "SetupApp CaptureSingle binds btn6 and returns to Navigate");
+    const std::string rendered_conflict = app.render(92, 32, false);
+    expect(rendered_conflict.find("[!ซ้ำ]") != std::string::npos,
+           "SetupApp render displays conflict marker [!ซ้ำ]");
+
+    // Quick Setup Wizard: 6 core steps with Tab skip and held-stick release guard
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Char, 'w'});
+    expect(app.mode() == SetupMode::CaptureWizard, "SetupApp 'W' starts CaptureWizard");
+    app.update_joystick(snap);  // arm step 1 (P1Left)
+    snap.axes[0] = -28000;
+    app.update_joystick(snap);  // captures axis0:-
+    // Still holding stick left: step 2 (P1Right) must NOT capture axis0:- immediately.
+    app.update_joystick(snap);
+    expect(app.mode() == SetupMode::CaptureWizard && app.cursor_row() == static_cast<int>(JoyAction::P1Right),
+           "SetupApp Wizard waits for held axis0:- release before arming step 2");
+    snap.axes[0] = 0;
+    app.update_joystick(snap);  // arm step 2
+    snap.axes[0] = 28000;
+    app.update_joystick(snap);  // captures axis0:+ for P1Right
+    snap.axes[0] = 0;
+    app.update_joystick(snap);  // arm step 3 (P1Button)
+    snap.buttons[0] = true;
+    app.update_joystick(snap);  // captures btn0
+    snap.buttons[0] = false;
+    app.update_joystick(snap);  // arm step 4 (Coin1)
+    snap.buttons[6] = true;
+    app.update_joystick(snap);  // captures btn6
+    snap.buttons[6] = false;
+    app.update_joystick(snap);  // arm step 5 (Start1)
+    snap.buttons[7] = true;
+    app.update_joystick(snap);  // captures btn7
+    snap.buttons[7] = false;
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Tab, '\0'});  // skip step 6 (Start2)
+    expect(app.mode() == SetupMode::Navigate &&
+               format_joy_binding(app.active_profile_view().bindings[0][0]) == "axis0:-" &&
+               format_joy_binding(app.active_profile_view().bindings[1][0]) == "axis0:+",
+           "SetupApp Wizard completes 6 steps with release guard and Tab skip");
+
+    // Deadzone adjustment & clamping
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Up, '\0'});  // wrap from Start2? move explicitly to row 10
+    while (app.cursor_row() != static_cast<int>(kJoyActionCount)) {
+        app.handle_key(TuiKeyEvent{TuiKeyKind::Down, '\0'});
+    }
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Right, '\0'});
+    expect(std::abs(app.active_profile_view().deadzone - 0.35) < 1e-6, "SetupApp Deadzone increments by 0.05");
+    for (int i = 0; i < 30; ++i) {
+        app.handle_key(TuiKeyEvent{TuiKeyKind::Right, '\0'});
+    }
+    expect(std::abs(app.active_profile_view().deadzone - kMaxDeadzone) < 1e-6, "SetupApp Deadzone clamps to kMaxDeadzone");
+
+    // ConfirmQuit: Esc cancels, S requests save & quit
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Char, 'q'});
+    expect(app.mode() == SetupMode::ConfirmQuit && !app.should_quit(), "SetupApp Q prompts ConfirmQuit when dirty");
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Escape, '\0'});
+    expect(app.mode() == SetupMode::Navigate && !app.should_quit(), "SetupApp Esc cancels ConfirmQuit");
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Char, 'q'});
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Char, 's'});
+    JoystickConfig saved_cfg;
+    expect(app.should_quit() && app.consume_save_request(saved_cfg), "SetupApp ConfirmQuit S saves and quits");
+    expect(saved_cfg.profiles.size() == 1 && saved_cfg.preferred_guid == "0300aabbccddeeff0011223344556677",
+           "SetupApp saved config holds active profile and preferred_guid");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -253,6 +395,8 @@ int main(int argc, char** argv) {
     test_config_roundtrip_and_errors(tmp);
     test_evaluator_hysteresis_and_hat();
     test_capturer_resting_baseline_and_wizard_guard();
+    test_terminal_helpers();
+    test_setup_app_workflows();
     return g_failures == 0 ? 0 : 1;
 }
 """
@@ -268,6 +412,8 @@ int main(int argc, char** argv) {
             str(cpp),
             str(OBJ_DIR / "platform" / "joystick_config.o"),
             str(OBJ_DIR / "platform" / "joystick_input.o"),
+            str(OBJ_DIR / "tui" / "terminal.o"),
+            str(OBJ_DIR / "tui" / "setup_app.o"),
             *pkg_flags("--libs"),
             "-o", str(exe),
         ]
@@ -284,16 +430,126 @@ int main(int argc, char** argv) {
         check(run.returncode == 0, f"joystick unit harness exit code == 0 (got {run.returncode})")
 
 
+def run_cli_and_pty_checks():
+    check(JOY_BIN.exists(), f"{JOY_BIN.relative_to(ROOT)} binary exists")
+    if not JOY_BIN.exists():
+        return
+
+    help_proc = subprocess.run([str(JOY_BIN), "--help"], capture_output=True, text=True)
+    check(help_proc.returncode == 0 and "--joystick-config" in help_proc.stdout and "--list-devices" in help_proc.stdout,
+          "mappy-joystick --help succeeds and lists options")
+
+    list_proc = subprocess.run([str(JOY_BIN), "--list-devices"], capture_output=True, text=True,
+                               env={**os.environ, "SDL_JOYSTICK_DEVICE": "/dev/null"})
+    check(list_proc.returncode == 0, f"mappy-joystick --list-devices exits 0 (got {list_proc.returncode})")
+
+    with tempfile.TemporaryDirectory(prefix="mappy-joy-cli-") as tmp_dir:
+        tmp = Path(tmp_dir)
+        cfg_path = tmp / "joy.ini"
+
+        show_missing = subprocess.run(
+            [str(JOY_BIN), "--joystick-config", str(cfg_path), "--show-config"],
+            capture_output=True, text=True,
+        )
+        check(show_missing.returncode == 0 and "exists = no" in show_missing.stdout,
+              "mappy-joystick --show-config reports exists = no for missing file")
+
+        bad_path = tmp / "bad.ini"
+        bad_path.write_text("version = 1\n[profile.abc]\np1_left = bogus\n")
+        show_bad = subprocess.run(
+            [str(JOY_BIN), "--joystick-config", str(bad_path), "--show-config"],
+            capture_output=True, text=True,
+        )
+        check(show_bad.returncode == 2 and "line 3:" in show_bad.stderr,
+              "mappy-joystick rejects malformed INI with exit 2")
+
+        dump_proc = subprocess.run(
+            [str(JOY_BIN), "--joystick-config", str(cfg_path), "--dump-screen"],
+            capture_output=True, text=True,
+            env={**os.environ, "SDL_JOYSTICK_DEVICE": "/dev/null"},
+        )
+        check(dump_proc.returncode == 0 and "Mappy Joystick Setup (TUI)" in dump_proc.stdout and "Deadzone" in dump_proc.stdout,
+              "mappy-joystick --dump-screen renders plain-text TUI")
+
+        non_tty = subprocess.run(
+            [str(JOY_BIN), "--joystick-config", str(cfg_path)],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        check(non_tty.returncode == 2 and "TTY" in non_tty.stderr,
+              "mappy-joystick interactive mode exits 2 on non-TTY stdin/stdout")
+
+        # Real PTY interactive test: navigate to Deadzone (Up wraps from row 0 to row 10),
+        # increment (+0.05), save (S), quit (Q).
+        cfg_path.write_text(
+            "version = 1\n"
+            "preferred_guid = 0123456789abcdef0123456789abcdef\n\n"
+            "[profile.0123456789abcdef0123456789abcdef]\n"
+            "name = PTY Test Pad\n"
+            "deadzone = 0.30\n"
+            "p1_left = hat0:left, none\n"
+        )
+        env = {**os.environ, "TERM": "xterm-256color", "SDL_JOYSTICK_DEVICE": "/dev/null"}
+        pid_fd, slave_fd = pty.openpty()
+        proc = subprocess.Popen(
+            [str(JOY_BIN), "--joystick-config", str(cfg_path)],
+            stdin=slave_fd, stdout=slave_fd, stderr=slave_fd,
+            env=env, close_fds=True,
+        )
+        os.close(slave_fd)
+
+        def drain(duration_s):
+            end = time.monotonic() + duration_s
+            chunks = []
+            while time.monotonic() < end:
+                r, _, _ = select.select([pid_fd], [], [], 0.05)
+                if r:
+                    try:
+                        data = os.read(pid_fd, 4096)
+                        if not data:
+                            break
+                        chunks.append(data)
+                    except OSError:
+                        break
+            return b"".join(chunks)
+
+        try:
+            initial_out = drain(0.25)
+            # Up (wrap to Deadzone row), Right (+0.05 -> 0.35), 's' (save), 'q' (quit)
+            os.write(pid_fd, b"\x1b[A")
+            drain(0.10)
+            os.write(pid_fd, b"\x1b[C")
+            drain(0.10)
+            os.write(pid_fd, b"s")
+            drain(0.15)
+            os.write(pid_fd, b"q")
+            drain(0.15)
+            rc = proc.wait(timeout=3)
+        finally:
+            os.close(pid_fd)
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=3)
+
+        saved_text = cfg_path.read_text()
+        check(rc == 0 and b"Mappy Joystick Setup" in initial_out,
+              f"mappy-joystick PTY interactive session renders and exits 0 (got {rc})")
+        check("deadzone = 0.35" in saved_text and not Path(str(cfg_path) + ".tmp").exists(),
+              "mappy-joystick PTY session saves updated deadzone = 0.35 atomically")
+
+
 def main():
     required_objs = [
         OBJ_DIR / "platform" / "joystick_config.o",
         OBJ_DIR / "platform" / "joystick_input.o",
+        OBJ_DIR / "tui" / "terminal.o",
+        OBJ_DIR / "tui" / "setup_app.o",
     ]
     for obj in required_objs:
         if not obj.exists():
             print(f"[FAIL] missing {obj.relative_to(ROOT)}; run 'make reimpl' first", file=sys.stderr)
             return 1
     run_cpp_harness()
+    run_cli_and_pty_checks()
     if failures:
         print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)
         return 1

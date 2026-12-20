@@ -1,6 +1,7 @@
 /build/
 /tmp/
 /reimpl/mappy
+/reimpl/mappy-joystick
 /third_party/mame/
 /third_party/mame.git/
 /mappy.zip

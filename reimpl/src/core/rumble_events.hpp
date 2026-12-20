@@ -28,15 +28,15 @@ struct RumbleProfileSpec {
 inline RumbleProfileSpec rumble_spec_for(RumbleEvent ev) {
     switch (ev) {
         case RumbleEvent::TrampolineBounce1:
-            return RumbleProfileSpec{13107u, 19660u, 60u, "เด้งแทรมโปลีน #1 (เขียว)"};
+            return RumbleProfileSpec{27525u, 36044u, 95u, "เด้งแทรมโปลีน #1 (เขียว)"};
         case RumbleEvent::TrampolineBounce2:
-            return RumbleProfileSpec{20971u, 29490u, 75u, "เด้งแทรมโปลีน #2 (น้ำเงิน)"};
+            return RumbleProfileSpec{36700u, 45875u, 115u, "เด้งแทรมโปลีน #2 (น้ำเงิน)"};
         case RumbleEvent::TrampolineBounce3:
-            return RumbleProfileSpec{31457u, 44564u, 95u, "เด้งแทรมโปลีน #3 (เหลือง->แดง!)"};
+            return RumbleProfileSpec{47185u, 57671u, 140u, "เด้งแทรมโปลีน #3 (เหลือง->แดง!)"};
         case RumbleEvent::TrampolineBreak:
-            return RumbleProfileSpec{55705u, 52428u, 170u, "แทรมโปลีนแดงขาด!"};
+            return RumbleProfileSpec{60292u, 62258u, 210u, "แทรมโปลีนแดงขาด!"};
         case RumbleEvent::DoorHitMappy:
-            return RumbleProfileSpec{65535u, 45875u, 150u, "ประตูฟาดใส่ตัว Mappy!"};
+            return RumbleProfileSpec{65535u, 55705u, 190u, "ประตูฟาดใส่ตัว Mappy!"};
         case RumbleEvent::Count:
             break;
     }

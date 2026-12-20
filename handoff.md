@@ -19,6 +19,30 @@
 
 ## บันทึก
 
+### 2026-12-20: ปรับเพิ่มความแรงและระยะเวลา Rumble ให้รับรู้ได้ชัดเจนบนมอเตอร์จอยจริง
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `bd8e16e`
+**ทำอะไรไป**
+- ปรับค่า `low_freq`, `high_freq` และ `duration_ms` ของทั้ง 5 รูปแบบใน `reimpl/src/core/rumble_events.hpp` (โดยเฉพาะเด้งแทรมโปลีนเขียวที่เดิมเบาเกินแรงเฉื่อยของมอเตอร์ ERM) และอัปเดตตัวเลขใน `docs/joystick-setup-plan.md`:
+  - `TrampolineBounce1` (เขียว): `20%/30% 60 ms` → `42%/55% 95 ms` (`27525`/`36044`)
+  - `TrampolineBounce2` (น้ำเงิน): `32%/45% 75 ms` → `56%/70% 115 ms` (`36700`/`45875`)
+  - `TrampolineBounce3` (เหลือง→แดง): `48%/68% 95 ms` → `72%/88% 140 ms` (`47185`/`57671`)
+  - `TrampolineBreak` (แดงขาด): `85%/80% 170 ms` → `92%/95% 210 ms` (`60292`/`62258`)
+  - `DoorHitMappy` (ประตูฟาด): `100%/70% 150 ms` → `100%/85% 190 ms` (`65535`/`55705`)
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings ทั้ง `reimpl/mappy` และ `reimpl/mappy-joystick`)
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านครบ `89` ไฟล์ C++
+- `python3 tests/check_joystick_setup.py`: ผ่านครบทั้งหมด
+- `git diff --check`: ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- รอเจ้าของงานลองกด `T` ใน `./reimpl/mappy-joystick` และเล่นจริงเทียบความแรงบนจอยอีกครั้ง
+- ยังไม่ได้ push สาขา `joystick` ขึ้น `origin` และยังไม่ได้ merge เข้า `reimpl`/`main`
+**ข้อควรรู้**
+- ปรับค่าเฉพาะตัวเลขใน `reimpl/src/core/rumble_events.hpp` ไม่กระทบ `drain_sfx()` หรือ `--trace-intent`
+**งานถัดไป** ให้เจ้าของงานลองกด `T` ทดสอบความแรงชุดใหม่ใน `./reimpl/mappy-joystick`
+
+— ลายเซ็น: Gemini Neon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session cfb49157-3705-4465-8f7c-a907dd67c8f5
+
 ### 2026-12-20: เพิ่มระบบสั่นจอยสติ๊ก (Rumble) 5 รูปแบบพร้อมตัวเลือกเปิด/ปิดและปุ่มทดสอบ `T` ใน `mappy-joystick`
 
 **สาขาและ commit ล่าสุด** `joystick` ที่ `a63cfb3`

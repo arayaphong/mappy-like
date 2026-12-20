@@ -26,6 +26,19 @@ struct ControlStepEvents {
     PlayerInput p1_input{};
 };
 
+inline ControlState combine_control_states(const ControlState& a, const ControlState& b) {
+    ControlState out;
+    out.coin1 = a.coin1 || b.coin1;
+    out.coin2 = a.coin2 || b.coin2;
+    out.service1 = a.service1 || b.service1;
+    out.start1 = a.start1 || b.start1;
+    out.start2 = a.start2 || b.start2;
+    out.p1_left = a.p1_left || b.p1_left;
+    out.p1_right = a.p1_right || b.p1_right;
+    out.p1_button = a.p1_button || b.p1_button;
+    return out;
+}
+
 inline ControlStepEvents compute_step_events(const ControlState& prev, const ControlState& curr) {
     ControlStepEvents ev;
     if (!prev.coin1 && curr.coin1) {

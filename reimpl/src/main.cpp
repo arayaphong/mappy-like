@@ -4,6 +4,8 @@
 #include "app/input_recorder.hpp"
 #include "core/constants.hpp"
 #include "core/control_events.hpp"
+#include "platform/joystick_config.hpp"
+#include "platform/joystick_input.hpp"
 #include "platform/sdl_audio.hpp"
 #include "platform/sdl_renderer.hpp"
 #include "world/cat_side_script.hpp"
@@ -125,11 +127,43 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
     {
         mappy::SdlRenderer sdl_renderer;
         mappy::SdlAudio sdl_audio;
+        mappy::JoystickManager joy_mgr;
+        bool joystick_enabled = false;
         std::string error;
         if (!sdl_renderer.init(renderer, opt.assets_dir, error)) {
             std::cerr << error << "\n";
             exit_code = 2;
         } else {
+            if (!opt.no_joystick) {
+                const std::filesystem::path cfg_path =
+                    mappy::resolve_joystick_config_path(opt.joystick_config_path);
+                mappy::JoystickConfig joy_cfg;
+                bool cfg_existed = false;
+                std::string joy_err;
+                const bool explicit_cfg = !opt.joystick_config_path.empty();
+                if (!mappy::load_joystick_config_file(cfg_path, joy_cfg, cfg_existed, joy_err)) {
+                    if (explicit_cfg) {
+                        std::cerr << "mappy-reimpl: " << joy_err << "\n";
+                        exit_code = 2;
+                    } else {
+                        std::cerr << "mappy-reimpl: joystick config ignored (" << joy_err << ")\n";
+                        joy_cfg = mappy::JoystickConfig{};
+                    }
+                } else if (explicit_cfg && !cfg_existed) {
+                    std::cerr << "mappy-reimpl: joystick config not found: " << cfg_path.string() << "\n";
+                    exit_code = 2;
+                }
+                if (exit_code == 0) {
+                    std::string joy_warn;
+                    if (joy_mgr.init(joy_cfg, joy_warn)) {
+                        joystick_enabled = true;
+                    } else if (!joy_warn.empty()) {
+                        std::cerr << "mappy-reimpl: joystick disabled (" << joy_warn << ")\n";
+                    }
+                }
+            }
+        }
+        if (exit_code == 0) {
             std::string audio_err;
             if (!sdl_audio.init(opt.assets_dir, audio_err)) {
                 std::cerr << "mappy-reimpl: audio disabled (" << audio_err << ")\n";
@@ -156,8 +190,10 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
 
                 mappy::FrameDrawList draw_list;
                 std::vector<std::string> sfx_queue;
-                mappy::ControlState curr_keys;
+                mappy::ControlState kb_keys;
+                mappy::ControlState joy_keys;
                 mappy::ControlState prev_keys;
+                mappy::WindowShortcutState prev_shortcuts;
                 mappy::InputRecorder recorder;
                 uint64_t step_index = 0;
                 bool recorder_ok = true;
@@ -174,9 +210,49 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                 double sim_accum_sec = 0.0;
                 bool running = recorder_ok;
 
+                auto do_reset = [&]() {
+                    sdl_audio.stop_all();
+                    reset_to_start();
+                    kb_keys = mappy::ControlState{};
+                    joy_keys = mappy::ControlState{};
+                    prev_keys = mappy::ControlState{};
+                    step_index = 0;
+                    recorder.restart();
+                    sim_accum_sec = 0.0;
+                    last_counter = SDL_GetPerformanceCounter();
+                };
+
+                auto do_toggle_loop = [&]() {
+                    auto_loop = !auto_loop;
+                    update_window_title(window, opt.start_scene, auto_loop, displayed_fps);
+                    if (auto_loop && session.is_attract_cycle_finished()) {
+                        recorder.stop(step_index, "the attract cycle was restarted from the title");
+                        sdl_audio.stop_all();
+                        if (!opt.start_scene.empty()) {
+                            reset_to_start();
+                        } else {
+                            session.seek_scene("title");
+                        }
+                        sim_accum_sec = 0.0;
+                        last_counter = SDL_GetPerformanceCounter();
+                    }
+                };
+
+                auto do_next_scene = [&]() {
+                    recorder.stop(step_index, "a scene was skipped (N / Tab)");
+                    sdl_audio.stop_all();
+                    session.skip_to_next_scene();
+                    sim_accum_sec = 0.0;
+                    last_counter = SDL_GetPerformanceCounter();
+                };
+
                 while (running) {
                     SDL_Event ev;
                     while (SDL_PollEvent(&ev)) {
+                        if (joystick_enabled && joy_mgr.handle_sdl_event(ev)) {
+                            joy_keys = mappy::ControlState{};
+                            prev_shortcuts = mappy::WindowShortcutState{};
+                        }
                         if (ev.type == SDL_QUIT) {
                             running = false;
                         } else if (ev.type == SDL_KEYDOWN && ev.key.repeat == 0) {
@@ -184,41 +260,35 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                             if (key == SDLK_ESCAPE) {
                                 running = false;
                             } else if (key == SDLK_r) {
-                                sdl_audio.stop_all();
-                                reset_to_start();
-                                curr_keys = mappy::ControlState{};
-                                prev_keys = mappy::ControlState{};
-                                step_index = 0;
-                                recorder.restart();
-                                sim_accum_sec = 0.0;
-                                last_counter = SDL_GetPerformanceCounter();
+                                do_reset();
                             } else if (key == SDLK_l) {
-                                auto_loop = !auto_loop;
-                                update_window_title(window, opt.start_scene, auto_loop, displayed_fps);
-                                if (auto_loop && session.is_attract_cycle_finished()) {
-                                    recorder.stop(step_index, "the attract cycle was restarted from the title");
-                                    sdl_audio.stop_all();
-                                    if (!opt.start_scene.empty()) {
-                                        reset_to_start();
-                                    } else {
-                                        session.seek_scene("title");
-                                    }
-                                    sim_accum_sec = 0.0;
-                                    last_counter = SDL_GetPerformanceCounter();
-                                }
+                                do_toggle_loop();
                             } else if (key == SDLK_n || key == SDLK_TAB) {
-                                recorder.stop(step_index, "a scene was skipped (N / Tab)");
-                                sdl_audio.stop_all();
-                                session.skip_to_next_scene();
-                                sim_accum_sec = 0.0;
-                                last_counter = SDL_GetPerformanceCounter();
+                                do_next_scene();
                             } else {
-                                update_control_key(key, true, curr_keys);
+                                update_control_key(key, true, kb_keys);
                             }
                         } else if (ev.type == SDL_KEYUP) {
-                            update_control_key(ev.key.keysym.sym, false, curr_keys);
+                            update_control_key(ev.key.keysym.sym, false, kb_keys);
                         }
                     }
+
+                    if (joystick_enabled) {
+                        const mappy::EvaluatedJoyActions joy_eval = joy_mgr.poll_active();
+                        joy_keys = joy_eval.controls;
+                        const mappy::WindowShortcutState& sc = joy_eval.shortcuts;
+                        if (!prev_shortcuts.quit && sc.quit) {
+                            running = false;
+                        } else if (!prev_shortcuts.reset && sc.reset) {
+                            do_reset();
+                        } else if (!prev_shortcuts.toggle_loop && sc.toggle_loop) {
+                            do_toggle_loop();
+                        } else if (!prev_shortcuts.next_scene && sc.next_scene) {
+                            do_next_scene();
+                        }
+                        prev_shortcuts = sc;
+                    }
+                    const mappy::ControlState curr_keys = mappy::combine_control_states(kb_keys, joy_keys);
 
                     const uint64_t now = SDL_GetPerformanceCounter();
                     double dt_sec = static_cast<double>(now - last_counter) / static_cast<double>(perf_freq);

@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OBJ_DIR = ROOT / "build" / "reimpl"
 JOY_BIN = ROOT / "reimpl" / "mappy-joystick"
+MAPPY_BIN = ROOT / "reimpl" / "mappy"
 
 failures = []
 
@@ -387,6 +388,28 @@ void test_setup_app_workflows() {
            "SetupApp saved config holds active profile and preferred_guid");
 }
 
+void test_combine_control_states() {
+    ControlState kb;
+    kb.p1_left = true;
+    kb.coin1 = true;
+
+    ControlState joy;
+    joy.p1_right = true;
+    joy.p1_button = true;
+    joy.start1 = true;
+
+    const ControlState combined = combine_control_states(kb, joy);
+    expect(combined.p1_left && combined.p1_right && combined.p1_button &&
+               combined.coin1 && combined.start1 && !combined.start2,
+           "combine_control_states performs field-wise logical OR");
+
+    // Releasing keyboard left must not drop joystick left.
+    kb.p1_left = false;
+    joy.p1_left = true;
+    expect(combine_control_states(kb, joy).p1_left,
+           "combine_control_states keeps held joystick direction after keyboard release");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -397,6 +420,7 @@ int main(int argc, char** argv) {
     test_capturer_resting_baseline_and_wizard_guard();
     test_terminal_helpers();
     test_setup_app_workflows();
+    test_combine_control_states();
     return g_failures == 0 ? 0 : 1;
 }
 """
@@ -537,6 +561,52 @@ def run_cli_and_pty_checks():
               "mappy-joystick PTY session saves updated deadzone = 0.35 atomically")
 
 
+def run_mappy_integration_checks():
+    check(MAPPY_BIN.exists(), f"{MAPPY_BIN.relative_to(ROOT)} binary exists")
+    if not MAPPY_BIN.exists():
+        return
+
+    help_proc = subprocess.run([str(MAPPY_BIN), "--help"], capture_output=True, text=True)
+    check(help_proc.returncode == 0 and "--joystick-config" in help_proc.stdout and "--no-joystick" in help_proc.stdout,
+          "reimpl/mappy --help lists --joystick-config and --no-joystick")
+
+    # Headless determinism check: headless mode must ignore joystick.ini completely.
+    with tempfile.TemporaryDirectory(prefix="mappy-joy-headless-") as tmp_dir:
+        tmp = Path(tmp_dir)
+        xdg_dir = tmp / "xdg"
+        (xdg_dir / "mappy").mkdir(parents=True)
+        # Put deliberately broken INI in default XDG location + valid INI for explicit flag.
+        (xdg_dir / "mappy" / "joystick.ini").write_text("INVALID_LINE_WITHOUT_EQUALS\n")
+        explicit_cfg = tmp / "custom.ini"
+        explicit_cfg.write_text(
+            "version = 1\n"
+            "preferred_guid = deadbeef\n\n"
+            "[profile.deadbeef]\n"
+            "name = Headless Ignore Pad\n"
+            "deadzone = 0.25\n"
+            "p1_left = btn0, none\n"
+            "quit = btn1, none\n"
+        )
+        trace_a = tmp / "a.jsonl"
+        trace_b = tmp / "b.jsonl"
+        env_clean = {**os.environ, "XDG_CONFIG_HOME": str(tmp / "empty_xdg")}
+        env_dirty = {**os.environ, "XDG_CONFIG_HOME": str(xdg_dir)}
+
+        pa = subprocess.run(
+            [str(MAPPY_BIN), "--headless", "40", "--trace-intent", str(trace_a)],
+            capture_output=True, text=True, env=env_clean,
+        )
+        pb = subprocess.run(
+            [str(MAPPY_BIN), "--headless", "40", "--trace-intent", str(trace_b),
+             "--joystick-config", str(explicit_cfg)],
+            capture_output=True, text=True, env=env_dirty,
+        )
+        check(pa.returncode == 0 and pb.returncode == 0,
+              f"reimpl/mappy --headless ignores joystick config (rc={pa.returncode},{pb.returncode})")
+        check(trace_a.exists() and trace_b.exists() and trace_a.read_bytes() == trace_b.read_bytes(),
+              "reimpl/mappy --headless intent trace is byte-for-byte identical with/without joystick config")
+
+
 def main():
     required_objs = [
         OBJ_DIR / "platform" / "joystick_config.o",
@@ -550,6 +620,7 @@ def main():
             return 1
     run_cpp_harness()
     run_cli_and_pty_checks()
+    run_mappy_integration_checks()
     if failures:
         print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)
         return 1

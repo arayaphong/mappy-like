@@ -13,11 +13,10 @@ namespace mappy {
 
 namespace {
 
-constexpr std::array<JoyAction, 6> kWizardOrder = {
+constexpr std::array<JoyAction, 5> kWizardOrder = {
     JoyAction::P1Left,
     JoyAction::P1Right,
     JoyAction::P1Button,
-    JoyAction::Coin1,
     JoyAction::Start1,
     JoyAction::Start2,
 };
@@ -230,7 +229,8 @@ void SetupApp::begin_wizard() {
     cursor_row_ = static_cast<int>(kWizardOrder[0]);
     cursor_col_ = 0;
     capturer_.begin();
-    set_status(std::string("Wizard [1/6]: กดปุ่มหรือโยกจอยสำหรับ \"") + joy_action_label(kWizardOrder[0]) + "\"");
+    set_status(std::string("Wizard [1/") + std::to_string(kWizardOrder.size()) +
+               "]: กดปุ่มหรือโยกจอยสำหรับ \"" + joy_action_label(kWizardOrder[0]) + "\"");
 }
 
 void SetupApp::advance_wizard(const JoyBinding& wait_release_of) {
@@ -238,14 +238,16 @@ void SetupApp::advance_wizard(const JoyBinding& wait_release_of) {
     if (wizard_step_ >= static_cast<int>(kWizardOrder.size())) {
         capturer_.cancel();
         mode_ = SetupMode::Navigate;
-        set_status("ตั้งค่าครบทั้ง 6 ปุ่มหลักแล้ว! กด S เพื่อบันทึก หรือปรับปุ่มลัดเพิ่มเติมได้");
+        set_status("ตั้งค่าครบทั้ง " + std::to_string(kWizardOrder.size()) +
+                   " ปุ่มหลักแล้ว! กด S เพื่อบันทึก หรือปรับปุ่มลัดเพิ่มเติมได้");
         return;
     }
     const JoyAction next_action = kWizardOrder[static_cast<std::size_t>(wizard_step_)];
     cursor_row_ = static_cast<int>(next_action);
     cursor_col_ = 0;
     capturer_.begin(wait_release_of);
-    set_status("Wizard [" + std::to_string(wizard_step_ + 1) + "/6]: กดปุ่มหรือโยกจอยสำหรับ \"" +
+    set_status("Wizard [" + std::to_string(wizard_step_ + 1) + "/" +
+               std::to_string(kWizardOrder.size()) + "]: กดปุ่มหรือโยกจอยสำหรับ \"" +
                joy_action_label(next_action) + "\"");
 }
 
@@ -638,7 +640,7 @@ std::string SetupApp::render(int cols, int /*rows*/, bool ansi_color) const {
     hline("├", "─", "┤");
 
     for (std::size_t i = 0; i < kJoyActionCount; ++i) {
-        if (i == 6) {
+        if (static_cast<JoyAction>(i) == JoyAction::Reset) {
             box_line(std::string(" ") + th.dim + "── ปุ่มลัดหน้าต่างเกม (Window Shortcuts) ──" + th.reset);
         }
         const auto action = static_cast<JoyAction>(i);
@@ -740,10 +742,9 @@ std::string SetupApp::render(int cols, int /*rows*/, bool ansi_color) const {
         dir = std::string(th.green) + "  RIGHT ►" + th.reset;
     }
     std::string door = evaluated_.controls.p1_button ? (std::string(th.green) + "[ประตู●]" + th.reset) : "[ประตู ]";
-    std::string coin = evaluated_.controls.coin1 ? (std::string(th.green) + "[เหรียญ●]" + th.reset) : "[เหรียญ ]";
     std::string st1 = evaluated_.controls.start1 ? (std::string(th.green) + "[1P●]" + th.reset) : "[1P ]";
     std::string st2 = evaluated_.controls.start2 ? (std::string(th.green) + "[2P●]" + th.reset) : "[2P ]";
-    box_line(" ทดสอบเกม: [ " + dir + " ]  " + door + " " + coin + " " + st1 + " " + st2);
+    box_line(" ทดสอบเกม: [ " + dir + " ]  " + door + " " + st1 + " " + st2);
 
     // Status & footer
     hline("├", "─", "┤");

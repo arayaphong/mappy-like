@@ -27,7 +27,7 @@ void print_usage(std::ostream& out, const char* argv0) {
         << "  Left/Right (h/l)   Switch Primary/Secondary column, adjust Deadzone, or toggle Rumble\n"
         << "  Enter              Capture a joystick button, hat, or axis (or toggle Rumble row)\n"
         << "  Delete/Backspace   Clear selected binding\n"
-        << "  W                  Run Quick Setup Wizard for the 6 core controls\n"
+        << "  W                  Run Quick Setup Wizard for the 5 core controls\n"
         << "  P                  Load standard SDL GameController preset\n"
         << "  T                  Test controller rumble (Low 56% / High 70%, 115 ms)\n"
         << "  [ / ]              Cycle connected joysticks\n"

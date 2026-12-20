@@ -46,6 +46,45 @@ def parse_range(text):
     return a, b
 
 
+def translate_master_events_for_reimpl(raw_lines, master_start=410):
+    """Translate MAME master input lines for Free Play reimpl/mappy.
+
+    Maps only the first coin1 press and its matching release to start1 so
+    Attract -> CreditScene happens on the same step, and drops all later
+    coin1/coin2/service1 events.
+    """
+    parsed = []
+    order = 0
+    for raw in raw_lines:
+        parts = str(raw).split("#", 1)[0].split()
+        if len(parts) != 3:
+            continue
+        step = int(parts[0]) - master_start
+        if step < 0:
+            continue
+        parsed.append((step, order, parts[1], parts[2]))
+        order += 1
+    parsed.sort(key=lambda item: (item[0], item[1]))
+
+    events = []
+    coin1_mapped_pressed = False
+    coin1_waiting_release = False
+    for step, _order, btn, action in parsed:
+        if btn == "coin1":
+            if action == "press" and not coin1_mapped_pressed:
+                coin1_mapped_pressed = True
+                coin1_waiting_release = True
+                events.append((step, f"{step} start1 press"))
+            elif action == "release" and coin1_waiting_release:
+                coin1_waiting_release = False
+                events.append((step, f"{step} start1 release"))
+            continue
+        if btn in ("coin2", "service1"):
+            continue
+        events.append((step, f"{step} {btn} {action}"))
+    return events
+
+
 def segments_of(ranges):
     """Sorted, merged (a, b) ranges; ranges that touch are merged too."""
     out = []

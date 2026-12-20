@@ -177,7 +177,6 @@ EvaluatedJoyActions JoyProfileEvaluator::evaluate(const JoyProfile& profile,
     out.controls.p1_left = out.active[left_idx];
     out.controls.p1_right = out.active[right_idx];
     out.controls.p1_button = out.active[static_cast<std::size_t>(JoyAction::P1Button)];
-    out.controls.coin1 = out.active[static_cast<std::size_t>(JoyAction::Coin1)];
     out.controls.start1 = out.active[static_cast<std::size_t>(JoyAction::Start1)];
     out.controls.start2 = out.active[static_cast<std::size_t>(JoyAction::Start2)];
 
@@ -548,10 +547,6 @@ JoyProfile JoystickManager::build_preset_for(const DeviceEntry& entry) const {
             profile.assign_binding(JoyAction::P1Button, 1, b);
         }
         if (binding_from_sdl_bind(
-                SDL_GameControllerGetBindForButton(entry.controller, SDL_CONTROLLER_BUTTON_BACK), 1, b)) {
-            profile.assign_binding(JoyAction::Coin1, 0, b);
-        }
-        if (binding_from_sdl_bind(
                 SDL_GameControllerGetBindForButton(entry.controller, SDL_CONTROLLER_BUTTON_START), 1, b)) {
             profile.assign_binding(JoyAction::Start1, 0, b);
         }
@@ -572,9 +567,6 @@ JoyProfile JoystickManager::build_preset_for(const DeviceEntry& entry) const {
         const int num_buttons = SDL_JoystickNumButtons(entry.joystick);
         if (num_buttons > 0) {
             profile.assign_binding(JoyAction::P1Button, 0, JoyBinding{JoyBindKind::Button, 0, JoyHatDir::Up, 1});
-        }
-        if (num_buttons > 6) {
-            profile.assign_binding(JoyAction::Coin1, 0, JoyBinding{JoyBindKind::Button, 6, JoyHatDir::Up, 1});
         }
         if (num_buttons > 7) {
             profile.assign_binding(JoyAction::Start1, 0, JoyBinding{JoyBindKind::Button, 7, JoyHatDir::Up, 1});

@@ -12,7 +12,6 @@ namespace mappy {
 struct HudState {
     int score_1up = 0;
     int high_score = 20000;
-    int credits = 0;
     int round_number = 0;
     int reserve_lives = 0;
     bool show_lives = false;
@@ -49,7 +48,7 @@ void put_stage_text(std::vector<TextDrawCmd>& dst,
                     RgbColor color,
                     const std::string& text);
 
-// Emit the persistent top ("1UP   HIGH SCORE" + values) and bottom ("CREDIT N" / lives / round badges) HUD.
+// Emit the persistent top ("1UP   HIGH SCORE" + values) and bottom ("CREDIT ∞" / lives / round badges) HUD.
 void emit_hud(FrameDrawList& out, const HudState& hud = HudState{});
 
 }  // namespace mappy

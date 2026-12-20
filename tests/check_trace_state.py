@@ -9,6 +9,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "lib"))
+import cases as case_lib  # noqa: E402
 REIMPL_BIN = ROOT / "reimpl" / "mappy"
 FUZZ_PLAYTEST = ROOT / "tools" / "fuzz-playtest.py"
 
@@ -39,7 +41,7 @@ def check_reimpl_trace_state():
             first = json.loads(lines[0])
             required = {
                 "step", "mode", "scene_phase", "round", "score", "high_score",
-                "lives", "credits", "hurry_stage", "caught", "scroll_px",
+                "lives", "hurry_stage", "caught", "scroll_px",
                 "items_remaining", "mappy", "cats", "gosenzo", "trampolines", "doors", "sfx",
             }
             missing = sorted(required - set(first))
@@ -140,21 +142,21 @@ def check_record_input():
     check(bad.returncode == 2, f"--record-input with --round returns exit 2 (got {bad.returncode})")
     for name in ("coin-start", "name-entry"):
         master = ROOT / "tests" / "masters" / f"{name}.inputs"
-        events = [line.split("#", 1)[0].split() for line in master.read_text().splitlines()]
-        events = [e for e in events if len(e) == 3]
+        translated = case_lib.translate_master_events_for_reimpl(master.read_text().splitlines(), 410)
+        events = [line.split() for _, line in translated]
         with tempfile.TemporaryDirectory(prefix="record-input-test-") as td:
             steps = Path(td) / "steps.txt"
-            steps.write_text("".join(f"{int(f) - 410} {b} {a}\n" for f, b, a in events))
+            steps.write_text("".join(f"{line}\n" for _, line in translated))
             rec = Path(td) / "rec.inputs"
-            last = max(int(e[0]) for e in events) - 410 + 2
+            last = max(int(e[0]) for e in events) + 2
             proc = subprocess.run([str(REIMPL_BIN), "--headless", str(last), "--trace-state", "/dev/null",
                                    "--input", str(steps), "--record-input", str(rec)],
                                   capture_output=True, text=True, timeout=120)
             got = sorted(" ".join(line.split()) for line in rec.read_text().splitlines()
                          if line.strip() and not line.startswith("#")) if rec.exists() else []
-            want = sorted(" ".join(e) for e in events)
+            want = sorted(f"{int(s) + 410} {b} {a}" for s, b, a in events)
             check(proc.returncode == 0 and got == want,
-                  f"--record-input gives back {name}.inputs ({len(got)}/{len(want)} events)")
+                  f"--record-input gives back translated {name}.inputs ({len(got)}/{len(want)} events)")
 
 
 def check_fuzz_playtest_tool():

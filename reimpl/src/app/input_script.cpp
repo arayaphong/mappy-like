@@ -10,13 +10,7 @@ namespace mappy {
 namespace {
 
 bool parse_button(const std::string& token, InputScript::Button& out) {
-    if (token == "coin1") {
-        out = InputScript::Button::Coin1;
-    } else if (token == "coin2") {
-        out = InputScript::Button::Coin2;
-    } else if (token == "service1") {
-        out = InputScript::Button::Service1;
-    } else if (token == "start1") {
+    if (token == "start1") {
         out = InputScript::Button::Start1;
     } else if (token == "start2") {
         out = InputScript::Button::Start2;
@@ -83,7 +77,7 @@ bool InputScript::load(const std::filesystem::path& path, std::string& error) {
             return false;
         }
 
-        Button button = Button::Coin1;
+        Button button = Button::Start1;
         if (!parse_button(btn_str, button)) {
             error = path.string() + ":" + std::to_string(line_no) + ": unknown button '" + btn_str + "'";
             return false;
@@ -122,15 +116,6 @@ ControlStepEvents InputScript::step_events(uint64_t step_index) {
         const Event& ev = events_[cursor_++];
         const ControlState prev = held_;
         switch (ev.button) {
-            case Button::Coin1:
-                held_.coin1 = ev.pressed;
-                break;
-            case Button::Coin2:
-                held_.coin2 = ev.pressed;
-                break;
-            case Button::Service1:
-                held_.service1 = ev.pressed;
-                break;
             case Button::Start1:
                 held_.start1 = ev.pressed;
                 break;
@@ -152,7 +137,6 @@ ControlStepEvents InputScript::step_events(uint64_t step_index) {
                 break;
         }
         const ControlStepEvents delta = compute_step_events(prev, held_);
-        acc.coins_inserted += delta.coins_inserted;
         acc.start1_pressed = acc.start1_pressed || delta.start1_pressed;
         acc.start2_pressed = acc.start2_pressed || delta.start2_pressed;
         acc.p1_door_pressed = acc.p1_door_pressed || delta.p1_door_pressed;

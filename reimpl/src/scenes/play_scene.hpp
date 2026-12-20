@@ -21,7 +21,7 @@ namespace mappy {
 // with its own entry, the controls from a DemoScript and a shorter end when Mappy is caught.
 class PlayScene : public Scene {
 public:
-    void start_new_game(int credits, int high_score, int start_round = 1);
+    void start_new_game(int high_score, int start_round = 1);
     void reset_timers() { world_.reset_timers(); }
     void advance_timers(double dt_sec) { world_.advance_timers(dt_sec); }
     // The attract demo, played with this script.
@@ -33,11 +33,7 @@ public:
 
     void set_player_controls(const PlayerInput& raw_input, bool door_pressed_edge);
     void note_buttons(bool door, bool start1, bool start2);
-    void add_coins(int count);
 
-    int credits() const {
-        return (phase_ == Phase::BonusRound) ? bonus_scene_.credits() : world_.hud().credits;
-    }
     int high_score() const {
         return (phase_ == Phase::BonusRound) ? bonus_scene_.high_score() : world_.hud().high_score;
     }
@@ -94,7 +90,7 @@ private:
         PrePlayPause,
     };
 
-    void setup_round_layout(int round_number, int score_1up, int high_score, int credits, int reserve_lives,
+    void setup_round_layout(int round_number, int score_1up, int high_score, int reserve_lives,
                             int bonus_lives_given = 0);
     void spawn_round_cats();
     void enter_active_play();

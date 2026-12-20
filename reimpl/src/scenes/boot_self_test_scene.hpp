@@ -10,7 +10,7 @@ namespace mappy {
 //   - status check text progression (memory & I/O OK lines)
 //   - game configuration summary screen
 //   - "SCROLL 00" clear screen
-//   - persistent score header ("1UP / HIGH SCORE 20000 / CREDIT 0")
+//   - persistent score header ("1UP / HIGH SCORE 20000 / CREDIT ∞")
 class BootSelfTestScene final : public Scene {
 public:
     const char* name() const override { return "boot-self-test"; }

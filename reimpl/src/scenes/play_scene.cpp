@@ -68,12 +68,9 @@ constexpr double kDeathGameOverSec = 293.0 * kSimStepSec;
 constexpr int kGameOverCatsStep = 0;
 constexpr int kGameOverViewStep = 2;
 constexpr int kGameOverClearStep = 422;
-constexpr int kGameOverCreditStep = 455;
 constexpr int kGameOverCreditEndSteps = 456;
 constexpr double kGameOverCreditEndSec = kGameOverCreditEndSteps * kSimStepSec;
-constexpr int kGameOverTotalSteps = 468;
-constexpr double kGameOverTotalSec = kGameOverTotalSteps * kSimStepSec;
-// With a score for the TOP 5, the name entry follows the cleared screen instead of CREDIT.
+// With a score for the TOP 5, the name entry follows the cleared screen instead of the credit screen.
 constexpr int kGameOverEntrySteps = 454;
 constexpr double kGameOverEntrySec = kGameOverEntrySteps * kSimStepSec;
 // The view during game over: 116 px left of the play view.
@@ -112,7 +109,7 @@ void PlayScene::set_start_round(int round_number) {
     start_round_ = std::clamp(round_number, 1, 99);
 }
 
-void PlayScene::start_new_game(int credits, int high_score, int start_round) {
+void PlayScene::start_new_game(int high_score, int start_round) {
     world_.set_demo_cat_script(nullptr);
     demo_ = false;
     death_shock_step_ = kDeathShockStep;
@@ -139,14 +136,14 @@ void PlayScene::start_new_game(int credits, int high_score, int start_round) {
     door_pulse_pending_ = false;
 
     if (is_bonus_round(start_round_)) {
-        setup_round_layout(start_round_, 0, high_score, credits, 2);
+        setup_round_layout(start_round_, 0, high_score, 2);
         story_entry_ = false;  // the game starts in the bonus round, not after the story
         phase_ = Phase::BonusRound;
-        bonus_scene_.start_bonus(start_round_, 0, high_score, credits, 2, 0);
+        bonus_scene_.start_bonus(start_round_, 0, high_score, 2, 0);
         return;
     }
 
-    setup_round_layout(start_round_, 0, high_score, credits, 2);
+    setup_round_layout(start_round_, 0, high_score, 2);
     phase_ = Phase::FirstRoundEntry;
     entry_stage_ = EntryStage::Black;
     world_.set_trampoline_task(false);  // off through the intro
@@ -167,7 +164,7 @@ void PlayScene::reset() {
         restart_demo();
         return;
     }
-    start_new_game(0, 20000, start_round_);
+    start_new_game(20000, start_round_);
 }
 
 void PlayScene::start_demo(const DemoScript& script, const DemoCatScript& cat_script) {
@@ -179,7 +176,7 @@ void PlayScene::start_demo(const DemoScript& script, const DemoCatScript& cat_sc
 
 void PlayScene::restart_demo() {
     world_.reset_timers();
-    start_new_game(0, 20000, 1);
+    start_new_game(20000, 1);
     demo_cat_script_.reset();
     world_.set_demo_cat_script(&demo_cat_script_);
     demo_ = true;
@@ -257,7 +254,6 @@ void PlayScene::step_demo_entry(double& remaining) {
 void PlayScene::setup_round_layout(int round_number,
                                    int score_1up,
                                    int high_score,
-                                   int credits,
                                    int reserve_lives,
                                    int bonus_lives_given) {
     world_.load(make_round_layout(round_number));
@@ -283,7 +279,6 @@ void PlayScene::setup_round_layout(int round_number,
     HudState& hud = world_.hud();
     hud.score_1up = score_1up;
     hud.high_score = std::max(high_score, score_1up);
-    hud.credits = std::clamp(credits, 0, 99);
     hud.round_number = round_number;
     hud.reserve_lives = reserve_lives;
     hud.bonus_lives_given = bonus_lives_given;
@@ -391,19 +386,6 @@ void PlayScene::note_buttons(bool door, bool start1, bool start2) {
     if (phase_ == Phase::BonusRound) {
         bonus_scene_.note_buttons(door, start1, start2);
     }
-}
-
-void PlayScene::add_coins(int count) {
-    if (count <= 0) {
-        return;
-    }
-    if (phase_ == Phase::BonusRound) {
-        bonus_scene_.add_coins(count);
-        return;
-    }
-    HudState& hud = world_.hud();
-    hud.credits = std::clamp(hud.credits + count, 0, 99);
-    world_.queue_sfx("sfx_coin");
 }
 
 void PlayScene::enter_active_play() {
@@ -677,7 +659,7 @@ double PlayScene::advance(double dt_sec) {
                     if (!is_respawn_ && (round_from_clear_ || round_from_bonus_)) {
                         // The next house comes up like a new life's: Mappy and the cats start inside.
                         const HudState& h = world_.hud();
-                        setup_round_layout(h.round_number, h.score_1up, h.high_score, h.credits, h.reserve_lives,
+                        setup_round_layout(h.round_number, h.score_1up, h.high_score, h.reserve_lives,
                                            h.bonus_lives_given);
                         world_.hud().show_1up_label = one_up_blink_on(play_elapsed_sec_ + blink_base_sec_);
                     }
@@ -699,7 +681,7 @@ double PlayScene::advance(double dt_sec) {
                         respawn_actors_spawned_ = false;
                     } else {
                         const HudState& h = world_.hud();
-                        setup_round_layout(h.round_number, h.score_1up, h.high_score, h.credits, h.reserve_lives,
+                        setup_round_layout(h.round_number, h.score_1up, h.high_score, h.reserve_lives,
                                            h.bonus_lives_given);
                         phase_ = Phase::FirstRoundEntry;
                         entry_stage_ = EntryStage::WaitOutside;
@@ -1056,7 +1038,6 @@ double PlayScene::advance(double dt_sec) {
                         bonus_scene_.start_bonus(hud.round_number,
                                                  hud.score_1up,
                                                  hud.high_score,
-                                                 hud.credits,
                                                  hud.reserve_lives,
                                                  hud.bonus_lives_given);
                     } else {
@@ -1077,7 +1058,6 @@ double PlayScene::advance(double dt_sec) {
                     HudState& hud = world_.hud();
                     hud.score_1up = bonus_scene_.score_1up();
                     hud.high_score = bonus_scene_.high_score();
-                    hud.credits = bonus_scene_.credits();
                     hud.reserve_lives = bonus_scene_.reserve_lives();
                     hud.bonus_lives_given = bonus_scene_.bonus_lives_given();
                     hud.round_number = bonus_scene_.round_number() + 1;
@@ -1094,10 +1074,7 @@ double PlayScene::advance(double dt_sec) {
             }
 
             case Phase::GameOver: {
-                const bool credit_next = !name_entry_due() && world_.hud().credits > 0;
-                const double total_sec = name_entry_due()
-                    ? kGameOverEntrySec
-                    : (credit_next ? kGameOverCreditEndSec : kGameOverTotalSec);
+                const double total_sec = name_entry_due() ? kGameOverEntrySec : kGameOverCreditEndSec;
                 const double step_dt =
                     std::min({remaining, kSimStepSec, std::max(0.0, total_sec - phase_sec_)});
                 const int g = static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6));
@@ -1239,13 +1216,6 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
 
     if (phase_ == Phase::GameOver) {
         const int g = static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6));
-        if (g >= kGameOverCreditStep && world_.hud().credits == 0) {
-            HudState hud = world_.hud();
-            hud.show_lives = false;
-            hud.round_number = 0;
-            emit_hud(out, hud);
-            return;
-        }
         emit_hud(out, world_.hud());
         if (g <= 0) {
             world_.mappy().emit_draw(out, world_.camera());

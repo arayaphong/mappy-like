@@ -62,10 +62,6 @@ void dispatch_audio_event(mappy::SdlAudio& audio, const std::string& cmd) {
 
 void update_control_key(SDL_Keycode key, bool down, mappy::ControlState& st) {
     switch (key) {
-        case SDLK_5:
-        case SDLK_c:
-            st.coin1 = down;
-            break;
         case SDLK_1:
         case SDLK_RETURN:
         case SDLK_KP_ENTER:

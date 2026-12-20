@@ -167,7 +167,6 @@ const char* joy_action_key(JoyAction action) {
         case JoyAction::P1Left:     return "p1_left";
         case JoyAction::P1Right:    return "p1_right";
         case JoyAction::P1Button:   return "p1_button";
-        case JoyAction::Coin1:      return "coin1";
         case JoyAction::Start1:     return "start1";
         case JoyAction::Start2:     return "start2";
         case JoyAction::Reset:      return "reset";
@@ -184,7 +183,6 @@ const char* joy_action_label(JoyAction action) {
         case JoyAction::P1Left:     return "เดินซ้าย (Move Left)";
         case JoyAction::P1Right:    return "เดินขวา (Move Right)";
         case JoyAction::P1Button:   return "เปิด/ปิดประตู (Door / OK)";
-        case JoyAction::Coin1:      return "หยอดเหรียญ (Insert Coin)";
         case JoyAction::Start1:     return "เริ่มเกม 1P (1P Start)";
         case JoyAction::Start2:     return "เริ่มเกม 2P (2P Start)";
         case JoyAction::Reset:      return "เริ่มฉากใหม่ (Reset: R)";
@@ -450,6 +448,8 @@ bool parse_joystick_config(const std::string& text, JoystickConfig& out, std::st
                 error = "line " + std::to_string(line_no) + ": invalid rumble value '" + val + "'";
                 return false;
             }
+        } else if (key == "coin1") {
+            // Silently ignore legacy coin1 entries from older joystick.ini files.
         } else {
             JoyAction action = JoyAction::P1Left;
             if (!parse_joy_action(key, action)) {

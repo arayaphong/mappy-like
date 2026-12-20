@@ -5,11 +5,8 @@
 
 namespace mappy {
 
-// Held logical switch states across coin, start, and player controls.
+// Held logical switch states across start and player controls.
 struct ControlState {
-    bool coin1 = false;
-    bool coin2 = false;
-    bool service1 = false;
     bool start1 = false;
     bool start2 = false;
     bool p1_left = false;
@@ -19,7 +16,6 @@ struct ControlState {
 
 // Per-step control summary combining edge triggers and held movement input.
 struct ControlStepEvents {
-    int coins_inserted = 0;
     bool start1_pressed = false;
     bool start2_pressed = false;
     bool p1_door_pressed = false;
@@ -28,9 +24,6 @@ struct ControlStepEvents {
 
 inline ControlState combine_control_states(const ControlState& a, const ControlState& b) {
     ControlState out;
-    out.coin1 = a.coin1 || b.coin1;
-    out.coin2 = a.coin2 || b.coin2;
-    out.service1 = a.service1 || b.service1;
     out.start1 = a.start1 || b.start1;
     out.start2 = a.start2 || b.start2;
     out.p1_left = a.p1_left || b.p1_left;
@@ -41,15 +34,6 @@ inline ControlState combine_control_states(const ControlState& a, const ControlS
 
 inline ControlStepEvents compute_step_events(const ControlState& prev, const ControlState& curr) {
     ControlStepEvents ev;
-    if (!prev.coin1 && curr.coin1) {
-        ++ev.coins_inserted;
-    }
-    if (!prev.coin2 && curr.coin2) {
-        ++ev.coins_inserted;
-    }
-    if (!prev.service1 && curr.service1) {
-        ++ev.coins_inserted;
-    }
     ev.start1_pressed = (!prev.start1 && curr.start1);
     ev.start2_pressed = (!prev.start2 && curr.start2);
     // Left takes priority when both directions are held simultaneously.

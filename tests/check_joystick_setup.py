@@ -78,7 +78,6 @@ void test_config_roundtrip_and_errors(const std::filesystem::path& tmp) {
     p1.assign_binding(JoyAction::P1Right, 1, JoyBinding{JoyBindKind::Axis, 0, JoyHatDir::Up, 1});
     p1.assign_binding(JoyAction::P1Button, 0, JoyBinding{JoyBindKind::Button, 0, JoyHatDir::Up, 1});
     p1.assign_binding(JoyAction::P1Button, 1, JoyBinding{JoyBindKind::Button, 0, JoyHatDir::Up, 1});  // dedupe
-    p1.assign_binding(JoyAction::Coin1, 0, JoyBinding{JoyBindKind::Button, 6, JoyHatDir::Up, 1});
     p1.assign_binding(JoyAction::Start1, 0, JoyBinding{JoyBindKind::Button, 7, JoyHatDir::Up, 1});
     p1.assign_binding(JoyAction::Quit, 0, JoyBinding{JoyBindKind::Button, 8, JoyHatDir::Up, 1});
 
@@ -123,6 +122,13 @@ void test_config_roundtrip_and_errors(const std::filesystem::path& tmp) {
     expect(parse_joystick_config("version = 1\n[profile.legacy]\np1_left = hat0:left, none\n", legacy_cfg, err) &&
                legacy_cfg.find_profile("legacy") != nullptr && legacy_cfg.find_profile("legacy")->rumble_enabled,
            "legacy INI omitting rumble defaults to enabled");
+
+    // Legacy INI with coin1 parses cleanly and omits coin1 when serialized.
+    JoystickConfig legacy_coin_cfg;
+    expect(parse_joystick_config("version = 1\n[profile.legacycoin]\np1_left = hat0:left, none\ncoin1 = btn6, none\nstart1 = btn7, none\n", legacy_coin_cfg, err) &&
+               legacy_coin_cfg.find_profile("legacycoin") != nullptr &&
+               serialize_joystick_config(legacy_coin_cfg).find("coin1") == std::string::npos,
+           "legacy INI with coin1 parses cleanly and omits coin1 on serialize");
 
     // Malformed rumble value returns line-numbered error.
     JoystickConfig bad_rumble_cfg;
@@ -369,7 +375,6 @@ void test_setup_app_workflows() {
     preset.assign_binding(JoyAction::P1Left, 0, JoyBinding{JoyBindKind::Hat, 0, JoyHatDir::Left, 1});
     preset.assign_binding(JoyAction::P1Right, 0, JoyBinding{JoyBindKind::Hat, 0, JoyHatDir::Right, 1});
     preset.assign_binding(JoyAction::P1Button, 0, JoyBinding{JoyBindKind::Button, 0, JoyHatDir::Up, 1});
-    preset.assign_binding(JoyAction::Coin1, 0, JoyBinding{JoyBindKind::Button, 6, JoyHatDir::Up, 1});
     preset.assign_binding(JoyAction::Start1, 0, JoyBinding{JoyBindKind::Button, 7, JoyHatDir::Up, 1});
 
     ControllerHintMap hints;
@@ -393,17 +398,20 @@ void test_setup_app_workflows() {
     app.handle_key(TuiKeyEvent{TuiKeyKind::Enter, '\0'});
     expect(app.mode() == SetupMode::CaptureSingle, "SetupApp Enter starts CaptureSingle");
     app.update_joystick(snap);  // arm at rest
-    snap.buttons[6] = true;     // same as Coin1 -> conflict
+    snap.buttons[7] = true;     // same as Start1 -> conflict
     app.update_joystick(snap);
-    snap.buttons[6] = false;
+    snap.buttons[7] = false;
     expect(app.mode() == SetupMode::Navigate &&
-               format_joy_binding(app.active_profile_view().bindings[2][0]) == "btn6",
-           "SetupApp CaptureSingle binds btn6 and returns to Navigate");
+               format_joy_binding(app.active_profile_view().bindings[2][0]) == "btn7",
+           "SetupApp CaptureSingle binds btn7 and returns to Navigate");
     const std::string rendered_conflict = app.render(92, 32, false);
     expect(rendered_conflict.find("[!ซ้ำ]") != std::string::npos,
            "SetupApp render displays conflict marker [!ซ้ำ]");
+    expect(rendered_conflict.find("หยอดเหรียญ") == std::string::npos &&
+               rendered_conflict.find("[เหรียญ") == std::string::npos,
+           "SetupApp render omits legacy coin row and coin preview badge");
 
-    // Quick Setup Wizard: 6 core steps with Tab skip and held-stick release guard
+    // Quick Setup Wizard: 5 core steps with Tab skip and held-stick release guard
     app.handle_key(TuiKeyEvent{TuiKeyKind::Char, 'w'});
     expect(app.mode() == SetupMode::CaptureWizard, "SetupApp 'W' starts CaptureWizard");
     app.update_joystick(snap);  // arm step 1 (P1Left)
@@ -422,22 +430,18 @@ void test_setup_app_workflows() {
     snap.buttons[0] = true;
     app.update_joystick(snap);  // captures btn0
     snap.buttons[0] = false;
-    app.update_joystick(snap);  // arm step 4 (Coin1)
-    snap.buttons[6] = true;
-    app.update_joystick(snap);  // captures btn6
-    snap.buttons[6] = false;
-    app.update_joystick(snap);  // arm step 5 (Start1)
+    app.update_joystick(snap);  // arm step 4 (Start1)
     snap.buttons[7] = true;
     app.update_joystick(snap);  // captures btn7
     snap.buttons[7] = false;
-    app.handle_key(TuiKeyEvent{TuiKeyKind::Tab, '\0'});  // skip step 6 (Start2)
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Tab, '\0'});  // skip step 5 (Start2)
     expect(app.mode() == SetupMode::Navigate &&
                format_joy_binding(app.active_profile_view().bindings[0][0]) == "axis0:-" &&
                format_joy_binding(app.active_profile_view().bindings[1][0]) == "axis0:+",
-           "SetupApp Wizard completes 6 steps with release guard and Tab skip");
+           "SetupApp Wizard completes 5 steps with release guard and Tab skip");
 
     // Deadzone adjustment & clamping
-    app.handle_key(TuiKeyEvent{TuiKeyKind::Up, '\0'});  // wrap from Start2? move explicitly to row 10
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Up, '\0'});  // move explicitly to Deadzone row (row 9)
     while (app.cursor_row() != static_cast<int>(kJoyActionCount)) {
         app.handle_key(TuiKeyEvent{TuiKeyKind::Down, '\0'});
     }
@@ -454,7 +458,7 @@ void test_setup_app_workflows() {
     app.handle_key(TuiKeyEvent{TuiKeyKind::Escape, '\0'});
     expect(app.mode() == SetupMode::Navigate && !app.should_quit(), "SetupApp Esc cancels ConfirmQuit");
 
-    // Test Rumble ('T') & Rumble toggle row (row 11)
+    // Test Rumble ('T') & Rumble toggle row (row 10)
     RumbleEvent r_ev = RumbleEvent::DoorHitMappy;
     snap.has_rumble = true;
     app.set_device_state(1, 0, snap, hints, preset);
@@ -463,7 +467,7 @@ void test_setup_app_workflows() {
                app.status_message().find("Low 56% / High 70%, 115 ms") != std::string::npos,
            "SetupApp 'T' triggers uniform rumble test when supported and enabled");
 
-    app.handle_key(TuiKeyEvent{TuiKeyKind::Down, '\0'});  // move to Rumble row (row 11)
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Down, '\0'});  // move to Rumble row (row 10)
     app.handle_key(TuiKeyEvent{TuiKeyKind::Right, '\0'});
     expect(!app.active_profile_view().rumble_enabled, "SetupApp Rumble row Right toggles rumble OFF");
     app.handle_key(TuiKeyEvent{TuiKeyKind::Char, 't'});
@@ -555,7 +559,6 @@ void test_rumble_specs_and_mappy_actor() {
 void test_combine_control_states() {
     ControlState kb;
     kb.p1_left = true;
-    kb.coin1 = true;
 
     ControlState joy;
     joy.p1_right = true;
@@ -564,7 +567,7 @@ void test_combine_control_states() {
 
     const ControlState combined = combine_control_states(kb, joy);
     expect(combined.p1_left && combined.p1_right && combined.p1_button &&
-               combined.coin1 && combined.start1 && !combined.start2,
+               combined.start1 && !combined.start2,
            "combine_control_states performs field-wise logical OR");
 
     // Releasing keyboard left must not drop joystick left.
@@ -672,7 +675,7 @@ def run_cli_and_pty_checks():
         check(non_tty.returncode == 2 and "TTY" in non_tty.stderr,
               "mappy-joystick interactive mode exits 2 on non-TTY stdin/stdout")
 
-        # Real PTY interactive test: navigate to Deadzone (Up wraps from row 0 to row 10),
+        # Real PTY interactive test: navigate to Deadzone (Up wraps from row 0 -> Rumble row 10 -> Deadzone row 9),
         # increment (+0.05), save (S), quit (Q).
         cfg_path.write_text(
             "version = 1\n"
@@ -681,6 +684,7 @@ def run_cli_and_pty_checks():
             "name = PTY Test Pad\n"
             "deadzone = 0.30\n"
             "p1_left = hat0:left, none\n"
+            "coin1 = btn6, none\n"
         )
         env = {**os.environ, "TERM": "xterm-256color", "SDL_JOYSTICK_DEVICE": "/dev/null"}
         pid_fd, slave_fd = pty.openpty()
@@ -708,7 +712,7 @@ def run_cli_and_pty_checks():
 
         try:
             initial_out = drain(0.25)
-            # Up twice (wrap from row 0 -> Rumble row 11 -> Deadzone row 10), Right (+0.05 -> 0.35), 's' (save), 'q' (quit)
+            # Up twice (wrap from row 0 -> Rumble row 10 -> Deadzone row 9), Right (+0.05 -> 0.35), 's' (save), 'q' (quit)
             os.write(pid_fd, b"\x1b[A")
             drain(0.08)
             os.write(pid_fd, b"\x1b[A")
@@ -729,8 +733,8 @@ def run_cli_and_pty_checks():
         saved_text = cfg_path.read_text()
         check(rc == 0 and b"Mappy Joystick Setup" in initial_out,
               f"mappy-joystick PTY interactive session renders and exits 0 (got {rc})")
-        check("deadzone = 0.35" in saved_text and not Path(str(cfg_path) + ".tmp").exists(),
-              "mappy-joystick PTY session saves updated deadzone = 0.35 atomically")
+        check("deadzone = 0.35" in saved_text and "coin1" not in saved_text and not Path(str(cfg_path) + ".tmp").exists(),
+              "mappy-joystick PTY session saves updated deadzone = 0.35 atomically and drops legacy coin1")
 
 
 def run_mappy_integration_checks():

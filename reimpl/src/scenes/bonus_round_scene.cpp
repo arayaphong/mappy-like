@@ -294,13 +294,11 @@ bool is_leap_blocked_by_wall(double wx, double uy, int dir) {
 void BonusRoundScene::start_bonus(int round_number,
                                   int score_1up,
                                   int high_score,
-                                  int credits,
                                   int reserve_lives,
                                   int bonus_lives_given) {
     hud_ = HudState{};
     hud_.score_1up = score_1up;
     hud_.high_score = std::max(high_score, score_1up);
-    hud_.credits = std::clamp(credits, 0, 99);
     hud_.round_number = std::clamp(round_number, 1, 99);
     course_round_ = hud_.round_number;
     hud_.reserve_lives = std::max(0, reserve_lives);
@@ -336,7 +334,7 @@ void BonusRoundScene::start_bonus(int round_number,
 }
 
 void BonusRoundScene::reset() {
-    start_bonus(3, 0, 20000, 0, 2, 0);
+    start_bonus(3, 0, 20000, 2, 0);
 }
 
 void BonusRoundScene::set_player_controls(const PlayerInput& raw_input) {
@@ -359,14 +357,6 @@ void BonusRoundScene::note_buttons(bool door, bool start1, bool start2) {
     } else if (door || start1 || start2) {
         secret_count_ = 0;
     }
-}
-
-void BonusRoundScene::add_coins(int count) {
-    if (count <= 0) {
-        return;
-    }
-    hud_.credits = std::clamp(hud_.credits + count, 0, 99);
-    pending_sfx_.emplace_back("sfx_coin");
 }
 
 void BonusRoundScene::test_pop_goro_balloon() {

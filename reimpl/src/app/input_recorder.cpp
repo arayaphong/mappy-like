@@ -42,9 +42,6 @@ void InputRecorder::record_step(uint64_t step, const ControlState& prev, const C
                 one(was, now, name);
             }
         };
-        pick(prev.coin1, curr.coin1, "coin1");
-        pick(prev.coin2, curr.coin2, "coin2");
-        pick(prev.service1, curr.service1, "service1");
         pick(prev.start1, curr.start1, "start1");
         pick(prev.start2, curr.start2, "start2");
         pick(prev.p1_left, curr.p1_left, "p1_left");

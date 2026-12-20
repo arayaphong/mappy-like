@@ -19,6 +19,44 @@
 
 ## บันทึก
 
+### 2026-12-20: ตัดระบบหยอดเหรียญเป็นโหมดเล่นฟรี (CREDIT ∞ / FREE PLAY)
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `5b06a26`
+**ทำอะไรไป**
+- เพิ่ม glyph `∞` (`U+221E`) ขนาด 8×8 ใน `tools/asset-rip.py` (`build_mappy_ttf`), สร้าง `assets/fonts/mappy.ttf` ใหม่ และอัปเดต digest ใน `tests/masters/assets.sha256` (เปลี่ยนเฉพาะบรรทัด `fonts/mappy.ttf`)
+- ตัดระบบหยอดเหรียญและตัวแปร `credits` ออกจาก `reimpl/src/` ทั้งหมด (ทั้งโหมดหน้าต่างและ `--headless`):
+  - `core/hud.{hpp,cpp}` แสดง `CREDIT ∞` (`\xE2\x88\x9E`), ลบ `HudState::credits`
+  - `scenes/boot_self_test_scene.{hpp,cpp}` เปลี่ยน `1 COIN  1 CREDIT` เป็น `FREE PLAY` และลบหัวข้อ `COIN    CREDIT`
+  - `scenes/credit_scene.{hpp,cpp}` แทน `enter_from_coin`/`add_coins` ด้วย `enter_from_attract`, ลบ `sfx_coin`, แสดง `1 PLAYER ONLY` เสมอ และเข้าสู่ `StartCountdown` เมื่อกด `Start1`
+  - `app/game_session.{hpp,cpp}`, `scenes/play_scene.{hpp,cpp}`, `scenes/bonus_round_scene.{hpp,cpp}`, `scenes/name_entry_scene.{hpp,cpp}` ให้กด `Start1` จาก Attract เข้า `CreditScene` → `Play` และจบเกม/กรอกชื่อเสร็จกลับเข้า `CreditScene` เสมอ
+  - ลบ `coin1`/`coin2`/`service1`/`coins_inserted` และคีย์ `5`/`C` ออกจาก `core/control_events.hpp`, `app/input_script.{hpp,cpp}`, `app/input_recorder.cpp`, `app/headless_runner.cpp`, `app/cli_options.cpp`, `main.cpp`
+- ตัด `JoyAction::Coin1` ออกจาก `reimpl/src/platform/joystick_config.{hpp,cpp}`, `reimpl/src/platform/joystick_input.cpp`, `reimpl/src/tui/setup_app.cpp` (ปรับ Wizard เป็น 5 ปุ่มหลัก, ย้ายเส้นคั่นปุ่มลัดหน้าต่างมาอิง `JoyAction::Reset`, ลบป้าย `[เหรียญ ]`) และ `reimpl/src/joy_setup_main.cpp` โดยให้ `parse_joystick_config()` ข้ามคีย์ `coin1` เดิมในไฟล์ `joystick.ini` เก่าโดยไม่ error และไม่เขียนกลับเมื่อบันทึก
+- อัปเดตชุดทดสอบและตัวแปลงสคริปต์: เพิ่ม `translate_master_events_for_reimpl()` ใน `tools/lib/cases.py` (แปลงเฉพาะ `coin1` ครั้งแรกเป็น `start1` โดยไม่แก้ `tests/masters/*.inputs`), ปรับ `tools/lib/intent_baseline.py`, `tools/transition-matrix.py` (`analyzer_v: 2`), `tests/check_trace_state.py`, `tests/check_joystick_setup.py` (เพิ่มเทสต์อ่าน `coin1` เดิมแล้วตัดออกตอนบันทึก, 5-step Wizard, ตรวจ PTY) และบันทึก `tests/intent/*.intent.jsonl.gz` ใหม่ครบทั้ง 57 เคส (`149,745` สเต็ป)
+- อัปเดตเอกสาร: `AGENTS.md`, `docs/roadmap.md`, `docs/pixel-diff-exceptions.md` (เพิ่มหมวด 8), `reimpl/README.md`, `docs/joystick-setup-plan.md`
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings ทั้ง `reimpl/mappy` และ `reimpl/mappy-joystick`)
+- `python3 tools/asset-rip.py`: ผ่าน (`Matches /home/arme/Projects/mappy-like/tests/masters/assets.sha256`)
+- ตรวจภาพจริงจาก `--headless --dump-frames` (`boot-self-test` สเต็ป 33, `title` สเต็ป 100, `credit` สเต็ป 1): `FREE PLAY` และ `CREDIT ∞` คมชัดและจัดวางตรงตำแหน่ง (ลบไฟล์ภาพชั่วคราวใน `/tmp/` แล้ว)
+- `./reimpl/mappy-joystick --dump-screen`: ผ่านกับไฟล์ `~/.config/mappy/joystick.ini` เดิมของผู้ใช้ ไม่มีแถว Coin หรือ `[เหรียญ ]` และเส้นคั่นปุ่มลัดหน้าต่างอยู่เหนือ `เริ่มฉากใหม่ (Reset: R)` ถูกต้อง
+- `make test-intent`: ผ่านครบทั้ง 6 ชุด (`exit 0`):
+  - `check_range_and_assets.py --clean-source-only`: ผ่านครบ `89` ไฟล์ C++
+  - `check_joystick_setup.py`: ผ่านครบทั้งหมด (รวมเทสต์ legacy `coin1`, 5-step Wizard, PTY save drop `coin1` และ headless determinism)
+  - `check_trace_state.py`: ผ่านครบทั้งหมด (รวม `--record-input` `coin-start` `12/12`, `name-entry` `322/322`, `fuzz-playtest`)
+  - `check_transition_matrix.py`: ผ่าน (`layer1_transitions: 81/81`, `layer1_input_guards: 30/30`, `layer2_equivalence_classes: 63/63`, `0` violations จาก 56 เคส)
+  - `check_intent_baseline.py`: ผ่านครบทั้งหมด (รวม fault injection สเต็ป 1659 ของ `replay-pilot-s5-bell`, media-free verify `57/57`)
+  - `tools/intent-check.py verify --all`: ผ่าน `57/57` (`149745` สเต็ป)
+- `git diff --check`: ผ่าน (รันตรวจก่อน commit)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- `make test-attract` (`tests/check_attract_replay.py`) ยังไม่ได้อัปเดตและไม่ผ่าน (ทั้ง 9 ช่วงมี hash ต่างจากก่อนสาขา `refactor` และ `demo_decisions_unused=4` ซึ่งตรวจแล้วตรงกับ `HEAD` เดิมก่อนแก้: `4` ที่สเต็ป `4582`) — คงไฟล์เดิมไว้ตามสถานะตั้งแต่สาขา `refactor` (2026-12-19)
+- ยังไม่ได้ให้เจ้าของงานลองเปิดเล่นจริงในหน้าต่างและกดปุ่มจอยจริง
+- ยังไม่ได้ push สาขา `joystick` ขึ้น `origin`
+**ข้อควรรู้**
+- ไฟล์ `~/.config/mappy/joystick.ini` เดิมของผู้ใช้ไม่ได้ถูกแก้ไข โหลดใช้งานได้ทันทีและบรรทัด `coin1` จะถูกลบออกอัตโนมัติเมื่อกด `S` บันทึกใน `mappy-joystick`
+- ไฟล์ `tests/masters/*.inputs` ไม่ถูกแก้ไข เพื่อให้ยังคงเป็นบันทึกดิบของ MAME master
+**งานถัดไป** รอเจ้าของงานลองเล่นจริงบนสาขา `joystick` แล้วสั่งขั้นตอนถัดไป (เช่น push ขึ้น `origin` หรือ merge เข้า `reimpl`/`main`)
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session 6bcb009e-9bfd-4a6d-b54b-9dc77577f559
+
 ### 2026-12-20: ใช้ค่า Rumble เดียวกันทุกเหตุการณ์ (Low 56% / High 70%, 115 ms)
 
 **สาขาและ commit ล่าสุด** `joystick` ที่ `10ba1e0`

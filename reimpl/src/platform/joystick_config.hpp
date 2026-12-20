@@ -13,7 +13,6 @@ enum class JoyAction : int {
     P1Left = 0,
     P1Right,
     P1Button,
-    Coin1,
     Start1,
     Start2,
     Reset,

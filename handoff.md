@@ -19,6 +19,27 @@
 
 ## บันทึก
 
+### 2026-12-20: ออกแบบและเขียนแผนแบ่ง 4 เฟสสำหรับโปรแกรมตั้งค่าจอยสติ๊กแบบ TUI (`docs/joystick-setup-plan.md`)
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `f5147e4`
+**ทำอะไรไป**
+- สำรวจระบบอินพุตของ `reimpl/` (`ControlState`, `compute_step_events`, `InputRecorder`, `run_windowed`, `cli_options`) และตรวจสอบการทำงานของ SDL2 (`2.32.76`) แบบไม่เปิดหน้าต่างในเทอร์มินัลร่วมกับจอยที่ต่ออยู่ในเครื่อง (`Generic X-Box pad`: 6 axes, 11 buttons, 1 hat)
+- ตกลงแนวทางหลักกับเจ้าของงานครบทั้ง 4 ข้อ (ไบนารีแยก C++17 + SDL2 `reimpl/mappy-joystick`, ตั้งค่าครบ 10 คำสั่ง × 2 ช่องอินพุตทั้งปุ่มเล่นเกมและปุ่มลัดหน้าต่าง, เก็บไฟล์หลายโปรไฟล์ตาม `SDL_JoystickGUID` ที่ `~/.config/mappy/joystick.ini` พร้อม `--joystick-config`, และแยกไม่กระทบโหมด `--headless`)
+- เขียนเอกสารแผนและสถาปัตยกรรมแบ่งเป็น 4 เฟสใน `docs/joystick-setup-plan.md`
+**ตรวจแล้ว**
+- `git status --short --branch` และ `git rev-parse --short HEAD`: สาขา `joystick` ที่ `f5147e4` (working tree สะอาดก่อนเริ่มแก้ไข)
+- ตรวจสอบ SDL2 (`2.32.76`) ผ่าน `ctypes` แบบไม่เปิด `SDL_INIT_VIDEO`: `SDL_Init(SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER)` คืน `0`, พบจอย `Generic X-Box pad` (`IsGameController: 1`, 6 axes, 11 buttons, 1 hat)
+- `git diff --check`: ผ่าน (รันยืนยันก่อน commit บันทึกนี้)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้เริ่มเขียนโค้ดของเฟส 1–4 (รอเจ้าของงานตรวจทานและอนุมัติแผนใน `docs/joystick-setup-plan.md` ก่อนเริ่มเฟส 1)
+- ยังไม่ได้ push สาขา `joystick` ขึ้น `origin` (รอเจ้าของงานสั่ง)
+**ข้อควรรู้**
+- จอยสมัยใหม่ที่มีไกปืนแอนะล็อก L2/R2 (เช่น Xbox pad) มีค่าพักของแกนอยู่ที่ `-32768` ไม่ใช่ `0` ในเฟส 1–2 จึงต้องใช้การจับสัญญาณเทียบค่าพักเริ่มต้น (Resting-Baseline Capture) ตามที่ระบุในแผนเพื่อไม่ให้แกนไกปืนลั่นผูกเองทันทีที่กดเข้าโหมดจับปุ่ม
+- โค้ดทุกไฟล์ที่จะเพิ่มใต้ `reimpl/src/` ต้องปราศจากคำต้องห้ามของ `tests/check_range_and_assets.py --clean-source-only` (เช่น ห้ามใช้คำว่า `arcade` หรือระบุเวลาเป็น `N frames`)
+**งานถัดไป** รอเจ้าของงานตรวจทานแผนใน `docs/joystick-setup-plan.md` และสั่งเริ่มลงมือทำ **เฟส 1**
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session cfb49157-3705-4465-8f7c-a907dd67c8f5
+
 ### 2026-12-20: Push `intent-baseline`, merge เข้า `main`, ซิงก์และ push ครบทุกสาขา (`main`, `refactor`, `reimpl`, `intent-baseline`)
 
 **สาขาและ commit ล่าสุด** `main`, `refactor`, `reimpl`, และ `intent-baseline` ที่ `171633d` (merge `intent-baseline` `6f4b36a` เข้า `main` `9d3d239`)

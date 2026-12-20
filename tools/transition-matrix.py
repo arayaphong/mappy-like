@@ -1164,7 +1164,7 @@ def run_case_analysis(case, program, spec, spec_hash, prog_hash, use_cache=True)
         "master_start": off,
         "prog_hash": prog_hash,
         "spec_hash": spec_hash,
-        "analyzer_v": 2,
+        "analyzer_v": 3,
     }
     cache_key = hashlib.sha256(json.dumps(cache_key_obj, sort_keys=True).encode()).hexdigest()
     cache_file = CACHE_DIR / f"{name}-{cache_key[:16]}.json"

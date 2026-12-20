@@ -32,7 +32,7 @@ public:
     void reset() override;
 
     void set_player_controls(const PlayerInput& raw_input, bool door_pressed_edge);
-    void note_buttons(bool door, bool start1, bool start2);
+    void note_buttons(bool door, bool start1);
 
     int high_score() const {
         return (phase_ == Phase::BonusRound) ? bonus_scene_.high_score() : world_.hud().high_score;

@@ -79,7 +79,7 @@ def translate_master_events_for_reimpl(raw_lines, master_start=410):
                 coin1_waiting_release = False
                 events.append((step, f"{step} start1 release"))
             continue
-        if btn in ("coin2", "service1"):
+        if btn in ("coin2", "service1", "start2", "p2_left", "p2_right", "p2_button"):
             continue
         events.append((step, f"{step} {btn} {action}"))
     return events

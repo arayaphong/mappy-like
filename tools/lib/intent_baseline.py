@@ -71,7 +71,7 @@ def build_case_run_spec(case):
             for raw in ne_inputs.read_text().splitlines():
                 parts = raw.split("#", 1)[0].split()
                 if len(parts) == 3 and int(parts[0]) >= 14000:
-                    if parts[1] in ("coin1", "coin2", "service1"):
+                    if parts[1] in ("coin1", "coin2", "service1", "start2", "p2_left", "p2_right", "p2_button"):
                         continue
                     step = int(parts[0]) - off
                     if step >= 0:
@@ -79,7 +79,7 @@ def build_case_run_spec(case):
         for raw in case.get("extra_inputs") or []:
             parts = str(raw).split("#", 1)[0].split()
             if len(parts) == 3:
-                if parts[1] in ("coin1", "coin2", "service1"):
+                if parts[1] in ("coin1", "coin2", "service1", "start2", "p2_left", "p2_right", "p2_button"):
                     continue
                 step = int(parts[0]) - off
                 if step >= 0:

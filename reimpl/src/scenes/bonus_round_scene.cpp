@@ -194,7 +194,7 @@ constexpr int kTallyTotalLineStep = 423;
 constexpr int kTallyTotalPointsStep = 444;
 constexpr int kTallyAwardStep = 486;
 constexpr int kTallySecretStep = 486;
-constexpr int kSecretComplete = 9;
+constexpr int kSecretComplete = 6;
 constexpr int kSecretRound = 11;
 constexpr int kTallyNextRoundStep = 577;
 constexpr int kTallyClearStep = 578;  // text gone, the icons (sprites) shown one step more
@@ -341,20 +341,23 @@ void BonusRoundScene::set_player_controls(const PlayerInput& raw_input) {
     live_move_x_ = raw_input.move_x;
 }
 
-void BonusRoundScene::note_buttons(bool door, bool start1, bool start2) {
-    // A secret sequence during play: the door button 3 times, 1P start 3 times, 2P start 3 times.
-    // Any other press starts it again; one more 2P start after the ninth spoils it too.
+void BonusRoundScene::note_buttons(bool door, bool start1) {
+    // A secret sequence during play: the door button 3 times, then Start 3 times.
+    // Any wrong press resets it; an extra press after the sixth cancels it too.
     if (phase_ != Phase::Playing) {
         return;
     }
-    if (secret_count_ > kSecretComplete) {
-        secret_count_ = 0;
+    if (secret_count_ >= kSecretComplete) {
+        if (door || start1) {
+            secret_count_ = 0;
+        }
         return;
     }
-    const bool expected = (secret_count_ < 3) ? door : (secret_count_ < 6) ? start1 : start2;
-    if (expected) {
+    const bool expected = (secret_count_ < 3) ? door : start1;
+    const bool unexpected = (secret_count_ < 3) ? start1 : door;
+    if (expected && !unexpected) {
         ++secret_count_;
-    } else if (door || start1 || start2) {
+    } else if (door || start1) {
         secret_count_ = 0;
     }
 }

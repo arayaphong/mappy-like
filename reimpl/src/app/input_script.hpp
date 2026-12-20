@@ -16,13 +16,9 @@ class InputScript {
 public:
     enum class Button {
         Start1,
-        Start2,
         P1Left,
         P1Right,
         P1Button,
-        P2Left,
-        P2Right,
-        P2Button,
     };
 
     struct Event {

@@ -2,6 +2,7 @@
 """Tests for reimpl --trace-state, --trace-intent, --record-input and tools/fuzz-playtest.py."""
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -181,10 +182,90 @@ def check_fuzz_playtest_tool():
               f"goro_no_freeze_r4 passes with no known failures listed (got {statuses.get('goro_no_freeze_r4')})")
 
 
+def check_single_player_and_menu_controls():
+    with tempfile.TemporaryDirectory(prefix="single-player-ctrl-") as td:
+        td_path = Path(td)
+
+        def run_trace(lines, frames, extra_args=(), trace_intent=False, env_extra=None):
+            inp = td_path / "in.txt"
+            out = td_path / ("intent.jsonl" if trace_intent else "state.jsonl")
+            inp.write_text("".join(f"{line}\n" for line in lines))
+            flag = "--trace-intent" if trace_intent else "--trace-state"
+            env = {**os.environ, **(env_extra or {})}
+            proc = subprocess.run(
+                [str(REIMPL_BIN), "--headless", str(frames), "--input", str(inp), flag, str(out), *extra_args],
+                capture_output=True, text=True, timeout=60, env=env,
+            )
+            check(proc.returncode == 0, f"control test run succeeds (exit {proc.returncode}, args={extra_args})")
+            return [json.loads(raw) for raw in out.read_text().splitlines()] if out.exists() else []
+
+        # 1. Door button acts as Start on Attract -> CreditScene -> StoryIntro -> Play.
+        door_start_rows = run_trace(
+            [
+                "395 p1_button press", "399 p1_button release",
+                "460 p1_button press", "464 p1_button release",
+            ],
+            740,
+        )
+        check(
+            len(door_start_rows) == 740
+            and door_start_rows[396]["mode"] == "credit"
+            and door_start_rows[465]["mode"] == "story_intro"
+            and door_start_rows[729]["mode"] == "play",
+            "p1_button advances Attract -> credit -> story_intro -> play",
+        )
+
+        # 2. During Play, start1 does NOT open doors; p1_button DOES open a door.
+        base_start = [
+            "395 start1 press", "399 start1 release",
+            "460 start1 press", "464 start1 release",
+        ]
+        poke_door = {"MAPPY_TEST_POKE": "1000:stand=200,240,1"}
+        start_only = run_trace(base_start + ["1002 start1 press", "1006 start1 release"], 1020, env_extra=poke_door)
+        door_press = run_trace(base_start + ["1002 p1_button press", "1006 p1_button release"], 1020, env_extra=poke_door)
+        def target_door_opened(rows):
+            return any(
+                d["x"] == 208.0 and d["y"] == 232.0 and (d["opening"] or d["open"] or d["mappy_req"])
+                for r in rows[1002:]
+                for d in r["doors"]
+            )
+
+        start_opened = target_door_opened(start_only)
+        door_opened = target_door_opened(door_press)
+        check(not start_opened and door_opened,
+              f"start1 does not open doors in Play while p1_button does (start_opened={start_opened}, door_opened={door_opened})")
+
+        # 3. Bonus Round 11 secret sequence: door x3 -> start1 x3 shows secret text; 7th press cancels it.
+        secret_ok_seq = [
+            "440 p1_button press", "443 p1_button release",
+            "446 p1_button press", "449 p1_button release",
+            "452 p1_button press", "455 p1_button release",
+            "460 start1 press", "463 start1 release",
+            "466 start1 press", "469 start1 release",
+            "472 start1 press", "475 start1 release",
+        ]
+        secret_cancel_seq = secret_ok_seq + ["480 start1 press", "483 start1 release"]
+
+        def has_secret_text(rows):
+            for r in rows:
+                if r["state"].get("bonus_phase") == "bonus_tally":
+                    texts = {t["text"] for t in r["draw"]["fg_texts"]}
+                    if "© 1983 NAMCO" in texts and "ALL RIGHTS RESERVED" in texts:
+                        return True
+            return False
+
+        ok_rows = run_trace(secret_ok_seq, 2020, ("--scene", "bonus", "--round", "11"), trace_intent=True)
+        cancel_rows = run_trace(secret_cancel_seq, 2020, ("--scene", "bonus", "--round", "11"), trace_intent=True)
+        check(has_secret_text(ok_rows) and not has_secret_text(cancel_rows),
+              f"bonus round 11 secret triggers on door x3 + start1 x3 and cancels on 7th press "
+              f"(ok={has_secret_text(ok_rows)}, cancel={has_secret_text(cancel_rows)})")
+
+
 def main():
     check_reimpl_trace_state()
     check_reimpl_trace_intent()
     check_record_input()
+    check_single_player_and_menu_controls()
     check_fuzz_playtest_tool()
     if failures:
         print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)

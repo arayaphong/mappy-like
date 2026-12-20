@@ -147,7 +147,7 @@ void GameSession::step(double dt_sec, const ControlStepEvents& ev) {
     cat_side_script::advance_step();
     switch (mode_) {
         case Mode::Attract:
-            if (ev.start1_pressed && can_interrupt_attract()) {
+            if ((ev.start1_pressed || ev.p1_door_pressed) && can_interrupt_attract()) {
                 credit_scene_.set_high_score(high_score_);
                 credit_scene_.enter_from_attract(last_game_score_);
                 mode_ = Mode::Credit;
@@ -157,7 +157,7 @@ void GameSession::step(double dt_sec, const ControlStepEvents& ev) {
             break;
 
         case Mode::Credit: {
-            if (ev.start1_pressed && credit_scene_.try_begin_start_1p()) {
+            if ((ev.start1_pressed || ev.p1_door_pressed) && credit_scene_.try_begin_start_1p()) {
                 return;
             }
             const double rem = credit_scene_.advance(dt_sec);
@@ -186,7 +186,7 @@ void GameSession::step(double dt_sec, const ControlStepEvents& ev) {
 
         case Mode::Play: {
             play_scene_.set_player_controls(ev.p1_input, ev.p1_door_pressed);
-            play_scene_.note_buttons(ev.p1_door_pressed, ev.start1_pressed, ev.start2_pressed);
+            play_scene_.note_buttons(ev.p1_door_pressed, ev.start1_pressed);
             const double rem = play_scene_.advance(dt_sec);
             high_score_ = std::max(high_score_, play_scene_.high_score());
             if (play_scene_.is_finished()) {

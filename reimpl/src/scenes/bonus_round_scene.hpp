@@ -27,7 +27,7 @@ public:
     void reset() override;
 
     void set_player_controls(const PlayerInput& raw_input);
-    void note_buttons(bool door, bool start1, bool start2);
+    void note_buttons(bool door, bool start1);
     // Test hook: pop Goro's balloon now, as if Mappy had reached it (only while playing).
     void test_pop_goro_balloon();
     void test_pop_red_balloons(int count, bool count_goro);

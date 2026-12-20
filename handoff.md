@@ -19,6 +19,39 @@
 
 ## บันทึก
 
+### 2026-12-20: ใช้ปุ่มเปิดประตูแทน Start บนหน้าเมนู, ตัดระบบ 2P ออกทั้งหมด และปรับ Easter egg โบนัสเป็น 6 จังหวะ
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `340ff30`
+**ทำอะไรไป**
+- ให้ปุ่มเปิดประตู (`p1_button`: `Space` / `Z` / `LCtrl` / ปุ่ม Door บนจอย) ใช้แทน `Start` ได้บนหน้า Attract (`title`/`starring`/`howto`/`demo-play`/`top5` หลังจบ `boot-self-test`) และหน้า `CreditScene` (`PUSH START BUTTON`) ใน `reimpl/src/app/game_session.cpp` โดยคงกติกาให้ `start1` ไม่เปิดประตูระหว่างเล่น (กันไว้รองรับเมนู Pause ในอนาคต)
+- ตัดระบบผู้เล่นคนที่ 2 (`2P`, `start2`, `p2_left`, `p2_right`, `p2_button`, `SDLK_2`) ออกจาก `reimpl/src/core/control_events.hpp`, `reimpl/src/app/input_script.{hpp,cpp}`, `reimpl/src/app/input_recorder.cpp`, `reimpl/src/app/cli_options.cpp`, `reimpl/src/main.cpp` โดยคงข้อความหน้าจอต้นฉบับทั้งหมด (`1 PLAYER ONLY`, `PLAYER 1 READY!`, `PLAYER 1 GAME OVER`, `1UP`, `FREE PLAY`, `CREDIT ∞`) ไว้ตามเดิม
+- ตัด `JoyAction::Start2` และป้าย `[2P ]` ออกจาก `reimpl/src/platform/joystick_config.{hpp,cpp}`, `reimpl/src/platform/joystick_input.cpp`, `reimpl/src/tui/setup_app.cpp` และ `reimpl/src/joy_setup_main.cpp`:
+  - เหลือ **4 ปุ่มหลัก** (`เดินซ้าย`, `เดินขวา`, `เปิด/ปิดประตู (Door / OK)`, `เริ่มเกม (Start)`) + **4 ปุ่มลัดหน้าต่าง** = **8 คำสั่ง** และ Quick Setup Wizard เหลือ **4 ขั้น**
+  - ปรับป้าย preview ใน TUI เป็น `[ประตู ] [START ]` และให้ `parse_joystick_config()` ข้ามคีย์ `start2` เดิมในไฟล์ `joystick.ini` เก่า (คู่กับ `coin1`) โดยไม่ error และไม่เขียนกลับตอนกด `S` บันทึก
+- ปรับ Easter egg ลับในรอบโบนัส Round 11 (`reimpl/src/scenes/bonus_round_scene.{hpp,cpp}`, `reimpl/src/scenes/play_scene.{hpp,cpp}`) จาก 9 จังหวะ (`ประตู ×3 → Start1 ×3 → Start2 ×3`) เหลือ **6 จังหวะ (`ประตู ×3 → Start ×3`)** โดยกดผิดลำดับหรือกดเกินหลังครบ 6 ครั้งจะรีเซ็ต
+- อัปเดตตัวแปลงสคริปต์และชุดทดสอบ: `tools/lib/cases.py` และ `tools/lib/intent_baseline.py` กรอง `start2`/`p2_*` ออก (ไม่แก้ไฟล์ดิบ `tests/masters/*.inputs`), bump `analyzer_v: 3` ใน `tools/transition-matrix.py`, อัปเดต `tests/check_joystick_setup.py` (conflict กับ `Reset`, legacy `coin1`/`start2`, 4-step Wizard, PTY), เพิ่ม `check_single_player_and_menu_controls()` ใน `tests/check_trace_state.py` และบันทึก `tests/intent/*.intent.jsonl.gz` ใหม่ (เปลี่ยนเฉพาะ `bonus-secret-r11` และ `replay-wander` จากทั้ง 57 เคส)
+- อัปเดตเอกสาร: `AGENTS.md`, `docs/pixel-diff-exceptions.md` (หมวด 8), `reimpl/README.md`, `docs/joystick-setup-plan.md`
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings ทั้ง `reimpl/mappy` และ `reimpl/mappy-joystick`)
+- `./reimpl/mappy-joystick --dump-screen`: ผ่านกับ `~/.config/mappy/joystick.ini` เดิมของผู้ใช้ แสดง 4 ปุ่มหลัก (`เริ่มเกม (Start)` ยังผูก `btn7`), เส้นคั่นปุ่มลัดอยู่เหนือ `เริ่มฉากใหม่ (Reset: R)` และแถบ preview เป็น `[ประตู ] [START ]`
+- `make test-intent`: ผ่านครบทั้ง 6 ชุด (`exit 0`):
+  - `check_range_and_assets.py --clean-source-only`: ผ่านครบ `89` ไฟล์ C++
+  - `check_joystick_setup.py`: ผ่านครบทั้งหมด (รวม legacy `coin1`/`start2`, 4-step Wizard, PTY save drop ทั้งคู่, headless determinism)
+  - `check_trace_state.py`: ผ่านครบทั้งหมด (รวม `p1_button` เข้า `credit`/`story_intro`/`play`, `start1` ไม่เปิดประตู `(208.0, 232.0)` ขณะที่ `p1_button` เปิดได้, Easter egg Round 11 ติดที่ 6 จังหวะและยกเลิกเมื่อกดครั้งที่ 7)
+  - `check_transition_matrix.py`: ผ่าน (`layer1_transitions: 81/81`, `layer1_input_guards: 30/30`, `layer2_equivalence_classes: 63/63`, `0` violations จาก 56 เคส)
+  - `check_intent_baseline.py`: ผ่านครบทั้งหมด (รวม fault injection สเต็ป 1659 ของ `replay-pilot-s5-bell`, media-free verify `57/57`)
+  - `tools/intent-check.py verify --all`: ผ่าน `57/57` (`149745` สเต็ป)
+- `git diff --check`: ผ่าน (รันตรวจก่อน commit)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ให้เจ้าของงานลองเล่นจริงในหน้าต่างและกดจอยสติ๊กจริง
+- ยังไม่ได้ push สาขา `joystick` ขึ้น `origin`
+**ข้อควรรู้**
+- ในบรรดา 57 intent baselines มีเพียง `bonus-secret-r11` (กรอง `start2` ออกจากรหัสลับ) และ `replay-wander` (เฟรม `4341` กด `p1_button` ตรงกับหน้า `CreditScene` หลังจบเกมจึงเริ่มรอบใหม่ทันที) ที่เปลี่ยน
+- ไฟล์ `~/.config/mappy/joystick.ini` เดิมของผู้ใช้ไม่ได้ถูกแก้ไข โหลดได้ทันทีและจะตัด `coin1`/`start2` ออกอัตโนมัติเมื่อกด `S` บันทึก
+**งานถัดไป** รอเจ้าของงานทดลองเล่นจริงบนสาขา `joystick` (หรือทำเมนู Pause ด้วยปุ่ม `Start` ในรอบถัดไปตามแผน) แล้วสั่ง push / merge
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session 6bcb009e-9bfd-4a6d-b54b-9dc77577f559
+
 ### 2026-12-20: ตัดระบบหยอดเหรียญเป็นโหมดเล่นฟรี (CREDIT ∞ / FREE PLAY)
 
 **สาขาและ commit ล่าสุด** `joystick` ที่ `5b06a26`

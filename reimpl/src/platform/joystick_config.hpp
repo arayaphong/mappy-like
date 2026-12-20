@@ -14,7 +14,6 @@ enum class JoyAction : int {
     P1Right,
     P1Button,
     Start1,
-    Start2,
     Reset,
     NextScene,
     ToggleLoop,

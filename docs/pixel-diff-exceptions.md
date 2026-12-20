@@ -62,9 +62,10 @@
 - **พฤติกรรมของ `reimpl/`:** เจ้าของงานตกลงตัดระบบหยอดเหรียญออกทั้งหมด (ทั้งโหมดหน้าต่าง, `--headless` และ `mappy-joystick`) เพื่อเป็นโหมดเล่นฟรีตลอด:
   - หน้าเปิดเครื่อง `BootSelfTest` แสดง `FREE PLAY` แทน `1 COIN  1 CREDIT`
   - แถบล่าง HUD แสดง `CREDIT ∞` ตลอด (เพิ่ม glyph 8×8 สำหรับ `U+221E` ลงใน `assets/fonts/mappy.ttf` ผ่าน `tools/asset-rip.py`)
-  - กด `Start1` (`1` / `Enter` / ปุ่ม `Start` บนจอย) จากหน้า Attract (หลังจบ `boot-self-test`) เพื่อเข้า `CreditScene` โดยไม่มีเสียง `sfx_coin` และแสดง `1 PLAYER ONLY` เสมอ จากนั้นกด `Start1` อีกครั้งเพื่อเข้า `StoryIntro` → เล่นเกม
+  - กด `Start1` (`1` / `Enter` / ปุ่ม `Start` บนจอย) หรือปุ่มเปิดประตู (`p1_button`: `Space` / `Z` / `LCtrl` / ปุ่ม Door บนจอย) จากหน้า Attract (หลังจบ `boot-self-test`) เพื่อเข้า `CreditScene` โดยไม่มีเสียง `sfx_coin` และแสดง `1 PLAYER ONLY` เสมอ จากนั้นกด `Start1` หรือ `p1_button` อีกครั้งเพื่อเข้า `StoryIntro` → เล่นเกม (ระหว่างเล่น `Start1` ไม่ใช้เปิดประตู เพื่อกันไว้รองรับเมนู Pause ในอนาคต)
+  - ตัดระบบผู้เล่นคนที่ 2 (`2P` / `start2` / `p2_*`) ออกจากเกมและ `mappy-joystick` ทั้งหมด (คงข้อความหน้าจอต้นฉบับอย่าง `1 PLAYER ONLY`, `PLAYER 1 READY!`, `PLAYER 1 GAME OVER`, `1UP` ไว้) และปรับ Easter egg ลับในรอบโบนัส Round 11 จาก 9 จังหวะเป็น 6 จังหวะ (`ประตู ×3 → Start ×3`)
   - เมื่อ `GameOver` หรือกรอกชื่อ `NameEntryScene` เสร็จ เกมจะกลับเข้า `CreditScene` ทันทีเพื่อให้กดเริ่มรอบใหม่ได้โดยไม่ต้องหยอดเหรียญ
-- **อาการที่เห็นใน `pixel-diff`:** หน้า `BootSelfTest` ต่างตรงข้อความ `FREE PLAY`, แถบล่าง HUD ต่างเป็น `CREDIT ∞`, การเข้า `CreditScene` ไม่มี `sfx_coin` และหลังจบเกมจะกลับเข้า `CreditScene` แทนหน้า `title` (`tools/lib/cases.py` แปลงเฉพาะ `coin1` ครั้งแรกจากไฟล์สคริปต์ master เป็น `start1` เพื่อให้ชุดตรวจสถานะและ `intent-check` วิ่งตามจังหวะเดิมครบทั้ง 57 เคส)
+- **อาการที่เห็นใน `pixel-diff`:** หน้า `BootSelfTest` ต่างตรงข้อความ `FREE PLAY`, แถบล่าง HUD ต่างเป็น `CREDIT ∞`, การเข้า `CreditScene` ไม่มี `sfx_coin`, รหัสลับโบนัส Round 11 ไม่ต้องใช้ `start2` และหลังจบเกมจะกลับเข้า `CreditScene` แทนหน้า `title` (`tools/lib/cases.py` แปลงเฉพาะ `coin1` ครั้งแรกจากไฟล์สคริปต์ master เป็น `start1` และกรอง `start2`/`p2_*` ออก เพื่อให้ชุดตรวจสถานะและ `intent-check` วิ่งตามจังหวะเดิมครบทั้ง 57 เคส)
 
 ---
 

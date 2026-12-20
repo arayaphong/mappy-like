@@ -12,20 +12,12 @@ namespace {
 bool parse_button(const std::string& token, InputScript::Button& out) {
     if (token == "start1") {
         out = InputScript::Button::Start1;
-    } else if (token == "start2") {
-        out = InputScript::Button::Start2;
     } else if (token == "p1_left") {
         out = InputScript::Button::P1Left;
     } else if (token == "p1_right") {
         out = InputScript::Button::P1Right;
     } else if (token == "p1_button") {
         out = InputScript::Button::P1Button;
-    } else if (token == "p2_left") {
-        out = InputScript::Button::P2Left;
-    } else if (token == "p2_right") {
-        out = InputScript::Button::P2Right;
-    } else if (token == "p2_button") {
-        out = InputScript::Button::P2Button;
     } else {
         return false;
     }
@@ -119,9 +111,6 @@ ControlStepEvents InputScript::step_events(uint64_t step_index) {
             case Button::Start1:
                 held_.start1 = ev.pressed;
                 break;
-            case Button::Start2:
-                held_.start2 = ev.pressed;
-                break;
             case Button::P1Left:
                 held_.p1_left = ev.pressed;
                 break;
@@ -131,14 +120,9 @@ ControlStepEvents InputScript::step_events(uint64_t step_index) {
             case Button::P1Button:
                 held_.p1_button = ev.pressed;
                 break;
-            case Button::P2Left:
-            case Button::P2Right:
-            case Button::P2Button:
-                break;
         }
         const ControlStepEvents delta = compute_step_events(prev, held_);
         acc.start1_pressed = acc.start1_pressed || delta.start1_pressed;
-        acc.start2_pressed = acc.start2_pressed || delta.start2_pressed;
         acc.p1_door_pressed = acc.p1_door_pressed || delta.p1_door_pressed;
         acc.p1_input.action_door = acc.p1_input.action_door || delta.p1_input.action_door;
     }

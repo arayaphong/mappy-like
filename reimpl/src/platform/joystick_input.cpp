@@ -178,7 +178,6 @@ EvaluatedJoyActions JoyProfileEvaluator::evaluate(const JoyProfile& profile,
     out.controls.p1_right = out.active[right_idx];
     out.controls.p1_button = out.active[static_cast<std::size_t>(JoyAction::P1Button)];
     out.controls.start1 = out.active[static_cast<std::size_t>(JoyAction::Start1)];
-    out.controls.start2 = out.active[static_cast<std::size_t>(JoyAction::Start2)];
 
     out.shortcuts.reset = out.active[static_cast<std::size_t>(JoyAction::Reset)];
     out.shortcuts.next_scene = out.active[static_cast<std::size_t>(JoyAction::NextScene)];

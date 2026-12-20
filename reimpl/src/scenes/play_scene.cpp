@@ -382,9 +382,9 @@ void PlayScene::set_player_controls(const PlayerInput& raw_input, bool door_pres
     }
 }
 
-void PlayScene::note_buttons(bool door, bool start1, bool start2) {
+void PlayScene::note_buttons(bool door, bool start1) {
     if (phase_ == Phase::BonusRound) {
-        bonus_scene_.note_buttons(door, start1, start2);
+        bonus_scene_.note_buttons(door, start1);
     }
 }
 

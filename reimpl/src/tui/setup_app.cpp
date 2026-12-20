@@ -13,12 +13,11 @@ namespace mappy {
 
 namespace {
 
-constexpr std::array<JoyAction, 5> kWizardOrder = {
+constexpr std::array<JoyAction, 4> kWizardOrder = {
     JoyAction::P1Left,
     JoyAction::P1Right,
     JoyAction::P1Button,
     JoyAction::Start1,
-    JoyAction::Start2,
 };
 
 struct AnsiTheme {
@@ -742,9 +741,8 @@ std::string SetupApp::render(int cols, int /*rows*/, bool ansi_color) const {
         dir = std::string(th.green) + "  RIGHT ►" + th.reset;
     }
     std::string door = evaluated_.controls.p1_button ? (std::string(th.green) + "[ประตู●]" + th.reset) : "[ประตู ]";
-    std::string st1 = evaluated_.controls.start1 ? (std::string(th.green) + "[1P●]" + th.reset) : "[1P ]";
-    std::string st2 = evaluated_.controls.start2 ? (std::string(th.green) + "[2P●]" + th.reset) : "[2P ]";
-    box_line(" ทดสอบเกม: [ " + dir + " ]  " + door + " " + st1 + " " + st2);
+    std::string st1 = evaluated_.controls.start1 ? (std::string(th.green) + "[START●]" + th.reset) : "[START ]";
+    box_line(" ทดสอบเกม: [ " + dir + " ]  " + door + " " + st1);
 
     // Status & footer
     hline("├", "─", "┤");

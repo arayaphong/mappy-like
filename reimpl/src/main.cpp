@@ -67,9 +67,6 @@ void update_control_key(SDL_Keycode key, bool down, mappy::ControlState& st) {
         case SDLK_KP_ENTER:
             st.start1 = down;
             break;
-        case SDLK_2:
-            st.start2 = down;
-            break;
         case SDLK_LEFT:
         case SDLK_a:
             st.p1_left = down;

@@ -24,11 +24,12 @@ void print_usage(std::ostream& out, const char* argv0) {
         << "  --dump-screen                Render one plain-text TUI screen and exit\n\n"
         << "Interactive keys:\n"
         << "  Up/Down (k/j)      Select action or Deadzone row\n"
-        << "  Left/Right (h/l)   Switch Primary/Secondary column, or adjust Deadzone\n"
-        << "  Enter              Capture a joystick button, hat, or axis\n"
+        << "  Left/Right (h/l)   Switch Primary/Secondary column, adjust Deadzone, or toggle Rumble\n"
+        << "  Enter              Capture a joystick button, hat, or axis (or toggle Rumble row)\n"
         << "  Delete/Backspace   Clear selected binding\n"
         << "  W                  Run Quick Setup Wizard for the 6 core controls\n"
         << "  P                  Load standard SDL GameController preset\n"
+        << "  T                  Test controller rumble (cycles all 5 rumble profiles)\n"
         << "  [ / ]              Cycle connected joysticks\n"
         << "  S                  Save configuration atomically\n"
         << "  Q / Esc            Quit (prompts if unsaved changes exist)\n";
@@ -86,6 +87,7 @@ int run_list_devices() {
         std::cout << "[" << i << "] " << s.name
                   << " guid=" << s.guid
                   << " game_controller=" << (s.is_game_controller ? "yes" : "no")
+                  << " rumble=" << (s.has_rumble ? "yes" : "no")
                   << " axes=" << s.axes.size()
                   << " buttons=" << s.buttons.size()
                   << " hats=" << s.hats.size() << "\n";
@@ -200,6 +202,12 @@ int main(int argc, char** argv) {
             app.update_joystick(mgr.capture_raw_snapshot());
         }
 
+        mappy::RumbleEvent test_ev = mappy::RumbleEvent::TrampolineBounce1;
+        if (app.consume_test_rumble_request(test_ev)) {
+            (void)mgr.trigger_rumble(test_ev, false);
+            need_redraw = true;
+        }
+
         mappy::JoystickConfig to_save;
         if (app.consume_save_request(to_save)) {
             std::string save_err;
@@ -224,6 +232,7 @@ int main(int argc, char** argv) {
         }
     }
 
+    mgr.stop_rumble();
     term.leave();
     return 0;
 }

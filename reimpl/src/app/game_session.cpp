@@ -293,6 +293,15 @@ void GameSession::drain_sfx(std::vector<std::string>& out) {
     pending_sfx_.clear();
 }
 
+void GameSession::drain_rumble(std::vector<RumbleEvent>& out) {
+    if (mode_ == Mode::Play) {
+        play_scene_.drain_rumble(out);
+        return;
+    }
+    std::vector<RumbleEvent> discarded;
+    play_scene_.drain_rumble(discarded);
+}
+
 bool GameSession::is_attract_cycle_finished() const {
     return mode_ == Mode::Attract && attract_.is_finished();
 }

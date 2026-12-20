@@ -58,6 +58,7 @@ struct JoyProfile {
     std::string guid;
     std::string name;
     double deadzone = kDefaultDeadzone;
+    bool rumble_enabled = true;
     // Column 0 = Primary binding, Column 1 = Secondary binding.
     std::array<std::array<JoyBinding, 2>, kJoyActionCount> bindings{};
 

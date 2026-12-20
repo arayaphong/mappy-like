@@ -1056,4 +1056,8 @@ void MansionWorld::drain_sfx(std::vector<std::string>& out) {
     pending_sfx_.clear();
 }
 
+void MansionWorld::drain_rumble(std::vector<RumbleEvent>& out) {
+    mappy_.drain_rumble(out);
+}
+
 }  // namespace mappy

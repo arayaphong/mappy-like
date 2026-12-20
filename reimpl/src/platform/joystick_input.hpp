@@ -2,6 +2,7 @@
 #define MAPPY_REIMPL_PLATFORM_JOYSTICK_INPUT_HPP
 
 #include "core/control_events.hpp"
+#include "core/rumble_events.hpp"
 #include "platform/joystick_config.hpp"
 
 #include <SDL.h>
@@ -33,6 +34,7 @@ struct RawJoystickSnapshot {
     std::string guid;
     std::string name;
     bool is_game_controller = false;
+    bool has_rumble = false;
     std::vector<bool> buttons;
     std::vector<uint8_t> hats;
     std::vector<int16_t> axes;
@@ -103,6 +105,11 @@ public:
     JoyBinding active_auto_dpad_right() const;
     JoyProfile build_default_profile_for_device(int index = -1) const;
 
+    bool active_has_rumble() const;
+    bool is_active_rumble_enabled() const;
+    bool trigger_rumble(RumbleEvent ev, bool respect_config = true);
+    void stop_rumble();
+
     EvaluatedJoyActions poll_active();
 
 private:
@@ -113,6 +120,7 @@ private:
         std::string guid;
         std::string name;
         bool is_game_controller = false;
+        bool has_rumble = false;
         JoyBinding auto_dpad_left{JoyBindKind::Hat, 0, JoyHatDir::Left, 1};
         JoyBinding auto_dpad_right{JoyBindKind::Hat, 0, JoyHatDir::Right, 1};
         ControllerHintMap hints;

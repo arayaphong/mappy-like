@@ -19,6 +19,40 @@
 
 ## บันทึก
 
+### 2026-12-20: เพิ่มระบบสั่นจอยสติ๊ก (Rumble) 5 รูปแบบพร้อมตัวเลือกเปิด/ปิดและปุ่มทดสอบ `T` ใน `mappy-joystick`
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `a63cfb3`
+**ทำอะไรไป**
+- สร้าง `reimpl/src/core/rumble_events.hpp` นิยามเหตุการณ์สั่น 5 รูปแบบพร้อมสเปกมอเตอร์ Low/High, ระยะเวลา และลำดับความสำคัญ:
+  1. `TrampolineBounce1` (เขียว → น้ำเงิน): `low=13107` (~20%), `high=19660` (~30%), `60 ms`
+  2. `TrampolineBounce2` (น้ำเงิน → เหลือง): `low=20971` (~32%), `high=29490` (~45%), `75 ms`
+  3. `TrampolineBounce3` (เหลือง → แดงใกล้ขาด): `low=31457` (~48%), `high=44564` (~68%), `95 ms`
+  4. `TrampolineBreak` (แดงขาด / ร่วงทะลุ): `low=55705` (~85%), `high=52428` (~80%), `170 ms`
+  5. `DoorHitMappy` (ประตูฟาดใส่ตัว Mappy): `low=65535` (100%), `high=45875` (~70%), `150 ms`
+- แยกช่องทาง `drain_rumble()` จาก `drain_sfx()` ตลอดทั้งสาย (`MappyActor`, `BonusRoundScene`, `MansionWorld`, `PlayScene`, `GameSession`) โดยปล่อยสัญญาณเฉพาะการเล่นจริงของ Mappy (`Mode::Play && !demo_ && !entry_jump_`) รองรับทั้งฉากปกติและรอบโบนัส ไม่สั่นตอนแมวเด้ง ไม่สั่นในโหมด Attract/Demo และไม่แตะ `run_headless()`
+- เพิ่มคีย์ `rumble = on|off` ใน `[profile.<guid>]` ของ `reimpl/src/platform/joystick_config.{hpp,cpp}` (ค่าเริ่มต้น `true` เมื่อไฟล์เดิมไม่มีคีย์นี้) และเพิ่ม `active_has_rumble()`, `is_active_rumble_enabled()`, `trigger_rumble()`, `stop_rumble()` ผ่าน `SDL_JoystickRumble` ใน `reimpl/src/platform/joystick_input.{hpp,cpp}` (สั่งหยุดสั่นเมื่อ reset/ข้ามฉาก/ปิดเกม/ถอดจอย)
+- เชื่อม `session.drain_rumble()` เข้า `run_windowed()` ใน `reimpl/src/main.cpp` โดยเลือกเหตุการณ์ที่ความสำคัญสูงสุดเมื่อมีหลายเหตุการณ์ในสเต็ปเดียวกัน
+- เพิ่มแถว **Rumble** (สลับเปิด/ปิดด้วย `←`/`→`/`Enter`/`Space`, แสดงว่าจอยรองรับหรือไม่) และปุ่ม **`T`** ทดสอบสั่นไล่วนครบ 5 รูปแบบใน `reimpl/src/tui/setup_app.{hpp,cpp}` และ `reimpl/src/joy_setup_main.cpp` (เพิ่ม `rumble=yes|no` ใน `--list-devices`)
+- ขยาย `tests/check_joystick_setup.py` (ตรวจ `rumble = on|off`/legacy default/invalid value, `SetupApp` toggle & `T` cycler, `MappyActor` emit `Bounce1`/`Break`/`DoorHitMappy` โดยไม่แตะ `sfx`, และปรับเทสต์ PTY ให้กด `Up` 2 ครั้งไปที่แถว Deadzone) และอัปเดต `reimpl/README.md` กับ `docs/joystick-setup-plan.md`
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings ทั้ง `reimpl/mappy` และ `reimpl/mappy-joystick`)
+- `./reimpl/mappy-joystick --list-devices` และ `--dump-screen`: พบ `Generic X-Box pad` (`rumble=yes`), แสดงแถว `Rumble สั่นจอย (←/→ สลับ, T ทดสอบ): [ เปิด (ON)  ]  (จอยรองรับ)` และคงไฟล์ `~/.config/mappy/joystick.ini` เดิมของผู้ใช้ไว้
+- `make test-intent`: ผ่านทั้งหมด (`exit 0`, `40s`):
+  - `check_range_and_assets.py --clean-source-only`: ผ่านครบ `89` ไฟล์ C++
+  - `check_joystick_setup.py`: ผ่านครบทั้งหมด (รวม `MappyActor` rumble emission, `SetupApp` toggle & `T` cycler, และ PTY save)
+  - `check_trace_state.py`: ผ่านครบทั้งหมด
+  - `check_transition_matrix.py`: ผ่าน (`layer1_transitions: 81/81`, `layer1_input_guards: 30/30`, `layer2_equivalence_classes: 63/63`, `0` violations จาก 56 เคส)
+  - `check_intent_baseline.py` และ `intent-check.py verify --all`: ผ่าน `57/57` (`149745` สเต็ป)
+- `git diff --check`: ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ทดลองความรู้สึกการสั่นจริงบนจอย `Generic X-Box pad` ด้วยมือเจ้าของงาน (ทั้งปุ่ม `T` ใน `./reimpl/mappy-joystick` และขณะเล่นใน `./reimpl/mappy`)
+- ยังไม่ได้ push สาขา `joystick` ขึ้น `origin` และยังไม่ได้ merge เข้า `reimpl`/`main`
+**ข้อควรรู้**
+- ไฟล์ `~/.config/mappy/joystick.ini` เดิมที่ยังไม่มีบรรทัด `rumble = ...` จะถือว่าเปิด Rumble อัตโนมัติทันที และเมื่อกด `S` บันทึกใน `mappy-joystick` จะเขียน `rumble = on` หรือ `rumble = off` ลงในโปรไฟล์นั้น
+**งานถัดไป** ให้เจ้าของงานทดลองกด `T` เทียบความแรง 5 แบบใน `./reimpl/mappy-joystick` และลองเล่นจริงใน `./reimpl/mappy` เพื่อดูว่าน้ำหนักหรือระยะเวลาการสั่นเหมาะมือแล้วหรือไม่
+
+— ลายเซ็น: Gemini Neon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session cfb49157-3705-4465-8f7c-a907dd67c8f5
+
 ### 2026-12-20: เปิดใช้งานแป้น D-Pad ซ้าย/ขวาอัตโนมัติโดยไม่ต้องตั้งค่าใน `joystick.ini`
 
 **สาขาและ commit ล่าสุด** `joystick` ที่ `57d9968`

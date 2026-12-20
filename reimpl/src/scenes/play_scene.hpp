@@ -66,6 +66,7 @@ public:
     double advance(double dt_sec) override;
     void collect_draw_commands(FrameDrawList& out) const override;
     void drain_sfx(std::vector<std::string>& out) override;
+    void drain_rumble(std::vector<RumbleEvent>& out);
     bool is_finished() const override { return finished_; }
     const char* name() const override { return demo_ ? "demo-play" : "play"; }
 

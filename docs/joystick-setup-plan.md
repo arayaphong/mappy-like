@@ -171,3 +171,14 @@ quit = none, none
 - **เกณฑ์ตรวจจบเฟส 4:**
   - `make test-intent`: ผ่านครบทุกด่าน (`exit 0`, `88` ไฟล์สะอาด, `check_joystick_setup.py` ผ่าน, `check_trace_state.py` ผ่าน, `81/81`, `30/30`, `63/63`, `0` violations จาก 56 เคส, `check_intent_baseline.py` ผ่าน, `Verified 57/57 intent baselines (149745 steps)`)
   - `SDL_JOYSTICK_DEVICE=/dev/null python3 tests/check_joystick_setup.py`: ผ่านครบทั้งหมด
+
+## ส่วนต่อยอดหลังจบแผน (2026-12-20)
+
+- **เปิดแป้น D-Pad ซ้าย/ขวาอัตโนมัติ (`a63cfb3`):** ทำงานได้ทันทีโดยไม่ต้องตั้งค่าใน `joystick.ini` (เว้นแต่ตั้งใจ remap ปุ่ม D-Pad ไปเป็นคำสั่งอื่นเอง)
+- **ระบบสั่นจอยสติ๊ก (Controller Rumble) 5 รูปแบบ:** แยกช่องทาง `drain_rumble()` จาก `drain_sfx()` และไม่กระทบ `--trace-intent`:
+  1. เด้งแทรมโปลีน #1 (เขียว → น้ำเงิน): `low=20%`, `high=30%`, `60 ms`
+  2. เด้งแทรมโปลีน #2 (น้ำเงิน → เหลือง): `low=32%`, `high=45%`, `75 ms`
+  3. เด้งแทรมโปลีน #3 (เหลือง → แดงใกล้ขาด): `low=48%`, `high=68%`, `95 ms`
+  4. แทรมโปลีนสีแดงขาด / ร่วงทะลุ: `low=85%`, `high=80%`, `170 ms`
+  5. ประตูฟาดใส่ตัว Mappy (`DoorKnockback`): `low=100%`, `high=70%`, `150 ms`
+  - รองรับทั้งการเล่นปกติและรอบโบนัส (ไม่สั่นในโหมด Attract/Demo), เก็บค่า `rumble = on|off` ต่อโปรไฟล์ใน `joystick.ini` (ค่าเริ่มต้น `on`) และเพิ่มแถวเปิด/ปิด Rumble กับปุ่มทดสอบสั่น `T` ใน `reimpl/mappy-joystick`

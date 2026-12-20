@@ -35,10 +35,12 @@ def pkg_flags(kind):
 
 def run_cpp_harness():
     harness_src = r"""
+#include "core/rumble_events.hpp"
 #include "platform/joystick_config.hpp"
 #include "platform/joystick_input.hpp"
 #include "tui/setup_app.hpp"
 #include "tui/terminal.hpp"
+#include "world/mappy_actor.hpp"
 
 #include <SDL.h>
 
@@ -92,6 +94,7 @@ void test_config_roundtrip_and_errors(const std::filesystem::path& tmp) {
     // Multi-GUID profile
     JoyProfile& p2 = cfg.upsert_profile("0000111122223333", "Second Stick");
     p2.deadzone = 0.01;  // clamped on serialize/parse
+    p2.rumble_enabled = false;
     p2.assign_binding(JoyAction::P1Button, 0, JoyBinding{JoyBindKind::Button, 2, JoyHatDir::Up, 1});
 
     const std::string text = serialize_joystick_config(cfg);
@@ -104,6 +107,7 @@ void test_config_roundtrip_and_errors(const std::filesystem::path& tmp) {
     const JoyProfile* rp1 = parsed.find_profile("0300AAFF");
     expect(rp1 != nullptr && rp1->name == "Pad #1 Pro", "device name containing '#' preserved verbatim");
     expect(rp1 != nullptr && std::abs(rp1->deadzone - 0.35) < 1e-6, "deadzone preserved");
+    expect(rp1 != nullptr && rp1->rumble_enabled, "rumble = on round-trips accurately");
     expect(rp1 != nullptr && format_joy_binding(rp1->bindings[0][0]) == "hat0:left" &&
                format_joy_binding(rp1->bindings[0][1]) == "axis0:-",
            "hat and axis bindings round-trip accurately");
@@ -112,6 +116,20 @@ void test_config_roundtrip_and_errors(const std::filesystem::path& tmp) {
 
     const JoyProfile* rp2 = parsed.find_profile("0000111122223333");
     expect(rp2 != nullptr && std::abs(rp2->deadzone - kMinDeadzone) < 1e-6, "deadzone clamped to kMinDeadzone");
+    expect(rp2 != nullptr && !rp2->rumble_enabled, "rumble = off round-trips accurately");
+
+    // Legacy INI without rumble key defaults to rumble_enabled = true.
+    JoystickConfig legacy_cfg;
+    expect(parse_joystick_config("version = 1\n[profile.legacy]\np1_left = hat0:left, none\n", legacy_cfg, err) &&
+               legacy_cfg.find_profile("legacy") != nullptr && legacy_cfg.find_profile("legacy")->rumble_enabled,
+           "legacy INI omitting rumble defaults to enabled");
+
+    // Malformed rumble value returns line-numbered error.
+    JoystickConfig bad_rumble_cfg;
+    std::string bad_rumble_err;
+    expect(!parse_joystick_config("version = 1\n[profile.abcd]\nrumble = maybe\n", bad_rumble_cfg, bad_rumble_err) &&
+               bad_rumble_err.find("line 3:") != std::string::npos,
+           "malformed rumble value reports line number: " + bad_rumble_err);
 
     // Dedupe primary overwrite clears matching secondary.
     JoyProfile dedupe = *rp1;
@@ -435,12 +453,98 @@ void test_setup_app_workflows() {
     expect(app.mode() == SetupMode::ConfirmQuit && !app.should_quit(), "SetupApp Q prompts ConfirmQuit when dirty");
     app.handle_key(TuiKeyEvent{TuiKeyKind::Escape, '\0'});
     expect(app.mode() == SetupMode::Navigate && !app.should_quit(), "SetupApp Esc cancels ConfirmQuit");
+
+    // Test Rumble cycler ('T') & Rumble toggle row (row 11)
+    RumbleEvent r_ev = RumbleEvent::TrampolineBounce1;
+    snap.has_rumble = true;
+    app.set_device_state(1, 0, snap, hints, preset);
+    bool all_five = true;
+    for (int i = 0; i < kRumbleEventCount; ++i) {
+        app.handle_key(TuiKeyEvent{TuiKeyKind::Char, 't'});
+        if (!app.consume_test_rumble_request(r_ev) || static_cast<int>(r_ev) != i) {
+            all_five = false;
+        }
+    }
+    expect(all_five, "SetupApp 'T' cycles all 5 rumble profiles when supported and enabled");
+
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Down, '\0'});  // move to Rumble row (row 11)
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Right, '\0'});
+    expect(!app.active_profile_view().rumble_enabled, "SetupApp Rumble row Right toggles rumble OFF");
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Char, 't'});
+    expect(!app.consume_test_rumble_request(r_ev), "SetupApp 'T' refuses rumble test while rumble is OFF");
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Enter, '\0'});
+    expect(app.active_profile_view().rumble_enabled, "SetupApp Rumble row Enter toggles rumble ON");
+
+    snap.has_rumble = false;
+    app.set_device_state(1, 0, snap, hints, preset);
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Char, 't'});
+    expect(!app.consume_test_rumble_request(r_ev), "SetupApp 'T' refuses rumble test when device lacks rumble");
+
     app.handle_key(TuiKeyEvent{TuiKeyKind::Char, 'q'});
     app.handle_key(TuiKeyEvent{TuiKeyKind::Char, 's'});
     JoystickConfig saved_cfg;
     expect(app.should_quit() && app.consume_save_request(saved_cfg), "SetupApp ConfirmQuit S saves and quits");
     expect(saved_cfg.profiles.size() == 1 && saved_cfg.preferred_guid == "0300aabbccddeeff0011223344556677",
            "SetupApp saved config holds active profile and preferred_guid");
+}
+
+void test_rumble_specs_and_mappy_actor() {
+    expect(trampoline_rumble_for_bounce_count(0) == RumbleEvent::TrampolineBounce1, "bounce 0 -> Bounce1");
+    expect(trampoline_rumble_for_bounce_count(1) == RumbleEvent::TrampolineBounce2, "bounce 1 -> Bounce2");
+    expect(trampoline_rumble_for_bounce_count(2) == RumbleEvent::TrampolineBounce3, "bounce 2 -> Bounce3");
+    expect(trampoline_rumble_for_bounce_count(3) == RumbleEvent::TrampolineBreak, "bounce 3 -> Break");
+    expect(rumble_event_priority(RumbleEvent::DoorHitMappy) > rumble_event_priority(RumbleEvent::TrampolineBreak) &&
+               rumble_event_priority(RumbleEvent::TrampolineBreak) > rumble_event_priority(RumbleEvent::TrampolineBounce3),
+           "rumble priorities ordered DoorHit > Break > Bounce3");
+
+    MansionLayout layout = make_round_layout(1);
+    std::vector<Trampoline> tramps;
+    for (const auto& s : layout.shafts) {
+        tramps.emplace_back(s.tramp_wx, s.tramp_uy, s.tramp_w);
+    }
+    std::vector<Door> doors;
+    std::vector<std::string> sfx;
+    std::vector<RumbleEvent> rumble;
+    MappyActor actor;
+
+    // Bounce #1 (green trampoline)
+    actor.test_start_shaft_fall(0, layout.shafts[0].actor_center_wx, layout.shafts[0].tramp_uy - 23.0);
+    for (int i = 0; i < 6; ++i) {
+        actor.update(kSimStepSec, PlayerInput{}, layout, doors, tramps, sfx);
+        actor.drain_rumble(rumble);
+    }
+    expect(rumble.size() == 1 && rumble[0] == RumbleEvent::TrampolineBounce1 && sfx.empty(),
+           "MappyActor emits TrampolineBounce1 on green trampoline without touching sfx");
+
+    // Break (red trampoline, bounce_count == 3)
+    rumble.clear();
+    tramps[0].increment_bounce();
+    tramps[0].increment_bounce();
+    tramps[0].increment_bounce();
+    actor.test_start_shaft_fall(0, layout.shafts[0].actor_center_wx, layout.shafts[0].tramp_uy - 23.0);
+    for (int i = 0; i < 6; ++i) {
+        actor.update(kSimStepSec, PlayerInput{}, layout, doors, tramps, sfx);
+        actor.drain_rumble(rumble);
+    }
+    expect(rumble.size() == 1 && rumble[0] == RumbleEvent::TrampolineBreak && sfx.empty(),
+           "MappyActor emits TrampolineBreak on red trampoline without touching sfx");
+
+    // Door knockback against Mappy (door hinged right, opening toward Mappy standing to its left)
+    rumble.clear();
+    DoorTimer timer;
+    timer.set_running(true);
+    Door d(100.0, 232.0, false, false, &timer);
+    d.open();
+    for (int i = 0; i < 4; ++i) {
+        timer.advance(kSimStepSec);
+        d.update(kSimStepSec);
+    }
+    doors.push_back(d);
+    actor.test_place_on_floor(96.0, 240.0, true);
+    actor.update(kSimStepSec, PlayerInput{}, layout, doors, tramps, sfx);
+    actor.drain_rumble(rumble);
+    expect(rumble.size() == 1 && rumble[0] == RumbleEvent::DoorHitMappy && sfx.empty(),
+           "MappyActor emits DoorHitMappy on door knockback without touching sfx");
 }
 
 void test_combine_control_states() {
@@ -476,6 +580,7 @@ int main(int argc, char** argv) {
     test_capturer_resting_baseline_and_wizard_guard();
     test_terminal_helpers();
     test_setup_app_workflows();
+    test_rumble_specs_and_mappy_actor();
     test_combine_control_states();
     return g_failures == 0 ? 0 : 1;
 }
@@ -494,6 +599,10 @@ int main(int argc, char** argv) {
             str(OBJ_DIR / "platform" / "joystick_input.o"),
             str(OBJ_DIR / "tui" / "terminal.o"),
             str(OBJ_DIR / "tui" / "setup_app.o"),
+            str(OBJ_DIR / "world" / "mappy_actor.o"),
+            str(OBJ_DIR / "world" / "trampoline.o"),
+            str(OBJ_DIR / "world" / "door.o"),
+            str(OBJ_DIR / "world" / "mansion_layout.o"),
             *pkg_flags("--libs"),
             "-o", str(exe),
         ]
@@ -594,9 +703,11 @@ def run_cli_and_pty_checks():
 
         try:
             initial_out = drain(0.25)
-            # Up (wrap to Deadzone row), Right (+0.05 -> 0.35), 's' (save), 'q' (quit)
+            # Up twice (wrap from row 0 -> Rumble row 11 -> Deadzone row 10), Right (+0.05 -> 0.35), 's' (save), 'q' (quit)
             os.write(pid_fd, b"\x1b[A")
-            drain(0.10)
+            drain(0.08)
+            os.write(pid_fd, b"\x1b[A")
+            drain(0.08)
             os.write(pid_fd, b"\x1b[C")
             drain(0.10)
             os.write(pid_fd, b"s")

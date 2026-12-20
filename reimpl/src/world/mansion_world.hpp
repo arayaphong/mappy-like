@@ -59,6 +59,7 @@ public:
     // Emit the house background, doors, trampolines, actors/items/wave sprites, and roof fg.
     void emit_draw(FrameDrawList& out, bool include_hud = true) const;
     void drain_sfx(std::vector<std::string>& out);
+    void drain_rumble(std::vector<RumbleEvent>& out);
     void queue_sfx(const std::string& name) { pending_sfx_.push_back(name); }
 
     // World object accessors for scene directors / spawn setup:

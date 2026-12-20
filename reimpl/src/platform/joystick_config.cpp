@@ -349,6 +349,7 @@ std::string serialize_joystick_config(const JoystickConfig& cfg) {
         out << "name = " << profile.name << "\n";
         out << std::fixed << std::setprecision(2)
             << "deadzone = " << clamp_deadzone(profile.deadzone) << "\n";
+        out << "rumble = " << (profile.rumble_enabled ? "on" : "off") << "\n";
         for (std::size_t i = 0; i < kJoyActionCount; ++i) {
             const auto action = static_cast<JoyAction>(i);
             out << joy_action_key(action) << " = "
@@ -439,6 +440,16 @@ bool parse_joystick_config(const std::string& text, JoystickConfig& out, std::st
                 return false;
             }
             current_profile->deadzone = clamp_deadzone(dz);
+        } else if (key == "rumble") {
+            const std::string lv = to_lower_copy(val);
+            if (lv == "on" || lv == "true" || lv == "1") {
+                current_profile->rumble_enabled = true;
+            } else if (lv == "off" || lv == "false" || lv == "0") {
+                current_profile->rumble_enabled = false;
+            } else {
+                error = "line " + std::to_string(line_no) + ": invalid rumble value '" + val + "'";
+                return false;
+            }
         } else {
             JoyAction action = JoyAction::P1Left;
             if (!parse_joy_action(key, action)) {

@@ -365,6 +365,7 @@ void JoystickManager::open_device_at(int sdl_index) {
         entry.controller = SDL_GameControllerOpen(sdl_index);
         entry.is_game_controller = (entry.controller != nullptr);
     }
+    entry.has_rumble = (SDL_JoystickHasRumble(joy) == SDL_TRUE);
     if (entry.controller) {
         JoyBinding dpad_bind;
         if (binding_from_sdl_bind(
@@ -389,6 +390,9 @@ void JoystickManager::close_device_by_instance(SDL_JoystickID instance_id) {
             continue;
         }
         const bool was_active = (static_cast<int>(i) == active_index_);
+        if (devices_[i].joystick && devices_[i].has_rumble) {
+            (void)SDL_JoystickRumble(devices_[i].joystick, 0, 0, 0);
+        }
         if (devices_[i].controller) {
             SDL_GameControllerClose(devices_[i].controller);
         }
@@ -412,6 +416,9 @@ void JoystickManager::close_device_by_instance(SDL_JoystickID instance_id) {
 
 void JoystickManager::close_all() {
     for (DeviceEntry& entry : devices_) {
+        if (entry.joystick && entry.has_rumble) {
+            (void)SDL_JoystickRumble(entry.joystick, 0, 0, 0);
+        }
         if (entry.controller) {
             SDL_GameControllerClose(entry.controller);
             entry.controller = nullptr;
@@ -634,6 +641,7 @@ RawJoystickSnapshot JoystickManager::capture_raw_snapshot(int index) const {
     snap.guid = entry.guid;
     snap.name = entry.name;
     snap.is_game_controller = entry.is_game_controller;
+    snap.has_rumble = entry.has_rumble;
 
     const int nbtn = std::max(0, SDL_JoystickNumButtons(entry.joystick));
     snap.buttons.resize(static_cast<std::size_t>(nbtn), false);
@@ -682,6 +690,52 @@ JoyProfile JoystickManager::build_default_profile_for_device(int index) const {
         return JoyProfile{};
     }
     return devices_[static_cast<std::size_t>(target)].fallback_preset;
+}
+
+bool JoystickManager::active_has_rumble() const {
+    if (!initialized_ || active_index_ < 0 || active_index_ >= device_count()) {
+        return false;
+    }
+    return devices_[static_cast<std::size_t>(active_index_)].has_rumble;
+}
+
+bool JoystickManager::is_active_rumble_enabled() const {
+    if (!initialized_ || active_index_ < 0 || active_index_ >= device_count()) {
+        return false;
+    }
+    const DeviceEntry& entry = devices_[static_cast<std::size_t>(active_index_)];
+    if (const JoyProfile* saved = config_.find_profile(entry.guid)) {
+        return saved->rumble_enabled;
+    }
+    return true;
+}
+
+bool JoystickManager::trigger_rumble(RumbleEvent ev, bool respect_config) {
+    if (!initialized_ || active_index_ < 0 || active_index_ >= device_count()) {
+        return false;
+    }
+    const DeviceEntry& entry = devices_[static_cast<std::size_t>(active_index_)];
+    if (!entry.joystick || !entry.has_rumble) {
+        return false;
+    }
+    if (respect_config && !is_active_rumble_enabled()) {
+        return false;
+    }
+    const RumbleProfileSpec spec = rumble_spec_for(ev);
+    if (spec.duration_ms == 0) {
+        return false;
+    }
+    return SDL_JoystickRumble(entry.joystick, spec.low_freq, spec.high_freq, spec.duration_ms) == 0;
+}
+
+void JoystickManager::stop_rumble() {
+    if (!initialized_ || active_index_ < 0 || active_index_ >= device_count()) {
+        return;
+    }
+    const DeviceEntry& entry = devices_[static_cast<std::size_t>(active_index_)];
+    if (entry.joystick && entry.has_rumble) {
+        (void)SDL_JoystickRumble(entry.joystick, 0, 0, 0);
+    }
 }
 
 EvaluatedJoyActions JoystickManager::poll_active() {

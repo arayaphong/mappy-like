@@ -30,6 +30,7 @@ public:
     void step(double dt_sec, const ControlStepEvents& ev);
     void collect_draw_commands(FrameDrawList& out) const;
     void drain_sfx(std::vector<std::string>& out);
+    void drain_rumble(std::vector<RumbleEvent>& out);
 
     bool is_attract_cycle_finished() const;
     bool in_attract_mode() const { return mode_ == Mode::Attract; }

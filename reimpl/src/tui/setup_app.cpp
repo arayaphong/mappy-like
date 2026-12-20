@@ -281,6 +281,42 @@ void SetupApp::adjust_deadzone(double delta) {
     set_status("ปรับค่า Deadzone เป็น " + format_double_2(profile.deadzone));
 }
 
+void SetupApp::toggle_rumble() {
+    if (!current_snap_.connected && working_config_.profiles.empty()) {
+        set_status("ยังไม่มีโปรไฟล์จอยสติ๊กสำหรับตั้งค่า Rumble");
+        return;
+    }
+    JoyProfile& profile = ensure_editable_profile();
+    profile.rumble_enabled = !profile.rumble_enabled;
+    dirty_ = true;
+    refresh_active_profile_view();
+    set_status(std::string("ตั้งค่า Rumble เป็น ") + (profile.rumble_enabled ? "เปิด (ON)" : "ปิด (OFF)") +
+               " แล้ว (กด S เพื่อบันทึก)");
+}
+
+void SetupApp::request_test_rumble() {
+    if (!current_snap_.connected) {
+        set_status("ยังไม่ได้เชื่อมต่อจอยสติ๊ก — ไม่สามารถทดสอบสั่นได้");
+        return;
+    }
+    if (!current_snap_.has_rumble) {
+        set_status("จอยนี้ไม่รองรับการสั่น (Rumble)");
+        return;
+    }
+    if (!active_profile_view().rumble_enabled) {
+        set_status("Rumble ปิดอยู่ — เปิดที่แถว Rumble ก่อนเพื่อทดสอบสั่น");
+        return;
+    }
+    const int idx = next_test_rumble_index_;
+    const auto ev = static_cast<RumbleEvent>(idx);
+    next_test_rumble_index_ = (idx + 1) % kRumbleEventCount;
+    test_rumble_event_ = ev;
+    test_rumble_requested_ = true;
+    const RumbleProfileSpec spec = rumble_spec_for(ev);
+    set_status("ทดสอบสั่น [" + std::to_string(idx + 1) + "/" + std::to_string(kRumbleEventCount) +
+               "]: " + spec.label + " (" + std::to_string(spec.duration_ms) + " ms)");
+}
+
 void SetupApp::load_preset_into_profile() {
     if (!current_snap_.connected) {
         set_status("ยังไม่ได้เชื่อมต่อจอยสติ๊ก — ไม่สามารถโหลดค่ามาตรฐานได้");
@@ -288,10 +324,12 @@ void SetupApp::load_preset_into_profile() {
     }
     JoyProfile& profile = ensure_editable_profile();
     const double prev_dz = profile.deadzone;
+    const bool prev_rumble = profile.rumble_enabled;
     profile = current_preset_;
     profile.guid = normalize_guid(current_snap_.guid);
     profile.name = current_snap_.name;
     profile.deadzone = clamp_deadzone(prev_dz);
+    profile.rumble_enabled = prev_rumble;
     dirty_ = true;
     refresh_active_profile_view();
     set_status("โหลดค่ามาตรฐานสำหรับ \"" + profile.name + "\" แล้ว (ไม่ผูกปุ่มลัดหน้าต่างอัตโนมัติ)");
@@ -370,6 +408,8 @@ void SetupApp::handle_key(const TuiKeyEvent& key) {
         case TuiKeyKind::Left:
             if (cursor_row_ == kDeadzoneRow) {
                 adjust_deadzone(-0.05);
+            } else if (cursor_row_ == kRumbleRow) {
+                toggle_rumble();
             } else {
                 cursor_col_ = 0;
             }
@@ -377,12 +417,16 @@ void SetupApp::handle_key(const TuiKeyEvent& key) {
         case TuiKeyKind::Right:
             if (cursor_row_ == kDeadzoneRow) {
                 adjust_deadzone(0.05);
+            } else if (cursor_row_ == kRumbleRow) {
+                toggle_rumble();
             } else {
                 cursor_col_ = 1;
             }
             break;
         case TuiKeyKind::Enter:
-            if (cursor_row_ < static_cast<int>(kJoyActionCount)) {
+            if (cursor_row_ == kRumbleRow) {
+                toggle_rumble();
+            } else if (cursor_row_ < static_cast<int>(kJoyActionCount)) {
                 if (!current_snap_.connected) {
                     set_status("ยังไม่ได้เชื่อมต่อจอยสติ๊ก — เสียบจอยก่อนกด Enter จับปุ่ม");
                 } else {
@@ -408,10 +452,16 @@ void SetupApp::handle_key(const TuiKeyEvent& key) {
                 cursor_row_ = (cursor_row_ + 1) % kTotalRows;
             } else if (key.ch == 'h' || key.ch == 'H') {
                 if (cursor_row_ == kDeadzoneRow) adjust_deadzone(-0.05);
+                else if (cursor_row_ == kRumbleRow) toggle_rumble();
                 else cursor_col_ = 0;
             } else if (key.ch == 'l' || key.ch == 'L') {
                 if (cursor_row_ == kDeadzoneRow) adjust_deadzone(0.05);
+                else if (cursor_row_ == kRumbleRow) toggle_rumble();
                 else cursor_col_ = 1;
+            } else if (key.ch == ' ' && cursor_row_ == kRumbleRow) {
+                toggle_rumble();
+            } else if (key.ch == 't' || key.ch == 'T') {
+                request_test_rumble();
             } else if (key.ch == 'x' || key.ch == 'X') {
                 clear_selected_binding();
             } else if (key.ch == 'w' || key.ch == 'W') {
@@ -506,6 +556,15 @@ bool SetupApp::consume_device_cycle_delta(int& out_delta) {
     }
     out_delta = device_cycle_delta_;
     device_cycle_delta_ = 0;
+    return true;
+}
+
+bool SetupApp::consume_test_rumble_request(RumbleEvent& out_event) {
+    if (!test_rumble_requested_) {
+        return false;
+    }
+    test_rumble_requested_ = false;
+    out_event = test_rumble_event_;
     return true;
 }
 
@@ -626,6 +685,22 @@ std::string SetupApp::render(int cols, int /*rows*/, bool ansi_color) const {
                          (dz_sel ? th.invert : "") + " " + format_double_2(prof.deadzone) + " " +
                          (dz_sel ? th.reset : "") + "  " + render_deadzone_bar(prof.deadzone);
     box_line(dz_str);
+
+    const bool rumble_sel = (cursor_row_ == kRumbleRow);
+    const std::string rumble_badge = prof.rumble_enabled
+        ? (std::string(th.green) + " เปิด (ON)  " + th.reset)
+        : (std::string(th.dim) + " ปิด (OFF) " + th.reset);
+    std::string rumble_cap = "  (ยังไม่ต่อจอย)";
+    if (current_snap_.connected) {
+        rumble_cap = current_snap_.has_rumble
+            ? (std::string("  ") + th.green + "(จอยรองรับ)" + th.reset)
+            : (std::string("  ") + th.yellow + "(จอยไม่รองรับ)" + th.reset);
+    }
+    std::string rumble_line = (rumble_sel ? ">" : " ") +
+                              std::string("Rumble สั่นจอย (←/→ สลับ, T ทดสอบ): ") +
+                              (rumble_sel ? th.invert : "") + "[" + rumble_badge + "]" +
+                              (rumble_sel ? th.reset : "") + rumble_cap;
+    box_line(rumble_line);
     box_line(std::string(" ") + th.dim + "หมายเหตุ: แป้น D-Pad ซ้าย/ขวา ทำงานอัตโนมัติเสมอ (ไม่ต้องตั้งค่า)" + th.reset);
 
     // Live raw monitor & mini preview
@@ -694,7 +769,7 @@ std::string SetupApp::render(int cols, int /*rows*/, bool ansi_color) const {
     } else if (mode_ == SetupMode::ConfirmQuit) {
         box_line(" [ยังไม่บันทึก] S/Y บันทึกและออก  Q/N ทิ้งการแก้ไขและออก  Esc ยกเลิก");
     } else {
-        box_line(" ↑↓เลือก ←→ช่อง/Deadzone Enterจับ Delล้าง Wตั้งค่าเร็ว Pมาตรฐาน []สลับจอย Sบันทึก Qออก");
+        box_line(" ↑↓เลือก ←→ช่อง/Deadzone/Rumble Enterจับ Delล้าง Wตั้งค่าเร็ว Pมาตรฐาน Tสั่น []จอย Sบันทึก Qออก");
     }
     hline("└", "─", "┘");
     return out;

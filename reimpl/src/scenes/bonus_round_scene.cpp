@@ -328,6 +328,7 @@ void BonusRoundScene::start_bonus(int round_number,
 
     pending_sfx_.clear();
     next_step_sfx_.clear();
+    pending_rumble_.clear();
     // The tune starts the step after the card is drawn.
     next_step_sfx_.emplace_back("bgm_bonus_intro");
 
@@ -595,6 +596,7 @@ void BonusRoundScene::step_mappy_motion(double dt_sec) {
                     if (tr.bounce_count() >= 3) {
                         // The 4th landing tears the red trampoline: Mappy sinks 3 px, then 2 px,
                         // and falls on through.
+                        pending_rumble_.push_back(RumbleEvent::TrampolineBreak);
                         active_tramp_idx_ = ti;
                         mappy_state_ = MappyState::TrampolineDip;
                         state_sec_ = 0.0;
@@ -603,6 +605,7 @@ void BonusRoundScene::step_mappy_motion(double dt_sec) {
                         return;
                     }
                     // Trampoline dip trajectory selected from the trampoline's current deflection phase.
+                    pending_rumble_.push_back(trampoline_rumble_for_bounce_count(tr.bounce_count()));
                     active_tramp_idx_ = ti;
                     mappy_state_ = MappyState::TrampolineDip;
                     state_sec_ = 0.0;
@@ -1111,6 +1114,13 @@ void BonusRoundScene::drain_sfx(std::vector<std::string>& out) {
         out.push_back(std::move(sfx));
     }
     pending_sfx_.clear();
+}
+
+void BonusRoundScene::drain_rumble(std::vector<RumbleEvent>& out) {
+    for (RumbleEvent ev : pending_rumble_) {
+        out.push_back(ev);
+    }
+    pending_rumble_.clear();
 }
 
 const char* BonusRoundScene::phase_name() const {

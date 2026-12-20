@@ -1134,6 +1134,18 @@ void PlayScene::drain_sfx(std::vector<std::string>& out) {
     bonus_scene_.drain_sfx(out);
 }
 
+void PlayScene::drain_rumble(std::vector<RumbleEvent>& out) {
+    // Always drain both worlds so demo runs never accumulate pending events.
+    if (demo_) {
+        std::vector<RumbleEvent> discarded;
+        world_.drain_rumble(discarded);
+        bonus_scene_.drain_rumble(discarded);
+        return;
+    }
+    world_.drain_rumble(out);
+    bonus_scene_.drain_rumble(out);
+}
+
 const char* PlayScene::phase_name() const {
     if (phase_ == Phase::BonusRound) {
         return bonus_scene_.phase_name();

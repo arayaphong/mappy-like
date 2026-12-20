@@ -1,6 +1,7 @@
 #ifndef MAPPY_REIMPL_TUI_SETUP_APP_HPP
 #define MAPPY_REIMPL_TUI_SETUP_APP_HPP
 
+#include "core/rumble_events.hpp"
 #include "platform/joystick_config.hpp"
 #include "platform/joystick_input.hpp"
 #include "tui/terminal.hpp"
@@ -41,6 +42,7 @@ public:
     void notify_save_result(bool ok, const std::string& detail = "");
 
     bool consume_device_cycle_delta(int& out_delta);
+    bool consume_test_rumble_request(RumbleEvent& out_event);
 
     bool should_quit() const { return should_quit_; }
     bool is_dirty() const { return dirty_; }
@@ -55,7 +57,8 @@ public:
 
 private:
     static constexpr int kDeadzoneRow = static_cast<int>(kJoyActionCount);
-    static constexpr int kTotalRows = kDeadzoneRow + 1;
+    static constexpr int kRumbleRow = kDeadzoneRow + 1;
+    static constexpr int kTotalRows = kRumbleRow + 1;
 
     JoyProfile& ensure_editable_profile();
     void refresh_active_profile_view();
@@ -63,6 +66,8 @@ private:
     void advance_wizard(const JoyBinding& wait_release_of);
     void clear_selected_binding();
     void adjust_deadzone(double delta);
+    void toggle_rumble();
+    void request_test_rumble();
     void load_preset_into_profile();
     void request_quit();
     void set_status(const std::string& msg);
@@ -74,6 +79,9 @@ private:
     bool save_requested_ = false;
     bool should_quit_ = false;
     int device_cycle_delta_ = 0;
+    bool test_rumble_requested_ = false;
+    RumbleEvent test_rumble_event_ = RumbleEvent::TrampolineBounce1;
+    int next_test_rumble_index_ = 0;
 
     int device_count_ = 0;
     int active_device_index_ = -1;

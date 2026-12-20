@@ -3,6 +3,7 @@
 
 #include "core/draw_commands.hpp"
 #include "core/input.hpp"
+#include "core/rumble_events.hpp"
 #include "world/camera.hpp"
 #include "world/door.hpp"
 #include "world/mansion_layout.hpp"
@@ -97,6 +98,7 @@ public:
     // Where his next knockback step puts him (the cats move a step ahead of him).
     double thrown_lead_wx() const;
     std::size_t shaft_idx() const { return shaft_idx_; }
+    void drain_rumble(std::vector<RumbleEvent>& out);
 
     void emit_draw(FrameDrawList& out, const Camera& cam) const;
 
@@ -170,6 +172,7 @@ private:
     bool entry_ledge_enabled_ = false;
     bool entry_jump_ = false;  // in the jump into the mansion: its own sprites until he lands
     std::vector<Trampoline> entry_trampolines_;
+    std::vector<RumbleEvent> pending_rumble_;
     int pose_index() const;
     int rise_step() const;
     int door_knock_dir(const std::vector<Door>& doors, bool standing);

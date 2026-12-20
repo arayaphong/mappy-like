@@ -4,6 +4,7 @@
 #include "app/input_recorder.hpp"
 #include "core/constants.hpp"
 #include "core/control_events.hpp"
+#include "core/rumble_events.hpp"
 #include "platform/joystick_config.hpp"
 #include "platform/joystick_input.hpp"
 #include "platform/sdl_audio.hpp"
@@ -190,6 +191,7 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
 
                 mappy::FrameDrawList draw_list;
                 std::vector<std::string> sfx_queue;
+                std::vector<mappy::RumbleEvent> rumble_queue;
                 mappy::ControlState kb_keys;
                 mappy::ControlState joy_keys;
                 mappy::ControlState prev_keys;
@@ -211,6 +213,9 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                 bool running = recorder_ok;
 
                 auto do_reset = [&]() {
+                    if (joystick_enabled) {
+                        joy_mgr.stop_rumble();
+                    }
                     sdl_audio.stop_all();
                     reset_to_start();
                     kb_keys = mappy::ControlState{};
@@ -239,6 +244,9 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                 };
 
                 auto do_next_scene = [&]() {
+                    if (joystick_enabled) {
+                        joy_mgr.stop_rumble();
+                    }
                     recorder.stop(step_index, "a scene was skipped (N / Tab)");
                     sdl_audio.stop_all();
                     session.skip_to_next_scene();
@@ -323,6 +331,17 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                         for (const std::string& sfx : sfx_queue) {
                             dispatch_audio_event(sdl_audio, sfx);
                         }
+                        rumble_queue.clear();
+                        session.drain_rumble(rumble_queue);
+                        if (joystick_enabled && !rumble_queue.empty()) {
+                            mappy::RumbleEvent best = rumble_queue.front();
+                            for (mappy::RumbleEvent rev : rumble_queue) {
+                                if (mappy::rumble_event_priority(rev) > mappy::rumble_event_priority(best)) {
+                                    best = rev;
+                                }
+                            }
+                            (void)joy_mgr.trigger_rumble(best, true);
+                        }
                         if (session.is_attract_cycle_finished()) {
                             if (auto_loop) {
                                 recorder.stop(step_index, "the attract cycle was restarted from the title");
@@ -355,6 +374,9 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                             SDL_Delay(static_cast<Uint32>((target_sec - spent) * 1000.0));
                         }
                     }
+                }
+                if (joystick_enabled) {
+                    joy_mgr.stop_rumble();
                 }
             }
         }

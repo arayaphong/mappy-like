@@ -19,6 +19,26 @@
 
 ## บันทึก
 
+### 2026-12-21: เฟส 2 ของแผนพอร์ต Defold (ฉาก attract ที่ไม่มีบ้าน)
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `8967a76`)
+**ทำอะไรไป**
+- พอร์ต `defold/mappy/scenes/{sprite_test,boot_self_test,title,starring}_scene.lua` แบบ 1:1 แล้วต่อเข้า `app/attract_sequence.lua` แทนตัวแทน (ลบตัวแทนที่เกี่ยวข้องออกจาก `pending.lua`)
+- เพิ่ม `tools/defold/progress.py` (ตัวนับสเต็ปที่ตรงตามข้อ 12 ของแผน)
+- อัปเดตแผน (ผลเฟส 2 และตัวเลขเกณฑ์ที่คลาด), roadmap G, `docs/setup.md` หัวข้อ 8, `defold/README.md`
+**ตรวจแล้ว**
+- `intent-check verify idle --program tools/defold/mappy-headless`: ตรงถึงสเต็ป 1562 ต่างครั้งแรกที่ 1563 ซึ่งใน trace ของ reimpl เองเป็นสเต็ปแรกที่วาดบ้าน how-to (เกณฑ์ในแผนเขียนไว้ 1564/1565 คลาดไป 2 สเต็ป)
+- `--scene boot-sprite-test|boot-self-test|title|starring` นาน 1600 สเต็ป: intent trace ตรงทุกไบต์กับ reimpl ถึง 1562, 1225, 1170, 955 (สเต็ปก่อนบ้าน how-to) และ state trace ตรงนานกว่านั้น
+- `python3 tools/defold/progress.py`: 14,993 / 149,745 (10.0%), 0/57 เคส (เดิม 0)
+- `tests/check_defold_schema.py --no-build`: ผ่าน 14 จุดเริ่มและ 24 ไฟล์, `tests/check_defold_support.py --no-build`: ok 20,427, สแกนคำต้องห้ามใน Lua 26 ไฟล์ (ใช้ข้อยกเว้น `"RAM OK"`/`"ROM OK"`/`"ROM"` แบบเดียวกับการตรวจของ C++) ไม่พบ
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ตรวจภาพนิ่งของสี่ฉากนี้ด้วย `still-diff.py` (ตัววาดตรวจด้วย draw list ของ reimpl ในเฟส 0 แล้ว และ draw list ของ Defold ตรงกับ reimpl ทุกไบต์ในช่วงนี้)
+**ข้อควรรู้**
+- เคส 34 จาก 57 ต่างครั้งแรกที่สเต็ป 395 (กด Start แล้วหน้า credit ยังเป็นตัวแทน) ส่วน 22 เคสที่ใช้ `--round`/poke ต่างที่สเต็ปแรกที่เทียบ (โหมด credit แทน play) ถ้าพอร์ต `credit_scene` กับ `story_intro_scene` เร็วขึ้นจะเห็นตัวเลขขยับเร็วขึ้น แต่หลังจากนั้นยังต้องรอ `play_scene` (เฟส 3–4)
+**งานถัดไป** เฟส 3: โลกของบ้าน (`world/` เริ่มจาก `mansion_layout`, `camera`, `door`, `trampoline` แล้ว `howto_scene`) จน `idle` ผ่านฉาก how-to
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-21, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-21: เฟส 1 ของแผนพอร์ต Defold (แกนและตัวรันทดสอบ)
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `1b63ebd` ซึ่ง push แล้วตามที่เจ้าของงานอนุญาต)

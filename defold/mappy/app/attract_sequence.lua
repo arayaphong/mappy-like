@@ -1,8 +1,12 @@
 -- Port of reimpl/src/app/attract_sequence.hpp / attract_sequence.cpp: the attract-mode scenes.
--- Phase 1: the scenes are stand-ins (mappy.scenes.pending); the data files they will read are
+-- Scenes not ported yet are stand-ins (mappy.scenes.pending); the data files they will read are
 -- already looked for, so a missing file fails the same way as in reimpl/.
 
 local pending = require "mappy.scenes.pending"
+local SpriteTestScene = require "mappy.scenes.sprite_test_scene"
+local BootSelfTestScene = require "mappy.scenes.boot_self_test_scene"
+local TitleScene = require "mappy.scenes.title_scene"
+local StarringScene = require "mappy.scenes.starring_scene"
 
 local M = {}
 
@@ -32,14 +36,15 @@ end
 
 -- Fills sequence (a SceneSequence). Returns true, or false and the error text.
 function M.build_attract_sequence(assets_dir, sequence)
-	local sprite_tsv = M.join(assets_dir, "data", "boot_sprite_test.tsv")
-	if not readable(sprite_tsv) then
-		return false, "cannot open " .. sprite_tsv .. " (run `python3 tools/asset-rip.py` first)"
+	local sprite_test = SpriteTestScene.new()
+	local ok, err = sprite_test:load(M.join(assets_dir, "data", "boot_sprite_test.tsv"))
+	if not ok then
+		return false, err .. " (run `python3 tools/asset-rip.py` first)"
 	end
-	sequence:add_scene(pending.scene("boot-sprite-test"))
-	sequence:add_scene(pending.scene("boot-self-test"))
-	sequence:add_scene(pending.scene("title"))
-	sequence:add_scene(pending.scene("starring"))
+	sequence:add_scene(sprite_test)
+	sequence:add_scene(BootSelfTestScene.new())
+	sequence:add_scene(TitleScene.new())
+	sequence:add_scene(StarringScene.new())
 	sequence:add_scene(pending.scene("howto"))
 
 	-- The demo is a game on round 1 played by recorded actor decisions.

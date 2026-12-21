@@ -7,6 +7,7 @@ tools/defold/build.sh                 # sync assets แล้ว build ทั้
 python3 tests/check_defold_support.py # เทสต์หน่วยของ mappy/support/
 python3 tests/check_defold_schema.py  # รูปแบบ trace เทียบกับ reimpl/mappy
 python3 tools/intent-check.py verify --all --program tools/defold/mappy-headless
+python3 tools/defold/progress.py      # สเต็ปที่ตรงแล้ว เทียบกับ 149,745
 python3 tools/defold/still-diff.py --steps 600
 ```
 

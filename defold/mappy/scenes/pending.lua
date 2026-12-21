@@ -28,8 +28,6 @@ function PendingScene:advance(dt_sec) return 0.0 end
 function PendingScene:is_finished() return false end
 PendingScene.collect_draw_commands = noop
 PendingScene.drain_sfx = noop
--- TitleScene / StarringScene
-PendingScene.set_last_score = noop
 -- Top5Scene
 PendingScene.set_entries = noop
 PendingScene.set_high_score = noop

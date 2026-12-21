@@ -56,7 +56,8 @@ SRCS    := \
 	src/platform/sdl_renderer.cpp \
 	src/platform/sdl_audio.cpp \
 	src/platform/joystick_config.cpp \
-	src/platform/joystick_input.cpp
+	src/platform/joystick_input.cpp \
+	src/platform/keyboard_input.cpp
 JOY_SRCS := \
 	src/joy_setup_main.cpp \
 	src/platform/joystick_config.cpp \

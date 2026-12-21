@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Automated checks for joystick INI config, input evaluation, baseline capture, TUI, and CLI."""
+"""Automated checks for shared keyboard/joystick INI config, input evaluation, TUI, and CLI."""
 
 import os
 import pty
@@ -38,6 +38,7 @@ def run_cpp_harness():
 #include "core/rumble_events.hpp"
 #include "platform/joystick_config.hpp"
 #include "platform/joystick_input.hpp"
+#include "platform/keyboard_input.hpp"
 #include "tui/setup_app.hpp"
 #include "tui/terminal.hpp"
 #include "world/mappy_actor.hpp"
@@ -96,6 +97,9 @@ void test_config_roundtrip_and_errors(const std::filesystem::path& tmp) {
     p2.rumble_enabled = false;
     p2.assign_binding(JoyAction::P1Button, 0, JoyBinding{JoyBindKind::Button, 2, JoyHatDir::Up, 1});
 
+    cfg.keyboard.assign_binding(JoyAction::P1Left, 2, KeyBinding{SDLK_x});
+    cfg.keyboard.assign_binding(JoyAction::Quit, 0, KeyBinding{SDLK_F10});
+
     const std::string text = serialize_joystick_config(cfg);
     JoystickConfig parsed;
     std::string err;
@@ -116,6 +120,23 @@ void test_config_roundtrip_and_errors(const std::filesystem::path& tmp) {
     const JoyProfile* rp2 = parsed.find_profile("0000111122223333");
     expect(rp2 != nullptr && std::abs(rp2->deadzone - kMinDeadzone) < 1e-6, "deadzone clamped to kMinDeadzone");
     expect(rp2 != nullptr && !rp2->rumble_enabled, "rumble = off round-trips accurately");
+
+    expect(text.find("[keyboard]") != std::string::npos &&
+               parsed.keyboard.bindings[static_cast<std::size_t>(JoyAction::P1Left)][2].keycode == SDLK_x &&
+               parsed.keyboard.bindings[static_cast<std::size_t>(JoyAction::Quit)][0].keycode == SDLK_F10,
+           "keyboard bindings round-trip in the shared INI");
+    expect(parsed.keyboard.bindings[static_cast<std::size_t>(JoyAction::P1Button)][2].keycode == SDLK_LCTRL &&
+               format_key_binding(parsed.keyboard.bindings[static_cast<std::size_t>(JoyAction::P1Button)][2]) == "LCtrl",
+           "default Space/Z/LCtrl door bindings survive legacy config compatibility");
+
+    JoystickConfig bad_keyboard_cfg;
+    std::string bad_keyboard_err;
+    expect(!parse_joystick_config("version = 1\n[keyboard]\np1_left = NotARealKey\n", bad_keyboard_cfg, bad_keyboard_err) &&
+               bad_keyboard_err.find("line 3:") != std::string::npos,
+           "unknown keyboard key reports line number: " + bad_keyboard_err);
+    expect(!parse_joystick_config("version = 1\n[keyboard]\np1_left = Left, A, X, Q\n", bad_keyboard_cfg, bad_keyboard_err) &&
+               bad_keyboard_err.find("at most 3") != std::string::npos,
+           "keyboard parser rejects more than three bindings");
 
     // Legacy INI without rumble key defaults to rumble_enabled = true.
     JoystickConfig legacy_cfg;
@@ -353,6 +374,7 @@ void test_terminal_helpers() {
     expect(decode_ansi_input_bytes("\r").kind == TuiKeyKind::Enter, "decode_ansi_input_bytes recognizes Enter");
     expect(decode_ansi_input_bytes("\t").kind == TuiKeyKind::Tab, "decode_ansi_input_bytes recognizes Tab");
     expect(decode_ansi_input_bytes("\x7f").kind == TuiKeyKind::Backspace, "decode_ansi_input_bytes recognizes Backspace");
+    expect(decode_ansi_input_bytes("\x18").kind == TuiKeyKind::Cancel, "decode_ansi_input_bytes recognizes Ctrl+X cancel");
     auto ch = decode_ansi_input_bytes("W");
     expect(ch.kind == TuiKeyKind::Char && ch.ch == 'W', "decode_ansi_input_bytes recognizes printable char");
 }
@@ -561,6 +583,85 @@ void test_rumble_specs_and_mappy_actor() {
            "MappyActor emits DoorHitMappy on door knockback without touching sfx");
 }
 
+void test_keyboard_input() {
+    KeyboardInput input;
+    input.handle_key(SDLK_LEFT, true);
+    expect(input.evaluate().controls.p1_left, "default Left key moves left");
+    input.handle_key(SDLK_a, true);
+    input.handle_key(SDLK_LEFT, false);
+    expect(input.evaluate().controls.p1_left, "alternate A keeps left held after Left releases");
+    input.handle_key(SDLK_a, false);
+    expect(!input.evaluate().controls.p1_left, "releasing every left key clears movement");
+
+    input.handle_key(SDLK_SPACE, true);
+    input.handle_key(SDLK_LCTRL, true);
+    input.handle_key(SDLK_SPACE, false);
+    expect(input.evaluate().controls.p1_button, "LCtrl remains an independent default Door binding");
+    input.clear();
+    expect(!input.evaluate().controls.p1_button, "KeyboardInput clear releases held controls");
+
+    KeyboardConfig custom;
+    custom.assign_binding(JoyAction::P1Button, 0, KeyBinding{SDLK_x});
+    custom.assign_binding(JoyAction::Quit, 0, KeyBinding{SDLK_F10});
+    input.set_config(custom);
+    input.handle_key(SDLK_x, true);
+    input.handle_key(SDLK_F10, true);
+    const auto evaluated = input.evaluate();
+    expect(evaluated.controls.p1_button && evaluated.shortcuts.quit,
+           "custom keyboard controls and window shortcuts activate together");
+    input.handle_key(SDLK_x, false);
+    input.handle_key(SDLK_F10, false);
+    expect(!input.evaluate().controls.p1_button && !input.evaluate().shortcuts.quit,
+           "custom keyboard shortcuts release cleanly");
+}
+
+void test_keyboard_setup_workflows() {
+    JoystickConfig cfg;
+    SetupApp app("/tmp/mock/joystick.ini", cfg, false);
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Tab, '\0'});
+    expect(app.page() == SetupPage::Keyboard, "Tab switches SetupApp to Keyboard page");
+    const std::string screen = app.render(92, 32, false);
+    expect(screen.find("Mappy Control Setup") != std::string::npos &&
+               screen.find("คีย์ 3") != std::string::npos && screen.find("LCtrl") != std::string::npos,
+           "Keyboard page renders three columns and legacy LCtrl default");
+
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Right, '\0'});
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Right, '\0'});
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Enter, '\0'});
+    expect(app.mode() == SetupMode::CaptureKeyboard, "Enter starts keyboard capture");
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Char, 'x'});
+    expect(app.mode() == SetupMode::Navigate && app.is_dirty() &&
+               app.config().keyboard.bindings[0][2].keycode == SDLK_x,
+           "keyboard capture assigns the third binding");
+
+    while (app.cursor_row() != static_cast<int>(JoyAction::Quit)) {
+        app.handle_key(TuiKeyEvent{TuiKeyKind::Down, '\0'});
+    }
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Left, '\0'});
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Left, '\0'});
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Enter, '\0'});
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Escape, '\0'});
+    expect(app.mode() == SetupMode::Navigate &&
+               app.config().keyboard.bindings[static_cast<std::size_t>(JoyAction::Quit)][0].keycode == SDLK_ESCAPE,
+           "Escape is capturable as the Quit binding");
+
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Right, '\0'});
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Enter, '\0'});
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Cancel, '\0'});
+    expect(app.mode() == SetupMode::Navigate &&
+               app.config().keyboard.bindings[static_cast<std::size_t>(JoyAction::Quit)][1].is_none(),
+           "Ctrl+X cancels keyboard capture without changing the binding");
+
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Char, 'p'});
+    expect(app.config().keyboard.bindings[0][2].is_none() &&
+               app.config().keyboard.bindings[0][0].keycode == SDLK_LEFT,
+           "P restores all default keyboard bindings");
+    app.handle_key(TuiKeyEvent{TuiKeyKind::Char, 's'});
+    JoystickConfig saved;
+    expect(app.consume_save_request(saved) && saved.keyboard.bindings[0][0].keycode == SDLK_LEFT,
+           "keyboard-only setup saves without a connected joystick");
+}
+
 void test_combine_control_states() {
     ControlState kb;
     kb.p1_left = true;
@@ -594,6 +695,8 @@ int main(int argc, char** argv) {
     test_terminal_helpers();
     test_setup_app_workflows();
     test_rumble_specs_and_mappy_actor();
+    test_keyboard_input();
+    test_keyboard_setup_workflows();
     test_combine_control_states();
     return g_failures == 0 ? 0 : 1;
 }
@@ -610,6 +713,7 @@ int main(int argc, char** argv) {
             str(cpp),
             str(OBJ_DIR / "platform" / "joystick_config.o"),
             str(OBJ_DIR / "platform" / "joystick_input.o"),
+            str(OBJ_DIR / "platform" / "keyboard_input.o"),
             str(OBJ_DIR / "tui" / "terminal.o"),
             str(OBJ_DIR / "tui" / "setup_app.o"),
             str(OBJ_DIR / "world" / "mappy_actor.o"),
@@ -670,7 +774,7 @@ def run_cli_and_pty_checks():
             capture_output=True, text=True,
             env={**os.environ, "SDL_JOYSTICK_DEVICE": "/dev/null"},
         )
-        check(dump_proc.returncode == 0 and "Mappy Joystick Setup (TUI)" in dump_proc.stdout and "Deadzone" in dump_proc.stdout,
+        check(dump_proc.returncode == 0 and "Mappy Control Setup (TUI)" in dump_proc.stdout and "Deadzone" in dump_proc.stdout,
               "control-setup --dump-screen renders plain-text TUI")
 
         non_tty = subprocess.run(
@@ -718,13 +822,22 @@ def run_cli_and_pty_checks():
 
         try:
             initial_out = drain(0.25)
-            # Up twice (wrap from row 0 -> Rumble row 9 -> Deadzone row 8), Right (+0.05 -> 0.35), 's' (save), 'q' (quit)
+            # Up twice reaches Deadzone, Right increments it. Tab opens Keyboard,
+            # Down wraps to Move Left, Enter + x captures a custom primary key, then save and quit.
             os.write(pid_fd, b"\x1b[A")
             drain(0.08)
             os.write(pid_fd, b"\x1b[A")
             drain(0.08)
             os.write(pid_fd, b"\x1b[C")
             drain(0.10)
+            os.write(pid_fd, b"\t")
+            drain(0.08)
+            os.write(pid_fd, b"\x1b[B")
+            drain(0.08)
+            os.write(pid_fd, b"\r")
+            drain(0.08)
+            os.write(pid_fd, b"x")
+            drain(0.08)
             os.write(pid_fd, b"s")
             drain(0.15)
             os.write(pid_fd, b"q")
@@ -737,11 +850,12 @@ def run_cli_and_pty_checks():
                 proc.wait(timeout=3)
 
         saved_text = cfg_path.read_text()
-        check(rc == 0 and b"Mappy Joystick Setup" in initial_out,
+        check(rc == 0 and b"Mappy Control Setup" in initial_out,
               f"control-setup PTY interactive session renders and exits 0 (got {rc})")
-        check("deadzone = 0.35" in saved_text and "coin1" not in saved_text and "start2" not in saved_text
+        check("deadzone = 0.35" in saved_text and "p1_left = X, A, none" in saved_text
+              and "coin1" not in saved_text and "start2" not in saved_text
               and not Path(str(cfg_path) + ".tmp").exists(),
-              "control-setup PTY session saves updated deadzone = 0.35 atomically and drops legacy coin1/start2")
+              "control-setup PTY saves joystick and keyboard settings and drops legacy coin1/start2")
 
 
 def run_mappy_integration_checks():
@@ -794,6 +908,7 @@ def main():
     required_objs = [
         OBJ_DIR / "platform" / "joystick_config.o",
         OBJ_DIR / "platform" / "joystick_input.o",
+        OBJ_DIR / "platform" / "keyboard_input.o",
         OBJ_DIR / "tui" / "terminal.o",
         OBJ_DIR / "tui" / "setup_app.o",
     ]
@@ -807,7 +922,7 @@ def main():
     if failures:
         print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)
         return 1
-    print("\nAll joystick setup checks passed.")
+    print("\nAll keyboard and joystick setup checks passed.")
     return 0
 
 

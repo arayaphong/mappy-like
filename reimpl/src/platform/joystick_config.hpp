@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -64,9 +65,31 @@ struct JoyProfile {
     void assign_binding(JoyAction action, int col, const JoyBinding& binding);
 };
 
+inline constexpr std::size_t kKeyboardBindingCount = 3;
+
+struct KeyBinding {
+    std::int32_t keycode = 0;
+
+    bool is_none() const { return keycode == 0; }
+    bool operator==(const KeyBinding& other) const { return keycode == other.keycode; }
+};
+
+using KeyboardBindingTable =
+    std::array<std::array<KeyBinding, kKeyboardBindingCount>, kJoyActionCount>;
+
+KeyboardBindingTable default_keyboard_bindings();
+
+struct KeyboardConfig {
+    KeyboardBindingTable bindings = default_keyboard_bindings();
+
+    std::vector<JoyAction> find_conflicts(JoyAction action) const;
+    void assign_binding(JoyAction action, int col, const KeyBinding& binding);
+};
+
 struct JoystickConfig {
     int version = 1;
     std::string preferred_guid;
+    KeyboardConfig keyboard;
     std::vector<JoyProfile> profiles;
 
     const JoyProfile* find_profile(const std::string& guid) const;
@@ -84,6 +107,8 @@ double clamp_deadzone(double value);
 
 std::string format_joy_binding(const JoyBinding& binding);
 bool parse_joy_binding(const std::string& token, JoyBinding& out, std::string& error);
+std::string format_key_binding(const KeyBinding& binding);
+bool parse_key_binding(const std::string& token, KeyBinding& out, std::string& error);
 
 std::filesystem::path default_joystick_config_path();
 std::filesystem::path resolve_joystick_config_path(const std::filesystem::path& cli_override);

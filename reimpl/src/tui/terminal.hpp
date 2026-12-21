@@ -19,6 +19,7 @@ enum class TuiKeyKind {
     Backspace,
     Delete,
     Tab,
+    Cancel,
     Char
 };
 

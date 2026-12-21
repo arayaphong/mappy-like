@@ -1,5 +1,7 @@
 #include "platform/joystick_config.hpp"
 
+#include <SDL.h>
+
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -116,6 +118,75 @@ void JoyProfile::assign_binding(JoyAction action, int col, const JoyBinding& bin
             bindings[idx][1] = JoyBinding{};
         } else {
             bindings[idx][1] = binding;
+        }
+    }
+}
+
+KeyboardBindingTable default_keyboard_bindings() {
+    KeyboardBindingTable table{};
+    const auto set = [&table](JoyAction action, std::size_t col, SDL_Keycode key) {
+        table[static_cast<std::size_t>(action)][col].keycode = static_cast<std::int32_t>(key);
+    };
+    set(JoyAction::P1Left, 0, SDLK_LEFT);
+    set(JoyAction::P1Left, 1, SDLK_a);
+    set(JoyAction::P1Right, 0, SDLK_RIGHT);
+    set(JoyAction::P1Right, 1, SDLK_d);
+    set(JoyAction::P1Button, 0, SDLK_SPACE);
+    set(JoyAction::P1Button, 1, SDLK_z);
+    set(JoyAction::P1Button, 2, SDLK_LCTRL);
+    set(JoyAction::Start1, 0, SDLK_1);
+    set(JoyAction::Start1, 1, SDLK_RETURN);
+    set(JoyAction::Start1, 2, SDLK_KP_ENTER);
+    set(JoyAction::Reset, 0, SDLK_r);
+    set(JoyAction::NextScene, 0, SDLK_n);
+    set(JoyAction::NextScene, 1, SDLK_TAB);
+    set(JoyAction::ToggleLoop, 0, SDLK_l);
+    set(JoyAction::Quit, 0, SDLK_ESCAPE);
+    return table;
+}
+
+std::vector<JoyAction> KeyboardConfig::find_conflicts(JoyAction action) const {
+    std::vector<JoyAction> conflicts;
+    const std::size_t target_idx = static_cast<std::size_t>(action);
+    if (target_idx >= kJoyActionCount) {
+        return conflicts;
+    }
+    for (std::size_t other_idx = 0; other_idx < kJoyActionCount; ++other_idx) {
+        if (other_idx == target_idx) {
+            continue;
+        }
+        bool shared = false;
+        for (std::size_t tc = 0; tc < kKeyboardBindingCount && !shared; ++tc) {
+            const KeyBinding& target = bindings[target_idx][tc];
+            if (target.is_none()) {
+                continue;
+            }
+            for (std::size_t oc = 0; oc < kKeyboardBindingCount; ++oc) {
+                if (bindings[other_idx][oc] == target) {
+                    shared = true;
+                    break;
+                }
+            }
+        }
+        if (shared) {
+            conflicts.push_back(static_cast<JoyAction>(other_idx));
+        }
+    }
+    return conflicts;
+}
+
+void KeyboardConfig::assign_binding(JoyAction action, int col, const KeyBinding& binding) {
+    const std::size_t idx = static_cast<std::size_t>(action);
+    if (idx >= kJoyActionCount || col < 0 || static_cast<std::size_t>(col) >= kKeyboardBindingCount) {
+        return;
+    }
+    bindings[idx][static_cast<std::size_t>(col)] = binding;
+    if (binding.is_none()) {
+        return;
+    }
+    for (std::size_t other = 0; other < kKeyboardBindingCount; ++other) {
+        if (static_cast<int>(other) != col && bindings[idx][other] == binding) {
+            bindings[idx][other] = KeyBinding{};
         }
     }
 }
@@ -315,6 +386,60 @@ bool parse_joy_binding(const std::string& token, JoyBinding& out, std::string& e
     return false;
 }
 
+std::string format_key_binding(const KeyBinding& binding) {
+    if (binding.is_none()) {
+        return "none";
+    }
+    const SDL_Keycode key = static_cast<SDL_Keycode>(binding.keycode);
+    switch (key) {
+        case SDLK_LCTRL: return "LCtrl";
+        case SDLK_RCTRL: return "RCtrl";
+        case SDLK_RETURN: return "Enter";
+        case SDLK_KP_ENTER: return "KPEnter";
+        case SDLK_ESCAPE: return "Esc";
+        default: break;
+    }
+    const char* name = SDL_GetKeyName(key);
+    if (name != nullptr && name[0] != '\0') {
+        return name;
+    }
+    return "keycode" + std::to_string(binding.keycode);
+}
+
+bool parse_key_binding(const std::string& token, KeyBinding& out, std::string& error) {
+    const std::string norm = to_lower_copy(trim_copy(token));
+    if (norm.empty() || norm == "none" || norm == "-") {
+        out = KeyBinding{};
+        return true;
+    }
+
+    SDL_Keycode key = SDLK_UNKNOWN;
+    if (norm == "lctrl" || norm == "left ctrl") key = SDLK_LCTRL;
+    else if (norm == "rctrl" || norm == "right ctrl") key = SDLK_RCTRL;
+    else if (norm == "enter" || norm == "return") key = SDLK_RETURN;
+    else if (norm == "kpenter" || norm == "kp_enter" || norm == "keypad enter") key = SDLK_KP_ENTER;
+    else if (norm == "esc" || norm == "escape") key = SDLK_ESCAPE;
+    else if (norm == "space" || norm == "spacebar") key = SDLK_SPACE;
+    else if (norm.rfind("keycode", 0) == 0) {
+        const std::string number = norm.substr(7);
+        char* end = nullptr;
+        const long value = std::strtol(number.c_str(), &end, 10);
+        if (number.empty() || *end != '\0' || value <= 0) {
+            error = "invalid keyboard keycode '" + token + "'";
+            return false;
+        }
+        key = static_cast<SDL_Keycode>(value);
+    } else {
+        key = SDL_GetKeyFromName(trim_copy(token).c_str());
+    }
+    if (key == SDLK_UNKNOWN) {
+        error = "unknown keyboard key '" + token + "'";
+        return false;
+    }
+    out = KeyBinding{static_cast<std::int32_t>(key)};
+    return true;
+}
+
 std::filesystem::path default_joystick_config_path() {
     if (const char* xdg = std::getenv("XDG_CONFIG_HOME")) {
         if (xdg[0] != '\0') {
@@ -340,6 +465,18 @@ std::string serialize_joystick_config(const JoystickConfig& cfg) {
     std::ostringstream out;
     out << "version = " << cfg.version << "\n";
     out << "preferred_guid = " << normalize_guid(cfg.preferred_guid) << "\n";
+    out << "\n[keyboard]\n";
+    for (std::size_t i = 0; i < kJoyActionCount; ++i) {
+        const auto action = static_cast<JoyAction>(i);
+        out << joy_action_key(action) << " = ";
+        for (std::size_t col = 0; col < kKeyboardBindingCount; ++col) {
+            if (col > 0) {
+                out << ", ";
+            }
+            out << format_key_binding(cfg.keyboard.bindings[i][col]);
+        }
+        out << "\n";
+    }
     for (const JoyProfile& profile : cfg.profiles) {
         out << "\n[profile." << normalize_guid(profile.guid) << "]\n";
         out << "name = " << profile.name << "\n";
@@ -364,6 +501,7 @@ bool parse_joystick_config(const std::string& text, JoystickConfig& out, std::st
     std::size_t line_no = 0;
     JoyProfile* current_profile = nullptr;
     bool in_global = true;
+    bool in_keyboard = false;
 
     while (std::getline(iss, raw_line)) {
         ++line_no;
@@ -380,6 +518,12 @@ bool parse_joystick_config(const std::string& text, JoystickConfig& out, std::st
                 return false;
             }
             const std::string section = trim_copy(trimmed.substr(1, trimmed.size() - 2));
+            if (section == "keyboard") {
+                in_global = false;
+                in_keyboard = true;
+                current_profile = nullptr;
+                continue;
+            }
             const std::string prefix = "profile.";
             if (section.rfind(prefix, 0) != 0) {
                 error = "line " + std::to_string(line_no) + ": unknown section '" + section + "'";
@@ -391,6 +535,7 @@ bool parse_joystick_config(const std::string& text, JoystickConfig& out, std::st
                 return false;
             }
             in_global = false;
+            in_keyboard = false;
             current_profile = &parsed.upsert_profile(guid, "");
             continue;
         }
@@ -418,6 +563,37 @@ bool parse_joystick_config(const std::string& text, JoystickConfig& out, std::st
                 error = "line " + std::to_string(line_no) + ": unknown global key '" + key + "'";
                 return false;
             }
+            continue;
+        }
+
+        if (in_keyboard) {
+            JoyAction action = JoyAction::P1Left;
+            if (!parse_joy_action(key, action)) {
+                error = "line " + std::to_string(line_no) + ": unknown keyboard action '" + key + "'";
+                return false;
+            }
+            std::array<KeyBinding, kKeyboardBindingCount> bindings{};
+            std::size_t start = 0;
+            std::size_t count = 0;
+            while (start <= val.size()) {
+                if (count >= kKeyboardBindingCount) {
+                    error = "line " + std::to_string(line_no) + ": expected at most 3 keyboard bindings for '" + key + "'";
+                    return false;
+                }
+                const std::size_t comma = val.find(',', start);
+                const std::string token = val.substr(start, comma == std::string::npos ? comma : comma - start);
+                std::string bind_err;
+                if (!parse_key_binding(token, bindings[count], bind_err)) {
+                    error = "line " + std::to_string(line_no) + ": " + bind_err;
+                    return false;
+                }
+                ++count;
+                if (comma == std::string::npos) {
+                    break;
+                }
+                start = comma + 1;
+            }
+            parsed.keyboard.bindings[static_cast<std::size_t>(action)] = bindings;
             continue;
         }
 

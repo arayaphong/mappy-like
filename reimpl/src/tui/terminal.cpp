@@ -125,6 +125,9 @@ TuiKeyEvent decode_ansi_input_bytes(std::string_view bytes) {
     if (b0 == '\t') {
         return TuiKeyEvent{TuiKeyKind::Tab, '\0'};
     }
+    if (b0 == 0x18) {
+        return TuiKeyEvent{TuiKeyKind::Cancel, '\0'};
+    }
     if (b0 == 0x7f || b0 == 0x08) {
         return TuiKeyEvent{TuiKeyKind::Backspace, '\0'};
     }

@@ -97,6 +97,28 @@ std::string format_hat_state(uint8_t mask) {
     return s;
 }
 
+SDL_Keycode tui_event_keycode(const TuiKeyEvent& key) {
+    switch (key.kind) {
+        case TuiKeyKind::Up: return SDLK_UP;
+        case TuiKeyKind::Down: return SDLK_DOWN;
+        case TuiKeyKind::Left: return SDLK_LEFT;
+        case TuiKeyKind::Right: return SDLK_RIGHT;
+        case TuiKeyKind::Enter: return SDLK_RETURN;
+        case TuiKeyKind::Escape: return SDLK_ESCAPE;
+        case TuiKeyKind::Backspace: return SDLK_BACKSPACE;
+        case TuiKeyKind::Delete: return SDLK_DELETE;
+        case TuiKeyKind::Tab: return SDLK_TAB;
+        case TuiKeyKind::Char:
+            if (key.ch == ' ') return SDLK_SPACE;
+            if (key.ch >= 'A' && key.ch <= 'Z') return static_cast<SDL_Keycode>(key.ch - 'A' + 'a');
+            return static_cast<SDL_Keycode>(static_cast<unsigned char>(key.ch));
+        case TuiKeyKind::None:
+        case TuiKeyKind::Cancel:
+            return SDLK_UNKNOWN;
+    }
+    return SDLK_UNKNOWN;
+}
+
 }  // namespace
 
 SetupApp::SetupApp(const std::filesystem::path& config_path,
@@ -218,7 +240,20 @@ void SetupApp::set_status(const std::string& msg) {
     status_message_ = msg;
 }
 
+void SetupApp::switch_page() {
+    page_ = (page_ == SetupPage::Joystick) ? SetupPage::Keyboard : SetupPage::Joystick;
+    cursor_row_ = std::min(cursor_row_, row_count() - 1);
+    cursor_col_ = std::min(cursor_col_, column_count() - 1);
+    set_status(page_ == SetupPage::Keyboard
+        ? "หน้า Keyboard — Enter จับคีย์, P คืนค่าเริ่มต้น, Tab สลับหน้า"
+        : "หน้า Joystick — Enter จับปุ่ม, Tab สลับหน้า");
+}
+
 void SetupApp::begin_wizard() {
+    if (page_ == SetupPage::Keyboard) {
+        set_status("หน้า Keyboard: ใช้ Enter จับทีละคีย์ หรือ P คืนค่าเริ่มต้น");
+        return;
+    }
     if (!current_snap_.connected) {
         set_status("ยังไม่ได้เชื่อมต่อจอยสติ๊ก — เสียบจอยก่อนเริ่ม Quick Setup Wizard");
         return;
@@ -254,12 +289,19 @@ void SetupApp::clear_selected_binding() {
     if (cursor_row_ >= static_cast<int>(kJoyActionCount)) {
         return;
     }
+    const auto action = static_cast<JoyAction>(cursor_row_);
+    if (page_ == SetupPage::Keyboard) {
+        working_config_.keyboard.assign_binding(action, cursor_col_, KeyBinding{});
+        dirty_ = true;
+        set_status(std::string("ล้างค่า keyboard ") + joy_action_key(action) +
+                   " ช่อง " + std::to_string(cursor_col_ + 1) + " แล้ว");
+        return;
+    }
     if (!current_snap_.connected && working_config_.profiles.empty()) {
         set_status("ยังไม่มีโปรไฟล์จอยสติ๊กสำหรับล้างปุ่ม");
         return;
     }
     JoyProfile& profile = ensure_editable_profile();
-    const auto action = static_cast<JoyAction>(cursor_row_);
     profile.assign_binding(action, cursor_col_, JoyBinding{});
     dirty_ = true;
     refresh_active_profile_view();
@@ -314,6 +356,12 @@ void SetupApp::request_test_rumble() {
 }
 
 void SetupApp::load_preset_into_profile() {
+    if (page_ == SetupPage::Keyboard) {
+        working_config_.keyboard.bindings = default_keyboard_bindings();
+        dirty_ = true;
+        set_status("คืนค่าปุ่มคีย์บอร์ดเริ่มต้นทั้ง 8 คำสั่งแล้ว (กด S เพื่อบันทึก)");
+        return;
+    }
     if (!current_snap_.connected) {
         set_status("ยังไม่ได้เชื่อมต่อจอยสติ๊ก — ไม่สามารถโหลดค่ามาตรฐานได้");
         return;
@@ -363,6 +411,31 @@ void SetupApp::handle_key(const TuiKeyEvent& key) {
         return;
     }
 
+    if (mode_ == SetupMode::CaptureKeyboard) {
+        if (key.kind == TuiKeyKind::Cancel) {
+            mode_ = SetupMode::Navigate;
+            set_status("ยกเลิกการจับคีย์บอร์ด");
+            return;
+        }
+        if (key.kind == TuiKeyKind::Delete || key.kind == TuiKeyKind::Backspace) {
+            mode_ = SetupMode::Navigate;
+            clear_selected_binding();
+            return;
+        }
+        const SDL_Keycode keycode = tui_event_keycode(key);
+        if (keycode == SDLK_UNKNOWN) {
+            return;
+        }
+        const auto action = static_cast<JoyAction>(cursor_row_);
+        const KeyBinding binding{static_cast<std::int32_t>(keycode)};
+        working_config_.keyboard.assign_binding(action, cursor_col_, binding);
+        dirty_ = true;
+        mode_ = SetupMode::Navigate;
+        set_status(std::string("ผูก keyboard ") + joy_action_key(action) + " ช่อง " +
+                   std::to_string(cursor_col_ + 1) + " = " + format_key_binding(binding) + " แล้ว");
+        return;
+    }
+
     if (mode_ == SetupMode::CaptureSingle) {
         if (key.kind == TuiKeyKind::Escape) {
             capturer_.cancel();
@@ -396,10 +469,10 @@ void SetupApp::handle_key(const TuiKeyEvent& key) {
     // Navigate mode.
     switch (key.kind) {
         case TuiKeyKind::Up:
-            cursor_row_ = (cursor_row_ + kTotalRows - 1) % kTotalRows;
+            cursor_row_ = (cursor_row_ + row_count() - 1) % row_count();
             break;
         case TuiKeyKind::Down:
-            cursor_row_ = (cursor_row_ + 1) % kTotalRows;
+            cursor_row_ = (cursor_row_ + 1) % row_count();
             break;
         case TuiKeyKind::Left:
             if (cursor_row_ == kDeadzoneRow) {
@@ -407,7 +480,7 @@ void SetupApp::handle_key(const TuiKeyEvent& key) {
             } else if (cursor_row_ == kRumbleRow) {
                 toggle_rumble();
             } else {
-                cursor_col_ = 0;
+                cursor_col_ = std::max(0, cursor_col_ - 1);
             }
             break;
         case TuiKeyKind::Right:
@@ -416,19 +489,23 @@ void SetupApp::handle_key(const TuiKeyEvent& key) {
             } else if (cursor_row_ == kRumbleRow) {
                 toggle_rumble();
             } else {
-                cursor_col_ = 1;
+                cursor_col_ = std::min(column_count() - 1, cursor_col_ + 1);
             }
             break;
         case TuiKeyKind::Enter:
             if (cursor_row_ == kRumbleRow) {
                 toggle_rumble();
             } else if (cursor_row_ < static_cast<int>(kJoyActionCount)) {
-                if (!current_snap_.connected) {
+                const auto action = static_cast<JoyAction>(cursor_row_);
+                if (page_ == SetupPage::Keyboard) {
+                    mode_ = SetupMode::CaptureKeyboard;
+                    set_status(std::string("กำลังรอคีย์สำหรับ ") + joy_action_label(action) + " ช่อง " +
+                               std::to_string(cursor_col_ + 1) + " (Ctrl+X ยกเลิก, Del ล้าง)");
+                } else if (!current_snap_.connected) {
                     set_status("ยังไม่ได้เชื่อมต่อจอยสติ๊ก — เสียบจอยก่อนกด Enter จับปุ่ม");
                 } else {
                     mode_ = SetupMode::CaptureSingle;
                     capturer_.begin();
-                    const auto action = static_cast<JoyAction>(cursor_row_);
                     set_status(std::string("กำลังรอสัญญาณจอยสำหรับ ") + joy_action_label(action) +
                                (cursor_col_ == 0 ? " [ช่องหลัก]" : " [ช่องรอง]") + " (Esc ยกเลิก)");
                 }
@@ -443,17 +520,17 @@ void SetupApp::handle_key(const TuiKeyEvent& key) {
             break;
         case TuiKeyKind::Char:
             if (key.ch == 'k' || key.ch == 'K') {
-                cursor_row_ = (cursor_row_ + kTotalRows - 1) % kTotalRows;
+                cursor_row_ = (cursor_row_ + row_count() - 1) % row_count();
             } else if (key.ch == 'j' || key.ch == 'J') {
-                cursor_row_ = (cursor_row_ + 1) % kTotalRows;
+                cursor_row_ = (cursor_row_ + 1) % row_count();
             } else if (key.ch == 'h' || key.ch == 'H') {
                 if (cursor_row_ == kDeadzoneRow) adjust_deadzone(-0.05);
                 else if (cursor_row_ == kRumbleRow) toggle_rumble();
-                else cursor_col_ = 0;
+                else cursor_col_ = std::max(0, cursor_col_ - 1);
             } else if (key.ch == 'l' || key.ch == 'L') {
                 if (cursor_row_ == kDeadzoneRow) adjust_deadzone(0.05);
                 else if (cursor_row_ == kRumbleRow) toggle_rumble();
-                else cursor_col_ = 1;
+                else cursor_col_ = std::min(column_count() - 1, cursor_col_ + 1);
             } else if (key.ch == ' ' && cursor_row_ == kRumbleRow) {
                 toggle_rumble();
             } else if (key.ch == 't' || key.ch == 'T') {
@@ -486,6 +563,9 @@ void SetupApp::handle_key(const TuiKeyEvent& key) {
             }
             break;
         case TuiKeyKind::Tab:
+            switch_page();
+            break;
+        case TuiKeyKind::Cancel:
         case TuiKeyKind::None:
             break;
     }
@@ -604,10 +684,15 @@ std::string SetupApp::render(int cols, int /*rows*/, bool ansi_color) const {
     std::string state_badge = dirty_
         ? (std::string(th.yellow) + "[ยังไม่บันทึก *]" + th.reset)
         : (std::string(th.green) + "[บันทึกแล้ว]" + th.reset);
-    box_line(std::string(" ") + th.bold + "Mappy Joystick Setup (TUI)" + th.reset + "   " + state_badge);
+    box_line(std::string(" ") + th.bold + "Mappy Control Setup (TUI)" + th.reset + "   " + state_badge);
     box_line(std::string(" ไฟล์: ") + config_path_.string());
+    box_line(std::string(" หน้า: ") + th.bold +
+             (page_ == SetupPage::Keyboard ? "Keyboard" : "Joystick") + th.reset +
+             "  (Tab สลับ Keyboard/Joystick)");
 
-    if (current_snap_.connected) {
+    if (page_ == SetupPage::Keyboard) {
+        box_line(" อุปกรณ์: คีย์บอร์ด — ตั้งค่าได้ 3 คีย์ต่อคำสั่ง โดยไม่ต้องเชื่อมต่อจอย");
+    } else if (current_snap_.connected) {
         std::string dev_line = " จอย [" + std::to_string(active_device_index_ + 1) + "/" +
                                std::to_string(std::max(1, device_count_)) + "]: " +
                                th.bold + current_snap_.name + th.reset +
@@ -629,13 +714,19 @@ std::string SetupApp::render(int cols, int /*rows*/, bool ansi_color) const {
 
     // Binding table
     hline("├", "─", "┤");
-    const int label_w = 26;
-    const int bind_w = 22;
-    const int status_w = 11;
-    box_line(" " + pad_utf8_right("คำสั่ง", label_w) + "  " +
-             pad_utf8_right("ช่องหลัก", bind_w) + "  " +
-             pad_utf8_right("ช่องรอง", bind_w) + "  " +
-             pad_utf8_right("สถานะ", status_w));
+    const bool keyboard_page = (page_ == SetupPage::Keyboard);
+    const int label_w = keyboard_page ? 24 : 26;
+    const int bind_w = keyboard_page ? 16 : 22;
+    const int status_w = 10;
+    std::string header = " " + pad_utf8_right("คำสั่ง", label_w) + "  ";
+    for (int col = 0; col < column_count(); ++col) {
+        const std::string name = keyboard_page
+            ? "คีย์ " + std::to_string(col + 1)
+            : (col == 0 ? "ช่องหลัก" : "ช่องรอง");
+        header += pad_utf8_right(name, bind_w) + "  ";
+    }
+    header += pad_utf8_right("สถานะ", status_w);
+    box_line(header);
     hline("├", "─", "┤");
 
     for (std::size_t i = 0; i < kJoyActionCount; ++i) {
@@ -644,22 +735,24 @@ std::string SetupApp::render(int cols, int /*rows*/, bool ansi_color) const {
         }
         const auto action = static_cast<JoyAction>(i);
         const bool row_sel = (cursor_row_ == static_cast<int>(i));
-        const bool is_active = evaluated_.active[i];
-        const auto conflicts = prof.find_conflicts(action);
+        const bool is_active = !keyboard_page && evaluated_.active[i];
+        const auto conflicts = keyboard_page
+            ? working_config_.keyboard.find_conflicts(action)
+            : prof.find_conflicts(action);
 
-        std::string b0 = format_joy_binding_display(prof.bindings[i][0], current_hints_);
-        std::string b1 = format_joy_binding_display(prof.bindings[i][1], current_hints_);
-        std::string p0 = pad_utf8_right(" " + b0 + " ", bind_w);
-        std::string p1 = pad_utf8_right(" " + b1 + " ", bind_w);
-
-        if (row_sel && cursor_col_ == 0) {
-            const char* hi = (mode_ == SetupMode::CaptureSingle || mode_ == SetupMode::CaptureWizard)
-                ? th.yellow : th.invert;
-            p0 = std::string(hi) + p0 + th.reset;
-        }
-        if (row_sel && cursor_col_ == 1) {
-            const char* hi = (mode_ == SetupMode::CaptureSingle) ? th.yellow : th.invert;
-            p1 = std::string(hi) + p1 + th.reset;
+        std::vector<std::string> cells;
+        for (int col = 0; col < column_count(); ++col) {
+            const std::string text = keyboard_page
+                ? format_key_binding(working_config_.keyboard.bindings[i][static_cast<std::size_t>(col)])
+                : format_joy_binding_display(prof.bindings[i][static_cast<std::size_t>(col)], current_hints_);
+            std::string cell = pad_utf8_right(" " + text + " ", bind_w);
+            if (row_sel && cursor_col_ == col) {
+                const bool capturing = (mode_ == SetupMode::CaptureSingle ||
+                                        mode_ == SetupMode::CaptureWizard ||
+                                        mode_ == SetupMode::CaptureKeyboard);
+                cell = std::string(capturing ? th.yellow : th.invert) + cell + th.reset;
+            }
+            cells.push_back(std::move(cell));
         }
 
         std::string live = is_active
@@ -669,11 +762,15 @@ std::string SetupApp::render(int cols, int /*rows*/, bool ansi_color) const {
             live += std::string(" ") + th.red + "[!ซ้ำ]" + th.reset;
         }
 
-        std::string prefix = row_sel ? ">" : " ";
-        box_line(prefix + pad_utf8_right(joy_action_label(action), label_w) + "  " +
-                 p0 + "  " + p1 + "  " + pad_utf8_right(live, status_w));
+        std::string row = (row_sel ? ">" : " ") + pad_utf8_right(joy_action_label(action), label_w) + "  ";
+        for (const std::string& cell : cells) {
+            row += cell + "  ";
+        }
+        row += pad_utf8_right(live, status_w);
+        box_line(row);
     }
 
+    if (page_ == SetupPage::Joystick) {
     // Deadzone row
     hline("├", "─", "┤");
     const bool dz_sel = (cursor_row_ == kDeadzoneRow);
@@ -743,11 +840,17 @@ std::string SetupApp::render(int cols, int /*rows*/, bool ansi_color) const {
     std::string door = evaluated_.controls.p1_button ? (std::string(th.green) + "[ประตู●]" + th.reset) : "[ประตู ]";
     std::string st1 = evaluated_.controls.start1 ? (std::string(th.green) + "[START●]" + th.reset) : "[START ]";
     box_line(" ทดสอบเกม: [ " + dir + " ]  " + door + " " + st1);
+    } else {
+        hline("├", "─", "┤");
+        box_line(std::string(" ") + th.dim + "Enter จับคีย์ช่องที่เลือก  ←/→ เลือกช่อง  Delete ล้าง  P คืนค่าเริ่มต้น" + th.reset);
+        box_line(std::string(" ") + th.dim + "Ctrl+X ยกเลิกการจับคีย์  (จับ Esc, Tab, Delete และปุ่มลูกศรได้ตามปกติ)" + th.reset);
+    }
 
     // Status & footer
     hline("├", "─", "┤");
     std::string status_color = "";
-    if (mode_ == SetupMode::CaptureSingle || mode_ == SetupMode::CaptureWizard || mode_ == SetupMode::ConfirmQuit) {
+    if (mode_ == SetupMode::CaptureSingle || mode_ == SetupMode::CaptureWizard ||
+        mode_ == SetupMode::CaptureKeyboard || mode_ == SetupMode::ConfirmQuit) {
         status_color = th.yellow;
     }
     std::string status_line = " " + status_color + status_message_ + th.reset;
@@ -756,14 +859,18 @@ std::string SetupApp::render(int cols, int /*rows*/, bool ansi_color) const {
     }
     box_line(status_line);
 
-    if (mode_ == SetupMode::CaptureSingle) {
+    if (mode_ == SetupMode::CaptureKeyboard) {
+        box_line(" [กดคีย์เพื่อผูก]  Del ล้างช่อง  Ctrl+X ยกเลิก");
+    } else if (mode_ == SetupMode::CaptureSingle) {
         box_line(" [กดปุ่ม/โยกจอยเพื่อผูก]  Del ล้างช่อง  Esc ยกเลิก");
     } else if (mode_ == SetupMode::CaptureWizard) {
         box_line(" [Quick Wizard] กดปุ่ม/โยกจอยเพื่อผูก  Tab/Space ข้าม  Del ล้าง  Esc ออก");
     } else if (mode_ == SetupMode::ConfirmQuit) {
         box_line(" [ยังไม่บันทึก] S/Y บันทึกและออก  Q/N ทิ้งการแก้ไขและออก  Esc ยกเลิก");
+    } else if (page_ == SetupPage::Keyboard) {
+        box_line(" ↑↓เลือก ←→ช่อง Enterจับคีย์ Delล้าง Pค่าเริ่มต้น Tabสลับจอย Sบันทึก Qออก");
     } else {
-        box_line(" ↑↓เลือก ←→ช่อง/Deadzone/Rumble Enterจับ Delล้าง Wตั้งค่าเร็ว Pมาตรฐาน Tสั่น []จอย Sบันทึก Qออก");
+        box_line(" ↑↓เลือก ←→ช่อง Enterจับ Delล้าง W/P/T []จอย Tabคีย์บอร์ด Sบันทึก Qออก");
     }
     hline("└", "─", "┘");
     return out;

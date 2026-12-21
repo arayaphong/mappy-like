@@ -1,6 +1,6 @@
-# แผนและสถาปัตยกรรมโปรแกรมตั้งค่าจอยสติ๊กแบบ TUI (TUI Joystick Setup Plan)
+# แผนและสถาปัตยกรรมโปรแกรมตั้งค่าคีย์บอร์ดและจอยสติ๊กแบบ TUI (TUI Control Setup Plan)
 
-สถานะ: **เสร็จสมบูรณ์ครบทั้ง 4 / 4 เฟส — พร้อมทดลองใช้งานจริงกับจอยสติ๊กบนสาขา `joystick`** (อัปเดต 2026-12-20)
+สถานะ: **เสร็จสมบูรณ์ครบทั้ง 4 / 4 เฟส — พร้อมทดลองใช้งานจริงบนสาขา `joystick`** (อัปเดตจอยสติ๊ก 2026-12-20, เพิ่มคีย์บอร์ด 2026-12-21)
 
 ## เป้าหมายและข้อตกลงที่เลือกแล้ว
 
@@ -20,7 +20,7 @@
     - `next_scene` — ข้ามไปฉากถัดไป (เทียบเท่า `N` / `Tab`)
     - `toggle_loop` — สลับโหมดวนฉาก `[LOOP]` (เทียบเท่า `L`)
     - `quit` — ออกจากเกม (เทียบเท่า `Esc`)
-  - ทุกคำสั่งมี **2 ช่องผูกปุ่ม (Slot 1: Primary และ Slot 2: Secondary)** ทำงานแบบ Logical OR เพื่อให้ผู้เล่นใช้ทั้ง D-Pad (`hat`) และก้าน Analog (`axis`) หรือปุ่มกดสำรองคู่กันได้ทันที
+  - ในหน้า **Joystick** ทุกคำสั่งมี **2 ช่องผูกปุ่ม (Slot 1: Primary และ Slot 2: Secondary)** ทำงานแบบ Logical OR เพื่อให้ผู้เล่นใช้ทั้ง D-Pad (`hat`) และก้าน Analog (`axis`) หรือปุ่มกดสำรองคู่กันได้ทันที ส่วนหน้า **Keyboard** มี **3 ช่องต่อคำสั่ง** และกด `Tab` สลับระหว่างสองหน้า (เพิ่ม 2026-12-21)
 - **D3 — การจัดเก็บไฟล์คอนฟิกหลายโปรไฟล์ตามรุ่นจอย:** บันทึกแยกโปรไฟล์ตาม `SDL_JoystickGUID` ไว้ในไฟล์เดียวที่ `$XDG_CONFIG_HOME/mappy/joystick.ini` (หรือ `~/.config/mappy/joystick.ini` เมื่อไม่ได้ตั้ง `XDG_CONFIG_HOME`) พร้อมตัวเลือก CLI `--joystick-config <path>` ทั้งใน `reimpl/control-setup` และ `reimpl/mappy`
 
 ---
@@ -54,6 +54,16 @@
 version = 1
 preferred_guid = 030000005e0400008e02000010010000
 
+[keyboard]
+p1_left = Left, A, none
+p1_right = Right, D, none
+p1_button = Space, Z, LCtrl
+start1 = 1, Enter, KPEnter
+reset = R, none, none
+next_scene = N, Tab, none
+toggle_loop = L, none, none
+quit = Esc, none, none
+
 [profile.030000005e0400008e02000010010000]
 name = Generic X-Box pad
 deadzone = 0.30
@@ -72,11 +82,13 @@ quit = none, none
   2. หากไม่อยู่ ให้เลือกจอยตัวแรกที่มีเซกชัน `[profile.<guid>]` ในไฟล์
   3. หากไม่มีโปรไฟล์ตรงเลยแต่ `SDL_IsGameController` รู้จัก ให้ใช้ preset เฉพาะปุ่มเล่นเกมในหน่วยความจำโดยไม่เขียนไฟล์ลงดิสก์เอง
 - **ความปลอดภัยในการเขียนไฟล์:** โปรแกรม TUI เขียนลงไฟล์ชั่วคราว `<path>.tmp` แล้ว `rename` ทับแบบ atomic (สร้างโฟลเดอร์แม่ `$XDG_CONFIG_HOME/mappy` ให้อัตโนมัติถ้ายังไม่มี) ส่วนตัวเกม `reimpl/mappy` เปิดอ่านอย่างเดียวเสมอ
+- **Keyboard bindings (เพิ่ม 2026-12-21):** ส่วน `[keyboard]` เก็บ SDL key names 3 ค่าต่อคำสั่ง (`none` เมื่อเว้นช่อง) ไฟล์เก่าที่ไม่มีส่วนนี้ใช้ค่าเริ่มต้นเดิมอัตโนมัติ การกดหลายคีย์ของคำสั่งเดียวกันทำงานแบบ Logical OR จึงปล่อยคีย์หนึ่งโดยที่อีกคีย์ยังกดค้างได้ถูกต้อง
+- **การจับคีย์ใน TUI:** กด `Tab` สลับหน้า, `Enter` จับคีย์ช่องที่เลือก, `Delete` ล้าง, `P` คืนค่าเริ่มต้น และ `Ctrl+X` ยกเลิกการจับ โดย `Esc`, `Tab`, `Delete` และปุ่มลูกศรสามารถถูกผูกเป็นค่าได้ ตัวเกมโหมดหน้าต่างใช้ `KeyboardInput` อ่าน mapping เดียวกัน ส่วน `--headless` ไม่อ่าน config
 
 ### 4. การออกแบบหน้าจอและการใช้งาน TUI (`reimpl/control-setup`)
 
 - **ส่วนหัวและตัวเลือกจอย:** แสดงพาธไฟล์คอนฟิก สถานะ `[ยังไม่บันทึก *]` / `[บันทึกแล้ว]` รายชื่อจอยที่พบ (`[1/N] ชื่อจอย + GUID + จำนวน Axes/Buttons/Hats`) สลับจอยด้วย `[` / `]` และรองรับ **Live Hotplug** (`SDL_JOYDEVICEADDED` / `SDL_JOYDEVICEREMOVED`) เสียบหรือถอดจอยระหว่างเปิด TUI ได้ทันทีโดยไม่ต้องปิดเปิดใหม่
-- **ตารางตั้งค่า 10 คำสั่ง × 2 ช่อง + แถบ Deadzone:**
+- **ตารางตั้งค่า 8 คำสั่ง:** หน้า Joystick มี 2 ช่องต่อคำสั่งพร้อม Deadzone/Rumble ส่วนหน้า Keyboard มี 3 ช่องและใช้ `Tab` สลับหน้า:
   - แสดงชื่อคำสั่ง ช่องหลัก (Primary) ช่องรอง (Secondary) พร้อมชื่อปุ่มมาตรฐานกำกับถ้าทราบ (เช่น `btn0 (A)`)
   - แสดงป้ายเตือนทันทีกรณีผูกอินพุตเดียวกันซ้ำในโปรไฟล์เดียวกัน
   - คอลัมน์ **สถานะสด (`[●]` / `[ ]`)** ติดไฟทันทีเมื่อกดจอยทดสอบในหน้าเมนู
@@ -87,8 +99,9 @@ quit = none, none
 - **แผงมอนิเตอร์ค่าดิบด้านล่าง (Live Raw Monitor & Mini Preview):** แสดงหมายเลขปุ่มที่กดสด สถานะ Hat ค่าตัวเลขและกราฟแท่งของทุกแกนแอนะล็อก พร้อมภาพจำลองการตอบสนองของ Mappy แบบข้อความย่อๆ เพื่อช่วยวินิจฉัยจอยทุกรุ่นได้ในหน้าเดียว
 - **คีย์ลัดใน TUI:**
   - `↑` / `↓` — เลือกแถวคำสั่ง หรือแถบ Deadzone
-  - `←` / `→` — สลับช่อง Primary / Secondary (หรือปรับค่า Deadzone ทีละ `0.05`)
-  - `Enter` — เริ่มจับสัญญาณจอยในช่องที่เลือก
+  - `←` / `→` — เลือกช่องผูก (หรือปรับค่า Deadzone ทีละ `0.05`)
+  - `Tab` — สลับหน้า Keyboard / Joystick
+  - `Enter` — เริ่มจับคีย์บอร์ดหรือสัญญาณจอยในช่องที่เลือก (`Ctrl+X` ยกเลิกการจับคีย์บอร์ด, `Esc` ยกเลิกการจับจอย)
   - `Delete` / `Backspace` — ล้างช่องที่เลือกเป็น `none`
   - `W` — เริ่ม Quick Setup Wizard
   - `P` — โหลด preset จอยมาตรฐาน (`SDL_GameController`)
@@ -115,6 +128,8 @@ quit = none, none
   - `reimpl/src/platform/joystick_config.cpp`
   - `reimpl/src/platform/joystick_input.hpp`
   - `reimpl/src/platform/joystick_input.cpp`
+  - `reimpl/src/platform/keyboard_input.hpp` — แปลง SDL key events ตาม `[keyboard]` เป็น controls/shortcuts (เพิ่ม 2026-12-21)
+  - `reimpl/src/platform/keyboard_input.cpp`
 - **โมดูลเฉพาะของโปรแกรม TUI `reimpl/control-setup` (เพิ่มในเฟส 2):**
   - `reimpl/src/tui/terminal.hpp`
   - `reimpl/src/tui/terminal.cpp`

@@ -7,6 +7,7 @@
 #include "core/rumble_events.hpp"
 #include "platform/joystick_config.hpp"
 #include "platform/joystick_input.hpp"
+#include "platform/keyboard_input.hpp"
 #include "platform/sdl_audio.hpp"
 #include "platform/sdl_renderer.hpp"
 #include "world/cat_side_script.hpp"
@@ -60,31 +61,6 @@ void dispatch_audio_event(mappy::SdlAudio& audio, const std::string& cmd) {
     }
 }
 
-void update_control_key(SDL_Keycode key, bool down, mappy::ControlState& st) {
-    switch (key) {
-        case SDLK_1:
-        case SDLK_RETURN:
-        case SDLK_KP_ENTER:
-            st.start1 = down;
-            break;
-        case SDLK_LEFT:
-        case SDLK_a:
-            st.p1_left = down;
-            break;
-        case SDLK_RIGHT:
-        case SDLK_d:
-            st.p1_right = down;
-            break;
-        case SDLK_SPACE:
-        case SDLK_z:
-        case SDLK_LCTRL:
-            st.p1_button = down;
-            break;
-        default:
-            break;
-    }
-}
-
 int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) {
         std::cerr << "SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) failed: " << SDL_GetError() << "\n";
@@ -122,38 +98,38 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
         mappy::SdlRenderer sdl_renderer;
         mappy::SdlAudio sdl_audio;
         mappy::JoystickManager joy_mgr;
+        mappy::JoystickConfig control_cfg;
+        mappy::KeyboardInput keyboard_input;
         bool joystick_enabled = false;
         std::string error;
         if (!sdl_renderer.init(renderer, opt.assets_dir, error)) {
             std::cerr << error << "\n";
             exit_code = 2;
         } else {
-            if (!opt.no_joystick) {
-                const std::filesystem::path cfg_path =
-                    mappy::resolve_joystick_config_path(opt.joystick_config_path);
-                mappy::JoystickConfig joy_cfg;
-                bool cfg_existed = false;
-                std::string joy_err;
-                const bool explicit_cfg = !opt.joystick_config_path.empty();
-                if (!mappy::load_joystick_config_file(cfg_path, joy_cfg, cfg_existed, joy_err)) {
-                    if (explicit_cfg) {
-                        std::cerr << "mappy-reimpl: " << joy_err << "\n";
-                        exit_code = 2;
-                    } else {
-                        std::cerr << "mappy-reimpl: joystick config ignored (" << joy_err << ")\n";
-                        joy_cfg = mappy::JoystickConfig{};
-                    }
-                } else if (explicit_cfg && !cfg_existed) {
-                    std::cerr << "mappy-reimpl: joystick config not found: " << cfg_path.string() << "\n";
+            const std::filesystem::path cfg_path =
+                mappy::resolve_joystick_config_path(opt.joystick_config_path);
+            bool cfg_existed = false;
+            std::string cfg_err;
+            const bool explicit_cfg = !opt.joystick_config_path.empty();
+            if (!mappy::load_joystick_config_file(cfg_path, control_cfg, cfg_existed, cfg_err)) {
+                if (explicit_cfg) {
+                    std::cerr << "mappy-reimpl: " << cfg_err << "\n";
                     exit_code = 2;
+                } else {
+                    std::cerr << "mappy-reimpl: control config ignored (" << cfg_err << ")\n";
+                    control_cfg = mappy::JoystickConfig{};
                 }
-                if (exit_code == 0) {
-                    std::string joy_warn;
-                    if (joy_mgr.init(joy_cfg, joy_warn)) {
-                        joystick_enabled = true;
-                    } else if (!joy_warn.empty()) {
-                        std::cerr << "mappy-reimpl: joystick disabled (" << joy_warn << ")\n";
-                    }
+            } else if (explicit_cfg && !cfg_existed) {
+                std::cerr << "mappy-reimpl: control config not found: " << cfg_path.string() << "\n";
+                exit_code = 2;
+            }
+            keyboard_input.set_config(control_cfg.keyboard);
+            if (exit_code == 0 && !opt.no_joystick) {
+                std::string joy_warn;
+                if (joy_mgr.init(control_cfg, joy_warn)) {
+                    joystick_enabled = true;
+                } else if (!joy_warn.empty()) {
+                    std::cerr << "mappy-reimpl: joystick disabled (" << joy_warn << ")\n";
                 }
             }
         }
@@ -188,6 +164,7 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                 mappy::ControlState kb_keys;
                 mappy::ControlState joy_keys;
                 mappy::ControlState prev_keys;
+                mappy::WindowShortcutState prev_kb_shortcuts;
                 mappy::WindowShortcutState prev_shortcuts;
                 mappy::InputRecorder recorder;
                 uint64_t step_index = 0;
@@ -214,6 +191,8 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                     kb_keys = mappy::ControlState{};
                     joy_keys = mappy::ControlState{};
                     prev_keys = mappy::ControlState{};
+                    keyboard_input.clear();
+                    prev_kb_shortcuts = mappy::WindowShortcutState{};
                     step_index = 0;
                     recorder.restart();
                     sim_accum_sec = 0.0;
@@ -257,22 +236,25 @@ int run_windowed(const mappy::CliOptions& opt, mappy::GameSession& session) {
                         if (ev.type == SDL_QUIT) {
                             running = false;
                         } else if (ev.type == SDL_KEYDOWN && ev.key.repeat == 0) {
-                            const SDL_Keycode key = ev.key.keysym.sym;
-                            if (key == SDLK_ESCAPE) {
-                                running = false;
-                            } else if (key == SDLK_r) {
-                                do_reset();
-                            } else if (key == SDLK_l) {
-                                do_toggle_loop();
-                            } else if (key == SDLK_n || key == SDLK_TAB) {
-                                do_next_scene();
-                            } else {
-                                update_control_key(key, true, kb_keys);
-                            }
+                            keyboard_input.handle_key(ev.key.keysym.sym, true);
                         } else if (ev.type == SDL_KEYUP) {
-                            update_control_key(ev.key.keysym.sym, false, kb_keys);
+                            keyboard_input.handle_key(ev.key.keysym.sym, false);
                         }
                     }
+
+                    const mappy::EvaluatedKeyboardActions kb_eval = keyboard_input.evaluate();
+                    kb_keys = kb_eval.controls;
+                    const mappy::WindowShortcutState& kb_sc = kb_eval.shortcuts;
+                    if (!prev_kb_shortcuts.quit && kb_sc.quit) {
+                        running = false;
+                    } else if (!prev_kb_shortcuts.reset && kb_sc.reset) {
+                        do_reset();
+                    } else if (!prev_kb_shortcuts.toggle_loop && kb_sc.toggle_loop) {
+                        do_toggle_loop();
+                    } else if (!prev_kb_shortcuts.next_scene && kb_sc.next_scene) {
+                        do_next_scene();
+                    }
+                    prev_kb_shortcuts = kb_sc;
 
                     if (joystick_enabled) {
                         const mappy::EvaluatedJoyActions joy_eval = joy_mgr.poll_active();

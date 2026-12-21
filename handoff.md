@@ -19,6 +19,29 @@
 
 ## บันทึก
 
+### 2026-12-21: เพิ่มการตั้งค่าคีย์บอร์ดใน `control-setup` และใช้ mapping ร่วมกับตัวเกม
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `1815e4e`
+**ทำอะไรไป**
+- เพิ่มส่วน `[keyboard]` ใน `joystick.ini` เดิม รองรับ **3 คีย์ต่อคำสั่งครบทั้ง 8 คำสั่ง** ด้วย SDL key names และ `none`; ไฟล์เก่าที่ไม่มีส่วนนี้ได้ค่าเริ่มต้นเดิมครบ (`←/A`, `→/D`, `Space/Z/LCtrl`, `1/Enter/KPEnter`, `R`, `N/Tab`, `L`, `Esc`)
+- เพิ่ม `KeyboardConfig` พร้อม conflict detection/dedupe และ round-trip parser/serializer ใน `platform/joystick_config.{hpp,cpp}` โดยเขียน `[keyboard]` ก่อนโปรไฟล์จอยและคงการละ `coin1`/`start2` เดิม
+- เพิ่ม `platform/keyboard_input.{hpp,cpp}` สำหรับโหมดหน้าต่าง เก็บคีย์ที่กดค้างและประมวลผล controls/window shortcuts แบบ Logical OR ปล่อยคีย์หนึ่งโดยคีย์สำรองยังค้างได้ ตัวเกมอ่าน config แม้ใช้ `--no-joystick` ส่วน `--headless` ยังไม่อ่าน config เหมือนเดิม
+- เพิ่มหน้า **Keyboard** ใน `control-setup`: กด `Tab` สลับหน้า, `Enter` จับคีย์, ลูกศรเลือก 3 ช่อง, `Delete` ล้าง, `P` คืนค่าเริ่มต้น และ `Ctrl+X` ยกเลิกการจับโดยผูก `Esc`/`Tab`/`Delete` ได้ หน้า Joystick ยังมี Wizard, preset, Deadzone, Rumble และ hotplug เหมือนเดิม
+- อัปเดต CLI help และเอกสาร `README.md`, `reimpl/README.md`, `docs/joystick-setup-plan.md`
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic`) สร้างทั้ง `reimpl/mappy` และ `reimpl/control-setup`
+- `python3 tests/check_joystick_setup.py`: ผ่านทั้งหมด ครอบคลุม keyboard round-trip/errors, defaults, การกดหลายคีย์, custom controls/shortcuts, หน้า Keyboard 3 ช่อง, การจับ `Esc`, `Ctrl+X`, การบันทึกโดยไม่มีจอย และ PTY ที่แก้ทั้ง Deadzone กับคีย์ `X`
+- `make test-intent`: ผ่านครบทั้ง 6 ชุด (`clean-source` 91 ไฟล์, keyboard/joystick setup, trace-state, transition matrix `81/81`, `30/30`, `63/63`, `0` violations, intent checks และ `57/57` หรือ `149745` สเต็ป)
+- `make test-attract`: ผ่านครบ 5,902 สเต็ป
+- `./reimpl/control-setup --dump-screen`: แสดงหน้า Control Setup และวิธีสลับ Keyboard/Joystick ถูกต้อง
+- เปิด `./reimpl/mappy --no-joystick` ด้วย `SDL_VIDEODRIVER=dummy` และ `SDL_AUDIODRIVER=dummy`: รันโหมดหน้าต่างต่อเนื่องจนหมดเวลาทดสอบ 2 วินาทีตามที่ตั้งใจ (`timeout` คืน 124)
+- `git diff --check`: ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ยังไม่ได้ให้เจ้าของงานกดคีย์บอร์ด/จอยจริงในหน้าต่างเกม และยังไม่ได้ push การเปลี่ยนแปลงนี้
+**ข้อควรรู้** ไฟล์คอนฟิกยังอยู่ที่ `~/.config/mappy/joystick.ini`; เมื่อบันทึกไฟล์เก่าจะมี `[keyboard]` เพิ่มเข้ามาโดยคงปุ่มเริ่มต้นเดิม หากยังไม่เคยเปลี่ยนค่า ส่วน `--joystick-config` ใช้ชื่อเดิมเพื่อความเข้ากันได้แต่ครอบคลุมทั้งคีย์บอร์ดและจอยแล้ว
+**งานถัดไป** ให้เจ้าของงานเปิด `./reimpl/control-setup` กด `Tab` ไปหน้า Keyboard แล้วลองผูกคีย์และเล่นจริง จากนั้นสั่ง push เมื่อพร้อม
+
+— ลายเซ็น: Kimi (Moonshot AI) ผ่าน Kimi Code CLI, 2026-12-21
+
 ### 2026-12-21: เปลี่ยนชื่อโปรแกรมตั้งค่าจอยจาก `mappy-joystick` เป็น `control-setup`
 
 **สาขาและ commit ล่าสุด** `joystick` ที่ `8211b69`

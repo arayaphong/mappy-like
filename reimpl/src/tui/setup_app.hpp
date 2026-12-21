@@ -15,10 +15,16 @@ enum class SetupMode {
     Navigate,
     CaptureSingle,
     CaptureWizard,
+    CaptureKeyboard,
     ConfirmQuit
 };
 
-// Pure state machine for the joystick TUI setup application.
+enum class SetupPage {
+    Joystick,
+    Keyboard
+};
+
+// Pure state machine for the keyboard and joystick TUI setup application.
 // Decoupled from POSIX termios and SDL hardware so all workflows are unit-testable.
 class SetupApp {
 public:
@@ -47,6 +53,7 @@ public:
     bool should_quit() const { return should_quit_; }
     bool is_dirty() const { return dirty_; }
     SetupMode mode() const { return mode_; }
+    SetupPage page() const { return page_; }
     int cursor_row() const { return cursor_row_; }
     int cursor_col() const { return cursor_col_; }
     const JoystickConfig& config() const { return working_config_; }
@@ -60,6 +67,9 @@ private:
     static constexpr int kRumbleRow = kDeadzoneRow + 1;
     static constexpr int kTotalRows = kRumbleRow + 1;
 
+    int row_count() const { return page_ == SetupPage::Joystick ? kTotalRows : static_cast<int>(kJoyActionCount); }
+    int column_count() const { return page_ == SetupPage::Joystick ? 2 : static_cast<int>(kKeyboardBindingCount); }
+    void switch_page();
     JoyProfile& ensure_editable_profile();
     void refresh_active_profile_view();
     void begin_wizard();
@@ -93,6 +103,7 @@ private:
     bool using_fallback_preset_ = false;
 
     SetupMode mode_ = SetupMode::Navigate;
+    SetupPage page_ = SetupPage::Joystick;
     int cursor_row_ = 0;
     int cursor_col_ = 0;
     int wizard_step_ = 0;

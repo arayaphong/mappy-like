@@ -37,7 +37,7 @@ cd reimpl
 make
 ```
 
-ได้ไฟล์ `reimpl/mappy` และโปรแกรมตั้งค่าจอยสติ๊กแบบ TUI `reimpl/control-setup` (ไฟล์ object อยู่ใน `build/reimpl/` นอก Git)
+ได้ไฟล์ `reimpl/mappy` และโปรแกรมตั้งค่าคีย์บอร์ดกับจอยสติ๊กแบบ TUI `reimpl/control-setup` (ไฟล์ object อยู่ใน `build/reimpl/` นอก Git)
 
 ## รัน
 
@@ -57,7 +57,7 @@ make
 | `--round N` | ด่านเริ่มต้นตอนเล่น (1-99) |
 | `--fps N` | จำกัดเฟรมเรต (0 = ตาม VSync ค่าเริ่ม) |
 | `--no-vsync` | ปิด VSync |
-| `--joystick-config FILE` | กำหนดพาธไฟล์ตั้งค่าจอยสติ๊กเอง (โหมดหน้าต่างเท่านั้น ค่าเริ่ม `$XDG_CONFIG_HOME/mappy/joystick.ini` หรือ `~/.config/mappy/joystick.ini`) |
+| `--joystick-config FILE` | กำหนดพาธไฟล์ตั้งค่าคีย์บอร์ดและจอยสติ๊กเอง (โหมดหน้าต่างเท่านั้น ค่าเริ่ม `$XDG_CONFIG_HOME/mappy/joystick.ini` หรือ `~/.config/mappy/joystick.ini`) |
 | `--no-joystick` | ปิดการอ่านจอยสติ๊กในโหมดหน้าต่าง |
 | `--record-input FILE` | บันทึกปุ่มที่กดระหว่างเล่นลงไฟล์ เพื่อเทียบกับเกมต้นฉบับด้วย `tools/replay-check.py` (ดูด้านล่าง) |
 | `--help` | แสดงตัวเลือกทั้งหมด |
@@ -80,15 +80,20 @@ make
 | `L` | เปิดหรือปิดการวนฉากอัตโนมัติ |
 | `Esc` | ออก |
 
-## การตั้งค่าและใช้งานจอยสติ๊ก (TUI)
+## การตั้งค่าและใช้งานคีย์บอร์ด/จอยสติ๊ก (TUI)
 
-`reimpl/control-setup` เป็นโปรแกรมตั้งค่าจอยสติ๊กแบบเทอร์มินัล (TUI) แยกจากตัวเกม ไม่เปิดหน้าต่างกราฟิก และใช้โมดูลคอนฟิกกับ SDL2 ชุดเดียวกับ `reimpl/mappy`
+`reimpl/control-setup` เป็นโปรแกรมตั้งค่าคีย์บอร์ดและจอยสติ๊กแบบเทอร์มินัล (TUI) แยกจากตัวเกม ไม่เปิดหน้าต่างกราฟิก และใช้โมดูลคอนฟิกกับ SDL2 ชุดเดียวกับ `reimpl/mappy`
 
 ```
 ./reimpl/control-setup
 ```
 
-ไฟล์คอนฟิกหลายโปรไฟล์แยกตาม `SDL_JoystickGUID` ถูกเก็บแบบ atomic ที่ `$XDG_CONFIG_HOME/mappy/joystick.ini` (หรือ `~/.config/mappy/joystick.ini`) รองรับทั้งปุ่มเล่นเกมหลัก 4 คำสั่ง (`p1_left`, `p1_right`, `p1_button`, `start1`) และปุ่มลัดควบคุมหน้าต่าง 4 คำสั่ง (`reset`, `next_scene`, `toggle_loop`, `quit`) ช่องละ 2 อินพุต (`Primary` / `Secondary` แบบ Logical OR) ทั้งนี้ไฟล์ `joystick.ini` เก่าที่ยังมีบรรทัด `coin1 = ...` หรือ `start2 = ...` ยังโหลดได้ตามปกติโดยไม่ error และจะไม่เขียนคีย์เก่าเหล่านั้นซ้ำเมื่อกดบันทึก
+ไฟล์ `$XDG_CONFIG_HOME/mappy/joystick.ini` (หรือ `~/.config/mappy/joystick.ini`) เก็บการตั้งค่าทั้งสองชนิดและเขียนแบบ atomic รองรับทั้งปุ่มเล่นเกมหลัก 4 คำสั่ง (`p1_left`, `p1_right`, `p1_button`, `start1`) และปุ่มลัดควบคุมหน้าต่าง 4 คำสั่ง (`reset`, `next_scene`, `toggle_loop`, `quit`) กด `Tab` เพื่อสลับหน้า **Keyboard** กับ **Joystick**
+
+- `[keyboard]` ผูกได้ **3 คีย์ต่อคำสั่ง** ทำงานแบบ Logical OR ค่าเริ่มต้นตรงกับตารางปุ่มควบคุมด้านบน รวม `Space`/`Z`/`Ctrl ซ้าย` และ `1`/`Enter`/`Keypad Enter` โดยไม่ต้องเสียบจอยก็ตั้งค่าและบันทึกได้
+- `[profile.<guid>]` แยกตาม `SDL_JoystickGUID` ผูกได้ช่องละ 2 อินพุต (`Primary` / `Secondary`) พร้อม Deadzone และ Rumble
+
+ไฟล์ `joystick.ini` เก่าที่ยังมีบรรทัด `coin1 = ...` หรือ `start2 = ...` ยังโหลดได้ตามปกติโดยไม่ error และจะไม่เขียนคีย์เก่าเหล่านั้นซ้ำเมื่อกดบันทึก
 
 หมายเหตุ: แป้น **D-Pad ซ้าย/ขวา** ทำงานให้อัตโนมัติทันทีโดยไม่ต้องตั้งค่าใน `joystick.ini` (รวมถึงเมื่อผูกเฉพาะก้าน Analog ไว้แล้ว) เว้นแต่จะตั้งใจผูกปุ่ม D-Pad นั้นไปเป็นคำสั่งอื่นเอง
 
@@ -97,11 +102,13 @@ make
 | ปุ่ม | หน้าที่ |
 |---|---|
 | `↑` `↓` (`k`/`j`) | เลือกคำสั่งหรือแถบ Deadzone |
-| `←` `→` (`h`/`l`) | สลับช่องหลัก/ช่องรอง, ปรับ Deadzone ทีละ `0.05` (`0.10–0.90`) หรือสลับเปิด/ปิด Rumble |
-| `Enter` | จับสัญญาณจอยในช่องที่เลือก (`Esc` ยกเลิก) หรือสลับเปิด/ปิด Rumble |
+| `Tab` | สลับหน้า Keyboard / Joystick |
+| `←` `→` (`h`/`l`) | เลือกช่องผูก (คีย์บอร์ด 3 ช่อง, จอย 2 ช่อง), ปรับ Deadzone ทีละ `0.05` (`0.10–0.90`) หรือสลับเปิด/ปิด Rumble |
+| `Enter` | จับคีย์บอร์ดหรือสัญญาณจอยในช่องที่เลือก หรือสลับเปิด/ปิด Rumble |
 | `Delete` / `Backspace` / `X` | ล้างช่องที่เลือก |
-| `W` | เริ่ม Quick Setup Wizard ตั้งค่า 4 ปุ่มหลักทีละขั้น (`Tab`/`Space` ข้าม) |
-| `P` | โหลดค่ามาตรฐานของ `SDL_GameController` (ไม่ผูกปุ่มลัดหน้าต่างอัตโนมัติ) |
+| `Ctrl+X` | ยกเลิกการจับคีย์บอร์ด (จอยใช้ `Esc`) |
+| `W` | เริ่ม Quick Setup Wizard ของจอย ตั้งค่า 4 ปุ่มหลักทีละขั้น (`Tab`/`Space` ข้าม) |
+| `P` | หน้า Keyboard: คืนค่าเริ่มต้นทั้ง 8 คำสั่ง; หน้า Joystick: โหลดค่ามาตรฐาน `SDL_GameController` |
 | `T` | ทดสอบสั่นจอยสติ๊ก (Low 56% / High 70%, `115 ms`) |
 | `[` / `]` | สลับจอยสติ๊กเมื่อเสียบหลายตัว (รองรับ Hotplug) |
 | `S` | บันทึกไฟล์คอนฟิก |
@@ -113,7 +120,7 @@ make
 - `--show-config` — แสดงไฟล์คอนฟิกที่อ่านได้แล้วออก
 - `--dump-screen` — แสดงภาพหน้าจอ TUI แบบข้อความล้วน 1 ครั้ง (สำหรับตรวจหน้าจอในเทอร์มินัลที่ไม่ใช่ TTY)
 
-โหมด `--headless` ของ `reimpl/mappy` จะไม่แตะจอยสติ๊กและไม่อ่าน `joystick.ini` เพื่อให้ชุดทดสอบคงความ deterministic เสมอ
+โหมด `--headless` ของ `reimpl/mappy` จะไม่อ่านอินพุตหรือคอนฟิกคีย์บอร์ด/จอยสติ๊กจาก `joystick.ini` เพื่อให้ชุดทดสอบคงความ deterministic เสมอ
 
 ## เล่นแล้วเทียบกับเกมต้นฉบับ
 
@@ -153,4 +160,4 @@ python3 tools/replay-check.py my-game.inputs
 make test-intent
 ```
 
-คำสั่งนี้ตรวจทั้งความสะอาดของโค้ด (`--clean-source-only`), ระบบคอนฟิกและ TUI จอยสติ๊ก (`check_joystick_setup.py`), สคีมา `--trace-state`/`--trace-intent`, Transition Matrix 2 ชั้น (`81/81`, `30/30`, `63/63`), ชุดทดสอบตัวตรวจเจตนา และการเทียบ `tests/intent/*.intent.jsonl.gz` ครบทั้ง 57 เคส รายละเอียดและวิธีใช้งานตอนเปลี่ยนกราฟิก แก้เกมเพลย์ หรือพอร์ตเอนจินอยู่ใน [../docs/intent-baseline-plan.md](../docs/intent-baseline-plan.md)
+คำสั่งนี้ตรวจทั้งความสะอาดของโค้ด (`--clean-source-only`), ระบบคอนฟิกและ TUI คีย์บอร์ด/จอยสติ๊ก (`check_joystick_setup.py`), สคีมา `--trace-state`/`--trace-intent`, Transition Matrix 2 ชั้น (`81/81`, `30/30`, `63/63`), ชุดทดสอบตัวตรวจเจตนา และการเทียบ `tests/intent/*.intent.jsonl.gz` ครบทั้ง 57 เคส รายละเอียดและวิธีใช้งานตอนเปลี่ยนกราฟิก แก้เกมเพลย์ หรือพอร์ตเอนจินอยู่ใน [../docs/intent-baseline-plan.md](../docs/intent-baseline-plan.md)

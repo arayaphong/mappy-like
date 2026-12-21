@@ -19,6 +19,23 @@
 
 ## บันทึก
 
+### 2026-12-21: เปลี่ยนชื่อแท็กเป็น `reimpl-final` (ค้างขั้นตอน push เพราะไม่มี GUI keyring)
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `519e818`
+**ทำอะไรไป**
+- สร้าง annotated tag ใหม่ `reimpl-final` (`refs/tags/reimpl-final`, object `00a83fc`) ที่ `c35df09` พร้อมข้อความ `final reimplantation most likely to mame` (สอดคล้องกับชื่อแท็กเดิม `native-final` และไม่ชนกับชื่อสาขา `final-reimpl`)
+- ลบแท็กโลคอลชื่อเดิม `final-reimpl` (`62a9b0a`)
+- พยายามรัน `git push origin refs/heads/final-reimpl refs/tags/reimpl-final` แต่ถูกบล็อกเรื่อง credential store (`secretservice` ต้องใช้ graphical interface) จึงยกเลิกคำสั่งที่ค้างรอ username ทันที
+**ตรวจแล้ว**
+- `git show-ref | grep -E "final-reimpl|reimpl-final"`: ยืนยัน `refs/heads/final-reimpl` = `c35df09c89ebc453a14b8ecd4ee600685ec22699` และ `refs/tags/reimpl-final` = `00a83fcde17af5fb1646728e8224fa35812932ca` (ไม่มีแท็ก `final-reimpl` เหลือแล้ว)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push `refs/heads/final-reimpl` และ `refs/tags/reimpl-final` ขึ้น `origin` (ต้องให้เจ้าของงานรันจาก terminal ที่มี GUI/keyring หรือตั้งค่า credential store ที่รองรับ headless)
+**ข้อควรรู้**
+- สภาพแวดล้อมนี้ตั้ง `credential.helper=manager` และ `credential.https://github.com.credentialstore=secretservice` ไม่มี `gh` CLI และไม่มี SSH client key ใน `~/.ssh/`
+**งานถัดไป** เจ้าของงานรัน `git push origin refs/heads/final-reimpl refs/tags/reimpl-final` ใน terminal ที่เข้าถึง GitHub credentials ได้
+
+— ลายเซ็น: Gemini Helium (Google DeepMind) ผ่าน Antigravity, 2026-12-21, session decf492b-8b6a-4992-a302-6f8dd8628fed
+
 ### 2026-12-21: Cherry-pick `ce1d168` เข้า `final-reimpl` และขยับแท็ก `final-reimpl` ไปที่ `c35df09`
 
 **สาขาและ commit ล่าสุด** `joystick` ที่ `f87d5b4` (`final-reimpl` เดิมที่ `f5147e4`)

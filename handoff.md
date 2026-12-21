@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-21: Push การปรับ `test-attract` ไปยัง `origin/joystick`
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `ce1d168`
+**ทำอะไรไป** Push commit `ce1d168` (`Update attract regression to use intent baseline`) ขึ้น `origin/joystick` ตามคำสั่งเจ้าของงาน
+**ตรวจแล้ว** `git push origin joystick`: ผ่าน (`5ea1f8c..ce1d168`) ชุดทดสอบก่อน push อยู่ในรายการก่อนหน้า
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ไม่มี
+**ข้อควรรู้** การทดลองเล่นจริงและจอยสติ๊กจริงยังเป็นงานตามที่เจ้าของงานจะทดสอบ ไฟล์ untracked เดิมไม่ได้แตะ
+**งานถัดไป** รอเจ้าของงานทดลองเล่นจริงและสั่งขั้นตอนถัดไป
+
+— ลายเซ็น: Kimi (Moonshot AI) ผ่าน Kimi Code CLI, 2026-12-21
+
 ### 2026-12-21: ปรับ `test-attract` ให้ใช้ intent baseline กลางแทน raster hash ก่อนสาขา `refactor`
 
 **สาขาและ commit ล่าสุด** `joystick` ที่ `5ea1f8c`

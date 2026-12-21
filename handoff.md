@@ -19,6 +19,29 @@
 
 ## บันทึก
 
+### 2026-12-21: Push `final-reimpl` และแท็ก `reimpl-final` ขึ้น `origin` สำเร็จ (เปลี่ยน auth เป็น GCM `cache` + device flow)
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `12e3ccb`
+**ทำอะไรไป**
+- แก้ปัญหา `fatal: Cannot use the 'secretservice' credential backing store without a graphical interface present.` โดยล้าง override `[credential "https://github.com"]` ใน `~/.gitconfig`, ลบ `~/.password-store` (ทั้ง `github.com` และ `gitlab.auto.buk0.com` ตามคำสั่งเจ้าของงาน), และลบ GPG key เก่าปี 2024 (`37F48CB2B0263C37`) ที่จำ passphrase ไม่ได้
+- ตั้ง `~/.gitconfig` เป็น `credential.helper=manager` กับ `credential.credentialStore=cache` และยืนยันตัวตนผ่าน GitHub device flow (`--device --no-ui`)
+- Push `refs/heads/final-reimpl` และ `refs/tags/reimpl-final` ขึ้น `origin` สำเร็จ
+**ตรวจแล้ว**
+- `git push origin refs/heads/final-reimpl refs/tags/reimpl-final`: ผ่าน (`[new branch] final-reimpl -> final-reimpl`, `[new tag] reimpl-final -> reimpl-final`)
+- `git ls-remote --heads --tags origin | grep -E "final-reimpl|reimpl-final"`:
+  - `c35df09c89ebc453a14b8ecd4ee600685ec22699 refs/heads/final-reimpl`
+  - `00a83fcde17af5fb1646728e8224fa35812932ca refs/tags/reimpl-final`
+  - `c35df09c89ebc453a14b8ecd4ee600685ec22699 refs/tags/reimpl-final^{}`
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- สาขาโลคอล `main` ยังค้างอยู่ที่ `5a305cc` (ไม่ได้ fast-forward ตาม `origin/main` `f5147e4`)
+- บันทึก handoff บน `joystick` ยังไม่ได้ push ขึ้น `origin/joystick` (เจ้าของงานยังไม่ได้สั่ง)
+**ข้อควรรู้**
+- ใน tool runner แบบ non-interactive daemon ของ `credentialStore=cache` จะถูกปิดเมื่อคำสั่งจบ จึงต้อง chain `login` กับ `git push` ในคำสั่งเดียวหากต้องการ push จากเซสชันอัตโนมัติ (ใน terminal ของผู้ใช้ปกติจะ cache ต่อได้ตามเวลาหมดอายุ)
+- คีย์ GPG ส่วนตัวปี 2026 (`5F42D1DB26587477`, `arme.tr@gmail.com`) ยังเก็บไว้ครบ
+**งานถัดไป** ไม่มีงานค้างสำหรับ `final-reimpl` / `reimpl-final`; รอเจ้าของงานสั่งขั้นตอนถัดไปของสาขา `joystick`
+
+— ลายเซ็น: Gemini Helium (Google DeepMind) ผ่าน Antigravity, 2026-12-21, session decf492b-8b6a-4c20-a158-6f8dd8628fed
+
 ### 2026-12-21: เปลี่ยนชื่อแท็กเป็น `reimpl-final` (ค้างขั้นตอน push เพราะไม่มี GUI keyring)
 
 **สาขาและ commit ล่าสุด** `joystick` ที่ `519e818`

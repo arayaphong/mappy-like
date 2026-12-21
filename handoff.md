@@ -19,6 +19,29 @@
 
 ## บันทึก
 
+### 2026-12-21: Cherry-pick `ce1d168` เข้า `final-reimpl` และขยับแท็ก `final-reimpl` ไปที่ `c35df09`
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `f87d5b4` (`final-reimpl` เดิมที่ `f5147e4`)
+**ทำอะไรไป**
+- Cherry-pick เฉพาะการปรับ `test-attract` จาก `ce1d168` เข้าสาขา `final-reimpl` ผ่าน temporary worktree โดยคง `README.md` บรรทัด `make reimpl` ของเดิม (ไม่มีข้อความ joystick) และไม่นำงาน joystick/free-play เข้าไป
+- สร้าง commit `c35df09` บน `refs/heads/final-reimpl` (รวมบันทึก handoff บนสาขานั้น) และขยับ annotated tag `refs/tags/final-reimpl` (object `62a9b0a`) ไปชี้ `c35df09` ด้วยข้อความเดิม `final reimplantation most likely to mame`
+- ลบ temporary worktree ออกเรียบร้อย
+**ตรวจแล้ว**
+- บน worktree ของ `final-reimpl` (`c35df09`):
+  - `make -j$(nproc) reimpl` (SDL2 sysroot `build/mame-local-deps/sysroot`): ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings)
+  - `python3 tests/check_attract_replay.py`: ผ่าน (`[ok] idle: matched 5902 steps of state, draw commands, and sound events`)
+  - `git diff --check`: ผ่าน
+- `git grep -i "joystick" refs/heads/final-reimpl -- reimpl/ docs/ tests/ README.md`: ไม่พบการอ้างถึง joystick
+- `git show-ref | grep final-reimpl`: ยืนยัน `refs/heads/final-reimpl` = `c35df09` และ `refs/tags/final-reimpl` = `62a9b0a` (peeled ไปที่ `c35df09`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push `final-reimpl` (branch/tag) ขึ้น `origin`
+- ยังไม่ได้ fast-forward สาขาโลคอล `main` (`5a305cc`) มาที่ `origin/main` (`f5147e4`)
+**ข้อควรรู้**
+- `final-reimpl` มี `tests/intent/idle.intent.jsonl.gz` และ baseline ครบ 57 เคสอยู่แล้วตาม `f5147e4` (เวอร์ชันต้นฉบับก่อนโหมดเล่นฟรี)
+**งานถัดไป** รอเจ้าของงานยืนยันหากต้องการ push `final-reimpl` (branch/tag) ขึ้น `origin`
+
+— ลายเซ็น: Gemini Helium (Google DeepMind) ผ่าน Antigravity, 2026-12-21, session decf492b-8b6a-4c20-a158-6f8dd8628fed
+
 ### 2026-12-21: แยกสาขาและติดแท็ก `final-reimpl` ที่ `f5147e4` (ก่อนเริ่มงาน joystick)
 
 **สาขาและ commit ล่าสุด** `joystick` ที่ `68a4290`

@@ -3,6 +3,7 @@
 
 #include "core/hud.hpp"
 #include "core/input.hpp"
+#include "core/rumble_events.hpp"
 #include "core/scene.hpp"
 #include "world/camera.hpp"
 #include "world/trampoline.hpp"
@@ -21,14 +22,12 @@ public:
     void start_bonus(int round_number,
                      int score_1up,
                      int high_score,
-                     int credits,
                      int reserve_lives,
                      int bonus_lives_given);
     void reset() override;
 
     void set_player_controls(const PlayerInput& raw_input);
-    void note_buttons(bool door, bool start1, bool start2);
-    void add_coins(int count);
+    void note_buttons(bool door, bool start1);
     // Test hook: pop Goro's balloon now, as if Mappy had reached it (only while playing).
     void test_pop_goro_balloon();
     void test_pop_red_balloons(int count, bool count_goro);
@@ -42,7 +41,6 @@ public:
 
     int score_1up() const { return hud_.score_1up; }
     int high_score() const { return hud_.high_score; }
-    int credits() const { return hud_.credits; }
     int reserve_lives() const { return hud_.reserve_lives; }
     int bonus_lives_given() const { return hud_.bonus_lives_given; }
     const char* phase_name() const;
@@ -59,8 +57,12 @@ public:
     double advance(double dt_sec) override;
     void collect_draw_commands(FrameDrawList& out) const override;
     void drain_sfx(std::vector<std::string>& out) override;
+    void drain_rumble(std::vector<RumbleEvent>& out);
     double elapsed_sec() const { return scene_sec_; }
     bool is_finished() const override { return finished_; }
+    bool is_awaiting_secret_start() const {
+        return phase_ == Phase::Playing && secret_count_ >= 3 && secret_count_ < 6;
+    }
     const char* name() const override { return "bonus"; }
 
 private:
@@ -128,6 +130,7 @@ private:
     std::vector<Balloon> balloons_;
     std::vector<std::string> pending_sfx_;
     std::vector<std::string> next_step_sfx_;  // sounded at the start of the next step
+    std::vector<RumbleEvent> pending_rumble_;
 
     int live_move_x_ = 0;
     bool finished_ = false;

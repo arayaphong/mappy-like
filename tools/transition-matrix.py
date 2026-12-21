@@ -1164,7 +1164,7 @@ def run_case_analysis(case, program, spec, spec_hash, prog_hash, use_cache=True)
         "master_start": off,
         "prog_hash": prog_hash,
         "spec_hash": spec_hash,
-        "analyzer_v": 1,
+        "analyzer_v": 3,
     }
     cache_key = hashlib.sha256(json.dumps(cache_key_obj, sort_keys=True).encode()).hexdigest()
     cache_file = CACHE_DIR / f"{name}-{cache_key[:16]}.json"
@@ -1175,15 +1175,10 @@ def run_case_analysis(case, program, spec, spec_hash, prog_hash, use_cache=True)
     step_inputs = build_step_inputs(case, total_steps)
 
     # Build the shifted input script file for headless reimpl:
-    events = []
     inputs_file = MASTERS_DIR / f"{case['scenario']}.inputs"
     raw_lines = list(inputs_file.read_text().splitlines() if inputs_file.exists() else [])
     raw_lines += list(case.get("extra_inputs") or [])
-    for raw in raw_lines:
-        parts = raw.split("#", 1)[0].split()
-        if len(parts) == 3 and int(parts[0]) - off >= 0:
-            events.append((int(parts[0]) - off, f"{int(parts[0]) - off} {parts[1]} {parts[2]}"))
-    events.sort(key=lambda item: item[0])
+    events = case_lib.translate_master_events_for_reimpl(raw_lines, off)
 
     with tempfile.TemporaryDirectory(prefix=f"tm-{name}-") as tmp:
         tmp_dir = Path(tmp)

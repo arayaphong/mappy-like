@@ -15,23 +15,16 @@ namespace mappy {
 class InputScript {
 public:
     enum class Button {
-        Coin1,
-        Coin2,
-        Service1,
         Start1,
-        Start2,
         P1Left,
         P1Right,
         P1Button,
-        P2Left,
-        P2Right,
-        P2Button,
     };
 
     struct Event {
         uint64_t step_index = 0;
         std::size_t order = 0;
-        Button button = Button::Coin1;
+        Button button = Button::Start1;
         bool pressed = false;
     };
 

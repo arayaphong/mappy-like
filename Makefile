@@ -17,6 +17,7 @@ test-attract: reimpl
 
 test-intent: reimpl
 	python3 tests/check_range_and_assets.py --clean-source-only
+	python3 tests/check_joystick_setup.py
 	python3 tests/check_trace_state.py
 	python3 tests/check_transition_matrix.py
 	python3 tests/check_intent_baseline.py

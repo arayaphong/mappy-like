@@ -22,9 +22,6 @@ void CreditScene::reset() {
     phase_ = Phase::WaitStart;
     phase_sec_ = 0.0;
     scroll_offset_px_ = 0.0;
-    credits_ = std::max(1, credits_);
-    prev_credits_ = credits_;
-    pre_start_credits_ = credits_;
     score_1up_ = 0;
     round_number_ = 0;
     show_credit_in_intro_ = true;
@@ -32,29 +29,21 @@ void CreditScene::reset() {
     pending_sfx_.clear();
 }
 
-void CreditScene::enter_from_coin(int prev_credits, int new_credits, int score_1up) {
+void CreditScene::enter_from_attract(int score_1up) {
     phase_ = Phase::IntroClear;
     phase_sec_ = 0.0;
     scroll_offset_px_ = kScrollStartPx;
-    prev_credits_ = prev_credits;
-    credits_ = new_credits;
-    pre_start_credits_ = new_credits;
     score_1up_ = std::max(0, score_1up);
     round_number_ = 0;
     show_credit_in_intro_ = true;
     finished_ = false;
     pending_sfx_.clear();
-    // The game sounds the coin the step it is dropped in.
-    pending_sfx_.emplace_back("sfx_coin");
 }
 
-void CreditScene::enter_from_game_end(int credits, int high_score, int score_1up, int round_number) {
+void CreditScene::enter_from_game_end(int high_score, int score_1up, int round_number) {
     phase_ = Phase::IntroClear;
     phase_sec_ = 0.0;
     scroll_offset_px_ = kScrollStartPx;
-    prev_credits_ = credits;
-    credits_ = credits;
-    pre_start_credits_ = credits;
     high_score_ = high_score;
     score_1up_ = std::max(0, score_1up);
     round_number_ = std::max(0, round_number);
@@ -63,21 +52,10 @@ void CreditScene::enter_from_game_end(int credits, int high_score, int score_1up
     pending_sfx_.clear();
 }
 
-void CreditScene::add_coins(int count) {
-    if (count <= 0) {
-        return;
-    }
-    credits_ = std::clamp(credits_ + count, 0, 99);
-    pending_sfx_.emplace_back("sfx_coin");
-}
-
-bool CreditScene::try_begin_start_1p(int& session_credits) {
-    if (phase_ != Phase::WaitStart || session_credits < 1) {
+bool CreditScene::try_begin_start_1p() {
+    if (phase_ != Phase::WaitStart) {
         return false;
     }
-    pre_start_credits_ = session_credits;
-    session_credits -= 1;
-    credits_ = session_credits;
     phase_ = Phase::StartCountdown;
     phase_sec_ = 0.0;
     return true;
@@ -144,7 +122,6 @@ void CreditScene::collect_draw_commands(FrameDrawList& out) const {
         HudState hud;
         hud.score_1up = score_1up_;
         hud.high_score = high_score_;
-        hud.credits = prev_credits_;
         hud.show_credit_line = show_credit_in_intro_;
         hud.round_number = round_number_;
         emit_hud(out, hud);
@@ -158,7 +135,6 @@ void CreditScene::collect_draw_commands(FrameDrawList& out) const {
         hud.score_1up = 0;
         const int s = static_cast<int>(std::floor(phase_sec_ / kSimStepSec + 1e-6));
         if (s == 0) {
-            hud.credits = pre_start_credits_;
             hud.round_number = round_number_;
         } else if (s == 1) {
             hud.show_lives = true;
@@ -170,7 +146,6 @@ void CreditScene::collect_draw_commands(FrameDrawList& out) const {
             hud.round_number = 1;
         }
     } else {
-        hud.credits = credits_;
         hud.round_number = round_number_;
     }
     emit_hud(out, hud);
@@ -250,11 +225,8 @@ void CreditScene::collect_draw_commands(FrameDrawList& out) const {
         });
     };
 
-    const int effective_credits = (phase_ == Phase::StartCountdown) ? pre_start_credits_ : credits_;
-    const bool show_two_player = (phase_ != Phase::ScrollIn) && (effective_credits >= 2);
     put_credit_text(5, 11, colors::kGreen, "PUSH START BUTTON");
-    put_credit_text(7, 14, colors::kYellow,
-                    show_two_player ? "1 OR 2 PLAYERS" : "1 PLAYER ONLY");
+    put_credit_text(7, 14, colors::kYellow, "1 PLAYER ONLY");
     for (int i = 0; i < bonus_life_line_count(); ++i) {
         put_credit_text(1, 18 + 2 * i, colors::kCream, bonus_life_line(i));
     }

@@ -2,8 +2,9 @@ CXX      ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra -Wpedantic
 PKG_CFG  ?= pkg-config
 
-SDL_CFLAGS := $(shell $(PKG_CFG) --cflags sdl2 SDL2_ttf)
-SDL_LIBS   := $(shell $(PKG_CFG) --libs sdl2 SDL2_ttf)
+SDL_CFLAGS    := $(shell $(PKG_CFG) --cflags sdl2 SDL2_ttf)
+SDL_LIBS      := $(shell $(PKG_CFG) --libs sdl2 SDL2_ttf)
+SDL2_ONLY_LIBS := $(shell $(PKG_CFG) --libs sdl2)
 
 ifeq ($(shell $(PKG_CFG) --exists SDL2_image && echo yes),yes)
 IMG_CFLAGS := -DHAVE_SDL2_IMAGE=1 $(shell $(PKG_CFG) --cflags SDL2_image)
@@ -13,8 +14,9 @@ IMG_CFLAGS := $(shell $(PKG_CFG) --cflags libpng)
 IMG_LIBS   := $(shell $(PKG_CFG) --libs libpng)
 endif
 
-OBJ_DIR := ../build/reimpl
-TARGET  := mappy
+OBJ_DIR    := ../build/reimpl
+TARGET     := mappy
+JOY_TARGET := control-setup
 SRCS    := \
 	src/main.cpp \
 	src/core/hud.cpp \
@@ -37,6 +39,7 @@ SRCS    := \
 	src/app/input_script.cpp \
 	src/app/input_recorder.cpp \
 	src/app/game_session.cpp \
+	src/app/pause_menu.cpp \
 	src/app/headless_runner.cpp \
 	src/scenes/sprite_test_scene.cpp \
 	src/scenes/boot_self_test_scene.cpp \
@@ -52,16 +55,29 @@ SRCS    := \
 	src/scenes/play_scene.cpp \
 	src/platform/png_loader.cpp \
 	src/platform/sdl_renderer.cpp \
-	src/platform/sdl_audio.cpp
-OBJS    := $(patsubst src/%.cpp,$(OBJ_DIR)/%.o,$(SRCS))
-DEPS    := $(OBJS:.o=.d)
+	src/platform/sdl_audio.cpp \
+	src/platform/joystick_config.cpp \
+	src/platform/joystick_input.cpp \
+	src/platform/keyboard_input.cpp
+JOY_SRCS := \
+	src/joy_setup_main.cpp \
+	src/platform/joystick_config.cpp \
+	src/platform/joystick_input.cpp \
+	src/tui/terminal.cpp \
+	src/tui/setup_app.cpp
+OBJS     := $(patsubst src/%.cpp,$(OBJ_DIR)/%.o,$(SRCS))
+JOY_OBJS := $(patsubst src/%.cpp,$(OBJ_DIR)/%.o,$(JOY_SRCS))
+DEPS     := $(patsubst $(OBJ_DIR)/%.o,$(OBJ_DIR)/%.d,$(sort $(OBJS) $(JOY_OBJS)))
 
 .PHONY: all clean
 
-all: $(TARGET)
+all: $(TARGET) $(JOY_TARGET)
 
 $(TARGET): $(OBJS)
 	$(CXX) $(CXXFLAGS) -o $@ $(OBJS) $(SDL_LIBS) $(IMG_LIBS)
+
+$(JOY_TARGET): $(JOY_OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $(JOY_OBJS) $(SDL2_ONLY_LIBS)
 
 $(OBJ_DIR)/%.o: src/%.cpp
 	@mkdir -p $(dir $@)
@@ -70,4 +86,4 @@ $(OBJ_DIR)/%.o: src/%.cpp
 -include $(DEPS)
 
 clean:
-	rm -rf $(OBJ_DIR) $(TARGET)
+	rm -rf $(OBJ_DIR) $(TARGET) $(JOY_TARGET)

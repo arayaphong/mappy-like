@@ -81,6 +81,12 @@ bool parse_cli_options(int argc, char** argv, CliOptions& opt, std::string& erro
             opt.fps_cap = std::max(0, std::atoi(v));
         } else if (arg == "--no-vsync") {
             opt.no_vsync = true;
+        } else if (arg == "--no-joystick") {
+            opt.no_joystick = true;
+        } else if (arg == "--joystick-config") {
+            const char* v = need_val("--joystick-config");
+            if (!v) return false;
+            opt.joystick_config_path = v;
         } else if (arg == "--scene") {
             const char* v = need_val("--scene");
             if (!v) return false;
@@ -122,6 +128,8 @@ void print_cli_usage(std::ostream& out, const char* argv0) {
         << "  --scale <N>                  Window integer scale factor (1 = actual size, default: 3)\n"
         << "  --fps <N>                    Explicit FPS cap in windowed mode (0 = VSync, default: 0)\n"
         << "  --no-vsync                   Disable VSync (with --fps 0, runs uncapped)\n"
+        << "  --joystick-config <path>     Path to shared keyboard/joystick INI config (windowed mode only)\n"
+        << "  --no-joystick                Disable joystick input in windowed mode\n"
         << "  --assets <dir>               Path to assets directory (default: auto-detected assets/)\n"
         << "  --headless <N>               Run N simulation steps offscreen (requires --dump-frames, --trace-state, or --trace-intent)\n"
         << "  --dump-frames                Write upright 224x288 ARGB8888 frames to stdout (used with --headless)\n"
@@ -135,11 +143,10 @@ void print_cli_usage(std::ostream& out, const char* argv0) {
         << "Valid --scene names:\n"
         << "  boot-sprite-test, boot-self-test, title, starring, howto, demo-play, top5,\n"
         << "  credit, story-intro, play, bonus\n\n"
-        << "Windowed controls:\n"
-        << "  5 / C              Insert coin\n"
-        << "  1 / Enter          1 Player Start\n"
+        << "Windowed controls (defaults; customize with ./reimpl/control-setup):\n"
+        << "  1 / Enter          Start (Attract -> Credit -> Play; reserved for Pause in play)\n"
         << "  Left / Right / A / D   Move Mappy\n"
-        << "  Space / Z / LCtrl  Open door\n"
+        << "  Space / Z / LCtrl  Open door (also Start on Attract / Credit)\n"
         << "  R                  Reset to starting scene\n"
         << "  L                  Toggle auto-loop\n"
         << "  N / Tab            Skip to next scene\n"

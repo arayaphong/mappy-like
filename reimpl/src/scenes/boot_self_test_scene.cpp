@@ -21,7 +21,7 @@ constexpr std::array<double, 8> kPhaseHoldSec = {
     1 * kSimStepSec,   // Phase 4: configuration labels
     2 * kSimStepSec,   // Phase 5: configuration values
     7 * kSimStepSec,   // Phase 6: SCROLL 00
-    13 * kSimStepSec,  // Phase 7: score header + CREDIT 0
+    13 * kSimStepSec,  // Phase 7: score header + CREDIT ∞
 };
 
 void put_stage(FrameDrawList& out, int col, int row, RgbColor color, const char* text) {
@@ -89,8 +89,6 @@ void BootSelfTestScene::collect_draw_commands(FrameDrawList& out) const {
             put_stage(out, 2, 2, kCream, "RAM OK");
             put_stage(out, 2, 4, kCream, "ROM OK");
             put_stage(out, 2, 6, kCream, "I/O OK");
-            put_stage(out, 4, 11, kCream, "COIN    CREDIT");
-            put_stage(out, 4, 13, kCream, "COIN    CREDIT");
             put_stage(out, 2, 15, kCream, "RANK");
             put_stage(out, 2, 17, kCream, "MAPPY");
             put_stage(out, 2, 19, kCream, "SOUND  00");
@@ -104,8 +102,7 @@ void BootSelfTestScene::collect_draw_commands(FrameDrawList& out) const {
             put_stage(out, 2, 4, kCream, "ROM OK");
             put_stage(out, 2, 6, kCream, "I/O OK");
             put_stage(out, 2, 8, kCream, "UPRIGHT");
-            put_stage(out, 2, 11, kCream, "1 COIN  1 CREDIT");
-            put_stage(out, 2, 13, kCream, "1 COIN  1 CREDIT");
+            put_stage(out, 2, 11, kCream, "FREE PLAY");
             put_stage(out, 2, 15, kCream, "RANK    A");
             put_stage(out, 2, 17, kCream, "MAPPY   3");
             put_stage(out, 2, 19, kCream, "SOUND  00");

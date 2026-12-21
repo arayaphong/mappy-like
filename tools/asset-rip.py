@@ -648,8 +648,24 @@ def build_mappy_ttf(tiles):
         if {px for row in grid for px in row} <= {0, 1}:
             unicode_to_tile[0xE000 + tid] = tid
 
-    cps = sorted(unicode_to_tile)
-    ordered = [([[0] * 8 for _ in range(8)], None)] + [(tiles[unicode_to_tile[cp]], cp) for cp in cps]
+    custom_glyphs = {
+        0x221E: [  # '∞' (U+221E, Free Play credit symbol)
+            [0, 0, 0, 0, 0, 0, 0, 0],
+            [0, 1, 1, 0, 0, 1, 1, 0],
+            [1, 0, 0, 1, 1, 0, 0, 1],
+            [1, 0, 0, 1, 1, 0, 0, 1],
+            [1, 0, 0, 1, 1, 0, 0, 1],
+            [0, 1, 1, 0, 0, 1, 1, 0],
+            [0, 0, 0, 0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0, 0, 0, 0],
+        ],
+    }
+
+    glyph_grids = {cp: tiles[tid] for cp, tid in unicode_to_tile.items()}
+    glyph_grids.update(custom_glyphs)
+
+    cps = sorted(glyph_grids)
+    ordered = [([[0] * 8 for _ in range(8)], None)] + [(glyph_grids[cp], cp) for cp in cps]
     num_glyphs = len(ordered)
 
     glyf_parts, loca_offsets, hmtx_parts = [], [0], []

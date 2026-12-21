@@ -194,7 +194,7 @@ constexpr int kTallyTotalLineStep = 423;
 constexpr int kTallyTotalPointsStep = 444;
 constexpr int kTallyAwardStep = 486;
 constexpr int kTallySecretStep = 486;
-constexpr int kSecretComplete = 9;
+constexpr int kSecretComplete = 6;
 constexpr int kSecretRound = 11;
 constexpr int kTallyNextRoundStep = 577;
 constexpr int kTallyClearStep = 578;  // text gone, the icons (sprites) shown one step more
@@ -294,13 +294,11 @@ bool is_leap_blocked_by_wall(double wx, double uy, int dir) {
 void BonusRoundScene::start_bonus(int round_number,
                                   int score_1up,
                                   int high_score,
-                                  int credits,
                                   int reserve_lives,
                                   int bonus_lives_given) {
     hud_ = HudState{};
     hud_.score_1up = score_1up;
     hud_.high_score = std::max(high_score, score_1up);
-    hud_.credits = std::clamp(credits, 0, 99);
     hud_.round_number = std::clamp(round_number, 1, 99);
     course_round_ = hud_.round_number;
     hud_.reserve_lives = std::max(0, reserve_lives);
@@ -328,6 +326,7 @@ void BonusRoundScene::start_bonus(int round_number,
 
     pending_sfx_.clear();
     next_step_sfx_.clear();
+    pending_rumble_.clear();
     // The tune starts the step after the card is drawn.
     next_step_sfx_.emplace_back("bgm_bonus_intro");
 
@@ -335,37 +334,32 @@ void BonusRoundScene::start_bonus(int round_number,
 }
 
 void BonusRoundScene::reset() {
-    start_bonus(3, 0, 20000, 0, 2, 0);
+    start_bonus(3, 0, 20000, 2, 0);
 }
 
 void BonusRoundScene::set_player_controls(const PlayerInput& raw_input) {
     live_move_x_ = raw_input.move_x;
 }
 
-void BonusRoundScene::note_buttons(bool door, bool start1, bool start2) {
-    // A secret sequence during play: the door button 3 times, 1P start 3 times, 2P start 3 times.
-    // Any other press starts it again; one more 2P start after the ninth spoils it too.
+void BonusRoundScene::note_buttons(bool door, bool start1) {
+    // A secret sequence during play: the door button 3 times, then Start 3 times.
+    // Any wrong press resets it; an extra press after the sixth cancels it too.
     if (phase_ != Phase::Playing) {
         return;
     }
-    if (secret_count_ > kSecretComplete) {
-        secret_count_ = 0;
+    if (secret_count_ >= kSecretComplete) {
+        if (door || start1) {
+            secret_count_ = 0;
+        }
         return;
     }
-    const bool expected = (secret_count_ < 3) ? door : (secret_count_ < 6) ? start1 : start2;
-    if (expected) {
+    const bool expected = (secret_count_ < 3) ? door : start1;
+    const bool unexpected = (secret_count_ < 3) ? start1 : door;
+    if (expected && !unexpected) {
         ++secret_count_;
-    } else if (door || start1 || start2) {
+    } else if (door || start1) {
         secret_count_ = 0;
     }
-}
-
-void BonusRoundScene::add_coins(int count) {
-    if (count <= 0) {
-        return;
-    }
-    hud_.credits = std::clamp(hud_.credits + count, 0, 99);
-    pending_sfx_.emplace_back("sfx_coin");
 }
 
 void BonusRoundScene::test_pop_goro_balloon() {
@@ -595,6 +589,7 @@ void BonusRoundScene::step_mappy_motion(double dt_sec) {
                     if (tr.bounce_count() >= 3) {
                         // The 4th landing tears the red trampoline: Mappy sinks 3 px, then 2 px,
                         // and falls on through.
+                        pending_rumble_.push_back(RumbleEvent::TrampolineBreak);
                         active_tramp_idx_ = ti;
                         mappy_state_ = MappyState::TrampolineDip;
                         state_sec_ = 0.0;
@@ -603,6 +598,7 @@ void BonusRoundScene::step_mappy_motion(double dt_sec) {
                         return;
                     }
                     // Trampoline dip trajectory selected from the trampoline's current deflection phase.
+                    pending_rumble_.push_back(trampoline_rumble_for_bounce_count(tr.bounce_count()));
                     active_tramp_idx_ = ti;
                     mappy_state_ = MappyState::TrampolineDip;
                     state_sec_ = 0.0;
@@ -1111,6 +1107,13 @@ void BonusRoundScene::drain_sfx(std::vector<std::string>& out) {
         out.push_back(std::move(sfx));
     }
     pending_sfx_.clear();
+}
+
+void BonusRoundScene::drain_rumble(std::vector<RumbleEvent>& out) {
+    for (RumbleEvent ev : pending_rumble_) {
+        out.push_back(ev);
+    }
+    pending_rumble_.clear();
 }
 
 const char* BonusRoundScene::phase_name() const {

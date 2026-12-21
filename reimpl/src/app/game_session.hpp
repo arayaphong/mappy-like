@@ -18,7 +18,7 @@
 namespace mappy {
 
 // Top-level session state machine switching cleanly between attract sequence,
-// coin-inserted PUSH START screen, and interactive gameplay flow.
+// PUSH START screen, and interactive gameplay flow.
 class GameSession {
 public:
     bool init(const std::filesystem::path& assets_dir, std::string& error);
@@ -30,12 +30,16 @@ public:
     void step(double dt_sec, const ControlStepEvents& ev);
     void collect_draw_commands(FrameDrawList& out) const;
     void drain_sfx(std::vector<std::string>& out);
+    void drain_rumble(std::vector<RumbleEvent>& out);
 
     bool is_attract_cycle_finished() const;
     bool in_attract_mode() const { return mode_ == Mode::Attract; }
     const char* mode_name() const;
     bool in_play_mode() const { return mode_ == Mode::Play; }
     bool in_credit_mode() const { return mode_ == Mode::Credit; }
+    bool can_pause() const;
+    bool should_start_open_pause() const;
+    void end_current_game();
     // Which scene runs (attract, credit, story, play, name entry), to tell a step that changes it.
     int mode_index() const { return static_cast<int>(mode_); }
     const PlayScene& play_scene() const { return play_scene_; }
@@ -47,7 +51,6 @@ public:
     // Test: sets one row of the TOP 5 table (score, round; the initials stay). The high score
     // shown at the top is a value of its own in the game and is left as it is.
     void test_set_top5_row(int row, int score, int round);
-    int credits() const;
     int high_score() const;
     // The TOP 5 table (during the name entry, with the new row as it is being entered).
     const std::array<HighScoreEntry, 5>& top5() const {
@@ -64,7 +67,7 @@ private:
     };
 
     bool can_interrupt_attract() const;
-    // After the game (and the name entry): the credit screen with credits left, else the title.
+    // After the game (and the name entry): return to the PUSH START screen.
     void leave_game(double rem_sec);
     void sync_top5();
     void push_top5();
@@ -78,7 +81,6 @@ private:
     std::array<HighScoreEntry, 5> top5_ = default_top5_entries();
     Mode mode_ = Mode::Attract;
     int start_round_ = 1;
-    int credits_ = 0;
     int high_score_ = 20000;
     int last_game_score_ = 0;
     std::vector<std::string> pending_sfx_;

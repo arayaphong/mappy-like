@@ -118,6 +118,23 @@ const SdlRenderer::CachedTexture* SdlRenderer::get_or_render_text(const TextDraw
     return &ins_it->second;
 }
 
+void SdlRenderer::draw_rects(const SDL_Rect& viewport, const std::vector<RectDrawCmd>& cmds) {
+    if (cmds.empty()) {
+        return;
+    }
+    SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_BLEND);
+    for (const RectDrawCmd& cmd : cmds) {
+        const int x0 = static_cast<int>(std::lround(cmd.rel_x * viewport.w));
+        const int y0 = static_cast<int>(std::lround(cmd.rel_y * viewport.h));
+        const int x1 = static_cast<int>(std::lround((cmd.rel_x + cmd.rel_w) * viewport.w));
+        const int y1 = static_cast<int>(std::lround((cmd.rel_y + cmd.rel_h) * viewport.h));
+        SDL_Rect rect{x0, y0, std::max(1, x1 - x0), std::max(1, y1 - y0)};
+        SDL_SetRenderDrawColor(renderer_, cmd.color.r, cmd.color.g, cmd.color.b, cmd.color.a);
+        SDL_RenderFillRect(renderer_, &rect);
+    }
+    SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_NONE);
+}
+
 void SdlRenderer::draw_texts(const SDL_Rect& viewport, const std::vector<TextDrawCmd>& cmds) {
     for (const TextDrawCmd& cmd : cmds) {
         const CachedTexture* entry = get_or_render_text(cmd);
@@ -375,6 +392,9 @@ void SdlRenderer::render_frame(const SDL_Rect& viewport, const FrameDrawList& fr
     draw_images(viewport, frame.sprites);
     draw_images(viewport, frame.fg_images);
     draw_texts(viewport, frame.fg_texts);
+    draw_rects(viewport, frame.overlay_rects);
+    draw_images(viewport, frame.overlay_images);
+    draw_texts(viewport, frame.overlay_texts);
 
     SDL_RenderPresent(renderer_);
 }

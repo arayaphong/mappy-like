@@ -202,6 +202,7 @@ void MappyActor::reset() {
     dip_landing_pending_ = false;
     entry_ledge_enabled_ = false;
     entry_jump_ = false;
+    pending_rumble_.clear();
     ceiling_base_uy_ = 64.0;
     walk_speed_px_per_sec_ = kWalkSpeedPxPerSec;
     shaft_speed_px_per_sec_ = kShaftSpeedPxPerSec;
@@ -469,6 +470,9 @@ void MappyActor::update(double dt_sec,
                 if (from_own_floor && lands_on_broken(trampolines[shaft_idx_])) {
                     state_ = State::FallThrough;
                     land_points_next_step_ = !entry_jump_;
+                    if (!entry_jump_) {
+                        pending_rumble_.push_back(RumbleEvent::TrampolineBreak);
+                    }
                     fall_pose_count_ = 0;
                     fall_out_uy_ = fall_out_uy_for(layout, shaft_idx_, trampolines);
                     fall_start_uy_ = kDeepDipY[0] + dip_shift_uy_ + kDeepContactDy;
@@ -508,6 +512,9 @@ void MappyActor::update(double dt_sec,
                     fall_pose_base_ + static_cast<int>(std::floor((state_sec_ - dt_sec) / kSimStepSec + 1e-6));
                 state_ = State::FallThrough;
                 landed_on_trampoline_ = !entry_jump_;  // the 4th landing still scores
+                if (!entry_jump_) {
+                    pending_rumble_.push_back(RumbleEvent::TrampolineBreak);
+                }
                 fall_out_uy_ = fall_out_uy_for(layout, shaft_idx_, trampolines);
                 state_sec_ = 0.0;
                 // The sink starts from where this step's fall took him (past the contact
@@ -520,6 +527,10 @@ void MappyActor::update(double dt_sec,
                     fall_pose_base_ + static_cast<int>(std::floor((state_sec_ - dt_sec) / kSimStepSec + 1e-6));
                 state_ = State::TrampolineDip;
                 landed_on_trampoline_ = !entry_jump_;
+                if (!entry_jump_) {
+                    pending_rumble_.push_back(
+                        trampoline_rumble_for_bounce_count(trampolines[shaft_idx_].bounce_count()));
+                }
                 dip_from_floor0_ = false;
                 dip_landing_pending_ = false;
                 state_sec_ = 0.0;
@@ -542,6 +553,9 @@ void MappyActor::update(double dt_sec,
             if (dip_landing_pending_) {
                 // Off his own floor: this step falls one shaft step more and lands.
                 dip_landing_pending_ = false;
+                if (!entry_jump_) {
+                    pending_rumble_.push_back(trampoline_rumble_for_bounce_count(tr.bounce_count()));
+                }
                 uy_ += shaft_speed_px_per_sec_ * kSimStepSec;
                 dip_path_.begin(tr, false);
             }
@@ -786,6 +800,9 @@ void MappyActor::update(double dt_sec,
                 fall_pose_count_ += std::max(0, step - fall_contact_step_ - 3);
                 state_ = State::TrampolineDip;
                 landed_on_trampoline_ = !entry_jump_;
+                if (!entry_jump_) {
+                    pending_rumble_.push_back(trampoline_rumble_for_bounce_count(trampolines[i].bounce_count()));
+                }
                 dip_from_floor0_ = false;
                 dip_landing_pending_ = false;
                 dip_shift_uy_ = sh.bottom_floor_uy - kGroundFloorUy;
@@ -1012,6 +1029,13 @@ double MappyActor::thrown_lead_wx() const {
     return knock_origin_wx_ + knock_dir_ * kDoorKnockDx[i];
 }
 
+void MappyActor::drain_rumble(std::vector<RumbleEvent>& out) {
+    for (RumbleEvent ev : pending_rumble_) {
+        out.push_back(ev);
+    }
+    pending_rumble_.clear();
+}
+
 void MappyActor::begin_door_knock() {
     state_ = State::DoorKnockback;
     state_sec_ = 0.0;
@@ -1020,6 +1044,7 @@ void MappyActor::begin_door_knock() {
     moving_visual_ = false;
     // Thrown one way, he faces the other.
     facing_right_ = knock_dir_ < 0;
+    pending_rumble_.push_back(RumbleEvent::DoorHitMappy);
 }
 
 int MappyActor::door_knock_dir(const std::vector<Door>& doors, bool standing) {

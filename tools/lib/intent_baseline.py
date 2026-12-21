@@ -61,8 +61,8 @@ def build_case_run_spec(case):
         extra_cli = ["--round", "2"]
         poke_str = "1000:hud=10840,-1,0"
         events.extend([
-            (395, "395 coin1 press"),
-            (399, "399 coin1 release"),
+            (395, "395 start1 press"),
+            (399, "399 start1 release"),
             (460, "460 start1 press"),
             (464, "464 start1 release"),
         ])
@@ -71,15 +71,20 @@ def build_case_run_spec(case):
             for raw in ne_inputs.read_text().splitlines():
                 parts = raw.split("#", 1)[0].split()
                 if len(parts) == 3 and int(parts[0]) >= 14000:
+                    if parts[1] in ("coin1", "coin2", "service1", "start2", "p2_left", "p2_right", "p2_button"):
+                        continue
                     step = int(parts[0]) - off
                     if step >= 0:
                         events.append((step, f"{step} {parts[1]} {parts[2]}"))
         for raw in case.get("extra_inputs") or []:
             parts = str(raw).split("#", 1)[0].split()
             if len(parts) == 3:
+                if parts[1] in ("coin1", "coin2", "service1", "start2", "p2_left", "p2_right", "p2_button"):
+                    continue
                 step = int(parts[0]) - off
                 if step >= 0:
                     events.append((step, f"{step} {parts[1]} {parts[2]}"))
+        events.sort(key=lambda item: item[0])
     else:
         off = int(case.get("master_start", 410))
         extra_cli = []
@@ -87,14 +92,7 @@ def build_case_run_spec(case):
         inputs_file = MASTERS_DIR / f"{case['scenario']}.inputs"
         raw_lines = list(inputs_file.read_text().splitlines() if inputs_file.exists() else [])
         raw_lines += [str(e) for e in (case.get("extra_inputs") or [])]
-        for raw in raw_lines:
-            parts = raw.split("#", 1)[0].split()
-            if len(parts) == 3:
-                step = int(parts[0]) - off
-                if step >= 0:
-                    events.append((step, f"{step} {parts[1]} {parts[2]}"))
-
-    events.sort(key=lambda item: item[0])
+        events = case_lib.translate_master_events_for_reimpl(raw_lines, off)
 
     step_segments = []
     wanted_steps = set()

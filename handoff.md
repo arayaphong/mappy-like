@@ -19,6 +19,435 @@
 
 ## บันทึก
 
+### 2026-12-21: Push `final-reimpl` และแท็ก `reimpl-final` ขึ้น `origin` สำเร็จ (เปลี่ยน auth เป็น GCM `cache` + device flow)
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `12e3ccb`
+**ทำอะไรไป**
+- แก้ปัญหา `fatal: Cannot use the 'secretservice' credential backing store without a graphical interface present.` โดยล้าง override `[credential "https://github.com"]` ใน `~/.gitconfig`, ลบ `~/.password-store` (ทั้ง `github.com` และ `gitlab.auto.buk0.com` ตามคำสั่งเจ้าของงาน), และลบ GPG key เก่าปี 2024 (`37F48CB2B0263C37`) ที่จำ passphrase ไม่ได้
+- ตั้ง `~/.gitconfig` เป็น `credential.helper=manager` กับ `credential.credentialStore=cache` และยืนยันตัวตนผ่าน GitHub device flow (`--device --no-ui`)
+- Push `refs/heads/final-reimpl` และ `refs/tags/reimpl-final` ขึ้น `origin` สำเร็จ
+**ตรวจแล้ว**
+- `git push origin refs/heads/final-reimpl refs/tags/reimpl-final`: ผ่าน (`[new branch] final-reimpl -> final-reimpl`, `[new tag] reimpl-final -> reimpl-final`)
+- `git ls-remote --heads --tags origin | grep -E "final-reimpl|reimpl-final"`:
+  - `c35df09c89ebc453a14b8ecd4ee600685ec22699 refs/heads/final-reimpl`
+  - `00a83fcde17af5fb1646728e8224fa35812932ca refs/tags/reimpl-final`
+  - `c35df09c89ebc453a14b8ecd4ee600685ec22699 refs/tags/reimpl-final^{}`
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- สาขาโลคอล `main` ยังค้างอยู่ที่ `5a305cc` (ไม่ได้ fast-forward ตาม `origin/main` `f5147e4`)
+- บันทึก handoff บน `joystick` ยังไม่ได้ push ขึ้น `origin/joystick` (เจ้าของงานยังไม่ได้สั่ง)
+**ข้อควรรู้**
+- ใน tool runner แบบ non-interactive daemon ของ `credentialStore=cache` จะถูกปิดเมื่อคำสั่งจบ จึงต้อง chain `login` กับ `git push` ในคำสั่งเดียวหากต้องการ push จากเซสชันอัตโนมัติ (ใน terminal ของผู้ใช้ปกติจะ cache ต่อได้ตามเวลาหมดอายุ)
+- คีย์ GPG ส่วนตัวปี 2026 (`5F42D1DB26587477`, `arme.tr@gmail.com`) ยังเก็บไว้ครบ
+**งานถัดไป** ไม่มีงานค้างสำหรับ `final-reimpl` / `reimpl-final`; รอเจ้าของงานสั่งขั้นตอนถัดไปของสาขา `joystick`
+
+— ลายเซ็น: Gemini Helium (Google DeepMind) ผ่าน Antigravity, 2026-12-21, session decf492b-8b6a-4c20-a158-6f8dd8628fed
+
+### 2026-12-21: เปลี่ยนชื่อแท็กเป็น `reimpl-final` (ค้างขั้นตอน push เพราะไม่มี GUI keyring)
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `519e818`
+**ทำอะไรไป**
+- สร้าง annotated tag ใหม่ `reimpl-final` (`refs/tags/reimpl-final`, object `00a83fc`) ที่ `c35df09` พร้อมข้อความ `final reimplantation most likely to mame` (สอดคล้องกับชื่อแท็กเดิม `native-final` และไม่ชนกับชื่อสาขา `final-reimpl`)
+- ลบแท็กโลคอลชื่อเดิม `final-reimpl` (`62a9b0a`)
+- พยายามรัน `git push origin refs/heads/final-reimpl refs/tags/reimpl-final` แต่ถูกบล็อกเรื่อง credential store (`secretservice` ต้องใช้ graphical interface) จึงยกเลิกคำสั่งที่ค้างรอ username ทันที
+**ตรวจแล้ว**
+- `git show-ref | grep -E "final-reimpl|reimpl-final"`: ยืนยัน `refs/heads/final-reimpl` = `c35df09c89ebc453a14b8ecd4ee600685ec22699` และ `refs/tags/reimpl-final` = `00a83fcde17af5fb1646728e8224fa35812932ca` (ไม่มีแท็ก `final-reimpl` เหลือแล้ว)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push `refs/heads/final-reimpl` และ `refs/tags/reimpl-final` ขึ้น `origin` (ต้องให้เจ้าของงานรันจาก terminal ที่มี GUI/keyring หรือตั้งค่า credential store ที่รองรับ headless)
+**ข้อควรรู้**
+- สภาพแวดล้อมนี้ตั้ง `credential.helper=manager` และ `credential.https://github.com.credentialstore=secretservice` ไม่มี `gh` CLI และไม่มี SSH client key ใน `~/.ssh/`
+**งานถัดไป** เจ้าของงานรัน `git push origin refs/heads/final-reimpl refs/tags/reimpl-final` ใน terminal ที่เข้าถึง GitHub credentials ได้
+
+— ลายเซ็น: Gemini Helium (Google DeepMind) ผ่าน Antigravity, 2026-12-21, session decf492b-8b6a-4992-a302-6f8dd8628fed
+
+### 2026-12-21: Cherry-pick `ce1d168` เข้า `final-reimpl` และขยับแท็ก `final-reimpl` ไปที่ `c35df09`
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `f87d5b4` (`final-reimpl` เดิมที่ `f5147e4`)
+**ทำอะไรไป**
+- Cherry-pick เฉพาะการปรับ `test-attract` จาก `ce1d168` เข้าสาขา `final-reimpl` ผ่าน temporary worktree โดยคง `README.md` บรรทัด `make reimpl` ของเดิม (ไม่มีข้อความ joystick) และไม่นำงาน joystick/free-play เข้าไป
+- สร้าง commit `c35df09` บน `refs/heads/final-reimpl` (รวมบันทึก handoff บนสาขานั้น) และขยับ annotated tag `refs/tags/final-reimpl` (object `62a9b0a`) ไปชี้ `c35df09` ด้วยข้อความเดิม `final reimplantation most likely to mame`
+- ลบ temporary worktree ออกเรียบร้อย
+**ตรวจแล้ว**
+- บน worktree ของ `final-reimpl` (`c35df09`):
+  - `make -j$(nproc) reimpl` (SDL2 sysroot `build/mame-local-deps/sysroot`): ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings)
+  - `python3 tests/check_attract_replay.py`: ผ่าน (`[ok] idle: matched 5902 steps of state, draw commands, and sound events`)
+  - `git diff --check`: ผ่าน
+- `git grep -i "joystick" refs/heads/final-reimpl -- reimpl/ docs/ tests/ README.md`: ไม่พบการอ้างถึง joystick
+- `git show-ref | grep final-reimpl`: ยืนยัน `refs/heads/final-reimpl` = `c35df09` และ `refs/tags/final-reimpl` = `62a9b0a` (peeled ไปที่ `c35df09`)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push `final-reimpl` (branch/tag) ขึ้น `origin`
+- ยังไม่ได้ fast-forward สาขาโลคอล `main` (`5a305cc`) มาที่ `origin/main` (`f5147e4`)
+**ข้อควรรู้**
+- `final-reimpl` มี `tests/intent/idle.intent.jsonl.gz` และ baseline ครบ 57 เคสอยู่แล้วตาม `f5147e4` (เวอร์ชันต้นฉบับก่อนโหมดเล่นฟรี)
+**งานถัดไป** รอเจ้าของงานยืนยันหากต้องการ push `final-reimpl` (branch/tag) ขึ้น `origin`
+
+— ลายเซ็น: Gemini Helium (Google DeepMind) ผ่าน Antigravity, 2026-12-21, session decf492b-8b6a-4c20-a158-6f8dd8628fed
+
+### 2026-12-21: แยกสาขาและติดแท็ก `final-reimpl` ที่ `f5147e4` (ก่อนเริ่มงาน joystick)
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `68a4290`
+**ทำอะไรไป**
+- ตรวจประวัติ Git พบว่าสาขาโลคอล `main` ค้างอยู่ที่ `5a305cc` (2 commit แรกของ repo) ส่วน `origin/main` อยู่ที่ `f5147e4` (`docs: record merge and push of intent-baseline across all project branches`) ซึ่งตรงกับ `origin/reimpl`, `origin/refactor`, `origin/intent-baseline` และเป็น merge-base ของ `joystick` ก่อน commit แรกเรื่องจอย (`5ec1b48`)
+- สร้างสาขา `final-reimpl` (`refs/heads/final-reimpl`) ที่ `f5147e4` (`f5147e47a7f8e7291d2ff4710e19193e3a2d1f68`)
+- สร้าง annotated tag `final-reimpl` (`refs/tags/final-reimpl`, object `ef57a71`) ที่ `f5147e4` พร้อมข้อความ `final reimplantation most likely to mame`
+- คง `HEAD` ไว้ที่ `joystick` และไม่แก้สาขาโลคอล `main` เพื่อไม่กระทบงานที่ไม่ได้ร้องขอ
+**ตรวจแล้ว**
+- `git grep -i "joystick" f5147e4 -- reimpl/ docs/ tests/`: ไม่พบการอ้างถึง joystick ใน `f5147e4`
+- `git show-ref | grep final-reimpl`: ยืนยัน `refs/heads/final-reimpl` ชี้ `f5147e47a7f8e7291d2ff4710e19193e3a2d1f68` และ `refs/tags/final-reimpl` ชี้ `ef57a710c284d7a738f12130ea86fa9e42c3ace1` (peeled ไปที่ `f5147e4`)
+- `git show -s --format=fuller refs/heads/final-reimpl` และ `refs/tags/final-reimpl`: ข้อมูลcommit และข้อความแท็กถูกต้อง
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push สาขา/แท็ก `final-reimpl` ขึ้น `origin` (เจ้าของงานยังไม่ได้สั่ง)
+- สาขาโลคอล `main` ยังอยู่ที่ `5a305cc` ไม่ได้ fast-forward มาที่ `origin/main` (`f5147e4`)
+**ข้อควรรู้**
+- เนื่องจากทั้ง branch และ tag ใช้ชื่อ `final-reimpl` เหมือนกัน Git จะเตือน refname กำกวมเมื่อสั่งอ้างอิงชื่อย่อ (เช่น `git checkout final-reimpl`) ให้ระบุเต็มเป็น `refs/heads/final-reimpl` หรือ `refs/tags/final-reimpl` และเวลา push ต้องระบุแยก `git push origin refs/heads/final-reimpl` / `git push origin refs/tags/final-reimpl`
+- ไฟล์ untracked เดิม (`mame/`, `run.sh`, `third_party/mc6809/`) ไม่ได้แตะ
+**งานถัดไป** รอเจ้าของงานยืนยันหากต้องการ push `final-reimpl` (branch/tag) ขึ้น `origin` หรือ fast-forward โลคอล `main` ให้ตรงกับ `origin/main`
+
+— ลายเซ็น: Gemini Helium (Google DeepMind) ผ่าน Antigravity, 2026-12-21, session decf492b-8b6a-4c20-a158-6f8dd8628fed
+
+### 2026-12-21: เพิ่มเมนู Pause (`RESUME` / `END GAME` / `QUIT`) ในโหมดหน้าต่าง
+
+**สาขาและ commit ล่าสุด** `switch_to_joystick` (reset มาจาก `joystick`) ที่ `e0d31e6`
+**ทำอะไรไป**
+- เพิ่มชั้น overlay (`RgbaColor`, `RectDrawCmd`, `overlay_rects`, `overlay_images`, `overlay_texts`) ใน `reimpl/src/core/draw_commands.hpp` และวาดใน `reimpl/src/platform/sdl_renderer.{hpp,cpp}` แบบ blend-enabled โดยไม่เปลี่ยนสคีมา `--trace-intent` 8 ชั้นเดิมใน `headless_runner.cpp`
+- เพิ่ม `SdlAudio::set_paused(bool)` / `is_paused()` ใน `reimpl/src/platform/sdl_audio.{hpp,cpp}` เพื่อพัก/เล่นต่อเสียงที่ตำแหน่งเดิมผ่าน `SDL_PauseAudioDevice` และให้ `stop_all()` คืนสถานะ unpause เสมอเพื่อไม่ให้เสียงค้างปิดหลัง `END GAME`, `R` หรือ `N`
+- เพิ่มสัญญาณเลื่อนเมนูแนวตั้งแบบไม่ชนปุ่มที่ผู้ใช้ผูกเอง (`menu_up` / `menu_down`) ใน `reimpl/src/platform/keyboard_input.{hpp,cpp}` (`Up`/`KP_8`/`W` และ `Down`/`KP_2`/`S` เมื่อยังไม่ถูกผูก) และ `reimpl/src/platform/joystick_input.{hpp,cpp}` (D-pad Up/Down, Hat 0 Up/Down และ LeftY พร้อม hysteresis เมื่อยังไม่ถูกผูก)
+- เพิ่ม `BonusRoundScene::is_awaiting_secret_start()`, `PlayScene::is_game_over_phase()`, `PlayScene::is_awaiting_bonus_secret_start()`, `PlayScene::current_hud()` และ `GameSession::can_pause()`, `GameSession::should_start_open_pause()`, `GameSession::end_current_game()`
+- สร้างโมดูล `reimpl/src/app/pause_menu.{hpp,cpp}` (เพิ่มใน `reimpl/Makefile`) แสดงกล่อง Pause สไตล์ Namco 1983 (มืดพื้นสนามเล่น `alpha=150`, กล่องดำ `alpha=232`, กรอบสองชั้นสีน้ำเงิน/ฟ้า, หัวข้อ `── PAUSED ──` สีแดง, 3 รายการ `RESUME` / `END GAME` / `QUIT` ตามข้อตกลงเจ้าของงานที่ตัด `RESTART` ออก, ไฮไลต์สีเหลืองนิ่ง `kYellow` และเคอร์เซอร์ `ui/life_badge`)
+- เชื่อมเข้า `run_windowed()` ใน `reimpl/src/main.cpp`: เปิด Pause ได้เฉพาะ `Mode::Play` ที่ไม่ใช่ `GameOver`, ให้ `Start` และ `Esc` (`Quit` shortcut) เปิด Pause ระหว่างเล่น (ส่วน `Esc` ในหน้า Pause จะ `Resume` ทันที และนอกการเล่นยังออกเกมทันที), ยกเว้นช่วงรหัสลับโบนัส Round 11 (`secret_count_ == 3..5`) ที่ปล่อย `Start` ผ่านเข้ารหัสลับได้ตามเดิม, หยุดสั่นจอย/พักเสียง/ไม่สะสม `sim_accum_sec` ขณะ Pause, และกันปุ่มค้างทะลุด้วย suppression latches จนกว่าจะปล่อยปุ่ม
+- เพิ่มชุดทดสอบ `run_pause_menu_harness()` ใน `tests/check_joystick_setup.py` (ตรวจ `PauseMenu`, `menu_up`/`menu_down`, `GameSession` รวมรหัสลับ Round 11 และ `end_current_game()`, และ software `SDL_Renderer` offscreen render)
+- อัปเดต `reimpl/README.md` และ `docs/pixel-diff-exceptions.md` (หมวด 8)
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings ทั้ง `reimpl/mappy` และ `reimpl/control-setup`)
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่าน (`93` ไฟล์ C++)
+- `python3 tests/check_joystick_setup.py`: ผ่านทั้งหมด (รวม pause menu unit harness, `Bonus Round 11 reaches bonus_playing phase`, offscreen render ตรวจพิกเซลกรอบน้ำเงิน/ฟ้า และ PTY checks)
+- `make test-intent`: ผ่านครบทั้ง 6 ชุด (`clean-source` 93 ไฟล์, `check_joystick_setup.py`, `check_trace_state.py`, `check_transition_matrix.py` `layer1_transitions: 81/81`, `layer1_input_guards: 30/30`, `layer2_equivalence_classes: 63/63`, `0` violations จาก 56 เคส, `check_intent_baseline.py` และ `tools/intent-check.py verify --all` `57/57` หรือ `149745` สเต็ป)
+- `make test-attract`: ผ่านครบ `5,902` สเต็ป
+- `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 2 ./reimpl/mappy --scene play --no-joystick`: รันได้ปกติจนหมดเวลา 2 วินาที (`SMOKE_RC=124`)
+- `git diff --check`: ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ให้เจ้าของงานทดลองเปิดหน้าต่างเกมกด Pause ด้วยคีย์บอร์ด/จอยจริง (ทดสอบเสียงพัก/เล่นต่อ, สั่นจอยหยุดตอน Pause, และความสวยงามบนจอจริง)
+- ยังไม่ได้ push ขึ้น `origin`
+**ข้อควรรู้**
+- โหมด `--headless` ไม่เปิดระบบ Pause เพื่อคงความ deterministic ของชุดทดสอบทั้ง 57 เคส
+- การ build/ทดสอบบนเครื่องนี้ใช้ SDL2 sysroot จาก `/home/arme/Projects/mappy/build/mame-local-deps/sysroot`
+**งานถัดไป** รอเจ้าของงานทดลองใช้งาน Pause Menu จริงใน `./reimpl/mappy` แล้วสั่ง push หรือ merge เข้า `joystick`/`reimpl`/`main`
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-21, session 9d0c04a5-d7bf-4c20-a158-6ffad063c8b7
+
+### 2026-12-21: Push `control-setup` และ keyboard configuration ไปยัง `origin/joystick`
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `067f65e`
+**ทำอะไรไป** Push commit `1815e4e` (เปลี่ยนชื่อเป็น `control-setup`) และ `067f65e` (เพิ่ม keyboard configuration) ขึ้น `origin/joystick` เพื่อเก็บงานไว้ตามคำสั่งเจ้าของงาน
+**ตรวจแล้ว** `git push origin joystick`: ผ่าน (`8211b69..067f65e`) ชุด build/เทสต์อยู่ในรายการก่อนหน้า
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** การทดลองกดคีย์บอร์ดและจอยจริงในหน้าต่างเกมยังรอเจ้าของงาน
+**ข้อควรรู้** ไฟล์ untracked เดิมไม่ได้แตะ และไฟล์ config ของผู้ใช้ไม่ได้ถูกแก้โดยชุดทดสอบ
+**งานถัดไป** รอเจ้าของงานทดลอง `./reimpl/control-setup` และเล่นจริง แล้วสั่งขั้นตอนถัดไป
+
+— ลายเซ็น: Kimi (Moonshot AI) ผ่าน Kimi Code CLI, 2026-12-21
+
+### 2026-12-21: เพิ่มการตั้งค่าคีย์บอร์ดใน `control-setup` และใช้ mapping ร่วมกับตัวเกม
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `1815e4e`
+**ทำอะไรไป**
+- เพิ่มส่วน `[keyboard]` ใน `joystick.ini` เดิม รองรับ **3 คีย์ต่อคำสั่งครบทั้ง 8 คำสั่ง** ด้วย SDL key names และ `none`; ไฟล์เก่าที่ไม่มีส่วนนี้ได้ค่าเริ่มต้นเดิมครบ (`←/A`, `→/D`, `Space/Z/LCtrl`, `1/Enter/KPEnter`, `R`, `N/Tab`, `L`, `Esc`)
+- เพิ่ม `KeyboardConfig` พร้อม conflict detection/dedupe และ round-trip parser/serializer ใน `platform/joystick_config.{hpp,cpp}` โดยเขียน `[keyboard]` ก่อนโปรไฟล์จอยและคงการละ `coin1`/`start2` เดิม
+- เพิ่ม `platform/keyboard_input.{hpp,cpp}` สำหรับโหมดหน้าต่าง เก็บคีย์ที่กดค้างและประมวลผล controls/window shortcuts แบบ Logical OR ปล่อยคีย์หนึ่งโดยคีย์สำรองยังค้างได้ ตัวเกมอ่าน config แม้ใช้ `--no-joystick` ส่วน `--headless` ยังไม่อ่าน config เหมือนเดิม
+- เพิ่มหน้า **Keyboard** ใน `control-setup`: กด `Tab` สลับหน้า, `Enter` จับคีย์, ลูกศรเลือก 3 ช่อง, `Delete` ล้าง, `P` คืนค่าเริ่มต้น และ `Ctrl+X` ยกเลิกการจับโดยผูก `Esc`/`Tab`/`Delete` ได้ หน้า Joystick ยังมี Wizard, preset, Deadzone, Rumble และ hotplug เหมือนเดิม
+- อัปเดต CLI help และเอกสาร `README.md`, `reimpl/README.md`, `docs/joystick-setup-plan.md`
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic`) สร้างทั้ง `reimpl/mappy` และ `reimpl/control-setup`
+- `python3 tests/check_joystick_setup.py`: ผ่านทั้งหมด ครอบคลุม keyboard round-trip/errors, defaults, การกดหลายคีย์, custom controls/shortcuts, หน้า Keyboard 3 ช่อง, การจับ `Esc`, `Ctrl+X`, การบันทึกโดยไม่มีจอย และ PTY ที่แก้ทั้ง Deadzone กับคีย์ `X`
+- `make test-intent`: ผ่านครบทั้ง 6 ชุด (`clean-source` 91 ไฟล์, keyboard/joystick setup, trace-state, transition matrix `81/81`, `30/30`, `63/63`, `0` violations, intent checks และ `57/57` หรือ `149745` สเต็ป)
+- `make test-attract`: ผ่านครบ 5,902 สเต็ป
+- `./reimpl/control-setup --dump-screen`: แสดงหน้า Control Setup และวิธีสลับ Keyboard/Joystick ถูกต้อง
+- เปิด `./reimpl/mappy --no-joystick` ด้วย `SDL_VIDEODRIVER=dummy` และ `SDL_AUDIODRIVER=dummy`: รันโหมดหน้าต่างต่อเนื่องจนหมดเวลาทดสอบ 2 วินาทีตามที่ตั้งใจ (`timeout` คืน 124)
+- `git diff --check`: ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ยังไม่ได้ให้เจ้าของงานกดคีย์บอร์ด/จอยจริงในหน้าต่างเกม และยังไม่ได้ push การเปลี่ยนแปลงนี้
+**ข้อควรรู้** ไฟล์คอนฟิกยังอยู่ที่ `~/.config/mappy/joystick.ini`; เมื่อบันทึกไฟล์เก่าจะมี `[keyboard]` เพิ่มเข้ามาโดยคงปุ่มเริ่มต้นเดิม หากยังไม่เคยเปลี่ยนค่า ส่วน `--joystick-config` ใช้ชื่อเดิมเพื่อความเข้ากันได้แต่ครอบคลุมทั้งคีย์บอร์ดและจอยแล้ว
+**งานถัดไป** ให้เจ้าของงานเปิด `./reimpl/control-setup` กด `Tab` ไปหน้า Keyboard แล้วลองผูกคีย์และเล่นจริง จากนั้นสั่ง push เมื่อพร้อม
+
+— ลายเซ็น: Kimi (Moonshot AI) ผ่าน Kimi Code CLI, 2026-12-21
+
+### 2026-12-21: เปลี่ยนชื่อโปรแกรมตั้งค่าจอยจาก `mappy-joystick` เป็น `control-setup`
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `8211b69`
+**ทำอะไรไป**
+- เปลี่ยน build target ใน `reimpl/Makefile` ให้สร้าง `reimpl/control-setup` แทน `reimpl/mappy-joystick` พร้อมอัปเดต `.gitignore` และลบ binary ชื่อเดิมออกจาก working tree
+- เปลี่ยนข้อความ CLI diagnostics และชื่อ fallback ใน `reimpl/src/joy_setup_main.cpp` เป็น `control-setup`
+- อัปเดต `tests/check_joystick_setup.py` ให้ใช้ binary และข้อความทดสอบชื่อใหม่
+- อัปเดตเอกสารปัจจุบันใน `README.md`, `reimpl/README.md`, `docs/joystick-setup-plan.md` และ `docs/pixel-diff-exceptions.md` ส่วน handoff เก่าคงชื่อเดิมตามประวัติ
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน สร้าง `reimpl/control-setup` และไม่มี `reimpl/mappy-joystick` เหลืออยู่
+- `./reimpl/control-setup --help`: ผ่าน แสดง usage และตัวเลือกด้วยชื่อใหม่
+- `make test-intent`: ผ่านครบทั้ง 6 ชุด รวม joystick CLI/PTY, transition matrix `81/81`, `30/30`, `63/63`, `0` violations และ intent `57/57` (`149745` สเต็ป)
+- `make test-attract`: ผ่านครบ 5,902 สเต็ป
+- `git diff --check`: ผ่าน; ค้นชื่อเดิมแล้วเหลือเฉพาะบันทึกประวัติใน `handoff.md`
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ยังไม่ได้ push การเปลี่ยนชื่อนี้ และยังไม่ได้ให้เจ้าของงานทดลอง TUI กับจอยจริง
+**ข้อควรรู้** ตำแหน่ง config ยังเป็น `~/.config/mappy/joystick.ini` และชื่อไฟล์ซอร์สภายในยังคงเดิม เปลี่ยนเฉพาะชื่อโปรแกรมที่ผู้ใช้เรียก
+**งานถัดไป** เจ้าของงานเรียก `./reimpl/control-setup` เพื่อทดลองจอยจริง แล้วสั่ง push เมื่อพร้อม
+
+— ลายเซ็น: Kimi (Moonshot AI) ผ่าน Kimi Code CLI, 2026-12-21
+
+### 2026-12-21: Push การปรับ `test-attract` ไปยัง `origin/joystick`
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `ce1d168`
+**ทำอะไรไป** Push commit `ce1d168` (`Update attract regression to use intent baseline`) ขึ้น `origin/joystick` ตามคำสั่งเจ้าของงาน
+**ตรวจแล้ว** `git push origin joystick`: ผ่าน (`5ea1f8c..ce1d168`) ชุดทดสอบก่อน push อยู่ในรายการก่อนหน้า
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ไม่มี
+**ข้อควรรู้** การทดลองเล่นจริงและจอยสติ๊กจริงยังเป็นงานตามที่เจ้าของงานจะทดสอบ ไฟล์ untracked เดิมไม่ได้แตะ
+**งานถัดไป** รอเจ้าของงานทดลองเล่นจริงและสั่งขั้นตอนถัดไป
+
+— ลายเซ็น: Kimi (Moonshot AI) ผ่าน Kimi Code CLI, 2026-12-21
+
+### 2026-12-21: ปรับ `test-attract` ให้ใช้ intent baseline กลางแทน raster hash ก่อนสาขา `refactor`
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `5ea1f8c`
+**ทำอะไรไป**
+- เปลี่ยน `tests/check_attract_replay.py` จากการเทียบ raster SHA-256 9 ช่วงและเงื่อนไข `demo_decisions_unused=0` เป็นการตรวจ game state, draw commands และ sound events เทียบกับ `tests/intent/idle.intent.jsonl.gz` ครบ 5,902 สเต็ป ผ่าน `tools/lib/intent_baseline.py`
+- รันโดยตั้ง `cat_choices=None` เพื่อใช้ `assets/data/demo_cat_decisions.tsv` ภายในเกม พร้อมคัดลอกเฉพาะ `assets/data/` ไปยังไดเรกทอรีชั่วคราว จึงไม่ใช้ MAME, master recordings, SDL rendering หรือ `.png`/`.ttf`/`.wav`
+- ตรวจ metadata ของ baseline ให้ตรงกับ `tests/cases/idle.yaml` และจำนวน 5,902 สเต็ป พร้อมรายงานจุดต่างผ่านตัวเปรียบเทียบ intent กลาง
+- อัปเดตคำอธิบาย `make test-attract` ใน `README.md` และ `reimpl/README.md` ให้ตรงกับพฤติกรรมใหม่
+**ตรวจแล้ว**
+- ก่อนแก้รัน `make test-attract` ซ้ำพบ 10 รายการล้มเหลวตามบันทึกเดิม: raster hash ต่าง 9 ช่วงและ `demo_decisions_unused=4` ขณะที่ครบ 5,902 เฟรม
+- ตรวจ `idle` โดยตรงทั้งกรณีใช้ `tests/masters/idle.cat-choices` และใช้สคริปต์แมวภายในเกม: ตรงกับ intent baseline ครบ 5,902 สเต็ปทั้งสองกรณี
+- หลังแก้ `make test-attract`: ผ่าน ตรง 5,902 สเต็ป (`state`, `draw`, `sfx`)
+- `make test-intent`: ผ่านครบทั้ง 6 ชุด (`clean-source` 89 ไฟล์, joystick setup, trace-state, transition matrix `81/81`, `30/30`, `63/63`, `0` violations, intent checks และ `tools/intent-check.py verify --all` ผ่าน `57/57` หรือ `149745` สเต็ป)
+- `git diff --check`: ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ยังไม่ได้ push การเปลี่ยนแปลงนี้ การทดลองเล่นจริงและจอยสติ๊กจริงยังค้างตามรายการก่อนหน้า
+**ข้อควรรู้**
+- เครื่องนี้ไม่มี SDL2 development files ในระบบ การ build/เทสต์ใช้ sysroot เดิมที่ `build/mame-local-deps/sysroot` ผ่าน `PKG_CONFIG_SYSROOT_DIR`, `PKG_CONFIG_LIBDIR`, `CPLUS_INCLUDE_PATH` (เพิ่ม `usr/include/x86_64-linux-gnu`) และ `LD_LIBRARY_PATH`
+- เงื่อนไข `demo_decisions_unused=0` แบบเดิมไม่ได้ใช้เป็นเกณฑ์แยกอีกแล้ว พฤติกรรมเดโมปัจจุบันถูกตรวจโดย intent baseline ซึ่งครอบคลุมสถานะ คำสั่งวาด และเสียงทุกสเต็ป
+**งานถัดไป** รอเจ้าของงานทดลองเล่นจริงและสั่ง push หรือ merge ตามขั้นตอนถัดไป
+
+— ลายเซ็น: Kimi (Moonshot AI) ผ่าน Kimi Code CLI, 2026-12-21
+
+### 2026-12-20: ใช้ปุ่มเปิดประตูแทน Start บนหน้าเมนู, ตัดระบบ 2P ออกทั้งหมด และปรับ Easter egg โบนัสเป็น 6 จังหวะ
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `340ff30`
+**ทำอะไรไป**
+- ให้ปุ่มเปิดประตู (`p1_button`: `Space` / `Z` / `LCtrl` / ปุ่ม Door บนจอย) ใช้แทน `Start` ได้บนหน้า Attract (`title`/`starring`/`howto`/`demo-play`/`top5` หลังจบ `boot-self-test`) และหน้า `CreditScene` (`PUSH START BUTTON`) ใน `reimpl/src/app/game_session.cpp` โดยคงกติกาให้ `start1` ไม่เปิดประตูระหว่างเล่น (กันไว้รองรับเมนู Pause ในอนาคต)
+- ตัดระบบผู้เล่นคนที่ 2 (`2P`, `start2`, `p2_left`, `p2_right`, `p2_button`, `SDLK_2`) ออกจาก `reimpl/src/core/control_events.hpp`, `reimpl/src/app/input_script.{hpp,cpp}`, `reimpl/src/app/input_recorder.cpp`, `reimpl/src/app/cli_options.cpp`, `reimpl/src/main.cpp` โดยคงข้อความหน้าจอต้นฉบับทั้งหมด (`1 PLAYER ONLY`, `PLAYER 1 READY!`, `PLAYER 1 GAME OVER`, `1UP`, `FREE PLAY`, `CREDIT ∞`) ไว้ตามเดิม
+- ตัด `JoyAction::Start2` และป้าย `[2P ]` ออกจาก `reimpl/src/platform/joystick_config.{hpp,cpp}`, `reimpl/src/platform/joystick_input.cpp`, `reimpl/src/tui/setup_app.cpp` และ `reimpl/src/joy_setup_main.cpp`:
+  - เหลือ **4 ปุ่มหลัก** (`เดินซ้าย`, `เดินขวา`, `เปิด/ปิดประตู (Door / OK)`, `เริ่มเกม (Start)`) + **4 ปุ่มลัดหน้าต่าง** = **8 คำสั่ง** และ Quick Setup Wizard เหลือ **4 ขั้น**
+  - ปรับป้าย preview ใน TUI เป็น `[ประตู ] [START ]` และให้ `parse_joystick_config()` ข้ามคีย์ `start2` เดิมในไฟล์ `joystick.ini` เก่า (คู่กับ `coin1`) โดยไม่ error และไม่เขียนกลับตอนกด `S` บันทึก
+- ปรับ Easter egg ลับในรอบโบนัส Round 11 (`reimpl/src/scenes/bonus_round_scene.{hpp,cpp}`, `reimpl/src/scenes/play_scene.{hpp,cpp}`) จาก 9 จังหวะ (`ประตู ×3 → Start1 ×3 → Start2 ×3`) เหลือ **6 จังหวะ (`ประตู ×3 → Start ×3`)** โดยกดผิดลำดับหรือกดเกินหลังครบ 6 ครั้งจะรีเซ็ต
+- อัปเดตตัวแปลงสคริปต์และชุดทดสอบ: `tools/lib/cases.py` และ `tools/lib/intent_baseline.py` กรอง `start2`/`p2_*` ออก (ไม่แก้ไฟล์ดิบ `tests/masters/*.inputs`), bump `analyzer_v: 3` ใน `tools/transition-matrix.py`, อัปเดต `tests/check_joystick_setup.py` (conflict กับ `Reset`, legacy `coin1`/`start2`, 4-step Wizard, PTY), เพิ่ม `check_single_player_and_menu_controls()` ใน `tests/check_trace_state.py` และบันทึก `tests/intent/*.intent.jsonl.gz` ใหม่ (เปลี่ยนเฉพาะ `bonus-secret-r11` และ `replay-wander` จากทั้ง 57 เคส)
+- อัปเดตเอกสาร: `AGENTS.md`, `docs/pixel-diff-exceptions.md` (หมวด 8), `reimpl/README.md`, `docs/joystick-setup-plan.md`
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings ทั้ง `reimpl/mappy` และ `reimpl/mappy-joystick`)
+- `./reimpl/mappy-joystick --dump-screen`: ผ่านกับ `~/.config/mappy/joystick.ini` เดิมของผู้ใช้ แสดง 4 ปุ่มหลัก (`เริ่มเกม (Start)` ยังผูก `btn7`), เส้นคั่นปุ่มลัดอยู่เหนือ `เริ่มฉากใหม่ (Reset: R)` และแถบ preview เป็น `[ประตู ] [START ]`
+- `make test-intent`: ผ่านครบทั้ง 6 ชุด (`exit 0`):
+  - `check_range_and_assets.py --clean-source-only`: ผ่านครบ `89` ไฟล์ C++
+  - `check_joystick_setup.py`: ผ่านครบทั้งหมด (รวม legacy `coin1`/`start2`, 4-step Wizard, PTY save drop ทั้งคู่, headless determinism)
+  - `check_trace_state.py`: ผ่านครบทั้งหมด (รวม `p1_button` เข้า `credit`/`story_intro`/`play`, `start1` ไม่เปิดประตู `(208.0, 232.0)` ขณะที่ `p1_button` เปิดได้, Easter egg Round 11 ติดที่ 6 จังหวะและยกเลิกเมื่อกดครั้งที่ 7)
+  - `check_transition_matrix.py`: ผ่าน (`layer1_transitions: 81/81`, `layer1_input_guards: 30/30`, `layer2_equivalence_classes: 63/63`, `0` violations จาก 56 เคส)
+  - `check_intent_baseline.py`: ผ่านครบทั้งหมด (รวม fault injection สเต็ป 1659 ของ `replay-pilot-s5-bell`, media-free verify `57/57`)
+  - `tools/intent-check.py verify --all`: ผ่าน `57/57` (`149745` สเต็ป)
+- `git diff --check`: ผ่าน (รันตรวจก่อน commit)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ให้เจ้าของงานลองเล่นจริงในหน้าต่างและกดจอยสติ๊กจริง
+- ยังไม่ได้ push สาขา `joystick` ขึ้น `origin`
+**ข้อควรรู้**
+- ในบรรดา 57 intent baselines มีเพียง `bonus-secret-r11` (กรอง `start2` ออกจากรหัสลับ) และ `replay-wander` (เฟรม `4341` กด `p1_button` ตรงกับหน้า `CreditScene` หลังจบเกมจึงเริ่มรอบใหม่ทันที) ที่เปลี่ยน
+- ไฟล์ `~/.config/mappy/joystick.ini` เดิมของผู้ใช้ไม่ได้ถูกแก้ไข โหลดได้ทันทีและจะตัด `coin1`/`start2` ออกอัตโนมัติเมื่อกด `S` บันทึก
+**งานถัดไป** รอเจ้าของงานทดลองเล่นจริงบนสาขา `joystick` (หรือทำเมนู Pause ด้วยปุ่ม `Start` ในรอบถัดไปตามแผน) แล้วสั่ง push / merge
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session 6bcb009e-9bfd-4a6d-b54b-9dc77577f559
+
+### 2026-12-20: ตัดระบบหยอดเหรียญเป็นโหมดเล่นฟรี (CREDIT ∞ / FREE PLAY)
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `5b06a26`
+**ทำอะไรไป**
+- เพิ่ม glyph `∞` (`U+221E`) ขนาด 8×8 ใน `tools/asset-rip.py` (`build_mappy_ttf`), สร้าง `assets/fonts/mappy.ttf` ใหม่ และอัปเดต digest ใน `tests/masters/assets.sha256` (เปลี่ยนเฉพาะบรรทัด `fonts/mappy.ttf`)
+- ตัดระบบหยอดเหรียญและตัวแปร `credits` ออกจาก `reimpl/src/` ทั้งหมด (ทั้งโหมดหน้าต่างและ `--headless`):
+  - `core/hud.{hpp,cpp}` แสดง `CREDIT ∞` (`\xE2\x88\x9E`), ลบ `HudState::credits`
+  - `scenes/boot_self_test_scene.{hpp,cpp}` เปลี่ยน `1 COIN  1 CREDIT` เป็น `FREE PLAY` และลบหัวข้อ `COIN    CREDIT`
+  - `scenes/credit_scene.{hpp,cpp}` แทน `enter_from_coin`/`add_coins` ด้วย `enter_from_attract`, ลบ `sfx_coin`, แสดง `1 PLAYER ONLY` เสมอ และเข้าสู่ `StartCountdown` เมื่อกด `Start1`
+  - `app/game_session.{hpp,cpp}`, `scenes/play_scene.{hpp,cpp}`, `scenes/bonus_round_scene.{hpp,cpp}`, `scenes/name_entry_scene.{hpp,cpp}` ให้กด `Start1` จาก Attract เข้า `CreditScene` → `Play` และจบเกม/กรอกชื่อเสร็จกลับเข้า `CreditScene` เสมอ
+  - ลบ `coin1`/`coin2`/`service1`/`coins_inserted` และคีย์ `5`/`C` ออกจาก `core/control_events.hpp`, `app/input_script.{hpp,cpp}`, `app/input_recorder.cpp`, `app/headless_runner.cpp`, `app/cli_options.cpp`, `main.cpp`
+- ตัด `JoyAction::Coin1` ออกจาก `reimpl/src/platform/joystick_config.{hpp,cpp}`, `reimpl/src/platform/joystick_input.cpp`, `reimpl/src/tui/setup_app.cpp` (ปรับ Wizard เป็น 5 ปุ่มหลัก, ย้ายเส้นคั่นปุ่มลัดหน้าต่างมาอิง `JoyAction::Reset`, ลบป้าย `[เหรียญ ]`) และ `reimpl/src/joy_setup_main.cpp` โดยให้ `parse_joystick_config()` ข้ามคีย์ `coin1` เดิมในไฟล์ `joystick.ini` เก่าโดยไม่ error และไม่เขียนกลับเมื่อบันทึก
+- อัปเดตชุดทดสอบและตัวแปลงสคริปต์: เพิ่ม `translate_master_events_for_reimpl()` ใน `tools/lib/cases.py` (แปลงเฉพาะ `coin1` ครั้งแรกเป็น `start1` โดยไม่แก้ `tests/masters/*.inputs`), ปรับ `tools/lib/intent_baseline.py`, `tools/transition-matrix.py` (`analyzer_v: 2`), `tests/check_trace_state.py`, `tests/check_joystick_setup.py` (เพิ่มเทสต์อ่าน `coin1` เดิมแล้วตัดออกตอนบันทึก, 5-step Wizard, ตรวจ PTY) และบันทึก `tests/intent/*.intent.jsonl.gz` ใหม่ครบทั้ง 57 เคส (`149,745` สเต็ป)
+- อัปเดตเอกสาร: `AGENTS.md`, `docs/roadmap.md`, `docs/pixel-diff-exceptions.md` (เพิ่มหมวด 8), `reimpl/README.md`, `docs/joystick-setup-plan.md`
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings ทั้ง `reimpl/mappy` และ `reimpl/mappy-joystick`)
+- `python3 tools/asset-rip.py`: ผ่าน (`Matches /home/arme/Projects/mappy-like/tests/masters/assets.sha256`)
+- ตรวจภาพจริงจาก `--headless --dump-frames` (`boot-self-test` สเต็ป 33, `title` สเต็ป 100, `credit` สเต็ป 1): `FREE PLAY` และ `CREDIT ∞` คมชัดและจัดวางตรงตำแหน่ง (ลบไฟล์ภาพชั่วคราวใน `/tmp/` แล้ว)
+- `./reimpl/mappy-joystick --dump-screen`: ผ่านกับไฟล์ `~/.config/mappy/joystick.ini` เดิมของผู้ใช้ ไม่มีแถว Coin หรือ `[เหรียญ ]` และเส้นคั่นปุ่มลัดหน้าต่างอยู่เหนือ `เริ่มฉากใหม่ (Reset: R)` ถูกต้อง
+- `make test-intent`: ผ่านครบทั้ง 6 ชุด (`exit 0`):
+  - `check_range_and_assets.py --clean-source-only`: ผ่านครบ `89` ไฟล์ C++
+  - `check_joystick_setup.py`: ผ่านครบทั้งหมด (รวมเทสต์ legacy `coin1`, 5-step Wizard, PTY save drop `coin1` และ headless determinism)
+  - `check_trace_state.py`: ผ่านครบทั้งหมด (รวม `--record-input` `coin-start` `12/12`, `name-entry` `322/322`, `fuzz-playtest`)
+  - `check_transition_matrix.py`: ผ่าน (`layer1_transitions: 81/81`, `layer1_input_guards: 30/30`, `layer2_equivalence_classes: 63/63`, `0` violations จาก 56 เคส)
+  - `check_intent_baseline.py`: ผ่านครบทั้งหมด (รวม fault injection สเต็ป 1659 ของ `replay-pilot-s5-bell`, media-free verify `57/57`)
+  - `tools/intent-check.py verify --all`: ผ่าน `57/57` (`149745` สเต็ป)
+- `git diff --check`: ผ่าน (รันตรวจก่อน commit)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- `make test-attract` (`tests/check_attract_replay.py`) ยังไม่ได้อัปเดตและไม่ผ่าน (ทั้ง 9 ช่วงมี hash ต่างจากก่อนสาขา `refactor` และ `demo_decisions_unused=4` ซึ่งตรวจแล้วตรงกับ `HEAD` เดิมก่อนแก้: `4` ที่สเต็ป `4582`) — คงไฟล์เดิมไว้ตามสถานะตั้งแต่สาขา `refactor` (2026-12-19)
+- ยังไม่ได้ให้เจ้าของงานลองเปิดเล่นจริงในหน้าต่างและกดปุ่มจอยจริง
+- ยังไม่ได้ push สาขา `joystick` ขึ้น `origin`
+**ข้อควรรู้**
+- ไฟล์ `~/.config/mappy/joystick.ini` เดิมของผู้ใช้ไม่ได้ถูกแก้ไข โหลดใช้งานได้ทันทีและบรรทัด `coin1` จะถูกลบออกอัตโนมัติเมื่อกด `S` บันทึกใน `mappy-joystick`
+- ไฟล์ `tests/masters/*.inputs` ไม่ถูกแก้ไข เพื่อให้ยังคงเป็นบันทึกดิบของ MAME master
+**งานถัดไป** รอเจ้าของงานลองเล่นจริงบนสาขา `joystick` แล้วสั่งขั้นตอนถัดไป (เช่น push ขึ้น `origin` หรือ merge เข้า `reimpl`/`main`)
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session 6bcb009e-9bfd-4a6d-b54b-9dc77577f559
+
+### 2026-12-20: ใช้ค่า Rumble เดียวกันทุกเหตุการณ์ (Low 56% / High 70%, 115 ms)
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `10ba1e0`
+**ทำอะไรไป**
+- ปรับ `reimpl/src/core/rumble_events.hpp` ให้เหตุการณ์สั่นทั้งหมดใช้ค่าเดียวกันคือ `kRumbleLowFreq = 36700` (~56%), `kRumbleHighFreq = 45875` (~70%), `kRumbleDurationMs = 115` ms ตามคำตัดสินของเจ้าของงาน
+- ปรับปุ่มทดสอบ `T` ใน `reimpl/src/tui/setup_app.{hpp,cpp}` และคำอธิบายใน `reimpl/src/joy_setup_main.cpp` ให้ยิงสัญญาณทดสอบค่าเดียวกันครั้งเดียว (ข้อความ `ทดสอบสั่นจอย (Low 56% / High 70%, 115 ms)`) โดยไม่ต้องไล่วน 5 ขั้น
+- อัปเดตเทสต์ใน `tests/check_joystick_setup.py`, คู่มือ `reimpl/README.md` และ `docs/joystick-setup-plan.md` ให้ตรงกัน
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings ทั้ง `reimpl/mappy` และ `reimpl/mappy-joystick`)
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านครบ `89` ไฟล์ C++
+- `python3 tests/check_joystick_setup.py`: ผ่านครบทั้งหมด (รวมเทสต์ยืนยันว่าทุก `RumbleEvent` คืนค่า `36700`/`45875`/`115 ms`)
+- `git diff --check`: ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push สาขา `joystick` ขึ้น `origin` และยังไม่ได้ merge เข้า `reimpl`/`main`
+**ข้อควรรู้**
+- คง enum `RumbleEvent` และช่องทาง `drain_rumble()` แยกจาก `drain_sfx()` ไว้ตามเดิม จึงไม่กระทบ `--trace-intent` และ `make test-intent`
+**งานถัดไป** รอเจ้าของงานลองเล่นจริงและสั่งขั้นตอนถัดไป (เช่น merge สาขา `joystick` เข้า `reimpl`/`main` หรือ push ขึ้น `origin`)
+
+— ลายเซ็น: Gemini Neon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session cfb49157-3705-4465-8f7c-a907dd67c8f5
+
+### 2026-12-20: ปรับเพิ่มความแรงและระยะเวลา Rumble ให้รับรู้ได้ชัดเจนบนมอเตอร์จอยจริง
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `bd8e16e`
+**ทำอะไรไป**
+- ปรับค่า `low_freq`, `high_freq` และ `duration_ms` ของทั้ง 5 รูปแบบใน `reimpl/src/core/rumble_events.hpp` (โดยเฉพาะเด้งแทรมโปลีนเขียวที่เดิมเบาเกินแรงเฉื่อยของมอเตอร์ ERM) และอัปเดตตัวเลขใน `docs/joystick-setup-plan.md`:
+  - `TrampolineBounce1` (เขียว): `20%/30% 60 ms` → `42%/55% 95 ms` (`27525`/`36044`)
+  - `TrampolineBounce2` (น้ำเงิน): `32%/45% 75 ms` → `56%/70% 115 ms` (`36700`/`45875`)
+  - `TrampolineBounce3` (เหลือง→แดง): `48%/68% 95 ms` → `72%/88% 140 ms` (`47185`/`57671`)
+  - `TrampolineBreak` (แดงขาด): `85%/80% 170 ms` → `92%/95% 210 ms` (`60292`/`62258`)
+  - `DoorHitMappy` (ประตูฟาด): `100%/70% 150 ms` → `100%/85% 190 ms` (`65535`/`55705`)
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings ทั้ง `reimpl/mappy` และ `reimpl/mappy-joystick`)
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่านครบ `89` ไฟล์ C++
+- `python3 tests/check_joystick_setup.py`: ผ่านครบทั้งหมด
+- `git diff --check`: ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- รอเจ้าของงานลองกด `T` ใน `./reimpl/mappy-joystick` และเล่นจริงเทียบความแรงบนจอยอีกครั้ง
+- ยังไม่ได้ push สาขา `joystick` ขึ้น `origin` และยังไม่ได้ merge เข้า `reimpl`/`main`
+**ข้อควรรู้**
+- ปรับค่าเฉพาะตัวเลขใน `reimpl/src/core/rumble_events.hpp` ไม่กระทบ `drain_sfx()` หรือ `--trace-intent`
+**งานถัดไป** ให้เจ้าของงานลองกด `T` ทดสอบความแรงชุดใหม่ใน `./reimpl/mappy-joystick`
+
+— ลายเซ็น: Gemini Neon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session cfb49157-3705-4465-8f7c-a907dd67c8f5
+
+### 2026-12-20: เพิ่มระบบสั่นจอยสติ๊ก (Rumble) 5 รูปแบบพร้อมตัวเลือกเปิด/ปิดและปุ่มทดสอบ `T` ใน `mappy-joystick`
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `a63cfb3`
+**ทำอะไรไป**
+- สร้าง `reimpl/src/core/rumble_events.hpp` นิยามเหตุการณ์สั่น 5 รูปแบบพร้อมสเปกมอเตอร์ Low/High, ระยะเวลา และลำดับความสำคัญ:
+  1. `TrampolineBounce1` (เขียว → น้ำเงิน): `low=13107` (~20%), `high=19660` (~30%), `60 ms`
+  2. `TrampolineBounce2` (น้ำเงิน → เหลือง): `low=20971` (~32%), `high=29490` (~45%), `75 ms`
+  3. `TrampolineBounce3` (เหลือง → แดงใกล้ขาด): `low=31457` (~48%), `high=44564` (~68%), `95 ms`
+  4. `TrampolineBreak` (แดงขาด / ร่วงทะลุ): `low=55705` (~85%), `high=52428` (~80%), `170 ms`
+  5. `DoorHitMappy` (ประตูฟาดใส่ตัว Mappy): `low=65535` (100%), `high=45875` (~70%), `150 ms`
+- แยกช่องทาง `drain_rumble()` จาก `drain_sfx()` ตลอดทั้งสาย (`MappyActor`, `BonusRoundScene`, `MansionWorld`, `PlayScene`, `GameSession`) โดยปล่อยสัญญาณเฉพาะการเล่นจริงของ Mappy (`Mode::Play && !demo_ && !entry_jump_`) รองรับทั้งฉากปกติและรอบโบนัส ไม่สั่นตอนแมวเด้ง ไม่สั่นในโหมด Attract/Demo และไม่แตะ `run_headless()`
+- เพิ่มคีย์ `rumble = on|off` ใน `[profile.<guid>]` ของ `reimpl/src/platform/joystick_config.{hpp,cpp}` (ค่าเริ่มต้น `true` เมื่อไฟล์เดิมไม่มีคีย์นี้) และเพิ่ม `active_has_rumble()`, `is_active_rumble_enabled()`, `trigger_rumble()`, `stop_rumble()` ผ่าน `SDL_JoystickRumble` ใน `reimpl/src/platform/joystick_input.{hpp,cpp}` (สั่งหยุดสั่นเมื่อ reset/ข้ามฉาก/ปิดเกม/ถอดจอย)
+- เชื่อม `session.drain_rumble()` เข้า `run_windowed()` ใน `reimpl/src/main.cpp` โดยเลือกเหตุการณ์ที่ความสำคัญสูงสุดเมื่อมีหลายเหตุการณ์ในสเต็ปเดียวกัน
+- เพิ่มแถว **Rumble** (สลับเปิด/ปิดด้วย `←`/`→`/`Enter`/`Space`, แสดงว่าจอยรองรับหรือไม่) และปุ่ม **`T`** ทดสอบสั่นไล่วนครบ 5 รูปแบบใน `reimpl/src/tui/setup_app.{hpp,cpp}` และ `reimpl/src/joy_setup_main.cpp` (เพิ่ม `rumble=yes|no` ใน `--list-devices`)
+- ขยาย `tests/check_joystick_setup.py` (ตรวจ `rumble = on|off`/legacy default/invalid value, `SetupApp` toggle & `T` cycler, `MappyActor` emit `Bounce1`/`Break`/`DoorHitMappy` โดยไม่แตะ `sfx`, และปรับเทสต์ PTY ให้กด `Up` 2 ครั้งไปที่แถว Deadzone) และอัปเดต `reimpl/README.md` กับ `docs/joystick-setup-plan.md`
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings ทั้ง `reimpl/mappy` และ `reimpl/mappy-joystick`)
+- `./reimpl/mappy-joystick --list-devices` และ `--dump-screen`: พบ `Generic X-Box pad` (`rumble=yes`), แสดงแถว `Rumble สั่นจอย (←/→ สลับ, T ทดสอบ): [ เปิด (ON)  ]  (จอยรองรับ)` และคงไฟล์ `~/.config/mappy/joystick.ini` เดิมของผู้ใช้ไว้
+- `make test-intent`: ผ่านทั้งหมด (`exit 0`, `40s`):
+  - `check_range_and_assets.py --clean-source-only`: ผ่านครบ `89` ไฟล์ C++
+  - `check_joystick_setup.py`: ผ่านครบทั้งหมด (รวม `MappyActor` rumble emission, `SetupApp` toggle & `T` cycler, และ PTY save)
+  - `check_trace_state.py`: ผ่านครบทั้งหมด
+  - `check_transition_matrix.py`: ผ่าน (`layer1_transitions: 81/81`, `layer1_input_guards: 30/30`, `layer2_equivalence_classes: 63/63`, `0` violations จาก 56 เคส)
+  - `check_intent_baseline.py` และ `intent-check.py verify --all`: ผ่าน `57/57` (`149745` สเต็ป)
+- `git diff --check`: ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ทดลองความรู้สึกการสั่นจริงบนจอย `Generic X-Box pad` ด้วยมือเจ้าของงาน (ทั้งปุ่ม `T` ใน `./reimpl/mappy-joystick` และขณะเล่นใน `./reimpl/mappy`)
+- ยังไม่ได้ push สาขา `joystick` ขึ้น `origin` และยังไม่ได้ merge เข้า `reimpl`/`main`
+**ข้อควรรู้**
+- ไฟล์ `~/.config/mappy/joystick.ini` เดิมที่ยังไม่มีบรรทัด `rumble = ...` จะถือว่าเปิด Rumble อัตโนมัติทันที และเมื่อกด `S` บันทึกใน `mappy-joystick` จะเขียน `rumble = on` หรือ `rumble = off` ลงในโปรไฟล์นั้น
+**งานถัดไป** ให้เจ้าของงานทดลองกด `T` เทียบความแรง 5 แบบใน `./reimpl/mappy-joystick` และลองเล่นจริงใน `./reimpl/mappy` เพื่อดูว่าน้ำหนักหรือระยะเวลาการสั่นเหมาะมือแล้วหรือไม่
+
+— ลายเซ็น: Gemini Neon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session cfb49157-3705-4465-8f7c-a907dd67c8f5
+
+### 2026-12-20: เปิดใช้งานแป้น D-Pad ซ้าย/ขวาอัตโนมัติโดยไม่ต้องตั้งค่าใน `joystick.ini`
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `57d9968`
+**ทำอะไรไป**
+- เพิ่มการรองรับแป้น D-Pad ซ้าย/ขวาอัตโนมัติใน `reimpl/src/platform/joystick_input.{hpp,cpp}`:
+  - เพิ่มพารามิเตอร์ `auto_dpad_left` และ `auto_dpad_right` (ค่าเริ่มต้น `hat0:left` / `hat0:right`) ใน `JoyProfileEvaluator::evaluate()` โดยตรวจแบบ bitmask (`SDL_HAT_LEFT` / `SDL_HAT_RIGHT` จึงรองรับการกดเฉียงเช่น `SDL_HAT_LEFTUP`) และรองรับปุ่ม D-Pad จาก `SDL_GameControllerGetBindForButton` ด้วย
+  - ใน `JoystickManager::poll_active()` เปิดให้ D-Pad ทำงานอัตโนมัติทั้งกรณีมีโปรไฟล์ที่ผูกเฉพาะก้าน Analog (เช่น `p1_left = axis0:-` ใน `~/.config/mappy/joystick.ini` ของเจ้าของงาน), กรณีใช้ fallback preset และกรณีจอยทั่วไปที่ยังไม่มีโปรไฟล์เลย
+  - หากผู้ใช้ตั้งใจผูกปุ่ม D-Pad นั้นไปเป็นคำสั่งอื่นเอง (เช่น `Reset`) ระบบจะไม่สั่งเดินซ้าย/ขวาซ้ำให้โดยอัตโนมัติ
+- ส่งค่า `auto_dpad_left` / `auto_dpad_right` ให้ `SetupApp` ใน `reimpl/src/tui/setup_app.{hpp,cpp}` และ `reimpl/src/joy_setup_main.cpp` พร้อมเพิ่มหมายเหตุบนหน้าจอ TUI และใน `reimpl/README.md`
+- เพิ่มชุดทดสอบ `test_auto_dpad_without_setup()` ใน `tests/check_joystick_setup.py` ครบทั้งโปรไฟล์ว่าง, โปรไฟล์ที่ผูกเฉพาะก้าน Analog, D-Pad แบบปุ่ม และกรณีผูก `hat0:left` ไปเป็นคำสั่งอื่น
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings ทั้ง `reimpl/mappy` และ `reimpl/mappy-joystick`)
+- `./reimpl/mappy-joystick --dump-screen`: แสดงหมายเหตุ D-Pad อัตโนมัติและโหลดโปรไฟล์เดิม (`~/.config/mappy/joystick.ini`) โดยไม่ได้แก้ไฟล์ของผู้ใช้
+- `make test-intent`: ผ่านทั้งหมด (`exit 0`, `42s`):
+  - `check_range_and_assets.py --clean-source-only`: ผ่านครบ `88` ไฟล์ C++
+  - `check_joystick_setup.py`: ผ่านครบทั้งหมด (รวม `test_auto_dpad_without_setup()`)
+  - `check_trace_state.py`: ผ่านครบทั้งหมด
+  - `check_transition_matrix.py`: ผ่าน (`layer1_transitions: 81/81`, `layer1_input_guards: 30/30`, `layer2_equivalence_classes: 63/63`, `0` violations จาก 56 เคส)
+  - `check_intent_baseline.py` และ `intent-check.py verify --all`: ผ่าน `57/57` (`149745` สเต็ป)
+- `git diff --check`: ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ทดลองกด D-Pad เล่นจริงในหน้าต่างเกม `./reimpl/mappy` ด้วยมือเจ้าของงาน
+- ยังไม่ได้ push สาขา `joystick` ขึ้น `origin` และยังไม่ได้ merge เข้า `reimpl`/`main`
+**ข้อควรรู้**
+- ไม่ได้แก้ไขไฟล์ `~/.config/mappy/joystick.ini` ของเจ้าของงาน (`p1_left = axis0:-, none`, `p1_right = axis0:+, none`) เพราะโค้ดใหม่เปิด D-Pad ซ้าย/ขวาให้ทำงานคู่กันโดยอัตโนมัติทันที
+**งานถัดไป** ให้เจ้าของงานทดลองกด D-Pad ทั้งใน `./reimpl/mappy-joystick` และ `./reimpl/mappy` จริง
+
+— ลายเซ็น: Gemini Neon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session cfb49157-3705-4465-8f7c-a907dd67c8f5
+
+### 2026-12-20: พัฒนาโปรแกรมตั้งค่าจอยสติ๊กแบบ TUI (`reimpl/mappy-joystick`) และเชื่อมจอยเข้า `reimpl/mappy` ครบ 4/4 เฟส
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `9ae99d6` (เฟส 1: `16d821c`, เฟส 2: `88239b0`, เฟส 3: `9ae99d6`)
+**ทำอะไรไป**
+- **เฟส 1 (`16d821c`):** สร้างโมดูลกลางที่ใช้ร่วมกันระหว่างตัวเกมและตัวตั้งค่า ได้แก่ `reimpl/src/platform/joystick_config.{hpp,cpp}` (สคีมา `joystick.ini`, multi-GUID profile, XDG path, atomic save, ตรวจปุ่มซ้ำ/dedupe) และ `reimpl/src/platform/joystick_input.{hpp,cpp}` (`JoystickManager`, hotplug, preset จาก `SDL_GameController`, deadzone + release hysteresis, resting-baseline capture กันไกปืนพัก `-32768` ลั่นผูกเอง และ held-stick guard สำหรับ Wizard) พร้อมชุดทดสอบ `tests/check_joystick_setup.py` ชุดแรก
+- **เฟส 2 (`88239b0`):** สร้างโปรแกรม TUI แยก `reimpl/mappy-joystick` (ลิงก์เฉพาะ `sdl2` ไม่เปิด `SDL_INIT_VIDEO`) ประกอบด้วย `reimpl/src/tui/terminal.{hpp,cpp}` (RAII `termios`, `SIGWINCH`, `poll()`, Alternate Screen ANSI/UTF-8 รองรับอักขระผสมภาษาไทย), `reimpl/src/tui/setup_app.{hpp,cpp}` (ตาราง 10 คำสั่ง × 2 ช่องกว้าง 22 คอลัมน์ไม่ตัดชื่อปุ่ม, Deadzone, สถานะสด, ป้ายเตือน `[!ซ้ำ]`, Single Capture, Quick Setup Wizard `W`, Preset `P`, Live Raw Monitor, Mini Preview, หน้าถามยืนยันเมื่อมีค่าที่ยังไม่บันทึก) และ `reimpl/src/joy_setup_main.cpp` (`--help`, `--joystick-config`, `--list-devices`, `--show-config`, `--dump-screen`), อัปเดต `reimpl/Makefile` + `.gitignore` และขยาย `tests/check_joystick_setup.py` รวมเทสต์เซสชัน `pty.openpty()` จริง
+- **เฟส 3 (`9ae99d6`):** เพิ่ม `combine_control_states()` ใน `reimpl/src/core/control_events.hpp`, เพิ่มตัวเลือก `--joystick-config <path>` กับ `--no-joystick` ใน `reimpl/src/app/cli_options.{hpp,cpp}` และเชื่อม `JoystickManager` เข้า `run_windowed()` ใน `reimpl/src/main.cpp` แบบแยก `kb_keys` OR `joy_keys` (รองรับ `--record-input`, ปุ่มลัด 4 คำสั่ง และล้าง `joy_keys`/`prev_shortcuts` ทันทีเมื่อจอยหลุด) โดยไม่แตะ `run_headless()`
+- **เฟส 4:** เพิ่ม `python3 tests/check_joystick_setup.py` เข้าเป้าหมาย `test-intent` ใน `Makefile`, อัปเดตคู่มือภาษาไทยใน `reimpl/README.md`, อัปเดต `README.md` และอัปเดตสถานะครบ 4/4 เฟสใน `docs/joystick-setup-plan.md`
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings ทั้ง `reimpl/mappy` และ `reimpl/mappy-joystick`)
+- `./reimpl/mappy-joystick --list-devices` และ `--dump-screen`: ตรวจพบ `Generic X-Box pad` (`guid=03008665242f0000b700000000010000`, `game_controller=yes`, 6 axes, 11 buttons, 1 hat) และแสดงตารางชื่อปุ่มครบไม่ถูกตัด (`hat0:left (D-Left)`, `axis0:- (LeftX-)`, เห็นแกนไกปืน `A2`/`A5` พักที่ `-32768`)
+- `make test-intent && SDL_JOYSTICK_DEVICE=/dev/null python3 tests/check_joystick_setup.py`: ผ่านทั้งหมด (`exit 0`, `52s`):
+  - `check_range_and_assets.py --clean-source-only`: ผ่านครบ `88` ไฟล์ C++
+  - `check_joystick_setup.py`: ผ่านครบ (รวม unit tests, TUI workflows, CLI, PTY atomic save, และพิสูจน์ `--headless` trace ตรงกันทุกไบต์) ทั้งแบบปกติและแบบ `SDL_JOYSTICK_DEVICE=/dev/null`
+  - `check_trace_state.py`: ผ่านครบทั้งหมด
+  - `check_transition_matrix.py`: ผ่าน (`layer1_transitions: 81/81`, `layer1_input_guards: 30/30`, `layer2_equivalence_classes: 63/63`, `0` violations จาก 56 เคส)
+  - `check_intent_baseline.py` และ `intent-check.py verify --all`: ผ่าน `57/57` (`149745` สเต็ป, `missing=[]`, `extra=[]`)
+- `git diff --check`: ผ่าน (รันยืนยันก่อน commit เฟส 4)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ทดลองกดใช้งานจริงแบบ interactive ด้วยมือเจ้าของงานทั้งใน `./reimpl/mappy-joystick` (ผูกปุ่มจริงบน `Generic X-Box pad`) และโหมดหน้าต่าง `./reimpl/mappy` (เนื่องจากเซสชันนี้ทำงานผ่าน CLI ไม่มีจอ/คนกดจอยจริง)
+- ยังไม่ได้ push สาขา `joystick` ขึ้น `origin` และยังไม่ได้ merge เข้า `reimpl`/`main` (รอเจ้าของงานทดลองใช้งานจริงและสั่ง)
+**ข้อควรรู้**
+- ใน `./reimpl/mappy-joystick --dump-screen` จะเห็นว่า `Generic X-Box pad` มี `A2` และ `A5` พักที่ `-32768` จริง ซึ่งตัวจับสัญญาณ Resting-Baseline Capture จัดการไม่ให้ลั่นผูกเองและจะจับเป็น `axis2:+` / `axis5:+` เมื่อกดไกปืนข้ามฝั่งบวกเท่านั้น
+- `tests/check_joystick_setup.py` จะคอมไพล์ test harness ชั่วคราวลิงก์กับ object files ใน `build/reimpl/` จึงต้องรันหลัง `make reimpl` (เป้าหมาย `make test-intent` มี dependency `reimpl` อยู่แล้ว)
+**งานถัดไป** ให้เจ้าของงานทดลองรัน `./reimpl/mappy-joystick` และ `./reimpl/mappy` กับจอยสติ๊กจริง หากพอใจแล้วจึงพิจารณา merge สาขา `joystick` เข้า `reimpl`/`main` และ push ขึ้น `origin`
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session cfb49157-3705-4465-8f7c-a907dd67c8f5
+
+### 2026-12-20: ออกแบบและเขียนแผนแบ่ง 4 เฟสสำหรับโปรแกรมตั้งค่าจอยสติ๊กแบบ TUI (`docs/joystick-setup-plan.md`)
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `f5147e4`
+**ทำอะไรไป**
+- สำรวจระบบอินพุตของ `reimpl/` (`ControlState`, `compute_step_events`, `InputRecorder`, `run_windowed`, `cli_options`) และตรวจสอบการทำงานของ SDL2 (`2.32.76`) แบบไม่เปิดหน้าต่างในเทอร์มินัลร่วมกับจอยที่ต่ออยู่ในเครื่อง (`Generic X-Box pad`: 6 axes, 11 buttons, 1 hat)
+- ตกลงแนวทางหลักกับเจ้าของงานครบทั้ง 4 ข้อ (ไบนารีแยก C++17 + SDL2 `reimpl/mappy-joystick`, ตั้งค่าครบ 10 คำสั่ง × 2 ช่องอินพุตทั้งปุ่มเล่นเกมและปุ่มลัดหน้าต่าง, เก็บไฟล์หลายโปรไฟล์ตาม `SDL_JoystickGUID` ที่ `~/.config/mappy/joystick.ini` พร้อม `--joystick-config`, และแยกไม่กระทบโหมด `--headless`)
+- เขียนเอกสารแผนและสถาปัตยกรรมแบ่งเป็น 4 เฟสใน `docs/joystick-setup-plan.md`
+**ตรวจแล้ว**
+- `git status --short --branch` และ `git rev-parse --short HEAD`: สาขา `joystick` ที่ `f5147e4` (working tree สะอาดก่อนเริ่มแก้ไข)
+- ตรวจสอบ SDL2 (`2.32.76`) ผ่าน `ctypes` แบบไม่เปิด `SDL_INIT_VIDEO`: `SDL_Init(SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER)` คืน `0`, พบจอย `Generic X-Box pad` (`IsGameController: 1`, 6 axes, 11 buttons, 1 hat)
+- `git diff --check`: ผ่าน (รันยืนยันก่อน commit บันทึกนี้)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้เริ่มเขียนโค้ดของเฟส 1–4 (รอเจ้าของงานตรวจทานและอนุมัติแผนใน `docs/joystick-setup-plan.md` ก่อนเริ่มเฟส 1)
+- ยังไม่ได้ push สาขา `joystick` ขึ้น `origin` (รอเจ้าของงานสั่ง)
+**ข้อควรรู้**
+- จอยสมัยใหม่ที่มีไกปืนแอนะล็อก L2/R2 (เช่น Xbox pad) มีค่าพักของแกนอยู่ที่ `-32768` ไม่ใช่ `0` ในเฟส 1–2 จึงต้องใช้การจับสัญญาณเทียบค่าพักเริ่มต้น (Resting-Baseline Capture) ตามที่ระบุในแผนเพื่อไม่ให้แกนไกปืนลั่นผูกเองทันทีที่กดเข้าโหมดจับปุ่ม
+- โค้ดทุกไฟล์ที่จะเพิ่มใต้ `reimpl/src/` ต้องปราศจากคำต้องห้ามของ `tests/check_range_and_assets.py --clean-source-only` (เช่น ห้ามใช้คำว่า `arcade` หรือระบุเวลาเป็น `N frames`)
+**งานถัดไป** รอเจ้าของงานตรวจทานแผนใน `docs/joystick-setup-plan.md` และสั่งเริ่มลงมือทำ **เฟส 1**
+
+— ลายเซ็น: Gemini Carbon (Google DeepMind) ผ่าน Antigravity, 2026-12-20, session cfb49157-3705-4465-8f7c-a907dd67c8f5
+
 ### 2026-12-20: Push `intent-baseline`, merge เข้า `main`, ซิงก์และ push ครบทุกสาขา (`main`, `refactor`, `reimpl`, `intent-baseline`)
 
 **สาขาและ commit ล่าสุด** `main`, `refactor`, `reimpl`, และ `intent-baseline` ที่ `171633d` (merge `intent-baseline` `6f4b36a` เข้า `main` `9d3d239`)

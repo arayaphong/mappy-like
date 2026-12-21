@@ -57,7 +57,6 @@ struct StateSnapshot {
     int score = 0;
     int high_score = 0;
     int lives = 0;
-    int credits = 0;
     int hurry_stage = 0;
     bool caught = false;
     double scroll_px = 0.0;
@@ -355,7 +354,6 @@ StateSnapshot capture_snapshot(const GameSession& session) {
     for (const HighScoreEntry& e : session.top5()) {
         snap.top5.push_back(std::to_string(e.score) + " " + std::to_string(e.round) + " " + e.name);
     }
-    snap.credits = session.credits();
     snap.high_score = session.high_score();
 
     if (!session.in_play_mode()) {
@@ -386,7 +384,6 @@ StateSnapshot capture_snapshot(const GameSession& session) {
         snap.score = bs.score_1up();
         snap.high_score = bs.high_score();
         snap.lives = bs.reserve_lives();
-        snap.credits = bs.credits();
         snap.scroll_px = bs.camera_scroll_px();
         snap.items_remaining = bs.balloons_remaining();
 
@@ -408,7 +405,6 @@ StateSnapshot capture_snapshot(const GameSession& session) {
     snap.score = hud.score_1up;
     snap.high_score = hud.high_score;
     snap.lives = hud.reserve_lives;
-    snap.credits = hud.credits;
     snap.hurry_stage = ps.hurry_stage();
     snap.caught = world.is_mappy_caught();
     snap.scroll_px = world.camera().scroll_px();
@@ -515,7 +511,6 @@ void write_state_fields_json(std::ostream& out, const StateSnapshot& snap) {
             << ",\"score\":" << snap.score
             << ",\"high_score\":" << snap.high_score
             << ",\"lives\":" << snap.lives
-            << ",\"credits\":" << snap.credits
             << ",\"hurry_stage\":" << snap.hurry_stage
             << ",\"caught\":" << (snap.caught ? "true" : "false")
             << ",\"scroll_px\":";
@@ -614,7 +609,6 @@ void write_state_fields_json(std::ostream& out, const StateSnapshot& snap) {
             << ",\"score\":null"
             << ",\"high_score\":" << snap.high_score
             << ",\"lives\":null"
-            << ",\"credits\":" << snap.credits
             << ",\"hurry_stage\":0"
             << ",\"caught\":" << (snap.caught ? "true" : "false")
             << ",\"scroll_px\":null"

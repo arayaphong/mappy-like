@@ -103,7 +103,7 @@ void emit_hud(FrameDrawList& out, const HudState& hud) {
             out.hud_images.push_back(std::move(badge));
         }
     } else if (hud.show_credit_line) {
-        put_grid_text(out.fg_texts, 2, 35, colors::kYellow, "CREDIT " + std::to_string(hud.credits));
+        put_grid_text(out.fg_texts, 2, 35, colors::kYellow, "CREDIT \xE2\x88\x9E");
     }
 
     if (hud.round_number > 0) {

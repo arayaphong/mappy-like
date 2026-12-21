@@ -19,6 +19,27 @@
 
 ## บันทึก
 
+### 2026-12-21: ลบสาขาที่เหลือออกทั้งหมด เหลือเฉพาะ `main` และ `final-reimpl`
+
+**สาขาและ commit ล่าสุด** `main` ที่ `038be77`
+**ทำอะไรไป**
+- ลบสาขาบน `origin`: `intent-baseline`, `refactor`, `reimpl` (ทั้งหมดอยู่ที่ `f5147e4` ซึ่งรวมอยู่ใน `main` และ `final-reimpl` แล้ว)
+- ลบ worktree และสาขาโลคอล `switch_to_joystick` (`68a4290`, รวมอยู่ใน `main` แล้ว และ working tree สะอาด)
+- รัน `git fetch --prune` เพื่อล้าง remote-tracking cache เก่า (`origin/ccr-4e4993d2-x2r9o5`, `origin/claude/trusting-galileo-l74a3w`, `origin/kimi/gathering-cases`, `origin/native-cpp`)
+- คงแท็กทั้งสอง (`native-final`, `reimpl-final`) ไว้ตามเดิม
+**ตรวจแล้ว**
+- `git branch -vv`: เหลือเฉพาะ `main` (`038be77`) และ `final-reimpl` (`c35df09`)
+- `git ls-remote --heads origin`: เหลือเฉพาะ `refs/heads/main` (`038be77`) และ `refs/heads/final-reimpl` (`c35df09`)
+- `git branch -r`: เหลือเฉพาะ `origin/HEAD -> origin/main`, `origin/main`, `origin/final-reimpl`
+- `git ls-remote --tags origin`: คง `native-final` (`63227b4`) และ `reimpl-final` (`c35df09`) ครบ
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ข้อความท้าย `AGENTS.md` ยังระบุให้ทำงานบนสาขา `reimpl` (ซึ่งลบออกตามคำสั่งเจ้าของงานแล้ว)
+**ข้อควรรู้**
+- ปัจจุบัน repository มีเฉพาะ 2 สาขาหลักคือ `main` (เวอร์ชันใช้งานจริงพร้อม joystick/control-setup/free-play/pause menu) และ `final-reimpl` (ฐานก่อนงาน joystick/free-play + cherry-pick `test-attract`)
+**งานถัดไป** ทำงานต่อบน `main` (และพิจารณาอัปเดตบรรทัดชื่อสาขาใน `AGENTS.md` หากเจ้าของงานต้องการ)
+
+— ลายเซ็น: Gemini Helium (Google DeepMind) ผ่าน Antigravity, 2026-12-21, session decf492b-8b6a-4c20-a158-6f8dd8628fed
+
 ### 2026-12-21: Merge สาขา `joystick` เข้า `main` และลบสาขา `joystick`
 
 **สาขาและ commit ล่าสุด** `main` ที่ `7b5ca10` (fast-forward จาก `5a305cc` มา `origin/main` `f5147e4` แล้ว merge `joystick` `2fd4bdc` แบบ `--no-ff`)

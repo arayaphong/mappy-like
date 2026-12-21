@@ -1,0 +1,5 @@
+name: "main"
+embedded_instances {
+  id: "game"
+  data: "components {\n  id: \"script\"\n  component: \"/main/game.script\"\n}\ncomponents {\n  id: \"drawlist\"\n  component: \"/render/drawlist.mesh\"\n}\ncomponents {\n  id: \"upscale\"\n  component: \"/render/upscale.mesh\"\n}\n"
+}

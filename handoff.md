@@ -19,6 +19,32 @@
 
 ## บันทึก
 
+### 2026-12-21: เฟส 0 ของแผนพอร์ต Defold
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `f2e869e`, ยังไม่ push)
+**ทำอะไรไป**
+- เจ้าของงานอนุมัติ `docs/defold-port-plan.md` ทั้ง 7 ข้อในข้อ 14 แก้สถานะในแผนและ roadmap หัวข้อ G และแก้บรรทัดสาขาใน `AGENTS.md` เป็น `main`/`defold` (ข้อ 7)
+- สร้างโปรเจกต์ `defold/`: `game.project`, `headless.settings` (build แยกที่ `build/headless`), `main/game.script` (ตอนนี้มีแค่โหมดภาพนิ่ง), `main/headless.script` (ตัวรันทดสอบ ยังเขียน trace ว่าง), `main/drawlist_renderer.lua`, `render/` (mesh เดียว, render target 224×288, letterbox), `mappy/support/{numeric,mt19937,json_out}.lua`, `test/support_test.lua`, `README.md`
+- เครื่องมือ: `tools/defold/build.sh`, `sync-assets.py` (แผ่นรวมภาพ + ตาราง UV), `glyph-cells.cpp` (วาด glyph ด้วย SDL_ttf), `mappy-headless` (ตัวห่อแบบ `reimpl/mappy --headless`), `still-diff.py` (ภาพนิ่งใต้ Xvfb เทียบ `--dump-frames`), `tests/check_defold_support.py` และเขียนวิธีใช้ใน `docs/setup.md` หัวข้อ 8
+**ตรวจแล้ว**
+- `python3 tests/check_defold_support.py`: ok 20,427 รายการ (`std::mt19937` 20,000 ค่า, `%.3f`, การปัด, idiv/imod, clamp) และทดลองทำ `lround` ให้ผิดแล้วเทสต์จับได้ 5 รายการ (คืนไฟล์แล้ว)
+- `tools/defold/mappy-headless`: ไม่มีไฟล์อินพุตคืน 2, ปกติเขียน trace ว่างคืน 0, รันพร้อมกัน 12 ตัวได้ (`DM_SERVICE_PORT=dynamic`)
+- `still-diff.py`: ไตเติลสเต็ป 600 (ไม่มีอินพุต) และเล่นจริงสเต็ป 8000, 10000, 10300 ตรงทุกพิกเซล สเต็ป 900, 1500, 2500, 4000, 6000 ต่างเฉพาะในพื้นที่ประตูและแทรมโพลีนซึ่งยังไม่วาด (เฟส 5) ตรวจด้วยสคริปต์นับพิกเซลที่ต่างนอกพื้นที่เหล่านั้นได้ 0 อินพุตเล่นจริงคือ `tests/inputs/name-entry-play.inputs` ที่แปลงด้วย `cases.translate_master_events_for_reimpl(..., 410)` (ไฟล์แปลงอยู่ใน scratchpad ไม่ได้ commit)
+- สแกน `defold/` ด้วย regex คำต้องห้ามชุดเดียวกับ `check_range_and_assets.py --clean-source-only`: ไม่พบ และ `--clean-source-only` เดิมยังผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่วาดประตูและแทรมโพลีน (เฟส 5) และยังไม่ได้ตรวจภาพนิ่งที่มีข้อความมาก overlay หรือภาพกลับด้านแนวตั้ง
+- `check_range_and_assets.py` ยังไม่ครอบไฟล์ Lua (ตามแผนอยู่ในเฟส 6) และ `tests/check_trace_state.py` ยังไม่มี `--program`
+- ไม่ได้รัน `make test-intent` ซ้ำ (ไม่ได้แก้ `reimpl/`)
+- ยังไม่ push สาขา `defold` (รอเจ้าของงานอนุญาต)
+**ข้อควรรู้**
+- `xvfb-run` ใช้ตัวแปร `ARGS` เอง สคริปต์ใต้มันจึงใช้ชื่อ `MAPPY_STILL_*`
+- Defold เก็บ texture เริ่มจากแถวล่าง: v = `1 - y / ความสูงแผ่น`
+- Pillow วาด `∞` ต่างจาก SDL_ttf 9 พิกเซล (hinting) จึงต้องใช้ `glyph-cells.cpp`
+- `still-diff.py --input` รับรูปแบบอินพุตของ `reimpl/mappy` ไม่ใช่ `.inputs` ของ master
+**งานถัดไป** เฟส 1 ของแผน: พอร์ต `core/` กับ `app/input_script`, `app/attract_sequence`, โครง `app/game_session` และตัวรัน headless ให้เขียน trace จริง แล้ววัดด้วย `intent-check.py verify --all --program tools/defold/mappy-headless`
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-21, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-21: ตรวจว่าฐานอ้างอิงพึ่งตัวสุ่มของ `reimpl/` หรือไม่
 
 **สาขาและ commit ล่าสุด** `defold` ที่ `63b9d0c` (ยังไม่ push)

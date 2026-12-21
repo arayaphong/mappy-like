@@ -1,0 +1,5 @@
+name: "headless"
+embedded_instances {
+  id: "headless"
+  data: "components {\n  id: \"script\"\n  component: \"/main/headless.script\"\n}\n"
+}

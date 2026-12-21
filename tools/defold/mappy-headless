@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Program under test for the Defold port: takes the options of `reimpl/mappy --headless`
+and runs the test-runner build (defold/build/headless/) in dmengine_headless.
+
+    tools/defold/mappy-headless --headless N [--input FILE] [--trace-intent FILE]
+        [--trace-state FILE] [--cat-choices FILE] [--assets DIR] [--round N] [--scene NAME]
+
+MAPPY_TEST_POKE and MAPPY_TEST_SUBSTEPS are passed on from the environment. The options go to
+the engine in a run-arguments file (key<TAB>value lines) named by --config=mappy.args_file.
+Exit status: 0 ok, 2 error (as reimpl/mappy). Build first with tools/defold/build.sh.
+"""
+
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+PROJECTC = ROOT / "defold" / "build" / "headless" / "game.projectc"
+ENGINE = Path(os.environ.get("DEFOLD_DIR", "/opt/defold")) / "dmengine_headless"
+
+# option -> (run-arguments key, value kind)
+OPTIONS = {
+    "--headless": ("headless", "int"),
+    "--input": ("input", "path"),
+    "--trace-intent": ("trace_intent", "path"),
+    "--trace-state": ("trace_state", "path"),
+    "--cat-choices": ("cat_choices", "path"),
+    "--assets": ("assets", "path"),
+    "--round": ("round", "int"),
+    "--scene": ("scene", "text"),
+    # Unit tests of the Lua support code (tests/check_defold_support.py), not a reimpl option.
+    "--unit-tests": ("unit_tests", "path"),
+    "--unit-out": ("unit_out", "path"),
+}
+UNSUPPORTED = {
+    "--dump-frames": "the headless engine draws nothing; pixel checks use still captures (docs/defold-port-plan.md, phase 5)",
+    "--record-input": "not ported yet",
+}
+
+
+def die(message):
+    print(f"mappy-headless: {message}", file=sys.stderr)
+    sys.exit(2)
+
+
+def parse(argv):
+    args = {}
+    i = 0
+    while i < len(argv):
+        opt = argv[i]
+        if opt in ("-h", "--help"):
+            print(__doc__.strip())
+            sys.exit(0)
+        if opt in UNSUPPORTED:
+            die(f"{opt}: {UNSUPPORTED[opt]}")
+        if opt not in OPTIONS:
+            die(f"unknown option {opt}")
+        if i + 1 >= len(argv):
+            die(f"{opt} needs a value")
+        key, kind = OPTIONS[opt]
+        value = argv[i + 1]
+        if kind == "int":
+            try:
+                int(value)
+            except ValueError:
+                die(f"{opt}: not a number: {value}")
+        elif kind == "path":
+            value = str(Path(value).resolve())
+        if "\t" in value or "\n" in value:
+            die(f"{opt}: value holds a tab or newline")
+        args[key] = value
+        i += 2
+    if "headless" not in args and "unit_tests" not in args:
+        die("--headless N is required (the windowed game runs from the Defold editor or dmengine)")
+    return args
+
+
+def main():
+    args = parse(sys.argv[1:])
+    for env_name, key in (("MAPPY_TEST_POKE", "poke"), ("MAPPY_TEST_SUBSTEPS", "substeps")):
+        if env_name in os.environ:
+            args[key] = os.environ[env_name]
+    if not PROJECTC.exists():
+        die(f"missing {PROJECTC.relative_to(ROOT)}; run tools/defold/build.sh first")
+    if not ENGINE.exists():
+        die(f"missing {ENGINE}; run sudo bash tools/defold/setup.sh")
+
+    with tempfile.TemporaryDirectory(prefix="mappy-defold-") as tmp:
+        args_file = Path(tmp) / "args.tsv"
+        args_file.write_text("".join(f"{k}\t{v}\n" for k, v in sorted(args.items())))
+        cmd = [
+            str(ENGINE),
+            f"--config=mappy.args_file={args_file}",
+            str(PROJECTC),
+        ]
+        env = dict(os.environ)
+        env["DM_SERVICE_PORT"] = "dynamic"  # parallel runs must not share the engine service port
+        proc = subprocess.run(cmd, cwd=PROJECTC.parent, env=env, capture_output=True, text=True)
+    if proc.returncode != 0:
+        lines = [l for l in (proc.stderr + proc.stdout).splitlines() if "mappy-defold:" in l or "ERROR" in l]
+        for line in lines[-20:] or (proc.stderr + proc.stdout).splitlines()[-20:]:
+            print(line, file=sys.stderr)
+        sys.exit(2)
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

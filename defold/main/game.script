@@ -1,0 +1,89 @@
+-- Windowed game entry. Phase 0 holds only the still mode: it draws one draw list (a JSON file of
+-- the "draw" part of an intent trace step) every frame, so tests can capture the window and
+-- compare it with reimpl/. The game loop itself comes in phase 5.
+
+local run_args = require "main.run_args"
+local Renderer = require "main.drawlist_renderer"
+
+-- Text color roles of the intent trace (headless_runner.cpp) -> colors of core/constants.hpp.
+local TEXT_COLORS = {
+	green = { r = 0x00, g = 0xFF, b = 0x00 },
+	blue = { r = 0x21, g = 0x68, b = 0xFF },
+	yellow = { r = 0xDE, g = 0xDE, b = 0x00 },
+	red = { r = 0xDE, g = 0x00, b = 0x00 },
+	ice_white = { r = 0xDE, g = 0xDE, b = 0xFF },
+	cream = { r = 0xFF, g = 0xDE, b = 0xAE },
+	orange = { r = 0xDE, g = 0x97, b = 0x00 },
+	pink = { r = 0xFF, g = 0x97, b = 0xFF },
+	cyan = { r = 0x00, g = 0xDE, b = 0xFF },
+	white = { r = 0xFF, g = 0xFF, b = 0xFF },
+}
+
+-- Intent trace draw commands (picture pixels) back to FrameDrawList commands (relative).
+local function images_from_trace(list)
+	local out = {}
+	for _, c in ipairs(list or {}) do
+		out[#out + 1] = {
+			image = c.image, frame_index = c.frame or 0, frame_w = c.frame_w or 0,
+			src_y = c.src_y or 0, src_h = c.src_h or 0,
+			rel_x = c.x / 224, rel_y = c.y / 288,
+			rel_w = c.w and c.w / 224 or 0, rel_h = c.h and c.h / 288 or 0,
+			flip_h = c.flip_h or false, flip_v = c.flip_v or false,
+		}
+	end
+	return out
+end
+
+local function texts_from_trace(list)
+	local out = {}
+	for _, c in ipairs(list or {}) do
+		out[#out + 1] = { text = c.text, rel_x = c.x / 224, rel_y = c.y / 288,
+			color = TEXT_COLORS[c.color_role] or TEXT_COLORS.white }
+	end
+	return out
+end
+
+local function draw_from_trace(d)
+	return {
+		bg_images = images_from_trace(d.bg_images), bg_doors = d.bg_doors, bg_trampolines = d.bg_trampolines,
+		bg_texts = texts_from_trace(d.bg_texts), hud_images = images_from_trace(d.hud_images),
+		sprites = images_from_trace(d.sprites), fg_images = images_from_trace(d.fg_images),
+		fg_texts = texts_from_trace(d.fg_texts),
+	}
+end
+
+local function read_file(path)
+	local f = assert(io.open(path, "r"))
+	local s = f:read("*a")
+	f:close()
+	return s
+end
+
+function init(self)
+	msg.post(".", "acquire_input_focus")
+	self.renderer = Renderer.new("#drawlist")
+	self.frames_drawn = 0
+	local args = assert(run_args.load())
+	self.args = args
+	if args.still then
+		self.still = draw_from_trace(json.decode(read_file(args.still)))
+	end
+end
+
+function update(self, dt)
+	if self.still then
+		self.renderer:frame(self.still)
+		self.frames_drawn = self.frames_drawn + 1
+		-- Tell the capture harness the picture is on screen (a few frames in, after the first swaps).
+		if self.frames_drawn == 10 and self.args.still_ready then
+			local f = io.open(self.args.still_ready, "w")
+			if f then f:write("ready\n") f:close() end
+		end
+	end
+end
+
+function on_input(self, action_id, action)
+	if action_id == hash("quit") and action.pressed then
+		sys.exit(0)
+	end
+end

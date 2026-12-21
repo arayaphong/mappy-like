@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""sync-assets: build defold/generated/ from assets/ for the Defold port.
+
+Defold can only use files inside its project folder, and the game's assets stay in assets/ (the
+one copy in Git), so this tool makes the derived files the Defold project reads:
+
+    defold/generated/atlas.png       every image of assets/{sprites,house,ui} packed on one texture,
+                                     a white block for solid rectangles, and one 8x8 cell per glyph
+                                     of assets/fonts/mappy.ttf, drawn by SDL_ttf like reimpl does
+                                     (tools/defold/glyph-cells.cpp)
+    defold/generated/atlas_map.lua   where each image and glyph sits on atlas.png
+
+The sources are first checked against tests/masters/assets.sha256 (same digests as
+tools/asset-rip.py). Files are only rewritten when their contents change, so bob does not rebuild
+them needlessly. tools/defold/build.sh runs this before every build.
+
+    python3 tools/defold/sync-assets.py [--quiet]
+"""
+
+import argparse
+import hashlib
+import io
+import subprocess
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+ASSETS = ROOT / "assets"
+OUT = ROOT / "defold" / "generated"
+DIGESTS = ROOT / "tests" / "masters" / "assets.sha256"
+
+IMAGE_DIRS = ("sprites", "house", "ui")
+FONT = ASSETS / "fonts" / "mappy.ttf"
+GLYPH_TOOL_SRC = ROOT / "tools" / "defold" / "glyph-cells.cpp"
+GLYPH = 8          # the font is a fixed 8x8 grid: advance 8, ascent 8, descent 0
+PAD = 2            # empty pixels around every packed piece, so nearest sampling never bleeds
+ATLAS_W = 1024
+# Code points tried for glyphs; a glyph is kept when the font provides it and it draws at least
+# one pixel (the space is always kept).
+GLYPH_RANGES = ((0x20, 0x7F), (0xA0, 0x100), (0x2000, 0x2300))
+
+
+class SyncError(Exception):
+    pass
+
+
+def asset_digest(path):
+    data = path.read_bytes()
+    if path.suffix == ".png":
+        img = Image.open(io.BytesIO(data)).convert("RGBA")
+        return hashlib.sha256(f"rgba8 {img.width}x{img.height}\n".encode() + img.tobytes()).hexdigest()
+    return hashlib.sha256(data).hexdigest()
+
+
+def check_digests(paths):
+    recorded = {}
+    for line in DIGESTS.read_text().splitlines():
+        parts = line.split()
+        if len(parts) == 2 and not line.startswith("#"):
+            recorded[parts[1]] = parts[0]
+    for path in paths:
+        rel = path.relative_to(ASSETS).as_posix()
+        if rel not in recorded:
+            raise SyncError(f"{rel} has no digest in {DIGESTS.relative_to(ROOT)}")
+        if asset_digest(path) != recorded[rel]:
+            raise SyncError(f"{rel} does not match its digest in {DIGESTS.relative_to(ROOT)}")
+
+
+def glyph_tool():
+    # Built into build/ (outside Git) and rebuilt whenever its source is newer.
+    exe = ROOT / "build" / "defold-tools" / "glyph-cells"
+    if exe.exists() and exe.stat().st_mtime >= GLYPH_TOOL_SRC.stat().st_mtime:
+        return exe
+    exe.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        flags = subprocess.run(["pkg-config", "--cflags", "--libs", "SDL2_ttf"], check=True,
+                               capture_output=True, text=True).stdout.split()
+        subprocess.run(["g++", "-std=c++17", "-O1", "-o", str(exe), str(GLYPH_TOOL_SRC)] + flags,
+                       check=True, capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        detail = getattr(exc, "stderr", "") or str(exc)
+        raise SyncError(f"cannot build {GLYPH_TOOL_SRC.relative_to(ROOT)} (needs g++ and SDL2_ttf, "
+                        f"as for make reimpl):\n{detail}")
+    return exe
+
+
+def collect_glyphs():
+    # The cells come from SDL_ttf itself (see glyph-cells.cpp), so they match reimpl pixel for pixel.
+    ranges = [str(v) for r in GLYPH_RANGES for v in r]
+    try:
+        out = subprocess.run([str(glyph_tool()), str(FONT)] + ranges, check=True,
+                             capture_output=True, text=True).stdout
+    except subprocess.CalledProcessError as exc:
+        raise SyncError(f"glyph-cells failed:\n{exc.stderr}")
+    glyphs = {}
+    for line in out.splitlines():
+        cp, w, h, bits = line.split()
+        cp, w, h = int(cp), int(w), int(h)
+        if (w, h) != (GLYPH, GLYPH):
+            raise SyncError(f"glyph U+{cp:04X} is {w}x{h}, expected {GLYPH}x{GLYPH}")
+        if cp != 0x20 and "1" not in bits:
+            continue
+        glyphs[cp] = Image.frombytes("L", (GLYPH, GLYPH), bytes(255 if b == "1" else 0 for b in bits))
+    return glyphs
+
+
+def pack(pieces):
+    """Shelf packing, tallest first then by name. pieces: name -> (w, h). Returns name -> (x, y), height."""
+    order = sorted(pieces, key=lambda n: (-pieces[n][1], n))
+    x = y = shelf_h = 0
+    placed = {}
+    for name in order:
+        w, h = pieces[name]
+        if w + 2 * PAD > ATLAS_W:
+            raise SyncError(f"{name} is wider than the atlas")
+        if x + w + 2 * PAD > ATLAS_W:
+            y += shelf_h
+            x = shelf_h = 0
+        placed[name] = (x + PAD, y + PAD)
+        x += w + 2 * PAD
+        shelf_h = max(shelf_h, h + 2 * PAD)
+    height = 1
+    while height < y + shelf_h:
+        height *= 2
+    return placed, height
+
+
+def lua_string(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def write_if_changed(path, data):
+    if path.exists() and path.read_bytes() == data:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return True
+
+
+def build():
+    image_paths = sorted(p for d in IMAGE_DIRS for p in (ASSETS / d).glob("*.png"))
+    check_digests(image_paths + [FONT])
+
+    images = {p.relative_to(ASSETS).with_suffix("").as_posix(): Image.open(p).convert("RGBA")
+              for p in image_paths}
+    glyphs = collect_glyphs()
+
+    pieces = {name: img.size for name, img in images.items()}
+    pieces["@white"] = (4, 4)
+    glyph_cols = 32
+    glyph_rows = (len(glyphs) + glyph_cols - 1) // glyph_cols
+    pieces["@glyphs"] = (glyph_cols * GLYPH, glyph_rows * GLYPH)
+    placed, height = pack(pieces)
+
+    atlas = Image.new("RGBA", (ATLAS_W, height), (0, 0, 0, 0))
+    for name, img in images.items():
+        atlas.paste(img, placed[name])
+    wx, wy = placed["@white"]
+    atlas.paste(Image.new("RGBA", (4, 4), (255, 255, 255, 255)), (wx, wy))
+    gx0, gy0 = placed["@glyphs"]
+    glyph_pos = {}
+    white_glyph = Image.new("RGBA", (GLYPH, GLYPH), (255, 255, 255, 255))
+    for i, cp in enumerate(sorted(glyphs)):
+        gx = gx0 + (i % glyph_cols) * GLYPH
+        gy = gy0 + (i // glyph_cols) * GLYPH
+        atlas.paste(white_glyph, (gx, gy), glyphs[cp])
+        glyph_pos[cp] = (gx, gy)
+
+    png = io.BytesIO()
+    atlas.save(png, format="PNG", optimize=False, compress_level=9)
+
+    lines = [
+        "-- Generated by tools/defold/sync-assets.py from assets/: do not edit.",
+        "-- Where each image of assets/ and each glyph of mappy.ttf sits on atlas.png (pixels, top-left origin).",
+        "return {",
+        f"\twidth = {ATLAS_W},",
+        f"\theight = {height},",
+        f"\tglyph_size = {GLYPH},",
+        f"\twhite = {{ x = {wx + 1}, y = {wy + 1}, w = 2, h = 2 }},",
+        "\timages = {",
+    ]
+    for name in sorted(images):
+        x, y = placed[name]
+        w, h = images[name].size
+        lines.append(f"\t\t[{lua_string(name)}] = {{ x = {x}, y = {y}, w = {w}, h = {h} }},")
+    lines.append("\t},")
+    lines.append("\tglyphs = {")
+    for cp in sorted(glyph_pos):
+        x, y = glyph_pos[cp]
+        lines.append(f"\t\t[{cp}] = {{ x = {x}, y = {y} }},")
+    lines.append("\t},")
+    lines.append("}")
+
+    changed = write_if_changed(OUT / "atlas.png", png.getvalue())
+    changed |= write_if_changed(OUT / "atlas_map.lua", ("\n".join(lines) + "\n").encode())
+    return len(images), len(glyphs), (ATLAS_W, height), changed
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--quiet", action="store_true", help="print nothing unless something fails")
+    args = ap.parse_args()
+    try:
+        n_images, n_glyphs, size, changed = build()
+    except SyncError as exc:
+        print(f"sync-assets: {exc}", file=sys.stderr)
+        return 1
+    if not args.quiet:
+        state = "updated" if changed else "unchanged"
+        print(f"sync-assets: {n_images} images and {n_glyphs} glyphs on a {size[0]}x{size[1]} atlas ({state})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

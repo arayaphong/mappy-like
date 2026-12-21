@@ -1,0 +1,4 @@
+material: "/render/upscale.material"
+vertices: "/render/upscale.buffer"
+primitive_type: PRIMITIVE_TRIANGLES
+position_stream: "position"

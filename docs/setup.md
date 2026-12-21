@@ -172,10 +172,21 @@ bob --variant headless --platform x86_64-linux build
 (cd build/default && "$DEFOLD_DIR/dmengine_headless" ./game.projectc)
 ```
 
+เครื่องมือของโปรเจกต์ `defold/` (เฟส 0 ของ [แผนพอร์ต](defold-port-plan.md))
+
+| คำสั่ง | ทำอะไร |
+| --- | --- |
+| `tools/defold/build.sh` | เรียก `sync-assets.py` แล้ว build สองชุด: `defold/build/default` (เกม) และ `defold/build/headless` (ตัวรันทดสอบ, `--settings headless.settings`) |
+| `python3 tools/defold/sync-assets.py` | ตรวจ `assets/` กับ `tests/masters/assets.sha256` แล้วสร้าง `defold/generated/atlas.png` กับ `atlas_map.lua` (อยู่นอก Git) ตัวอักษรวาดด้วย SDL_ttf ผ่าน `tools/defold/glyph-cells.cpp` ซึ่ง compile ลง `build/defold-tools/` เอง (ต้องมี g++ และ SDL2_ttf เหมือน `make reimpl`) |
+| `tools/defold/mappy-headless` | ตัวห่อที่รับตัวเลือกแบบเดียวกับ `reimpl/mappy --headless` (`--trace-intent`, `--trace-state`, `--input`, `--cat-choices`, `--round`, `--assets`, `MAPPY_TEST_POKE`, `MAPPY_TEST_SUBSTEPS`) แล้วรัน `dmengine_headless` ตอนนี้ยังเขียน trace ว่าง (เฟส 1 จะเติม) |
+| `python3 tests/check_defold_support.py` | build แล้วเทียบตัวช่วยใน `defold/mappy/support/` กับ C++ (MT19937, `%.3f`, การปัด, การหาร) |
+| `python3 tools/defold/still-diff.py --steps 600[,S...] [--input F]` | วาด draw list ของสเต็ป S จาก `reimpl/mappy` ใน `dmengine` ใต้ Xvfb จับภาพด้วย `import` แล้วเทียบทุกพิกเซลกับ `--dump-frames` เก็บภาพไว้ใน `build/defold-still/` (`--input` ใช้รูปแบบอินพุตของ `reimpl/mappy` ไม่ใช่ `.inputs` ของ master) |
+
 ข้อควรรู้
 - `bob.jar` 1.14.x ต้องใช้ Java 25 (class file 69) Java 21 ที่ติดมากับเครื่องรันไม่ได้
 - ต้องเข้าถึง `d.defold.com` ได้ (ใน environment `mappy-like` บน claude.ai อนุญาตไว้แล้ว 2026-12-21)
 - ค่าใน `game.project` ที่ชี้ไฟล์ต้องเป็นชื่อหลัง compile (ลงท้าย `c`) เช่น `/main/main.collectionc` และต้องกำหนด `[input] game_binding` (ใช้ `/builtins/input/all.input_bindingc` ได้)
+- `xvfb-run` ใช้ตัวแปรสภาพแวดล้อม `ARGS` เอง สคริปต์ที่รันใต้มันอย่าใช้ชื่อตัวแปรสั้นๆ แบบนี้ (`still-diff.py` ใช้ `MAPPY_STILL_*`)
 - `dmengine` แบบมีหน้าต่างรันใต้ `xvfb-run -a` ได้ Vulkan ไม่มีจึงตกไปใช้ OpenGL (ซอฟต์แวร์) และเสียงเปิดไม่ได้เพราะเครื่อง cloud ไม่มีอุปกรณ์เสียง ซึ่งไม่กระทบการทดสอบ
 
 ## ปัญหาที่พบบ่อย

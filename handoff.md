@@ -19,6 +19,26 @@
 
 ## บันทึก
 
+### 2026-12-21: Merge สาขา `joystick` เข้า `main` และลบสาขา `joystick`
+
+**สาขาและ commit ล่าสุด** `main` ที่ `7b5ca10` (fast-forward จาก `5a305cc` มา `origin/main` `f5147e4` แล้ว merge `joystick` `2fd4bdc` แบบ `--no-ff`)
+**ทำอะไรไป**
+- Fast-forward สาขาโลคอล `main` จาก `5a305cc` มา `origin/main` (`f5147e4`)
+- Merge สาขา `joystick` (`2fd4bdc`) เข้า `main` แบบ `--no-ff` (`7b5ca10`, 0 conflicts)
+- Push `main` ขึ้น `origin/main` และลบสาขา `joystick` ทั้งโลคอล (`git branch -d joystick`) และรีโมต (`git push origin --delete joystick`)
+**ตรวจแล้ว**
+- ตรวจ Ancestry: `local main (5a305cc)` ⊆ `origin/main (f5147e4)` ⊆ `joystick (2fd4bdc)`
+- `git diff --stat 68a4290..joystick`: หลัง `68a4290` (ซึ่งรัน `make test-intent` และ `make test-attract` ผ่านครบแล้วในบันทึกก่อนหน้า) มีเฉพาะการเพิ่มบันทึกใน `handoff.md` (`85` บรรทัด) ไม่มีการแก้โค้ดเพิ่ม
+- `git diff --check`: ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้รันชุดทดสอบซ้ำหลัง merge (โค้ดตรงกับ `68a4290` ทุกไบต์)
+- สาขา/worktree `switch_to_joystick` (`68a4290`) และสาขาอื่นๆ (`final-reimpl`, `reimpl`, `refactor`, `intent-baseline`) ยังไม่ได้แตะ
+**ข้อควรรู้**
+- `final-reimpl` (`c35df09`) และแท็ก `reimpl-final` (`00a83fc` → `c35df09`) ยังคงชี้ฐานก่อนงาน joystick/free-play ตามเดิม
+**งานถัดไป** ทำงานต่อบน `main` หรือแตกสาขาใหม่จาก `main` ตามงานถัดไป (และหากไม่ใช้ worktree `switch_to_joystick` แล้ว สามารถลบออกได้ภายหลัง)
+
+— ลายเซ็น: Gemini Helium (Google DeepMind) ผ่าน Antigravity, 2026-12-21, session decf492b-8b6a-4c20-a158-6f8dd8628fed
+
 ### 2026-12-21: Push `final-reimpl` และแท็ก `reimpl-final` ขึ้น `origin` สำเร็จ (เปลี่ยน auth เป็น GCM `cache` + device flow)
 
 **สาขาและ commit ล่าสุด** `joystick` ที่ `12e3ccb`

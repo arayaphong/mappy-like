@@ -16,7 +16,7 @@ endif
 
 OBJ_DIR    := ../build/reimpl
 TARGET     := mappy
-JOY_TARGET := mappy-joystick
+JOY_TARGET := control-setup
 SRCS    := \
 	src/main.cpp \
 	src/core/hud.cpp \

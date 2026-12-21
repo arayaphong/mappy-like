@@ -37,7 +37,7 @@ cd reimpl
 make
 ```
 
-ได้ไฟล์ `reimpl/mappy` และโปรแกรมตั้งค่าจอยสติ๊กแบบ TUI `reimpl/mappy-joystick` (ไฟล์ object อยู่ใน `build/reimpl/` นอก Git)
+ได้ไฟล์ `reimpl/mappy` และโปรแกรมตั้งค่าจอยสติ๊กแบบ TUI `reimpl/control-setup` (ไฟล์ object อยู่ใน `build/reimpl/` นอก Git)
 
 ## รัน
 
@@ -82,10 +82,10 @@ make
 
 ## การตั้งค่าและใช้งานจอยสติ๊ก (TUI)
 
-`reimpl/mappy-joystick` เป็นโปรแกรมตั้งค่าจอยสติ๊กแบบเทอร์มินัล (TUI) แยกจากตัวเกม ไม่เปิดหน้าต่างกราฟิก และใช้โมดูลคอนฟิกกับ SDL2 ชุดเดียวกับ `reimpl/mappy`
+`reimpl/control-setup` เป็นโปรแกรมตั้งค่าจอยสติ๊กแบบเทอร์มินัล (TUI) แยกจากตัวเกม ไม่เปิดหน้าต่างกราฟิก และใช้โมดูลคอนฟิกกับ SDL2 ชุดเดียวกับ `reimpl/mappy`
 
 ```
-./reimpl/mappy-joystick
+./reimpl/control-setup
 ```
 
 ไฟล์คอนฟิกหลายโปรไฟล์แยกตาม `SDL_JoystickGUID` ถูกเก็บแบบ atomic ที่ `$XDG_CONFIG_HOME/mappy/joystick.ini` (หรือ `~/.config/mappy/joystick.ini`) รองรับทั้งปุ่มเล่นเกมหลัก 4 คำสั่ง (`p1_left`, `p1_right`, `p1_button`, `start1`) และปุ่มลัดควบคุมหน้าต่าง 4 คำสั่ง (`reset`, `next_scene`, `toggle_loop`, `quit`) ช่องละ 2 อินพุต (`Primary` / `Secondary` แบบ Logical OR) ทั้งนี้ไฟล์ `joystick.ini` เก่าที่ยังมีบรรทัด `coin1 = ...` หรือ `start2 = ...` ยังโหลดได้ตามปกติโดยไม่ error และจะไม่เขียนคีย์เก่าเหล่านั้นซ้ำเมื่อกดบันทึก
@@ -107,7 +107,7 @@ make
 | `S` | บันทึกไฟล์คอนฟิก |
 | `Q` / `Esc` | ออก (ถามยืนยันหากยังมีค่าที่ยังไม่บันทึก) |
 
-ตัวเลือก CLI เสริมของ `reimpl/mappy-joystick`:
+ตัวเลือก CLI เสริมของ `reimpl/control-setup`:
 - `--joystick-config FILE` — ระบุพาธไฟล์คอนฟิกเอง
 - `--list-devices` — แสดงรายชื่อจอยสติ๊กที่ SDL2 ตรวจพบพร้อม GUID และจำนวน Axes/Buttons/Hats
 - `--show-config` — แสดงไฟล์คอนฟิกที่อ่านได้แล้วออก

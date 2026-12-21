@@ -19,6 +19,26 @@
 
 ## บันทึก
 
+### 2026-12-21: เปลี่ยนชื่อโปรแกรมตั้งค่าจอยจาก `mappy-joystick` เป็น `control-setup`
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `8211b69`
+**ทำอะไรไป**
+- เปลี่ยน build target ใน `reimpl/Makefile` ให้สร้าง `reimpl/control-setup` แทน `reimpl/mappy-joystick` พร้อมอัปเดต `.gitignore` และลบ binary ชื่อเดิมออกจาก working tree
+- เปลี่ยนข้อความ CLI diagnostics และชื่อ fallback ใน `reimpl/src/joy_setup_main.cpp` เป็น `control-setup`
+- อัปเดต `tests/check_joystick_setup.py` ให้ใช้ binary และข้อความทดสอบชื่อใหม่
+- อัปเดตเอกสารปัจจุบันใน `README.md`, `reimpl/README.md`, `docs/joystick-setup-plan.md` และ `docs/pixel-diff-exceptions.md` ส่วน handoff เก่าคงชื่อเดิมตามประวัติ
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน สร้าง `reimpl/control-setup` และไม่มี `reimpl/mappy-joystick` เหลืออยู่
+- `./reimpl/control-setup --help`: ผ่าน แสดง usage และตัวเลือกด้วยชื่อใหม่
+- `make test-intent`: ผ่านครบทั้ง 6 ชุด รวม joystick CLI/PTY, transition matrix `81/81`, `30/30`, `63/63`, `0` violations และ intent `57/57` (`149745` สเต็ป)
+- `make test-attract`: ผ่านครบ 5,902 สเต็ป
+- `git diff --check`: ผ่าน; ค้นชื่อเดิมแล้วเหลือเฉพาะบันทึกประวัติใน `handoff.md`
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ยังไม่ได้ push การเปลี่ยนชื่อนี้ และยังไม่ได้ให้เจ้าของงานทดลอง TUI กับจอยจริง
+**ข้อควรรู้** ตำแหน่ง config ยังเป็น `~/.config/mappy/joystick.ini` และชื่อไฟล์ซอร์สภายในยังคงเดิม เปลี่ยนเฉพาะชื่อโปรแกรมที่ผู้ใช้เรียก
+**งานถัดไป** เจ้าของงานเรียก `./reimpl/control-setup` เพื่อทดลองจอยจริง แล้วสั่ง push เมื่อพร้อม
+
+— ลายเซ็น: Kimi (Moonshot AI) ผ่าน Kimi Code CLI, 2026-12-21
+
 ### 2026-12-21: Push การปรับ `test-attract` ไปยัง `origin/joystick`
 
 **สาขาและ commit ล่าสุด** `joystick` ที่ `ce1d168`

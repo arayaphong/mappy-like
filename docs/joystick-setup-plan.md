@@ -8,7 +8,7 @@
 
 ข้อตกลงหลักที่ยืนยันกับเจ้าของงานแล้ว (2026-12-20):
 
-- **D1 — เทคโนโลยีและไบนารีแยก:** เขียนด้วย **C++17 + SDL2** อยู่ใน `reimpl/` บิลด์เป็นโปรแกรมแยกชื่อ `reimpl/mappy-joystick` คู่กับตัวเกม `reimpl/mappy` ผ่าน `make reimpl` โดยใช้โมดูลอ่าน/เขียนคอนฟิกและโมเดล `SDL_Joystick` / `SDL_GameController` ชุดเดียวกับตัวเกม 100% (ป้องกันปัญหาเลขปุ่ม เลขแกน หรือ GUID จาก `/dev/input/js*` ไม่ตรงกับที่ SDL2 ในตัวเกมเห็น) และรันในเทอร์มินัลโดยเปิดเฉพาะ `SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER` **ไม่เปิดหน้าต่างกราฟิก (`SDL_INIT_VIDEO`)**
+- **D1 — เทคโนโลยีและไบนารีแยก:** เขียนด้วย **C++17 + SDL2** อยู่ใน `reimpl/` บิลด์เป็นโปรแกรมแยกชื่อ `reimpl/control-setup` คู่กับตัวเกม `reimpl/mappy` ผ่าน `make reimpl` โดยใช้โมดูลอ่าน/เขียนคอนฟิกและโมเดล `SDL_Joystick` / `SDL_GameController` ชุดเดียวกับตัวเกม 100% (ป้องกันปัญหาเลขปุ่ม เลขแกน หรือ GUID จาก `/dev/input/js*` ไม่ตรงกับที่ SDL2 ในตัวเกมเห็น) และรันในเทอร์มินัลโดยเปิดเฉพาะ `SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER` **ไม่เปิดหน้าต่างกราฟิก (`SDL_INIT_VIDEO`)**
 - **D2 — ขอบเขตคำสั่งและการผูก 2 ช่องต่อคำสั่ง:** รองรับทั้งหมด **8 คำสั่ง** (อัปเดต 2026-12-20: ตัด `coin1` และ `start2` ออกตามโหมดเล่นฟรีผู้เล่นคนเดียว โดยไฟล์ `joystick.ini` เดิมที่มี `coin1` หรือ `start2` ยังอ่านได้โดยไม่ error และไม่เขียนกลับตอนบันทึก) แบ่งเป็น:
   - **ปุ่มเล่นเกมหลัก 4 คำสั่ง** (แปลงเข้า `mappy::ControlState`):
     - `p1_left` — เดินซ้าย / เลือกทางออกแทรมโพลีน / เลื่อนอักษรซ้าย
@@ -21,7 +21,7 @@
     - `toggle_loop` — สลับโหมดวนฉาก `[LOOP]` (เทียบเท่า `L`)
     - `quit` — ออกจากเกม (เทียบเท่า `Esc`)
   - ทุกคำสั่งมี **2 ช่องผูกปุ่ม (Slot 1: Primary และ Slot 2: Secondary)** ทำงานแบบ Logical OR เพื่อให้ผู้เล่นใช้ทั้ง D-Pad (`hat`) และก้าน Analog (`axis`) หรือปุ่มกดสำรองคู่กันได้ทันที
-- **D3 — การจัดเก็บไฟล์คอนฟิกหลายโปรไฟล์ตามรุ่นจอย:** บันทึกแยกโปรไฟล์ตาม `SDL_JoystickGUID` ไว้ในไฟล์เดียวที่ `$XDG_CONFIG_HOME/mappy/joystick.ini` (หรือ `~/.config/mappy/joystick.ini` เมื่อไม่ได้ตั้ง `XDG_CONFIG_HOME`) พร้อมตัวเลือก CLI `--joystick-config <path>` ทั้งใน `reimpl/mappy-joystick` และ `reimpl/mappy`
+- **D3 — การจัดเก็บไฟล์คอนฟิกหลายโปรไฟล์ตามรุ่นจอย:** บันทึกแยกโปรไฟล์ตาม `SDL_JoystickGUID` ไว้ในไฟล์เดียวที่ `$XDG_CONFIG_HOME/mappy/joystick.ini` (หรือ `~/.config/mappy/joystick.ini` เมื่อไม่ได้ตั้ง `XDG_CONFIG_HOME`) พร้อมตัวเลือก CLI `--joystick-config <path>` ทั้งใน `reimpl/control-setup` และ `reimpl/mappy`
 
 ---
 
@@ -73,7 +73,7 @@ quit = none, none
   3. หากไม่มีโปรไฟล์ตรงเลยแต่ `SDL_IsGameController` รู้จัก ให้ใช้ preset เฉพาะปุ่มเล่นเกมในหน่วยความจำโดยไม่เขียนไฟล์ลงดิสก์เอง
 - **ความปลอดภัยในการเขียนไฟล์:** โปรแกรม TUI เขียนลงไฟล์ชั่วคราว `<path>.tmp` แล้ว `rename` ทับแบบ atomic (สร้างโฟลเดอร์แม่ `$XDG_CONFIG_HOME/mappy` ให้อัตโนมัติถ้ายังไม่มี) ส่วนตัวเกม `reimpl/mappy` เปิดอ่านอย่างเดียวเสมอ
 
-### 4. การออกแบบหน้าจอและการใช้งาน TUI (`reimpl/mappy-joystick`)
+### 4. การออกแบบหน้าจอและการใช้งาน TUI (`reimpl/control-setup`)
 
 - **ส่วนหัวและตัวเลือกจอย:** แสดงพาธไฟล์คอนฟิก สถานะ `[ยังไม่บันทึก *]` / `[บันทึกแล้ว]` รายชื่อจอยที่พบ (`[1/N] ชื่อจอย + GUID + จำนวน Axes/Buttons/Hats`) สลับจอยด้วย `[` / `]` และรองรับ **Live Hotplug** (`SDL_JOYDEVICEADDED` / `SDL_JOYDEVICEREMOVED`) เสียบหรือถอดจอยระหว่างเปิด TUI ได้ทันทีโดยไม่ต้องปิดเปิดใหม่
 - **ตารางตั้งค่า 10 คำสั่ง × 2 ช่อง + แถบ Deadzone:**
@@ -95,7 +95,7 @@ quit = none, none
   - `[` / `]` — สลับจอยสติ๊กเมื่อเชื่อมต่อหลายตัว
   - `S` — บันทึกไฟล์คอนฟิกลงดิสก์แบบ atomic
   - `Q` / `Esc` — ออกจากโปรแกรม (มีหน้าถามยืนยันหากยังมีค่าที่ยังไม่บันทึก)
-- **ตัวเลือก CLI เสริมของ `reimpl/mappy-joystick`:** `--help`, `--joystick-config <path>`, `--list-devices` (แสดงรายการจอยที่ SDL2 ตรวจพบพร้อม GUID และปิดตัวทันที), `--show-config` (พิมพ์คอนฟิกที่อ่านได้แล้วปิดตัวทันที)
+- **ตัวเลือก CLI เสริมของ `reimpl/control-setup`:** `--help`, `--joystick-config <path>`, `--list-devices` (แสดงรายการจอยที่ SDL2 ตรวจพบพร้อม GUID และปิดตัวทันที), `--show-config` (พิมพ์คอนฟิกที่อ่านได้แล้วปิดตัวทันที)
 
 ### 5. การแยกส่วนจากโหมดทดสอบและกฎโค้ดสะอาด (`--clean-source-only`)
 
@@ -115,15 +115,15 @@ quit = none, none
   - `reimpl/src/platform/joystick_config.cpp`
   - `reimpl/src/platform/joystick_input.hpp`
   - `reimpl/src/platform/joystick_input.cpp`
-- **โมดูลเฉพาะของโปรแกรม TUI `reimpl/mappy-joystick` (เพิ่มในเฟส 2):**
+- **โมดูลเฉพาะของโปรแกรม TUI `reimpl/control-setup` (เพิ่มในเฟส 2):**
   - `reimpl/src/tui/terminal.hpp`
   - `reimpl/src/tui/terminal.cpp`
   - `reimpl/src/tui/setup_app.hpp`
   - `reimpl/src/tui/setup_app.cpp`
   - `reimpl/src/joy_setup_main.cpp`
 - **ไฟล์เดิมที่จะแก้ไขและชุดทดสอบ (ทยอยทำในเฟส 1–4):**
-  - `reimpl/Makefile` — เพิ่มเป้าหมายบิลด์ `reimpl/mappy-joystick` คู่กับ `reimpl/mappy` (ลิงก์เฉพาะ `sdl2`)
-  - `.gitignore` — เพิ่ม `/reimpl/mappy-joystick`
+  - `reimpl/Makefile` — เพิ่มเป้าหมายบิลด์ `reimpl/control-setup` คู่กับ `reimpl/mappy` (ลิงก์เฉพาะ `sdl2`)
+  - `.gitignore` — เพิ่ม `/reimpl/control-setup`
   - `reimpl/src/app/cli_options.hpp`, `reimpl/src/app/cli_options.cpp` — เพิ่ม `--joystick-config <path>` และ `--no-joystick`
   - `reimpl/src/main.cpp` — เชื่อม `JoystickManager` เฉพาะใน `run_windowed()`
   - `tests/check_joystick_setup.py` — ชุดทดสอบอัตโนมัติ (parser/writer, resting-baseline capture, hysteresis, TUI state machine และ CLI)
@@ -141,13 +141,13 @@ quit = none, none
   3. สร้างชุดทดสอบ `tests/check_joystick_setup.py` ชุดแรก ตรวจ INI round-trip, atomic save, XDG path, multi-GUID profile, hysteresis และ resting-baseline capture โดยไม่พึ่งจอยจริง
 - **เกณฑ์ตรวจจบเฟส 1:** ผ่านทั้งหมด (`make -j$(nproc) reimpl` 0 warnings, `check_range_and_assets.py --clean-source-only` 83 ไฟล์, `check_joystick_setup.py`)
 
-### เฟส 2: โปรแกรมตั้งค่าจอยสติ๊กแบบ TUI แยกจากตัวเกม (`reimpl/mappy-joystick`) — เสร็จแล้ว (`88239b0`)
+### เฟส 2: โปรแกรมตั้งค่าจอยสติ๊กแบบ TUI แยกจากตัวเกม (`reimpl/control-setup`) — เสร็จแล้ว (`88239b0`)
 
 - **สิ่งที่ทำ:**
   1. สร้าง `reimpl/src/tui/terminal.{hpp,cpp}` (RAII `termios`, `SIGWINCH`, `poll()`, Alternate Screen ANSI/UTF-8 พร้อมตัวคำนวณความกว้างอักขระภาษาไทย)
   2. สร้าง `reimpl/src/tui/setup_app.{hpp,cpp}` (ตาราง 10 คำสั่ง × 2 ช่องกว้าง 22 คอลัมน์ไม่ตัดชื่อปุ่ม, Deadzone, สถานะสด, ป้ายเตือนปุ่มซ้ำ `[!ซ้ำ]`, Single Capture, Quick Setup Wizard `W`, Preset `P`, Live Raw Monitor & Mini Preview, หน้าถามยืนยันเมื่อมีค่าที่ยังไม่บันทึก)
   3. สร้าง `reimpl/src/joy_setup_main.cpp` (รองรับ `--help`, `--joystick-config <path>`, `--list-devices`, `--show-config`, `--dump-screen`, Live Hotplug และไม่เปิด `SDL_INIT_VIDEO`)
-  4. อัปเดต `reimpl/Makefile` และ `.gitignore` ให้ `make reimpl` สร้างทั้ง `reimpl/mappy` และ `reimpl/mappy-joystick` (ลิงก์เฉพาะ `sdl2`)
+  4. อัปเดต `reimpl/Makefile` และ `.gitignore` ให้ `make reimpl` สร้างทั้ง `reimpl/mappy` และ `reimpl/control-setup` (ลิงก์เฉพาะ `sdl2`)
   5. ขยาย `tests/check_joystick_setup.py` ทดสอบ State Machine ของ TUI ทุกโหมด, CLI (`--list-devices`, `--show-config`, `--dump-screen`, malformed INI, non-TTY) และเซสชัน `pty.openpty()` จริงที่แก้ค่า deadzone แล้วบันทึกแบบ atomic
 - **เกณฑ์ตรวจจบเฟส 2:** บิลด์ผ่านทั้ง 2 ไบนารี (`0` warnings), เทสต์อัตโนมัติผ่านครบ และตรวจ `--list-devices` / `--dump-screen` กับ `Generic X-Box pad` จริงแล้ว (รอเจ้าของงานทดลองกดใช้งานจริงในเทอร์มินัล)
 
@@ -163,7 +163,7 @@ quit = none, none
 
 - **สิ่งที่ทำ:**
   1. เพิ่ม `python3 tests/check_joystick_setup.py` เข้าเป้าหมาย `test-intent` ใน `Makefile`
-  2. อัปเดตคู่มือภาษาไทยใน [reimpl/README.md](../reimpl/README.md) (วิธีบิลด์ รัน `./reimpl/mappy-joystick` และตัวเลือก `--joystick-config` / `--no-joystick`) และตารางคำสั่งใน [README.md](../README.md)
+  2. อัปเดตคู่มือภาษาไทยใน [reimpl/README.md](../reimpl/README.md) (วิธีบิลด์ รัน `./reimpl/control-setup` และตัวเลือก `--joystick-config` / `--no-joystick`) และตารางคำสั่งใน [README.md](../README.md)
 - **เกณฑ์ตรวจจบเฟส 4:**
   - `make test-intent`: ผ่านครบทุกด่าน (`exit 0`, `88` ไฟล์สะอาด, `check_joystick_setup.py` ผ่าน, `check_trace_state.py` ผ่าน, `81/81`, `30/30`, `63/63`, `0` violations จาก 56 เคส, `check_intent_baseline.py` ผ่าน, `Verified 57/57 intent baselines (149745 steps)`)
   - `SDL_JOYSTICK_DEVICE=/dev/null python3 tests/check_joystick_setup.py`: ผ่านครบทั้งหมด
@@ -174,4 +174,4 @@ quit = none, none
 - **ระบบสั่นจอยสติ๊ก (Controller Rumble):** แยกช่องทาง `drain_rumble()` จาก `drain_sfx()` และไม่กระทบ `--trace-intent` โดยใช้ความแรงเดียวกันทุกเหตุการณ์ตามที่เจ้าของงานปรับเลือก (`low=56%`, `high=70%`, `115 ms` / `36700`, `45875`):
   - เด้งแทรมโปลีน (ทั้งฉากปกติและรอบโบนัส รวมถึงจังหวะแทรมโปลีนแดงขาด / ร่วงทะลุ)
   - ประตูฟาดใส่ตัว Mappy (`DoorKnockback`)
-  - ไม่สั่นในโหมด Attract/Demo, เก็บค่า `rumble = on|off` ต่อโปรไฟล์ใน `joystick.ini` (ค่าเริ่มต้น `on`) และเพิ่มแถวเปิด/ปิด Rumble กับปุ่มทดสอบสั่น `T` ใน `reimpl/mappy-joystick`
+  - ไม่สั่นในโหมด Attract/Demo, เก็บค่า `rumble = on|off` ต่อโปรไฟล์ใน `joystick.ini` (ค่าเริ่มต้น `on`) และเพิ่มแถวเปิด/ปิด Rumble กับปุ่มทดสอบสั่น `T` ใน `reimpl/control-setup`

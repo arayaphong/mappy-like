@@ -12,7 +12,7 @@
 namespace {
 
 void print_usage(std::ostream& out, const char* argv0) {
-    const char* prog = (argv0 != nullptr && argv0[0] != '\0') ? argv0 : "mappy-joystick";
+    const char* prog = (argv0 != nullptr && argv0[0] != '\0') ? argv0 : "control-setup";
     out << "Usage: " << prog << " [options]\n\n"
         << "Standalone terminal (TUI) joystick setup tool for Mappy (reimpl).\n\n"
         << "Options:\n"
@@ -74,7 +74,7 @@ int run_list_devices() {
     mappy::JoystickConfig empty_cfg;
     std::string warn;
     if (!mgr.init(empty_cfg, warn)) {
-        std::cerr << "mappy-joystick: " << warn << "\n";
+        std::cerr << "control-setup: " << warn << "\n";
         return 2;
     }
     const auto snaps = mgr.capture_all_snapshots();
@@ -101,7 +101,7 @@ int main(int argc, char** argv) {
     CliArgs args;
     std::string error;
     if (!parse_args(argc, argv, args, error)) {
-        std::cerr << "mappy-joystick: " << error << "\n"
+        std::cerr << "control-setup: " << error << "\n"
                   << "Try '" << argv[0] << " --help' for usage.\n";
         return 2;
     }
@@ -117,7 +117,7 @@ int main(int argc, char** argv) {
     mappy::JoystickConfig cfg;
     bool file_existed = false;
     if (!mappy::load_joystick_config_file(cfg_path, cfg, file_existed, error)) {
-        std::cerr << "mappy-joystick: " << error << "\n";
+        std::cerr << "control-setup: " << error << "\n";
         return 2;
     }
 
@@ -131,7 +131,7 @@ int main(int argc, char** argv) {
     mappy::JoystickManager mgr;
     std::string joy_warn;
     if (!mgr.init(cfg, joy_warn)) {
-        std::cerr << "mappy-joystick: " << joy_warn << "\n";
+        std::cerr << "control-setup: " << joy_warn << "\n";
         return 2;
     }
 
@@ -150,14 +150,14 @@ int main(int argc, char** argv) {
     }
 
     if (!mappy::TerminalSession::is_interactive_tty()) {
-        std::cerr << "mappy-joystick: interactive TUI requires a terminal (TTY).\n"
+        std::cerr << "control-setup: interactive TUI requires a terminal (TTY).\n"
                   << "Use --help, --list-devices, --show-config, or --dump-screen in non-interactive shells.\n";
         return 2;
     }
 
     mappy::TerminalSession term;
     if (!term.enter(error)) {
-        std::cerr << "mappy-joystick: " << error << "\n";
+        std::cerr << "control-setup: " << error << "\n";
         return 2;
     }
 

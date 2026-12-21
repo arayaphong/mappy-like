@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OBJ_DIR = ROOT / "build" / "reimpl"
-JOY_BIN = ROOT / "reimpl" / "mappy-joystick"
+JOY_BIN = ROOT / "reimpl" / "control-setup"
 MAPPY_BIN = ROOT / "reimpl" / "mappy"
 
 failures = []
@@ -639,11 +639,11 @@ def run_cli_and_pty_checks():
 
     help_proc = subprocess.run([str(JOY_BIN), "--help"], capture_output=True, text=True)
     check(help_proc.returncode == 0 and "--joystick-config" in help_proc.stdout and "--list-devices" in help_proc.stdout,
-          "mappy-joystick --help succeeds and lists options")
+          "control-setup --help succeeds and lists options")
 
     list_proc = subprocess.run([str(JOY_BIN), "--list-devices"], capture_output=True, text=True,
                                env={**os.environ, "SDL_JOYSTICK_DEVICE": "/dev/null"})
-    check(list_proc.returncode == 0, f"mappy-joystick --list-devices exits 0 (got {list_proc.returncode})")
+    check(list_proc.returncode == 0, f"control-setup --list-devices exits 0 (got {list_proc.returncode})")
 
     with tempfile.TemporaryDirectory(prefix="mappy-joy-cli-") as tmp_dir:
         tmp = Path(tmp_dir)
@@ -654,7 +654,7 @@ def run_cli_and_pty_checks():
             capture_output=True, text=True,
         )
         check(show_missing.returncode == 0 and "exists = no" in show_missing.stdout,
-              "mappy-joystick --show-config reports exists = no for missing file")
+              "control-setup --show-config reports exists = no for missing file")
 
         bad_path = tmp / "bad.ini"
         bad_path.write_text("version = 1\n[profile.abc]\np1_left = bogus\n")
@@ -663,7 +663,7 @@ def run_cli_and_pty_checks():
             capture_output=True, text=True,
         )
         check(show_bad.returncode == 2 and "line 3:" in show_bad.stderr,
-              "mappy-joystick rejects malformed INI with exit 2")
+              "control-setup rejects malformed INI with exit 2")
 
         dump_proc = subprocess.run(
             [str(JOY_BIN), "--joystick-config", str(cfg_path), "--dump-screen"],
@@ -671,14 +671,14 @@ def run_cli_and_pty_checks():
             env={**os.environ, "SDL_JOYSTICK_DEVICE": "/dev/null"},
         )
         check(dump_proc.returncode == 0 and "Mappy Joystick Setup (TUI)" in dump_proc.stdout and "Deadzone" in dump_proc.stdout,
-              "mappy-joystick --dump-screen renders plain-text TUI")
+              "control-setup --dump-screen renders plain-text TUI")
 
         non_tty = subprocess.run(
             [str(JOY_BIN), "--joystick-config", str(cfg_path)],
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         )
         check(non_tty.returncode == 2 and "TTY" in non_tty.stderr,
-              "mappy-joystick interactive mode exits 2 on non-TTY stdin/stdout")
+              "control-setup interactive mode exits 2 on non-TTY stdin/stdout")
 
         # Real PTY interactive test: navigate to Deadzone (Up wraps from row 0 -> Rumble row 9 -> Deadzone row 8),
         # increment (+0.05), save (S), quit (Q).
@@ -738,10 +738,10 @@ def run_cli_and_pty_checks():
 
         saved_text = cfg_path.read_text()
         check(rc == 0 and b"Mappy Joystick Setup" in initial_out,
-              f"mappy-joystick PTY interactive session renders and exits 0 (got {rc})")
+              f"control-setup PTY interactive session renders and exits 0 (got {rc})")
         check("deadzone = 0.35" in saved_text and "coin1" not in saved_text and "start2" not in saved_text
               and not Path(str(cfg_path) + ".tmp").exists(),
-              "mappy-joystick PTY session saves updated deadzone = 0.35 atomically and drops legacy coin1/start2")
+              "control-setup PTY session saves updated deadzone = 0.35 atomically and drops legacy coin1/start2")
 
 
 def run_mappy_integration_checks():

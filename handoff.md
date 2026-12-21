@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-21: ตรวจว่าฐานอ้างอิงพึ่งตัวสุ่มของ `reimpl/` หรือไม่
+
+**สาขาและ commit ล่าสุด** `defold` ที่ `63b9d0c` (ยังไม่ push)
+**ทำอะไรไป** เจ้าของงานถามว่า `reimpl/` มี MT19937 อยู่แล้วหรือไม่ คำตอบ: ใช้ `std::mt19937` ของไลบรารีมาตรฐาน C++ ไม่ได้เขียนเอง (`reimpl/src/world/mansion_world.hpp:184`, seed `0x4D415050` ใน `mansion_world.cpp:49`) และใช้ที่เดียวใน `CatActor::choose_side` (`cat_actor.cpp:663`) เมื่อแมวที่ไม่ใช่ตัวไล่ต้องเลือกข้างและไม่มีสคริปต์ `--cat-choices` เหลือ เพิ่มผลทดลองลงแถว MT19937 ในข้อ 6 ของ `docs/defold-port-plan.md`
+**ตรวจแล้ว** คัดลอก `reimpl/` ไป scratchpad เปลี่ยน seed เป็น `0x12345678` แล้ว build และรัน `intent-check.py verify --all --program <ตัวที่เปลี่ยน seed>`: ผ่าน 55/57 ไม่ผ่าน `name-entry-tail` (ไม่มี `cat_choices`, ต่างที่สเต็ป 2190) และ `replay-wander` (สคริปต์หมด ต่างที่สเต็ป 4464) แล้วลบสำเนาทิ้ง ไม่ได้แก้ `reimpl/` ในสาขา
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** เหมือนรายการก่อนหน้า (แผนรออนุมัติ, ยังไม่ push)
+**ข้อควรรู้** 55 จาก 57 เคสมี `cat_choices` แต่สคริปต์อาจหมดกลางเคส ตัวสุ่มของ Lua จึงต้องตรงกับ `std::mt19937` ทุกบิต
+**งานถัดไป** เหมือนรายการก่อนหน้า
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-21, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-21: เขียนแผนพอร์ต `reimpl/` ไป Defold
 
 **สาขาและ commit ล่าสุด** `defold` ที่ `76879e4` (ยังไม่ push)

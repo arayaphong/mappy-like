@@ -1,0 +1,238 @@
+# แผนพอร์ต `reimpl/` ไป Defold
+
+สถานะ: **ร่าง รอเจ้าของงานอนุมัติ** (2026-12-21, สาขา `defold` ที่แตกจาก `main` `dad6e7a`)
+
+แผนนี้นำเกมใน `reimpl/` (C++17 + SDL2) ไปเขียนใหม่บน Defold 1.14.2 ด้วย Lua ให้พฤติกรรมเหมือนเดิมทุกสเต็ป ตามแกนข้อ 2 ของ [roadmap](roadmap.md) ("เริ่มด้วย SDL2 แล้วพอร์ตไปเกมเอนจิน สนใจ Defold") และตามคู่มือข้อ 4 ของ [แผนชุดทดสอบเจตนา](intent-baseline-plan.md) ที่เตรียมฐานอ้างอิงไว้สำหรับการพอร์ตโดยเฉพาะ วิธีติดตั้งเครื่องมือ Defold อยู่ใน [setup](setup.md) หัวข้อ 8
+
+## 1. เป้าหมาย
+
+ผลลัพธ์คือโปรเจกต์ Defold ที่เล่นในหน้าต่างได้ครบ (คีย์บอร์ด จอย เสียง เมนู Pause โหมดเล่นฟรี) และผ่านเกณฑ์ชุดเดียวกับ `reimpl/` โดยไม่อัดฐานอ้างอิงใหม่
+
+| เกณฑ์ | วิธีตรวจ | ค่าที่ต้องได้ |
+| --- | --- | --- |
+| เจตนาของเกม (state, draw 8 เลเยอร์, sfx) | `python3 tools/intent-check.py verify --all --program tools/defold/mappy-headless` | 57/57 เคส 149,745 สเต็ป เทียบกับ `tests/intent/` ชุดเดิม |
+| กฎเปลี่ยนสถานะ | `python3 tools/transition-matrix.py check --program tools/defold/mappy-headless` | Layer 1A 81/81, Layer 1B 30/30, Layer 2 63/63, 0 violations |
+| ภาพจากตัววาดของ Defold | ภาพนิ่งชุดตัวอย่าง เทียบกับเฟรมเดียวกันของ `reimpl/mappy --dump-frames` (เฟส 5) | ตรงทุกพิกเซล |
+| โค้ดสะอาด | กฎเดียวกับ `tests/check_range_and_assets.py --clean-source-only` ขยายไปที่ไฟล์ Lua | ไม่พบคำต้องห้าม |
+
+ภาพที่ตรงกับ `reimpl/` ทุกพิกเซลย่อมตรงกับ master ในช่วงที่ `reimpl/` ตรงอยู่แล้ว จึงไม่ต้องเทียบ Defold กับ MAME โดยตรง
+
+สถานะฐานอ้างอิงตอนเขียนแผน: `make test-intent` บน `dad6e7a` ผ่านครบทั้ง 5 ด่าน (57/57 เคส 149,745 สเต็ป ใช้เวลา 72 วินาที) บนเครื่อง cloud ของ session
+
+### ไม่อยู่ในรอบนี้
+
+- **`reimpl/control-setup` (TUI ตั้งปุ่ม) และ `joystick.ini`** ใช้ input binding ของ Defold กับฐานข้อมูลจอยที่มากับ engine แทน ถ้าต้องการให้ผู้เล่นเปลี่ยนปุ่มเอง ทำเป็นหน้าตั้งค่าในเกมภายหลัง
+- **การสั่นจอย** ค้นชื่อ API ในไฟล์ `dmengine` 1.14.2 แล้วไม่พบ (ยังไม่ได้ยืนยันกับเอกสาร) น่าจะต้องใช้ native extension คิว `RumbleEvent` ในลอจิกยังพอร์ตครบเพื่อให้ลอจิกเหมือนเดิม แต่ฝั่ง Defold ทิ้งไป
+- **`--record-input` และ `tools/replay-check.py`** ทำหลังเกณฑ์หลักผ่าน
+- **bundle สำหรับ HTML5 มือถือ และ console** ทำหลังจบแผนนี้ และต้องทดสอบความเร็วกับความแม่นของตัวเลขแยกต่างหาก
+- **การแก้เกมเพลย์ ภาพ หรือเสียง** รอบนี้พอร์ตให้เหมือนเท่านั้น
+
+## 2. หลักการ
+
+1. **`reimpl/` เป็นต้นแบบตลอดการพอร์ต** ฐานอ้างอิงใน `tests/intent/` มาจาก `reimpl/` ห้าม `record` ทับด้วยผลจาก Defold ถ้าต้องแก้เกมเพลย์ระหว่างพอร์ต ให้แก้ที่ `reimpl/` ก่อน อัดฐานอ้างอิงเฉพาะเคสที่เปลี่ยน แล้วจึงพอร์ตการแก้นั้นตาม (เสนอให้งดแก้เกมเพลย์จนพอร์ตเสร็จ)
+2. **พอร์ตทีละไฟล์แบบ 1:1** คู่ไฟล์ `.hpp/.cpp` หนึ่งคู่เป็นโมดูล Lua หนึ่งไฟล์ชื่อเดียวกัน คงชื่อฟังก์ชัน ชื่อตัวแปร ลำดับการคำนวณ และคอมเมนต์ ไม่ออกแบบใหม่ระหว่างพอร์ต เพื่อให้ตรวจสองฝั่งเทียบกันบรรทัดต่อบรรทัดได้ การปรับเป็นสำนวน Defold ทำหลังผ่านเกณฑ์แล้ว
+3. **ลอจิกเป็น Lua ล้วน ไม่เรียก API ของ Defold** โฟลเดอร์ `defold/mappy/{core,world,scenes,app}` คู่กับ `reimpl/src/{core,world,scenes,app}` ส่วนที่เรียก Defold (`go`, `sound`, `render`, `msg`, input) อยู่ในชั้นบางๆ คู่กับ `reimpl/src/platform/` และ `main.cpp` ลอจิกชุดเดียวจึงรันได้ทั้งในเกมและในตัวรันทดสอบ headless
+4. **คงสัญญา draw list** ลอจิกส่ง `FrameDrawList` เป็นตาราง Lua 11 เลเยอร์ ชื่อฟิลด์เดิม ตัวรันทดสอบเขียนเป็น JSON รูปเดิม และตัววาดของ Defold อ่าน draw list แบบเดียวกับ `SdlRenderer`
+5. **สเต็ปคงที่ 0.0165 วินาที** (`kSimStepSec`) ลูปในเกมสะสม `dt` ของ engine แล้วเดินทีละสเต็ปแบบเดียวกับ `main.cpp` (ตัด `dt` ไว้ไม่เกิน 0.25 วินาที) ไม่ใช้ fixed update ของ Defold เพื่อให้จังหวะเหมือน `reimpl/` ทุกบิต
+6. **กฎโค้ดสะอาดใช้กับ Lua ด้วย** ห้ามคำที่อิงฮาร์ดแวร์ตาม `check_reimpl_clean_source` คำว่า `tile` อยู่ในรายการห้าม จึงไม่ใช้ component `tilemap` และไฟล์ `.tilesource` ของ Defold (ใช้ atlas หรือ texture แทน ซึ่งพอสำหรับเกมนี้)
+
+## 3. ข้อเท็จจริงของ Defold ที่ตรวจแล้ว
+
+ทดลองกับ engine 1.14.2 ในเครื่อง cloud ของ session เมื่อ 2026-12-21 ยกเว้นแถวที่ระบุว่ามาจากเอกสาร
+
+| เรื่อง | ผล | ผลต่อแผน |
+| --- | --- | --- |
+| Lua | LuaJIT 2.1 (x64) ภาษาแบบ Lua 5.1 มีโมดูล `bit` | ตัวเลขเป็น double ทั้งหมด ต้องมีตัวช่วยสำหรับจำนวนเต็ม (ข้อ 5) และเขียน MT19937 ด้วย `bit` |
+| `string.format("%.3f")` | ปัดเหมือน `std::fixed` ของ C++ (`0.0005` เป็น `0.001`, `-0.0004` เป็น `-0.000`) | เขียนตัวเลขใน trace ได้เหมือน `write_json_num` |
+| ค่าจากบรรทัดคำสั่ง | `dmengine_headless --config=mappy.x=...` แล้วอ่านด้วย `sys.get_config_string` ได้ | ตัวห่อแปลงตัวเลือกของ `reimpl/mappy` เป็น `--config` |
+| เขียนไฟล์ | `io.open` เขียนไฟล์นอกโปรเจกต์ได้ใน headless | เขียน trace JSONL ได้ตรง |
+| เวลาเปิดและปิด engine headless | ราว 0.04 วินาที | 57 เคสไม่เสียเวลากับการเปิด engine |
+| เสียง | WAV 16 บิต mono 48 kHz จาก `assets/audio/` build ผ่าน และ `sound.play` ได้ มี `sound.pause` กับ `sound.stop` | ใช้ไฟล์เสียงเดิมโดยไม่ต้องแปลง |
+| อ่านพิกเซลกลับ (จากเอกสาร Defold) | ไม่มีใน Lua มีแค่ `dmGraphics::ReadPixels` ใน C++ SDK ซึ่งต้องเขียน native extension และต้องมี build server | ตรวจภาพด้วยการจับจอใต้ Xvfb แทน (เฟส 5) |
+| หน้าต่างบน cloud | `dmengine` รันใต้ `xvfb-run` ได้ ใช้ OpenGL แบบซอฟต์แวร์ ไม่มีอุปกรณ์เสียง | จับภาพด้วย `import` (ImageMagick) ที่มีในเครื่องแล้ว |
+| อัปเดต mesh ทุกเฟรม (จากเอกสาร Defold) | สร้าง buffer ด้วย `buffer.create` แล้วใส่ด้วย `resource.set_buffer` | ใช้ทำตัววาด draw list |
+| จอย | engine มีฐานข้อมูล mapping แบบ SDL ในตัว (`builtins/input/default.gamepads`) | ไม่ต้องพอร์ต `joystick_config` |
+
+## 4. ขนาดงาน
+
+| ชั้นใน `reimpl/src/` | บรรทัด | ในแผนนี้ |
+| --- | ---: | --- |
+| `core/` | 636 | พอร์ตทั้งหมด (7 โมดูล) |
+| `world/` | 8,666 | พอร์ตทั้งหมด (15 โมดูล) |
+| `scenes/` | 5,624 | พอร์ตทั้งหมด (12 โมดูล) |
+| `app/` | 2,171 | พอร์ต `game_session`, `attract_sequence`, `input_script`, `pause_menu`, `headless_runner` (5 โมดูล) ส่วน `cli_options` แทนด้วยตัวห่อกับ `--config` และ `input_recorder` เลื่อนไปทีหลัง |
+| `platform/` | 2,778 | ไม่พอร์ต เขียนใหม่ด้วย API ของ Defold (ตัววาด เสียง input) |
+| `tui/`, `main.cpp`, `joy_setup_main.cpp` | 2,192 | ไม่พอร์ต ลูปของ `main.cpp` เขียนใหม่ใน `game.script` |
+
+รวมโมดูลลอจิกที่ต้องพอร์ต 39 โมดูล ราว 16,800 บรรทัด C++
+
+## 5. โครงสร้างไฟล์ที่เสนอ
+
+```
+defold/                     โปรเจกต์ Defold (เปิดด้วย editor ได้)
+  game.project
+  mappy/                    ลอจิก Lua ล้วน พอร์ตจาก reimpl/src (ห้ามเรียก API ของ Defold)
+    core/  world/  scenes/  app/
+    support/                ตัวช่วยตัวเลข, mt19937, ตัวเขียน JSON ของ trace
+  main/
+    main.collection         เกมจริง
+    game.script             ลูปสเต็ปคงที่ อ่าน input สั่งเสียง ส่ง draw list ให้ตัววาด
+    headless.collection     ตัวรันทดสอบ เลือกด้วย --config=bootstrap.main_collection=...
+    headless.script         รัน N สเต็ปรวดเดียวใน init() เขียน trace แล้ว sys.exit
+  render/                   render script, material และ shader ของตัววาด draw list
+  input/game.input_binding
+  generated/                สร้างจาก assets/ ด้วย sync-assets (นอก Git)
+tools/defold/
+  setup.sh env.sh smoke.sh  มีแล้ว
+  build.sh                  bob build
+  sync-assets.py            assets/ ไปเป็น defold/generated/
+  mappy-headless            ตัวห่อ รับตัวเลือกแบบ reimpl/mappy --headless แล้วเรียก dmengine_headless
+```
+
+- `defold/generated/`, `defold/build/` และ `defold/.internal/` อยู่นอก Git assets ต้นทางยังอยู่ที่ `assets/` ที่เดียว ไม่มีสำเนาใน Git
+- Defold อ้างไฟล์นอกโฟลเดอร์โปรเจกต์ไม่ได้ จึงต้องรัน `sync-assets` ก่อน build และก่อนเปิด editor ตัว sync สร้าง texture รวมพร้อมตาราง UV แผ่นตัวอักษร ไฟล์เสียงกับ sound component และสำเนา `data/*.tsv` พร้อมตรวจ digest กับ `tests/masters/assets.sha256` แบบเดียวกับ `asset-rip`
+- ตาราง `data/*.tsv` ใส่ใน bundle ด้วย `custom_resources` แล้วอ่านด้วย `sys.load_resource` ในเกม ส่วนตัวรันทดสอบอ่านจาก `--assets DIR` เมื่อระบุ เพื่อให้การทดสอบอิสระจากไฟล์สื่อทำงานเหมือนเดิม
+
+## 6. กฎการแปลง C++ เป็น Lua
+
+ความต่างระดับบิตเดียวทำให้ตำแหน่งตัวละครเพี้ยนหลายร้อยสเต็ปต่อมา ซึ่ง `intent-check` จับได้แต่หาต้นเหตุยาก จึงต้องทำตามกฎนี้ตั้งแต่บรรทัดแรก
+
+| C++ | Lua | เหตุผล |
+| --- | --- | --- |
+| `static_cast<int>(x)` จาก double | `trunc(x)` | ตัดทางศูนย์ ไม่ใช่ `math.floor` ซึ่งต่างกันเมื่อค่าติดลบ |
+| `a / b` ของ int | `idiv(a, b)` | ตัดทางศูนย์ |
+| `a % b` ของ int | `math.fmod(a, b)` | `%` ของ Lua เป็นแบบ floored ได้ผลต่างจาก C++ เมื่อติดลบ |
+| `std::lround`, `std::round` | `lround(x)` | ปัดครึ่งออกจากศูนย์ ห้ามเขียน `math.floor(x + 0.5)` เพราะผิดที่ค่าติดลบ และที่ `0.49999999999999994` |
+| `std::floor`, `std::ceil`, `std::abs`, `std::min`, `std::max` | `math.floor`, `math.ceil`, `math.abs`, `math.min`, `math.max` | ผลตรงทุกบิต |
+| `std::clamp(v, lo, hi)` | `clamp(v, lo, hi)` | Lua ไม่มีในตัว |
+| นิพจน์ double | คัดลอกตามเดิมทุกวงเล็บ | `a * b / c` กับ `a * (b / c)` ได้ double ต่างกัน ห้ามจัดรูปใหม่ |
+| `std::mt19937` (ลอจิกใช้แค่ `rng() & 1u` ตอนแมวเลือกข้าง) | `support/mt19937.lua` เขียนด้วย `bit` | ต้องผ่านเทสต์ค่า 10,000 ตัวแรกจาก seed `0x4D415050` เทียบกับ C++ |
+| struct แบบ value (`PlayerInput`, `ControlState`, คำสั่งวาด, snapshot) | สร้างตารางใหม่ทุกจุดที่ C++ คัดลอก | ตาราง Lua เป็น reference ถ้ากำหนดค่าแล้วแก้ จะไปแก้ตัวต้นฉบับด้วย |
+| ดัชนีเริ่ม 0 (`shaft`, `pair_id`, ลำดับแมว, ดัชนีที่ออกใน trace) | ตัวแปรยังเริ่ม 0 แล้ว `+1` ตอนเข้าถึงอาร์เรย์ Lua | ค่าใน trace ต้องเริ่ม 0 เหมือนเดิม |
+| `std::size_t` ที่ลบจนติดลบ | ตรวจทีละจุด | unsigned วนรอบใน C++ แต่ double ของ Lua ติดลบ |
+| `std::sort` | `table.sort` พร้อมตัวตัดสินเมื่อค่าเท่ากัน | ทั้งคู่ไม่ stable ถ้ามีค่าเท่ากัน ลำดับอาจต่างกัน |
+| วนรอบ `unordered_map` | ห้ามใช้ `pairs()` ในลอจิกที่ลำดับมีผล | ลำดับของ `pairs()` ไม่แน่นอน (ตอนนี้ลอจิกไม่ได้วน map มีแค่ฝั่ง platform) |
+| `continue` | `goto continue` | LuaJIT รองรับ `goto` |
+| ตัวเลขใน JSON | ตัวเขียนเฉพาะที่เขียนทีละฟิลด์ตาม `headless_runner.cpp` | `intent-check` แยก `true` กับ `1` และจำนวนเต็มต้องพิมพ์เป็นจำนวนเต็ม |
+
+ข้อจำกัดของ Lua 5.1 ที่ต้องระวังในไฟล์ใหญ่ เช่น `cat_actor.cpp` (1,882 บรรทัด): local ไม่เกิน 200 ตัวต่อฟังก์ชัน และ upvalue ไม่เกิน 60 ตัว ถ้าเกิน ให้รวมค่าคงที่ไว้ในตาราง
+
+## 7. ตัววาด
+
+แนวทางที่เสนอคือ**ตัววาด draw list บน mesh เดียว**
+
+- render script วาดลง render target ขนาด 224×288 ใช้ filter แบบ nearest แล้วขยายลงหน้าต่างแบบ letterbox เหมือน `letterbox_viewport` ใน `main.cpp`
+- ทุกเฟรม ตัววาดอ่าน `FrameDrawList` แล้วสร้างสี่เหลี่ยมลง buffer ของ mesh ตามลำดับเลเยอร์เดียวกับ `SdlRenderer::render_frame`: `bg_images`, `bg_doors`, `bg_trampolines`, `bg_texts`, `hud_images`, `sprites`, `fg_images`, `fg_texts`, `overlay_rects`, `overlay_images`, `overlay_texts` ไม่เปิด depth test ลำดับการวาดจึงเท่ากับลำดับใน buffer
+- เรขาคณิตคัดลอกจาก `sdl_renderer.cpp` ตรงๆ: ปัดพิกัดด้วย `lround(rel × 224)` และ `lround(rel × 288)`, การตัดภาพด้วย `frame_w`/`src_y`/`src_h`, การกลับด้าน, คีย์เฟรมกับการยืดบานประตู และแทรมโพลีนที่วาดเป็นคอลัมน์กว้าง 1 พิกเซล
+- ใช้ texture เดียว: `sync-assets` รวม PNG ใน `assets/{sprites,house,ui}` ลงแผ่นเดียว เว้นขอบกันสีซึม ใส่พิกเซลสีขาวไว้วาดสี่เหลี่ยมสีทึบ และแผ่นตัวอักษรจาก `mappy.ttf` ทุก glyph ในฟอนต์ (รวม `∞`) วาดแบบไม่ลบรอยหยักเหมือน `TTF_RenderUTF8_Solid` พร้อมตาราง UV เป็นโมดูล Lua
+- shader คูณสีของ texel กับสีของ vertex ข้อความ แทรมโพลีน และสี่เหลี่ยมใช้สีจาก draw list
+
+เหตุผลที่ไม่ใช้ game object หนึ่งตัวต่อ sprite แบบที่ Defold ใช้ทั่วไป: draw list ของเกมนี้เป็นแบบ immediate ที่สร้างใหม่ทุกเฟรม มีการตัดภาพบางส่วน (ผนังบ้าน) การยืดภาพ (บานประตู) สี่เหลี่ยมกว้าง 1 พิกเซลหลายสิบชิ้น (แทรมโพลีน) และข้อความที่ต้องแทรกระหว่างเลเยอร์ภาพ ซึ่ง sprite กับ label ของ Defold ทำได้ไม่ตรง หรือต้องจัดลำดับ z ข้ามชนิด component ตัววาดบน mesh คงความเป็น 1:1 กับ `SdlRenderer` และเทียบพิกเซลกันได้ ถ้าต่อไปอยากแก้ฉากด้วย editor ค่อยย้ายบางส่วนไปเป็น game object
+
+## 8. เสียง
+
+- `sync-assets` คัดลอก `assets/audio/*.wav` และสร้าง game object ที่มี sound component หนึ่งตัวต่อไฟล์ (21 ไฟล์) พร้อม component แบบวนซ้ำสำหรับ `bgm_main` และ `bgm_main_hurry` ซึ่งเป็นสองไฟล์เดียวที่ลอจิกสั่ง `loop:`
+- แปลงคำสั่งจาก `drain_sfx` แบบเดียวกับ `dispatch_audio_event` ใน `main.cpp`: `name` เล่นครั้งเดียว, `loop:name` เล่นวน, `stop:name` หยุดไฟล์นั้น, `stop_all` หยุดทั้งหมด และหยุดทั้งหมดเมื่อออกจากโหมด attract
+- เมนู Pause หยุดเสียงชั่วคราวด้วย `sound.pause`
+- เกณฑ์ตรวจเสียงอยู่ที่ระดับเหตุการณ์ (`sfx` ใน intent) เหมือน `reimpl/` ไม่เทียบรูปคลื่น
+
+## 9. Input
+
+- `input/game.input_binding` ผูกคีย์ตามตาราง "ปุ่มควบคุม" ใน `reimpl/README.md`: `1`/`Enter`/`Keypad Enter`, `←`/`→`/`A`/`D`, `Space`/`Z`/`Ctrl ซ้าย`, `↑`/`↓`/`W`/`S` ในเมนู Pause, `R`, `N`/`Tab`, `L`, `Esc` และปุ่มจอย (D-pad, ก้านซ้าย, Start, ปุ่มหน้า)
+- `game.script` เก็บสถานะกดค้างเป็น `ControlState` แล้วคำนวณ `compute_step_events(prev, curr)` ทุกสเต็ป รวมการกันปุ่มค้างข้ามเมนู (`suppress_start1_until_release`, `suppress_door_until_release`) แบบเดียวกับ `main.cpp`
+- deadzone ของก้านใช้ค่าเริ่มต้นเดียวกับ `reimpl/`
+
+## 10. สัญญากับเครื่องมือทดสอบ
+
+`tools/defold/mappy-headless` รับตัวเลือกชุดเดียวกับ `reimpl/mappy --headless` แล้วเรียก `dmengine_headless` กับ build ใน `defold/build/default/` โดยส่งค่าเป็น `--config=mappy.*` และเลือก `headless.collection` เป็นจุดเริ่ม exit code เหมือนเดิม (0 สำเร็จ, 2 ผิดพลาด)
+
+| ตัวเลือก | ผู้เรียก | ฝั่ง Defold |
+| --- | --- | --- |
+| `--headless N` | ทุกตัว | รัน N สเต็ปรวดเดียวใน `init()` แล้ว `sys.exit(0)` ไม่รอเวลาจริง |
+| `--input FILE` | ทุกตัว | อ่านด้วย `io.open` บรรทัดละ `สเต็ป ปุ่ม press\|release` |
+| `--trace-intent FILE` | `intent-check` | state หลังสเต็ป, draw และ sfx |
+| `--trace-state FILE` | `transition-matrix`, `check_trace_state` | state ก่อนสเต็ปและ sfx |
+| `--cat-choices FILE` | เคสที่ตรึงการเลือกข้างของแมว | อ่านด้วย `io.open` |
+| `--round N` | เคส `name-entry` แบบพิเศษใน `tools/lib/intent_baseline.py` (`--round 2`) | |
+| `--scene NAME` | ใช้ตอนพัฒนา เริ่มที่ฉากใดก็ได้ (เครื่องมือทดสอบไม่ได้ใช้) | |
+| `--assets DIR` | การทดสอบอิสระจากไฟล์สื่อ | อ่าน `data/*.tsv` จาก DIR |
+| env `MAPPY_TEST_POKE`, `MAPPY_TEST_SUBSTEPS` | เคสที่ตั้งค่ากลางการเล่น | ตัวห่อส่งต่อเป็น `--config` ต้องพอร์ตคำสั่ง poke ครบทุกชนิดใน `parse_test_pokes` |
+| `--dump-frames` | `tools/lib/av_trace.py` (ใช้โดย `pixel-diff` และการเทียบภาพของเคสใน `tools/lib/cases.py`) | ทำไม่ได้ใน headless เพราะไม่มีการวาดจริง ใช้ภาพนิ่งตามเฟส 5 แทน |
+
+เครื่องมือที่ต้องแก้: `tests/check_trace_state.py` ใช้พาธ `reimpl/mappy` ตายตัว ต้องเพิ่ม `--program` ส่วน `tools/intent-check.py` และ `tools/transition-matrix.py` รับ `--program` อยู่แล้ว
+
+## 11. ลำดับงาน
+
+### เฟส 0: เตรียมโครงและพิสูจน์จุดเสี่ยง
+
+- สร้าง `defold/` (`game.project`, collection ว่าง), `tools/defold/build.sh` และ `mappy-headless` ที่รับตัวเลือกครบแต่ยังเขียน trace ว่าง
+- `support/`: `trunc`, `idiv`, `lround`, `clamp`, MT19937 และตัวเขียน JSON พร้อมเทสต์หน่วยที่รันใน `dmengine_headless` (`tests/check_defold_support.py`) รวมการเทียบ MT19937 กับ C++ 10,000 ค่า
+- ทดลองตัววาด: mesh กับ render target 224×288 วาดภาพหนึ่งชิ้นและข้อความหนึ่งบรรทัดใต้ Xvfb จับภาพด้วย `import` แล้วเทียบกับภาพเดียวกันจาก `reimpl/mappy --dump-frames`
+- **เสร็จเมื่อ** เทสต์หน่วยผ่าน และภาพทดลองตรงทุกพิกเซล หรือรู้สาเหตุที่ไม่ตรงพร้อมทางแก้
+
+### เฟส 1: แกนและตัวรันทดสอบ
+
+- พอร์ต `core/` ทั้งหมด (`constants`, `draw_commands`, `hud`, `scene` กับ `SceneSequence`, `control_events`, `input`, `rumble_events`), `app/input_script`, `app/attract_sequence`, โครงของ `app/game_session` และตัวรัน headless (snapshot, ตัวเขียน trace ทั้งสองแบบ, ตัวอ่าน poke)
+- **เสร็จเมื่อ** trace ของ Defold มีสคีมาตรงกับ C++ ตรวจด้วย `check_trace_state.py --program` แม้ค่ายังไม่ตรง
+
+### เฟส 2: ฉาก attract ที่ไม่มีบ้าน
+
+- `sprite_test_scene`, `boot_self_test_scene`, `title_scene`, `starring_scene`
+- **เสร็จเมื่อ** `intent-check verify idle --program tools/defold/mappy-headless` ตรงถึงสเต็ป 1564 และต่างครั้งแรกที่สเต็ป 1565 ซึ่งเป็นจุดเริ่มฉาก how-to (สเต็ป = เฟรมของ master ลบ 410)
+
+### เฟส 3: โลกของบ้าน
+
+- พอร์ตจากล่างขึ้นบนตามลำดับ include: `mansion_layout`, `camera`, `door`, `trampoline`, `trap_floor`, `bell`, `microwave`, `item_system`, `round_difficulty`, `cat_side_script`, `demo_cat_script`, `mappy_actor`, `cat_actor`, `gosenzo_actor`, `mansion_world` แล้วจึง `howto_scene`, `demo_script`, `play_scene` (โหมดสาธิต) และ `top5_scene`
+- **เสร็จเมื่อ** `idle` ตรงครบ 5,902 สเต็ป (how-to สเต็ป 1565–3221, เดโมและ TOP 5 สเต็ป 3222–5901)
+
+### เฟส 4: การเล่นจริง
+
+- `credit_scene`, `story_intro_scene`, `play_scene` (โหมดเล่น), `bonus_round_scene`, `name_entry_scene`, ลอจิกของ `pause_menu`, `game_session` ฉบับเต็ม และคำสั่ง poke ทุกชนิด
+- **เสร็จเมื่อ** `intent-check verify --all --program tools/defold/mappy-headless` ผ่าน 57/57 และ `transition-matrix.py check --program tools/defold/mappy-headless` ผ่านครบ
+
+### เฟส 5: เกมในหน้าต่าง
+
+- ตัววาดเต็มรูป (ข้อ 7), เสียง (ข้อ 8), input (ข้อ 9), ลูปสเต็ปคงที่, overlay ของเมนู Pause, ปุ่มลัด `R`/`N`/`L`/`Esc`, การขยายหน้าต่างกับ letterbox
+- ตรวจภาพด้วยโหมดภาพนิ่ง: เดินถึงสเต็ป S แล้วหยุดเดินแต่ยังวาดต่อ จับจอใต้ Xvfb แล้วเทียบกับเฟรม S ของ `reimpl/mappy --dump-frames` ชุดตัวอย่างมีอย่างน้อยหนึ่งภาพต่อชนิดคำสั่งวาดและต่อฉาก: บูต, ไตเติล, starring, how-to ทุกหัวข้อ, เดโม, TOP 5, เล่นจริง, โบนัส, ใส่ชื่อ และเมนู Pause
+- เฟสนี้เริ่มคู่ขนานกับเฟส 2–4 ได้หลังจบเฟส 1 เพราะใช้แค่ draw list
+- **เสร็จเมื่อ** ภาพนิ่งทุกภาพตรงทุกพิกเซล และเจ้าของงานลองเล่นบนเครื่องที่มีจอ (คีย์บอร์ด จอย เสียง) แล้วยอมรับ
+
+### เฟส 6: ประตูตรวจประจำวันและเอกสาร
+
+- `make test-defold`: build, เทสต์หน่วย, กฎโค้ดสะอาดของ Lua, `intent-check` 57/57, transition matrix และภาพนิ่ง (เมื่อมี Xvfb)
+- `defold/README.md`, อัปเดต `docs/setup.md`, roadmap และ handoff
+- ทางเลือก: bundle เป็นโปรแกรมสำหรับ Linux, Windows และ macOS ด้วย `bob bundle`
+
+## 12. การวัดความคืบหน้า
+
+| ตัวนับ | วัดอย่างไร | เป้า |
+| --- | --- | --- |
+| สเต็ปที่ตรง | รวมสเต็ปที่ตรงก่อนจุดต่างแรกของทุกเคส จาก `intent-check verify --all --program tools/defold/mappy-headless` | 149,745 |
+| เคสที่ผ่าน | จากคำสั่งเดียวกัน | 57 |
+| โมดูลที่พอร์ต | โมดูลลอจิกที่มีไฟล์ Lua แล้ว | 39 |
+| ภาพนิ่งที่ตรง | จากชุดภาพนิ่งของเฟส 5 | ครบชุด |
+
+## 13. ความเสี่ยงและการรับมือ
+
+| ความเสี่ยง | การรับมือ |
+| --- | --- |
+| ผลทศนิยมต่างระหว่าง C++ กับ LuaJIT | ทั้งคู่ใช้ double ตามมาตรฐาน IEEE 754 และลอจิกใช้แค่ `floor`/`ceil`/`round`/`lround`/`abs`/`min`/`max`/`clamp` ซึ่งได้ผลตรงทุกบิต (ไม่มี `sqrt` หรือฟังก์ชันตรีโกณ) คัดลอกนิพจน์ตามเดิม ตรวจบนเครื่อง x86-64 เท่านั้น เพราะบน ARM64 คอมไพเลอร์อาจรวมคูณบวกเป็นคำสั่งเดียว (FMA) ทำให้แม้ C++ เองก็ได้ผลต่างจากฐานอ้างอิง |
+| ดัชนีเริ่ม 0 กับ 1 คลาดกัน | กฎในข้อ 6 และ `intent-check` ชี้ฟิลด์แรกที่ต่าง |
+| ความหมายของจำนวนเต็ม (หาร มอดูโล แปลงชนิด unsigned) | ตัวช่วยใน `support/` และรายการตรวจในข้อ 6 ทุกครั้งที่รีวิว |
+| MT19937 ไม่ตรง | เทสต์หน่วยเทียบ 10,000 ค่าแรกในเฟส 0 |
+| ตรวจภาพไม่ได้ทุกเฟรมเพราะไม่มี API อ่านพิกเซล | ภาพนิ่งใต้ Xvfb ครอบคลุมทุกชนิดคำสั่งวาด ส่วนความถูกต้องรายสเต็ปมาจาก intent ซึ่งตรวจ draw list ทุกสเต็ป ถ้ายังไม่พอ ค่อยเพิ่ม native extension |
+| ตัวอักษรไม่ตรงกับ SDL_ttf | ภาพนิ่งที่มีข้อความมาก (หน้าทดสอบตัวเอง, TOP 5, ใส่ชื่อ) ถ้าไม่ตรง ให้สร้างแผ่นตัวอักษรด้วย SDL_ttf เอง |
+| `reimpl/` เปลี่ยนระหว่างพอร์ต | งดแก้เกมเพลย์ หรือแก้ `reimpl/` ก่อนแล้วพอร์ตตามพร้อมอัดฐานอ้างอิงเฉพาะเคส |
+| คำต้องห้ามชนกับศัพท์ของ Defold (`tile`, `frames`) | ตรวจเฉพาะไฟล์ Lua ของลอจิก และไม่ใช้ `tilemap`/`.tilesource` |
+| ข้อจำกัด local และ upvalue ของ Lua 5.1 ในไฟล์ใหญ่ | รวมค่าคงที่ไว้ในตาราง |
+| คนเปิด editor โดยยังไม่ได้ sync assets | `build.sh` เรียก `sync-assets` ก่อนเสมอ และ `defold/README.md` บอกขั้นตอน |
+
+## 14. เรื่องที่ขอให้เจ้าของงานตัดสิน
+
+1. วางโปรเจกต์ไว้ที่ `defold/` ตรงรากของ repo (เสนอ)
+2. ตัววาดบน mesh ตามข้อ 7 (เสนอ) หรือ game object หนึ่งตัวต่อ sprite
+3. ตรวจภาพด้วยภาพนิ่งใต้ Xvfb (เสนอ) หรือเพิ่ม native extension อ่านพิกเซลเพื่อใช้ `pixel-diff` ได้ทุกเฟรม ซึ่งต้องอนุญาต build server ของ Defold หรือตั้ง build server เองด้วย Docker
+4. ตัด TUI ตั้งปุ่ม การสั่นจอย และ `--record-input` ออกจากรอบนี้ (เสนอ)
+5. งดแก้เกมเพลย์ใน `reimpl/` ระหว่างพอร์ต (เสนอ)
+6. หลังพอร์ตเสร็จ จะดูแล `reimpl/` (C++) ต่อคู่กัน หรือหยุดไว้ที่ tag (ตัดสินตอนจบเฟส 6)
+7. แก้บรรทัดท้าย `AGENTS.md` ที่ยังให้ทำงานบนสาขา `reimpl` ซึ่งลบไปแล้ว ให้เป็นสาขาที่ใช้จริง (`main` และ `defold`)

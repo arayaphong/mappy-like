@@ -19,6 +19,31 @@
 
 ## บันทึก
 
+### 2026-12-21: เขียนแผนพอร์ต `reimpl/` ไป Defold
+
+**สาขาและ commit ล่าสุด** `defold` ที่ `76879e4` (ยังไม่ push)
+**ทำอะไรไป**
+- เขียน `docs/defold-port-plan.md` (สถานะร่าง รออนุมัติ): เป้าหมายและเกณฑ์ผ่าน, หลักการ (`reimpl/` เป็นต้นแบบ, พอร์ต 1:1, ลอจิก Lua ล้วน, คงสัญญา draw list, สเต็ปคงที่ 0.0165 วินาที), ข้อเท็จจริงของ Defold ที่ทดลองแล้ว, ขนาดงาน (39 โมดูล ราว 16,800 บรรทัด), โครงไฟล์ `defold/`, กฎแปลง C++ เป็น Lua, ตัววาด draw list บน mesh, เสียง, input, สัญญากับเครื่องมือทดสอบผ่านตัวห่อ `tools/defold/mappy-headless`, เฟส 0–6 พร้อมเกณฑ์เสร็จ, ตัวนับความคืบหน้า, ความเสี่ยง และ 7 เรื่องที่ขอให้เจ้าของงานตัดสิน
+- เพิ่มหัวข้อ G ใน `docs/roadmap.md` ชี้ไปที่แผน
+**ตรวจแล้ว**
+- `make reimpl` แล้ว `make test-intent` บนฐาน `dad6e7a`: ผ่านทั้ง 5 ด่าน (57/57 เคส 149,745 สเต็ป, 72 วินาที)
+- ทดลองกับ engine 1.14.2 (โปรเจกต์ทิ้งใน scratchpad ไม่ได้ commit): LuaJIT 2.1 แบบ Lua 5.1 มี `bit`, `string.format("%.3f")` ปัดเหมือน C++, `--config=mappy.x=...` อ่านด้วย `sys.get_config_string` ได้, `io.open` เขียนไฟล์ได้, engine headless เปิดถึงปิดราว 0.04 วินาที, WAV 48 kHz mono 16 บิตจาก `assets/audio/` build และเล่นได้ (มี `sound.pause`)
+- จากเอกสาร Defold (Context7): ไม่มี API อ่านพิกเซลใน Lua (มีแค่ `dmGraphics::ReadPixels` ใน C++ SDK), mesh อัปเดตทุกเฟรมด้วย `resource.set_buffer` ได้
+- ตารางในเอกสารแผนมีจำนวนคอลัมน์ตรงกันทุกแถว (ตรวจด้วยสคริปต์)
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- แผนยังไม่ได้รับอนุมัติ ยังไม่ได้เริ่มเฟส 0
+- ยังไม่ได้ทดลองตัววาดบน mesh, การจับภาพใต้ Xvfb และ MT19937 ใน Lua (อยู่ในเฟส 0)
+- เรื่องไม่มี API สั่นจอยมาจากการค้นชื่อในไฟล์ `dmengine` เท่านั้น ยังไม่ได้ยืนยันกับเอกสาร
+- ยังไม่ push สาขา `defold`
+**ข้อควรรู้**
+- `tests/check_trace_state.py` ใช้พาธ `reimpl/mappy` ตายตัว ต้องเพิ่ม `--program` ก่อนใช้กับ Defold ส่วน `intent-check.py` และ `transition-matrix.py` รับ `--program` แล้ว
+- `--round` ถูกใช้โดยเครื่องมือทดสอบแค่ในเคส `name-entry` แบบพิเศษ (`tools/lib/intent_baseline.py`) ส่วน `--scene` ไม่มีเครื่องมือทดสอบใช้
+- ลอจิกเกมใช้สุ่มที่เดียวคือ `rng() & 1u` ของ `std::mt19937` (seed `0x4D415050`) ตอนแมวเลือกข้าง
+- กฎโค้ดสะอาดห้ามคำว่า `tile` จึงไม่ควรใช้ `tilemap`/`.tilesource` ของ Defold ในโค้ดเกม
+**งานถัดไป** รอเจ้าของงานตัดสิน 7 เรื่องในหัวข้อ 14 ของแผน แล้วเริ่มเฟส 0
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-21, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-21: เตรียมเครื่องมือ Defold บนสาขา `defold`
 
 **สาขาและ commit ล่าสุด** `defold` ที่ `160c4f2` (ยังไม่ push)

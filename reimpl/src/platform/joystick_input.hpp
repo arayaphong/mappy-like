@@ -26,6 +26,8 @@ struct EvaluatedJoyActions {
     std::array<bool, kJoyActionCount> active{};
     ControlState controls{};
     WindowShortcutState shortcuts{};
+    bool menu_up = false;
+    bool menu_down = false;
 };
 
 struct RawJoystickSnapshot {
@@ -53,10 +55,16 @@ public:
         const JoyProfile& profile,
         const RawJoystickSnapshot& snap,
         const JoyBinding& auto_dpad_left = JoyBinding{JoyBindKind::Hat, 0, JoyHatDir::Left, 1},
-        const JoyBinding& auto_dpad_right = JoyBinding{JoyBindKind::Hat, 0, JoyHatDir::Right, 1});
+        const JoyBinding& auto_dpad_right = JoyBinding{JoyBindKind::Hat, 0, JoyHatDir::Right, 1},
+        const JoyBinding& auto_dpad_up = JoyBinding{JoyBindKind::Hat, 0, JoyHatDir::Up, 1},
+        const JoyBinding& auto_dpad_down = JoyBinding{JoyBindKind::Hat, 0, JoyHatDir::Down, 1},
+        const JoyBinding& auto_axis_up = JoyBinding{JoyBindKind::Axis, 1, JoyHatDir::Up, -1},
+        const JoyBinding& auto_axis_down = JoyBinding{JoyBindKind::Axis, 1, JoyHatDir::Up, 1});
 
 private:
     std::array<std::array<bool, 2>, kJoyActionCount> latch_{};
+    bool menu_axis_up_latch_ = false;
+    bool menu_axis_down_latch_ = false;
 };
 
 // Captures the next fresh button/hat/axis activation relative to the resting baseline.
@@ -123,6 +131,10 @@ private:
         bool has_rumble = false;
         JoyBinding auto_dpad_left{JoyBindKind::Hat, 0, JoyHatDir::Left, 1};
         JoyBinding auto_dpad_right{JoyBindKind::Hat, 0, JoyHatDir::Right, 1};
+        JoyBinding auto_dpad_up{JoyBindKind::Hat, 0, JoyHatDir::Up, 1};
+        JoyBinding auto_dpad_down{JoyBindKind::Hat, 0, JoyHatDir::Down, 1};
+        JoyBinding auto_axis_up{JoyBindKind::Axis, 1, JoyHatDir::Up, -1};
+        JoyBinding auto_axis_down{JoyBindKind::Axis, 1, JoyHatDir::Up, 1};
         ControllerHintMap hints;
         JoyProfile fallback_preset;
     };

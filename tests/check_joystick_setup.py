@@ -736,6 +736,368 @@ int main(int argc, char** argv) {
         check(run.returncode == 0, f"joystick unit harness exit code == 0 (got {run.returncode})")
 
 
+def img_pkg_flags(kind):
+    has_sdl_img = subprocess.run(["pkg-config", "--exists", "SDL2_image"]).returncode == 0
+    pkgs = ["sdl2", "SDL2_ttf", "SDL2_image" if has_sdl_img else "libpng"]
+    proc = subprocess.run(["pkg-config", kind, *pkgs], capture_output=True, text=True, check=True)
+    flags = shlex.split(proc.stdout)
+    if kind == "--cflags" and has_sdl_img:
+        flags.append("-DHAVE_SDL2_IMAGE=1")
+    return flags
+
+
+def run_pause_menu_harness():
+    harness_src = r"""
+#include "app/game_session.hpp"
+#include "app/pause_menu.hpp"
+#include "core/constants.hpp"
+#include "core/hud.hpp"
+#include "platform/joystick_input.hpp"
+#include "platform/keyboard_input.hpp"
+#include "platform/sdl_renderer.hpp"
+
+#include <SDL.h>
+#include <SDL_ttf.h>
+
+#include <cassert>
+#include <cmath>
+#include <cstdint>
+#include <iostream>
+#include <string>
+#include <vector>
+
+using namespace mappy;
+
+namespace {
+
+int g_failures = 0;
+
+void expect(bool cond, const std::string& msg) {
+    std::cout << (cond ? "[ok] " : "[FAIL] ") << msg << "\n";
+    if (!cond) {
+        ++g_failures;
+    }
+}
+
+Uint32 read_pixel(SDL_Surface* surf, int x, int y) {
+    const auto* row = static_cast<const uint8_t*>(surf->pixels) + y * surf->pitch;
+    return reinterpret_cast<const uint32_t*>(row)[x];
+}
+
+void test_pause_menu_logic_and_draw_commands() {
+    PauseMenu menu;
+    FrameDrawList closed_list;
+    menu.append_draw_commands(closed_list);
+    expect(!menu.is_open() &&
+               closed_list.overlay_rects.empty() &&
+               closed_list.overlay_images.empty() &&
+               closed_list.overlay_texts.empty(),
+           "closed PauseMenu emits no overlay draw commands");
+
+    menu.open();
+    expect(menu.is_open() && menu.selected() == PauseItem::Resume,
+           "PauseMenu::open resets selection to Resume");
+
+    PauseMenuInput both{true, true, false, false};
+    expect(menu.handle_input(both) == PauseAction::None && menu.selected() == PauseItem::Resume,
+           "simultaneous up and down keeps PauseMenu selection unchanged");
+
+    PauseMenuInput down{false, true, false, false};
+    PauseMenuInput up{true, false, false, false};
+    PauseMenuInput confirm{false, false, true, false};
+    PauseMenuInput cancel{false, false, false, true};
+
+    menu.handle_input(down);
+    expect(menu.selected() == PauseItem::EndGame, "down moves Resume -> EndGame");
+    menu.handle_input(down);
+    expect(menu.selected() == PauseItem::Quit, "down moves EndGame -> Quit");
+    menu.handle_input(down);
+    expect(menu.selected() == PauseItem::Resume, "down wraps Quit -> Resume");
+    menu.handle_input(up);
+    expect(menu.selected() == PauseItem::Quit, "up wraps Resume -> Quit");
+    menu.handle_input(up);
+    expect(menu.selected() == PauseItem::EndGame, "up moves Quit -> EndGame");
+
+    FrameDrawList open_list;
+    menu.append_draw_commands(open_list);
+    expect(open_list.overlay_rects.size() == 10,
+           "PauseMenu emits backdrop, fill, and 8 border rects");
+    expect(open_list.overlay_rects.size() >= 2 &&
+               open_list.overlay_rects[0].color.a == 150 &&
+               std::abs(open_list.overlay_rects[0].rel_y - 16.0 / kRefH) < 1e-6 &&
+               open_list.overlay_rects[1].color.a == 232,
+           "PauseMenu backdrop dims playfield and dialog fill uses translucent dark box");
+    expect(open_list.overlay_images.size() == 1 &&
+               open_list.overlay_images[0].image == "ui/life_badge" &&
+               std::abs(open_list.overlay_images[0].rel_x - 68.0 / kRefW) < 1e-6 &&
+               std::abs(open_list.overlay_images[0].rel_y - (19.0 * 8.0 - 4.0) / kRefH) < 1e-6,
+           "PauseMenu draws life_badge cursor at selected row");
+    expect(open_list.overlay_texts.size() == 4 &&
+               open_list.overlay_texts[0].text == "\xE2\x94\x80\xE2\x94\x80 PAUSED \xE2\x94\x80\xE2\x94\x80" &&
+               open_list.overlay_texts[0].color == colors::kRed &&
+               open_list.overlay_texts[1].text == "RESUME" &&
+               open_list.overlay_texts[1].color == colors::kIceWhite &&
+               open_list.overlay_texts[2].text == "END GAME" &&
+               open_list.overlay_texts[2].color == colors::kYellow &&
+               open_list.overlay_texts[3].text == "QUIT" &&
+               open_list.overlay_texts[3].color == colors::kIceWhite,
+           "PauseMenu draws red header, yellow selected item, and ice-white unselected items");
+
+    expect(menu.handle_input(cancel) == PauseAction::Resume && !menu.is_open(),
+           "cancel (Esc) resumes and closes PauseMenu from EndGame");
+
+    menu.open();
+    expect(menu.selected() == PauseItem::Resume, "re-opening PauseMenu resets selection to Resume");
+    expect(menu.handle_input(confirm) == PauseAction::Resume && !menu.is_open(),
+           "confirm on Resume returns PauseAction::Resume and closes menu");
+
+    menu.open();
+    menu.handle_input(down);
+    expect(menu.handle_input(confirm) == PauseAction::EndGame && !menu.is_open(),
+           "confirm on EndGame returns PauseAction::EndGame and closes menu");
+
+    menu.open();
+    menu.handle_input(up);
+    expect(menu.handle_input(confirm) == PauseAction::Quit && !menu.is_open(),
+           "confirm on Quit returns PauseAction::Quit and closes menu");
+}
+
+void test_menu_navigation_signals() {
+    KeyboardInput kb;
+    kb.handle_key(SDLK_UP, true);
+    expect(kb.evaluate().menu_up && !kb.evaluate().menu_down, "SDLK_UP sets keyboard menu_up");
+    kb.clear();
+    kb.handle_key(SDLK_KP_8, true);
+    expect(kb.evaluate().menu_up, "SDLK_KP_8 sets keyboard menu_up");
+    kb.clear();
+    kb.handle_key(SDLK_w, true);
+    expect(kb.evaluate().menu_up, "SDLK_w sets keyboard menu_up when unbound");
+    kb.clear();
+    kb.handle_key(SDLK_DOWN, true);
+    expect(kb.evaluate().menu_down, "SDLK_DOWN sets keyboard menu_down");
+    kb.clear();
+    kb.handle_key(SDLK_KP_2, true);
+    expect(kb.evaluate().menu_down, "SDLK_KP_2 sets keyboard menu_down");
+    kb.clear();
+    kb.handle_key(SDLK_s, true);
+    expect(kb.evaluate().menu_down, "SDLK_s sets keyboard menu_down when unbound");
+
+    KeyboardConfig custom_kb;
+    custom_kb.assign_binding(JoyAction::P1Button, 0, KeyBinding{SDLK_w});
+    custom_kb.assign_binding(JoyAction::P1Left, 0, KeyBinding{SDLK_UP});
+    custom_kb.assign_binding(JoyAction::NextScene, 0, KeyBinding{SDLK_s});
+    kb.set_config(custom_kb);
+    kb.handle_key(SDLK_w, true);
+    expect(!kb.evaluate().menu_up && kb.evaluate().controls.p1_button,
+           "bound SDLK_w triggers action and suppresses keyboard menu_up");
+    kb.clear();
+    kb.handle_key(SDLK_UP, true);
+    expect(!kb.evaluate().menu_up && kb.evaluate().controls.p1_left,
+           "bound SDLK_UP triggers action and suppresses keyboard menu_up");
+    kb.clear();
+    kb.handle_key(SDLK_s, true);
+    expect(!kb.evaluate().menu_down && kb.evaluate().shortcuts.next_scene,
+           "bound SDLK_s triggers action and suppresses keyboard menu_down");
+
+    JoyProfile profile;
+    profile.deadzone = 0.30;
+    JoyProfileEvaluator eval;
+    RawJoystickSnapshot snap;
+    snap.connected = true;
+    snap.hats = {SDL_HAT_UP};
+    snap.axes = {0, 0};
+    expect(eval.evaluate(profile, snap).menu_up, "unbound hat0:up sets joystick menu_up");
+    snap.hats = {SDL_HAT_DOWN};
+    expect(eval.evaluate(profile, snap).menu_down, "unbound hat0:down sets joystick menu_down");
+
+    snap.hats = {SDL_HAT_CENTERED};
+    snap.axes = {0, -12000};
+    expect(eval.evaluate(profile, snap).menu_up, "axis1 negative past deadzone sets menu_up");
+    snap.axes = {0, -8000};
+    expect(eval.evaluate(profile, snap).menu_up, "axis1 negative holds menu_up within hysteresis band");
+    snap.axes = {0, -5000};
+    expect(!eval.evaluate(profile, snap).menu_up, "axis1 negative releases menu_up below hysteresis band");
+
+    snap.axes = {0, 12000};
+    expect(eval.evaluate(profile, snap).menu_down, "axis1 positive past deadzone sets menu_down");
+    snap.axes = {0, 5000};
+    expect(!eval.evaluate(profile, snap).menu_down, "axis1 positive releases menu_down below hysteresis band");
+
+    profile.assign_binding(JoyAction::P1Button, 0, JoyBinding{JoyBindKind::Hat, 0, JoyHatDir::Up, 1});
+    profile.assign_binding(JoyAction::NextScene, 0, JoyBinding{JoyBindKind::Axis, 1, JoyHatDir::Up, -1});
+    snap.hats = {SDL_HAT_UP};
+    snap.axes = {0, -15000};
+    const EvaluatedJoyActions bound_joy = eval.evaluate(profile, snap);
+    expect(!bound_joy.menu_up && bound_joy.controls.p1_button && bound_joy.shortcuts.next_scene,
+           "bound hat0:up and axis1:- suppress automatic joystick menu_up");
+}
+
+void test_game_session_pause_and_end_game(const std::filesystem::path& assets_dir) {
+    GameSession session;
+    std::string err;
+    expect(session.init(assets_dir, err), "GameSession::init succeeds: " + err);
+    expect(!session.can_pause() && !session.should_start_open_pause(),
+           "cannot pause during Attract mode");
+
+    expect(session.seek_scene("credit") && !session.can_pause(),
+           "cannot pause during Credit mode");
+    expect(session.seek_scene("story-intro") && !session.can_pause(),
+           "cannot pause during StoryIntro mode");
+
+    expect(session.seek_scene("play") && session.can_pause() && session.should_start_open_pause(),
+           "can pause during normal Play mode");
+
+    session.test_play_scene().test_world().hud().score_1up = 25000;
+    session.test_play_scene().test_world().hud().high_score = 25000;
+    session.end_current_game();
+    std::vector<std::string> sfx;
+    session.drain_sfx(sfx);
+    bool saw_stop_all = false;
+    for (const std::string& s : sfx) {
+        if (s == "stop_all") {
+            saw_stop_all = true;
+        }
+    }
+    expect(std::string(session.mode_name()) == "credit" && session.high_score() == 25000 && saw_stop_all,
+           "end_current_game returns to Credit mode, keeps high score, and queues stop_all");
+
+    // Round 11 Bonus Round secret sequence (Door x3 -> Start x3) bypasses Start-to-Pause cleanly.
+    session.set_start_round(11);
+    expect(session.seek_scene("bonus") && session.can_pause(), "can pause during Bonus Round");
+    ControlStepEvents idle;
+    int guard = 0;
+    while (std::string(session.play_scene().bonus_scene().phase_name()) != "bonus_playing" && guard < 600) {
+        session.step(kSimStepSec, idle);
+        ++guard;
+    }
+    expect(std::string(session.play_scene().bonus_scene().phase_name()) == "bonus_playing",
+           "Bonus Round 11 reaches bonus_playing phase");
+
+    auto tap_door = [&]() {
+        ControlStepEvents press;
+        press.p1_door_pressed = true;
+        session.step(kSimStepSec, press);
+        session.step(kSimStepSec, idle);
+    };
+    auto tap_start = [&]() {
+        ControlStepEvents press;
+        press.start1_pressed = true;
+        session.step(kSimStepSec, press);
+        session.step(kSimStepSec, idle);
+    };
+
+    tap_door();
+    tap_door();
+    expect(session.should_start_open_pause(), "Start still pauses after 2 door presses in Bonus Round");
+    tap_door();
+    expect(!session.should_start_open_pause() && session.can_pause(),
+           "Start bypasses Pause after 3 door presses in Bonus Round while Esc can still pause");
+    tap_start();
+    expect(!session.should_start_open_pause(), "Start still bypasses Pause after secret Start 1/3");
+    tap_start();
+    expect(!session.should_start_open_pause(), "Start still bypasses Pause after secret Start 2/3");
+    tap_start();
+    expect(session.should_start_open_pause(), "Start resumes opening Pause once 6-press secret is complete");
+
+    session.test_play_scene().test_bonus_scene().test_pop_red_balloons(5, false);
+    const int bonus_hi = session.play_scene().high_score();
+    session.end_current_game();
+    expect(std::string(session.mode_name()) == "credit" && session.high_score() == std::max(25000, bonus_hi),
+           "end_current_game from Bonus Round transitions to Credit preserving high score");
+}
+
+void test_offscreen_pause_render(const std::filesystem::path& assets_dir) {
+    GameSession session;
+    std::string err;
+    if (!session.init(assets_dir, err)) {
+        expect(false, "offscreen render GameSession::init failed: " + err);
+        return;
+    }
+    session.seek_scene("play");
+    FrameDrawList draw_list;
+    session.collect_draw_commands(draw_list);
+    PauseMenu menu;
+    menu.open();
+    menu.append_draw_commands(draw_list);
+
+    SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormat(0, 224, 288, 32, SDL_PIXELFORMAT_ARGB8888);
+    expect(surface != nullptr, "create 224x288 offscreen surface");
+    if (!surface) {
+        return;
+    }
+    SDL_Renderer* renderer = SDL_CreateSoftwareRenderer(surface);
+    expect(renderer != nullptr, "create SDL software renderer");
+    if (!renderer) {
+        SDL_FreeSurface(surface);
+        return;
+    }
+    {
+        SdlRenderer sdl_renderer;
+        expect(sdl_renderer.init(renderer, assets_dir, err), "SdlRenderer::init succeeds on software renderer: " + err);
+        const SDL_Rect viewport{0, 0, 224, 288};
+        sdl_renderer.render_frame(viewport, draw_list);
+
+        SDL_PixelFormat* fmt = surface->format;
+        const Uint32 outer_px = read_pixel(surface, 40, 84);
+        const Uint32 inner_px = read_pixel(surface, 42, 86);
+        uint8_t r = 0, g = 0, b = 0;
+        SDL_GetRGB(outer_px, fmt, &r, &g, &b);
+        expect(r == colors::kBlue.r && g == colors::kBlue.g && b == colors::kBlue.b,
+               "rendered outer border pixel matches kBlue");
+        SDL_GetRGB(inner_px, fmt, &r, &g, &b);
+        expect(r == colors::kCyan.r && g == colors::kCyan.g && b == colors::kCyan.b,
+               "rendered inner border pixel matches kCyan");
+    }
+    SDL_DestroyRenderer(renderer);
+    SDL_FreeSurface(surface);
+    if (TTF_WasInit()) {
+        TTF_Quit();
+    }
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    assert(argc == 2);
+    const std::filesystem::path assets_dir(argv[1]);
+    test_pause_menu_logic_and_draw_commands();
+    test_menu_navigation_signals();
+    test_game_session_pause_and_end_game(assets_dir);
+    test_offscreen_pause_render(assets_dir);
+    return g_failures == 0 ? 0 : 1;
+}
+"""
+    with tempfile.TemporaryDirectory(prefix="mappy-pause-test-") as tmp_dir:
+        tmp = Path(tmp_dir)
+        cpp = tmp / "pause_harness.cpp"
+        exe = tmp / "pause_harness"
+        cpp.write_text(harness_src)
+        objs = sorted(
+            str(p) for p in OBJ_DIR.rglob("*.o")
+            if p.name not in ("main.o", "joy_setup_main.o") and "tui" not in p.parts
+        )
+        cmd = [
+            "g++", "-std=c++17", "-O2", "-Wall", "-Wextra", "-Wpedantic",
+            "-I", str(ROOT / "reimpl" / "src"),
+            *img_pkg_flags("--cflags"),
+            str(cpp),
+            *objs,
+            *img_pkg_flags("--libs"),
+            "-o", str(exe),
+        ]
+        build = subprocess.run(cmd, capture_output=True, text=True)
+        check(build.returncode == 0, f"compile pause menu unit harness cleanly (exit {build.returncode})")
+        if build.returncode != 0:
+            print(build.stderr, file=sys.stderr)
+            return
+        run = subprocess.run([str(exe), str(ROOT / "assets")], capture_output=True, text=True)
+        for line in run.stdout.splitlines():
+            print(line)
+            if line.startswith("[FAIL]"):
+                failures.append(line)
+        check(run.returncode == 0, f"pause menu unit harness exit code == 0 (got {run.returncode})")
+
+
 def run_cli_and_pty_checks():
     check(JOY_BIN.exists(), f"{JOY_BIN.relative_to(ROOT)} binary exists")
     if not JOY_BIN.exists():
@@ -917,6 +1279,7 @@ def main():
             print(f"[FAIL] missing {obj.relative_to(ROOT)}; run 'make reimpl' first", file=sys.stderr)
             return 1
     run_cpp_harness()
+    run_pause_menu_harness()
     run_cli_and_pty_checks()
     run_mappy_integration_checks()
     if failures:

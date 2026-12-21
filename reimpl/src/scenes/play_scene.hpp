@@ -41,8 +41,13 @@ public:
     void set_high_score_cutoff(int score) { high_score_cutoff_ = score; }
     bool name_entry_due() const { return world_.hud().score_1up >= high_score_cutoff_; }
     const HudState& final_hud() const { return world_.hud(); }
+    HudState current_hud() const;
     const char* phase_name() const;
     bool in_bonus_round() const { return phase_ == Phase::BonusRound; }
+    bool is_game_over_phase() const { return phase_ == Phase::GameOver; }
+    bool is_awaiting_bonus_secret_start() const {
+        return phase_ == Phase::BonusRound && bonus_scene_.is_awaiting_secret_start();
+    }
     const MansionWorld& world() const { return world_; }
     // Test hook (headless MAPPY_TEST_POKE): the world, to put actors where a test needs them.
     MansionWorld& test_world() { return world_; }

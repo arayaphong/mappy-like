@@ -30,6 +30,8 @@ public:
     void play_loop(const std::string& name);
     void stop(const std::string& name);
     void stop_all();
+    void set_paused(bool paused);
+    bool is_paused() const { return paused_; }
 
 private:
     struct SoundClip {
@@ -48,6 +50,7 @@ private:
     const SoundClip* get_or_load(const std::string& name);
 
     SDL_AudioDeviceID device_ = 0;
+    bool paused_ = false;
     SDL_AudioSpec spec_{};
     std::filesystem::path assets_dir_;
     std::unordered_map<std::string, SoundClip> clips_;

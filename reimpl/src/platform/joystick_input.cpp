@@ -71,6 +71,18 @@ bool binding_used_by_other_action(const JoyProfile& profile, JoyAction self, con
     return false;
 }
 
+bool binding_used_by_any_action(const JoyProfile& profile, const JoyBinding& b) {
+    if (b.is_none()) {
+        return false;
+    }
+    for (std::size_t a = 0; a < kJoyActionCount; ++a) {
+        if (profile.bindings[a][0] == b || profile.bindings[a][1] == b) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool eval_digital_binding(const JoyBinding& b, const RawJoystickSnapshot& snap) {
     if (b.kind == JoyBindKind::Button) {
         return b.index >= 0 &&
@@ -104,12 +116,18 @@ void JoyProfileEvaluator::reset() {
         pair[0] = false;
         pair[1] = false;
     }
+    menu_axis_up_latch_ = false;
+    menu_axis_down_latch_ = false;
 }
 
 EvaluatedJoyActions JoyProfileEvaluator::evaluate(const JoyProfile& profile,
                                                   const RawJoystickSnapshot& snap,
                                                   const JoyBinding& auto_dpad_left,
-                                                  const JoyBinding& auto_dpad_right) {
+                                                  const JoyBinding& auto_dpad_right,
+                                                  const JoyBinding& auto_dpad_up,
+                                                  const JoyBinding& auto_dpad_down,
+                                                  const JoyBinding& auto_axis_up,
+                                                  const JoyBinding& auto_axis_down) {
     EvaluatedJoyActions out;
     if (!snap.connected) {
         reset();
@@ -183,6 +201,31 @@ EvaluatedJoyActions JoyProfileEvaluator::evaluate(const JoyProfile& profile,
     out.shortcuts.next_scene = out.active[static_cast<std::size_t>(JoyAction::NextScene)];
     out.shortcuts.toggle_loop = out.active[static_cast<std::size_t>(JoyAction::ToggleLoop)];
     out.shortcuts.quit = out.active[static_cast<std::size_t>(JoyAction::Quit)];
+
+    auto eval_axis_menu = [&](const JoyBinding& b, bool& latch) {
+        bool pressed = false;
+        if (b.kind == JoyBindKind::Axis &&
+            !binding_used_by_any_action(profile, b) &&
+            b.index >= 0 &&
+            static_cast<std::size_t>(b.index) < snap.axes.size()) {
+            const int val = static_cast<int>(snap.axes[static_cast<std::size_t>(b.index)]);
+            const int thresh = latch ? rel_thresh : act_thresh;
+            pressed = (b.axis_sign < 0) ? (val <= -thresh) : (val >= thresh);
+        }
+        latch = pressed;
+        return pressed;
+    };
+
+    const bool dpad_up = !auto_dpad_up.is_none() &&
+                         !binding_used_by_any_action(profile, auto_dpad_up) &&
+                         eval_digital_binding(auto_dpad_up, snap);
+    const bool dpad_down = !auto_dpad_down.is_none() &&
+                           !binding_used_by_any_action(profile, auto_dpad_down) &&
+                           eval_digital_binding(auto_dpad_down, snap);
+    const bool axis_up = eval_axis_menu(auto_axis_up, menu_axis_up_latch_);
+    const bool axis_down = eval_axis_menu(auto_axis_down, menu_axis_down_latch_);
+    out.menu_up = dpad_up || axis_up;
+    out.menu_down = dpad_down || axis_down;
     return out;
 }
 
@@ -375,6 +418,24 @@ void JoystickManager::open_device_at(int sdl_index) {
                 SDL_GameControllerGetBindForButton(entry.controller, SDL_CONTROLLER_BUTTON_DPAD_RIGHT),
                 1, dpad_bind)) {
             entry.auto_dpad_right = dpad_bind;
+        }
+        if (binding_from_sdl_bind(
+                SDL_GameControllerGetBindForButton(entry.controller, SDL_CONTROLLER_BUTTON_DPAD_UP),
+                1, dpad_bind)) {
+            entry.auto_dpad_up = dpad_bind;
+        }
+        if (binding_from_sdl_bind(
+                SDL_GameControllerGetBindForButton(entry.controller, SDL_CONTROLLER_BUTTON_DPAD_DOWN),
+                1, dpad_bind)) {
+            entry.auto_dpad_down = dpad_bind;
+        }
+        const SDL_GameControllerButtonBind lefty_bind =
+            SDL_GameControllerGetBindForAxis(entry.controller, SDL_CONTROLLER_AXIS_LEFTY);
+        if (binding_from_sdl_bind(lefty_bind, -1, dpad_bind)) {
+            entry.auto_axis_up = dpad_bind;
+        }
+        if (binding_from_sdl_bind(lefty_bind, 1, dpad_bind)) {
+            entry.auto_axis_down = dpad_bind;
         }
     }
     entry.hints = build_hints_for(entry);
@@ -737,12 +798,21 @@ EvaluatedJoyActions JoystickManager::poll_active() {
     const DeviceEntry& entry = devices_[static_cast<std::size_t>(active_index_)];
     const RawJoystickSnapshot snap = capture_raw_snapshot(active_index_);
     if (const JoyProfile* saved = config_.find_profile(entry.guid)) {
-        return evaluator_.evaluate(*saved, snap, entry.auto_dpad_left, entry.auto_dpad_right);
+        return evaluator_.evaluate(*saved, snap,
+                                   entry.auto_dpad_left, entry.auto_dpad_right,
+                                   entry.auto_dpad_up, entry.auto_dpad_down,
+                                   entry.auto_axis_up, entry.auto_axis_down);
     }
     if (entry.is_game_controller) {
-        return evaluator_.evaluate(entry.fallback_preset, snap, entry.auto_dpad_left, entry.auto_dpad_right);
+        return evaluator_.evaluate(entry.fallback_preset, snap,
+                                   entry.auto_dpad_left, entry.auto_dpad_right,
+                                   entry.auto_dpad_up, entry.auto_dpad_down,
+                                   entry.auto_axis_up, entry.auto_axis_down);
     }
-    return evaluator_.evaluate(JoyProfile{}, snap, entry.auto_dpad_left, entry.auto_dpad_right);
+    return evaluator_.evaluate(JoyProfile{}, snap,
+                               entry.auto_dpad_left, entry.auto_dpad_right,
+                               entry.auto_dpad_up, entry.auto_dpad_down,
+                               entry.auto_axis_up, entry.auto_axis_down);
 }
 
 }  // namespace mappy

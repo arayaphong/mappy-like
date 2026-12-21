@@ -19,6 +19,36 @@
 
 ## บันทึก
 
+### 2026-12-21: เพิ่มเมนู Pause (`RESUME` / `END GAME` / `QUIT`) ในโหมดหน้าต่าง
+
+**สาขาและ commit ล่าสุด** `switch_to_joystick` (reset มาจาก `joystick`) ที่ `e0d31e6`
+**ทำอะไรไป**
+- เพิ่มชั้น overlay (`RgbaColor`, `RectDrawCmd`, `overlay_rects`, `overlay_images`, `overlay_texts`) ใน `reimpl/src/core/draw_commands.hpp` และวาดใน `reimpl/src/platform/sdl_renderer.{hpp,cpp}` แบบ blend-enabled โดยไม่เปลี่ยนสคีมา `--trace-intent` 8 ชั้นเดิมใน `headless_runner.cpp`
+- เพิ่ม `SdlAudio::set_paused(bool)` / `is_paused()` ใน `reimpl/src/platform/sdl_audio.{hpp,cpp}` เพื่อพัก/เล่นต่อเสียงที่ตำแหน่งเดิมผ่าน `SDL_PauseAudioDevice` และให้ `stop_all()` คืนสถานะ unpause เสมอเพื่อไม่ให้เสียงค้างปิดหลัง `END GAME`, `R` หรือ `N`
+- เพิ่มสัญญาณเลื่อนเมนูแนวตั้งแบบไม่ชนปุ่มที่ผู้ใช้ผูกเอง (`menu_up` / `menu_down`) ใน `reimpl/src/platform/keyboard_input.{hpp,cpp}` (`Up`/`KP_8`/`W` และ `Down`/`KP_2`/`S` เมื่อยังไม่ถูกผูก) และ `reimpl/src/platform/joystick_input.{hpp,cpp}` (D-pad Up/Down, Hat 0 Up/Down และ LeftY พร้อม hysteresis เมื่อยังไม่ถูกผูก)
+- เพิ่ม `BonusRoundScene::is_awaiting_secret_start()`, `PlayScene::is_game_over_phase()`, `PlayScene::is_awaiting_bonus_secret_start()`, `PlayScene::current_hud()` และ `GameSession::can_pause()`, `GameSession::should_start_open_pause()`, `GameSession::end_current_game()`
+- สร้างโมดูล `reimpl/src/app/pause_menu.{hpp,cpp}` (เพิ่มใน `reimpl/Makefile`) แสดงกล่อง Pause สไตล์ Namco 1983 (มืดพื้นสนามเล่น `alpha=150`, กล่องดำ `alpha=232`, กรอบสองชั้นสีน้ำเงิน/ฟ้า, หัวข้อ `── PAUSED ──` สีแดง, 3 รายการ `RESUME` / `END GAME` / `QUIT` ตามข้อตกลงเจ้าของงานที่ตัด `RESTART` ออก, ไฮไลต์สีเหลืองนิ่ง `kYellow` และเคอร์เซอร์ `ui/life_badge`)
+- เชื่อมเข้า `run_windowed()` ใน `reimpl/src/main.cpp`: เปิด Pause ได้เฉพาะ `Mode::Play` ที่ไม่ใช่ `GameOver`, ให้ `Start` และ `Esc` (`Quit` shortcut) เปิด Pause ระหว่างเล่น (ส่วน `Esc` ในหน้า Pause จะ `Resume` ทันที และนอกการเล่นยังออกเกมทันที), ยกเว้นช่วงรหัสลับโบนัส Round 11 (`secret_count_ == 3..5`) ที่ปล่อย `Start` ผ่านเข้ารหัสลับได้ตามเดิม, หยุดสั่นจอย/พักเสียง/ไม่สะสม `sim_accum_sec` ขณะ Pause, และกันปุ่มค้างทะลุด้วย suppression latches จนกว่าจะปล่อยปุ่ม
+- เพิ่มชุดทดสอบ `run_pause_menu_harness()` ใน `tests/check_joystick_setup.py` (ตรวจ `PauseMenu`, `menu_up`/`menu_down`, `GameSession` รวมรหัสลับ Round 11 และ `end_current_game()`, และ software `SDL_Renderer` offscreen render)
+- อัปเดต `reimpl/README.md` และ `docs/pixel-diff-exceptions.md` (หมวด 8)
+**ตรวจแล้ว**
+- `make -j$(nproc) reimpl`: ผ่าน (`-Wall -Wextra -Wpedantic` 0 warnings ทั้ง `reimpl/mappy` และ `reimpl/control-setup`)
+- `python3 tests/check_range_and_assets.py --clean-source-only`: ผ่าน (`93` ไฟล์ C++)
+- `python3 tests/check_joystick_setup.py`: ผ่านทั้งหมด (รวม pause menu unit harness, `Bonus Round 11 reaches bonus_playing phase`, offscreen render ตรวจพิกเซลกรอบน้ำเงิน/ฟ้า และ PTY checks)
+- `make test-intent`: ผ่านครบทั้ง 6 ชุด (`clean-source` 93 ไฟล์, `check_joystick_setup.py`, `check_trace_state.py`, `check_transition_matrix.py` `layer1_transitions: 81/81`, `layer1_input_guards: 30/30`, `layer2_equivalence_classes: 63/63`, `0` violations จาก 56 เคส, `check_intent_baseline.py` และ `tools/intent-check.py verify --all` `57/57` หรือ `149745` สเต็ป)
+- `make test-attract`: ผ่านครบ `5,902` สเต็ป
+- `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 2 ./reimpl/mappy --scene play --no-joystick`: รันได้ปกติจนหมดเวลา 2 วินาที (`SMOKE_RC=124`)
+- `git diff --check`: ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ให้เจ้าของงานทดลองเปิดหน้าต่างเกมกด Pause ด้วยคีย์บอร์ด/จอยจริง (ทดสอบเสียงพัก/เล่นต่อ, สั่นจอยหยุดตอน Pause, และความสวยงามบนจอจริง)
+- ยังไม่ได้ push ขึ้น `origin`
+**ข้อควรรู้**
+- โหมด `--headless` ไม่เปิดระบบ Pause เพื่อคงความ deterministic ของชุดทดสอบทั้ง 57 เคส
+- การ build/ทดสอบบนเครื่องนี้ใช้ SDL2 sysroot จาก `/home/arme/Projects/mappy/build/mame-local-deps/sysroot`
+**งานถัดไป** รอเจ้าของงานทดลองใช้งาน Pause Menu จริงใน `./reimpl/mappy` แล้วสั่ง push หรือ merge เข้า `joystick`/`reimpl`/`main`
+
+— ลายเซ็น: Gemini (Google DeepMind) ผ่าน Antigravity, 2026-12-21, session 9d0c04a5-d7bf-4c20-a158-6ffad063c8b7
+
 ### 2026-12-21: Push `control-setup` และ keyboard configuration ไปยัง `origin/joystick`
 
 **สาขาและ commit ล่าสุด** `joystick` ที่ `067f65e`

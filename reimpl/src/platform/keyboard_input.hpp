@@ -15,6 +15,8 @@ namespace mappy {
 struct EvaluatedKeyboardActions {
     ControlState controls{};
     WindowShortcutState shortcuts{};
+    bool menu_up = false;
+    bool menu_down = false;
 };
 
 class KeyboardInput {

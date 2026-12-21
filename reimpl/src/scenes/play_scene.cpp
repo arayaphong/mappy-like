@@ -1280,4 +1280,17 @@ void PlayScene::collect_draw_commands(FrameDrawList& out) const {
     }
 }
 
+HudState PlayScene::current_hud() const {
+    if (phase_ == Phase::BonusRound) {
+        HudState hud = world_.hud();
+        hud.score_1up = bonus_scene_.score_1up();
+        hud.high_score = bonus_scene_.high_score();
+        hud.reserve_lives = bonus_scene_.reserve_lives();
+        hud.bonus_lives_given = bonus_scene_.bonus_lives_given();
+        hud.round_number = bonus_scene_.round_number();
+        return hud;
+    }
+    return world_.hud();
+}
+
 }  // namespace mappy

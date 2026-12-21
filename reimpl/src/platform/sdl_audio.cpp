@@ -136,6 +136,15 @@ void SdlAudio::stop_all() {
     SDL_LockAudioDevice(device_);
     voices_.clear();
     SDL_UnlockAudioDevice(device_);
+    paused_ = false;
+    SDL_PauseAudioDevice(device_, 0);
+}
+
+void SdlAudio::set_paused(bool paused) {
+    paused_ = paused;
+    if (device_ != 0) {
+        SDL_PauseAudioDevice(device_, paused ? 1 : 0);
+    }
 }
 
 void SdlAudio::audio_callback(void* userdata, Uint8* stream, int len) {

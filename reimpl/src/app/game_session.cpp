@@ -271,6 +271,28 @@ bool GameSession::is_attract_cycle_finished() const {
     return mode_ == Mode::Attract && attract_.is_finished();
 }
 
+bool GameSession::can_pause() const {
+    return mode_ == Mode::Play && !play_scene_.is_game_over_phase();
+}
+
+bool GameSession::should_start_open_pause() const {
+    return can_pause() && !play_scene_.is_awaiting_bonus_secret_start();
+}
+
+void GameSession::end_current_game() {
+    if (mode_ != Mode::Play) {
+        return;
+    }
+    const HudState hud = play_scene_.current_hud();
+    high_score_ = std::max(high_score_, std::max(play_scene_.high_score(), hud.high_score));
+    last_game_score_ = std::max(0, hud.score_1up);
+    push_attract_score();
+    push_top5();
+    pending_sfx_.emplace_back("stop_all");
+    credit_scene_.enter_from_game_end(high_score_, hud.score_1up, hud.round_number);
+    mode_ = Mode::Credit;
+}
+
 const MansionWorld* GameSession::demo_world() const {
     if (mode_ != Mode::Attract) {
         return nullptr;

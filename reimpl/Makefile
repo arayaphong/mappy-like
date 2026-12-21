@@ -39,6 +39,7 @@ SRCS    := \
 	src/app/input_script.cpp \
 	src/app/input_recorder.cpp \
 	src/app/game_session.cpp \
+	src/app/pause_menu.cpp \
 	src/app/headless_runner.cpp \
 	src/scenes/sprite_test_scene.cpp \
 	src/scenes/boot_self_test_scene.cpp \

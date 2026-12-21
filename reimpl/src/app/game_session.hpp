@@ -37,6 +37,9 @@ public:
     const char* mode_name() const;
     bool in_play_mode() const { return mode_ == Mode::Play; }
     bool in_credit_mode() const { return mode_ == Mode::Credit; }
+    bool can_pause() const;
+    bool should_start_open_pause() const;
+    void end_current_game();
     // Which scene runs (attract, credit, story, play, name entry), to tell a step that changes it.
     int mode_index() const { return static_cast<int>(mode_); }
     const PlayScene& play_scene() const { return play_scene_; }

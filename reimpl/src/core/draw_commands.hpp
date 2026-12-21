@@ -34,6 +34,25 @@ struct ImageDrawCmd {
     bool flip_v = false;
 };
 
+struct RgbaColor {
+    uint8_t r = 0;
+    uint8_t g = 0;
+    uint8_t b = 0;
+    uint8_t a = 255;
+
+    bool operator==(const RgbaColor& o) const {
+        return r == o.r && g == o.g && b == o.b && a == o.a;
+    }
+};
+
+struct RectDrawCmd {
+    double rel_x = 0.0;
+    double rel_y = 0.0;
+    double rel_w = 0.0;
+    double rel_h = 0.0;
+    RgbaColor color{};
+};
+
 // Engine-agnostic UTF-8 text draw command rendered via mappy.ttf (SDL_ttf / FreeType).
 struct TextDrawCmd {
     std::string text;
@@ -81,6 +100,9 @@ struct FrameDrawList {
     std::vector<ImageDrawCmd> sprites;
     std::vector<ImageDrawCmd> fg_images;
     std::vector<TextDrawCmd> fg_texts;
+    std::vector<RectDrawCmd> overlay_rects;
+    std::vector<ImageDrawCmd> overlay_images;
+    std::vector<TextDrawCmd> overlay_texts;
 
     void clear() {
         bg_images.clear();
@@ -91,6 +113,9 @@ struct FrameDrawList {
         sprites.clear();
         fg_images.clear();
         fg_texts.clear();
+        overlay_rects.clear();
+        overlay_images.clear();
+        overlay_texts.clear();
     }
 };
 

@@ -53,6 +53,7 @@ private:
         int h = 0;
     };
 
+    void draw_rects(const SDL_Rect& viewport, const std::vector<RectDrawCmd>& cmds);
     void draw_texts(const SDL_Rect& viewport, const std::vector<TextDrawCmd>& cmds);
     void draw_images(const SDL_Rect& viewport, const std::vector<ImageDrawCmd>& cmds);
     void draw_doors(const SDL_Rect& viewport, const std::vector<DoorDrawCmd>& cmds);

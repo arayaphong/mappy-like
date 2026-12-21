@@ -1,5 +1,7 @@
 #include "platform/keyboard_input.hpp"
 
+#include <initializer_list>
+
 namespace mappy {
 
 KeyboardInput::KeyboardInput(const KeyboardConfig& config) : config_(config) {}
@@ -23,6 +25,26 @@ void KeyboardInput::handle_key(SDL_Keycode key, bool down) {
 
 EvaluatedKeyboardActions KeyboardInput::evaluate() const {
     EvaluatedKeyboardActions out;
+    auto is_bound_anywhere = [&](SDL_Keycode key) {
+        const auto code = static_cast<std::int32_t>(key);
+        for (std::size_t i = 0; i < kJoyActionCount; ++i) {
+            for (const KeyBinding& binding : config_.bindings[i]) {
+                if (!binding.is_none() && binding.keycode == code) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    };
+    auto any_unbound_pressed = [&](std::initializer_list<SDL_Keycode> keys) {
+        for (SDL_Keycode key : keys) {
+            if (!is_bound_anywhere(key) && pressed_keys_.count(static_cast<std::int32_t>(key)) != 0) {
+                return true;
+            }
+        }
+        return false;
+    };
+
     for (std::size_t i = 0; i < kJoyActionCount; ++i) {
         const auto action = static_cast<JoyAction>(i);
         bool active = false;
@@ -47,6 +69,8 @@ EvaluatedKeyboardActions KeyboardInput::evaluate() const {
             case JoyAction::Count: break;
         }
     }
+    out.menu_up = any_unbound_pressed({SDLK_UP, SDLK_KP_8, SDLK_w});
+    out.menu_down = any_unbound_pressed({SDLK_DOWN, SDLK_KP_2, SDLK_s});
     return out;
 }
 

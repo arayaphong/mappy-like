@@ -60,6 +60,9 @@ public:
     void drain_rumble(std::vector<RumbleEvent>& out);
     double elapsed_sec() const { return scene_sec_; }
     bool is_finished() const override { return finished_; }
+    bool is_awaiting_secret_start() const {
+        return phase_ == Phase::Playing && secret_count_ >= 3 && secret_count_ < 6;
+    }
     const char* name() const override { return "bonus"; }
 
 private:

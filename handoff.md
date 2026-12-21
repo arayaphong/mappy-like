@@ -19,6 +19,28 @@
 
 ## บันทึก
 
+### 2026-12-21: แยกสาขาและติดแท็ก `final-reimpl` ที่ `f5147e4` (ก่อนเริ่มงาน joystick)
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `68a4290`
+**ทำอะไรไป**
+- ตรวจประวัติ Git พบว่าสาขาโลคอล `main` ค้างอยู่ที่ `5a305cc` (2 commit แรกของ repo) ส่วน `origin/main` อยู่ที่ `f5147e4` (`docs: record merge and push of intent-baseline across all project branches`) ซึ่งตรงกับ `origin/reimpl`, `origin/refactor`, `origin/intent-baseline` และเป็น merge-base ของ `joystick` ก่อน commit แรกเรื่องจอย (`5ec1b48`)
+- สร้างสาขา `final-reimpl` (`refs/heads/final-reimpl`) ที่ `f5147e4` (`f5147e47a7f8e7291d2ff4710e19193e3a2d1f68`)
+- สร้าง annotated tag `final-reimpl` (`refs/tags/final-reimpl`, object `ef57a71`) ที่ `f5147e4` พร้อมข้อความ `final reimplantation most likely to mame`
+- คง `HEAD` ไว้ที่ `joystick` และไม่แก้สาขาโลคอล `main` เพื่อไม่กระทบงานที่ไม่ได้ร้องขอ
+**ตรวจแล้ว**
+- `git grep -i "joystick" f5147e4 -- reimpl/ docs/ tests/`: ไม่พบการอ้างถึง joystick ใน `f5147e4`
+- `git show-ref | grep final-reimpl`: ยืนยัน `refs/heads/final-reimpl` ชี้ `f5147e47a7f8e7291d2ff4710e19193e3a2d1f68` และ `refs/tags/final-reimpl` ชี้ `ef57a710c284d7a738f12130ea86fa9e42c3ace1` (peeled ไปที่ `f5147e4`)
+- `git show -s --format=fuller refs/heads/final-reimpl` และ `refs/tags/final-reimpl`: ข้อมูลcommit และข้อความแท็กถูกต้อง
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ยังไม่ได้ push สาขา/แท็ก `final-reimpl` ขึ้น `origin` (เจ้าของงานยังไม่ได้สั่ง)
+- สาขาโลคอล `main` ยังอยู่ที่ `5a305cc` ไม่ได้ fast-forward มาที่ `origin/main` (`f5147e4`)
+**ข้อควรรู้**
+- เนื่องจากทั้ง branch และ tag ใช้ชื่อ `final-reimpl` เหมือนกัน Git จะเตือน refname กำกวมเมื่อสั่งอ้างอิงชื่อย่อ (เช่น `git checkout final-reimpl`) ให้ระบุเต็มเป็น `refs/heads/final-reimpl` หรือ `refs/tags/final-reimpl` และเวลา push ต้องระบุแยก `git push origin refs/heads/final-reimpl` / `git push origin refs/tags/final-reimpl`
+- ไฟล์ untracked เดิม (`mame/`, `run.sh`, `third_party/mc6809/`) ไม่ได้แตะ
+**งานถัดไป** รอเจ้าของงานยืนยันหากต้องการ push `final-reimpl` (branch/tag) ขึ้น `origin` หรือ fast-forward โลคอล `main` ให้ตรงกับ `origin/main`
+
+— ลายเซ็น: Gemini Helium (Google DeepMind) ผ่าน Antigravity, 2026-12-21, session decf492b-8b6a-4c20-a158-6f8dd8628fed
+
 ### 2026-12-21: เพิ่มเมนู Pause (`RESUME` / `END GAME` / `QUIT`) ในโหมดหน้าต่าง
 
 **สาขาและ commit ล่าสุด** `switch_to_joystick` (reset มาจาก `joystick`) ที่ `e0d31e6`

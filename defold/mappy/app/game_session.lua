@@ -8,6 +8,7 @@ local attract_sequence = require "mappy.app.attract_sequence"
 local cat_side_script = require "mappy.world.cat_side_script"
 local top5_lib = require "mappy.scenes.top5_scene"
 local pending = require "mappy.scenes.pending"
+local PlayScene = require "mappy.scenes.play_scene"
 
 local clamp = numeric.clamp
 local max = math.max
@@ -24,7 +25,7 @@ function GameSession.new()
 		attract_ = SceneSequence.new(),
 		credit_scene_ = pending.credit_scene(),
 		story_intro_scene_ = pending.story_intro_scene(),
-		play_scene_ = pending.play_scene(false),
+		play_scene_ = PlayScene.new(),
 		name_entry_scene_ = pending.name_entry_scene(),
 		top5_ = top5_lib.default_top5_entries(),
 		mode_ = Mode.Attract,

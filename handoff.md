@@ -19,6 +19,32 @@
 
 ## บันทึก
 
+### 2026-12-21: เฟส 3 ของแผนพอร์ต Defold (โลกของบ้าน, how-to, เดโม, TOP 5)
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `1aa59c5`)
+**ทำอะไรไป**
+- พอร์ต `defold/mappy/world/` ครบ 15 โมดูล (`camera`, `mansion_layout`, `door`, `trampoline`, `trap_floor`, `bell`, `microwave`, `item_system`, `round_difficulty` ฉบับเต็ม, `demo_cat_script`, `mappy_actor`, `cat_actor`, `gosenzo_actor`, `mansion_world`; `cat_side_script` มีตั้งแต่เฟส 1)
+- พอร์ต `scenes/howto_scene.lua`, `scenes/demo_script.lua`, `scenes/play_scene.lua` (ทั้งไฟล์ ทั้งโหมดสาธิตและโหมดเล่น) และฉาก `Top5Scene` กับ `emit_top5_board` ใน `scenes/top5_scene.lua`
+- ต่อเข้า `app/attract_sequence.lua` (โหลด `DemoScript`/`DemoCatScript` พร้อมข้อความผิดพลาดเดิม) และ `app/game_session.lua` ใน `pending.lua` เหลือ credit, story intro, ใส่ชื่อ และรอบโบนัส (`bonus_round_scene()` ใหม่ แทนตัวแทน play scene กับโลก)
+- เพิ่ม `tools/defold/luajit_main.lua` และ `MAPPY_DEFOLD_LUAJIT=1` ใน `tools/defold/mappy-headless` (รันใน `luajit` ตรง ไม่ต้อง build)
+- อัปเดตแผน (ผลเฟส 3), roadmap G, `docs/setup.md` หัวข้อ 8, `defold/README.md`
+**ตรวจแล้ว**
+- `tools/defold/build.sh` ผ่าน แล้ว `intent-check verify idle --program tools/defold/mappy-headless` ใน `dmengine_headless`: ตรงครบ 5,902 สเต็ป (เกณฑ์เฟส 3) และใน `luajit` ก็ตรงครบเช่นกัน
+- `python3 tools/defold/progress.py --list`: 20,124 / 149,745 (13.4%) เคสที่ครบ 2/57 (`idle`, `top5-big`) เคสอื่นต่างครั้งแรกที่หน้า credit (สเต็ป 395) หรือตอนเริ่มเล่น
+- layout ของ how-to, รอบ 1 และรอบ 1–17 จาก Lua เทียบกับ C++ (โปรแกรม g++ ชั่วคราวใน scratchpad ไม่ได้เก็บเข้า repo) ตรงทุกบรรทัด
+- `tests/check_defold_schema.py` ผ่าน, `tests/check_defold_support.py` ผ่าน (20,427 จุด), สแกนคำต้องห้ามของ `check_reimpl_clean_source` กับ Lua ทั้ง `defold/mappy/`: 0 จุด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- โหมดเล่นของ `play_scene`, `gosenzo_actor`, ระฆัง, พื้นกับดัก, การตายและ game over ของ `mansion_world` พอร์ตแล้วแต่ยังไม่มีเคสไหนเดินถึง (ทุกเคสเล่นจริงติดหน้า credit ที่ยังเป็นตัวแทน) จะได้ตรวจในเฟส 4
+- ยังไม่ได้รัน `transition-matrix.py` กับ Defold
+**ข้อควรรู้**
+- `luajit` ติดตั้งด้วย `sudo apt-get install -y luajit` (ไม่อยู่ใน `tools/defold/setup.sh` และ container ใหม่จะไม่มี) ผลที่นับเป็นเกณฑ์ต้องรันใน engine
+- ข้อความนอก ASCII ใน Lua ให้ใช้ escape ฐานสิบ (`"\194\169"`) ห้ามใช้ `\x` เพราะ Lua 5.1 บน HTML5 ไม่รู้จัก
+- ในโลก ดัชนีที่ส่งเข้าออกเมธอด (ประตู, แมว, shaft, `spawn_cat` ที่คืนค่า) เป็นฐาน 0 แบบ C++ ส่วนรายการเป็นอาร์เรย์ Lua ฐาน 1 บริบทของแมว (`LiveUpdateContext`) เป็นตาราง ช่อง `*_out` กับ `caught_*` ผู้เรียกอ่านกลับหลังอัปเดต
+- `PlayScene:start_demo` เก็บสคริปต์ที่ส่งมาโดยอ้างอิง (C++ คัดลอก) ซึ่งไม่ต่างกันเพราะ attract สร้างให้ฉากเดียว
+**งานถัดไป** เฟส 4: `credit_scene`, `story_intro_scene`, โหมดเล่นของ `play_scene` (ตรวจของที่พอร์ตแล้ว), `bonus_round_scene`, `name_entry_scene`, ลอจิก `pause_menu`, `game_session` ฉบับเต็มและ poke ทุกชนิด จนผ่าน 57/57 และ transition matrix
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-21, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-21: เฟส 2 ของแผนพอร์ต Defold (ฉาก attract ที่ไม่มีบ้าน)
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `8967a76`)

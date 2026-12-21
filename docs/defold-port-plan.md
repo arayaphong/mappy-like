@@ -200,6 +200,15 @@ tools/defold/
 
 - พอร์ตจากล่างขึ้นบนตามลำดับ include: `mansion_layout`, `camera`, `door`, `trampoline`, `trap_floor`, `bell`, `microwave`, `item_system`, `round_difficulty`, `cat_side_script`, `demo_cat_script`, `mappy_actor`, `cat_actor`, `gosenzo_actor`, `mansion_world` แล้วจึง `howto_scene`, `demo_script`, `play_scene` (โหมดสาธิต) และ `top5_scene`
 - **เสร็จเมื่อ** `idle` ตรงครบ 5,902 สเต็ป (how-to สเต็ป 1565–3221, เดโมและ TOP 5 สเต็ป 3222–5901)
+- **ผลเฟส 3 (2026-12-21, เสร็จ)**
+  - พอร์ตโมดูลโลกทั้ง 15 ไฟล์ตามลำดับข้างบน แล้ว `howto_scene`, `demo_script`, `play_scene` และฉาก `top5_scene` ต่อเข้า `attract_sequence.lua` กับ `game_session.lua` แทนตัวแทนใน `pending.lua`
+  - `play_scene` พอร์ตทั้งไฟล์ (ทั้งโหมดสาธิตและโหมดเล่น) เพราะเป็นไฟล์เดียวกัน แต่ที่ตรวจแล้วมีแค่โหมดสาธิต โหมดเล่นตรวจในเฟส 4 รอบโบนัสยังเป็นตัวแทน (`pending.bonus_round_scene()`)
+  - ช่วงจริงใน trace: how-to สเต็ป 1563–3220, เดโม 3221–4892, TOP 5 4893–5901 (ตัวเลขในเกณฑ์คลาดไป 2 สเต็ปแบบเดียวกับเฟส 2)
+  - `intent-check verify idle --program tools/defold/mappy-headless` ตรงครบ 5,902 สเต็ป ทั้งใน `dmengine_headless` (หลัง `tools/defold/build.sh`) และใน `luajit` ตรง (`MAPPY_DEFOLD_LUAJIT=1`) เดโมรวมทุกการเลือกทางของแมวจาก `demo_cat_decisions.tsv` ตรงตั้งแต่รอบแรกที่รัน
+  - layout ของ how-to, รอบ 1 และรอบ 1–17 จาก Lua เทียบกับ C++ (dump ด้วยโปรแกรม g++ ชั่วคราว) ตรงทุกบรรทัด
+  - ตัวนับข้อ 12: สเต็ปที่ตรง 20,124 / 149,745 (13.4%) เคสที่ผ่าน 2/57 (`idle`, `top5-big`) เคสอื่นต่างครั้งแรกเมื่อเข้าหน้า credit หรือเริ่มเล่น ซึ่งเป็นงานเฟส 4
+  - เพิ่ม `tools/defold/luajit_main.lua`: รัน Lua ชุดเดียวกับ `main/headless.script` ใน `luajit` ตรง ไม่ต้อง build เปิดด้วย `MAPPY_DEFOLD_LUAJIT=1` กับ `tools/defold/mappy-headless` ใช้ระหว่างพัฒนาเท่านั้น ผลที่นับเป็นเกณฑ์ต้องรันใน engine
+  - ข้อความที่มีอักขระนอก ASCII ใช้ escape ฐานสิบ (`"\194\169"`) ไม่ใช้ `\x` เพราะ Lua 5.1 (ตัวที่ Defold ใช้บน HTML5) ไม่รู้จัก `\x`
 
 ### เฟส 4: การเล่นจริง
 

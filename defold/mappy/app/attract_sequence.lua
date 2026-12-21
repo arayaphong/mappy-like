@@ -1,12 +1,14 @@
 -- Port of reimpl/src/app/attract_sequence.hpp / attract_sequence.cpp: the attract-mode scenes.
--- Scenes not ported yet are stand-ins (mappy.scenes.pending); the data files they will read are
--- already looked for, so a missing file fails the same way as in reimpl/.
 
-local pending = require "mappy.scenes.pending"
+local top5_lib = require "mappy.scenes.top5_scene"
 local SpriteTestScene = require "mappy.scenes.sprite_test_scene"
 local BootSelfTestScene = require "mappy.scenes.boot_self_test_scene"
 local TitleScene = require "mappy.scenes.title_scene"
 local StarringScene = require "mappy.scenes.starring_scene"
+local HowtoScene = require "mappy.scenes.howto_scene"
+local PlayScene = require "mappy.scenes.play_scene"
+local demo_script = require "mappy.scenes.demo_script"
+local DemoCatScript = require "mappy.world.demo_cat_script"
 
 local M = {}
 
@@ -25,15 +27,6 @@ function M.join(dir, ...)
 	return out
 end
 
-local function readable(path)
-	local f = io.open(path, "r")
-	if f then
-		f:close()
-		return true
-	end
-	return false
-end
-
 -- Fills sequence (a SceneSequence). Returns true, or false and the error text.
 function M.build_attract_sequence(assets_dir, sequence)
 	local sprite_test = SpriteTestScene.new()
@@ -45,20 +38,23 @@ function M.build_attract_sequence(assets_dir, sequence)
 	sequence:add_scene(BootSelfTestScene.new())
 	sequence:add_scene(TitleScene.new())
 	sequence:add_scene(StarringScene.new())
-	sequence:add_scene(pending.scene("howto"))
+	sequence:add_scene(HowtoScene.new())
 
 	-- The demo is a game on round 1 played by recorded actor decisions.
-	local demo_tsv = M.join(assets_dir, "data", "demo_play_inputs.tsv")
-	if not readable(demo_tsv) then
-		return false, "Failed to open demo play script: " .. demo_tsv .. " (run `python3 tools/asset-rip.py` first)"
+	local script = demo_script.DemoScript.new()
+	local ok_script, script_err = script:load(M.join(assets_dir, "data", "demo_play_inputs.tsv"))
+	if not ok_script then
+		return false, script_err .. " (run `python3 tools/asset-rip.py` first)"
 	end
-	local cat_tsv = M.join(assets_dir, "data", "demo_cat_decisions.tsv")
-	if not readable(cat_tsv) then
-		return false, "Failed to open demo cat script: " .. cat_tsv ..
-			" (record it with `tools/cat-choices.py --demo-trace`)"
+	local cat_script = DemoCatScript.new()
+	local ok_cats, cats_err = cat_script:load(M.join(assets_dir, "data", "demo_cat_decisions.tsv"))
+	if not ok_cats then
+		return false, cats_err .. " (record it with `tools/cat-choices.py --demo-trace`)"
 	end
-	sequence:add_scene(pending.play_scene(true))
-	sequence:add_scene(pending.scene("top5"))
+	local demo_play = PlayScene.new()
+	demo_play:start_demo(script, cat_script)
+	sequence:add_scene(demo_play)
+	sequence:add_scene(top5_lib.Top5Scene.new())
 	return true
 end
 

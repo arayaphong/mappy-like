@@ -8,6 +8,8 @@ and runs the test-runner build (defold/build/headless/) in dmengine_headless.
 MAPPY_TEST_POKE and MAPPY_TEST_SUBSTEPS are passed on from the environment. The options go to
 the engine in a run-arguments file (key<TAB>value lines) named by --config=mappy.args_file.
 Exit status: 0 ok, 2 error (as reimpl/mappy). Build first with tools/defold/build.sh.
+With MAPPY_DEFOLD_LUAJIT=1 the same Lua runs in a plain `luajit` instead (no build; for quick
+checks while porting: confirm in the engine before a commit).
 """
 
 import os
@@ -84,22 +86,28 @@ def main():
     for env_name, key in (("MAPPY_TEST_POKE", "poke"), ("MAPPY_TEST_SUBSTEPS", "substeps")):
         if env_name in os.environ:
             args[key] = os.environ[env_name]
-    if not PROJECTC.exists():
+    luajit = os.environ.get("MAPPY_DEFOLD_LUAJIT") == "1"
+    if luajit:
+        pass
+    elif not PROJECTC.exists():
         die(f"missing {PROJECTC.relative_to(ROOT)}; run tools/defold/build.sh first")
-    if not ENGINE.exists():
+    if not luajit and not ENGINE.exists():
         die(f"missing {ENGINE}; run sudo bash tools/defold/setup.sh")
 
     with tempfile.TemporaryDirectory(prefix="mappy-defold-") as tmp:
         args_file = Path(tmp) / "args.tsv"
         args_file.write_text("".join(f"{k}\t{v}\n" for k, v in sorted(args.items())))
-        cmd = [
-            str(ENGINE),
-            f"--config=mappy.args_file={args_file}",
-            str(PROJECTC),
-        ]
+        if luajit:
+            cmd = ["luajit", str(ROOT / "tools" / "defold" / "luajit_main.lua"), str(ROOT), str(args_file)]
+        else:
+            cmd = [
+                str(ENGINE),
+                f"--config=mappy.args_file={args_file}",
+                str(PROJECTC),
+            ]
         env = dict(os.environ)
         env["DM_SERVICE_PORT"] = "dynamic"  # parallel runs must not share the engine service port
-        proc = subprocess.run(cmd, cwd=PROJECTC.parent, env=env, capture_output=True, text=True)
+        proc = subprocess.run(cmd, cwd=ROOT if luajit else PROJECTC.parent, env=env, capture_output=True, text=True)
     if proc.returncode != 0:
         lines = [l for l in (proc.stderr + proc.stdout).splitlines() if "mappy-defold:" in l or "ERROR" in l]
         for line in lines[-20:] or (proc.stderr + proc.stdout).splitlines()[-20:]:

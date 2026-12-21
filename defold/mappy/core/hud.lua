@@ -1,0 +1,159 @@
+-- Port of reimpl/src/core/hud.hpp / hud.cpp: the score line at the top, the lives / CREDIT line
+-- and the round flags at the bottom, and the one way points are added.
+
+local dc = require "mappy.core.draw_commands"
+local constants = require "mappy.core.constants"
+local numeric = require "mappy.support.numeric"
+
+local colors = constants.colors
+local kGridCols, kGridRows = constants.kGridCols, constants.kGridRows
+local kRefW, kRefH = constants.kRefW, constants.kRefH
+local idiv, imod, clamp = numeric.idiv, numeric.imod, numeric.clamp
+local format = string.format
+
+local M = {}
+
+-- Bonus lives at 20000 and 70000; none after that.
+local kBonusLifeScores = { 20000, 70000 }
+
+-- HudState.
+function M.hud_state()
+	return {
+		score_1up = 0,
+		high_score = 20000,
+		round_number = 0,
+		reserve_lives = 0,
+		show_lives = false,
+		-- Without the lives, the CREDIT line is drawn in their place unless this is off (name entry).
+		show_credit_line = true,
+		show_1up_label = true,
+		score_enabled = true,
+		-- How many of the bonus-life scores have been reached.
+		bonus_lives_given = 0,
+	}
+end
+
+function M.copy_hud_state(h)
+	return {
+		score_1up = h.score_1up,
+		high_score = h.high_score,
+		round_number = h.round_number,
+		reserve_lives = h.reserve_lives,
+		show_lives = h.show_lives,
+		show_credit_line = h.show_credit_line,
+		show_1up_label = h.show_1up_label,
+		score_enabled = h.score_enabled,
+		bonus_lives_given = h.bonus_lives_given,
+	}
+end
+
+-- Adds points while scoring is on; the high score follows; reaching the next bonus-life score
+-- gives a life. Returns true when a life was given.
+function M.add_score(hud, points)
+	if not hud.score_enabled or points <= 0 then
+		return false
+	end
+	hud.score_1up = hud.score_1up + points
+	if hud.score_1up > hud.high_score then
+		hud.high_score = hud.score_1up
+	end
+	local given = math.max(0, hud.bonus_lives_given)
+	if given < #kBonusLifeScores and hud.score_1up >= kBonusLifeScores[given + 1] then
+		hud.bonus_lives_given = hud.bonus_lives_given + 1
+		hud.reserve_lives = hud.reserve_lives + 1
+		return true
+	end
+	return false
+end
+
+function M.bonus_life_line_count()
+	return #kBonusLifeScores
+end
+
+local kOrdinals = { "1ST", "2ND" }
+
+-- "1ST BONUS FOR  20000 PTS.": the hundred-thousands digit is '1' or blank.
+function M.bonus_life_line(index)
+	if index < 0 or index >= M.bonus_life_line_count() then
+		return ""
+	end
+	local thousands = idiv(kBonusLifeScores[index + 1], 1000)
+	local text = kOrdinals[index + 1] .. " BONUS FOR "
+	text = text .. ((thousands >= 100) and "1" or " ")
+	text = text .. string.char(48 + imod(idiv(thousands, 10), 10))
+	text = text .. string.char(48 + imod(thousands, 10))
+	text = text .. "000 PTS."
+	return text
+end
+
+function M.put_grid_text(dst, col, row, color, text)
+	dst[#dst + 1] = dc.text_cmd(text, col / kGridCols, row / kGridRows, color)
+end
+
+function M.put_stage_text(dst, col, row, color, text)
+	dst[#dst + 1] = dc.text_cmd(text, (col + constants.kStageTextOffsetCells) / kGridCols, row / kGridRows, color)
+end
+
+local function hud_image(out, image, x)
+	local cmd = dc.image_cmd()
+	cmd.image = image
+	cmd.rel_x = x / kRefW
+	cmd.rel_y = 272.0 / kRefH
+	out.hud_images[#out.hud_images + 1] = cmd
+end
+
+-- The top line ("1UP   HIGH SCORE" and the values) and the bottom line (CREDIT / lives / round flags).
+function M.emit_hud(out, hud)
+	hud = hud or M.hud_state()
+	if hud.show_1up_label then
+		M.put_grid_text(out.fg_texts, 3, 0, colors.kRed, "1UP   HIGH SCORE")
+	else
+		M.put_grid_text(out.fg_texts, 9, 0, colors.kRed, "HIGH SCORE")
+	end
+
+	local shown_score = hud.score_1up
+	if shown_score == 0 and hud.high_score == 20000 then
+		M.put_grid_text(out.fg_texts, 5, 1, colors.kCream, "00     20000")
+	else
+		local p1 = (shown_score == 0) and "00" or format("%d", shown_score)
+		local hi = format("%d", hud.high_score)
+		local p1_col = math.max(0, 7 - #p1)
+		local hi_col = math.max(8, 17 - #hi)
+		M.put_grid_text(out.fg_texts, p1_col, 1, colors.kCream, p1)
+		M.put_grid_text(out.fg_texts, hi_col, 1, colors.kCream, hi)
+	end
+
+	if hud.show_lives then
+		local badge_count = clamp(hud.reserve_lives, 0, 5)
+		for i = 0, badge_count - 1 do
+			hud_image(out, "ui/life_badge", i * 16.0)
+		end
+	elseif hud.show_credit_line then
+		M.put_grid_text(out.fg_texts, 2, 35, colors.kYellow, "CREDIT \226\136\158")
+	end
+
+	if hud.round_number > 0 then
+		local right_x = 224.0
+		local tens = idiv(hud.round_number, 10)
+		for _ = 1, tens do
+			if right_x < 16.0 then
+				break
+			end
+			right_x = right_x - 16.0
+			hud_image(out, "ui/round_ten", right_x)
+		end
+		if imod(hud.round_number, 10) >= 5 and right_x >= 16.0 then
+			right_x = right_x - 16.0
+			hud_image(out, "ui/round_five", right_x)
+		end
+		local unit_roses = imod(hud.round_number, 5)
+		local i = 0
+		while i < unit_roses and right_x >= 8.0 do
+			right_x = right_x - 8.0
+			hud_image(out, "ui/round_rose", right_x)
+			i = i + 1
+		end
+	end
+end
+
+return M

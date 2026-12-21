@@ -1,6 +1,6 @@
 # แผนพอร์ต `reimpl/` ไป Defold
 
-สถานะ: **อนุมัติแล้ว เฟส 0 เสร็จ** (เขียน 2026-12-21 บนสาขา `defold` ที่แตกจาก `main` `dad6e7a`; เจ้าของงานอนุมัติทั้งแผนและข้อเสนอทั้ง 7 ข้อในข้อ 14 เมื่อ 2026-12-21 ผลเฟส 0 อยู่ท้ายหัวข้อเฟส 0 ในข้อ 11)
+สถานะ: **อนุมัติแล้ว เฟส 0–1 เสร็จ** (เขียน 2026-12-21 บนสาขา `defold` ที่แตกจาก `main` `dad6e7a`; เจ้าของงานอนุมัติทั้งแผนและข้อเสนอทั้ง 7 ข้อในข้อ 14 เมื่อ 2026-12-21 ผลของแต่ละเฟสอยู่ท้ายหัวข้อเฟสนั้นในข้อ 11)
 
 แผนนี้นำเกมใน `reimpl/` (C++17 + SDL2) ไปเขียนใหม่บน Defold 1.14.2 ด้วย Lua ให้พฤติกรรมเหมือนเดิมทุกสเต็ป ตามแกนข้อ 2 ของ [roadmap](roadmap.md) ("เริ่มด้วย SDL2 แล้วพอร์ตไปเกมเอนจิน สนใจ Defold") และตามคู่มือข้อ 4 ของ [แผนชุดทดสอบเจตนา](intent-baseline-plan.md) ที่เตรียมฐานอ้างอิงไว้สำหรับการพอร์ตโดยเฉพาะ วิธีติดตั้งเครื่องมือ Defold อยู่ใน [setup](setup.md) หัวข้อ 8
 
@@ -179,6 +179,12 @@ tools/defold/
 
 - พอร์ต `core/` ทั้งหมด (`constants`, `draw_commands`, `hud`, `scene` กับ `SceneSequence`, `control_events`, `input`, `rumble_events`), `app/input_script`, `app/attract_sequence`, โครงของ `app/game_session` และตัวรัน headless (snapshot, ตัวเขียน trace ทั้งสองแบบ, ตัวอ่าน poke)
 - **เสร็จเมื่อ** trace ของ Defold มีสคีมาตรงกับ C++ ตรวจด้วย `check_trace_state.py --program` แม้ค่ายังไม่ตรง
+- **ผลเฟส 1 (2026-12-21, เสร็จ)**
+  - พอร์ตแล้ว: `core/` ครบ 7 ไฟล์ (`draw_commands`, `constants`, `control_events` ที่รวม `input.hpp`, `hud`, `scene`, `rumble_events`), `app/input_script`, `app/attract_sequence`, `app/game_session` เต็มตัว, `app/headless_runner` (snapshot, ตัวเขียน trace ทั้งสองแบบ, ตัวอ่าน poke ทุกชนิด และการตรวจตัวเลือกของ `cli_options.cpp`), `world/cat_side_script` เต็มตัว, ตัวช่วยตาราง TOP 5 จาก `scenes/top5_scene` และ `is_bonus_round` จาก `world/round_difficulty`
+  - ฉากและโลกที่ยังไม่พอร์ตใช้ตัวแทนใน `defold/mappy/scenes/pending.lua`: มีเมธอดครบตามที่ session และ snapshot เรียก แต่ไม่จบ ไม่วาด ไม่มีเสียง และโลกว่าง ตัวแทนเข้ารอบโบนัสตามกฎ `is_bonus_round` เหมือน `PlayScene::start_new_game` เพื่อให้ snapshot ของรอบโบนัสถูกตรวจรูปแบบได้ตั้งแต่ตอนนี้ ไฟล์ข้อมูลที่ฉากจะอ่าน (`boot_sprite_test.tsv`, `demo_play_inputs.tsv`, `demo_cat_decisions.tsv`) ถูกตรวจว่ามีแล้ว ข้อความผิดพลาดเหมือนเดิม
+  - เกณฑ์เสร็จเปลี่ยนเล็กน้อย: `check_trace_state.py` ตรวจค่าของเกมเพลย์ด้วย (เช่น ภาพของรอบ 8, การกดปุ่มจาก attract ไปถึงเล่น, ความลับรอบโบนัส 11) ซึ่งต้องรอฉากจริง เมื่อเพิ่ม `--program` แล้วรันกับ Defold ผ่านทุกข้อที่เป็นรูปแบบ (คีย์, จำนวนบรรทัด, 8 เลเยอร์, `color_role`, state หลังสเต็ปตรงกับ state ก่อนสเต็ปถัดไป) และไม่ผ่าน 5 ข้อที่เป็นเกมเพลย์ จึงเพิ่ม `tests/check_defold_schema.py` เป็นด่านของเฟสนี้: รันทั้งสองโปรแกรมด้วยตัวเลือกเดียวกัน 14 จุดเริ่ม (attract, attract `--round 8`, ทุก `--scene` และ play รอบ 8 นาน 320 สเต็ป) แล้วเทียบทุกบรรทัดของ trace ทั้งสองแบบตามรูปแบบ (คีย์และลำดับ ชนิดค่า และสมาชิกของลิสต์ที่มีทั้งสองฝั่ง) ผ่านครบ 14 จุด และ `--input`/`--cat-choices` แปลก 24 ไฟล์ได้ exit status เหมือนกันทุกไฟล์
+  - ค่าที่ตรงแล้ว: state trace ของ attract 100 สเต็ปตรงทุกไบต์ และ `--scene title` กด Start ที่สเต็ป 5 เปลี่ยนเป็น credit ที่สเต็ปเดียวกัน 30 สเต็ปตรงทุกค่า `mode`
+  - ตัวนับข้อ 12: `intent-check verify --all --program tools/defold/mappy-headless` ผ่าน 0/57 และทุกเคสต่างที่สเต็ปแรกที่เทียบ (สเต็ปที่ตรง 0) ตามคาด เพราะทุกเคสเริ่มเทียบเมื่อมีภาพบนจอแล้ว
 
 ### เฟส 2: ฉาก attract ที่ไม่มีบ้าน
 

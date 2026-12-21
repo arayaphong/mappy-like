@@ -79,6 +79,8 @@ def parse(argv):
 
 def main():
     args = parse(sys.argv[1:])
+    # reimpl/mappy finds assets/ next to its own folder; the Defold run uses the repo's assets/.
+    args.setdefault("assets", str(ROOT / "assets"))
     for env_name, key in (("MAPPY_TEST_POKE", "poke"), ("MAPPY_TEST_SUBSTEPS", "substeps")):
         if env_name in os.environ:
             args[key] = os.environ[env_name]

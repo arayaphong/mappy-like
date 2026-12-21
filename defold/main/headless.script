@@ -1,21 +1,13 @@
 -- Test runner entry: the bootstrap collection of the build in defold/build/headless/ (defold/headless.settings).
--- Phase 0 stub: checks the arguments, creates the trace files empty and exits.
--- The game session and the trace writers are ported in phase 1.
+-- Runs the whole headless run inside init() (mappy.app.headless_runner) and exits with its status:
+-- 0 ok, 2 error. A Lua error also exits with 2, so a test never waits on a stuck engine.
 
 local run_args = require "main.run_args"
+local headless_runner = require "mappy.app.headless_runner"
 
 local function fail(message)
 	io.stderr:write("mappy-defold: " .. message .. "\n")
 	sys.exit(2)
-end
-
-local function touch(path)
-	local f, err = io.open(path, "w")
-	if not f then
-		return false, err
-	end
-	f:close()
-	return true
 end
 
 -- Unit tests of the Lua support code (tests/check_defold_support.py).
@@ -39,25 +31,14 @@ function init(self)
 	if args.unit_tests then
 		return run_unit_tests(args)
 	end
-	local steps = tonumber(args.headless or "")
-	if not steps or steps < 0 or steps ~= math.floor(steps) then
-		return fail("missing or bad step count")
+	local ok, status, message = xpcall(function()
+		return headless_runner.run(args)
+	end, debug.traceback)
+	if not ok then
+		return fail("Lua error: " .. tostring(status))
 	end
-	if args.input and args.input ~= "" then
-		local f = io.open(args.input, "r")
-		if not f then
-			return fail("cannot open input script: " .. args.input)
-		end
-		f:close()
-	end
-	for _, key in ipairs({ "trace_intent", "trace_state" }) do
-		local path = args[key]
-		if path and path ~= "" then
-			local ok, terr = touch(path)
-			if not ok then
-				return fail("cannot open trace output: " .. tostring(terr))
-			end
-		end
+	if status ~= 0 then
+		return fail(message or "failed")
 	end
 	sys.exit(0)
 end

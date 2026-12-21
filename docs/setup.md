@@ -178,7 +178,8 @@ bob --variant headless --platform x86_64-linux build
 | --- | --- |
 | `tools/defold/build.sh` | เรียก `sync-assets.py` แล้ว build สองชุด: `defold/build/default` (เกม) และ `defold/build/headless` (ตัวรันทดสอบ, `--settings headless.settings`) |
 | `python3 tools/defold/sync-assets.py` | ตรวจ `assets/` กับ `tests/masters/assets.sha256` แล้วสร้าง `defold/generated/atlas.png` กับ `atlas_map.lua` (อยู่นอก Git) ตัวอักษรวาดด้วย SDL_ttf ผ่าน `tools/defold/glyph-cells.cpp` ซึ่ง compile ลง `build/defold-tools/` เอง (ต้องมี g++ และ SDL2_ttf เหมือน `make reimpl`) |
-| `tools/defold/mappy-headless` | ตัวห่อที่รับตัวเลือกแบบเดียวกับ `reimpl/mappy --headless` (`--trace-intent`, `--trace-state`, `--input`, `--cat-choices`, `--round`, `--assets`, `MAPPY_TEST_POKE`, `MAPPY_TEST_SUBSTEPS`) แล้วรัน `dmengine_headless` ตอนนี้ยังเขียน trace ว่าง (เฟส 1 จะเติม) |
+| `tools/defold/mappy-headless` | ตัวห่อที่รับตัวเลือกแบบเดียวกับ `reimpl/mappy --headless` (`--trace-intent`, `--trace-state`, `--input`, `--cat-choices`, `--round`, `--scene`, `--assets` ค่าเริ่มเป็น `assets/` ของ repo, `MAPPY_TEST_POKE`, `MAPPY_TEST_SUBSTEPS`) แล้วรัน `dmengine_headless` ใช้เป็น `--program` ของ `intent-check.py`, `transition-matrix.py` และ `tests/check_trace_state.py` ได้ |
+| `python3 tests/check_defold_schema.py` | เทียบรูปแบบ trace ของ Defold กับ `reimpl/mappy` ทุกบรรทัดใน 14 จุดเริ่ม และ exit status กับไฟล์ `--input`/`--cat-choices` แปลกๆ |
 | `python3 tests/check_defold_support.py` | build แล้วเทียบตัวช่วยใน `defold/mappy/support/` กับ C++ (MT19937, `%.3f`, การปัด, การหาร) |
 | `python3 tools/defold/still-diff.py --steps 600[,S...] [--input F]` | วาด draw list ของสเต็ป S จาก `reimpl/mappy` ใน `dmengine` ใต้ Xvfb จับภาพด้วย `import` แล้วเทียบทุกพิกเซลกับ `--dump-frames` เก็บภาพไว้ใน `build/defold-still/` (`--input` ใช้รูปแบบอินพุตของ `reimpl/mappy` ไม่ใช่ `.inputs` ของ master) |
 

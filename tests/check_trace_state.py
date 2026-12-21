@@ -1,6 +1,14 @@
 #!/usr/bin/env python3
-"""Tests for reimpl --trace-state, --trace-intent, --record-input and tools/fuzz-playtest.py."""
+"""Tests for reimpl --trace-state, --trace-intent, --record-input and tools/fuzz-playtest.py.
 
+    python3 tests/check_trace_state.py [--program PATH]
+
+--program runs the trace checks against another program with reimpl's headless options (the
+Defold port: tools/defold/mappy-headless). --record-input and tools/fuzz-playtest.py belong to
+reimpl/mappy itself and are skipped then.
+"""
+
+import argparse
 import json
 import os
 import shutil
@@ -262,11 +270,25 @@ def check_single_player_and_menu_controls():
 
 
 def main():
+    global REIMPL_BIN
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--program", type=Path, default=REIMPL_BIN,
+                    help="program with reimpl's headless options (default: reimpl/mappy)")
+    args = ap.parse_args()
+    REIMPL_BIN = args.program.resolve()
+    own_program = REIMPL_BIN == (ROOT / "reimpl" / "mappy").resolve()
+
     check_reimpl_trace_state()
     check_reimpl_trace_intent()
-    check_record_input()
+    if own_program:
+        check_record_input()
+    else:
+        print("[skip] --record-input (reimpl/mappy only)")
     check_single_player_and_menu_controls()
-    check_fuzz_playtest_tool()
+    if own_program:
+        check_fuzz_playtest_tool()
+    else:
+        print("[skip] tools/fuzz-playtest.py (runs reimpl/mappy)")
     if failures:
         print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)
         return 1

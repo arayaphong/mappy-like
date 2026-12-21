@@ -19,6 +19,34 @@
 
 ## บันทึก
 
+### 2026-12-21: เฟส 1 ของแผนพอร์ต Defold (แกนและตัวรันทดสอบ)
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `1b63ebd` ซึ่ง push แล้วตามที่เจ้าของงานอนุญาต)
+**ทำอะไรไป**
+- push สาขา `defold` ขึ้น origin (เจ้าของงานอนุญาต 2026-12-21)
+- พอร์ตเป็น Lua ใน `defold/mappy/`: `core/` ครบ (`draw_commands`, `constants`, `control_events` รวม `input.hpp`, `hud`, `scene` กับ `SceneSequence`, `rumble_events`), `app/input_script`, `app/attract_sequence`, `app/game_session` เต็มตัว, `app/headless_runner` (snapshot, state/intent trace เขียนทีละฟิลด์ตาม C++, ตัวอ่าน `MAPPY_TEST_POKE` ทุกชนิด, `MAPPY_TEST_SUBSTEPS`, การตรวจตัวเลือกของ `cli_options.cpp`), `world/cat_side_script` เต็มตัว, ตัวช่วยตาราง TOP 5 และ `is_bonus_round`
+- ฉาก/โลกที่ยังไม่พอร์ตใช้ตัวแทน `defold/mappy/scenes/pending.lua` (ไม่จบ ไม่วาด ไม่มีเสียง โลกว่าง)
+- `main/headless.script` เรียก `headless_runner` ใน `xpcall` (error ของ Lua ออกด้วย 2 ไม่ค้าง) และ `mappy-headless` ใช้ `assets/` ของ repo เป็นค่าเริ่ม
+- เพิ่ม `--program` ใน `tests/check_trace_state.py` (ข้าม `--record-input` และ `fuzz-playtest` เมื่อไม่ใช่ `reimpl/mappy`) และเพิ่ม `tests/check_defold_schema.py`
+- อัปเดตแผน (ผลเฟส 1), roadmap G, `docs/setup.md` หัวข้อ 8 และ `defold/README.md`
+**ตรวจแล้ว**
+- `python3 tests/check_defold_schema.py --no-build`: รูปแบบ trace ตรงทั้ง 14 จุดเริ่ม และไฟล์ `--input` 12 กับ `--cat-choices` 12 ได้ exit status เหมือน `reimpl/mappy` ทุกไฟล์ (ครอบทั้งกรณีรับและปฏิเสธ)
+- state trace ของ attract 100 สเต็ปตรงกับ reimpl ทุกไบต์ (`cmp`) และ `--scene title` กด Start ที่สเต็ป 5 ค่า `mode` ตรงทั้ง 30 สเต็ป
+- `python3 tests/check_trace_state.py --program tools/defold/mappy-headless`: ผ่านทุกข้อที่เป็นรูปแบบ ไม่ผ่าน 5 ข้อที่ต้องมีฉากจริง (ภาพรอบ 8, sfx, ปุ่มจาก attract ถึงเล่น, ปุ่มเปิดประตู, ความลับรอบโบนัส 11)
+- `python3 tests/check_trace_state.py` (reimpl เดิม): ผ่านทั้งหมดหลังเพิ่ม `--program`
+- `intent-check verify --all --program tools/defold/mappy-headless`: 0/57 ทุกเคสต่างที่สเต็ปแรกที่เทียบ (สเต็ปที่ตรง 0, ตามคาด) และ `transition-matrix.py check --program ...`: 0/81, 0/30, 0/63 (ตามคาด) แต่ 0 violation
+- `python3 tests/check_defold_support.py --no-build`: ok 20,427 และสแกนคำต้องห้ามใน Lua ของ `defold/` 22 ไฟล์ไม่พบ
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- ทุกฉากและโลกยังเป็นตัวแทน (เฟส 2–4) poke ทุกชนิด parse แล้วแต่ยังไม่มีผลเพราะโลกว่าง และเส้นทาง snapshot ของการเล่นจริงยังไม่ได้ตรวจกับลิสต์ที่มีสมาชิก (cats, doors, items ฯลฯ ว่างฝั่ง Defold)
+- โค้ด `hud`, `rumble_events`, `combine_control_states` ยังไม่มีใครเรียกใช้ จะถูกตรวจผ่าน intent เมื่อฉากที่ใช้พอร์ตแล้ว
+**ข้อควรรู้**
+- กติกา: เมื่อพอร์ตฉากไหน ให้เปลี่ยน `require` ใน `attract_sequence.lua`/`game_session.lua` จาก `pending` เป็นไฟล์จริง และลบตัวแทนนั้นออกจาก `pending.lua`
+- ระหว่างฉากบูตยังเป็นตัวแทน การกด Start จาก attract จะไม่มีผล (ฉาก `boot-sprite-test` ไม่จบ และ session ห้ามขัดฉากบูต) ใช้ `--scene title` ถ้าจะทดลองการเปลี่ยนโหมด
+- `tests/check_defold_schema.py` รันเร็ว (ไม่ถึง 1 วินาทีหลัง build) ควรรันทุกครั้งที่แก้ตัวเขียน trace
+**งานถัดไป** เฟส 2: `sprite_test_scene`, `boot_self_test_scene`, `title_scene`, `starring_scene` จนเคส `idle` ตรงถึงสเต็ป 1564
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-21, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-21: เฟส 0 ของแผนพอร์ต Defold
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `f2e869e`, ยังไม่ push)

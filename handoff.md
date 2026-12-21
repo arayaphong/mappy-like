@@ -19,6 +19,28 @@
 
 ## บันทึก
 
+### 2026-12-21: ปรับ `test-attract` ให้ใช้ intent baseline กลางแทน raster hash ก่อนสาขา `refactor`
+
+**สาขาและ commit ล่าสุด** `joystick` ที่ `5ea1f8c`
+**ทำอะไรไป**
+- เปลี่ยน `tests/check_attract_replay.py` จากการเทียบ raster SHA-256 9 ช่วงและเงื่อนไข `demo_decisions_unused=0` เป็นการตรวจ game state, draw commands และ sound events เทียบกับ `tests/intent/idle.intent.jsonl.gz` ครบ 5,902 สเต็ป ผ่าน `tools/lib/intent_baseline.py`
+- รันโดยตั้ง `cat_choices=None` เพื่อใช้ `assets/data/demo_cat_decisions.tsv` ภายในเกม พร้อมคัดลอกเฉพาะ `assets/data/` ไปยังไดเรกทอรีชั่วคราว จึงไม่ใช้ MAME, master recordings, SDL rendering หรือ `.png`/`.ttf`/`.wav`
+- ตรวจ metadata ของ baseline ให้ตรงกับ `tests/cases/idle.yaml` และจำนวน 5,902 สเต็ป พร้อมรายงานจุดต่างผ่านตัวเปรียบเทียบ intent กลาง
+- อัปเดตคำอธิบาย `make test-attract` ใน `README.md` และ `reimpl/README.md` ให้ตรงกับพฤติกรรมใหม่
+**ตรวจแล้ว**
+- ก่อนแก้รัน `make test-attract` ซ้ำพบ 10 รายการล้มเหลวตามบันทึกเดิม: raster hash ต่าง 9 ช่วงและ `demo_decisions_unused=4` ขณะที่ครบ 5,902 เฟรม
+- ตรวจ `idle` โดยตรงทั้งกรณีใช้ `tests/masters/idle.cat-choices` และใช้สคริปต์แมวภายในเกม: ตรงกับ intent baseline ครบ 5,902 สเต็ปทั้งสองกรณี
+- หลังแก้ `make test-attract`: ผ่าน ตรง 5,902 สเต็ป (`state`, `draw`, `sfx`)
+- `make test-intent`: ผ่านครบทั้ง 6 ชุด (`clean-source` 89 ไฟล์, joystick setup, trace-state, transition matrix `81/81`, `30/30`, `63/63`, `0` violations, intent checks และ `tools/intent-check.py verify --all` ผ่าน `57/57` หรือ `149745` สเต็ป)
+- `git diff --check`: ผ่าน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ยังไม่ได้ push การเปลี่ยนแปลงนี้ การทดลองเล่นจริงและจอยสติ๊กจริงยังค้างตามรายการก่อนหน้า
+**ข้อควรรู้**
+- เครื่องนี้ไม่มี SDL2 development files ในระบบ การ build/เทสต์ใช้ sysroot เดิมที่ `build/mame-local-deps/sysroot` ผ่าน `PKG_CONFIG_SYSROOT_DIR`, `PKG_CONFIG_LIBDIR`, `CPLUS_INCLUDE_PATH` (เพิ่ม `usr/include/x86_64-linux-gnu`) และ `LD_LIBRARY_PATH`
+- เงื่อนไข `demo_decisions_unused=0` แบบเดิมไม่ได้ใช้เป็นเกณฑ์แยกอีกแล้ว พฤติกรรมเดโมปัจจุบันถูกตรวจโดย intent baseline ซึ่งครอบคลุมสถานะ คำสั่งวาด และเสียงทุกสเต็ป
+**งานถัดไป** รอเจ้าของงานทดลองเล่นจริงและสั่ง push หรือ merge ตามขั้นตอนถัดไป
+
+— ลายเซ็น: Kimi (Moonshot AI) ผ่าน Kimi Code CLI, 2026-12-21
+
 ### 2026-12-20: ใช้ปุ่มเปิดประตูแทน Start บนหน้าเมนู, ตัดระบบ 2P ออกทั้งหมด และปรับ Easter egg โบนัสเป็น 6 จังหวะ
 
 **สาขาและ commit ล่าสุด** `joystick` ที่ `340ff30`

@@ -145,7 +145,7 @@ python3 tools/replay-check.py my-game.inputs
 ไฟล์หลังอัดจาก MAME ด้วย `python3 tools/cat-choices.py idle --from 3632 --to 5265 --demo-trace --out assets/data/demo_cat_decisions.tsv`
 เกมยังคำนวณฟิสิกส์และวาดภาพเองตามปกติ ส่วน `asset-rip` สร้างและตรวจ digest ของ trace นี้พร้อม assets อื่น
 
-เทส attract แบบไม่ใช้ MAME หรือไฟล์ master รันด้วย `make test-attract` ครอบคลุม 5,902 เฟรมตั้งแต่เปิดเครื่องจนจบรอบโดยไม่มี input ตรวจ SHA-256 ของภาพทั้ง 9 ช่วงและการใช้การตัดสินใจของแมวครบ 29 จุด baseline อยู่ใน `tests/check_attract_replay.py`
+เทส attract รันด้วย `make test-attract` ครอบคลุม 5,902 สเต็ปตั้งแต่เปิดเครื่องจนจบรอบโดยไม่มี input ตรวจ game state, draw commands และ sound events เทียบกับ `tests/intent/idle.intent.jsonl.gz` โดยไม่ใช้ MAME, ไฟล์ master, SDL rendering หรือไฟล์ `.png`/`.ttf`/`.wav`
 
 ชุดทดสอบฐานอ้างอิงแบบพิสูจน์เจตนาและกฎเปลี่ยนสถานะ 57 เคส (149,745 สเต็ป) ที่ไม่พึ่ง MAME, ROM หรือไฟล์ `.png`/`.ttf`/`.wav` (ใช้เฉพาะสคริปต์ข้อความ `assets/data/*.tsv`) รันได้ในคำสั่งเดียว:
 

@@ -154,6 +154,30 @@ python3 tools/master-record.py --scripted-play coin-start  # ไม่ถึง 
 | `python3 tools/timeline-sheet.py NAME` | สร้างตารางและภาพ timeline จาก `tests/masters/NAME.timeline.yaml` |
 | `python3 tools/master-replay.py --headless N --trace-av` | ตัวแทนโปรแกรมที่ทดสอบ ใช้ลองตัวเปรียบเทียบ |
 
+## 8. เครื่องมือ Defold (สาขา `defold`)
+
+ใช้ Defold แบบบรรทัดคำสั่ง ไม่ต้องใช้ตัว editor: `bob.jar` build โปรเจกต์ ส่วน `dmengine` (มีหน้าต่าง) และ `dmengine_headless` (ไม่มีจอและไม่มีเสียง ใช้ทดสอบ) รันผลที่ build แล้ว ตรึงรุ่นไว้ที่ Defold 1.14.2 (stable, sha1 `6e41e89f...`) ใน `tools/defold/setup.sh`
+
+| คำสั่ง | ทำอะไร |
+| --- | --- |
+| `sudo bash tools/defold/setup.sh` | ติดตั้ง Java 25 (ถ้ายังไม่มี) และดาวน์โหลด `bob.jar`, `dmengine`, `dmengine_headless` ไว้ที่ `/opt/defold` (เปลี่ยนด้วย `DEFOLD_DIR`) ข้ามการดาวน์โหลดถ้ารุ่นตรงแล้ว |
+| `. tools/defold/env.sh` | ตั้ง `DEFOLD_DIR`, `DEFOLD_JAVA` และฟังก์ชัน `bob` ใน shell |
+| `bash tools/defold/smoke.sh` | build โปรเจกต์ทิ้งชั่วคราวแล้วรันใน `dmengine_headless` 60 รอบ update ผ่านเมื่อพิมพ์ `SMOKE_OK 1.14.2` |
+
+ตัวอย่าง build และรันแบบไม่มีจอ (ในโฟลเดอร์ที่มี `game.project`):
+
+```bash
+. tools/defold/env.sh
+bob --variant headless --platform x86_64-linux build
+(cd build/default && "$DEFOLD_DIR/dmengine_headless" ./game.projectc)
+```
+
+ข้อควรรู้
+- `bob.jar` 1.14.x ต้องใช้ Java 25 (class file 69) Java 21 ที่ติดมากับเครื่องรันไม่ได้
+- ต้องเข้าถึง `d.defold.com` ได้ (ใน environment `mappy-like` บน claude.ai อนุญาตไว้แล้ว 2026-12-21)
+- ค่าใน `game.project` ที่ชี้ไฟล์ต้องเป็นชื่อหลัง compile (ลงท้าย `c`) เช่น `/main/main.collectionc` และต้องกำหนด `[input] game_binding` (ใช้ `/builtins/input/all.input_bindingc` ได้)
+- `dmengine` แบบมีหน้าต่างรันใต้ `xvfb-run -a` ได้ Vulkan ไม่มีจึงตกไปใช้ OpenGL (ซอฟต์แวร์) และเสียงเปิดไม่ได้เพราะเครื่อง cloud ไม่มีอุปกรณ์เสียง ซึ่งไม่กระทบการทดสอบ
+
 ## ปัญหาที่พบบ่อย
 
 | อาการ | สาเหตุและวิธีแก้ |

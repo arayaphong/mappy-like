@@ -19,6 +19,31 @@
 
 ## บันทึก
 
+### 2026-12-21: เตรียมเครื่องมือ Defold บนสาขา `defold`
+
+**สาขาและ commit ล่าสุด** `defold` ที่ `160c4f2` (ยังไม่ push)
+**ทำอะไรไป**
+- เพิ่ม `tools/defold/setup.sh` (ติดตั้ง Java 25 และดาวน์โหลด `bob.jar`, `dmengine`, `dmengine_headless` ของ Defold 1.14.2 stable sha1 `6e41e89fcfe6b560631b4387edbe3740c398f73c` ไว้ที่ `/opt/defold`), `tools/defold/env.sh` (ฟังก์ชัน `bob`) และ `tools/defold/smoke.sh` (build โปรเจกต์ชั่วคราวแล้วรันใน engine แบบ headless)
+- เพิ่มหัวข้อ "8. เครื่องมือ Defold" ใน `docs/setup.md`
+- environment `mappy-like` บน claude.ai: เจ้าของงานอนุญาต host `d.defold.com` และเพิ่มขั้นติดตั้ง Java 25 + Defold ต่อท้าย setup script (inline เพราะ session ใหม่ clone `main` ซึ่งยังไม่มี `tools/defold/`)
+**ตรวจแล้ว**
+- `bash tools/defold/setup.sh` แล้ว `bash tools/defold/smoke.sh` ได้ `SMOKE_OK 1.14.2`
+- รันคำสั่งที่ใส่ใน setup script ของ environment ในเครื่องนี้แล้ว smoke test ผ่าน
+- `dmengine` แบบมีหน้าต่างใต้ `xvfb-run -a` รันโปรเจกต์ทดสอบจนจบได้ (ตกไปใช้ OpenGL ซอฟต์แวร์ เสียงเปิดไม่ได้เพราะไม่มีอุปกรณ์เสียง)
+- ไม่ได้รันชุดทดสอบของ `reimpl/` เพราะไม่ได้แก้โค้ดเกม
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- setup script ใหม่ยังไม่ได้พิสูจน์ใน session ที่สร้างเครื่องใหม่
+- ยังไม่มีโปรเจกต์ Defold ของเกม ยังไม่ได้ตกลงตำแหน่งโฟลเดอร์ (เช่น `defold/`) และแผนพอร์ตจาก `reimpl/`
+- ยังไม่ได้ทดสอบการจับภาพหน้าจอจาก engine เพื่อเทียบกับ `pixel-diff`
+- ยังไม่ push สาขา `defold`
+**ข้อควรรู้**
+- `bob.jar` 1.14.x ต้องใช้ Java 25 (class file 69) Java 21 ของเครื่องรันไม่ได้ ใช้ `/usr/lib/jvm/java-25-openjdk-amd64/bin/java` (`env.sh` หาให้)
+- ค่าที่ชี้ไฟล์ใน `game.project` ต้องเป็นชื่อหลัง compile (ลงท้าย `c`) และต้องมี `[input] game_binding`
+- ไม่ได้ติดตั้ง Defold editor (GUI) เพราะงานใน cloud ใช้บรรทัดคำสั่งพอ
+**งานถัดไป** ตกลงโครงโปรเจกต์ Defold กับเจ้าของงาน (ที่เก็บ, ความละเอียด 224x288, การแปลง assets จาก `assets/`, การส่ง trace ให้ตัวเปรียบเทียบตามรูปแบบกลาง) แล้วเริ่มพอร์ตจาก `reimpl/`
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-21, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-21: แตกสาขา `defold` จาก `origin/main`
 
 **สาขาและ commit ล่าสุด** `defold` แตกจาก `origin/main` ที่ `dad6e7a`

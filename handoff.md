@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-21: แตกสาขา `defold` จาก `origin/main`
+
+**สาขาและ commit ล่าสุด** `defold` แตกจาก `origin/main` ที่ `dad6e7a`
+**ทำอะไรไป** สร้างสาขาโลคอล `defold` จาก `origin/main` ตามคำสั่งเจ้าของงาน (ยกเลิกการ track `origin/main` เพื่อกัน push พลาดเข้า `main`) และเพิ่มบันทึกนี้ ยังไม่ได้แก้โค้ด
+**ตรวจแล้ว** `git log -1 origin/main` ได้ `dad6e7a`, `git ls-remote --heads origin defold` ว่าง (ยังไม่มีสาขานี้บน origin ก่อนสร้าง) ไม่ได้รันชุดทดสอบเพราะไม่ได้แก้โค้ด
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ยังไม่ได้ push สาขา `defold` ขึ้น origin (รอเจ้าของงานยืนยัน) ข้อความท้าย `AGENTS.md` ยังอ้างสาขา `reimpl` ที่ลบไปแล้ว ตามที่รายการก่อนหน้าแจ้ง
+**ข้อควรรู้** ชื่อสาขาบ่งว่าจะเริ่มงานพอร์ตไป Defold ตามแกนใน `docs/roadmap.md` ยังไม่ได้รับรายละเอียดงาน
+**งานถัดไป** รอเจ้าของงานกำหนดขอบเขตงานบนสาขา `defold`
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-21, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-21: ลบสาขาที่เหลือออกทั้งหมด เหลือเฉพาะ `main` และ `final-reimpl`
 
 **สาขาและ commit ล่าสุด** `main` ที่ `038be77`

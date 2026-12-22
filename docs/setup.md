@@ -13,6 +13,7 @@
 | หน่วยความจำ | 4 GB ขึ้นไป ตอน build MAME ด้วยหลาย job ใช้มากที่สุด ถ้าหน่วยความจำไม่พอ ให้ลดจำนวน job |
 | เครือข่าย | ใช้ครั้งแรกเท่านั้น เพื่อ clone repository นี้และ MAME จาก `github.com` และติดตั้งแพ็กเกจ |
 | เวลา | ราว 15–20 นาทีบนเครื่อง 4 CPU ส่วนใหญ่เป็นการ build MAME |
+| สาขา `defold` | Java 25, Defold 1.14.2 (`sudo bash tools/defold/setup.sh` ติดตั้งให้ ดูหัวข้อ 8) และ `luajit` 2.1 ซึ่งต้องติดตั้งเองตามหัวข้อ 1 ทั้งหมดนี้ใช้เฉพาะงานพอร์ต Defold |
 | ไฟล์เกม | `mappy.zip` ของ Mappy (US) ชุด 11 ไฟล์ ซึ่งคุณมีสิทธิ์ใช้ ไม่อยู่ใน Git และโปรเจกต์ไม่ดาวน์โหลดให้ |
 
 ## 1. ติดตั้งแพ็กเกจ
@@ -47,6 +48,18 @@ sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml 
 sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml unzip \
     sdl2-compat sdl2_ttf alsa-lib libxinerama libxi libxrandr mesa libglvnd fontconfig
 ```
+
+### แพ็กเกจเพิ่มสำหรับสาขา `defold`
+
+`luajit` ใช้รันลอจิก Lua ของโปรเจกต์ `defold/` โดยไม่ต้อง build (`MAPPY_DEFOLD_LUAJIT=1` ดูหัวข้อ 8) `tools/defold/setup.sh` ไม่ได้ติดตั้งให้ และเครื่องหรือ container ใหม่ไม่มีมาให้ ต้องติดตั้งเอง:
+
+```bash
+sudo apt-get install -y luajit        # Ubuntu และ Debian-based
+sudo pacman -S --needed luajit        # Arch Linux
+luajit -v                             # ต้องขึ้นต้นด้วย LuaJIT 2.1
+```
+
+บนเครื่องที่ทดสอบ (Ubuntu 24.04) ได้ LuaJIT 2.1.1703358377 ส่วน Arch ยังไม่ได้ทดสอบ ส่วน Java 25 กับ Defold ติดตั้งด้วย `tools/defold/setup.sh` ในหัวข้อ 8
 
 ### ตรวจ dependency
 
@@ -179,7 +192,7 @@ bob --variant headless --platform x86_64-linux build
 | `tools/defold/build.sh` | เรียก `sync-assets.py` แล้ว build สองชุด: `defold/build/default` (เกม) และ `defold/build/headless` (ตัวรันทดสอบ, `--settings headless.settings`) |
 | `python3 tools/defold/sync-assets.py` | ตรวจ `assets/` กับ `tests/masters/assets.sha256` แล้วสร้าง `defold/generated/atlas.png` กับ `atlas_map.lua` (อยู่นอก Git) ตัวอักษรวาดด้วย SDL_ttf ผ่าน `tools/defold/glyph-cells.cpp` ซึ่ง compile ลง `build/defold-tools/` เอง (ต้องมี g++ และ SDL2_ttf เหมือน `make reimpl`) |
 | `tools/defold/mappy-headless` | ตัวห่อที่รับตัวเลือกแบบเดียวกับ `reimpl/mappy --headless` (`--trace-intent`, `--trace-state`, `--input`, `--cat-choices`, `--round`, `--scene`, `--assets` ค่าเริ่มเป็น `assets/` ของ repo, `MAPPY_TEST_POKE`, `MAPPY_TEST_SUBSTEPS`) แล้วรัน `dmengine_headless` ใช้เป็น `--program` ของ `intent-check.py`, `transition-matrix.py` และ `tests/check_trace_state.py` ได้ |
-| `MAPPY_DEFOLD_LUAJIT=1 tools/defold/mappy-headless ...` | รัน Lua ชุดเดียวกันใน `luajit` ตรงผ่าน `tools/defold/luajit_main.lua` ไม่ต้อง build และเร็วกว่า ใช้ตอนพัฒนา ผลที่นับเป็นเกณฑ์ของแผนต้องรันใน engine ต้องติดตั้ง `sudo apt-get install -y luajit` ก่อน (ไม่อยู่ใน `setup.sh`) |
+| `MAPPY_DEFOLD_LUAJIT=1 tools/defold/mappy-headless ...` | รัน Lua ชุดเดียวกันใน `luajit` ตรงผ่าน `tools/defold/luajit_main.lua` ไม่ต้อง build และเร็วกว่า ใช้ตอนพัฒนา ผลที่นับเป็นเกณฑ์ของแผนต้องรันใน engine ต้องติดตั้ง `luajit` ก่อนตามหัวข้อ 1 (ไม่อยู่ใน `setup.sh`) |
 | `python3 tools/defold/progress.py [--list]` | ตัวนับความคืบหน้าของการพอร์ต: สเต็ปที่ตรงก่อนจุดต่างแรกของทุกเคสใน `tests/cases/` รวมเทียบกับ 149,745 |
 | `python3 tests/check_defold_schema.py` | เทียบรูปแบบ trace ของ Defold กับ `reimpl/mappy` ทุกบรรทัดใน 14 จุดเริ่ม และ exit status กับไฟล์ `--input`/`--cat-choices` แปลกๆ |
 | `python3 tests/check_defold_support.py` | build แล้วเทียบตัวช่วยใน `defold/mappy/support/` กับ C++ (MT19937, `%.3f`, การปัด, การหาร) |

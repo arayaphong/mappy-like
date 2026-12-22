@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-22: ใส่ luajit ในข้อกำหนดระบบของ setup
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `b197409`)
+**ทำอะไรไป** `docs/setup.md`: เพิ่มแถว "สาขา `defold`" ในตาราง "สิ่งที่ต้องมี" (Java 25, Defold 1.14.2, `luajit` 2.1) และหัวข้อย่อย "แพ็กเกจเพิ่มสำหรับสาขา `defold`" ในหัวข้อ 1 พร้อมคำสั่งติดตั้งของ Ubuntu และ Arch และคำสั่งตรวจรุ่น แถว `MAPPY_DEFOLD_LUAJIT` ในหัวข้อ 8 ชี้กลับมาที่หัวข้อ 1
+**ตรวจแล้ว** `luajit -v` บน container นี้ (Ubuntu 24.04) ได้ `LuaJIT 2.1.1703358377` ตามที่เขียน
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** คำสั่ง `pacman -S luajit` บน Arch ยังไม่ได้ลอง (เขียนไว้ในเอกสารแล้วว่ายังไม่ได้ทดสอบ)
+**ข้อควรรู้** `tools/defold/setup.sh` ยังไม่ติดตั้ง `luajit` ให้ ตั้งใจให้เป็นขั้นตอนแยกในเอกสาร
+**งานถัดไป** เฟส 4 ของแผนพอร์ต Defold
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-21: เฟส 3 ของแผนพอร์ต Defold (โลกของบ้าน, how-to, เดโม, TOP 5)
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `1aa59c5`)

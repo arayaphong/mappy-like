@@ -19,6 +19,24 @@
 
 ## บันทึก
 
+### 2026-12-22: ยืนยันการลบสาขา `final-reimpl` บน `origin`
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจากบันทึกก่อนหน้า)
+**ทำอะไรไป**
+- เจ้าของงานลบสาขา `final-reimpl` บน `origin` จากเครื่องของตัวเอง (`git push origin --delete final-reimpl`) เพราะ tag `reimpl-final` ทำหน้าที่แทนแล้ว และให้ตรวจ
+**ตรวจแล้ว**
+- `git ls-remote --heads origin`: เหลือ `defold` และ `main` (`dad6e7a`)
+- `git ls-remote --tags origin`: `native-final` → `63227b4`, `reimpl-final` → `dad6e7a`
+- commit `c35df09` (ปลายสาขาเดิม) ไม่อยู่ในประวัติของ `main` แล้ว แต่ parent (`f5147e4`) อยู่ใน `main` และงานของมันอยู่ใน `main` เป็น `ce1d168` บรรทัดที่เปลี่ยนต่างกันเฉพาะข้อความบันทึก handoff ของ commit นั้น (หัวข้อ สาขา ลายเซ็น) โค้ดเหมือนกันทุกบรรทัด จึงไม่มีงานหาย
+**ยังไม่เสร็จ**
+- เจ้าของงานลองเล่นเฟส 5 (คีย์บอร์ดและเสียง), ตัดสินการรวมสาขา `defold` เข้า `main`
+**ข้อควรรู้**
+- clone อื่นที่ยังมี `origin/final-reimpl` ใช้ `git fetch --prune` เพื่อล้าง
+**งานถัดไป**
+- ตามรายการที่ยังไม่เสร็จข้างบน
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: ยืนยันว่า tag `reimpl-final` บน `origin` ย้ายมาที่ `main` แล้ว
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจากบันทึกก่อนหน้า)

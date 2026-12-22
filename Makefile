@@ -29,6 +29,7 @@ test-intent: reimpl
 test-defold: reimpl
 	tools/defold/build.sh
 	python3 tests/check_defold_support.py
+	python3 tests/check_defold_drawlist.py
 	python3 tests/check_defold_clean_source.py
 	python3 tests/check_defold_schema.py
 	python3 tests/check_defold_pause.py

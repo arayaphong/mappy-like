@@ -87,7 +87,11 @@ class Script:
                  f"--config=mappy.args_file={args}", str(PROJECTC)],
                 capture_output=True, text=True, timeout=120)
             rows = [line.split() for line in log.read_text().splitlines()] if log.exists() else []
-        return self.check(rows, proc)
+        old = [int(r[1]) for r in rows if r[0] == "old-picture"]
+        failures = self.check([r for r in rows if r[0] != "old-picture"], proc)
+        if old:
+            failures.append(f"{self.name}: the screen shows an old picture at {len(old)} steps, first {old[0]}")
+        return failures
 
     def check(self, rows, proc):
         if not rows:

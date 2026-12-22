@@ -91,4 +91,26 @@ function Script:note(mode, menu, keys)
 	end
 end
 
+local function same(a, b)
+	if type(a) ~= "table" or type(b) ~= "table" then
+		return a == b
+	end
+	for k, v in pairs(a) do
+		if not same(v, b[k]) then return false end
+	end
+	for k in pairs(b) do
+		if a[k] == nil then return false end
+	end
+	return true
+end
+
+-- The picture on screen must be the one the game would draw now (game.script does not draw again
+-- when it thinks nothing changed).
+function Script:check_picture(on_screen, now)
+	if not same(on_screen, now) then
+		self.log:write("old-picture ", self.now - 1, "\n")
+		self.log:flush()
+	end
+end
+
 return M

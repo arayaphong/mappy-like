@@ -141,6 +141,7 @@ function init(self)
 	end
 	self.audio = Audio.new(function(name) return msg.url("audio#" .. name) end, SOUND_NAMES)
 	self.frames_drawn = 0
+	self.redraw = true
 
 	local args, err = run_args.load()
 	if not args then
@@ -173,6 +174,12 @@ function init(self)
 	self.sfx = {}
 	reset_input_state(self)
 	self.touch_script = touch_script.open(args) -- tests only
+	window.set_listener(function(_, event)
+		if event == window.WINDOW_EVENT_FOCUS_GAINED or event == window.WINDOW_EVENT_DEICONIFIED then
+			self.renderer:send_again()
+			self.redraw = true
+		end
+	end)
 	if touch.wanted_at_start() then
 		show_touch_controls()
 	end
@@ -261,6 +268,7 @@ local function game_frame(self, dt)
 			local step_ev = ce.compute_step_events(self.prev_keys, sim_keys)
 			self.prev_keys = sim_keys
 			session:step(kSimStepSec, step_ev)
+			self.redraw = true
 			if prev_attract and not session:in_attract_mode() then
 				self.audio:stop_all()
 			end
@@ -280,6 +288,12 @@ local function game_frame(self, dt)
 	end
 end
 
+local function collect_picture(self, out)
+	dc.clear(out)
+	self.session:collect_draw_commands(out)
+	self.pause_menu:append_draw_commands(out)
+end
+
 function update(self, dt)
 	if not self.session then
 		return
@@ -291,11 +305,20 @@ function update(self, dt)
 	elseif not self.still then
 		game_frame(self, dt)
 	end
-	local out = self.draw_list
-	dc.clear(out)
-	self.session:collect_draw_commands(out)
-	self.pause_menu:append_draw_commands(out)
-	self.renderer:frame(out)
+	-- The picture changes only with a simulation step or the pause menu. A display faster than the
+	-- steps, and the open menu, keep showing the one that is there.
+	local menu = self.pause_menu:is_open() and self.pause_menu:selected() or nil
+	if self.redraw or menu ~= self.drawn_menu or self.still then
+		self.redraw = false
+		self.drawn_menu = menu
+		collect_picture(self, self.draw_list)
+		self.renderer:frame(self.draw_list)
+	end
+	if self.touch_script then
+		local fresh = dc.frame_draw_list()
+		collect_picture(self, fresh)
+		self.touch_script:check_picture(self.draw_list, fresh)
+	end
 	if self.still then
 		self.frames_drawn = self.frames_drawn + 1
 		-- Tell the capture harness the picture is on screen (a few frames in, after the first swaps).

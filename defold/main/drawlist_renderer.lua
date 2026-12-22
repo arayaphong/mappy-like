@@ -15,7 +15,9 @@ local lround = numeric.lround
 local REF_W, REF_H = 224, 288
 local AW, AH = atlas.width, atlas.height
 
-local Renderer = {}
+-- shown.rects: whether the last picture has overlay rectangles; mappy.render_script leaves out
+-- their passes otherwise.
+local Renderer = { shown = { rects = false } }
 Renderer.__index = Renderer
 
 local Batch = {}
@@ -26,10 +28,27 @@ function Batch.new(mesh_url)
 		pos = {}, uv = {}, col = {} }, Batch)
 end
 
+-- Brings the first n values of a buffer stream to those of want; has remembers what the stream
+-- holds. Every write to a stream is a call into the engine and most quads stay as they were from
+-- one picture to the next, so only changed values are written. Returns whether any was.
+local function write_changed(stream, has, want, n)
+	local changed = false
+	for i = 1, n do
+		local v = want[i]
+		if has[i] ~= v then
+			has[i] = v
+			stream[i] = v
+			changed = true
+		end
+	end
+	return changed
+end
+
 -- Puts the quads on the mesh. The buffer grows in powers of two; the unused tail is left as
 -- zero-area triangles.
 function Batch:upload()
-	local needed = math.max(6, self.count)
+	local n = self.count
+	local needed = math.max(6, n)
 	if needed > self.capacity then
 		local cap = math.max(64, self.capacity)
 		while cap < needed do cap = cap * 2 end
@@ -39,21 +58,28 @@ function Batch:upload()
 			{ name = hash("texcoord0"), type = buffer.VALUE_TYPE_FLOAT32, count = 2 },
 			{ name = hash("color0"), type = buffer.VALUE_TYPE_FLOAT32, count = 4 },
 		})
+		self.streams = {
+			pos = buffer.get_stream(self.buffer, "position"),
+			uv = buffer.get_stream(self.buffer, "texcoord0"),
+			col = buffer.get_stream(self.buffer, "color0"),
+		}
+		self.has = { pos = {}, uv = {}, col = {} }
+		self.resource = go.get(self.mesh_url, "vertices")
 		self.prev_count = cap
+		self.stale = true
 	end
-	local sp = buffer.get_stream(self.buffer, "position")
-	local st = buffer.get_stream(self.buffer, "texcoord0")
-	local sc = buffer.get_stream(self.buffer, "color0")
-	local pos, uv, col = self.pos, self.uv, self.col
-	local n = self.count
-	for i = 1, n * 3 do sp[i] = pos[i] end
-	for i = 1, n * 2 do st[i] = uv[i] end
-	for i = 1, n * 4 do sc[i] = col[i] end
-	-- Clear what the last frame left beyond this one.
-	for i = n * 3 + 1, self.prev_count * 3 do sp[i] = 0 end
+	local pos, streams, has = self.pos, self.streams, self.has
+	-- Clear what the last picture left beyond this one.
+	local last = math.max(n, self.prev_count) * 3
+	for i = n * 3 + 1, last do pos[i] = 0 end
 	self.prev_count = n
-	local res = go.get(self.mesh_url, "vertices")
-	resource.set_buffer(res, self.buffer)
+	local changed = write_changed(streams.pos, has.pos, pos, last)
+	changed = write_changed(streams.uv, has.uv, self.uv, n * 2) or changed
+	changed = write_changed(streams.col, has.col, self.col, n * 4) or changed
+	if changed or self.stale then
+		self.stale = false
+		resource.set_buffer(self.resource, self.buffer)
+	end
 end
 
 -- urls: the mesh components main and overlay, and rects, the full-picture pass of the overlay
@@ -90,17 +116,22 @@ end
 function Renderer:raw_quad(x0, y0, x1, y1, u0, v0, u1, v1, r, g, b, a)
 	local batch = self.cur
 	local pos, uv, col = batch.pos, batch.uv, batch.col
-	local corners = {
-		{ x0, y0, u0, v0 }, { x1, y0, u1, v0 }, { x1, y1, u1, v1 },
-		{ x0, y0, u0, v0 }, { x1, y1, u1, v1 }, { x0, y1, u0, v1 },
-	}
-	for _, c in ipairs(corners) do
-		local n = batch.count
-		pos[n * 3 + 1], pos[n * 3 + 2], pos[n * 3 + 3] = c[1], c[2], 0
-		uv[n * 2 + 1], uv[n * 2 + 2] = c[3], c[4]
-		col[n * 4 + 1], col[n * 4 + 2], col[n * 4 + 3], col[n * 4 + 4] = r, g, b, a
-		batch.count = n + 1
+	-- Two triangles, written out: this runs for every quad of every picture, so it makes no tables.
+	local n = batch.count
+	local p, t, c = n * 3, n * 2, n * 4
+	pos[p + 1], pos[p + 2], pos[p + 3] = x0, y0, 0
+	pos[p + 4], pos[p + 5], pos[p + 6] = x1, y0, 0
+	pos[p + 7], pos[p + 8], pos[p + 9] = x1, y1, 0
+	pos[p + 10], pos[p + 11], pos[p + 12] = x0, y0, 0
+	pos[p + 13], pos[p + 14], pos[p + 15] = x1, y1, 0
+	pos[p + 16], pos[p + 17], pos[p + 18] = x0, y1, 0
+	uv[t + 1], uv[t + 2], uv[t + 3], uv[t + 4] = u0, v0, u1, v0
+	uv[t + 5], uv[t + 6], uv[t + 7], uv[t + 8] = u1, v1, u0, v0
+	uv[t + 9], uv[t + 10], uv[t + 11], uv[t + 12] = u1, v1, u0, v1
+	for i = c + 1, c + 24, 4 do
+		col[i], col[i + 1], col[i + 2], col[i + 3] = r, g, b, a
 	end
+	batch.count = n + 6
 end
 
 local function warn_once(self, key)
@@ -363,6 +394,7 @@ function Renderer:rects(cmds)
 		rects[i] = vmath.vector4(x0, y0, x0 + math.max(1, x1 - x0), y0 + math.max(1, y1 - y0))
 		colors[i] = vmath.vector4(c.r, c.g, c.b, c.a or 255)
 	end
+	Renderer.shown.rects = n > 0
 	if n > 0 then
 		go.set(self.rects_url, "rects", rects)
 		go.set(self.rects_url, "colors", colors)
@@ -370,6 +402,14 @@ function Renderer:rects(cmds)
 	if n ~= self.rect_count then
 		self.rect_count = n
 		go.set(self.rects_url, "count", vmath.vector4(n, 0, 0, 0))
+	end
+end
+
+-- Sends both meshes again with the next picture, changed or not (after the program was away, when
+-- the phone may have dropped them).
+function Renderer:send_again()
+	for _, batch in pairs(self.batches) do
+		batch.stale = true
 	end
 end
 

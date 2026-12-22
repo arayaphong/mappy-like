@@ -4,6 +4,7 @@
 -- makes room for them (mappy/support/touch_layout.lua) and they are drawn beside it.
 
 local touch = require "main.touch"
+local shown = require("main.drawlist_renderer").shown
 
 local REF_W = 224
 local REF_H = 288
@@ -53,16 +54,19 @@ function update(self)
 	render.disable_state(graphics.STATE_BLEND)
 	-- Overlay rectangles the way SDL's software renderer blends them (render/overlay_rects.fp):
 	-- copy the picture, then redraw it from the copy with the rectangles applied.
-	render.set_render_target(self.under)
-	render.set_view(vmath.matrix4())
-	render.set_projection(vmath.matrix4())
-	render.enable_texture(0, self.picture, graphics.BUFFER_TYPE_COLOR0_BIT)
-	render.draw(self.upscale_pred)
-	render.disable_texture(0)
-	render.set_render_target(self.picture)
-	render.enable_texture(0, self.under, graphics.BUFFER_TYPE_COLOR0_BIT)
-	render.draw(self.rects_pred)
-	render.disable_texture(0)
+	-- Only the pause menu has any.
+	if shown.rects then
+		render.set_render_target(self.under)
+		render.set_view(vmath.matrix4())
+		render.set_projection(vmath.matrix4())
+		render.enable_texture(0, self.picture, graphics.BUFFER_TYPE_COLOR0_BIT)
+		render.draw(self.upscale_pred)
+		render.disable_texture(0)
+		render.set_render_target(self.picture)
+		render.enable_texture(0, self.under, graphics.BUFFER_TYPE_COLOR0_BIT)
+		render.draw(self.rects_pred)
+		render.disable_texture(0)
+	end
 	render.set_projection(self.projection)
 	render.enable_state(graphics.STATE_BLEND)
 	render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)

@@ -22,12 +22,23 @@ end
 
 function Touch:clear()
 	self.x, self.y = 0, 0 -- the stick, -1..1, up positive
+	self.stick_age, self.let_go = kMinHoldSec, false
 	self.latch = { left = false, right = false, up = false, down = false }
 	self.held = { door = false, menu = false }
 	self.age = { door = kMinHoldSec, menu = kMinHoldSec }
 end
 
-function Touch:set_stick(x, y) self.x, self.y = x, y end
+function Touch:set_stick(x, y)
+	local rest = x == 0 and y == 0
+	if rest and self.stick_age < kMinHoldSec then
+		self.let_go = true
+		return
+	end
+	if not rest and (self.let_go or (self.x == 0 and self.y == 0)) then
+		self.stick_age = 0
+	end
+	self.x, self.y, self.let_go = x, y, false
+end
 
 function Touch:press(name)
 	self.held[name] = true
@@ -54,6 +65,10 @@ function Touch:evaluate(dt, menu_open)
 		local across = math.abs(self.x) >= math.abs(self.y)
 		left, right = left and across, right and across
 		up, down = up and not across, down and not across
+	end
+	self.stick_age = self.stick_age + dt
+	if self.let_go and self.stick_age >= kMinHoldSec then
+		self:set_stick(0, 0)
 	end
 	local controls = ce.control_state()
 	controls.p1_left, controls.p1_right = left, right

@@ -33,7 +33,7 @@ function init(self)
 	self.controls = onscreen.create({ touch = TAP })
 	self.base = image_node("stick_base")
 	-- The library moves the node that is touched: here a clear one as large as the base, so the
-	-- thumb may land anywhere on it; the knob rides on it.
+	-- thumb may land anywhere on it; the knob rides on it, and goes to the thumb at once (feed).
 	self.stick = gui.new_box_node(vmath.vector3(), vmath.vector3(1, 1, 0))
 	gui.set_color(self.stick, vmath.vector4(1, 1, 1, 0))
 	self.knob = image_node("stick_knob")
@@ -81,7 +81,7 @@ local function lay_out(self, win_w, win_h)
 	self.controls.register_analog(self.stick, { radius = at.stick.w * kTravel }, function(action, _, data)
 		if action == onscreen.ANALOG_MOVED then
 			touch.controls:set_stick(data.x, data.y)
-		elseif action == onscreen.ANALOG_PRESSED or action == onscreen.ANALOG_RELEASED then
+		elseif action == onscreen.ANALOG_RELEASED then
 			touch.controls:set_stick(0, 0)
 		end
 	end)
@@ -109,6 +109,31 @@ function update(self)
 	end
 end
 
+-- One touch at a time to the library, which looks at one of pressed, moved and released per call.
+-- It counts the stick's way from where the finger landed; a press goes in as one at the middle of
+-- the stick and a move from there, so touching its edge pushes it that way without dragging.
+local function feed(self, action_id, t, is_multi)
+	local function give(x, y, pressed, released)
+		local one = { id = t.id, x = x, y = y, pressed = pressed, released = released }
+		self.controls.on_input(action_id, is_multi and { touch = { one } } or one)
+	end
+	if t.pressed then
+		if pick_node(self.base, t.x, t.y) then
+			-- The stick may still be gliding back from the last push, away from the thumb.
+			local middle = gui.get_position(self.base)
+			gui.cancel_animations(self.stick, gui.PROP_POSITION)
+			gui.set_position(self.stick, middle)
+			give(middle.x, middle.y, true, false)
+			give(t.x, t.y, false, false)
+		else
+			give(t.x, t.y, true, false)
+		end
+	end
+	if t.released or not t.pressed then
+		give(t.x, t.y, false, t.released)
+	end
+end
+
 function on_input(self, action_id, action)
 	if action_id ~= TAP and not action.touch then
 		return false
@@ -119,25 +144,14 @@ function on_input(self, action_id, action)
 			x = a.x / DISPLAY_W * self.win_w, y = a.y / DISPLAY_H * self.win_h }
 	end
 	if action.touch then
-		local list, lifts = {}, {}
-		for i, t in ipairs(action.touch) do
-			list[i] = in_window(t)
-			if t.pressed and t.released then
-				-- Down and up between two frames: the library looks at one of them at a time.
-				list[i].released = false
-				lifts[#lifts + 1] = in_window(t)
-				lifts[#lifts].pressed = false
-			end
-		end
-		self.controls.on_input(action_id, { touch = list })
-		if #lifts > 0 then
-			self.controls.on_input(action_id, { touch = lifts })
+		for _, t in ipairs(action.touch) do
+			feed(self, action_id, in_window(t), true)
 		end
 		return true
 	end
 	local at = in_window(action)
-	self.controls.on_input(action_id, at)
+	feed(self, action_id, at, false)
 	-- The first finger comes as a tap too: on a control it is not a tap on the game.
-	return pick_node(self.stick, at.x, at.y) or pick_node(self.door, at.x, at.y)
+	return pick_node(self.base, at.x, at.y) or pick_node(self.door, at.x, at.y)
 		or pick_node(self.menu, at.x, at.y)
 end

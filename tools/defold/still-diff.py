@@ -19,7 +19,8 @@ reimpl's own session, PauseMenu and SdlRenderer (cases with pokes or --round are
 Writes reimpl-*.png, defold-*.png and, when they differ, diff-*.png into --out
 (default build/defold-still/). Pictures named in the "still" list of an entry of
 defold/divergences.yaml differ from reimpl on purpose: they must differ (else the entry is stale)
-and are not counted as failures. Exit status 0 when every other picture matches, 1 otherwise.
+and must match their lock in tests/still-defold.sha256 (the picture the owner accepted);
+--lock-meant records those locks from the pictures of this run. Exit status 0 when every other picture matches, 1 otherwise.
 Needs: make reimpl, tools/defold/build.sh, xvfb-run, import.
 """
 
@@ -39,6 +40,8 @@ sys.path.insert(0, str(ROOT / "tools" / "defold"))
 from lib import intent_baseline  # noqa: E402
 import pause_tool  # noqa: E402
 import divergences  # noqa: E402
+import hashlib  # noqa: E402
+import locks  # noqa: E402
 
 REIMPL = ROOT / "reimpl" / "mappy"
 PROJECTC = ROOT / "defold" / "build" / "default" / "game.projectc"
@@ -183,9 +186,15 @@ def defold_picture(run, step, pause, tmp):
     return picture
 
 
-def compare(label, ref, got, out_dir, meant=None):
-    """True when the picture is as expected: equal to reimpl's, or different when meant (the ids of
-    the defold/divergences.yaml entries that name it) says it differs on purpose."""
+def picture_digest(picture):
+    return hashlib.sha256(picture.tobytes()).hexdigest()
+
+
+def compare(label, ref, got, out_dir, meant=None, lock=None, new_locks=None):
+    """True when the picture is as expected: equal to reimpl's, or, when meant (the ids of the
+    defold/divergences.yaml entries that name it) says it differs on purpose, different from
+    reimpl's and equal to its lock. new_locks (a dict), when given, takes the digest of a meant
+    picture instead of checking the lock."""
     ref.save(out_dir / f"reimpl-{label}.png")
     got.save(out_dir / f"defold-{label}.png")
     diff = ImageChops.difference(ref, got)
@@ -203,8 +212,21 @@ def compare(label, ref, got, out_dir, meant=None):
     marked.paste((255, 0, 255), mask=mask)
     marked.save(out_dir / f"diff-{label}.png")
     if meant:
-        print(f"[meant] {label}: {count} pixels differ in box {bbox} as {', '.join(meant)} says; "
-              f"see {out_dir}/diff-{label}.png")
+        digest = picture_digest(got)
+        by = ", ".join(meant)
+        if new_locks is not None:
+            new_locks[label] = digest
+            print(f"[lock] {label}: {count} pixels differ as {by} says; locked")
+            return True
+        if lock is None:
+            print(f"[FAIL] {label}: differs as {by} says but is not locked; once the owner accepts it run "
+                  f"still-diff.py --set --lock-meant")
+            return False
+        if digest != lock:
+            print(f"[FAIL] {label}: differs from its lock in tests/still-defold.sha256 (the change accepted in "
+                  f"{by} broke, or a new change needs an entry); see {out_dir}/defold-{label}.png")
+            return False
+        print(f"[meant] {label}: {count} pixels differ in box {bbox} as {by} says, and matches its lock")
         return True
     print(f"[FAIL] {label}: {count} pixels differ in box {bbox}; see {out_dir}/diff-{label}.png")
     return False
@@ -223,7 +245,7 @@ def set_labels(tmp):
     return labels
 
 
-def run_group(case, steps, pause, out_dir, tmp, meant_labels, prefix=None):
+def run_group(case, steps, pause, out_dir, tmp, meant_labels, still_locks, new_locks, prefix=None):
     run = Run(case, tmp)
     steps = steps or run.default_steps()
     ok = 0
@@ -231,7 +253,8 @@ def run_group(case, steps, pause, out_dir, tmp, meant_labels, prefix=None):
     for step in steps:
         label = picture_label(prefix or run.name, step, pause)
         ref = reimpl_pause_picture(run, step, pause) if pause is not None else refs[step]
-        ok += compare(label, ref, defold_picture(run, step, pause, tmp), out_dir, meant_labels.get(label))
+        ok += compare(label, ref, defold_picture(run, step, pause, tmp), out_dir, meant_labels.get(label),
+                      still_locks.get(label), new_locks)
     return ok, len(steps)
 
 
@@ -242,6 +265,9 @@ def main():
     ap.add_argument("--pause", type=int, choices=(0, 1, 2), help="open the pause menu on this item")
     ap.add_argument("--set", action="store_true", help="the whole sample set")
     ap.add_argument("--out", type=Path, default=ROOT / "build" / "defold-still")
+    ap.add_argument("--lock-meant", action="store_true",
+                    help="record tests/still-defold.sha256 from this run's pictures listed in defold/divergences.yaml "
+                         "(only once the owner accepts them)")
     args = ap.parse_args()
     if not args.set and not args.steps and not args.case:
         ap.error("give --steps, --case or --set")
@@ -265,13 +291,24 @@ def main():
             print(f"still-diff: {exc}", file=sys.stderr)
             return 1
         meant_labels = divergences.still_labels(entries)
+        still_locks = locks.read_still_locks()
+        new_locks = {} if args.lock_meant else None
+        if args.set:
+            for label in sorted(set(still_locks) - set(meant_labels)):
+                print(f"[FAIL] tests/still-defold.sha256: lock of {label}, which no entry lists; remove it")
+                return 1
         groups = [(label, case, steps, pause) for label, case, steps, pause in SAMPLE_SET] if args.set else \
             [(None, args.case, [int(s) for s in args.steps.split(",")] if args.steps else None, args.pause)]
         for label, case, steps, pause in groups:
-            ok, n = run_group(case, steps, pause, args.out, tmp, meant_labels, prefix=label)
+            ok, n = run_group(case, steps, pause, args.out, tmp, meant_labels, still_locks, new_locks, prefix=label)
             matched += ok
             total += n
-    print(f"{matched} / {total} pictures as expected (equal to reimpl, or different as defold/divergences.yaml says)")
+    if new_locks:
+        still_locks.update(new_locks)
+        locks.write_still_locks(still_locks)
+        print(f"locked {len(new_locks)} pictures in tests/still-defold.sha256")
+    print(f"{matched} / {total} pictures as expected (equal to reimpl, or different as defold/divergences.yaml "
+          f"says and equal to their locks)")
     return 0 if matched == total else 1
 
 

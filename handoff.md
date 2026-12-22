@@ -19,6 +19,29 @@
 
 ## บันทึก
 
+### 2026-12-22: ล็อก (เทสกันพัง) ของการเปลี่ยนเกม Defold ที่เจ้าของงานยอมรับ
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `8187066`)
+**ทำอะไรไป**
+- กฎของเจ้าของงาน: ทุกครั้งที่สั่งแก้แล้วพอใจกับผลลัพธ์ ต้องเขียนเทสไว้กันพังเสมอ (ลงใน `AGENTS.md` และ `docs/defold-divergences.md`)
+- `tools/defold/locks.py` + `tools/defold/lock.py`: บันทึกผลของเกม Defold เองลง `tests/intent-defold/CASE.intent.jsonl.gz` (รูปแบบเดียวกับ `tests/intent/`) สำหรับเคสที่อยู่ในรายการ หรือ Defold case (`lock.py --entry D00x` ล็อกทั้งรายการ)
+- `tests/defold-cases/NAME.yaml`: รันที่เขียนเพื่อแสดงการเปลี่ยนหนึ่งข้อ (inputs เป็นสเต็ปของเกม, round/scene/poke/cat_choices) ผูกกับรายการด้วยช่อง `divergence` (รูปแบบใน `tests/defold-cases/README.md`)
+- `tests/check_defold_divergences.py` เขียนใหม่ (รันแต่ละเคสครั้งเดียว เทียบทั้ง `tests/intent/` และล็อก): เคสในรายการต้องมีล็อกและตรงกับล็อกทุกสเต็ป, Defold case ต้องชี้รายการที่มีจริงและตรงกับล็อก, รายการที่ไม่มีเทสใดล้ม, ล็อกที่ไม่มีรายการรองรับล้ม, ชื่อ Defold case ห้ามซ้ำกับ `tests/cases/`
+- `tools/defold/still-diff.py`: ภาพในช่อง `still` ต้องต่างจาก `reimpl/` และตรงกับ SHA-256 ใน `tests/still-defold.sha256` (`--lock-meant` บันทึก; เก็บแค่ digest เพราะภาพมีกราฟิกของเกม)
+- เอกสาร: `docs/defold-divergences.md` (หัวข้อล็อก, ขั้นตอน 9 ข้อ), `tests/intent-defold/README.md`, หัว `defold/divergences.yaml`, `docs/setup.md`, `AGENTS.md`
+**ตรวจแล้ว**
+- ไม่มีรายการ: `make test-defold` exit 0 (57 เคสตรง, ภาพนิ่ง 34/34)
+- ลองทั้งกระบวนการด้วยการแก้ชั่วคราว (`kDoorKnockPoints` 50 → 100, build engine): ก่อนล็อก 9 เคสกับ Defold case `test-knock-score` ล้มว่ายังไม่ล็อก, หลัง `lock.py --entry D001` ผ่าน (48 ตรง `tests/intent/`, 9 ตรงล็อก, 1 Defold case ตรงล็อก), ภาพ `name-entry-1500` ล้มก่อนล็อก ผ่านหลัง `--lock-meant` แล้วแก้เป็น 150 ให้พัง: ทั้งเคส (`state.score: expected 920, got 1020`) และภาพล้มว่าต่างจากล็อก, ลบรายการแต่คงล็อกไว้: ล้มว่าล็อกไม่มีรายการรองรับ จากนั้นคืนค่าเกม ลบล็อกและ case ทดลองทั้งหมด แล้ว build ใหม่
+- ล็อกของ 9 เคสใหญ่ใช้ที่ราว 4.8 MB ใน `tests/intent-defold/`
+**ยังไม่เสร็จ**
+- ด่านอื่น (transition matrix, schema, pause) ยังไม่มีล็อกของ Defold
+**ข้อควรรู้**
+- ล็อกเฉพาะหลังเจ้าของงานยอมรับ ถ้ารายการใหม่กระทบเคสที่มีล็อกอยู่แล้ว ต้องล็อกใหม่หลังยอมรับและบอกในรายการใหม่
+**งานถัดไป**
+- รอเจ้าของงานปรับเกม แล้วทำตามขั้นตอนใน `docs/defold-divergences.md`
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: ทะเบียนความต่างที่ตั้งใจของเกม Defold จาก baseline
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจากบันทึกก่อนหน้า)

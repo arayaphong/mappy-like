@@ -7,6 +7,13 @@
 #   tools/defold/still-diff.py --set    still pictures against reimpl/mappy --dump-frames
 # A difference with no entry is a bug, and an entry whose difference is gone fails too.
 #
+# Once the owner accepts an entry, it is locked so it cannot break later (owner's rule: every
+# accepted change gets a regression test):
+#   python3 tools/defold/lock.py --entry D00x          tests/intent-defold/ (cases and Defold cases)
+#   python3 tools/defold/still-diff.py --set --lock-meant   tests/still-defold.sha256
+# Defold cases (tests/defold-cases/) are runs written to show one entry where the cases of
+# tests/cases/ do not; each names its entry in its "divergence" field.
+#
 # Fields of an entry:
 #   id        D001, D002, ... (never reused)
 #   date      YYYY-MM-DD

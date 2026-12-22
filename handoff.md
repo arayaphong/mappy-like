@@ -19,6 +19,23 @@
 
 ## บันทึก
 
+### 2026-12-22: ล็อก D003 (แมวสุ่มด้วย `math.random`) เจ้าของงานยอมรับแล้ว
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `ade802d`)
+**ทำอะไรไป**
+- ล็อก `D003`: `tests/intent-defold/cats-at-random.intent.jsonl.gz` (1,941 สเต็ป) ไม่มีการแก้โค้ดเกม
+**ตรวจแล้ว**
+- ทุกด่านของ `make test-defold` ผ่าน (รันแยกทีละด่านแบบขนาน): 56 เคสตรง `tests/intent/`, 1 เคสกับ 6 Defold case ตรงล็อก, ปุ่มบนจอ 74 ข้อ, support 653 ข้อ, pause, schema, clean source, transition matrix, ภาพนิ่ง 34/34
+- เดโมไม่กระทบ: รัน 12,000 สเต็ปจากหน้า title ด้วย seed 1-4 (luajit) ไม่เรียก `math.random` เลย และผลเหมือนกันทุกสเต็ป
+**ยังไม่เสร็จ**
+- ไม่มีงานค้างของ `D003`
+**ข้อควรรู้**
+- ข้อควรรู้เรื่อง seed 2 อยู่ในบันทึกก่อนหน้า
+**งานถัดไป**
+- รอคำสั่งเจ้าของงาน
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: ใช้ `math.random` ของ Defold แทน MT19937 ที่เขียนเอง (D003 รอเจ้าของงานยอมรับ ยังไม่ล็อก)
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `ab69b50`)

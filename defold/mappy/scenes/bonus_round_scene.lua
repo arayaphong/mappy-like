@@ -534,11 +534,27 @@ function BonusRoundScene:step_mappy(dt_sec)
 	if dt_sec <= 0.0 then
 		return
 	end
+	self:settle_in_shaft()
 	self:step_mappy_motion(dt_sec)
 	for _, tr in ipairs(self.trampolines_) do
 		if tr:task_step() then
 			push(self.pending_sfx_, "sfx_trampoline")
 		end
+	end
+end
+
+-- A rebound off a wall gives back less than the leap took. Mappy goes the rest of the way at the
+-- leap's own speed, so he falls and rises in the middle of the shaft, where the balloons are.
+function BonusRoundScene:settle_in_shaft()
+	local st = self.mappy_state_
+	if st == "leap_arc" or st == "wall_rebound" then
+		return
+	end
+	local off = kShaftCenterWx[self.shaft_idx_] - self.mappy_wx_
+	if off ~= 0.0 then
+		local dir, dx = off > 0.0 and 1 or -1, min(2.0, abs(off))
+		self.mappy_wx_ = self.mappy_wx_ + dir * dx
+		self:scroll_camera_for_move(dir, dx)
 	end
 end
 

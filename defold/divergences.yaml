@@ -74,3 +74,12 @@ divergences:
       those the three cases that pick at random need (name-entry-credit, name-entry-tail,
       replay-wander: right, right), so all cases and pictures still match the baseline. The Defold
       case cats-at-random shows a play with more picks.
+  - id: D004
+    date: 2026-12-22
+    title: รอบโบนัส Mappy ชนกำแพงแล้วกลับมาอยู่กลางปล่องเสมอ จึงไม่พลาดลูกโป่งในปล่อง
+    why: >-
+      เจ้าของงานเจอว่า Mappy เด้งผ่านลูกโป่งแต่ไม่โดน เพราะเด้งกลับจากกำแพงไม่ถึงกลางปล่อง (ห่าง 2-8 พิกเซล
+      และสะสม) baseline และเกมต้นฉบับก็เป็นแบบนี้
+    files: [defold/mappy/scenes/bonus_round_scene.lua]
+    intent:
+      - {case: bonus-steer, from_step: 1739}

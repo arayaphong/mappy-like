@@ -19,6 +19,22 @@
 
 ## บันทึก
 
+### 2026-12-22: ล็อก D001 และ D002 หลังเจ้าของงานยอมรับ
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `2adbacb`)
+**ทำอะไรไป**
+- เจ้าของงานยอมรับ `D001` (เปิดเกมมาเจอ title) และ `D002` (PUSH START ทิ้งไว้ 10 วินาทีกลับไป title คะแนนไม่หาย) จึงล็อกผลไว้ใน `tests/intent-defold/` 6 ไฟล์: `title-first`, `title-first-start`, `ten-credits`, `push-start-idle`, `push-start-idle-moved`, `scores-stay`
+**ตรวจแล้ว**
+- `make test-defold` exit 0 พร้อมล็อกจริง: 56 เคสตรง `tests/intent/`, 1 เคสกับ 5 Defold case ตรงล็อก, ภาพนิ่ง 34/34
+**ยังไม่เสร็จ**
+- ยังไม่มีผลลองบนมือถือจริงและจอยจริงบันทึกไว้
+**ข้อควรรู้**
+- จากนี้ถ้าเคสที่ล็อกไว้ต่างไป ถือว่าการเปลี่ยนที่ยอมรับแล้วพัง
+**งานถัดไป**
+- รอเจ้าของงานสั่งปรับเกมข้อต่อไป
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: คะแนนไม่หายเมื่อกลับไป title (แก้ D002 ยังรอเจ้าของงานยอมรับ)
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `c2d407c`)

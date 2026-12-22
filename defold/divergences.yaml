@@ -53,13 +53,13 @@ divergences:
       title-first and title-first-start.
   - id: D002
     date: 2026-12-22
-    title: หน้า PUSH START ทิ้งไว้เฉยๆ 10 วินาที กลับไปหน้า title เหมือนเปิดเกมใหม่
-    why: เจ้าของงานไม่อยากให้เกมค้างรอที่หน้านี้ไม่มีกำหนดอย่างต้นฉบับ
-    files: [defold/mappy/scenes/credit_scene.lua, defold/mappy/app/game_session.lua]
+    title: หน้า PUSH START ทิ้งไว้เฉยๆ 10 วินาที กลับไปหน้า title โดยคะแนนไม่หาย
+    why: เจ้าของงานไม่อยากให้เกมค้างรอที่หน้านี้ไม่มีกำหนดอย่างต้นฉบับ และให้คะแนนกลับเป็น 00 เฉพาะตอนเริ่มเกมใหม่หรือเปิดโปรแกรมใหม่
+    files: [defold/mappy/scenes/credit_scene.lua, defold/mappy/app/game_session.lua, defold/mappy/core/hud.lua]
     intent:
       - case: ten-credits
         from_step: 1063
     other: >-
-      The transition matrix still passes unchanged. The high scores of the run stay; the last
-      game's score goes back to 00. The Defold cases push-start-idle and push-start-idle-moved
-      show the return and that walking keys start the wait over.
+      The transition matrix still passes unchanged. Every attract screen shows the last game's
+      score and the high score (Defold case scores-stay). The Defold cases push-start-idle and
+      push-start-idle-moved show the return and that walking keys start the wait over.

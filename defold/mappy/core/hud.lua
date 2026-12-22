@@ -102,6 +102,7 @@ local function hud_image(out, image, x)
 	out.hud_images[#out.hud_images + 1] = cmd
 end
 
+-- out.shown_scores, when set, holds the two scores to show in place of hud's (attract screens).
 -- The top line ("1UP   HIGH SCORE" and the values) and the bottom line (CREDIT / lives / round flags).
 function M.emit_hud(out, hud)
 	hud = hud or M.hud_state()
@@ -111,12 +112,13 @@ function M.emit_hud(out, hud)
 		M.put_grid_text(out.fg_texts, 9, 0, colors.kRed, "HIGH SCORE")
 	end
 
-	local shown_score = hud.score_1up
-	if shown_score == 0 and hud.high_score == 20000 then
+	local scores = out.shown_scores or hud
+	local shown_score = scores.score_1up
+	if shown_score == 0 and scores.high_score == 20000 then
 		M.put_grid_text(out.fg_texts, 5, 1, colors.kCream, "00     20000")
 	else
 		local p1 = (shown_score == 0) and "00" or format("%d", shown_score)
-		local hi = format("%d", hud.high_score)
+		local hi = format("%d", scores.high_score)
 		local p1_col = math.max(0, 7 - #p1)
 		local hi_col = math.max(8, 17 - #hi)
 		M.put_grid_text(out.fg_texts, p1_col, 1, colors.kCream, p1)

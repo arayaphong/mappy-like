@@ -190,8 +190,7 @@ function GameSession:step(dt_sec, ev)
 		end
 		local rem = self.credit_scene_:advance(dt_sec)
 		if self.credit_scene_:has_waited_too_long() then
-			-- Back to the title as when the program starts; the high scores stay.
-			self:reset()
+			-- Back to the title. The scores stay: 1UP goes to 00 only when a new game starts.
 			self:seek_scene("title")
 			return
 		end
@@ -250,7 +249,11 @@ end
 
 function GameSession:collect_draw_commands(out)
 	local mode = self.mode_
+	out.shown_scores = nil
 	if mode == Mode.Attract then
+		-- Every attract screen shows the last game's score and the high score, also the how-to and
+		-- the demo: they go back only when a new game or the program starts.
+		out.shown_scores = { score_1up = self.last_game_score_, high_score = self.high_score_ }
 		self.attract_:collect_draw_commands(out)
 	elseif mode == Mode.Credit then
 		self.credit_scene_:collect_draw_commands(out)

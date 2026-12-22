@@ -84,6 +84,7 @@ defold/                     โปรเจกต์ Defold (เปิดด้�
   generated/                สร้างจาก assets/ ด้วย sync-assets (นอก Git)
 tools/defold/
   setup.sh env.sh smoke.sh  มีแล้ว
+  setup-defold.sh           setup.sh แล้วติดตั้ง luajit
   build.sh                  bob build
   sync-assets.py            assets/ ไปเป็น defold/generated/
   mappy-headless            ตัวห่อ รับตัวเลือกแบบ reimpl/mappy --headless แล้วเรียก dmengine_headless

@@ -19,6 +19,19 @@
 
 ## บันทึก
 
+### 2026-12-22: เพิ่ม tools/defold/setup-defold.sh
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `cc06c3e`)
+**ทำอะไรไป**
+- เพิ่ม `tools/defold/setup-defold.sh` ตามที่เจ้าของงานขอให้แยกจาก `setup.sh` เดิม: เรียก `tools/defold/setup.sh` (ไม่ได้แก้) แล้วติดตั้ง `luajit` ถ้ายังไม่มี (apt-get หรือ pacman) และตรวจว่าเป็น LuaJIT 2.1
+- `docs/setup.md` (ตาราง "สิ่งที่ต้องมี", หัวข้อ 1, ตารางหัวข้อ 8), `defold/README.md` และโครงไฟล์ในแผนพอร์ต ชี้ไปที่ `setup-defold.sh`
+**ตรวจแล้ว** บน container นี้ (Ubuntu 24.04, รันเป็น root): รันตอนมี `luajit` แล้ว ข้ามการติดตั้งและพิมพ์รุ่น exit 0; ลบ `luajit` ด้วย `apt-get remove` แล้วรันใหม่ ติดตั้ง `luajit` 2.1.0+git20231223 ผ่าน apt-get แล้วพิมพ์ `LuaJIT 2.1.1703358377` exit 0
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ทาง pacman (Arch) ยังไม่ได้ลอง
+**ข้อควรรู้** ข้อความใน `build.sh` และ `still-diff.py` ยังบอกให้รัน `setup.sh` ซึ่งยังถูกต้อง เพราะ build ต้องการแค่ Java กับ Defold
+**งานถัดไป** เฟส 4 ของแผนพอร์ต Defold
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: ใส่ luajit ในข้อกำหนดระบบของ setup
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `b197409`)

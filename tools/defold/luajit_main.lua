@@ -21,7 +21,7 @@ end
 
 if args.unit_tests then
 	local support_test = require "test.support_test"
-	local checks, failures = support_test.run(args.unit_tests)
+	local checks, failures = support_test.run(args.unit_tests, args.assets)
 	local out = assert(io.open(args.unit_out, "w"))
 	out:write(string.format("checks %d failures %d\n", checks, #failures))
 	for _, line in ipairs(failures) do

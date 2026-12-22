@@ -1,6 +1,6 @@
 name: bonus-rebound-centre
 divergence: D004
-purpose: in the round 3 bonus round one push left hits the edge of the wall; Mappy comes back to the middle of the shaft (x 412, before the fix he bounced on at x 404) and pops the balloon at the top at the next rise (missed before)
+purpose: in the round 3 bonus round one push left hits the edge of the wall; Mappy is thrown back to the middle of the shaft (x 412, before the fix he bounced on at x 404) and pops the balloon at the top at the next rise (missed before)
 scene: bonus
 steps: 400-700
 inputs:

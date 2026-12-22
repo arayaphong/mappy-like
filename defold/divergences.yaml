@@ -76,10 +76,20 @@ divergences:
       case cats-at-random shows a play with more picks.
   - id: D004
     date: 2026-12-22
-    title: รอบโบนัส Mappy ชนกำแพงแล้วกลับมาอยู่กลางปล่องเสมอ จึงไม่พลาดลูกโป่งในปล่อง
+    title: Mappy ตกและเด้งในปล่องที่ตำแหน่งกลางปล่องตายตัวเสมอ ทั้งด่านธรรมดาและรอบโบนัส
     why: >-
-      เจ้าของงานเจอว่า Mappy เด้งผ่านลูกโป่งแต่ไม่โดน เพราะเด้งกลับจากกำแพงไม่ถึงกลางปล่อง (ห่าง 2-8 พิกเซล
-      และสะสม) baseline และเกมต้นฉบับก็เป็นแบบนี้
-    files: [defold/mappy/scenes/bonus_round_scene.lua]
+      เจ้าของงานเจอว่าในรอบโบนัส Mappy เด้งผ่านลูกโป่งแต่ไม่โดน เพราะเด้งกลับจากกำแพงไม่ถึงกลางปล่อง (ห่าง 2-8
+      พิกเซลและสะสม) จึงสั่งให้อยู่ตำแหน่งตายตัวทุกด่าน baseline และเกมต้นฉบับเยื้องได้
+      ด่านธรรมดาเยื้องไม่เกิน 1 พิกเซลจากการเดิน และหลายพิกเซลเมื่อถูกประตูกระแทกหรือชนประตูกลางทาง
+    files: [defold/mappy/scenes/bonus_round_scene.lua, defold/mappy/world/mappy_actor.lua]
     intent:
-      - {case: bonus-steer, from_step: 1739}
+      - {case: bonus-steer, from_step: 1734}
+      - {case: door-rebound, from_step: 1512}
+      - {case: name-entry, from_step: 9977}
+      - {case: replay-pilot-r8-knock-hop, from_step: 1565}
+      - {case: replay-pilot-r8-tramps, from_step: 1549}
+      - {case: replay-pilot-s5-bell, from_step: 1516}
+      - {case: replay-search-name-entry-12500-r2, from_step: 9977}
+    other: >-
+      The transition matrix and the still pictures still pass unchanged. defold/test/shaft_test.lua (run by
+      tests/check_defold_support.py) plays normal and bonus rounds and checks the rule at every step.

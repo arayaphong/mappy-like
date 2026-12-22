@@ -212,6 +212,7 @@ function MappyActor:reset()
 	self.arc_origin_wx_ = 0.0
 	self.arc_origin_uy_ = 176.0
 	self.arc_dir_ = 1
+	self:settle_arc(0.0, 0.0, 0.0)
 	self.fall_start_uy_ = 178.0
 	self.fall_contact_step_ = 0
 	self.dip_from_floor0_ = false
@@ -382,6 +383,28 @@ local function push(list, v)
 	list[#list + 1] = v
 end
 
+-- Mappy always falls and rises in the middle of a shaft: the arc he is on ends there, whatever
+-- fraction of a pixel, door or knock it began with. dx: how far it would end from the middle.
+function MappyActor:settle_arc(dx, from_sec, to_sec)
+	self.settle_dx_, self.settle_from_sec_, self.settle_to_sec_ = dx, from_sec, to_sec
+end
+
+function MappyActor:settled_dx()
+	if self.settle_dx_ == 0.0 then
+		return 0.0
+	end
+	local part = (self.state_sec_ - self.settle_from_sec_) / (self.settle_to_sec_ - self.settle_from_sec_)
+	return self.settle_dx_ * clamp(part, 0.0, 1.0)
+end
+
+function MappyActor:start_hop_off_ledge(sh)
+	self.shaft_idx_ = sh.id
+	self.state_ = "hop_off_ledge"
+	self.state_sec_ = 0.0
+	local end_wx = self.arc_origin_wx_ + self.arc_dir_ * kHopArc[#kHopArc].x
+	self:settle_arc(sh.actor_center_wx - end_wx, 0.0, kHopDurationSec - kSimStepSec)
+end
+
 function MappyActor:start_bounce_to_floor(arc_origin_wx, arc_origin_uy)
 	self.arc_origin_wx_ = arc_origin_wx
 	self.arc_origin_uy_ = arc_origin_uy
@@ -400,6 +423,7 @@ function MappyActor:start_wall_rebound(arc_origin_wx, arc_origin_uy)
 	self.arc_dir_ = self.rise_aim_dir_
 	self.state_ = "wall_rebound"
 	self.state_sec_ = 0.0
+	self:settle_arc(0.0, 0.0, 0.0)
 	self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * kWallReboundArc[1].x
 	self.uy_ = self.arc_origin_uy_ + kWallReboundArc[1].y
 end
@@ -489,6 +513,7 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 			self.entry_trampolines_ = et
 			self.state_ = "hop_off_ledge"
 			self.state_sec_ = 0.0
+			self:settle_arc(0.0, 0.0, 0.0)
 			return
 		end
 
@@ -498,24 +523,20 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 			if not (self.uy_ < s.top_floor_uy - 2.0 or self.uy_ > s.bottom_floor_uy + 2.0) then
 				if input.move_x < 0 and s.has_right_floors
 					and self.wx_ >= s.right_ledge_wx - 1e-6 and whole_next_wx <= s.right_ledge_wx + 1e-6 then
-					self.shaft_idx_ = s.id
 					self.arc_origin_wx_ = next_wx
 					self.arc_origin_uy_ = self.uy_
 					self.arc_dir_ = -1
 					self.wx_ = self.arc_origin_wx_
-					self.state_ = "hop_off_ledge"
-					self.state_sec_ = 0.0
+					self:start_hop_off_ledge(s)
 					return
 				end
 				if input.move_x > 0 and s.has_left_floors
 					and self.wx_ <= s.left_ledge_wx + 1e-6 and whole_next_wx >= s.left_ledge_wx - 1e-6 then
-					self.shaft_idx_ = s.id
 					self.arc_origin_wx_ = next_wx
 					self.arc_origin_uy_ = self.uy_
 					self.arc_dir_ = 1
 					self.wx_ = self.arc_origin_wx_
-					self.state_ = "hop_off_ledge"
-					self.state_sec_ = 0.0
+					self:start_hop_off_ledge(s)
 					return
 				end
 			end
@@ -534,11 +555,7 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 		self.state_sec_ = self.state_sec_ + dt_sec
 		if self.state_sec_ + kTimeEpsilon >= kHopDurationSec then
 			local sh = layout.shafts[self.shaft_idx_ + 1]
-			if self.entry_jump_ then
-				self.wx_ = sh.actor_center_wx
-			else
-				self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * kHopArc[#kHopArc].x
-			end
+			self.wx_ = sh.actor_center_wx
 			self.state_sec_ = 0.0
 			self.knock_hop_ = false
 			self.dip_shift_uy_ = sh.bottom_floor_uy - kGroundFloorUy
@@ -569,7 +586,7 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 			end
 		else
 			local off = sample_curve(kHopArc, self.state_sec_)
-			self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * off.x
+			self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * off.x + self:settled_dx()
 			self.uy_ = self.arc_origin_uy_ + off.y
 		end
 		return
@@ -745,14 +762,12 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 					and from_wx < s.left_ledge_wx - 1e-6
 					and (last_knock_step and (self.wx_ > s.left_ledge_wx + 1e-6) or (not last_knock_step and self.wx_ >= s.left_ledge_wx - 1e-6))
 				if off_right_ledge or off_left_ledge then
-					self.shaft_idx_ = s.id
 					self.arc_origin_wx_ = self.wx_
 					self.arc_origin_uy_ = self.uy_
 					self.arc_dir_ = self.knock_dir_
 					self.facing_right_ = false
 					self.knock_hop_ = true
-					self.state_ = "hop_off_ledge"
-					self.state_sec_ = 0.0
+					self:start_hop_off_ledge(s)
 					return
 				end
 			end
@@ -763,7 +778,7 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 		if self.state_sec_ + kTimeEpsilon >= kWallReboundDurationSec then
 			self.state_ = "shaft_fall"
 			self.state_sec_ = 0.0
-			self.wx_ = self.arc_origin_wx_
+			self.wx_ = layout.shafts[self.shaft_idx_ + 1].actor_center_wx
 			self.fall_start_uy_ = self.arc_origin_uy_ + 1.0 + shaft_speed * kSimStepSec
 			self.uy_ = self.fall_start_uy_
 			self.facing_right_ = false
@@ -771,7 +786,7 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 			return
 		end
 		local off = sample_curve(kWallReboundArc, self.state_sec_)
-		self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * off.x
+		self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * off.x + self:settled_dx()
 		self.uy_ = self.arc_origin_uy_ + off.y
 		return
 	elseif state == "fall_through" then
@@ -830,15 +845,18 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 				end
 			end
 			if blocked then
+				self:settle_arc(0.0, 0.0, 0.0)
 				if self.state_sec_ > 4.5 * kSimStepSec then
 					self.arc_origin_wx_ = self.wx_ - self.arc_dir_ * 5.0
 					self.arc_origin_uy_ = self.uy_ + 3.0
 					self.state_sec_ = 4.0 * kSimStepSec
+					local centre_wx = layout.shafts[self.shaft_idx_ + 1].actor_center_wx
+					self:settle_arc(centre_wx - self.arc_origin_wx_, self.state_sec_, kWallReboundDurationSec - kSimStepSec)
 				end
 				self.state_ = "wall_rebound"
 				self.state_sec_ = self.state_sec_ + dt_sec
 				local off = sample_curve(kWallReboundArc, self.state_sec_)
-				self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * off.x
+				self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * off.x + self:settled_dx()
 				self.uy_ = self.arc_origin_uy_ + off.y
 				return
 			end

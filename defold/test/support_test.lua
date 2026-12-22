@@ -15,7 +15,7 @@ local function words(line)
 end
 
 -- Runs every check in the expectation file. Returns (checks, failures list).
-function M.run(expect_path)
+function M.run(expect_path, assets)
 	local f = assert(io.open(expect_path, "r"))
 	local lines = {}
 	for line in f:lines() do
@@ -64,6 +64,7 @@ function M.run(expect_path)
 	check(json_out.bool(true) == "true" and json_out.bool(false) == "false", "bool")
 	check(json_out.num(0 / 0) == "null" and json_out.num(math.huge) == "null", "num of NaN and infinity")
 	require("test.touch_test").run(check)
+	require("test.shaft_test").run(check, assets)
 	return checks, failures
 end
 

@@ -53,7 +53,8 @@ local kSecondSetBalloons = {
 	{ 176.0, 64.0 }, { 120.0, 40.0 }, { 124.0, 184.0 }, { 76.0, 120.0 },
 }
 
--- 0-based by step: kLeapArc[i + 1].
+-- 0-based by step: kLeapArc[i + 1]. A leap goes from the middle of a shaft to the middle of the next;
+-- a rebound uses only the heights of its table.
 local kLeapArc = {
 	{ 0.0, 0.0 }, { 2.0, -3.0 }, { 4.0, -6.0 }, { 6.0, -8.0 }, { 8.0, -10.0 },
 	{ 10.0, -12.0 }, { 12.0, -14.0 }, { 14.0, -15.0 }, { 16.0, -16.0 }, { 18.0, -17.0 },
@@ -247,6 +248,7 @@ function BonusRoundScene.new()
 		arc_origin_wx_ = 412.0,
 		arc_origin_uy_ = 120.0,
 		arc_dir_ = -1,
+		leap_from_wx_ = 412.0,
 		arc_step_ = 0,
 		prestart_nudged_ = false,
 		scene_sec_ = 0.0,
@@ -534,27 +536,11 @@ function BonusRoundScene:step_mappy(dt_sec)
 	if dt_sec <= 0.0 then
 		return
 	end
-	self:settle_in_shaft()
 	self:step_mappy_motion(dt_sec)
 	for _, tr in ipairs(self.trampolines_) do
 		if tr:task_step() then
 			push(self.pending_sfx_, "sfx_trampoline")
 		end
-	end
-end
-
--- A rebound off a wall gives back less than the leap took. Mappy goes the rest of the way at the
--- leap's own speed, so he falls and rises in the middle of the shaft, where the balloons are.
-function BonusRoundScene:settle_in_shaft()
-	local st = self.mappy_state_
-	if st == "leap_arc" or st == "wall_rebound" then
-		return
-	end
-	local off = kShaftCenterWx[self.shaft_idx_] - self.mappy_wx_
-	if off ~= 0.0 then
-		local dir, dx = off > 0.0 and 1 or -1, min(2.0, abs(off))
-		self.mappy_wx_ = self.mappy_wx_ + dir * dx
-		self:scroll_camera_for_move(dir, dx)
 	end
 end
 
@@ -647,6 +633,7 @@ function BonusRoundScene:step_mappy_motion(dt_sec)
 			self.arc_dir_ = (self.live_move_x_ > 0) and 1 or -1
 			self.arc_origin_wx_ = self.mappy_wx_
 			self.arc_origin_uy_ = self.mappy_uy_
+			self.leap_from_wx_ = self.mappy_wx_
 			self.arc_step_ = 0
 			self.mappy_state_ = "leap_arc"
 			self.state_sec_ = 0.0
@@ -693,9 +680,12 @@ function BonusRoundScene:step_mappy_motion(dt_sec)
 	elseif st == "wall_rebound" then
 		self.arc_step_ = self.arc_step_ + 1
 		local off = kWallReboundArc[self.arc_step_ + 1]
-		self.mappy_wx_ = self.arc_origin_wx_ + self.arc_dir_ * off[1]
+		-- Evenly back to the middle of the shaft: Mappy always falls and rises there.
+		local from_wx = self.mappy_wx_
+		self.mappy_wx_ = lround(self.arc_origin_wx_
+			+ (self.leap_from_wx_ - self.arc_origin_wx_) * self.arc_step_ / (#kWallReboundArc - 1))
 		self.mappy_uy_ = self.arc_origin_uy_ + off[2]
-		self:scroll_camera_for_move(-self.arc_dir_, 2.0)
+		self:scroll_camera_for_move(-self.arc_dir_, abs(self.mappy_wx_ - from_wx))
 		self:sync_shaft_idx()
 		if self.arc_step_ >= #kWallReboundArc - 1 then
 			self:start_shaft_fall_from_arc()

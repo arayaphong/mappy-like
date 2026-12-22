@@ -1,7 +1,6 @@
 -- Port of reimpl/src/scenes/play_scene.hpp / play_scene.cpp: the playable game (round entry,
 -- live play, Hurry-Up and the coin, catches, round clear, game over) and the attract demo (the
 -- same game on round 1 with its own entry, the controls from a DemoScript and a shorter end).
--- The bonus round is still a stand-in (mappy.scenes.pending, phase 4).
 
 local constants = require "mappy.core.constants"
 local dc = require "mappy.core.draw_commands"
@@ -12,7 +11,7 @@ local mansion_layout = require "mappy.world.mansion_layout"
 local round_difficulty = require "mappy.world.round_difficulty"
 local MansionWorld = require "mappy.world.mansion_world"
 local demo_script = require "mappy.scenes.demo_script"
-local pending = require "mappy.scenes.pending"
+local BonusRoundScene = require "mappy.scenes.bonus_round_scene"
 
 local kSimStepSec, kTimeEpsilon = constants.kSimStepSec, constants.kTimeEpsilon
 local kRefW, kRefH, kGridRows = constants.kRefW, constants.kRefH, constants.kGridRows
@@ -113,7 +112,7 @@ PlayScene.__index = PlayScene
 function PlayScene.new()
 	local self = setmetatable({}, PlayScene)
 	self.world_ = MansionWorld.new()
-	self.bonus_scene_ = pending.bonus_round_scene()
+	self.bonus_scene_ = BonusRoundScene.new()
 	self.difficulty_ = round_difficulty.make_round_difficulty(1)
 	self.phase_ = "first_round_entry"
 	self.entry_stage_ = "black"

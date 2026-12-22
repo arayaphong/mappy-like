@@ -215,6 +215,12 @@ tools/defold/
 
 - `credit_scene`, `story_intro_scene`, `play_scene` (โหมดเล่น), `bonus_round_scene`, `name_entry_scene`, ลอจิกของ `pause_menu`, `game_session` ฉบับเต็ม และคำสั่ง poke ทุกชนิด
 - **เสร็จเมื่อ** `intent-check verify --all --program tools/defold/mappy-headless` ผ่าน 57/57 และ `transition-matrix.py check --program tools/defold/mappy-headless` ผ่านครบ
+- **ผลเฟส 4 (2026-12-22, เสร็จ)**
+  - พอร์ต `credit_scene`, `story_intro_scene`, `bonus_round_scene`, `name_entry_scene` และ `app/pause_menu.lua` แล้วลบ `defold/mappy/scenes/pending.lua` ทิ้ง ไม่เหลือฉากตัวแทน `game_session` มีเมธอดครบตาม `game_session.cpp` ส่วนคำสั่ง poke ครบทุกชนิดตั้งแต่เฟส 1 และ `play_scene` โหมดเล่นพอร์ตไว้ตั้งแต่เฟส 3
+  - ใน `dmengine_headless` (หลัง `tools/defold/build.sh`) `intent-check verify --all --program tools/defold/mappy-headless` ผ่าน 57/57 (149,745 สเต็ป) และ `transition-matrix.py check --program tools/defold/mappy-headless --no-cache` ผ่านครบ: layer 1 transitions 81/81, input guards 30/30, layer 2 63/63, ไม่มีการละเมิดใน 56 เคส MAME ต้องใส่ `--no-cache` เพราะ cache ผูกกับ hash ของไฟล์ตัวห่อ ซึ่งไม่เปลี่ยนเมื่อแก้ Lua
+  - ตัวนับข้อ 12: 149,745 / 149,745 (100.0%) เคสที่ผ่าน 57/57
+  - แก้ `support/json_out.lua`: `string.format("%.3f")` ของ LuaJIT ปัดค่ากึ่งกลางพอดี (เช่น `381.0625`) ขึ้นเสมอ ต่างจาก glibc ที่ปัดไปหาเลขคู่ ตอนนี้ `num()` ปัดแบบ glibc แล้ว และเพิ่มค่ากึ่งกลางเหล่านี้ใน `tests/check_defold_support.py`
+  - `pause_menu` ไม่มี trace ใดใช้ (เมนูมีแค่ในเกมแบบหน้าต่าง) ตรวจแค่ด้วยสคริปต์ลองใน `luajit` ว่าเลื่อนเมนู เลือก และจำนวนคำสั่งวาดตรงกับโค้ด C++ ส่วนการต่อเข้าเกมและการตรวจภาพอยู่ในเฟส 5
 
 ### เฟส 5: เกมในหน้าต่าง
 

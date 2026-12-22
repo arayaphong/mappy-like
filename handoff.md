@@ -19,6 +19,24 @@
 
 ## บันทึก
 
+### 2026-12-22: เฟส 4 ของแผนพอร์ต Defold เสร็จ (การเล่นจริง)
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `3504e60`)
+**ทำอะไรไป**
+- พอร์ตเป็น Lua: `defold/mappy/scenes/{credit_scene,story_intro_scene,bonus_round_scene,name_entry_scene}.lua` และ `defold/mappy/app/pause_menu.lua` ต่อ credit/story/ใส่ชื่อเข้า `game_session.lua` และรอบโบนัสเข้า `play_scene.lua` แล้วลบ `scenes/pending.lua` (ฉากตัวแทนจากเฟส 1) ทิ้ง
+- `support/json_out.lua`: `%.3f` ของ LuaJIT ปัดค่ากึ่งกลางพอดี (เช่น `381.0625`) ขึ้นเสมอ ส่วน glibc ปัดไปหาเลขคู่ ทำให้ trace ต่างกันที่หลักที่สาม ตอนนี้ `num()` ปัดแบบ glibc แล้ว และเพิ่มค่ากึ่งกลางในชุดค่าอ้างอิงของ `tests/check_defold_support.py`
+- เอกสาร: ผลเฟส 4 ใน `docs/defold-port-plan.md`, roadmap G เป็น "เฟส 0–4 เสร็จ" และ `defold/README.md`
+**ตรวจแล้ว** ใน `dmengine_headless` หลัง `tools/defold/build.sh`:
+- `python3 tools/intent-check.py verify --all --program tools/defold/mappy-headless`: 57/57 (149,745 สเต็ป) exit 0
+- `python3 tools/transition-matrix.py check --program tools/defold/mappy-headless --no-cache`: 81/81, 30/30, 63/63, ไม่มีการละเมิดใน 56 เคส MAME
+- `tools/defold/progress.py`: 100.0% และ 57/57
+- `tests/check_defold_schema.py` ok, `tests/check_defold_support.py` ok (20,463 checks), สแกนคำต้องห้ามบน `defold/mappy/**/*.lua` ไม่พบเลย
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ไม่มี trace ใดใช้ `pause_menu` (มีแค่ในเกมแบบหน้าต่าง) ตรวจแค่ด้วยสคริปต์ลองใน `luajit` ว่าเลื่อน เลือก และจำนวนคำสั่งวาดตรงกับ C++ ยังไม่ได้ต่อเข้าเกมและยังไม่ได้ตรวจภาพ (เฟส 5)
+**ข้อควรรู้** `transition-matrix.py` cache ผลตาม hash ของไฟล์โปรแกรม แต่ `tools/defold/mappy-headless` เป็นตัวห่อที่ไม่เปลี่ยนเมื่อแก้ Lua ต้องใส่ `--no-cache` ทุกครั้งที่ตรวจ Defold
+**งานถัดไป** เฟส 5 ของแผนพอร์ต (เกมในหน้าต่าง: ตัววาด เสียง input เมนู Pause และภาพนิ่ง)
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: เพิ่ม tools/defold/setup-defold.sh
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `cc06c3e`)

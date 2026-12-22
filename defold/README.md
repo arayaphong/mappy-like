@@ -13,7 +13,7 @@ python3 tools/defold/still-diff.py --steps 600
 ```
 
 - `generated/` สร้างโดย `tools/defold/sync-assets.py` และอยู่นอก Git ถ้าเปิดด้วย editor ให้รัน `build.sh` (หรือ `sync-assets.py`) ก่อน
-- `mappy/` ลอจิกของเกมเป็น Lua ล้วน พอร์ตจาก `reimpl/src` แบบไฟล์ต่อไฟล์ (`core/`, `app/`, `scenes/`, `world/`) ห้ามเรียก API ของ Defold ฉากที่ยังไม่พอร์ต (credit, story intro, ใส่ชื่อ, รอบโบนัส) ใช้ตัวแทนใน `mappy/scenes/pending.lua`
+- `mappy/` ลอจิกของเกมเป็น Lua ล้วน พอร์ตจาก `reimpl/src` แบบไฟล์ต่อไฟล์ (`core/`, `app/`, `scenes/`, `world/`) ห้ามเรียก API ของ Defold พอร์ตครบทุกฉากแล้ว (เฟส 4) ผ่านฐานอ้างอิงเจตนา 57/57 และ transition matrix ใน engine
 - `main/game.script` คือเกม ตอนนี้มีแค่โหมดภาพนิ่งสำหรับ `still-diff.py` ส่วน `main/headless.script` คือตัวรันทดสอบที่ `tools/defold/mappy-headless` เรียก (รัน `mappy/app/headless_runner.lua`)
 - `render/` ตัววาด draw list บน mesh เดียวลง render target 224×288 แล้วขยายแบบ letterbox
 - `mappy/support/` ตัวช่วยตัวเลข MT19937 และตัวเขียน JSON ที่ต้องได้ผลตรงกับ C++ ทุกบิต

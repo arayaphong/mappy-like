@@ -1,14 +1,16 @@
 -- Port of reimpl/src/app/game_session.hpp / game_session.cpp: the top-level state machine
 -- between the attract sequence, the PUSH START screen, the story, play and the name entry.
--- Phase 1: the scenes it drives are stand-ins (mappy.scenes.pending) until they are ported.
+-- Every scene it drives is the full port (the phase 1 stand-ins were removed in phase 4).
 
 local SceneSequence = require("mappy.core.scene").SceneSequence
 local numeric = require "mappy.support.numeric"
 local attract_sequence = require "mappy.app.attract_sequence"
 local cat_side_script = require "mappy.world.cat_side_script"
 local top5_lib = require "mappy.scenes.top5_scene"
-local pending = require "mappy.scenes.pending"
 local PlayScene = require "mappy.scenes.play_scene"
+local CreditScene = require "mappy.scenes.credit_scene"
+local StoryIntroScene = require "mappy.scenes.story_intro_scene"
+local NameEntryScene = require "mappy.scenes.name_entry_scene"
 
 local clamp = numeric.clamp
 local max = math.max
@@ -23,10 +25,10 @@ GameSession.Mode = Mode
 function GameSession.new()
 	return setmetatable({
 		attract_ = SceneSequence.new(),
-		credit_scene_ = pending.credit_scene(),
-		story_intro_scene_ = pending.story_intro_scene(),
+		credit_scene_ = CreditScene.new(),
+		story_intro_scene_ = StoryIntroScene.new(),
 		play_scene_ = PlayScene.new(),
-		name_entry_scene_ = pending.name_entry_scene(),
+		name_entry_scene_ = NameEntryScene.new(),
 		top5_ = top5_lib.default_top5_entries(),
 		mode_ = Mode.Attract,
 		start_round_ = 1,

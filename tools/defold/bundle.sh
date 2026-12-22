@@ -1,0 +1,31 @@
+#!/bin/bash
+# Bundle the Defold game into programs that run without the Defold tools:
+#   tools/defold/bundle.sh [PLATFORM...]     default: x86_64-linux x86_64-win32 x86_64-macos arm64-macos
+# Each bundle goes to build/defold-bundle/PLATFORM/ (outside Git: it holds the game's assets).
+# The game's data files are inside the bundle (custom_resources), so it runs from any folder.
+# bob.jar carries the engine of every platform, so this needs no network.
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+. "$ROOT/tools/defold/env.sh"
+if [ -z "$DEFOLD_JAVA" ] || [ ! -f "$DEFOLD_DIR/bob.jar" ]; then
+    echo "Defold toolchain missing: run sudo bash tools/defold/setup-defold.sh" >&2
+    exit 2
+fi
+python3 "$ROOT/tools/defold/sync-assets.py" --quiet
+platforms=("$@")
+[ ${#platforms[@]} -gt 0 ] || platforms=(x86_64-linux x86_64-win32 x86_64-macos arm64-macos)
+cd "$ROOT/defold"
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+for platform in "${platforms[@]}"; do
+    out="$ROOT/build/defold-bundle/$platform"
+    rm -rf "$out"
+    mkdir -p "$out"
+    # A build folder of its own, so the bundle never mixes with build/default (the tests' build).
+    if ! bob --platform "$platform" --architectures "$platform" --variant release --archive \
+            --output "build/bundle-$platform" --bundle-output "$out" build bundle >"$log" 2>&1; then
+        grep -E "ERROR|WARNING|Exception" "$log" >&2 || cat "$log" >&2
+        exit 1
+    fi
+    echo "bundle: $platform -> ${out#"$ROOT"/}"
+done

@@ -19,6 +19,32 @@
 
 ## บันทึก
 
+### 2026-12-22: เฟส 6 ของแผนพอร์ต Defold เสร็จ (ด่านตรวจ bundle และเอกสาร)
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `3163c2a`)
+**ทำอะไรไป**
+- `make test-defold` ใน `Makefile`: build, `check_defold_support`, `check_defold_clean_source`, `check_defold_schema`, `check_defold_pause`, `intent-check` 57/57, transition matrix (`--no-cache`) และ `still-diff.py --set` เมื่อมี `xvfb-run` กับ `import`
+- `tests/check_defold_clean_source.py` ใหม่: ใช้ pattern คำต้องห้าม ข้อยกเว้น และกฎ `*_frames` ที่อ่านจาก `check_reimpl_clean_source` ตรงๆ กับไฟล์ใน `defold/` และตรวจว่า `defold/mappy/` ไม่เรียกโมดูลของ engine
+- ข้อมูลเกมรวมลงผล build: `sync-assets.py` คัดลอก `assets/data/*.tsv` (ตรวจ digest) ลง `defold/generated/data/`, `game.project` ตั้ง `custom_resources`, เพิ่ม `defold/mappy/support/files.lua` (ตัวเปิดไฟล์ที่เปลี่ยนตัวอ่านได้) ให้ `sprite_test_scene`, `demo_script`, `demo_cat_script` ใช้ และ `game.script` ติดตั้งตัวอ่าน `sys.load_resource` เมื่อไม่ได้ส่ง `assets`
+- `tools/defold/bundle.sh`: bundle แบบ release ของ Linux, Windows, macOS (x86_64 และ arm64) ลง `build/defold-bundle/`
+- เอกสาร: ผลเฟส 6 และแถวโค้ดสะอาดใน `docs/defold-port-plan.md`, `docs/setup.md` หัวข้อ 8, `defold/README.md`, `README.md`, roadmap G
+**ตรวจแล้ว**
+- `make test-defold` ผ่าน (exit 0, 2 นาที 15 วินาที): support 20,463, clean source 74 ไฟล์, schema 14 จุดเริ่ม, pause 547 การเรียก, intent 57/57 (149,745 สเต็ป), transition matrix 81/81 30/30 63/63 0 violations, ภาพนิ่ง 34/34
+- ใส่ไฟล์ Lua ที่ผิดทั้งสามแบบ (คำต้องห้าม, `*_frames`, `go.get`) แล้ว `check_defold_clean_source.py` จับได้ครบและ exit 1 แล้วลบไฟล์ทิ้ง
+- `MAPPY_DEFOLD_LUAJIT=1 intent-check verify idle` ผ่าน (ตัวอ่านจากดิสก์ใน luajit ยังทำงาน)
+- เกมที่ build แล้วรันจาก `/tmp` และ bundle Linux ที่คัดลอกไปไว้โฟลเดอร์อื่นเปิดถึงหน้า STARRING ใต้ Xvfb ไม่มีข้อผิดพลาด
+**ยังไม่เสร็จ**
+- เกณฑ์ข้อสุดท้ายของเฟส 5: เจ้าของงานลองเล่นบนเครื่องจริง (จอ คีย์บอร์ด จอย เสียง) ยังไม่ได้ทำ
+- bundle Windows และ macOS ยังไม่ได้ลองเปิด (ไม่มีเครื่องใน container) และชุด macOS ไม่ได้ลงนาม
+- ยังไม่พอร์ต: โปรไฟล์ `joystick.ini`, การสั่น, ตัวบันทึกอินพุต
+**ข้อควรรู้**
+- bundle มีไฟล์สื่อของเกม เก็บไว้ใน `build/` ห้ามใส่ Git
+- โหมดภาพนิ่ง ตัวรันทดสอบ และ `luajit` อ่านข้อมูลจาก `assets/` บนดิสก์เหมือนเดิม เฉพาะเกมในหน้าต่างที่ไม่ได้ส่ง `assets` จะอ่านจากผล build
+**งานถัดไป**
+- รอเจ้าของงานลองเล่น (ใช้ bundle ได้โดยไม่ต้องติดตั้ง Defold) แล้วแก้ตามที่พบ จากนั้นตัดสินว่าจะรวมสาขา `defold` อย่างไร
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: เฟส 5 ของแผนพอร์ต Defold (เกมในหน้าต่าง) ตรวจในเครื่องครบ รอเจ้าของงานลองเล่น
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `2c471c8`)

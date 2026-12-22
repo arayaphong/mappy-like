@@ -8,6 +8,7 @@
 -- stepping and keeps drawing that picture; "still_pause N" opens the pause menu over it with item
 -- N selected. "still_ready FILE" is written once the picture is on screen.
 
+local files = require "mappy.support.files"
 local run_args = require "main.run_args"
 local Renderer = require "main.drawlist_renderer"
 local controls_lib = require "main.controls"
@@ -32,20 +33,25 @@ local function fail(message)
 	sys.exit(2)
 end
 
--- The folder holding data/*.tsv: the "assets" run argument, else assets/ next to where the
--- engine runs (the repository root) or one level up (run from defold/).
+-- Where the game's data files come from. With an `assets` argument (still-diff.py, or anyone who
+-- wants to try edited data), from that folder on disk; otherwise from the copies bundled into the
+-- game (generated/data/, custom_resources in game.project), so the game runs from any folder and
+-- as a bundle.
+local BUNDLED_ASSETS = "/generated"
+
 local function find_assets(args)
 	if args.assets then
+		files.set_reader(nil)
 		return args.assets
 	end
-	for _, dir in ipairs({ "assets", "../assets" }) do
-		local f = io.open(dir .. "/data/boot_sprite_test.tsv", "r")
-		if f then
-			f:close()
-			return dir
+	files.set_reader(function(path)
+		local ok, data = pcall(sys.load_resource, path)
+		if ok then
+			return data
 		end
-	end
-	return "assets"
+		return nil
+	end)
+	return BUNDLED_ASSETS
 end
 
 local function whole_int(s)

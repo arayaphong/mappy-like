@@ -13,6 +13,8 @@ one copy in Git), so this tool makes the derived files the Defold project reads:
     defold/generated/audio.go        a game object with two sound components per sound: NAME
                                      (plays once) and NAME_loop (loops until stopped), for the
                                      game's "NAME" and "loop:NAME" commands (main/audio.lua)
+    defold/generated/data/*.tsv      copies of the data files of assets/data/ the game reads,
+                                     bundled through custom_resources in game.project
 
 The sources are first checked against tests/masters/assets.sha256 (same digests as
 tools/asset-rip.py). Files are only rewritten when their contents change, so bob does not rebuild
@@ -201,7 +203,23 @@ def build():
     changed = write_if_changed(OUT / "atlas.png", png.getvalue())
     changed |= write_if_changed(OUT / "atlas_map.lua", ("\n".join(lines) + "\n").encode())
     n_sounds, sounds_changed = build_audio()
-    return len(images), len(glyphs), n_sounds, (ATLAS_W, height), changed or sounds_changed
+    data_changed = build_data()
+    return len(images), len(glyphs), n_sounds, (ATLAS_W, height), changed or sounds_changed or data_changed
+
+
+DATA_FILES = ("boot_sprite_test.tsv", "demo_cat_decisions.tsv", "demo_play_inputs.tsv")
+
+
+def build_data():
+    """The data files the game reads (attract_sequence.lua), copied to generated/data/ so that
+    game.project bundles them (custom_resources) and main/game.script loads them with
+    sys.load_resource; checked against assets.sha256 like the images."""
+    paths = [ROOT / "assets" / "data" / name for name in DATA_FILES]
+    check_digests(paths)
+    changed = False
+    for path in paths:
+        changed |= write_if_changed(OUT / "data" / path.name, path.read_bytes())
+    return changed
 
 
 def build_audio():
@@ -243,7 +261,7 @@ def main():
     if not args.quiet:
         state = "updated" if changed else "unchanged"
         print(f"sync-assets: {n_images} images and {n_glyphs} glyphs on a {size[0]}x{size[1]} atlas, "
-              f"{n_sounds} sounds ({state})")
+              f"{n_sounds} sounds, {len(DATA_FILES)} data files ({state})")
     return 0
 
 

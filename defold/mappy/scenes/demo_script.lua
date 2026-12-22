@@ -2,6 +2,7 @@
 -- button script, and its player. Each step holds the lever (or presses the button once) a time.
 
 local constants = require "mappy.core.constants"
+local files = require "mappy.support.files"
 local control_events = require "mappy.core.control_events"
 
 local kSimStepSec, kTimeEpsilon = constants.kSimStepSec, constants.kTimeEpsilon
@@ -19,7 +20,7 @@ end
 
 -- Returns true, or false and the error text.
 function DemoScript:load(inputs_tsv)
-	local f = io.open(inputs_tsv, "rb")
+	local f = files.open(inputs_tsv, "rb")
 	if not f then
 		return false, "Failed to open demo play script: " .. inputs_tsv
 	end

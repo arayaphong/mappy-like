@@ -2,6 +2,7 @@
 -- parade, timed keyframe sprite lists read from assets/data/boot_sprite_test.tsv.
 
 local constants = require "mappy.core.constants"
+local files = require "mappy.support.files"
 local dc = require "mappy.core.draw_commands"
 
 local kTimeEpsilon = constants.kTimeEpsilon
@@ -26,7 +27,7 @@ end
 
 -- Returns true, or false and the error text (the C++ messages).
 function SpriteTestScene:load(tsv_path)
-	local f = io.open(tsv_path, "r")
+	local f = files.open(tsv_path, "r")
 	if not f then
 		return false, "cannot open " .. tsv_path
 	end

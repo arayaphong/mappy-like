@@ -11,12 +11,15 @@ python3 tools/defold/progress.py      # สเต็ปที่ตรงแล�
 MAPPY_DEFOLD_LUAJIT=1 python3 tools/intent-check.py verify idle --program tools/defold/mappy-headless  # รันใน luajit ไม่ต้อง build
 python3 tests/check_defold_pause.py   # ลอจิกเมนู Pause เทียบกับ C++
 python3 tools/defold/still-diff.py --set   # ภาพนิ่ง 34 ภาพเทียบกับ reimpl/mappy --dump-frames (ต้องมี Xvfb)
-/opt/defold/dmengine defold/build/default/game.projectc   # เล่นในหน้าต่าง (รันจากรากของ repo)
+/opt/defold/dmengine defold/build/default/game.projectc   # เล่นในหน้าต่าง
+make test-defold                      # ด่านตรวจทั้งหมด (ราว 2–3 นาที)
+tools/defold/bundle.sh                # เกมแบบรันเดี่ยวของ Linux, Windows, macOS ลง build/defold-bundle/
 ```
 
 - `generated/` สร้างโดย `tools/defold/sync-assets.py` และอยู่นอก Git ถ้าเปิดด้วย editor ให้รัน `build.sh` (หรือ `sync-assets.py`) ก่อน
 - `mappy/` ลอจิกของเกมเป็น Lua ล้วน พอร์ตจาก `reimpl/src` แบบไฟล์ต่อไฟล์ (`core/`, `app/`, `scenes/`, `world/`) ห้ามเรียก API ของ Defold พอร์ตครบทุกฉากแล้ว (เฟส 4) ผ่านฐานอ้างอิงเจตนา 57/57 และ transition matrix ใน engine
 - `main/game.script` คือเกมในหน้าต่าง (ลูปสเต็ปคงที่ ปุ่มลัด เมนู Pause เสียง) และโหมดภาพนิ่งของ `still-diff.py` (`main/controls.lua` คำนวณปุ่มจากคีย์บอร์ดและจอย, `main/audio.lua` เล่นเสียง, `main/drawlist_renderer.lua` แปลง draw list เป็น mesh) ส่วน `main/headless.script` คือตัวรันทดสอบที่ `tools/defold/mappy-headless` เรียก (รัน `mappy/app/headless_runner.lua`)
 - `render/` render script วาด draw list ลง render target 224×288 แล้วขยายแบบ letterbox สี่เหลี่ยมของ overlay ผสมสีด้วย shader (`overlay_rects.fp`) ให้ตรงกับ SDL
-- เกมอ่านข้อมูลจาก `assets/` บนดิสก์ ยังไม่รวมลง bundle (เฟส 6) จอยใช้ปุ่มเริ่มต้นเท่านั้น ไม่มีการสั่น
+- ข้อมูลเกม (`assets/data/*.tsv`) ถูกคัดลอกลง `generated/data/` และรวมลงผล build ด้วย `custom_resources` ลอจิกเปิดไฟล์ผ่าน `mappy/support/files.lua` (เกมอ่านด้วย `sys.load_resource` ตัวรันทดสอบอ่านจากดิสก์)
+- จอยใช้ปุ่มเริ่มต้นเท่านั้น (ไม่อ่าน `joystick.ini`) และไม่มีการสั่น
 - `mappy/support/` ตัวช่วยตัวเลข MT19937 และตัวเขียน JSON ที่ต้องได้ผลตรงกับ C++ ทุกบิต

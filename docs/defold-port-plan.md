@@ -13,7 +13,7 @@
 | เจตนาของเกม (state, draw 8 เลเยอร์, sfx) | `python3 tools/intent-check.py verify --all --program tools/defold/mappy-headless` | 57/57 เคส 149,745 สเต็ป เทียบกับ `tests/intent/` ชุดเดิม |
 | กฎเปลี่ยนสถานะ | `python3 tools/transition-matrix.py check --program tools/defold/mappy-headless` | Layer 1A 81/81, Layer 1B 30/30, Layer 2 63/63, 0 violations |
 | ภาพจากตัววาดของ Defold | ภาพนิ่งชุดตัวอย่าง เทียบกับเฟรมเดียวกันของ `reimpl/mappy --dump-frames` (เฟส 5) | ตรงทุกพิกเซล |
-| โค้ดสะอาด | กฎเดียวกับ `tests/check_range_and_assets.py --clean-source-only` ขยายไปที่ไฟล์ Lua | ไม่พบคำต้องห้าม |
+| โค้ดสะอาด | `python3 tests/check_defold_clean_source.py`: กฎเดียวกับ `tests/check_range_and_assets.py --clean-source-only` (อ่าน pattern จากไฟล์นั้น) ใช้กับไฟล์ใน `defold/` และตรวจว่า `defold/mappy/` ไม่เรียก API ของ Defold | ไม่พบคำต้องห้าม |
 
 ภาพที่ตรงกับ `reimpl/` ทุกพิกเซลย่อมตรงกับ master ในช่วงที่ `reimpl/` ตรงอยู่แล้ว จึงไม่ต้องเทียบ Defold กับ MAME โดยตรง
 
@@ -242,13 +242,20 @@ tools/defold/
   - ลองเล่นใต้ Xvfb ด้วย `xdotool` (หน้าต่าง 672×864 คือ 3 เท่า): กด `1` จนเข้าเกม, Start เปิดเมนู, `→` เลื่อนตัวเลือก, `Esc` ปิดเมนู, `Esc` ใน attract ออกจากเกม และเลือก QUIT ในเมนูแล้วเกมปิด ไม่มีข้อผิดพลาดของ Lua
   - ตรวจซ้ำใน engine หลัง build: `intent-check` 57/57 (149,745 สเต็ป), transition matrix ผ่านครบ (81/81, 30/30, 63/63, 0 violations ใน 56 เคส), `check_defold_schema.py`, `check_defold_support.py` (20,463 รายการ), `smoke.sh` และกฎโค้ดสะอาดของไฟล์ใน `defold/` ไม่พบคำต้องห้าม
   - ตรวจไม่ได้ใน container: เสียงจริง (ไม่มีอุปกรณ์เสียง OpenAL เปิดไม่ได้ แต่เกมรันต่อ), จอยจริง และความรู้สึกตอนเล่น จึงยังต้องให้เจ้าของงานลองบนเครื่องจริง
-  - ข้อจำกัดที่รู้: เกมอ่านข้อมูลเกมจาก `assets/` บนดิสก์ (หา `assets` หรือ `../assets` จากโฟลเดอร์ที่รัน หรือส่ง `assets` ใน args file) ยังไม่ได้ใส่ลง bundle ด้วย `custom_resources` (เฟส 6), ไม่มีโปรไฟล์จอย การสั่น และตัวบันทึกอินพุต (ข้อ 9)
+  - ข้อจำกัดที่รู้: ตอนจบเฟส 5 เกมอ่านข้อมูลจาก `assets/` บนดิสก์ (แก้แล้วในเฟส 6), ไม่มีโปรไฟล์จอย การสั่น และตัวบันทึกอินพุต (ข้อ 9)
 
 ### เฟส 6: ประตูตรวจประจำวันและเอกสาร
 
 - `make test-defold`: build, เทสต์หน่วย, กฎโค้ดสะอาดของ Lua, `intent-check` 57/57, transition matrix และภาพนิ่ง (เมื่อมี Xvfb)
 - `defold/README.md`, อัปเดต `docs/setup.md`, roadmap และ handoff
 - ทางเลือก: bundle เป็นโปรแกรมสำหรับ Linux, Windows และ macOS ด้วย `bob bundle`
+- **ผล (2026-12-22): เสร็จ**
+  - `make test-defold` รันครบใน 2 นาที 15 วินาที ผ่านทุกด่าน: `build.sh`, `check_defold_support.py` (20,463), `check_defold_clean_source.py` (74 ไฟล์), `check_defold_schema.py` (14 จุดเริ่ม), `check_defold_pause.py` (547 การเรียก), `intent-check` 57/57 (149,745 สเต็ป), transition matrix (81/81, 30/30, 63/63, 0 violations) และ `still-diff.py --set` 34/34 (ข้ามพร้อมข้อความถ้าไม่มี `xvfb-run` หรือ `import`)
+  - `tests/check_defold_clean_source.py` ใหม่: อ่าน pattern คำต้องห้าม ข้อยกเว้น (`"RAM OK"`, `"ROM OK"`, ...) และกฎ `*_frames` ของชั้นเกมจาก `check_reimpl_clean_source` ตรงๆ จึงเป็นกฎเดียวกันเสมอ และตรวจว่าลอจิกใน `defold/mappy/` ไม่เรียกโมดูลของ engine (`go.`, `sys.`, `hash(` ...) ลองใส่ไฟล์ที่ผิดทั้งสามแบบแล้วจับได้ครบ
+  - ข้อมูลเกมอยู่ใน bundle แล้ว: `sync-assets` คัดลอก `assets/data/*.tsv` สามไฟล์ (ตรวจกับ `assets.sha256`) ลง `generated/data/`, `game.project` ตั้ง `custom_resources = /generated/data` และลอจิกเปิดไฟล์ผ่าน `mappy/support/files.lua` ซึ่ง `game.script` ติดตั้งตัวอ่าน `sys.load_resource` เมื่อไม่ได้ส่ง `assets` (ตัวรันทดสอบ โหมดภาพนิ่ง และ `luajit` ยังอ่านจากดิสก์) เกมจึงรันจากโฟลเดอร์ไหนก็ได้
+  - `tools/defold/bundle.sh` สร้าง bundle แบบ release ของ `x86_64-linux`, `x86_64-win32`, `x86_64-macos`, `arm64-macos` ลง `build/defold-bundle/` (14–19 MB ต่อชุด) ใน 20 วินาที ไม่ต้องใช้เน็ตเพราะ `bob.jar` มี engine ของทุกแพลตฟอร์ม ตรวจแล้วว่าชุด Linux ที่คัดลอกไปไว้โฟลเดอร์อื่นเปิดได้ถึงหน้า STARRING ใต้ Xvfb (หน้าต่าง 3 เท่า) ส่วนชุด Windows และ macOS ยังไม่ได้ลองเปิด และชุด macOS ไม่ได้ลงนาม (Gatekeeper จะเตือน)
+  - bundle มีไฟล์สื่อของเกม จึงอยู่นอก Git (`build/`) เหมือนผลอื่นที่สร้างจาก `assets/`
+  - เกณฑ์ข้อสุดท้ายของเฟส 5 (เจ้าของงานลองเล่นบนเครื่องจริง) ยังค้างอยู่ bundle ช่วยให้ลองบนเครื่องที่ไม่มีเครื่องมือ Defold ได้
 
 ## 12. การวัดความคืบหน้า
 

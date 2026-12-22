@@ -7,7 +7,7 @@ MAME_COMMIT := $(word 2,$(file < third_party/mame.revision))
 MAME_FLAGS := SUBTARGET=mappy SOURCES=src/mame/namco/mappy.cpp TOOLS=0 USE_QTDEBUG=0 \
               NO_USE_PORTAUDIO=1 NO_USE_PULSEAUDIO=1 NO_USE_PIPEWIRE=1 NO_USE_MIDI=1
 
-.PHONY: mame reimpl test-attract test-intent
+.PHONY: mame reimpl test-attract test-intent test-defold
 
 reimpl:
 	+$(MAKE) -C reimpl
@@ -22,6 +22,23 @@ test-intent: reimpl
 	python3 tests/check_transition_matrix.py
 	python3 tests/check_intent_baseline.py
 	python3 tools/intent-check.py verify --all
+
+# The Defold port (branch defold, docs/defold-port-plan.md): needs tools/defold/setup-defold.sh.
+# The still pictures need a display server to draw into, so they run only where xvfb-run and
+# ImageMagick's import exist.
+test-defold: reimpl
+	tools/defold/build.sh
+	python3 tests/check_defold_support.py
+	python3 tests/check_defold_clean_source.py
+	python3 tests/check_defold_schema.py
+	python3 tests/check_defold_pause.py
+	python3 tools/intent-check.py verify --all --program tools/defold/mappy-headless
+	python3 tools/transition-matrix.py check --program tools/defold/mappy-headless --no-cache
+	@if command -v xvfb-run >/dev/null && command -v import >/dev/null; then \
+	    python3 tools/defold/still-diff.py --set; \
+	else \
+	    echo "test-defold: still pictures skipped (needs xvfb-run and ImageMagick import)"; \
+	fi
 
 mame: $(MAME_DIR)/makefile
 	test "$$(git -C $(MAME_DIR) rev-parse HEAD)" = "$(MAME_COMMIT)" || \

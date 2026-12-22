@@ -1,6 +1,8 @@
 -- Port of reimpl/src/world/demo_cat_script.hpp / demo_cat_script.cpp: the recorded side choices
 -- of the demo cats. Decisions are "floor", "rise" or "resume".
 
+local files = require "mappy.support.files"
+
 local DemoCatScript = {}
 DemoCatScript.__index = DemoCatScript
 
@@ -56,7 +58,7 @@ function DemoCatScript:load(path)
 	self.sides_ = {}
 	self.decision_count_ = 0
 	self.used_count_ = 0
-	local f = io.open(path, "r")
+	local f = files.open(path, "r")
 	if not f then
 		return false, "Failed to open demo cat script: " .. path
 	end

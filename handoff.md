@@ -19,6 +19,25 @@
 
 ## บันทึก
 
+### 2026-12-22: ไอคอนแอปรูป Mappy (รอเจ้าของงานดู)
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `d133057`)
+**ทำอะไรไป**
+- `tools/defold/sync-assets.py` สร้างไอคอนจาก `assets/sprites/mappy.png` เฟรม 4 (หันหน้าตรง) บนพื้นเหลือง `#FFCC33` ลง `defold/generated/` (นอก Git)
+- Android: ไอคอนธรรมดา 6 ขนาด และ adaptive icon ผ่าน `bundle_resources`; Windows `.ico`; macOS `.icns`
+**ตรวจแล้ว**
+- เปิดดูในไฟล์ที่บิลด์: APK มีไอคอนทั้งสองแบบ, `.exe` มีครบ 8 ขนาด, `.icns` ใน `.app` ตรงกับที่สร้าง
+- ทุกด่านของ `make test-defold` ผ่าน (รันแยกขนาน ก่อนแก้รูปแบบ `.ico` ซึ่งมีผลเฉพาะ bundle ของ Windows)
+**ยังไม่เสร็จ**
+- ยังไม่ได้ดูบนมือถือจริง และยังไม่มีเทสกันพังของไอคอน (เขียนเมื่อเจ้าของงานพอใจ)
+**ข้อควรรู้**
+- bob จะไม่ใส่ `.ico` ลง `.exe` และไม่ฟ้อง ถ้าไม่ใช่ BMP 32 บิตที่มี mask ครบ (ลอง PNG และ BMP ไม่มี mask แล้วยังได้ไอคอนของ Defold)
+- เปลี่ยนสีหรือท่าได้ที่ `ICON_BACK` และ `ICON_FRAME`
+**งานถัดไป**
+- รอผลจากเจ้าของงาน แล้วเขียนเทส
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: ยืนยันบนมือถือแล้ว: Back และ QUIT ปิดแอปได้
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `9259c21`)

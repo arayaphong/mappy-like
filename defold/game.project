@@ -2,6 +2,7 @@
 title = Mappy
 version = 0.1
 custom_resources = /generated/data
+bundle_resources = /generated/bundle
 
 [bootstrap]
 main_collection = /main/main.collectionc
@@ -22,6 +23,18 @@ shared_state = 1
 package = com.mappylike.game
 immersive_mode = 1
 manifest = /android/AndroidManifest.xml
+app_icon_36x36 = /generated/icon/icon_36.png
+app_icon_48x48 = /generated/icon/icon_48.png
+app_icon_72x72 = /generated/icon/icon_72.png
+app_icon_96x96 = /generated/icon/icon_96.png
+app_icon_144x144 = /generated/icon/icon_144.png
+app_icon_192x192 = /generated/icon/icon_192.png
+
+[windows]
+app_icon = /generated/icon/mappy.ico
+
+[osx]
+app_icon = /generated/icon/mappy.icns
 
 [mappy]
 args_file = 

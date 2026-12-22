@@ -190,7 +190,7 @@ bob --variant headless --platform x86_64-linux build
 | คำสั่ง | ทำอะไร |
 | --- | --- |
 | `tools/defold/build.sh` | เรียก `sync-assets.py` แล้ว build สองชุด: `defold/build/default` (เกม) และ `defold/build/headless` (ตัวรันทดสอบ, `--settings headless.settings`) |
-| `python3 tools/defold/sync-assets.py` | ตรวจ `assets/` กับ `tests/masters/assets.sha256` แล้วสร้าง `defold/generated/atlas.png` กับ `atlas_map.lua` (อยู่นอก Git) ตัวอักษรวาดด้วย SDL_ttf ผ่าน `tools/defold/glyph-cells.cpp` ซึ่ง compile ลง `build/defold-tools/` เอง (ต้องมี g++ และ SDL2_ttf เหมือน `make reimpl`) |
+| `python3 tools/defold/sync-assets.py` | ตรวจ `assets/` กับ `tests/masters/assets.sha256` แล้วสร้าง `defold/generated/atlas.png` กับ `atlas_map.lua` (อยู่นอก Git) พร้อมไอคอนแอปรูป Mappy (`generated/icon/`, `generated/bundle/`) ตัวอักษรวาดด้วย SDL_ttf ผ่าน `tools/defold/glyph-cells.cpp` ซึ่ง compile ลง `build/defold-tools/` เอง (ต้องมี g++ และ SDL2_ttf เหมือน `make reimpl`) |
 | `tools/defold/mappy-headless` | ตัวห่อที่รับตัวเลือกแบบเดียวกับ `reimpl/mappy --headless` (`--trace-intent`, `--trace-state`, `--input`, `--cat-choices`, `--round`, `--scene`, `--assets` ค่าเริ่มเป็น `assets/` ของ repo, `MAPPY_TEST_POKE`, `MAPPY_TEST_SUBSTEPS`) แล้วรัน `dmengine_headless` ใช้เป็น `--program` ของ `intent-check.py`, `transition-matrix.py` และ `tests/check_trace_state.py` ได้ |
 | `MAPPY_DEFOLD_LUAJIT=1 tools/defold/mappy-headless ...` | รัน Lua ชุดเดียวกันใน `luajit` ตรงผ่าน `tools/defold/luajit_main.lua` ไม่ต้อง build และเร็วกว่า ใช้ตอนพัฒนา ผลที่นับเป็นเกณฑ์ของแผนต้องรันใน engine ต้องมี `luajit` (ติดตั้งด้วย `setup-defold.sh`) |
 | `python3 tools/defold/progress.py [--list]` | ตัวนับความคืบหน้าของการพอร์ต: สเต็ปที่ตรงก่อนจุดต่างแรกของทุกเคสใน `tests/cases/` รวมเทียบกับ 149,745 |

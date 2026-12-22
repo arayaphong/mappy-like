@@ -15,6 +15,10 @@ one copy in Git), so this tool makes the derived files the Defold project reads:
                                      game's "NAME" and "loop:NAME" commands (main/audio.lua)
     defold/generated/data/*.tsv      copies of the data files of assets/data/ the game reads,
                                      bundled through custom_resources in game.project
+    defold/generated/icon/           the app icon, Mappy from assets/sprites/mappy.png on yellow:
+                                     Android's sizes, mappy.ico (Windows), mappy.icns (macOS)
+    defold/generated/bundle/         files for the Android package (bundle_resources): the adaptive
+                                     icon, which each phone cuts to its own shape
 
 The sources are first checked against tests/masters/assets.sha256 (same digests as
 tools/asset-rip.py). Files are only rewritten when their contents change, so bob does not rebuild
@@ -26,11 +30,12 @@ them needlessly. tools/defold/build.sh runs this before every build.
 import argparse
 import hashlib
 import io
+import struct
 import subprocess
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets"
@@ -204,7 +209,72 @@ def build():
     changed |= write_if_changed(OUT / "atlas_map.lua", ("\n".join(lines) + "\n").encode())
     n_sounds, sounds_changed = build_audio()
     data_changed = build_data()
+    data_changed |= build_icons(images["sprites/mappy"])
     return len(images), len(glyphs), n_sounds, (ATLAS_W, height), changed or sounds_changed or data_changed
+
+
+ICON_BACK = "#FFCC33"
+ICON_FRAME = 4                                # Mappy facing the player
+ANDROID_ICON_SIZES = (36, 48, 72, 96, 144, 192)
+ADAPTIVE_ICON = """<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/icon_back"/>
+    <foreground android:drawable="@drawable/icon_mappy"/>
+</adaptive-icon>
+"""
+
+
+def ico(images):
+    """A Windows icon of uncompressed 32-bit pictures, each with its (empty) 1-bit mask, in the
+    sizes of the engine's own icon: bob puts it in the program only in that form."""
+    entries, blobs, offset = b"", b"", 6 + 16 * len(images)
+    for image in images:
+        n = image.width
+        mask = bytes((n + 31) // 32 * 4 * n)
+        pixels = image.transpose(Image.FLIP_TOP_BOTTOM).tobytes("raw", "BGRA")
+        blob = struct.pack("<IiiHHIIiiII", 40, n, 2 * n, 1, 32, 0, len(pixels) + len(mask), 0, 0, 0, 0) + pixels + mask
+        entries += struct.pack("<BBBBHHII", n % 256, n % 256, 0, 0, 1, 32, len(blob), offset)
+        blobs += blob
+        offset += len(blob)
+    return struct.pack("<HHH", 0, 1, len(images)) + entries + blobs
+
+
+def build_icons(sheet):
+    mappy = sheet.crop((ICON_FRAME * 16, 0, ICON_FRAME * 16 + 16, 16))
+
+    # Android's adaptive icon: 432 pixels at the largest density, of which a phone shows at most
+    # the middle 288 and always the middle circle of 264.
+    front = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+    front.paste(mappy.resize((224, 224), Image.NEAREST), (104, 104))
+    # The plain icon: what a phone shows, with rounded corners. Drawn large and scaled down.
+    tile = Image.new("RGBA", (432, 432), ICON_BACK)
+    tile.alpha_composite(front)
+    tile = tile.crop((72, 72, 360, 360)).resize((1152, 1152), Image.NEAREST)
+    corners = Image.new("L", tile.size, 0)
+    ImageDraw.Draw(corners).rounded_rectangle((0, 0, 1151, 1151), 230, fill=255)
+    tile.putalpha(corners)
+
+    def scaled(size):
+        return tile.resize((size, size), Image.LANCZOS)
+
+    def packed(image, fmt, **options):
+        out = io.BytesIO()
+        image.save(out, format=fmt, **options)
+        return out.getvalue()
+
+    res = OUT / "bundle" / "android" / "res"
+    files = {OUT / "icon" / f"icon_{n}.png": packed(scaled(n), "PNG") for n in ANDROID_ICON_SIZES}
+    files[OUT / "icon" / "mappy.ico"] = ico([scaled(n) for n in (16, 24, 32, 48, 64, 96, 128, 256)])
+    files[OUT / "icon" / "mappy.icns"] = packed(scaled(1024), "ICNS")
+    files[res / "drawable-xxxhdpi" / "icon_mappy.png"] = packed(front, "PNG")
+    files[res / "drawable-anydpi-v26" / "icon.xml"] = ADAPTIVE_ICON.encode()
+    files[res / "values" / "icon_back.xml"] = (
+        '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+        f'    <color name="icon_back">{ICON_BACK}</color>\n</resources>\n').encode()
+    changed = False
+    for path, data in files.items():
+        changed |= write_if_changed(path, data)
+    return changed
 
 
 DATA_FILES = ("demo_cat_decisions.tsv", "demo_play_inputs.tsv")

@@ -35,6 +35,9 @@ OPTIONS = {
     # Unit tests of the Lua support code (tests/check_defold_support.py), not a reimpl option.
     "--unit-tests": ("unit_tests", "path"),
     "--unit-out": ("unit_out", "path"),
+    # Pause menu logic check (tests/check_defold_pause.py), not a reimpl option.
+    "--pause-seq": ("pause_seq", "path"),
+    "--pause-out": ("pause_out", "path"),
 }
 UNSUPPORTED = {
     "--dump-frames": "the headless engine draws nothing; pixel checks use still captures (docs/defold-port-plan.md, phase 5)",
@@ -74,7 +77,7 @@ def parse(argv):
             die(f"{opt}: value holds a tab or newline")
         args[key] = value
         i += 2
-    if "headless" not in args and "unit_tests" not in args:
+    if "headless" not in args and "unit_tests" not in args and "pause_seq" not in args:
         die("--headless N is required (the windowed game runs from the Defold editor or dmengine)")
     return args
 

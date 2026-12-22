@@ -196,7 +196,9 @@ bob --variant headless --platform x86_64-linux build
 | `python3 tools/defold/progress.py [--list]` | ตัวนับความคืบหน้าของการพอร์ต: สเต็ปที่ตรงก่อนจุดต่างแรกของทุกเคสใน `tests/cases/` รวมเทียบกับ 149,745 |
 | `python3 tests/check_defold_schema.py` | เทียบรูปแบบ trace ของ Defold กับ `reimpl/mappy` ทุกบรรทัดใน 14 จุดเริ่ม และ exit status กับไฟล์ `--input`/`--cat-choices` แปลกๆ |
 | `python3 tests/check_defold_support.py` | build แล้วเทียบตัวช่วยใน `defold/mappy/support/` กับ C++ (MT19937, `%.3f`, การปัด, การหาร) |
-| `python3 tools/defold/still-diff.py --steps 600[,S...] [--input F]` | วาด draw list ของสเต็ป S จาก `reimpl/mappy` ใน `dmengine` ใต้ Xvfb จับภาพด้วย `import` แล้วเทียบทุกพิกเซลกับ `--dump-frames` เก็บภาพไว้ใน `build/defold-still/` (`--input` ใช้รูปแบบอินพุตของ `reimpl/mappy` ไม่ใช่ `.inputs` ของ master) |
+| `python3 tools/defold/still-diff.py --set` | ชุดภาพนิ่งของเฟส 5 (34 ภาพ): รันเกม (`defold/build/default`) ใน `dmengine` ใต้ Xvfb โหมดภาพนิ่ง เดินถึงสเต็ป S แล้วจับภาพด้วย `import` เทียบทุกพิกเซลกับเฟรม S ของ `reimpl/mappy --dump-frames` เก็บภาพไว้ใน `build/defold-still/` เลือกเองได้ด้วย `--case NAME --steps S[,S...]` (เคสใน `tests/cases/`) และ `--pause 0-2` (เปิดเมนู Pause ภาพอ้างอิงจาก `tools/defold/pause-check.cpp`) |
+| `python3 tests/check_defold_pause.py` | เทียบลอจิกเมนู Pause ของ Lua กับ `PauseMenu` ของ C++ ด้วยลำดับปุ่มชุดเดียวกัน |
+| `/opt/defold/dmengine defold/build/default/game.projectc` | เล่นเกมในหน้าต่าง (รันจากรากของ repo เพื่อให้หา `assets/` เจอ) ปุ่มเหมือน `reimpl/mappy`: `←`/`→`/`A`/`D` เดิน, `Space`/`Z`/`Ctrl` ประตู, `1`/`Enter` Start, `Esc` เมนู Pause หรือออก, `R` เริ่มใหม่, `N`/`Tab` ฉากถัดไป, `L` วน attract จอยใช้ปุ่มเริ่มต้นของ `reimpl/` (ไม่อ่าน `joystick.ini` และไม่สั่น) |
 
 ข้อควรรู้
 - `bob.jar` 1.14.x ต้องใช้ Java 25 (class file 69) Java 21 ที่ติดมากับเครื่องรันไม่ได้

@@ -23,6 +23,19 @@ local function run_unit_tests(args)
 	sys.exit(0)
 end
 
+-- The pause menu's logic over a sequence of inputs (tests/check_defold_pause.py), printed in the
+-- format of tools/defold/pause-check.cpp.
+local function run_pause_check(args)
+	local pause_check = require "test.pause_check"
+	local f = assert(io.open(args.pause_seq, "r"))
+	local seq = f:read("*a")
+	f:close()
+	local out = assert(io.open(args.pause_out, "w"))
+	out:write(pause_check.run(seq))
+	out:close()
+	sys.exit(0)
+end
+
 function init(self)
 	local args, err = run_args.load()
 	if not args then
@@ -30,6 +43,9 @@ function init(self)
 	end
 	if args.unit_tests then
 		return run_unit_tests(args)
+	end
+	if args.pause_seq then
+		return run_pause_check(args)
 	end
 	local ok, status, message = xpcall(function()
 		return headless_runner.run(args)

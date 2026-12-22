@@ -9,6 +9,10 @@ one copy in Git), so this tool makes the derived files the Defold project reads:
                                      of assets/fonts/mappy.ttf, drawn by SDL_ttf like reimpl does
                                      (tools/defold/glyph-cells.cpp)
     defold/generated/atlas_map.lua   where each image and glyph sits on atlas.png
+    defold/generated/audio/*.wav     copies of assets/audio/*.wav
+    defold/generated/audio.go        a game object with two sound components per sound: NAME
+                                     (plays once) and NAME_loop (loops until stopped), for the
+                                     game's "NAME" and "loop:NAME" commands (main/audio.lua)
 
 The sources are first checked against tests/masters/assets.sha256 (same digests as
 tools/asset-rip.py). Files are only rewritten when their contents change, so bob does not rebuild
@@ -32,6 +36,7 @@ OUT = ROOT / "defold" / "generated"
 DIGESTS = ROOT / "tests" / "masters" / "assets.sha256"
 
 IMAGE_DIRS = ("sprites", "house", "ui")
+AUDIO_DIR = ASSETS / "audio"
 FONT = ASSETS / "fonts" / "mappy.ttf"
 GLYPH_TOOL_SRC = ROOT / "tools" / "defold" / "glyph-cells.cpp"
 GLYPH = 8          # the font is a fixed 8x8 grid: advance 8, ascent 8, descent 0
@@ -39,7 +44,7 @@ PAD = 2            # empty pixels around every packed piece, so nearest sampling
 ATLAS_W = 1024
 # Code points tried for glyphs; a glyph is kept when the font provides it and it draws at least
 # one pixel (the space is always kept).
-GLYPH_RANGES = ((0x20, 0x7F), (0xA0, 0x100), (0x2000, 0x2300))
+GLYPH_RANGES = ((0x20, 0x7F), (0xA0, 0x100), (0x2000, 0x2300), (0x2500, 0x2580))
 
 
 class SyncError(Exception):
@@ -195,7 +200,35 @@ def build():
 
     changed = write_if_changed(OUT / "atlas.png", png.getvalue())
     changed |= write_if_changed(OUT / "atlas_map.lua", ("\n".join(lines) + "\n").encode())
-    return len(images), len(glyphs), (ATLAS_W, height), changed
+    n_sounds, sounds_changed = build_audio()
+    return len(images), len(glyphs), n_sounds, (ATLAS_W, height), changed or sounds_changed
+
+
+def build_audio():
+    wavs = sorted(AUDIO_DIR.glob("*.wav"))
+    # The sounds have no digests in assets.sha256 (asset-rip does not make them): copied as they are.
+    changed = False
+    for stale in sorted((OUT / "audio").glob("*.wav")) if (OUT / "audio").exists() else []:
+        if not (AUDIO_DIR / stale.name).exists():
+            stale.unlink()
+            changed = True
+    go = []
+    for wav in wavs:
+        changed |= write_if_changed(OUT / "audio" / wav.name, wav.read_bytes())
+        for suffix, looping in (("", 0), ("_loop", 1)):
+            data = (f'sound: "/generated/audio/{wav.name}"\nlooping: {looping}\n'
+                    'group: "master"\ngain: 1.0\n')
+            go.append("embedded_components {\n"
+                      f'  id: "{wav.stem}{suffix}"\n'
+                      '  type: "sound"\n'
+                      f"  data: {go_string(data)}\n"
+                      "}\n")
+    changed |= write_if_changed(OUT / "audio.go", "".join(go).encode())
+    return len(wavs), changed
+
+
+def go_string(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
 
 
 def main():
@@ -203,13 +236,14 @@ def main():
     ap.add_argument("--quiet", action="store_true", help="print nothing unless something fails")
     args = ap.parse_args()
     try:
-        n_images, n_glyphs, size, changed = build()
+        n_images, n_glyphs, n_sounds, size, changed = build()
     except SyncError as exc:
         print(f"sync-assets: {exc}", file=sys.stderr)
         return 1
     if not args.quiet:
         state = "updated" if changed else "unchanged"
-        print(f"sync-assets: {n_images} images and {n_glyphs} glyphs on a {size[0]}x{size[1]} atlas ({state})")
+        print(f"sync-assets: {n_images} images and {n_glyphs} glyphs on a {size[0]}x{size[1]} atlas, "
+              f"{n_sounds} sounds ({state})")
     return 0
 
 

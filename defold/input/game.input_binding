@@ -1,4 +1,128 @@
 key_trigger {
+  input: KEY_LEFT
+  action: "key_left"
+}
+key_trigger {
+  input: KEY_A
+  action: "key_a"
+}
+key_trigger {
+  input: KEY_RIGHT
+  action: "key_right"
+}
+key_trigger {
+  input: KEY_D
+  action: "key_d"
+}
+key_trigger {
+  input: KEY_SPACE
+  action: "key_space"
+}
+key_trigger {
+  input: KEY_Z
+  action: "key_z"
+}
+key_trigger {
+  input: KEY_LCTRL
+  action: "key_lctrl"
+}
+key_trigger {
+  input: KEY_1
+  action: "key_1"
+}
+key_trigger {
+  input: KEY_ENTER
+  action: "key_enter"
+}
+key_trigger {
+  input: KEY_KP_ENTER
+  action: "key_kp_enter"
+}
+key_trigger {
+  input: KEY_R
+  action: "key_r"
+}
+key_trigger {
+  input: KEY_N
+  action: "key_n"
+}
+key_trigger {
+  input: KEY_TAB
+  action: "key_tab"
+}
+key_trigger {
+  input: KEY_L
+  action: "key_l"
+}
+key_trigger {
   input: KEY_ESC
-  action: "quit"
+  action: "key_esc"
+}
+key_trigger {
+  input: KEY_UP
+  action: "key_up"
+}
+key_trigger {
+  input: KEY_KP_8
+  action: "key_kp_8"
+}
+key_trigger {
+  input: KEY_W
+  action: "key_w"
+}
+key_trigger {
+  input: KEY_DOWN
+  action: "key_down"
+}
+key_trigger {
+  input: KEY_KP_2
+  action: "key_kp_2"
+}
+key_trigger {
+  input: KEY_S
+  action: "key_s"
+}
+gamepad_trigger {
+  input: GAMEPAD_LPAD_LEFT
+  action: "pad_left"
+}
+gamepad_trigger {
+  input: GAMEPAD_LPAD_RIGHT
+  action: "pad_right"
+}
+gamepad_trigger {
+  input: GAMEPAD_LPAD_UP
+  action: "pad_up"
+}
+gamepad_trigger {
+  input: GAMEPAD_LPAD_DOWN
+  action: "pad_down"
+}
+gamepad_trigger {
+  input: GAMEPAD_RPAD_DOWN
+  action: "pad_a"
+}
+gamepad_trigger {
+  input: GAMEPAD_RPAD_RIGHT
+  action: "pad_b"
+}
+gamepad_trigger {
+  input: GAMEPAD_START
+  action: "pad_start"
+}
+gamepad_trigger {
+  input: GAMEPAD_LSTICK_LEFT
+  action: "pad_lstick_left"
+}
+gamepad_trigger {
+  input: GAMEPAD_LSTICK_RIGHT
+  action: "pad_lstick_right"
+}
+gamepad_trigger {
+  input: GAMEPAD_LSTICK_UP
+  action: "pad_lstick_up"
+}
+gamepad_trigger {
+  input: GAMEPAD_LSTICK_DOWN
+  action: "pad_lstick_down"
 }

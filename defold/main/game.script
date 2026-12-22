@@ -1,78 +1,320 @@
--- Windowed game entry. Phase 0 holds only the still mode: it draws one draw list (a JSON file of
--- the "draw" part of an intent trace step) every frame, so tests can capture the window and
--- compare it with reimpl/. The game loop itself comes in phase 5.
+-- Windowed game: the loop of run_windowed() in reimpl/src/main.cpp on Defold.
+-- Fixed 0.0165 s simulation steps from the frame time, keyboard and gamepad (main/controls.lua),
+-- sounds (main/audio.lua), the pause menu (Esc, or Start during play), the shortcuts R (reset),
+-- N/Tab (next scene) and L (attract loop on/off), and the draw list on the mesh renderer.
+--
+-- Still mode (tests): with "still_step S" in the run arguments the game runs steps 0..S exactly
+-- like the headless runner (same input file, cat choices, round, scene and pokes), then stops
+-- stepping and keeps drawing that picture; "still_pause N" opens the pause menu over it with item
+-- N selected. "still_ready FILE" is written once the picture is on screen.
 
 local run_args = require "main.run_args"
 local Renderer = require "main.drawlist_renderer"
+local controls_lib = require "main.controls"
+local Audio = require "main.audio"
+local headless_runner = require "mappy.app.headless_runner"
+local pause_lib = require "mappy.app.pause_menu"
+local ce = require "mappy.core.control_events"
+local dc = require "mappy.core.draw_commands"
+local constants = require "mappy.core.constants"
 
--- Text color roles of the intent trace (headless_runner.cpp) -> colors of core/constants.hpp.
-local TEXT_COLORS = {
-	green = { r = 0x00, g = 0xFF, b = 0x00 },
-	blue = { r = 0x21, g = 0x68, b = 0xFF },
-	yellow = { r = 0xDE, g = 0xDE, b = 0x00 },
-	red = { r = 0xDE, g = 0x00, b = 0x00 },
-	ice_white = { r = 0xDE, g = 0xDE, b = 0xFF },
-	cream = { r = 0xFF, g = 0xDE, b = 0xAE },
-	orange = { r = 0xDE, g = 0x97, b = 0x00 },
-	pink = { r = 0xFF, g = 0x97, b = 0xFF },
-	cyan = { r = 0x00, g = 0xDE, b = 0xFF },
-	white = { r = 0xFF, g = 0xFF, b = 0xFF },
+local kSimStepSec = constants.kSimStepSec
+
+local SOUND_NAMES = {
+	"bgm_bonus_end", "bgm_bonus_intro", "bgm_bonus_play", "bgm_game_over", "bgm_main",
+	"bgm_main_hurry", "bgm_name_entry", "bgm_name_entry_end", "bgm_round_clear", "bgm_round_start",
+	"bgm_story_intro", "sfx_bonus_goro", "sfx_coin", "sfx_death", "sfx_door", "sfx_extra_life",
+	"sfx_gosenzo", "sfx_hurry", "sfx_item", "sfx_microwave", "sfx_trampoline",
 }
 
--- Intent trace draw commands (picture pixels) back to FrameDrawList commands (relative).
-local function images_from_trace(list)
-	local out = {}
-	for _, c in ipairs(list or {}) do
-		out[#out + 1] = {
-			image = c.image, frame_index = c.frame or 0, frame_w = c.frame_w or 0,
-			src_y = c.src_y or 0, src_h = c.src_h or 0,
-			rel_x = c.x / 224, rel_y = c.y / 288,
-			rel_w = c.w and c.w / 224 or 0, rel_h = c.h and c.h / 288 or 0,
-			flip_h = c.flip_h or false, flip_v = c.flip_v or false,
-		}
+local function fail(message)
+	io.stderr:write("mappy-defold: " .. message .. "\n")
+	sys.exit(2)
+end
+
+-- The folder holding data/*.tsv: the "assets" run argument, else assets/ next to where the
+-- engine runs (the repository root) or one level up (run from defold/).
+local function find_assets(args)
+	if args.assets then
+		return args.assets
 	end
-	return out
-end
-
-local function texts_from_trace(list)
-	local out = {}
-	for _, c in ipairs(list or {}) do
-		out[#out + 1] = { text = c.text, rel_x = c.x / 224, rel_y = c.y / 288,
-			color = TEXT_COLORS[c.color_role] or TEXT_COLORS.white }
+	for _, dir in ipairs({ "assets", "../assets" }) do
+		local f = io.open(dir .. "/data/boot_sprite_test.tsv", "r")
+		if f then
+			f:close()
+			return dir
+		end
 	end
-	return out
+	return "assets"
 end
 
-local function draw_from_trace(d)
-	return {
-		bg_images = images_from_trace(d.bg_images), bg_doors = d.bg_doors, bg_trampolines = d.bg_trampolines,
-		bg_texts = texts_from_trace(d.bg_texts), hud_images = images_from_trace(d.hud_images),
-		sprites = images_from_trace(d.sprites), fg_images = images_from_trace(d.fg_images),
-		fg_texts = texts_from_trace(d.fg_texts),
-	}
+local function whole_int(s)
+	if s == nil or not s:match("^[+-]?%d+$") then
+		return nil
+	end
+	return tonumber(s)
 end
 
-local function read_file(path)
-	local f = assert(io.open(path, "r"))
-	local s = f:read("*a")
-	f:close()
-	return s
+local function reset_input_state(self)
+	self.controls:clear()
+	self.prev_keys = ce.control_state()
+	self.prev_kb_shortcuts = controls_lib.shortcut_state()
+	self.prev_joy_shortcuts = controls_lib.shortcut_state()
+	self.prev_raw_start1 = false
+	self.prev_pause = { up = false, down = false, confirm = false, cancel = false }
+	self.suppress_start1 = false
+	self.suppress_door = false
+end
+
+local function reset_to_start(self)
+	if self.start_scene ~= "" then
+		return self.session:seek_scene(self.start_scene)
+	end
+	self.session:reset()
+	return true
+end
+
+local function do_reset(self)
+	self.pause_menu:close()
+	self.audio:stop_all()
+	reset_to_start(self)
+	reset_input_state(self)
+	self.sim_accum = 0.0
+end
+
+local function restart_attract(self)
+	self.audio:stop_all()
+	if self.start_scene ~= "" then
+		reset_to_start(self)
+	else
+		self.session:seek_scene("title")
+	end
+end
+
+local function do_toggle_loop(self)
+	self.auto_loop = not self.auto_loop
+	print("mappy: attract loop " .. (self.auto_loop and "on" or "off"))
+	if self.auto_loop and self.session:is_attract_cycle_finished() then
+		restart_attract(self)
+		self.sim_accum = 0.0
+	end
+end
+
+local function do_next_scene(self)
+	self.pause_menu:close()
+	self.prev_pause = { up = false, down = false, confirm = false, cancel = false }
+	self.audio:stop_all()
+	self.session:skip_to_next_scene()
+	self.sim_accum = 0.0
+end
+
+local function init_still(self, args)
+	local step = whole_int(args.still_step)
+	if step == nil or step < 0 then
+		return fail("still_step needs a step number")
+	end
+	local start_round = whole_int(args.round or "1")
+	local ctx, err = headless_runner.open_session(args, start_round)
+	if not ctx then
+		return fail(err)
+	end
+	local ok
+	ok, err = headless_runner.start_session(ctx, args.scene)
+	if not ok then
+		return fail(err)
+	end
+	for s = 0, step do
+		headless_runner.advance(ctx, s)
+		ctx.session:drain_sfx({})
+	end
+	self.session = ctx.session
+	if args.still_pause then
+		self.pause_menu:open()
+		local down = pause_lib.input()
+		down.down_pressed = true
+		for _ = 1, whole_int(args.still_pause) or 0 do
+			self.pause_menu:handle_input(down)
+		end
+	end
+	self.still = true
 end
 
 function init(self)
 	msg.post(".", "acquire_input_focus")
-	self.renderer = Renderer.new("#drawlist")
+	self.renderer = Renderer.new({ main = "#drawlist", overlay = "#drawlist_overlay", rects = "#overlay_rects" })
+	self.draw_list = dc.frame_draw_list()
+	self.pause_menu = pause_lib.PauseMenu.new()
+	self.controls = controls_lib.new()
+	self.action_names = {}
+	for _, name in ipairs(controls_lib.action_names()) do
+		self.action_names[hash(name)] = name
+	end
+	self.audio = Audio.new(function(name) return msg.url("audio#" .. name) end, SOUND_NAMES)
 	self.frames_drawn = 0
-	local args = assert(run_args.load())
+
+	local args, err = run_args.load()
+	if not args then
+		return fail(err)
+	end
 	self.args = args
-	if args.still then
-		self.still = draw_from_trace(json.decode(read_file(args.still)))
+	args.assets = find_assets(args)
+	if args.still_step then
+		return init_still(self, args)
+	end
+
+	local ok
+	ok, err = require("mappy.world.cat_side_script").load(args.cat_choices)
+	if not ok then
+		return fail(err)
+	end
+	self.session = require("mappy.app.game_session").new()
+	ok, err = self.session:init(args.assets)
+	if not ok then
+		return fail(err)
+	end
+	self.session:set_start_round(whole_int(args.round or "1") or 1)
+	self.start_scene = args.scene or ""
+	if not reset_to_start(self) then
+		return fail("unknown scene: " .. self.start_scene)
+	end
+	self.auto_loop = true
+	self.sim_accum = 0.0
+	self.sfx = {}
+	reset_input_state(self)
+end
+
+local function edge(prev, curr, key)
+	return not prev[key] and curr[key]
+end
+
+-- One frame of the loop in run_windowed().
+local function game_frame(self, dt)
+	local kb, joy = self.controls:evaluate()
+	local kb_sc, joy_sc = kb.shortcuts, joy.shortcuts
+	local reset_pressed = edge(self.prev_kb_shortcuts, kb_sc, "reset") or edge(self.prev_joy_shortcuts, joy_sc, "reset")
+	local toggle_loop_pressed = edge(self.prev_kb_shortcuts, kb_sc, "toggle_loop")
+		or edge(self.prev_joy_shortcuts, joy_sc, "toggle_loop")
+	local next_scene_pressed = edge(self.prev_kb_shortcuts, kb_sc, "next_scene")
+		or edge(self.prev_joy_shortcuts, joy_sc, "next_scene")
+	local quit_pressed = edge(self.prev_kb_shortcuts, kb_sc, "quit") or edge(self.prev_joy_shortcuts, joy_sc, "quit")
+	self.prev_kb_shortcuts, self.prev_joy_shortcuts = kb_sc, joy_sc
+
+	local curr_keys = ce.combine_control_states(kb.controls, joy.controls)
+	if not curr_keys.start1 then
+		self.suppress_start1 = false
+	end
+	if not curr_keys.p1_button then
+		self.suppress_door = false
+	end
+
+	local curr_menu_up = curr_keys.p1_left or kb.menu_up or joy.menu_up
+	local curr_menu_down = curr_keys.p1_right or kb.menu_down or joy.menu_down
+	local curr_confirm = curr_keys.p1_button or curr_keys.start1
+	local curr_cancel = kb_sc.quit or joy_sc.quit
+	local function note_pause_keys()
+		self.prev_pause = { up = curr_menu_up, down = curr_menu_down, confirm = curr_confirm, cancel = curr_cancel }
+	end
+
+	local session = self.session
+	if reset_pressed then
+		do_reset(self)
+	elseif toggle_loop_pressed then
+		do_toggle_loop(self)
+	elseif next_scene_pressed then
+		do_next_scene(self)
+		self.suppress_start1 = curr_keys.start1
+		self.suppress_door = curr_keys.p1_button
+	elseif self.pause_menu:is_open() then
+		local p = self.prev_pause
+		local p_in = pause_lib.input()
+		p_in.up_pressed = not p.up and curr_menu_up
+		p_in.down_pressed = not p.down and curr_menu_down
+		p_in.confirm_pressed = not p.confirm and curr_confirm
+		p_in.cancel_pressed = not p.cancel and curr_cancel
+		note_pause_keys()
+		local action = self.pause_menu:handle_input(p_in)
+		if action == pause_lib.Action.Resume then
+			self.audio:set_paused(false)
+			self.suppress_start1 = curr_keys.start1
+			self.suppress_door = curr_keys.p1_button
+		elseif action == pause_lib.Action.EndGame then
+			self.audio:stop_all()
+			session:end_current_game()
+			self.suppress_start1 = curr_keys.start1
+			self.suppress_door = curr_keys.p1_button
+			self.sim_accum = 0.0
+		elseif action == pause_lib.Action.Quit then
+			self.audio:set_paused(false)
+			sys.exit(0)
+			return
+		end
+	else
+		local start_open = not self.prev_raw_start1 and curr_keys.start1 and not self.suppress_start1
+			and session:should_start_open_pause()
+		local esc_open = quit_pressed and session:can_pause()
+		if quit_pressed and not session:can_pause() then
+			sys.exit(0)
+			return
+		elseif start_open or esc_open then
+			self.pause_menu:open()
+			self.audio:set_paused(true)
+			note_pause_keys()
+			self.suppress_start1 = curr_keys.start1
+			self.suppress_door = curr_keys.p1_button
+		end
+	end
+	self.prev_raw_start1 = curr_keys.start1
+
+	-- Fixed simulation steps, so play is the same at any display rate.
+	if not self.pause_menu:is_open() then
+		local sim_keys = ce.copy_control_state(curr_keys)
+		if self.suppress_start1 then
+			sim_keys.start1 = false
+		end
+		if self.suppress_door then
+			sim_keys.p1_button = false
+		end
+		self.sim_accum = self.sim_accum + math.max(0.0, math.min(dt, 0.25))
+		while self.sim_accum >= kSimStepSec do
+			self.sim_accum = self.sim_accum - kSimStepSec
+			local prev_attract = session:in_attract_mode()
+			local step_ev = ce.compute_step_events(self.prev_keys, sim_keys)
+			self.prev_keys = ce.copy_control_state(sim_keys)
+			session:step(kSimStepSec, step_ev)
+			if prev_attract and not session:in_attract_mode() then
+				self.audio:stop_all()
+			end
+			local sfx = {}
+			session:drain_sfx(sfx)
+			for _, cmd in ipairs(sfx) do
+				self.audio:dispatch(cmd)
+			end
+			-- Defold has no gamepad rumble: the events are drained and dropped.
+			session:drain_rumble({})
+			if session:is_attract_cycle_finished() then
+				if self.auto_loop then
+					restart_attract(self)
+				end
+				self.sim_accum = 0.0
+				break
+			end
+		end
 	end
 end
 
 function update(self, dt)
+	if not self.session then
+		return
+	end
+	if not self.still then
+		game_frame(self, dt)
+	end
+	local out = self.draw_list
+	dc.clear(out)
+	self.session:collect_draw_commands(out)
+	self.pause_menu:append_draw_commands(out)
+	self.renderer:frame(out)
 	if self.still then
-		self.renderer:frame(self.still)
 		self.frames_drawn = self.frames_drawn + 1
 		-- Tell the capture harness the picture is on screen (a few frames in, after the first swaps).
 		if self.frames_drawn == 10 and self.args.still_ready then
@@ -83,7 +325,10 @@ function update(self, dt)
 end
 
 function on_input(self, action_id, action)
-	if action_id == hash("quit") and action.pressed then
+	local name = action_id and self.action_names[action_id]
+	if name and not self.still then
+		self.controls:on_input(name, action.pressed, action.released, action.value)
+	elseif name == "key_esc" and self.still and action.pressed then
 		sys.exit(0)
 	end
 end

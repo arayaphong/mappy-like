@@ -1,5 +1,9 @@
 name: "main"
+instances {
+  id: "audio"
+  prototype: "/generated/audio.go"
+}
 embedded_instances {
   id: "game"
-  data: "components {\n  id: \"script\"\n  component: \"/main/game.script\"\n}\ncomponents {\n  id: \"drawlist\"\n  component: \"/render/drawlist.mesh\"\n}\ncomponents {\n  id: \"upscale\"\n  component: \"/render/upscale.mesh\"\n}\n"
+  data: "components {\n  id: \"script\"\n  component: \"/main/game.script\"\n}\ncomponents {\n  id: \"drawlist\"\n  component: \"/render/drawlist.mesh\"\n}\ncomponents {\n  id: \"overlay_rects\"\n  component: \"/render/overlay_rects.mesh\"\n}\ncomponents {\n  id: \"drawlist_overlay\"\n  component: \"/render/drawlist_overlay.mesh\"\n}\ncomponents {\n  id: \"upscale\"\n  component: \"/render/upscale.mesh\"\n}\n"
 }

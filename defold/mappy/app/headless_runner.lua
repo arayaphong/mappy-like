@@ -623,6 +623,69 @@ local function whole_int(s)
 	return tonumber(s)
 end
 
+-- The game set up as main.cpp does before run_headless: cat choices, assets, start round and the
+-- input script. Also used by the windowed game's still mode (main/game.script). Returns ctx or
+-- nil and the error.
+function M.open_session(opts, start_round)
+	local ok, err = cat_side_script.load(opts.cat_choices)
+	if not ok then
+		return nil, err
+	end
+	local session = GameSession.new()
+	ok, err = session:init(opts.assets or "assets")
+	if not ok then
+		return nil, err
+	end
+	session:set_start_round(start_round or 1)
+	local script = InputScript.new()
+	ok, err = script:load(opts.input)
+	if not ok then
+		return nil, err
+	end
+	return {
+		session = session,
+		script = script,
+		pokes = M.parse_test_pokes(opts.poke),
+		substep_test = opts.substeps ~= nil,
+	}
+end
+
+-- Starts at a scene (--scene) or from the reset, as run_headless does.
+function M.start_session(ctx, scene)
+	scene = scene or ""
+	local ok, err = true, nil
+	if scene ~= "" then
+		if not ctx.session:seek_scene(scene) then
+			ok, err = false, "unknown scene: " .. scene
+		end
+	else
+		ctx.session:reset()
+	end
+	ctx.script:reset()
+	return ok, err
+end
+
+-- One step of run_headless: the pokes, the scripted input and the session step.
+-- before_step (optional) runs where the state trace takes its snapshot.
+function M.advance(ctx, step, before_step)
+	local session = ctx.session
+	apply_test_pokes(session, ctx.pokes, step, true)
+	if before_step then
+		before_step()
+	end
+	apply_test_pokes(session, ctx.pokes, step, false)
+	local ev = ctx.script:step_events(step)
+	if ctx.substep_test then
+		local hold_ev = ce.step_events()
+		hold_ev.p1_input.move_x = ev.p1_input.move_x
+		session:step(0.37 * kSimStepSec, ev)
+		session:step(0.41 * kSimStepSec, hold_ev)
+		session:step(0.22 * kSimStepSec, hold_ev)
+	else
+		session:step(kSimStepSec, ev)
+	end
+end
+
 -- opts: the run arguments (string values): headless, input, trace_state, trace_intent, scene,
 -- round, cat_choices, assets, poke, substeps. Returns the exit status and, on failure, the error.
 function M.run(opts)
@@ -644,24 +707,11 @@ function M.run(opts)
 		return 2, "--headless requires --dump-frames, --trace-state, or --trace-intent"
 	end
 
-	-- main.cpp
-	local ok, err = cat_side_script.load(opts.cat_choices)
-	if not ok then
+	local ctx, err = M.open_session(opts, start_round)
+	if not ctx then
 		return 2, err
 	end
-	local session = GameSession.new()
-	ok, err = session:init(opts.assets or "assets")
-	if not ok then
-		return 2, err
-	end
-	session:set_start_round(start_round)
-
-	-- run_headless
-	local script = InputScript.new()
-	ok, err = script:load(opts.input)
-	if not ok then
-		return 2, err
-	end
+	local session = ctx.session
 	local write_state = state_path ~= ""
 	local write_intent = intent_path ~= ""
 	local state_out, intent_out
@@ -680,37 +730,21 @@ function M.run(opts)
 	end
 
 	local exit_code, message = 0, nil
-	local scene = opts.scene or ""
-	if scene ~= "" then
-		if not session:seek_scene(scene) then
-			exit_code, message = 2, "unknown scene: " .. scene
-		end
-	else
-		session:reset()
+	local ok
+	ok, err = M.start_session(ctx, opts.scene)
+	if not ok then
+		exit_code, message = 2, err
 	end
-	script:reset()
 
 	if exit_code == 0 then
-		local substep_test = opts.substeps ~= nil
-		local pokes = M.parse_test_pokes(opts.poke)
 		local draw_list = dc.frame_draw_list()
 		for step = 0, steps - 1 do
-			apply_test_pokes(session, pokes, step, true)
 			local snap
-			if write_state then
-				snap = M.capture_snapshot(session)
-			end
-			apply_test_pokes(session, pokes, step, false)
-			local ev = script:step_events(step)
-			if substep_test then
-				local hold_ev = ce.step_events()
-				hold_ev.p1_input.move_x = ev.p1_input.move_x
-				session:step(0.37 * kSimStepSec, ev)
-				session:step(0.41 * kSimStepSec, hold_ev)
-				session:step(0.22 * kSimStepSec, hold_ev)
-			else
-				session:step(kSimStepSec, ev)
-			end
+			M.advance(ctx, step, function()
+				if write_state then
+					snap = M.capture_snapshot(session)
+				end
+			end)
 			if write_intent then
 				dc.clear(draw_list)
 				session:collect_draw_commands(draw_list)

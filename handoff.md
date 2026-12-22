@@ -19,6 +19,35 @@
 
 ## บันทึก
 
+### 2026-12-22: เฟส 5 ของแผนพอร์ต Defold (เกมในหน้าต่าง) ตรวจในเครื่องครบ รอเจ้าของงานลองเล่น
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `2c471c8`)
+**ทำอะไรไป**
+- `defold/main/game.script` พอร์ต `run_windowed` ของ `main.cpp`: สเต็ปคงที่, ปุ่มลัด `R`/`N`/`Tab`/`L`/`Esc`, เมนู Pause (เปิดด้วย `Esc` หรือ Start ตามกฎเดิม), การกันปุ่มค้าง, เสียง, วน attract แยกโมดูล `main/controls.lua` (คีย์บอร์ดและจอย, hysteresis ของก้าน) กับ `main/audio.lua` แล้วเขียน `input/game.input_binding` ใหม่ตามปุ่มเริ่มต้นของ `reimpl/`
+- ตัววาด: เพิ่มประตู แทรมโพลีน และสี่เหลี่ยมของ overlay สี่เหลี่ยมโปร่งแสงผสมสีด้วย shader `render/overlay_rects.fp` ตามสูตรปัดทิ้งของ SDL (GPU blend ปัดต่างไป 1 ระดับ) ส่วน overlay images/texts อยู่บน mesh ที่สอง (`render/drawlist_overlay.*`)
+- `sync-assets.py` คัดลอกเสียงและสร้าง `generated/audio.go` (component `NAME` กับ `NAME_loop` ทุกไฟล์) เพิ่มช่วงตัวอักษร U+2500–U+257F (`─` ของ TOP 5/ใส่ชื่อ) และ `game.project` ตั้ง `[sound] max_component_count = 64`
+- `headless_runner.lua` แยก `open_session`/`start_session`/`advance` ให้โหมดภาพนิ่งของ `game.script` ใช้ร่วม (`still_step`, `still_pause`) แทนโหมด JSON ของเฟส 0
+- `tools/defold/still-diff.py` เขียนใหม่: `--set` (34 ภาพ), `--case`, `--steps`, `--pause` ภาพเมนู Pause อ้างอิงจาก `tools/defold/pause-check.cpp` (ลิงก์ object ของ `reimpl/`, build ด้วย `pause_tool.py`)
+- `tests/check_defold_pause.py` (+ `defold/test/pause_check.lua`, ตัวเลือก `--pause-seq`/`--pause-out` ของ `mappy-headless`) เทียบลอจิกเมนู Pause ของ Lua กับ C++ ตามที่สัญญาไว้ตอนเฟส 4
+- เอกสาร: ผลเฟส 5 และข้อ 7/8/9/13 ใน `docs/defold-port-plan.md`, `docs/setup.md` หัวข้อ 8, `defold/README.md`, roadmap G
+**ตรวจแล้ว** (ใน engine หลัง `tools/defold/build.sh`)
+- `python3 tools/defold/still-diff.py --set`: 34/34 ภาพตรงทุกพิกเซล (บูต, ไตเติล, starring, how-to, เดโม, TOP 5, `round8`, แทรมโพลีนขาด, `bonus-r3`, `name-entry-tail`, เมนู Pause 3 ตัวเลือก)
+- `python3 tests/check_defold_pause.py`: ok 547 การเรียก
+- `intent-check verify --all --program tools/defold/mappy-headless` 57/57 (149,745 สเต็ป), `transition-matrix.py check ... --no-cache` ครบ (81/81, 30/30, 63/63, 0 violations), `check_defold_schema.py` ok, `check_defold_support.py` ok 20,463, `smoke.sh` ok, `progress.py` 100%, สแกนคำต้องห้ามของไฟล์ใน `defold/` (กฎเดียวกับ `check_reimpl_clean_source` รวมข้อยกเว้น "RAM OK"/"ROM OK") 0
+- ลองเล่นใต้ Xvfb ด้วย `xdotool`: เข้าเกม, Start เปิดเมนู, เลื่อนตัวเลือก, `Esc` ปิดเมนู/ออกจาก attract, QUIT ปิดเกม
+**ยังไม่เสร็จ**
+- เกณฑ์ข้อสุดท้ายของเฟส 5: เจ้าของงานลองเล่นบนเครื่องจริง (จอ คีย์บอร์ด จอย เสียง) แล้วยอมรับ ใน container ไม่มีอุปกรณ์เสียงและจอยจริง จึงยังไม่เคยได้ยินเสียงหรือลองจอยจริง
+- ยังไม่พอร์ต: โปรไฟล์ `joystick.ini`, การสั่นของจอย (Defold ไม่มี API), ตัวบันทึกอินพุต และการรวม `assets/` ลง bundle (เฟส 6)
+**ข้อควรรู้**
+- เล่นด้วย `/opt/defold/dmengine defold/build/default/game.projectc` จากรากของ repo (เกมหา `assets/` จากโฟลเดอร์ที่รัน)
+- `Esc` ในโหมด attract ออกจากเกมทันที (เหมือน `reimpl/`) เมนู Pause เปิดได้เฉพาะตอนที่ `can_pause`
+- Lua ของ render script มีแค่ `render.set_blend_equation_separate` ไม่มี `set_blend_equation`
+- `xdotool --window` ส่งคีย์ไม่ได้กับหน้าต่าง Defold ใต้ Xvfb ให้คลิกหน้าต่างแล้วใช้ `xdotool keydown/keyup` แบบไม่ระบุหน้าต่าง
+**งานถัดไป**
+- รอเจ้าของงานลองเล่นเฟส 5 แก้ตามที่พบ แล้วทำเฟส 6 (`make test-defold`, bundle, เอกสาร)
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: เฟส 4 ของแผนพอร์ต Defold เสร็จ (การเล่นจริง)
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `3504e60`)

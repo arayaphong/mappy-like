@@ -16,6 +16,8 @@ end
 
 function init(self)
 	self.drawlist_pred = render.predicate({ "drawlist" })
+	self.rects_pred = render.predicate({ "overlay_rects" })
+	self.overlay_pred = render.predicate({ "drawlist_overlay" })
 	self.upscale_pred = render.predicate({ "upscale" })
 	local color_params = {
 		format = graphics.TEXTURE_FORMAT_RGBA,
@@ -27,6 +29,7 @@ function init(self)
 		v_wrap = graphics.TEXTURE_WRAP_CLAMP_TO_EDGE,
 	}
 	self.picture = render.render_target("picture", { [graphics.BUFFER_TYPE_COLOR0_BIT] = color_params })
+	self.under = render.render_target("under", { [graphics.BUFFER_TYPE_COLOR0_BIT] = color_params })
 	-- Top-left origin, y down, one unit per picture pixel.
 	self.projection = vmath.matrix4_orthographic(0, REF_W, REF_H, 0, -1, 1)
 	self.black = vmath.vector4(0, 0, 0, 1)
@@ -38,7 +41,8 @@ function update(self)
 	render.disable_state(graphics.STATE_STENCIL_TEST)
 	render.disable_state(graphics.STATE_CULL_FACE)
 
-	-- 1. The picture, layer order = order of the quads in the draw-list mesh.
+	-- 1. The picture, layer order = order of the quads in each draw-list mesh
+	-- (main/drawlist_renderer.lua says what goes on which mesh).
 	render.set_render_target(self.picture)
 	render.set_viewport(0, 0, REF_W, REF_H)
 	render.clear({ [graphics.BUFFER_TYPE_COLOR0_BIT] = self.black })
@@ -47,6 +51,23 @@ function update(self)
 	render.enable_state(graphics.STATE_BLEND)
 	render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
 	render.draw(self.drawlist_pred)
+	render.disable_state(graphics.STATE_BLEND)
+	-- Overlay rectangles the way SDL's software renderer blends them (render/overlay_rects.fp):
+	-- copy the picture, then redraw it from the copy with the rectangles applied.
+	render.set_render_target(self.under)
+	render.set_view(vmath.matrix4())
+	render.set_projection(vmath.matrix4())
+	render.enable_texture(0, self.picture, graphics.BUFFER_TYPE_COLOR0_BIT)
+	render.draw(self.upscale_pred)
+	render.disable_texture(0)
+	render.set_render_target(self.picture)
+	render.enable_texture(0, self.under, graphics.BUFFER_TYPE_COLOR0_BIT)
+	render.draw(self.rects_pred)
+	render.disable_texture(0)
+	render.set_projection(self.projection)
+	render.enable_state(graphics.STATE_BLEND)
+	render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+	render.draw(self.overlay_pred)
 	render.disable_state(graphics.STATE_BLEND)
 
 	-- 2. The picture scaled into the window.

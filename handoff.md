@@ -19,6 +19,23 @@
 
 ## บันทึก
 
+### 2026-12-22: ยืนยันว่า tag `reimpl-final` บน `origin` ย้ายมาที่ `main` แล้ว
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจากบันทึกก่อนหน้า)
+**ทำอะไรไป**
+- เจ้าของงานย้าย tag เองจากเครื่องของตัวเอง (session นี้ push tag หรือเขียนผ่าน GitHub API ไม่ได้: proxy ตอบ 403) แล้วให้ตรวจ
+**ตรวจแล้ว**
+- `git ls-remote --tags origin reimpl-final`: tag object `fec0e36`
+- `git fetch --force origin tag reimpl-final` แล้ว `git cat-file -p reimpl-final`: ชี้ commit `dad6e7a` (`main` ล่าสุด ตัวที่ Defold พอร์ตมา) ผู้ติดแท็กคือเจ้าของงาน ข้อความตรงกับที่ตกลงไว้ทุกย่อหน้า ("reimpl-final: end of the reimplementation of Mappy from MAME" ...)
+**ยังไม่เสร็จ**
+- รายการ "tag บน origin ยังชี้ c35df09" ในบันทึกก่อนหน้าปิดแล้ว ที่เหลือ: สาขา `final-reimpl` บน `origin` ยังชี้ `c35df09` (รอเจ้าของงานตัดสิน), เจ้าของงานลองเล่นเฟส 5, การรวมสาขา `defold`
+**ข้อควรรู้**
+- clone อื่นที่ดึง tag เก่าไว้ต้อง `git fetch --tags --force`
+**งานถัดไป**
+- ตามรายการที่ยังไม่เสร็จข้างบน
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: หยุด `reimpl/` ไว้ที่ tag `reimpl-final` (ย้ายมาที่ `main`)
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `62acfdc`)

@@ -9,12 +9,19 @@ local M = {
 	controls = require("mappy.support.touch_controls").new(),
 }
 
+-- touch_layout.compute() for the window, clear of the phone's camera hole and rounded corners.
+function M.layout(win_w, win_h)
+	local safe = window.get_safe_area()
+	return touch_layout.compute(win_w, win_h, { left = safe.inset_left, top = safe.inset_top,
+		right = safe.inset_right, bottom = safe.inset_bottom })
+end
+
 -- x, y, width and height of the picture in the window, in window pixels from the top left.
 function M.picture_rect(win_w, win_h)
 	if not M.on then
 		return letterbox.rect(win_w, win_h)
 	end
-	local p = touch_layout.compute(win_w, win_h).picture
+	local p = M.layout(win_w, win_h).picture
 	return p.x, p.y, p.w, p.h
 end
 

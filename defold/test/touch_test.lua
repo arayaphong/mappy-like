@@ -36,6 +36,16 @@ local function test_layout(check)
 		check(math.abs(p.w / p.h - 224 / 288) < 0.01, name .. "the picture keeps its shape")
 		check(at.stick.x < win[1] / 2 and at.door.x > win[1] / 2, name .. "stick left, door right")
 	end
+	-- A camera hole or rounded corners: the same layout inside the rest of the window.
+	for _, win in ipairs(WINDOWS) do
+		local e = { left = 11, top = 90, right = 7, bottom = 48 }
+		local at = touch_layout.compute(win[1] + 18, win[2] + 138, e)
+		local plain = touch_layout.compute(win[1], win[2])
+		for _, n in ipairs({ "picture", "stick", "door", "menu" }) do
+			check(at[n].x == plain[n].x + 11 and at[n].y == plain[n].y + 90 and at[n].w == plain[n].w
+				and at[n].h == plain[n].h, win[1] .. "x" .. win[2] .. ": " .. n .. " stays out of the unsafe edges")
+		end
+	end
 	-- The layout the owner agreed to: full width standing up, full height lying down.
 	check(touch_layout.compute(412, 840).picture.w == 412, "standing up the picture is as wide as the phone")
 	check(touch_layout.compute(840, 412).picture.h == 412, "lying down the picture is as high as the phone")

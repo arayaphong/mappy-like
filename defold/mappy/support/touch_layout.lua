@@ -17,8 +17,16 @@ M.kBelow = 236 -- room for the controls under the picture
 M.kBeside = 180 -- room for the controls on each side of it
 
 -- { picture = { x, y, w, h }, stick / door / menu = { x, y, w, h } } with x, y the centre of each
--- control, and unit, the pixels in one unit.
-function M.compute(win_w, win_h)
+-- control, and unit, the pixels in one unit. insets (optional) = { left, top, right, bottom }: the
+-- edges of the window to stay out of, such as a phone's camera hole.
+function M.compute(win_w, win_h, insets)
+	if insets then
+		local at = M.compute(max(1, win_w - insets.left - insets.right), max(1, win_h - insets.top - insets.bottom))
+		for _, name in ipairs({ "picture", "stick", "door", "menu" }) do
+			at[name].x, at[name].y = at[name].x + insets.left, at[name].y + insets.top
+		end
+		return at
+	end
 	local upright = win_h >= win_w
 	local u, scale, x, y, w, h
 	local function control(cx, cy, cw, ch)

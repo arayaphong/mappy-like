@@ -19,6 +19,28 @@
 
 ## บันทึก
 
+### 2026-12-22: บิลด์ APK ของ Android และให้เลย์เอาต์หลบรูกล้อง (ยังไม่ได้ลองบนมือถือจริง)
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `bbc2f75`)
+**ทำอะไรไป**
+- `tools/defold/bundle.sh arm64-android` สร้าง `build/defold-bundle/arm64-android/Mappy/Mappy.apk` (18 MB, แพ็กเกจ `com.mappylike.game`, แนวตั้ง, เต็มจอ `immersive_mode`)
+- `touch_layout.compute()` รับขอบที่ต้องหลบ (`window.get_safe_area()`) เพราะ Android 15 ขึ้นไปบังคับให้หน้าต่างกินพื้นที่ใต้รูกล้อง เครื่องที่ไม่มีขอบแบบนั้นได้เลย์เอาต์เดิม
+- `tools/defold/setup.sh` ลง JDK แทน JRE เพราะต้องใช้ `jarsigner`
+**ตรวจแล้ว**
+- ทุกด่านของ `make test-defold` ผ่าน (รันแยกขนาน) รวมเทสหน่วยใหม่ของขอบที่หลบ
+- จำลองขอบ 12/40/8/24 พิกเซลในสำเนาชั่วคราว เทสปุ่มบนจอผ่านครบ 74 ข้อ
+- APK มีลายเซ็น v1, v2 และ v3, min SDK 21, target SDK 36, ไลบรารีจัดแนว 16 KB
+**ยังไม่เสร็จ**
+- ยังไม่ได้ติดตั้งหรือรันบน Android จริง (เครื่องคลาวด์ไม่มี emulator)
+- ไอคอนยังเป็นของ Defold
+**ข้อควรรู้**
+- มีเฉพาะ ARM 64 บิต เพราะ `bob.jar` ไม่มี engine ของ `armv7`
+- กุญแจ debug (`defold/debug.keystore`) อยู่นอก Git เครื่องใหม่จะได้กุญแจใหม่ APK ที่กุญแจต่างกันลงทับกันไม่ได้ ต้องถอนตัวเก่าก่อน
+**งานถัดไป**
+- รอผลลองบนมือถือจากเจ้าของงาน
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: ล็อก D003 (แมวสุ่มด้วย `math.random`) เจ้าของงานยอมรับแล้ว
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `ade802d`)

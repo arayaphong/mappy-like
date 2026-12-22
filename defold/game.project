@@ -18,6 +18,10 @@ game_binding = /input/game.input_bindingc
 [script]
 shared_state = 1
 
+[android]
+package = com.mappylike.game
+immersive_mode = 1
+
 [mappy]
 args_file = 
 touch_controls = 0

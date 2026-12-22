@@ -6,3 +6,5 @@
 /third_party/mame.git/
 /mappy.zip
 __pycache__/
+/defold/debug.keystore
+/defold/debug.keystore.pass.txt

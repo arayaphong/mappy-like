@@ -205,10 +205,11 @@ bob --variant headless --platform x86_64-linux build
 | `python3 tests/check_defold_clean_source.py` | กฎโค้ดสะอาดของ `reimpl/src` กับไฟล์ใน `defold/` และตรวจว่า `defold/mappy/` ไม่เรียก API ของ Defold |
 | `tools/defold/bundle.sh [PLATFORM...]` | สร้างเกมแบบรันเดี่ยว (release) ลง `build/defold-bundle/PLATFORM/` ค่าเริ่มคือ `x86_64-linux x86_64-win32 x86_64-macos arm64-macos` ไม่ต้องใช้เน็ต ชุด macOS ไม่ได้ลงนาม |
 | `tools/defold/bundle.sh wasm-web` | สร้างเกมบนเว็บ แล้วรวมเป็นไฟล์เดียว `build/defold-bundle/wasm-web/mappy.html` (`tools/defold/web-page.py`) เปิดจากดิสก์ได้โดยไม่ต้องมี web server ไฟล์มีกราฟิกและเสียงของเกม ห้ามใส่ Git |
+| `tools/defold/bundle.sh arm64-android` | สร้าง APK ของ Android (ARM 64 บิต, Android 5.0 ขึ้นไปที่มี OpenGL ES 3) `build/defold-bundle/arm64-android/Mappy/Mappy.apk` ลงนามด้วยกุญแจ debug ที่ bob สร้างเองครั้งแรก (`defold/debug.keystore` อยู่นอก Git) กุญแจต่างกันลงทับกันไม่ได้ ต้องถอนตัวเก่าก่อน ไฟล์มีกราฟิกและเสียงของเกม ห้ามใส่ Git |
 | `/opt/defold/dmengine defold/build/default/game.projectc` | เล่นเกมในหน้าต่าง (รันจากโฟลเดอร์ไหนก็ได้ ข้อมูลเกมอยู่ในผล build แล้ว) คีย์บอร์ด `←`/`→`/`A`/`D` เดิน, `Space`/`Z`/`Ctrl` ประตู, `1`/`Enter` Start, `Esc` เมนู Pause หรือออก (ใน attract), `↑`/`↓`/`W`/`S` เลื่อนเมนู; จอย D-pad หรือก้านซ้ายเดินและเลื่อนเมนู, A ประตู, Start เริ่ม/เมนู Pause ไม่มีปุ่ม debug `R`/`N`/`L` ของ `reimpl/` ไม่อ่าน `joystick.ini` และไม่สั่น (ปุ่มอยู่ใน `defold/main/controls.lua`) |
 
 ข้อควรรู้
-- `bob.jar` 1.14.x ต้องใช้ Java 25 (class file 69) Java 21 ที่ติดมากับเครื่องรันไม่ได้
+- `bob.jar` 1.14.x ต้องใช้ Java 25 แบบ JDK (class file 69; `jarsigner` ใช้ลงนาม APK) Java 21 ที่ติดมากับเครื่องรันไม่ได้
 - ต้องเข้าถึง `d.defold.com` ได้ (ใน environment `mappy-like` บน claude.ai อนุญาตไว้แล้ว 2026-12-21)
 - ค่าใน `game.project` ที่ชี้ไฟล์ต้องเป็นชื่อหลัง compile (ลงท้าย `c`) เช่น `/main/main.collectionc` และต้องกำหนด `[input] game_binding` (ใช้ `/builtins/input/all.input_bindingc` ได้)
 - `xvfb-run` ใช้ตัวแปรสภาพแวดล้อม `ARGS` เอง สคริปต์ที่รันใต้มันอย่าใช้ชื่อตัวแปรสั้นๆ แบบนี้ (`still-diff.py` ใช้ `MAPPY_STILL_*`)

@@ -3,7 +3,6 @@
 -- Takes input only once shown.
 
 local onscreen = require "vendor.defold_input.onscreen"
-local touch_layout = require "mappy.support.touch_layout"
 local touch = require "main.touch"
 
 local TOUCH = hash("touch") -- the first finger or the mouse; touch_multi has all fingers
@@ -66,11 +65,10 @@ local function register_button(self, node, name)
 end
 
 -- Also lets go of everything: the library remembers where each control started.
-local function lay_out(self, win_w, win_h)
-	self.win_w, self.win_h = win_w, win_h
+local function lay_out(self, win_w, win_h, at)
+	self.win_w, self.win_h, self.at = win_w, win_h, at
 	self.controls.reset()
 	touch.controls:clear()
-	local at = touch_layout.compute(win_w, win_h)
 	place(self.base, at.stick, win_h)
 	place(self.stick, at.stick, win_h)
 	place(self.door, at.door, win_h)
@@ -91,8 +89,11 @@ end
 function update(self)
 	if self.shown then
 		local win_w, win_h = window.get_size()
-		if win_w ~= self.win_w or win_h ~= self.win_h then
-			lay_out(self, win_w, win_h)
+		-- The safe area may come or change after the window has its size.
+		local at, was = touch.layout(win_w, win_h), self.at
+		if win_w ~= self.win_w or win_h ~= self.win_h or at.unit ~= was.unit
+			or at.picture.x ~= was.picture.x or at.picture.y ~= was.picture.y then
+			lay_out(self, win_w, win_h, at)
 		end
 	end
 end
@@ -151,7 +152,8 @@ function on_message(self, message_id, message)
 		for _, node in ipairs(self.all) do
 			gui.set_enabled(node, true)
 		end
-		lay_out(self, window.get_size())
+		local win_w, win_h = window.get_size()
+		lay_out(self, win_w, win_h, touch.layout(win_w, win_h))
 		msg.post(".", "acquire_input_focus")
 	elseif message_id == hash("test_input") then -- main/touch_script.lua
 		take_input(self, hash(message.action_id), message.action)

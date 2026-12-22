@@ -156,6 +156,8 @@ function init(self)
 	if not ok then
 		return fail(err)
 	end
+	-- The cats that pick a side at random play differently every time the game is opened.
+	math.randomseed(os.time())
 	self.session = require("mappy.app.game_session").new()
 	ok, err = self.session:init(args.assets)
 	if not ok then

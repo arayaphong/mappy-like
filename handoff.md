@@ -19,6 +19,27 @@
 
 ## บันทึก
 
+### 2026-12-22: ใช้ `math.random` ของ Defold แทน MT19937 ที่เขียนเอง (D003 รอเจ้าของงานยอมรับ ยังไม่ล็อก)
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `ab69b50`)
+**ทำอะไรไป**
+- ลบ `defold/mappy/support/mt19937.lua` และเทสของมัน จุดเดียวที่สุ่มคือแมว Meowky เลือกซ้าย/ขวา (`cat_actor.lua`) ใช้ `math.random(2)`
+- เกมจริงตั้ง seed จากนาฬิกาครั้งเดียวตอนเปิด (`game.script`) แมวจึงเล่นไม่ซ้ำกันทุกครั้ง เดิมตั้ง seed ตายตัวใหม่ทุกด่าน
+- รอบทดสอบใช้ seed 2 (`headless_runner.lua`) เลือกเพราะสองครั้งแรกได้ขวา ขวา ตรงกับที่ baseline สุ่มได้ใน 3 เคสที่พึ่งการสุ่ม (`name-entry-credit`, `name-entry-tail`, `replay-wander`) จึงยังเทียบกับ baseline ได้ครบ
+- ลงทะเบียน `D003` และ Defold case `cats-at-random`
+**ตรวจแล้ว**
+- ล็อก `D003` ชั่วคราวแล้วทุกด่านผ่าน: 56 เคสตรง `tests/intent/`, 1 เคสกับ 6 Defold case ตรงล็อก, ปุ่มบนจอ, support, pause, schema, clean source, transition matrix, ภาพนิ่ง 34/34 แล้วลบล็อกทดลอง
+- seed 2, 3, 4, 5 ให้การเล่นต่างกันทั้งสี่แบบ (luajit), เว็บเล่นได้ไม่มี error
+**ยังไม่เสร็จ**
+- `D003` ยังไม่ล็อก `make test-defold` จึงล้มว่า `not locked`
+**ข้อควรรู้**
+- `math.random` ใน engine ให้ลำดับไม่เหมือน `luajit` ธรรมดา รันด้วย `MAPPY_DEFOLD_LUAJIT=1` แล้ว 3 เคสข้างบนอาจต่าง ให้ถือผลใน engine
+- ถ้าอัปเดต Defold แล้วลำดับสุ่มเปลี่ยน ต้องหา seed ใหม่ที่เริ่มด้วยขวา ขวา และล็อก `cats-at-random` ใหม่
+**งานถัดไป**
+- เมื่อเจ้าของงานยอมรับ: `lock.py --entry D003`, `make test-defold`, commit และ push
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: เจ้าของงานยอมรับปุ่มบนจอ และมีเทสกันพังแล้ว
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `a2e9f9a`)

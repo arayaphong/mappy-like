@@ -3,7 +3,7 @@
 -- Side choices for the Meowkies that pick a side at random, from `--cat-choices <path>`, used in
 -- order, one list per slot. A line is "<slot> L|R", or "<slot> L|R @<step>" for the side a cat
 -- takes when it decides on that step; '#' starts a comment. Without a script, or once a slot's
--- list is used up, the world's own random generator picks.
+-- list is used up, math.random picks.
 -- Module state, like the C++ namespace globals.
 
 local M = {}

@@ -25,7 +25,7 @@ tools/defold/bundle.sh wasm-web       # เกมบนเว็บ: เปิ�
 - `render/` render script วาด draw list ลง render target 224×288 แล้วขยายแบบ letterbox สี่เหลี่ยมของ overlay ผสมสีด้วย shader (`overlay_rects.fp`) ให้ตรงกับ SDL
 - ข้อมูลเกม (`assets/data/*.tsv`) ถูกคัดลอกลง `generated/data/` และรวมลงผล build ด้วย `custom_resources` ลอจิกเปิดไฟล์ผ่าน `mappy/support/files.lua` (เกมอ่านด้วย `sys.load_resource` ตัวรันทดสอบอ่านจากดิสก์)
 - ปุ่มตายตัวอยู่ในตาราง `BINDINGS` ของ `main/controls.lua` (จอย: D-pad/ก้านซ้าย เดินและเลื่อนเมนู, A ประตู, Start) ไม่อ่าน `joystick.ini` อนาคตจะมีเมนู option ตั้งปุ่มในเกม และไม่มีการสั่น
-- `mappy/support/` ตัวช่วยตัวเลข MT19937 และตัวเขียน JSON ที่ต้องได้ผลตรงกับ C++ ทุกบิต
+- `mappy/support/` ตัวช่วยตัวเลขและตัวเขียน JSON ที่ต้องได้ผลตรงกับ C++ ทุกบิต
 
 ## ปุ่มบนจอสัมผัส
 

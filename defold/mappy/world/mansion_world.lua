@@ -7,7 +7,6 @@ local constants = require "mappy.core.constants"
 local draw_commands = require "mappy.core.draw_commands"
 local hud_mod = require "mappy.core.hud"
 local numeric = require "mappy.support.numeric"
-local Mt19937 = require "mappy.support.mt19937"
 local mansion_layout = require "mappy.world.mansion_layout"
 local round_difficulty = require "mappy.world.round_difficulty"
 local Camera = require "mappy.world.camera"
@@ -75,7 +74,6 @@ function MansionWorld.new()
 		microwave_ = MicrowaveBeam.new(),
 		items_ = ItemSystem.new(),
 		hud_ = hud_mod.hud_state(),
-		rng_ = Mt19937.new(0x4D415050),
 		demo_cat_script_ = nil,
 		mappy_caught_ = false,
 		items_shown_ = true,
@@ -106,7 +104,6 @@ function MansionWorld:load(layout)
 	self.trampolines_ = {}
 	self.microwave_:reset()
 	self.hud_ = hud_mod.hud_state()
-	self.rng_:seed(0x4D415050)
 	self.mappy_caught_ = false
 	self.catch_trap_tail_pending_ = false
 	self.catch_grace_steps_ = 0
@@ -202,7 +199,6 @@ function MansionWorld:apply_difficulty(difficulty)
 	self.microwave_:set_speed(difficulty.microwave_speed_px_per_sec)
 end
 
-function MansionWorld:seed_rng(seed) self.rng_:seed(seed) end
 function MansionWorld:set_demo_cat_script(script) self.demo_cat_script_ = script end
 function MansionWorld:set_frozen(frozen) self.frozen_ = frozen end
 function MansionWorld:is_frozen() return self.frozen_ end
@@ -573,7 +569,6 @@ function MansionWorld:make_cat_ctx(dt_sec, thrown_dir, thrown_lead_wx, catch_wx)
 		doors = self.doors_,
 		trampolines = self.trampolines_,
 		items = self.items_:items(),
-		rng = self.rng_,
 		mappy_wx = mappy:wx(),
 		mappy_uy = mappy:uy(),
 		mappy_in_air = mappy:in_shaft_for_cats(),

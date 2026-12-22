@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Unit tests of the Lua support code of the Defold port (defold/mappy/support/) against C++.
 
-A small C++ program (built here with g++) writes the reference values: the first 10,000 outputs of
-std::mt19937 from the game's seed and from the default seed, double-to-text with std::fixed and
-setprecision(3) as the trace writer uses it, and the integer conversions and rounding of section 6
-of docs/defold-port-plan.md. defold/test/support_test.lua checks them inside dmengine_headless.
+A small C++ program (built here with g++) writes the reference values: double-to-text with
+std::fixed and setprecision(3) as the trace writer uses it, and the integer conversions and
+rounding of section 6 of docs/defold-port-plan.md. defold/test/support_test.lua checks them inside dmengine_headless.
 
     python3 tests/check_defold_support.py            (builds the Defold project first)
     python3 tests/check_defold_support.py --no-build
@@ -21,23 +20,12 @@ WRAPPER = ROOT / "tools" / "defold" / "mappy-headless"
 REFERENCE_CPP = r"""
 #include <algorithm>
 #include <cmath>
-#include <cstdint>
 #include <cstdio>
 #include <iomanip>
 #include <iostream>
-#include <random>
 #include <sstream>
 
-static void mt(std::uint32_t seed, int count) {
-    std::mt19937 rng(seed);
-    std::cout << "mt " << seed << " " << count << "\n";
-    for (int i = 0; i < count; ++i) std::cout << rng() << "\n";
-}
-
 int main() {
-    mt(0x4D415050u, 10000);  // the game's seed (reimpl/src/world/mansion_world.cpp)
-    mt(5489u, 10000);        // default seed: value 10,000 is 4123659995 by the C++ standard
-
     const double values[] = {
         0.0, -0.0, 0.5, -0.5, 1.5, -1.5, 2.5, -2.5, 0.49999999999999994, -0.49999999999999994,
         0.0005, 0.0015, -0.0004, -0.0005, 1.0005, 2.675, 1e-7, -1e-7, 123456.7895, 0.1 + 0.2,
@@ -75,6 +63,11 @@ def main():
     if "--no-build" not in sys.argv[1:]:
         subprocess.run(["bash", str(ROOT / "tools" / "defold" / "build.sh")], check=True)
 
+    # The game in its window seeds Defold's math.random from the clock (D003); test runs do not.
+    if "math.randomseed(os.time())" not in (ROOT / "defold" / "main" / "game.script").read_text():
+        print("FAIL: game.script does not seed math.random from the clock")
+        return 1
+
     with tempfile.TemporaryDirectory(prefix="defold-support-") as tmp:
         tmp = Path(tmp)
         src = tmp / "reference.cpp"
@@ -83,8 +76,6 @@ def main():
         subprocess.run(["g++", "-std=c++17", "-O2", "-o", str(exe), str(src)], check=True)
         expect = tmp / "expect.txt"
         expect.write_text(subprocess.run([str(exe)], check=True, capture_output=True, text=True).stdout)
-        lines = expect.read_text().splitlines()
-        assert lines[1 + 10000 + 1 + 9999] == "4123659995", "C++ reference: std::mt19937 value 10,000"
 
         out = tmp / "result.txt"
         proc = subprocess.run([str(WRAPPER), "--unit-tests", str(expect), "--unit-out", str(out)],
@@ -102,7 +93,7 @@ def main():
     if failures:
         print(f"FAIL: {failures} of {checks} checks of defold/mappy/support failed")
         return 1
-    print(f"ok: {checks} checks of defold/mappy/support match C++ (std::mt19937 20,000 values, "
+    print(f"ok: {checks} checks of defold/mappy/support match C++ ("
           f"number text, rounding, integer division)")
     return 0
 

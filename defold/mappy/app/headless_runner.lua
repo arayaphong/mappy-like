@@ -629,6 +629,9 @@ end
 -- input script. Also used by the windowed game's still mode (main/game.script). Returns ctx or
 -- nil and the error.
 function M.open_session(opts, start_round)
+	-- The game itself seeds from the clock (main/game.script); a test run is the same every time.
+	-- 2: its first picks are those of the baseline runs, so these compare with tests/intent/ whole.
+	math.randomseed(2)
 	local ok, err = cat_side_script.load(opts.cat_choices)
 	if not ok then
 		return nil, err

@@ -260,6 +260,7 @@ tools/defold/
 
 ### หลังจบแผน
 
+- (2026-12-22) เลขสุ่มใช้ `math.random` ของ Defold แทน `support/mt19937.lua` ซึ่งลบออกแล้ว (`D003`) เกมจริงตั้ง seed จากนาฬิกาตอนเปิด รอบทดสอบใช้ seed 2 ส่วนที่พูดถึง MT19937 ในแผนนี้เป็นประวัติ
 - (2026-12-22) เจ้าของงานตัดสินให้เกม Defold แตกสายจาก baseline ได้ตามที่เห็นเหมาะ ความต่างที่ตั้งใจลงทะเบียนใน `defold/divergences.yaml` และ `make test-defold` ใช้ `tests/check_defold_divergences.py` แทน `intent-check verify --all` ดู [ความต่างที่ตั้งใจของเกม Defold](defold-divergences.md)
 
 ## 12. การวัดความคืบหน้า

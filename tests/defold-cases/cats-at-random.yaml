@@ -1,0 +1,9 @@
+name: cats-at-random
+divergence: D003
+purpose: with no side choices given, the Meowkies pick their sides with Defold's math.random, seeded 2 in every test run; round 1 with no button pressed, until the last life is caught at step 2391
+steps: 460-2400
+inputs:
+  - "5 start1 press"
+  - "10 start1 release"
+  - "200 start1 press"
+  - "205 start1 release"

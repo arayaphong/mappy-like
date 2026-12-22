@@ -2,7 +2,6 @@
 -- (tests/check_defold_support.py builds the program and runs these in dmengine_headless).
 
 local numeric = require "mappy.support.numeric"
-local Mt19937 = require "mappy.support.mt19937"
 local json_out = require "mappy.support.json_out"
 
 local M = {}
@@ -36,16 +35,7 @@ function M.run(expect_path)
 	while i <= #lines do
 		local w = words(lines[i])
 		local kind = w[1]
-		if kind == "mt" then
-			local seed, count = tonumber(w[2]), tonumber(w[3])
-			local rng = Mt19937.new(seed)
-			for k = 1, count do
-				local want = tonumber(lines[i + k])
-				local got = rng:next()
-				check(got == want, string.format("mt seed %d value %d: want %d got %d", seed, k, want, got))
-			end
-			i = i + count
-		elseif kind == "fmt" then
+		if kind == "fmt" then
 			local x = tonumber(w[2])
 			check(json_out.num(x) == w[3], string.format("num(%s): want %s got %s", w[2], w[3], json_out.num(x)))
 		elseif kind == "lround" or kind == "round" or kind == "trunc" then

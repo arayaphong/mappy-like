@@ -63,3 +63,14 @@ divergences:
       The transition matrix still passes unchanged. Every attract screen shows the last game's
       score and the high score (Defold case scores-stay). The Defold cases push-start-idle and
       push-start-idle-moved show the return and that walking keys start the wait over.
+  - id: D003
+    date: 2026-12-22
+    title: แมวที่สุ่มเลือกซ้ายหรือขวาใช้ math.random ของ Defold และเล่นไม่ซ้ำกันทุกครั้งที่เปิดเกม
+    why: เจ้าของงานไม่อยากให้มีตัวสร้างเลขสุ่ม MT19937 ที่เขียนเอง ให้ใช้วิธีปกติของ Defold
+    files: [defold/mappy/world/cat_actor.lua, defold/mappy/world/mansion_world.lua, defold/mappy/app/headless_runner.lua, defold/main/game.script]
+    other: >-
+      The game seeds math.random from the clock once when it opens; the baseline seeds its own
+      generator with one fixed number at every round. Test runs seed with 2, whose first picks are
+      those the three cases that pick at random need (name-entry-credit, name-entry-tail,
+      replay-wander: right, right), so all cases and pictures still match the baseline. The Defold
+      case cats-at-random shows a play with more picks.

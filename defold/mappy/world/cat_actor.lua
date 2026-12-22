@@ -681,7 +681,7 @@ function CatActor:choose_side(ctx)
 	end
 	local side = cat_side_script.pop(self.ai_slot_)
 	if not side then
-		side = (band(ctx.rng:next(), 1) ~= 0) and -1 or 1
+		side = math.random(2) == 1 and -1 or 1
 	end
 	return side
 end

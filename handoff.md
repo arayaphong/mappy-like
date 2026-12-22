@@ -19,6 +19,25 @@
 
 ## บันทึก
 
+### 2026-12-22: D002 หน้า PUSH START ทิ้งไว้ 10 วินาที กลับไป title (รอเจ้าของงานยอมรับ ยังไม่ล็อก)
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `60d6431`)
+**ทำอะไรไป**
+- เจ้าของงานเรียกหน้า PUSH START BUTTON ว่า "title2": ทิ้งไว้ 10 วินาทีนับจากภาพเลื่อนเข้าครบ จะกลับไป title และเล่น attract ใหม่ กดเดินซ้าย/ขวาเริ่มนับใหม่ คะแนนสูงสุดในรอบที่เปิดเกมอยู่ยังอยู่ 1UP กลับเป็น 00
+- ลงทะเบียน `D002` (เคส `ten-credits` ต่างตั้งแต่สเต็ป 1063) และเขียน Defold case `push-start-idle`, `push-start-idle-moved`
+**ตรวจแล้ว**
+- หลังกลับไป title ตรงกับการเปิดเกมใหม่ทุกสเต็ปที่เทียบ (319 สเต็ป)
+- ล็อก `D001` และ `D002` ชั่วคราว: 56 เคสตรง `tests/intent/`, 1 เคสกับ 4 Defold case ตรงล็อก, support, pause, schema, clean source, transition matrix ผ่าน, ภาพนิ่ง 34/34 แล้วลบล็อกทดลอง
+- ลองบนเว็บใน Chromium จำลอง Pixel 7
+**ยังไม่เสร็จ**
+- `D001` และ `D002` ยังไม่ล็อก `make test-defold` จึงล้มว่า `not locked`
+**ข้อควรรู้**
+- อาร์ติแฟกต์ส่วนตัวเดิมอัปเดตเป็นรุ่นนี้แล้ว
+**งานถัดไป**
+- เมื่อเจ้าของงานยอมรับ: `lock.py --entry D001`, `lock.py --entry D002`, `make test-defold`, commit และ push
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: แตะหรือคลิกเพื่อเริ่มเกม และเลือกเมนู Pause
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `bdf18fe`)

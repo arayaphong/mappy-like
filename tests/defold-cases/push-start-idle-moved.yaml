@@ -1,0 +1,13 @@
+name: push-start-idle-moved
+divergence: D002
+purpose: pressing left at step 400 starts the 10-second wait over (title at step 1011, not 673); Start at 1100 opens PUSH START again, and Start at 1300 begins the story
+steps: 0-1400
+inputs:
+  - "5 start1 press"
+  - "10 start1 release"
+  - "400 p1_left press"
+  - "406 p1_left release"
+  - "1100 start1 press"
+  - "1105 start1 release"
+  - "1300 start1 press"
+  - "1305 start1 release"

@@ -14,12 +14,14 @@ local kIntroClearSec = 3.0 * kSimStepSec
 local kScrollStartPx = 232.0
 local kScrollSpeedPxPerSec = 4.0 / kSimStepSec
 local kStartCountdownSec = 3.0 * kSimStepSec
+-- Left alone this long, the screen gives up waiting (defold/divergences.yaml, D002).
+local kIdleLimitSec = 10.0
 
 local CreditScene = {}
 CreditScene.__index = CreditScene
 
 function CreditScene.new()
-	local self = setmetatable({ high_score_ = 20000 }, CreditScene)
+	local self = setmetatable({ high_score_ = 20000, idle_sec_ = 0.0 }, CreditScene)
 	self:reset()
 	return self
 end
@@ -31,6 +33,7 @@ function CreditScene:set_high_score(high_score) self.high_score_ = high_score en
 function CreditScene:reset()
 	self.phase_ = "wait_start"
 	self.phase_sec_ = 0.0
+	self.idle_sec_ = 0.0
 	self.scroll_offset_px_ = 0.0
 	self.score_1up_ = 0
 	self.round_number_ = 0
@@ -60,6 +63,13 @@ function CreditScene:enter_from_game_end(high_score, score_1up, round_number)
 	self.show_credit_in_intro_ = false
 	self.finished_ = false
 	self.pending_sfx_ = {}
+end
+
+-- The player did something: the wait starts over.
+function CreditScene:note_activity() self.idle_sec_ = 0.0 end
+
+function CreditScene:has_waited_too_long()
+	return self.phase_ == "wait_start" and self.idle_sec_ + kTimeEpsilon >= kIdleLimitSec
 end
 
 function CreditScene:try_begin_start_1p()
@@ -95,11 +105,13 @@ function CreditScene:advance(dt_sec)
 				self.scroll_offset_px_ = 0.0
 				dt = max(0.0, dt - used_sec)
 				self.phase_ = "wait_start"
+				self.idle_sec_ = 0.0
 			else
 				self.scroll_offset_px_ = self.scroll_offset_px_ - move_px
 				dt = 0.0
 			end
 		elseif p == "wait_start" then
+			self.idle_sec_ = self.idle_sec_ + dt
 			dt = 0.0
 		elseif p == "start_countdown" then
 			self.phase_sec_ = self.phase_sec_ + dt

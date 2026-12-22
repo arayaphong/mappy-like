@@ -1,0 +1,7 @@
+name: push-start-idle
+divergence: D002
+purpose: the PUSH START screen (from step 5) left alone for 10 seconds goes back to the title at step 673, and the attract sequence runs on as from a fresh start
+steps: 0-1000
+inputs:
+  - "5 start1 press"
+  - "10 start1 release"

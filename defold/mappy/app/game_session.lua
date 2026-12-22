@@ -185,7 +185,16 @@ function GameSession:step(dt_sec, ev)
 		if (ev.start1_pressed or ev.p1_door_pressed) and self.credit_scene_:try_begin_start_1p() then
 			return
 		end
+		if ev.p1_input.move_x ~= 0 then
+			self.credit_scene_:note_activity()
+		end
 		local rem = self.credit_scene_:advance(dt_sec)
+		if self.credit_scene_:has_waited_too_long() then
+			-- Back to the title as when the program starts; the high scores stay.
+			self:reset()
+			self:seek_scene("title")
+			return
+		end
 		if self.credit_scene_:is_finished() then
 			self.story_intro_scene_:set_high_score(self.high_score_)
 			self.story_intro_scene_:reset()

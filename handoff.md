@@ -19,6 +19,25 @@
 
 ## บันทึก
 
+### 2026-12-22: เกม Defold บนเว็บเป็นไฟล์ HTML เดียว
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `c9ea682`)
+**ทำอะไรไป**
+- `tools/defold/bundle.sh wasm-web` สร้างรุ่นเว็บ แล้ว `tools/defold/web-page.py` (ใหม่) รวมเป็น `mappy.html` ไฟล์เดียว (13.9 MB) เปิดจากดิสก์ได้ มีหน้าคลิกเพื่อเริ่ม (เบราว์เซอร์ให้เสียงและคีย์บอร์ดหลังคลิก) และหน้าให้เปิดใหม่เมื่อเกมจบ
+- รุ่นเว็บใช้ Lua 5.1 แท้ซึ่งไม่มี `goto`: เอาออกจาก `core/scene.lua` และ `app/headless_runner.lua` โดยผลไม่เปลี่ยน และ `check_defold_clean_source.py` ห้าม `goto` แล้ว
+**ตรวจแล้ว**
+- 57 เคสตรง `tests/intent/` ทั้งบน engine และบน `lua5.1` แท้, schema, support, pause, transition matrix ผ่าน, ภาพนิ่ง 34/34
+- เปิด `mappy.html` จากดิสก์ใน Chromium: title, เริ่มเกม, เดิน, Pause, Quit, เปิดใหม่ ทำงาน มีสัญญาณเสียงออก ราว 60 fps
+**ยังไม่เสร็จ**
+- `D001` ยังไม่ล็อก `make test-defold` จึงยังล้มว่า `not locked` สองเคส
+- ยังไม่ได้ลอง Firefox, Safari และจอยบนเว็บ ไม่มีปุ่มสัมผัสสำหรับมือถือ
+**ข้อควรรู้**
+- `mappy.html` มีกราฟิกและเสียงของเกม ห้ามใส่ Git
+**งานถัดไป**
+- รอเจ้าของงานลองแล้วยอมรับ `D001` จากนั้นล็อกตามบันทึกก่อนหน้า
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: D001 เปิดเกม Defold มาเจอ title เลย (รอเจ้าของงานยอมรับ ยังไม่ล็อก)
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `f8ff91e`) commit ก่อนล็อกเพราะ stop hook ให้ commit งานที่ค้าง ล็อกจะตามมาใน commit ถัดไปหลังเจ้าของงานยอมรับ

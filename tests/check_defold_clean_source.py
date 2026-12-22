@@ -27,6 +27,10 @@ ENGINE_CALL = re.compile(r"\b(?:go|msg|sys|render|sound|vmath|resource|buffer|gu
                          r"image|crash|html5|liveupdate|socket|model|camera|mesh)\.[a-z_]+\s*\(|\bhash\s*\(")
 
 
+# The web version runs plain Lua 5.1, which has no goto (LuaJIT, on every other platform, does).
+GOTO = re.compile(r"\bgoto\s+\w+|::\w+::")
+
+
 def extract_call(src, start):
     """The text of the balanced (...) call that begins at src[start] == '('."""
     depth = 0
@@ -63,6 +67,7 @@ def main():
                    and not {"build", "generated"} & set(p.relative_to(DEFOLD).parts))
     violations = []
     engine_calls = []
+    gotos = []
     for path in files:
         rel = path.relative_to(ROOT)
         parts = path.relative_to(DEFOLD).parts
@@ -73,13 +78,16 @@ def main():
             match = forbidden.search(masked) or (in_game_layer and frame_var.search(masked))
             if match:
                 violations.append(f"{rel}:{lineno}: [{match.group(0)}]")
+            if path.suffix in (".lua", ".script", ".render_script") and GOTO.search(strip_lua_comment(raw)):
+                gotos.append(f"{rel}:{lineno}: [{raw.strip()}]")
             if in_logic and path.suffix == ".lua":
                 call = ENGINE_CALL.search(strip_lua_comment(raw))
                 if call:
                     engine_calls.append(f"{rel}:{lineno}: [{call.group(0)}]")
 
     ok = True
-    for title, found in (("hardware terms", violations), ("engine calls in defold/mappy", engine_calls)):
+    for title, found in (("hardware terms", violations), ("engine calls in defold/mappy", engine_calls),
+                         ("goto, which the web version's Lua refuses", gotos)):
         if found:
             ok = False
             print(f"[FAIL] {title}: {len(found)} found", file=sys.stderr)
@@ -87,7 +95,7 @@ def main():
                 print(f"  {line}", file=sys.stderr)
     if not ok:
         return 1
-    print(f"ok: {len(files)} files of defold/ have no hardware terms, and defold/mappy calls no engine module")
+    print(f"ok: {len(files)} files of defold/ have no hardware terms, defold/mappy calls no engine module, and none uses goto")
     return 0
 
 

@@ -14,6 +14,7 @@ python3 tools/defold/still-diff.py --set   # ภาพนิ่ง 34 ภาพ�
 /opt/defold/dmengine defold/build/default/game.projectc   # เล่นในหน้าต่าง
 make test-defold                      # ด่านตรวจทั้งหมด (ราว 2–3 นาที)
 tools/defold/bundle.sh                # เกมแบบรันเดี่ยวของ Linux, Windows, macOS ลง build/defold-bundle/
+tools/defold/bundle.sh wasm-web       # เกมบนเว็บ: เปิด build/defold-bundle/wasm-web/mappy.html ในเบราว์เซอร์ได้เลย
 ```
 
 - `divergences.yaml` ทะเบียนความต่างที่ตั้งใจจาก baseline (`reimpl-final`) ทุกการเปลี่ยนวิธีเล่น ภาพ หรือเสียงต้องลงที่นี่ ดู [docs/defold-divergences.md](../docs/defold-divergences.md)

@@ -1,6 +1,8 @@
 #!/bin/bash
 # Bundle the Defold game into programs that run without the Defold tools:
 #   tools/defold/bundle.sh [PLATFORM...]     default: x86_64-linux x86_64-win32 x86_64-macos arm64-macos
+# wasm-web makes the web version, and also mappy.html: the whole game in one page that runs by
+# opening it (tools/defold/web-page.py).
 # Each bundle goes to build/defold-bundle/PLATFORM/ (outside Git: it holds the game's assets).
 # The game's data files are inside the bundle (custom_resources), so it runs from any folder.
 # bob.jar carries the engine of every platform, so this needs no network.
@@ -28,4 +30,5 @@ for platform in "${platforms[@]}"; do
         exit 1
     fi
     echo "bundle: $platform -> ${out#"$ROOT"/}"
+    if [ "$platform" = wasm-web ]; then python3 "$ROOT/tools/defold/web-page.py"; fi
 done

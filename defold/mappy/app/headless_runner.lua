@@ -130,77 +130,79 @@ function M.parse_test_pokes(spec)
 	return out
 end
 
+local function apply_test_poke(session, p)
+	local ps = session:test_play_scene()
+	if p.cat == -2 then
+		ps:test_bonus_scene():test_pop_goro_balloon()
+	elseif p.cat == -3 then
+		ps:test_bonus_scene():test_pop_red_balloons(trunc(p.wx), p.dir > 0)
+	elseif p.cat == -9 then
+		ps:test_bonus_scene():test_set_pop_count(trunc(p.wx), p.uy > 0.5)
+	elseif p.cat == -12 then
+		ps:test_world():hud().bonus_lives_given = trunc(p.wx)
+	elseif p.cat == -11 then
+		ps:test_bonus_scene():test_set_course_round(trunc(p.wx))
+	elseif p.cat == -10 then
+		session:test_set_top5_row(p.dir, trunc(p.wx), trunc(p.uy))
+	elseif p.cat == -15 then
+		local list = ps:test_world():trampolines()
+		local index = trunc(p.wx)
+		if index >= 0 and index < #list then
+			local trampoline = list[index + 1]
+			trampoline:reset_bounce()
+			for _ = 1, trunc(p.uy) do
+				trampoline:increment_bounce()
+			end
+			if p.dir > 0 then
+				trampoline:claim(p.dir == 1)
+			end
+		end
+	elseif p.cat == -16 then
+		ps:test_world():mappy():test_start_shaft_fall(p.dir, p.wx, p.uy)
+	elseif p.cat == -17 then
+		ps:test_world():mappy():test_place_on_floor(p.wx, p.uy, p.dir > 0)
+	elseif p.cat <= -100 then
+		local cats = ps:test_world():cats()
+		local index = -p.cat - 100
+		if index >= 0 and index < #cats then
+			cats[index + 1]:test_start_shaft_fall(p.dir, p.wx, p.uy)
+		end
+	elseif p.cat == -19 then
+		ps:test_world():gosenzo():test_place_walking(p.wx, p.uy, p.dir)
+	elseif p.cat == -20 then
+		local floors = ps:test_world():trap_floors()
+		local index = trunc(p.wx)
+		if index >= 0 and index < #floors then
+			floors[index + 1]:open()
+		end
+	elseif p.cat == -7 then
+		ps:test_force_clear(trunc(p.wx))
+	elseif p.cat == -8 then
+		ps:test_set_hurry_steps(trunc(p.wx), trunc(p.uy))
+	elseif p.cat == -4 or p.cat == -14 then
+		local hud = ps:test_world():hud()
+		hud.score_1up = trunc(p.wx)
+		hud.reserve_lives = trunc(p.uy)
+		if p.dir > 0 then
+			hud.high_score = p.dir
+		end
+	else
+		local world = ps:test_world()
+		if p.cat < 0 then
+			world:mappy():set_position(p.wx, p.uy)
+			world:mappy():set_facing_right(p.dir > 0)
+		elseif p.cat < #world:cats() then
+			world:cats()[p.cat + 1]:test_place_walking(p.wx, p.uy, p.dir)
+		end
+	end
+end
+
 -- A clear poke acts before the step's picture is taken; the others just before the step itself.
 local function apply_test_pokes(session, pokes, step, before_picture)
 	for _, p in ipairs(pokes) do
-		if p.step ~= step or ((p.cat == -7) ~= before_picture) then
-			goto continue
+		if p.step == step and (p.cat == -7) == before_picture then
+			apply_test_poke(session, p)
 		end
-		local ps = session:test_play_scene()
-		if p.cat == -2 then
-			ps:test_bonus_scene():test_pop_goro_balloon()
-		elseif p.cat == -3 then
-			ps:test_bonus_scene():test_pop_red_balloons(trunc(p.wx), p.dir > 0)
-		elseif p.cat == -9 then
-			ps:test_bonus_scene():test_set_pop_count(trunc(p.wx), p.uy > 0.5)
-		elseif p.cat == -12 then
-			ps:test_world():hud().bonus_lives_given = trunc(p.wx)
-		elseif p.cat == -11 then
-			ps:test_bonus_scene():test_set_course_round(trunc(p.wx))
-		elseif p.cat == -10 then
-			session:test_set_top5_row(p.dir, trunc(p.wx), trunc(p.uy))
-		elseif p.cat == -15 then
-			local list = ps:test_world():trampolines()
-			local index = trunc(p.wx)
-			if index >= 0 and index < #list then
-				local trampoline = list[index + 1]
-				trampoline:reset_bounce()
-				for _ = 1, trunc(p.uy) do
-					trampoline:increment_bounce()
-				end
-				if p.dir > 0 then
-					trampoline:claim(p.dir == 1)
-				end
-			end
-		elseif p.cat == -16 then
-			ps:test_world():mappy():test_start_shaft_fall(p.dir, p.wx, p.uy)
-		elseif p.cat == -17 then
-			ps:test_world():mappy():test_place_on_floor(p.wx, p.uy, p.dir > 0)
-		elseif p.cat <= -100 then
-			local cats = ps:test_world():cats()
-			local index = -p.cat - 100
-			if index >= 0 and index < #cats then
-				cats[index + 1]:test_start_shaft_fall(p.dir, p.wx, p.uy)
-			end
-		elseif p.cat == -19 then
-			ps:test_world():gosenzo():test_place_walking(p.wx, p.uy, p.dir)
-		elseif p.cat == -20 then
-			local floors = ps:test_world():trap_floors()
-			local index = trunc(p.wx)
-			if index >= 0 and index < #floors then
-				floors[index + 1]:open()
-			end
-		elseif p.cat == -7 then
-			ps:test_force_clear(trunc(p.wx))
-		elseif p.cat == -8 then
-			ps:test_set_hurry_steps(trunc(p.wx), trunc(p.uy))
-		elseif p.cat == -4 or p.cat == -14 then
-			local hud = ps:test_world():hud()
-			hud.score_1up = trunc(p.wx)
-			hud.reserve_lives = trunc(p.uy)
-			if p.dir > 0 then
-				hud.high_score = p.dir
-			end
-		else
-			local world = ps:test_world()
-			if p.cat < 0 then
-				world:mappy():set_position(p.wx, p.uy)
-				world:mappy():set_facing_right(p.dir > 0)
-			elseif p.cat < #world:cats() then
-				world:cats()[p.cat + 1]:test_place_walking(p.wx, p.uy, p.dir)
-			end
-		end
-		::continue::
 	end
 end
 

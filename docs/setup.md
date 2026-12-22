@@ -203,6 +203,7 @@ bob --variant headless --platform x86_64-linux build
 | `python3 tools/defold/lock.py --entry D00x` | ล็อกผลของเกม Defold ไว้ใน `tests/intent-defold/` หลังเจ้าของงานยอมรับรายการนั้น (เทสกันพัง) ภาพนิ่งล็อกด้วย `still-diff.py --set --lock-meant` |
 | `python3 tests/check_defold_clean_source.py` | กฎโค้ดสะอาดของ `reimpl/src` กับไฟล์ใน `defold/` และตรวจว่า `defold/mappy/` ไม่เรียก API ของ Defold |
 | `tools/defold/bundle.sh [PLATFORM...]` | สร้างเกมแบบรันเดี่ยว (release) ลง `build/defold-bundle/PLATFORM/` ค่าเริ่มคือ `x86_64-linux x86_64-win32 x86_64-macos arm64-macos` ไม่ต้องใช้เน็ต ชุด macOS ไม่ได้ลงนาม |
+| `tools/defold/bundle.sh wasm-web` | สร้างเกมบนเว็บ แล้วรวมเป็นไฟล์เดียว `build/defold-bundle/wasm-web/mappy.html` (`tools/defold/web-page.py`) เปิดจากดิสก์ได้โดยไม่ต้องมี web server ไฟล์มีกราฟิกและเสียงของเกม ห้ามใส่ Git |
 | `/opt/defold/dmengine defold/build/default/game.projectc` | เล่นเกมในหน้าต่าง (รันจากโฟลเดอร์ไหนก็ได้ ข้อมูลเกมอยู่ในผล build แล้ว) คีย์บอร์ด `←`/`→`/`A`/`D` เดิน, `Space`/`Z`/`Ctrl` ประตู, `1`/`Enter` Start, `Esc` เมนู Pause หรือออก (ใน attract), `↑`/`↓`/`W`/`S` เลื่อนเมนู; จอย D-pad หรือก้านซ้ายเดินและเลื่อนเมนู, A ประตู, Start เริ่ม/เมนู Pause ไม่มีปุ่ม debug `R`/`N`/`L` ของ `reimpl/` ไม่อ่าน `joystick.ini` และไม่สั่น (ปุ่มอยู่ใน `defold/main/controls.lua`) |
 
 ข้อควรรู้

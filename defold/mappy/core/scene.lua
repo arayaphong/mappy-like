@@ -72,24 +72,22 @@ function SceneSequence:advance(dt_sec)
 	while self.current_ < n do
 		local cur = self:_at(self.current_)
 		if cur:is_finished() then
-			if self.current_ + 1 < n then
-				self.current_ = self.current_ + 1
-				self:_at(self.current_):reset()
-				goto continue
+			if self.current_ + 1 >= n then
+				break
 			end
-			break
-		end
-		rem = cur:advance(rem)
-		if cur:is_finished() and self.current_ + 1 < n then
+			self.current_ = self.current_ + 1
+			self:_at(self.current_):reset()
+		else
+			rem = cur:advance(rem)
+			if not cur:is_finished() or self.current_ + 1 >= n then
+				break
+			end
 			self.current_ = self.current_ + 1
 			self:_at(self.current_):reset()
 			if rem <= 1e-12 then
 				break
 			end
-		else
-			break
 		end
-		::continue::
 	end
 end
 

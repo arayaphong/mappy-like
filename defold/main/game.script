@@ -1,7 +1,8 @@
 -- Windowed game: the loop of run_windowed() in reimpl/src/main.cpp on Defold.
 -- Fixed 0.0165 s simulation steps from the frame time, keyboard and gamepad (main/controls.lua),
 -- sounds (main/audio.lua), the pause menu (Esc, or Start during play) and the draw list on the
--- mesh renderer. reimpl's debug shortcuts (R reset, N/Tab next scene, L attract loop on/off) are
+-- mesh renderer. A tap or click chooses in the pause menu, and is Start on the attract and PUSH
+-- START screens. reimpl's debug shortcuts (R reset, N/Tab next scene, L attract loop on/off) are
 -- left out on purpose; the attract sequence always loops.
 --
 -- Still mode (tests): with "still_step S" in the run arguments the game runs steps 0..S exactly
@@ -10,6 +11,7 @@
 -- N selected. "still_ready FILE" is written once the picture is on screen.
 
 local files = require "mappy.support.files"
+local letterbox = require "mappy.support.letterbox"
 local run_args = require "main.run_args"
 local Renderer = require "main.drawlist_renderer"
 local controls_lib = require "main.controls"
@@ -21,6 +23,9 @@ local dc = require "mappy.core.draw_commands"
 local constants = require "mappy.core.constants"
 
 local kSimStepSec = constants.kSimStepSec
+local TAP = hash("tap")
+local DISPLAY_W = sys.get_config_int("display.width")
+local DISPLAY_H = sys.get_config_int("display.height")
 
 local SOUND_NAMES = {
 	"bgm_bonus_end", "bgm_bonus_intro", "bgm_bonus_play", "bgm_game_over", "bgm_main",
@@ -70,6 +75,8 @@ local function reset_input_state(self)
 	self.prev_pause = { up = false, down = false, confirm = false, cancel = false }
 	self.suppress_start1 = false
 	self.suppress_door = false
+	self.tap = nil          -- picture x, y of a tap not looked at yet
+	self.tap_start = false  -- a tap that is Start, waiting for the next simulation step
 end
 
 local function reset_to_start(self)
@@ -187,6 +194,8 @@ local function game_frame(self, dt)
 	end
 
 	local session = self.session
+	local tap = self.tap
+	self.tap = nil
 	if self.pause_menu:is_open() then
 		local p = self.prev_pause
 		local p_in = pause_lib.input()
@@ -195,7 +204,13 @@ local function game_frame(self, dt)
 		p_in.confirm_pressed = not p.confirm and curr_confirm
 		p_in.cancel_pressed = not p.cancel and curr_cancel
 		note_pause_keys()
-		local action = self.pause_menu:handle_input(p_in)
+		local action = pause_lib.Action.None
+		if tap then
+			action = self.pause_menu:tap(tap.x, tap.y)
+		end
+		if action == pause_lib.Action.None then
+			action = self.pause_menu:handle_input(p_in)
+		end
 		if action == pause_lib.Action.Resume then
 			self.audio:set_paused(false)
 			self.suppress_start1 = curr_keys.start1
@@ -212,6 +227,9 @@ local function game_frame(self, dt)
 			return
 		end
 	else
+		if tap and session:tap_is_start() then
+			self.tap_start = true
+		end
 		local start_open = not self.prev_raw_start1 and curr_keys.start1 and not self.suppress_start1
 			and session:should_start_open_pause()
 		local esc_open = quit_pressed and session:can_pause()
@@ -241,8 +259,14 @@ local function game_frame(self, dt)
 		while self.sim_accum >= kSimStepSec do
 			self.sim_accum = self.sim_accum - kSimStepSec
 			local prev_attract = session:in_attract_mode()
-			local step_ev = ce.compute_step_events(self.prev_keys, sim_keys)
-			self.prev_keys = ce.copy_control_state(sim_keys)
+			local step_keys = ce.copy_control_state(sim_keys)
+			if self.tap_start then
+				-- One step long: the press comes now, the release with the next step.
+				self.tap_start = false
+				step_keys.start1 = true
+			end
+			local step_ev = ce.compute_step_events(self.prev_keys, step_keys)
+			self.prev_keys = step_keys
 			session:step(kSimStepSec, step_ev)
 			if prev_attract and not session:in_attract_mode() then
 				self.audio:stop_all()
@@ -286,6 +310,15 @@ function update(self, dt)
 end
 
 function on_input(self, action_id, action)
+	if action_id == TAP then
+		if action.pressed and not self.still and self.session then
+			-- action.x, y: the window as display.width x height, origin at the bottom left.
+			local win_w, win_h = window.get_size()
+			local x, y = letterbox.to_picture(win_w, win_h, action.x / DISPLAY_W, 1 - action.y / DISPLAY_H)
+			self.tap = { x = x, y = y }
+		end
+		return
+	end
 	local name = action_id and self.action_names[action_id]
 	if name and not self.still then
 		self.controls:on_input(name, action.pressed, action.released, action.value)

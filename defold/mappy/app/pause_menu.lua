@@ -92,6 +92,25 @@ function PauseMenu:handle_input(inp)
 	return M.Action.None
 end
 
+-- A tap or click at x, y of the picture (0..224, 0..288): on an item it chooses the item.
+function PauseMenu:tap(x, y)
+	if not self.open_ or x < kBoxX or x >= kBoxX + kBoxW then
+		return M.Action.None
+	end
+	-- Each item answers half a row stride above and below the middle of its text.
+	local half = kItemRowStride * 8.0 / 2.0
+	for i = 0, kItemCount - 1 do
+		local middle = (kFirstItemRow + i * kItemRowStride) * 8.0 + 4.0
+		if y >= middle - half and y < middle + half then
+			self.selected_ = i
+			local choose = M.input()
+			choose.confirm_pressed = true
+			return self:handle_input(choose)
+		end
+	end
+	return M.Action.None
+end
+
 function PauseMenu:append_draw_commands(out)
 	if not self.open_ then
 		return

@@ -19,6 +19,26 @@
 
 ## บันทึก
 
+### 2026-12-22: แตะหรือคลิกเพื่อเริ่มเกม และเลือกเมนู Pause
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `bdf18fe`)
+**ทำอะไรไป**
+- ตัวเกมรับการแตะ/คลิกซ้าย (action `tap`): หน้า attract ทุกหน้า (title, STARRING, how-to, เดโม, top 5) และหน้า PUSH START แตะตรงไหนของจอเกมก็เป็น Start (`GameSession:tap_is_start`) เมนู Pause แตะรายการแล้วเลือกทันที (`PauseMenu:tap`) แตะนอกรายการไม่มีผล
+- `mappy/support/letterbox.lua` ใหม่ ใช้ร่วมกันระหว่างการวาดและการแปลงจุดที่แตะ
+- เทสกันพัง: `defold/test/tap_test.lua` รันใน `check_defold_support.py`
+- ไม่ลงทะเบียนใน `divergences.yaml`: เป็นวิธีกดเพิ่ม ลอจิกเมื่อได้ปุ่มเดียวกันไม่เปลี่ยน และไม่มีเคสใดต่างจาก baseline
+**ตรวจแล้ว**
+- support 20,508, pause 547, schema, transition matrix ผ่าน, 57 เคสตรง, ภาพนิ่ง 34/34
+- ลองจริงใน Chromium (นิ้วจำลองบน Pixel 7 และเมาส์) และโปรแกรม Linux ใต้ Xvfb ที่หน้าต่างกว้างกว่าจอเกม
+**ยังไม่เสร็จ**
+- `D001` ยังไม่ล็อก `make test-defold` จึงยังล้มว่า `not locked` สองเคส, ยังไม่ได้ลองบนมือถือจริง
+**ข้อควรรู้**
+- บนเว็บ engine อ่านการแตะเฟรมละครั้ง การแตะที่สั้นกว่าหนึ่งเฟรม (เช่นคลิก 0 ms ของเครื่องมือทดสอบ) จะไม่ถึงเกม
+**งานถัดไป**
+- รอเจ้าของงานลองแล้วยอมรับ
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: หน้าเว็บทรงโทรศัพท์ พร้อมปุ่มสัมผัส
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `f10a2d8`)

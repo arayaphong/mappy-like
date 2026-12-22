@@ -2,17 +2,10 @@
 -- pixel matches the SDL software picture of reimpl/), then scales it into the window, letterboxed
 -- like letterbox_viewport() of reimpl/src/main.cpp.
 
-local numeric = require "mappy.support.numeric"
+local letterbox = require "mappy.support.letterbox"
 
 local REF_W = 224
 local REF_H = 288
-
-local function letterbox(win_w, win_h)
-	local scale = math.min(win_w / REF_W, win_h / REF_H)
-	local vw = math.max(1, numeric.lround(REF_W * scale))
-	local vh = math.max(1, numeric.lround(REF_H * scale))
-	return numeric.idiv(win_w - vw, 2), numeric.idiv(win_h - vh, 2), vw, vh
-end
 
 function init(self)
 	self.drawlist_pred = render.predicate({ "drawlist" })
@@ -75,7 +68,7 @@ function update(self)
 	local win_w, win_h = render.get_window_width(), render.get_window_height()
 	render.set_viewport(0, 0, win_w, win_h)
 	render.clear({ [graphics.BUFFER_TYPE_COLOR0_BIT] = self.black })
-	local x, y, w, h = letterbox(win_w, win_h)
+	local x, y, w, h = letterbox.rect(win_w, win_h)
 	render.set_viewport(x, y, w, h)
 	render.set_view(vmath.matrix4())
 	render.set_projection(vmath.matrix4())

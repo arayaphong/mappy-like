@@ -69,7 +69,7 @@ body { display: grid; place-items: center; font: 17px/1.8 system-ui, sans-serif;
 <button id="door" tabindex="-1">ประตู</button>
 <button id="cover"><b id="cover-title">แตะเพื่อเริ่ม</b><br>
 <span class="keys">เดินซ้าย/ขวา: ลูกศร หรือ A D<br>เปิดประตู: Space หรือ Z<br>Start: Enter หรือ 1<br>เมนู Pause: Esc</span>
-<span class="touch">เดินด้วยปุ่มลูกศรซ้าย/ขวา<br>เปิดประตูด้วยปุ่มแดง<br>START เริ่มเกม และพักเกมระหว่างเล่น</span></button>
+<span class="touch">เดินด้วยปุ่มลูกศรซ้าย/ขวา<br>เปิดประตูด้วยปุ่มแดง<br>แตะจอเกมหรือ START เพื่อเริ่ม<br>START พักเกมระหว่างเล่น แตะเมนูเลือกได้</span></button>
 </main>
 @FILES@
 <script>

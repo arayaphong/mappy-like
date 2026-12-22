@@ -106,3 +106,7 @@ gamepad_trigger {
   input: GAMEPAD_LSTICK_DOWN
   action: "pad_lstick_down"
 }
+mouse_trigger {
+  input: MOUSE_BUTTON_LEFT
+  action: "tap"
+}

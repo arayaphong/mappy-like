@@ -21,6 +21,7 @@ PAGE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mappy</title>
+<meta name="claude:search" content="Mappy, a playable platform arcade game with a mouse policeman, cats, doors and trampolines. Click to start, then play with the keyboard, with sound. Full-window black page with pixel art. Test build of the web version.">
 <style>
 html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 body { display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -44,7 +45,7 @@ body { display: flex; flex-direction: column; align-items: center; justify-conte
   const cover = document.getElementById("cover");
   const title = document.getElementById("cover-title");
   const canvas = document.getElementById("canvas");
-  const urls = {};
+  const files = {};
   let state = "ready";
 
   function stopped(text) {
@@ -57,8 +58,7 @@ body { display: flex; flex-direction: column; align-items: center; justify-conte
     const packed = Uint8Array.from(atob(el.textContent), c => c.charCodeAt(0));
     el.remove();
     const plain = new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));
-    const data = await new Response(plain).arrayBuffer();
-    urls[el.dataset.name] = URL.createObjectURL(new Blob([data], { type: el.dataset.type }));
+    files[el.dataset.name] = await new Response(plain).arrayBuffer();
   }
 
   function fit() {
@@ -71,7 +71,25 @@ body { display: flex; flex-direction: column; align-items: center; justify-conte
   }
 
   const base = path => path.split("/").pop();
-  CUSTOM_PARAMETERS.archive_location_filter = path => urls[base(path)];
+  const text = name => new TextDecoder().decode(files[name]);
+  // Every file comes from this page's memory, so the page loads nothing: it runs from disk and
+  // on hosts that block other sources, blob: addresses included.
+  FileLoader.requestOnce = (url, options, scope) => {
+    scope.check();
+    const name = base(url), data = files[name];
+    if (!data) return Promise.reject(new Error("not in this page: " + url));
+    const xhr = { status: 200, readyState: 4, response: options.responseType === "text" ? text(name) : data,
+      getResponseHeader: () => null };
+    const event = { loaded: data.byteLength, total: data.byteLength };
+    FileLoader.notifyProgress(options.progress, data.byteLength, xhr, event, 0);
+    return Promise.resolve({ response: xhr.response, url, xhr, event });
+  };
+  EngineLoader.streamAndInstantiateWasmAsync = EngineLoader.loadAndInstantiateWasmAsync;
+  EngineLoader.loadAndRunScriptAsync = async asset => {
+    const script = document.createElement("script");
+    script.textContent = text(base(asset.url));
+    document.body.appendChild(script);
+  };
   CUSTOM_PARAMETERS.resize_window_callback = fit;
   CUSTOM_PARAMETERS.start_error = () => stopped("เกมหยุดทำงาน คลิกเพื่อเปิดใหม่");
 
@@ -87,12 +105,6 @@ body { display: flex; flex-direction: column; align-items: center; justify-conte
     if (state === "running" && waiting === 0) stopped("จบเกมแล้ว คลิกเพื่อเปิดใหม่");
   }, 250);
 
-  const selectEngine = EngineLoader.selectEngine;
-  EngineLoader.selectEngine = function () {
-    const engine = selectEngine.apply(this, arguments);
-    for (const part of [engine.script, engine.wasm]) part.url = urls[base(part.url)] || part.url;
-    return engine;
-  };
 
   // The game starts on a click: browsers allow sound, and give the page the keyboard, only then.
   cover.addEventListener("click", async () => {
@@ -120,9 +132,6 @@ body { display: flex; flex-direction: column; align-items: center; justify-conte
 </html>
 """
 
-TYPES = {".wasm": "application/wasm", ".js": "text/javascript", ".json": "application/json"}
-
-
 def main():
     bundle = Path(sys.argv[1]) if len(sys.argv) > 1 else BUNDLE
     out = Path(sys.argv[2]) if len(sys.argv) > 2 else bundle.parent / "mappy.html"
@@ -133,8 +142,7 @@ def main():
     tags = []
     for path in files:
         data = base64.b64encode(gzip.compress(path.read_bytes(), 9, mtime=0)).decode()
-        kind = TYPES.get(path.suffix, "application/octet-stream")
-        tags.append(f'<script type="text/plain" data-name="{path.name}" data-type="{kind}">{data}</script>')
+        tags.append(f'<script type="text/plain" data-name="{path.name}">{data}</script>')
     loader = (bundle / "dmloader.js").read_text()
     if "</script" in loader:
         print("web-page: dmloader.js holds </script", file=sys.stderr)

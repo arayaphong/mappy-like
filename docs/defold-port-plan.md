@@ -146,7 +146,8 @@ tools/defold/
 - `input/game.input_binding` ผูกคีย์ตามตาราง "ปุ่มควบคุม" ใน `reimpl/README.md`: `1`/`Enter`/`Keypad Enter`, `←`/`→`/`A`/`D`, `Space`/`Z`/`Ctrl ซ้าย`, `↑`/`↓`/`W`/`S` ในเมนู Pause, `R`, `N`/`Tab`, `L`, `Esc` และปุ่มจอย (D-pad, ก้านซ้าย, Start, ปุ่มหน้า)
 - `game.script` เก็บสถานะกดค้างเป็น `ControlState` แล้วคำนวณ `compute_step_events(prev, curr)` ทุกสเต็ป รวมการกันปุ่มค้างข้ามเมนู (`suppress_start1_until_release`, `suppress_door_until_release`) แบบเดียวกับ `main.cpp`
 - deadzone ของก้านใช้ค่าเริ่มต้นเดียวกับ `reimpl/`
-- (ผลเฟส 5) ยังไม่พอร์ต: โปรไฟล์จอยใน `joystick.ini` และเครื่องมือตั้งปุ่มจอย (ใช้ปุ่มเริ่มต้นของ `reimpl/` เท่านั้น), การสั่นของจอย (Defold ไม่มี API สั่น คำสั่ง rumble จากลอจิกจึงถูกทิ้ง) และตัวบันทึกอินพุต (`--record`)
+- (ตัดสิน 2026-12-22) Defold ไม่ใช้ `joystick.ini` และ `reimpl/control-setup` อนาคตจะมีเมนู option ตั้งปุ่มในเกม (เขียนทับ `BINDINGS`) ตอนนี้ใช้ปุ่มตายตัว (ตกลงกับเจ้าของงาน 2026-12-22, อยู่ใน `BINDINGS` ของ `defold/main/controls.lua`): คีย์บอร์ด `←`/`A` และ `→`/`D` เดิน, `Space`/`Z`/`Ctrl ซ้าย` ประตู, `1`/`Enter`/`Keypad Enter` Start, `Esc` เมนู Pause (ใน attract คือออกจากเกม), `↑`/`W`/`Keypad 8` และ `↓`/`S`/`Keypad 2` เลื่อนเมนู; จอย D-pad หรือก้านซ้าย (deadzone 0.30) เดินและเลื่อนเมนู, ปุ่ม A (ปุ่มล่าง ✕) ประตู, Start เริ่มเกมและเปิดเมนู Pause, ไม่มีปุ่ม quit บนจอย ไม่มีปุ่ม debug ของ `reimpl/` (`R` เริ่มใหม่, `N`/`Tab` ฉากถัดไป, `L` เปิดปิดการวน attract) ทั้งคีย์บอร์ดและจอย และ attract วนเสมอ
+- (ผลเฟส 5) ยังไม่พอร์ต: การสั่นของจอย (Defold ไม่มี API สั่น คำสั่ง rumble จากลอจิกจึงถูกทิ้ง) และตัวบันทึกอินพุต (`--record`)
 
 ## 10. สัญญากับเครื่องมือทดสอบ
 

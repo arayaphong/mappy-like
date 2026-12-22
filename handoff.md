@@ -19,6 +19,28 @@
 
 ## บันทึก
 
+### 2026-12-22: ปุ่มตายตัวของเกม Defold (ไม่ใช้ joystick.ini) และตัดปุ่ม debug
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `3bd287a`)
+**ทำอะไรไป**
+- เจ้าของงานตัดสินว่าเกม Defold ไม่ขึ้นกับ `joystick.ini`/`control-setup` (ไฟล์เดิมบนเครื่องเจ้าของงานก็ไม่มีแล้ว) อนาคตจะมีเมนู option ตั้งปุ่มในเกม ตอนนี้กำหนดปุ่มใหม่ทีละปุ่มด้วยกัน: เดินซ้าย/ขวา = D-pad + ก้านซ้าย, ประตู = A อย่างเดียว, Start = Start, เลื่อนเมนู = D-pad + ก้านซ้าย, quit = ไม่ผูกกับจอย และปุ่ม debug (reset, next scene, attract loop) ไม่เอาเข้า Defold ทั้งคีย์บอร์ดและจอย
+- `defold/main/controls.lua` เขียนใหม่: ปุ่มทั้งหมดอยู่ในตาราง `BINDINGS` (keyboard/gamepad → ฟังก์ชัน → ชื่อ action) ที่เดียว ให้เมนู option เขียนทับภายหลัง `evaluate()` คืน `{controls, quit, menu_up, menu_down}`
+- `defold/main/game.script` ตัด `R`/`N`/`Tab`/`L` (`do_reset`, `do_next_scene`, `do_toggle_loop`, `auto_loop`) ออก attract วนเสมอ, `input/game.input_binding` เอา `KEY_R`/`KEY_N`/`KEY_TAB`/`KEY_L`/`GAMEPAD_RPAD_RIGHT` ออก (เหลือ 27 action)
+- เอกสาร: ข้อ 9 ของ `docs/defold-port-plan.md`, `docs/setup.md`, `defold/README.md`
+**ตรวจแล้ว**
+- ชื่อ action ใน `game.input_binding` ตรงกับ `controls.action_names()` ทุกตัว, ทดสอบ `controls.lua` ใน luajit (B ไม่เปิดประตู, A เปิด, hysteresis ของก้าน 0.30/0.22, Esc เฉพาะคีย์บอร์ด, กดสองคีย์ปล่อยหนึ่งยังค้าง)
+- ใต้ Xvfb ด้วย `xdotool`: เข้าเกม, Esc เปิดเมนู Pause, กด R/N/L แล้วไม่มีอะไรเปลี่ยน
+- `make test-defold` ผ่าน (exit 0): ทุกด่านรวม intent 57/57 และภาพนิ่ง 34/34
+**ยังไม่เสร็จ**
+- ยังไม่ได้ลองกับจอยจริง (container ไม่มีจอย) ชื่อปุ่มใช้ mapping ของ Defold (`GAMEPAD_RPAD_DOWN` = A, `GAMEPAD_START`, `GAMEPAD_LPAD_*`, `GAMEPAD_LSTICK_*`) ซึ่งใช้ได้กับจอยที่ Defold รู้จัก จอยที่ไม่รู้จักจะส่งแค่ raw input ซึ่งยังไม่รองรับ
+- เมนู option ตั้งปุ่มในเกม (งานอนาคต), เจ้าของงานลองเล่นตามเกณฑ์เฟส 5
+**ข้อควรรู้**
+- เปลี่ยนปุ่มที่ `BINDINGS` ใน `controls.lua` และต้องมี action ชื่อเดียวกันใน `game.input_binding`
+**งานถัดไป**
+- รอเจ้าของงานลองเล่นด้วยจอยจริง ถ้าจอยไม่ถูกรู้จักให้เพิ่ม mapping ใน gamepads file หรือรองรับ raw input
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: เฟส 6 ของแผนพอร์ต Defold เสร็จ (ด่านตรวจ bundle และเอกสาร)
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `3163c2a`)

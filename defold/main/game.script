@@ -1,7 +1,8 @@
 -- Windowed game: the loop of run_windowed() in reimpl/src/main.cpp on Defold.
 -- Fixed 0.0165 s simulation steps from the frame time, keyboard and gamepad (main/controls.lua),
--- sounds (main/audio.lua), the pause menu (Esc, or Start during play), the shortcuts R (reset),
--- N/Tab (next scene) and L (attract loop on/off), and the draw list on the mesh renderer.
+-- sounds (main/audio.lua), the pause menu (Esc, or Start during play) and the draw list on the
+-- mesh renderer. reimpl's debug shortcuts (R reset, N/Tab next scene, L attract loop on/off) are
+-- left out on purpose; the attract sequence always loops.
 --
 -- Still mode (tests): with "still_step S" in the run arguments the game runs steps 0..S exactly
 -- like the headless runner (same input file, cat choices, round, scene and pokes), then stops
@@ -64,8 +65,7 @@ end
 local function reset_input_state(self)
 	self.controls:clear()
 	self.prev_keys = ce.control_state()
-	self.prev_kb_shortcuts = controls_lib.shortcut_state()
-	self.prev_joy_shortcuts = controls_lib.shortcut_state()
+	self.prev_quit = false
 	self.prev_raw_start1 = false
 	self.prev_pause = { up = false, down = false, confirm = false, cancel = false }
 	self.suppress_start1 = false
@@ -80,14 +80,6 @@ local function reset_to_start(self)
 	return true
 end
 
-local function do_reset(self)
-	self.pause_menu:close()
-	self.audio:stop_all()
-	reset_to_start(self)
-	reset_input_state(self)
-	self.sim_accum = 0.0
-end
-
 local function restart_attract(self)
 	self.audio:stop_all()
 	if self.start_scene ~= "" then
@@ -95,23 +87,6 @@ local function restart_attract(self)
 	else
 		self.session:seek_scene("title")
 	end
-end
-
-local function do_toggle_loop(self)
-	self.auto_loop = not self.auto_loop
-	print("mappy: attract loop " .. (self.auto_loop and "on" or "off"))
-	if self.auto_loop and self.session:is_attract_cycle_finished() then
-		restart_attract(self)
-		self.sim_accum = 0.0
-	end
-end
-
-local function do_next_scene(self)
-	self.pause_menu:close()
-	self.prev_pause = { up = false, down = false, confirm = false, cancel = false }
-	self.audio:stop_all()
-	self.session:skip_to_next_scene()
-	self.sim_accum = 0.0
 end
 
 local function init_still(self, args)
@@ -183,27 +158,17 @@ function init(self)
 	if not reset_to_start(self) then
 		return fail("unknown scene: " .. self.start_scene)
 	end
-	self.auto_loop = true
 	self.sim_accum = 0.0
 	self.sfx = {}
 	reset_input_state(self)
 end
 
-local function edge(prev, curr, key)
-	return not prev[key] and curr[key]
-end
-
 -- One frame of the loop in run_windowed().
 local function game_frame(self, dt)
 	local kb, joy = self.controls:evaluate()
-	local kb_sc, joy_sc = kb.shortcuts, joy.shortcuts
-	local reset_pressed = edge(self.prev_kb_shortcuts, kb_sc, "reset") or edge(self.prev_joy_shortcuts, joy_sc, "reset")
-	local toggle_loop_pressed = edge(self.prev_kb_shortcuts, kb_sc, "toggle_loop")
-		or edge(self.prev_joy_shortcuts, joy_sc, "toggle_loop")
-	local next_scene_pressed = edge(self.prev_kb_shortcuts, kb_sc, "next_scene")
-		or edge(self.prev_joy_shortcuts, joy_sc, "next_scene")
-	local quit_pressed = edge(self.prev_kb_shortcuts, kb_sc, "quit") or edge(self.prev_joy_shortcuts, joy_sc, "quit")
-	self.prev_kb_shortcuts, self.prev_joy_shortcuts = kb_sc, joy_sc
+	local curr_quit = kb.quit or joy.quit
+	local quit_pressed = curr_quit and not self.prev_quit
+	self.prev_quit = curr_quit
 
 	local curr_keys = ce.combine_control_states(kb.controls, joy.controls)
 	if not curr_keys.start1 then
@@ -216,21 +181,13 @@ local function game_frame(self, dt)
 	local curr_menu_up = curr_keys.p1_left or kb.menu_up or joy.menu_up
 	local curr_menu_down = curr_keys.p1_right or kb.menu_down or joy.menu_down
 	local curr_confirm = curr_keys.p1_button or curr_keys.start1
-	local curr_cancel = kb_sc.quit or joy_sc.quit
+	local curr_cancel = curr_quit
 	local function note_pause_keys()
 		self.prev_pause = { up = curr_menu_up, down = curr_menu_down, confirm = curr_confirm, cancel = curr_cancel }
 	end
 
 	local session = self.session
-	if reset_pressed then
-		do_reset(self)
-	elseif toggle_loop_pressed then
-		do_toggle_loop(self)
-	elseif next_scene_pressed then
-		do_next_scene(self)
-		self.suppress_start1 = curr_keys.start1
-		self.suppress_door = curr_keys.p1_button
-	elseif self.pause_menu:is_open() then
+	if self.pause_menu:is_open() then
 		local p = self.prev_pause
 		local p_in = pause_lib.input()
 		p_in.up_pressed = not p.up and curr_menu_up
@@ -298,9 +255,7 @@ local function game_frame(self, dt)
 			-- Defold has no gamepad rumble: the events are drained and dropped.
 			session:drain_rumble({})
 			if session:is_attract_cycle_finished() then
-				if self.auto_loop then
-					restart_attract(self)
-				end
+				restart_attract(self)
 				self.sim_accum = 0.0
 				break
 			end

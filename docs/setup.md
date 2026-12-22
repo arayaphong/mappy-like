@@ -201,7 +201,7 @@ bob --variant headless --platform x86_64-linux build
 | `make test-defold` | ด่านตรวจทั้งหมดของการพอร์ต: build, เทสต์หน่วย, กฎโค้ดสะอาด, รูปแบบ trace, เมนู Pause, `intent-check` 57/57, transition matrix และภาพนิ่ง (เมื่อมี `xvfb-run` และ `import`) ใช้เวลาราว 2–3 นาที |
 | `python3 tests/check_defold_clean_source.py` | กฎโค้ดสะอาดของ `reimpl/src` กับไฟล์ใน `defold/` และตรวจว่า `defold/mappy/` ไม่เรียก API ของ Defold |
 | `tools/defold/bundle.sh [PLATFORM...]` | สร้างเกมแบบรันเดี่ยว (release) ลง `build/defold-bundle/PLATFORM/` ค่าเริ่มคือ `x86_64-linux x86_64-win32 x86_64-macos arm64-macos` ไม่ต้องใช้เน็ต ชุด macOS ไม่ได้ลงนาม |
-| `/opt/defold/dmengine defold/build/default/game.projectc` | เล่นเกมในหน้าต่าง (รันจากโฟลเดอร์ไหนก็ได้ ข้อมูลเกมอยู่ในผล build แล้ว) ปุ่มเหมือน `reimpl/mappy`: `←`/`→`/`A`/`D` เดิน, `Space`/`Z`/`Ctrl` ประตู, `1`/`Enter` Start, `Esc` เมนู Pause หรือออก, `R` เริ่มใหม่, `N`/`Tab` ฉากถัดไป, `L` วน attract จอยใช้ปุ่มเริ่มต้นของ `reimpl/` (ไม่อ่าน `joystick.ini` และไม่สั่น) |
+| `/opt/defold/dmengine defold/build/default/game.projectc` | เล่นเกมในหน้าต่าง (รันจากโฟลเดอร์ไหนก็ได้ ข้อมูลเกมอยู่ในผล build แล้ว) คีย์บอร์ด `←`/`→`/`A`/`D` เดิน, `Space`/`Z`/`Ctrl` ประตู, `1`/`Enter` Start, `Esc` เมนู Pause หรือออก (ใน attract), `↑`/`↓`/`W`/`S` เลื่อนเมนู; จอย D-pad หรือก้านซ้ายเดินและเลื่อนเมนู, A ประตู, Start เริ่ม/เมนู Pause ไม่มีปุ่ม debug `R`/`N`/`L` ของ `reimpl/` ไม่อ่าน `joystick.ini` และไม่สั่น (ปุ่มอยู่ใน `defold/main/controls.lua`) |
 
 ข้อควรรู้
 - `bob.jar` 1.14.x ต้องใช้ Java 25 (class file 69) Java 21 ที่ติดมากับเครื่องรันไม่ได้

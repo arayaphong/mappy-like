@@ -39,22 +39,6 @@ key_trigger {
   action: "key_kp_enter"
 }
 key_trigger {
-  input: KEY_R
-  action: "key_r"
-}
-key_trigger {
-  input: KEY_N
-  action: "key_n"
-}
-key_trigger {
-  input: KEY_TAB
-  action: "key_tab"
-}
-key_trigger {
-  input: KEY_L
-  action: "key_l"
-}
-key_trigger {
   input: KEY_ESC
   action: "key_esc"
 }
@@ -101,10 +85,6 @@ gamepad_trigger {
 gamepad_trigger {
   input: GAMEPAD_RPAD_DOWN
   action: "pad_a"
-}
-gamepad_trigger {
-  input: GAMEPAD_RPAD_RIGHT
-  action: "pad_b"
 }
 gamepad_trigger {
   input: GAMEPAD_START

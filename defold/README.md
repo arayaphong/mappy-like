@@ -18,8 +18,8 @@ tools/defold/bundle.sh                # เกมแบบรันเดี่�
 
 - `generated/` สร้างโดย `tools/defold/sync-assets.py` และอยู่นอก Git ถ้าเปิดด้วย editor ให้รัน `build.sh` (หรือ `sync-assets.py`) ก่อน
 - `mappy/` ลอจิกของเกมเป็น Lua ล้วน พอร์ตจาก `reimpl/src` แบบไฟล์ต่อไฟล์ (`core/`, `app/`, `scenes/`, `world/`) ห้ามเรียก API ของ Defold พอร์ตครบทุกฉากแล้ว (เฟส 4) ผ่านฐานอ้างอิงเจตนา 57/57 และ transition matrix ใน engine
-- `main/game.script` คือเกมในหน้าต่าง (ลูปสเต็ปคงที่ ปุ่มลัด เมนู Pause เสียง) และโหมดภาพนิ่งของ `still-diff.py` (`main/controls.lua` คำนวณปุ่มจากคีย์บอร์ดและจอย, `main/audio.lua` เล่นเสียง, `main/drawlist_renderer.lua` แปลง draw list เป็น mesh) ส่วน `main/headless.script` คือตัวรันทดสอบที่ `tools/defold/mappy-headless` เรียก (รัน `mappy/app/headless_runner.lua`)
+- `main/game.script` คือเกมในหน้าต่าง (ลูปสเต็ปคงที่ เมนู Pause เสียง ไม่มีปุ่ม debug `R`/`N`/`L` ของ `reimpl/`) และโหมดภาพนิ่งของ `still-diff.py` (`main/controls.lua` คำนวณปุ่มจากคีย์บอร์ดและจอย, `main/audio.lua` เล่นเสียง, `main/drawlist_renderer.lua` แปลง draw list เป็น mesh) ส่วน `main/headless.script` คือตัวรันทดสอบที่ `tools/defold/mappy-headless` เรียก (รัน `mappy/app/headless_runner.lua`)
 - `render/` render script วาด draw list ลง render target 224×288 แล้วขยายแบบ letterbox สี่เหลี่ยมของ overlay ผสมสีด้วย shader (`overlay_rects.fp`) ให้ตรงกับ SDL
 - ข้อมูลเกม (`assets/data/*.tsv`) ถูกคัดลอกลง `generated/data/` และรวมลงผล build ด้วย `custom_resources` ลอจิกเปิดไฟล์ผ่าน `mappy/support/files.lua` (เกมอ่านด้วย `sys.load_resource` ตัวรันทดสอบอ่านจากดิสก์)
-- จอยใช้ปุ่มเริ่มต้นเท่านั้น (ไม่อ่าน `joystick.ini`) และไม่มีการสั่น
+- ปุ่มตายตัวอยู่ในตาราง `BINDINGS` ของ `main/controls.lua` (จอย: D-pad/ก้านซ้าย เดินและเลื่อนเมนู, A ประตู, Start) ไม่อ่าน `joystick.ini` อนาคตจะมีเมนู option ตั้งปุ่มในเกม และไม่มีการสั่น
 - `mappy/support/` ตัวช่วยตัวเลข MT19937 และตัวเขียน JSON ที่ต้องได้ผลตรงกับ C++ ทุกบิต

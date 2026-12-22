@@ -2,7 +2,8 @@
 -- Fixed 0.0165 s simulation steps from the frame time, keyboard and gamepad (main/controls.lua),
 -- sounds (main/audio.lua), the pause menu (Esc, or Start during play) and the draw list on the
 -- mesh renderer. A tap or click chooses in the pause menu, and is Start on the attract and PUSH
--- START screens. reimpl's debug shortcuts (R reset, N/Tab next scene, L attract loop on/off) are
+-- START screens; on a touch screen there are an L-stick, a door and a MENU button
+-- (touch/touch.gui_script). reimpl's debug shortcuts (R reset, N/Tab next scene, L attract loop on/off) are
 -- left out on purpose; the attract sequence always loops.
 --
 -- Still mode (tests): with "still_step S" in the run arguments the game runs steps 0..S exactly
@@ -15,6 +16,7 @@ local letterbox = require "mappy.support.letterbox"
 local run_args = require "main.run_args"
 local Renderer = require "main.drawlist_renderer"
 local controls_lib = require "main.controls"
+local touch = require "main.touch"
 local Audio = require "main.audio"
 local headless_runner = require "mappy.app.headless_runner"
 local pause_lib = require "mappy.app.pause_menu"
@@ -65,6 +67,11 @@ local function whole_int(s)
 		return nil
 	end
 	return tonumber(s)
+end
+
+local function show_touch_controls()
+	touch.on = true
+	msg.post("touch#gui", "show")
 end
 
 local function reset_input_state(self)
@@ -168,16 +175,20 @@ function init(self)
 	self.sim_accum = 0.0
 	self.sfx = {}
 	reset_input_state(self)
+	if touch.wanted_at_start() then
+		show_touch_controls()
+	end
 end
 
 -- One frame of the loop in run_windowed().
 local function game_frame(self, dt)
 	local kb, joy = self.controls:evaluate()
+	local screen = touch.controls:evaluate(dt, self.pause_menu:is_open())
 	local curr_quit = kb.quit or joy.quit
 	local quit_pressed = curr_quit and not self.prev_quit
 	self.prev_quit = curr_quit
 
-	local curr_keys = ce.combine_control_states(kb.controls, joy.controls)
+	local curr_keys = ce.combine_control_states(ce.combine_control_states(kb.controls, joy.controls), screen.controls)
 	if not curr_keys.start1 then
 		self.suppress_start1 = false
 	end
@@ -185,8 +196,8 @@ local function game_frame(self, dt)
 		self.suppress_door = false
 	end
 
-	local curr_menu_up = curr_keys.p1_left or kb.menu_up or joy.menu_up
-	local curr_menu_down = curr_keys.p1_right or kb.menu_down or joy.menu_down
+	local curr_menu_up = curr_keys.p1_left or kb.menu_up or joy.menu_up or screen.menu_up
+	local curr_menu_down = curr_keys.p1_right or kb.menu_down or joy.menu_down or screen.menu_down
 	local curr_confirm = curr_keys.p1_button or curr_keys.start1
 	local curr_cancel = curr_quit
 	local function note_pause_keys()
@@ -314,8 +325,15 @@ function on_input(self, action_id, action)
 		if action.pressed and not self.still and self.session then
 			-- action.x, y: the window as display.width x height, origin at the bottom left.
 			local win_w, win_h = window.get_size()
-			local x, y = letterbox.to_picture(win_w, win_h, action.x / DISPLAY_W, 1 - action.y / DISPLAY_H)
+			local x, y = letterbox.to_picture(win_w, win_h, action.x / DISPLAY_W, 1 - action.y / DISPLAY_H,
+				touch.picture_rect(win_w, win_h))
 			self.tap = { x = x, y = y }
+		end
+		return
+	end
+	if action.touch then
+		if not touch.on and not self.still then
+			show_touch_controls()
 		end
 		return
 	end

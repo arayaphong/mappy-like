@@ -1,8 +1,9 @@
 -- Draws the game's 224x288 picture into a render target of that size (nearest filtering, so every
 -- pixel matches the SDL software picture of reimpl/), then scales it into the window, letterboxed
--- like letterbox_viewport() of reimpl/src/main.cpp.
+-- like letterbox_viewport() of reimpl/src/main.cpp. With the on-screen controls on, the picture
+-- makes room for them (mappy/support/touch_layout.lua) and they are drawn beside it.
 
-local letterbox = require "mappy.support.letterbox"
+local touch = require "main.touch"
 
 local REF_W = 224
 local REF_H = 288
@@ -25,6 +26,7 @@ function init(self)
 	self.under = render.render_target("under", { [graphics.BUFFER_TYPE_COLOR0_BIT] = color_params })
 	-- Top-left origin, y down, one unit per picture pixel.
 	self.projection = vmath.matrix4_orthographic(0, REF_W, REF_H, 0, -1, 1)
+	self.gui_pred = render.predicate({ "gui" })
 	self.black = vmath.vector4(0, 0, 0, 1)
 end
 
@@ -68,11 +70,21 @@ function update(self)
 	local win_w, win_h = render.get_window_width(), render.get_window_height()
 	render.set_viewport(0, 0, win_w, win_h)
 	render.clear({ [graphics.BUFFER_TYPE_COLOR0_BIT] = self.black })
-	local x, y, w, h = letterbox.rect(win_w, win_h)
-	render.set_viewport(x, y, w, h)
+	local x, y, w, h = touch.picture_rect(win_w, win_h)
+	render.set_viewport(x, win_h - y - h, w, h)
 	render.set_view(vmath.matrix4())
 	render.set_projection(vmath.matrix4())
 	render.enable_texture(0, self.picture, graphics.BUFFER_TYPE_COLOR0_BIT)
 	render.draw(self.upscale_pred)
 	render.disable_texture(0)
+
+	-- 3. The on-screen controls, in window pixels.
+	if touch.on then
+		render.set_viewport(0, 0, win_w, win_h)
+		render.set_projection(vmath.matrix4_orthographic(0, win_w, 0, win_h, -1, 1))
+		render.enable_state(graphics.STATE_BLEND)
+		render.set_blend_func(graphics.BLEND_FACTOR_ONE, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+		render.draw(self.gui_pred)
+		render.disable_state(graphics.STATE_BLEND)
+	end
 end

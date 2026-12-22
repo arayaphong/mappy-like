@@ -1,0 +1,7 @@
+script: "/touch/touch.gui_script"
+textures {
+  name: "touch"
+  texture: "/touch/touch.atlas"
+}
+material: "/builtins/materials/gui.material"
+adjust_reference: ADJUST_REFERENCE_DISABLED

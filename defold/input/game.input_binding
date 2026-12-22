@@ -110,3 +110,7 @@ mouse_trigger {
   input: MOUSE_BUTTON_LEFT
   action: "tap"
 }
+touch_trigger {
+  input: TOUCH_MULTI
+  action: "touch_multi"
+}

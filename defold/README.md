@@ -25,3 +25,12 @@ tools/defold/bundle.sh wasm-web       # เกมบนเว็บ: เปิ�
 - ข้อมูลเกม (`assets/data/*.tsv`) ถูกคัดลอกลง `generated/data/` และรวมลงผล build ด้วย `custom_resources` ลอจิกเปิดไฟล์ผ่าน `mappy/support/files.lua` (เกมอ่านด้วย `sys.load_resource` ตัวรันทดสอบอ่านจากดิสก์)
 - ปุ่มตายตัวอยู่ในตาราง `BINDINGS` ของ `main/controls.lua` (จอย: D-pad/ก้านซ้าย เดินและเลื่อนเมนู, A ประตู, Start) ไม่อ่าน `joystick.ini` อนาคตจะมีเมนู option ตั้งปุ่มในเกม และไม่มีการสั่น
 - `mappy/support/` ตัวช่วยตัวเลข MT19937 และตัวเขียน JSON ที่ต้องได้ผลตรงกับ C++ ทุกบิต
+
+## ปุ่มบนจอสัมผัส
+
+L-stick, ปุ่มประตู และปุ่ม MENU (เท่ากับ Start) แสดงบน Android, iOS, หน้าเว็บ `mappy.html` และเมื่อมีการแตะจอครั้งแรกบนเครื่องอื่น
+ลองบนเดสก์ท็อปได้ด้วย `--config=mappy.touch_controls=1`
+
+- `mappy/support/touch_layout.lua` ตำแหน่งภาพเกมและปุ่ม, `mappy/support/touch_controls.lua` ปุ่มที่กดค้างอยู่
+- `touch/touch.gui_script` วาดและรับนิ้วด้วย `vendor/defold_input/onscreen.lua` (Defold-Input 4.9.0 ไม่แก้ไข)
+- `touch/*.png` วาดจาก `touch/controls.svg` ด้วย `node tools/defold/touch-images.js`

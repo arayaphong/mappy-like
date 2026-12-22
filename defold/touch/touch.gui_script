@@ -1,0 +1,143 @@
+-- The on-screen L-stick, door and MENU buttons, on Defold-Input's onscreen module. Nodes and
+-- touches are in window pixels (adjust reference off, projection in mappy.render_script).
+-- Takes input only once shown, so it comes before game.script and keeps touches on the controls
+-- from being taps on the game.
+
+local onscreen = require "vendor.defold_input.onscreen"
+local touch_layout = require "mappy.support.touch_layout"
+local touch = require "main.touch"
+
+local TAP = hash("tap")
+local DISPLAY_W = sys.get_config_int("display.width")
+local DISPLAY_H = sys.get_config_int("display.height")
+local kKnob = 0.58 -- of the stick's base
+local kTravel = 0.29 -- how far the knob goes, of the base's width
+
+-- gui.pick_node takes display units even though the nodes are in window pixels; this one takes
+-- pixels. The library (kept as it is) sees it in place of the engine's.
+local function pick_node(node, x, y)
+	local win_w, win_h = window.get_size()
+	return gui.pick_node(node, x / win_w * DISPLAY_W, y / win_h * DISPLAY_H)
+end
+setfenv(onscreen.create, setmetatable({ gui = setmetatable({ pick_node = pick_node }, { __index = gui }) }, { __index = _G }))
+
+local function image_node(image)
+	local node = gui.new_box_node(vmath.vector3(), vmath.vector3(1, 1, 0))
+	gui.set_size_mode(node, gui.SIZE_MODE_MANUAL)
+	gui.set_texture(node, "touch")
+	gui.play_flipbook(node, image)
+	return node
+end
+
+function init(self)
+	self.controls = onscreen.create({ touch = TAP })
+	self.base = image_node("stick_base")
+	-- The library moves the node that is touched: here a clear one as large as the base, so the
+	-- thumb may land anywhere on it; the knob rides on it.
+	self.stick = gui.new_box_node(vmath.vector3(), vmath.vector3(1, 1, 0))
+	gui.set_color(self.stick, vmath.vector4(1, 1, 1, 0))
+	self.knob = image_node("stick_knob")
+	gui.set_parent(self.knob, self.stick)
+	gui.set_inherit_alpha(self.knob, false)
+	self.door = image_node("door")
+	self.menu = image_node("menu")
+	self.all = { self.base, self.stick, self.knob, self.door, self.menu }
+	for _, node in ipairs(self.all) do
+		gui.set_enabled(node, false)
+	end
+end
+
+local function place(node, at, win_h)
+	gui.cancel_animations(node, gui.PROP_POSITION)
+	gui.set_position(node, vmath.vector3(at.x, win_h - at.y, 0))
+	gui.set_size(node, vmath.vector3(at.w, at.h, 0))
+	gui.set_scale(node, vmath.vector3(1))
+end
+
+local function register_button(self, node, name)
+	self.controls.register_button(node, nil, function(action)
+		if action == onscreen.BUTTON_PRESSED then
+			touch.controls:press(name)
+			gui.set_scale(node, vmath.vector3(0.92))
+		elseif action == onscreen.BUTTON_RELEASED then
+			touch.controls:release(name)
+			gui.set_scale(node, vmath.vector3(1))
+		end
+	end)
+end
+
+-- Also lets go of everything: the library remembers where each control started.
+local function lay_out(self, win_w, win_h)
+	self.win_w, self.win_h = win_w, win_h
+	self.controls.reset()
+	touch.controls:clear()
+	local at = touch_layout.compute(win_w, win_h)
+	place(self.base, at.stick, win_h)
+	place(self.stick, at.stick, win_h)
+	place(self.door, at.door, win_h)
+	place(self.menu, at.menu, win_h)
+	local knob = at.stick.w * kKnob
+	gui.set_size(self.knob, vmath.vector3(knob, knob, 0))
+	self.controls.register_analog(self.stick, { radius = at.stick.w * kTravel }, function(action, _, data)
+		if action == onscreen.ANALOG_MOVED then
+			touch.controls:set_stick(data.x, data.y)
+		elseif action == onscreen.ANALOG_PRESSED or action == onscreen.ANALOG_RELEASED then
+			touch.controls:set_stick(0, 0)
+		end
+	end)
+	register_button(self, self.door, "door")
+	register_button(self, self.menu, "menu")
+end
+
+function on_message(self, message_id)
+	if message_id == hash("show") and not self.shown then
+		self.shown = true
+		for _, node in ipairs(self.all) do
+			gui.set_enabled(node, true)
+		end
+		lay_out(self, window.get_size())
+		msg.post(".", "acquire_input_focus")
+	end
+end
+
+function update(self)
+	if self.shown then
+		local win_w, win_h = window.get_size()
+		if win_w ~= self.win_w or win_h ~= self.win_h then
+			lay_out(self, win_w, win_h)
+		end
+	end
+end
+
+function on_input(self, action_id, action)
+	if action_id ~= TAP and not action.touch then
+		return false
+	end
+	-- Input comes in units of the display setting; the nodes are in window pixels.
+	local function in_window(a)
+		return { id = a.id, pressed = a.pressed, released = a.released,
+			x = a.x / DISPLAY_W * self.win_w, y = a.y / DISPLAY_H * self.win_h }
+	end
+	if action.touch then
+		local list, lifts = {}, {}
+		for i, t in ipairs(action.touch) do
+			list[i] = in_window(t)
+			if t.pressed and t.released then
+				-- Down and up between two frames: the library looks at one of them at a time.
+				list[i].released = false
+				lifts[#lifts + 1] = in_window(t)
+				lifts[#lifts].pressed = false
+			end
+		end
+		self.controls.on_input(action_id, { touch = list })
+		if #lifts > 0 then
+			self.controls.on_input(action_id, { touch = lifts })
+		end
+		return true
+	end
+	local at = in_window(action)
+	self.controls.on_input(action_id, at)
+	-- The first finger comes as a tap too: on a control it is not a tap on the game.
+	return pick_node(self.stick, at.x, at.y) or pick_node(self.door, at.x, at.y)
+		or pick_node(self.menu, at.x, at.y)
+end

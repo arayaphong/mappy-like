@@ -20,6 +20,7 @@ shared_state = 1
 
 [mappy]
 args_file = 
+touch_controls = 0
 
 [sound]
 max_component_count = 64

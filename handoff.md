@@ -19,6 +19,35 @@
 
 ## บันทึก
 
+### 2026-12-22: ทะเบียนความต่างที่ตั้งใจของเกม Defold จาก baseline
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจากบันทึกก่อนหน้า)
+**ทำอะไรไป**
+- เจ้าของงานตัดสินว่าเกม Defold จะแตกสายจาก `reimpl/` และ MAME ไปเรื่อยๆ และขอให้บันทึกความต่างจาก baseline ไว้ ตอนทดสอบจะได้รู้ว่าตั้งใจ ไม่ใช่ทำผิด
+- `defold/divergences.yaml`: ทะเบียน (id, date, title, why, files, intent: case + from_step, still, other) ตอนนี้ว่าง (`divergences: []`)
+- `tools/defold/divergences.py`: ตัวอ่านและตรวจรูปแบบทะเบียน (ช่องที่ไม่รู้จัก, id ซ้ำ, วันที่, ชื่อเคสและชื่อภาพที่ไม่มีจริง)
+- `tests/check_defold_divergences.py`: แทน `intent-check verify --all` ใน `make test-defold` เคสที่ไม่อยู่ในทะเบียนต้องตรงทุกสเต็ป เคสที่อยู่ต้องตรงก่อน `from_step` และต้องต่างตั้งแต่ `from_step` (กันรายการค้าง)
+- `tools/defold/still-diff.py`: ภาพในช่อง `still` ต้องต่าง (พิมพ์ `[meant]`) ภาพอื่นต้องตรง
+- เอกสาร `docs/defold-divergences.md` (baseline คืออะไร ช่องของรายการ ด่านตรวจทำอะไร ขั้นตอนเมื่อเปลี่ยนเกม ข้อจำกัด) และกฎใหม่ใน `AGENTS.md`, ลิงก์จาก `docs/setup.md`, `docs/defold-port-plan.md`, `defold/README.md`
+**ตรวจแล้ว**
+- ทะเบียนว่าง: `check_defold_divergences.py` ok 57/57, `make test-defold` exit 0 (ภาพนิ่ง 34/34)
+- ลองแก้เกมชั่วคราว (`kDoorKnockPoints` 50 → 100 ใน `mansion_world.lua`, รันใน luajit) แล้วคืนค่าด้วย `git checkout`:
+  - ไม่มีรายการ: 9 เคสล้มพร้อมสเต็ปแรกที่ต่าง
+  - มีรายการถูกต้อง 8 เคส: ผ่านเป็น `[meant]`
+  - รายการที่ `from_step` ช้ากว่าจุดต่างจริง (`wave-clear` 4660 ขณะต่างจริงที่ 4610): ล้ม
+  - รายการของเคสที่ไม่ต่าง (`idle`): ล้มว่ารายการค้าง
+  - ชื่อเคสที่ไม่มีจริง: ล้มตอนอ่านทะเบียน
+- `still-diff.py`: รายการ `still` ของภาพที่ไม่ต่างล้มว่ารายการค้าง และชื่อภาพที่ไม่มีใน `--set` ล้มตอนอ่านทะเบียน (ยังไม่ได้ลองกรณีภาพต่างจริงแล้วผ่านเป็น `[meant]` เพราะต้องแก้เกมแล้ว build engine)
+**ยังไม่เสร็จ**
+- ด่านอื่น (transition matrix, schema, pause) ยังเทียบ baseline ตรงๆ ถ้าการเปลี่ยนเกมทำให้ต่าง ให้บันทึกในช่อง `other` และตัดสินกับเจ้าของงานว่าจะปรับด่านอย่างไร
+- เมื่อความต่างสะสมมาก ควรพิจารณา baseline ของ Defold เอง (เขียนไว้ในข้อจำกัดของเอกสาร)
+**ข้อควรรู้**
+- ห้ามแก้ `tests/intent/` หรือ `reimpl/` ให้ตรงกับ Defold ความต่างทุกข้อต้องอยู่ในทะเบียน
+**งานถัดไป**
+- รอเจ้าของงานปรับเกม แล้วลงทะเบียนตามขั้นตอน
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: ยืนยันการลบสาขา `final-reimpl` บน `origin`
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจากบันทึกก่อนหน้า)

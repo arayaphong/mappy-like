@@ -17,7 +17,9 @@ pause menu in --dump-frames, so its picture comes from tools/defold/pause-check.
 reimpl's own session, PauseMenu and SdlRenderer (cases with pokes or --round are refused there).
 
 Writes reimpl-*.png, defold-*.png and, when they differ, diff-*.png into --out
-(default build/defold-still/). Exit status 0 when every picture matches, 1 otherwise.
+(default build/defold-still/). Pictures named in the "still" list of an entry of
+defold/divergences.yaml differ from reimpl on purpose: they must differ (else the entry is stale)
+and are not counted as failures. Exit status 0 when every other picture matches, 1 otherwise.
 Needs: make reimpl, tools/defold/build.sh, xvfb-run, import.
 """
 
@@ -36,6 +38,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "defold"))
 from lib import intent_baseline  # noqa: E402
 import pause_tool  # noqa: E402
+import divergences  # noqa: E402
 
 REIMPL = ROOT / "reimpl" / "mappy"
 PROJECTC = ROOT / "defold" / "build" / "default" / "game.projectc"
@@ -180,12 +183,17 @@ def defold_picture(run, step, pause, tmp):
     return picture
 
 
-def compare(label, ref, got, out_dir):
+def compare(label, ref, got, out_dir, meant=None):
+    """True when the picture is as expected: equal to reimpl's, or different when meant (the ids of
+    the defold/divergences.yaml entries that name it) says it differs on purpose."""
     ref.save(out_dir / f"reimpl-{label}.png")
     got.save(out_dir / f"defold-{label}.png")
     diff = ImageChops.difference(ref, got)
     bbox = diff.getbbox()
     if bbox is None:
+        if meant:
+            print(f"[FAIL] {label}: pictures match, but {', '.join(meant)} says it differs; fix the game or the entry")
+            return False
         print(f"[ok] {label}: pictures match ({W}x{H})")
         return True
     pixels = diff.get_flattened_data() if hasattr(diff, "get_flattened_data") else diff.getdata()
@@ -194,19 +202,36 @@ def compare(label, ref, got, out_dir):
     marked = ref.copy()
     marked.paste((255, 0, 255), mask=mask)
     marked.save(out_dir / f"diff-{label}.png")
+    if meant:
+        print(f"[meant] {label}: {count} pixels differ in box {bbox} as {', '.join(meant)} says; "
+              f"see {out_dir}/diff-{label}.png")
+        return True
     print(f"[FAIL] {label}: {count} pixels differ in box {bbox}; see {out_dir}/diff-{label}.png")
     return False
 
 
-def run_group(case, steps, pause, out_dir, tmp, prefix=None):
+def picture_label(prefix, step, pause):
+    return f"{prefix}-{step}" + (f"-pause{pause}" if pause is not None else "")
+
+
+def set_labels(tmp):
+    """The labels of every picture of the sample set (--set)."""
+    labels = set()
+    for prefix, case, steps, pause in SAMPLE_SET:
+        for step in steps or Run(case, tmp).default_steps():
+            labels.add(picture_label(prefix, step, pause))
+    return labels
+
+
+def run_group(case, steps, pause, out_dir, tmp, meant_labels, prefix=None):
     run = Run(case, tmp)
     steps = steps or run.default_steps()
     ok = 0
     refs = None if pause is not None else reimpl_pictures(run, steps)
     for step in steps:
-        label = f"{prefix or run.name}-{step}" + (f"-pause{pause}" if pause is not None else "")
+        label = picture_label(prefix or run.name, step, pause)
         ref = reimpl_pause_picture(run, step, pause) if pause is not None else refs[step]
-        ok += compare(label, ref, defold_picture(run, step, pause, tmp), out_dir)
+        ok += compare(label, ref, defold_picture(run, step, pause, tmp), out_dir, meant_labels.get(label))
     return ok, len(steps)
 
 
@@ -234,13 +259,19 @@ def main():
     matched = total = 0
     with tempfile.TemporaryDirectory(prefix="still-diff-") as tmp:
         tmp = Path(tmp)
+        try:
+            entries = divergences.load(still_labels=set_labels(tmp) if args.set else None)
+        except divergences.RegistryError as exc:
+            print(f"still-diff: {exc}", file=sys.stderr)
+            return 1
+        meant_labels = divergences.still_labels(entries)
         groups = [(label, case, steps, pause) for label, case, steps, pause in SAMPLE_SET] if args.set else \
             [(None, args.case, [int(s) for s in args.steps.split(",")] if args.steps else None, args.pause)]
         for label, case, steps, pause in groups:
-            ok, n = run_group(case, steps, pause, args.out, tmp, prefix=label)
+            ok, n = run_group(case, steps, pause, args.out, tmp, meant_labels, prefix=label)
             matched += ok
             total += n
-    print(f"{matched} / {total} pictures match")
+    print(f"{matched} / {total} pictures as expected (equal to reimpl, or different as defold/divergences.yaml says)")
     return 0 if matched == total else 1
 
 

@@ -1,0 +1,36 @@
+# Intentional differences of the Defold game from the baseline (reimpl/ at tag reimpl-final,
+# which matches the game running in MAME). Read with docs/defold-divergences.md.
+#
+# Every change to how the Defold game plays, looks or sounds that makes a check differ from the
+# baseline gets one entry here, in the same commit. The checks then know the difference is meant:
+#   tests/check_defold_divergences.py   intent baselines (tests/intent/, 57 cases)
+#   tools/defold/still-diff.py --set    still pictures against reimpl/mappy --dump-frames
+# A difference with no entry is a bug, and an entry whose difference is gone fails too.
+#
+# Fields of an entry:
+#   id        D001, D002, ... (never reused)
+#   date      YYYY-MM-DD
+#   title     one line: what changed
+#   why       why the owner wants it
+#   files     the files changed (optional)
+#   intent    the cases of tests/cases/ that now differ, each with from_step: the first step
+#             that differs on purpose. The case must still match before from_step and must
+#             differ at from_step or later. tools/defold/progress.py --list shows the first
+#             differing step of every case.
+#   still     labels of still-diff.py --set pictures that now differ (e.g. howto-1739)
+#   other     other checks affected and what was done about them (text), e.g. the transition
+#             matrix or check_defold_pause.py
+#
+# Example (not active):
+#   - id: D001
+#     date: 2027-01-10
+#     title: Mappy walks 25% faster
+#     why: the owner finds the original pace too slow on a big screen
+#     files: [defold/mappy/world/mappy_actor.lua]
+#     intent:
+#       - case: coin-start
+#         from_step: 1001
+#     still: [play-1695]
+#     other: transition matrix unchanged
+
+divergences: []

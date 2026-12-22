@@ -16,6 +16,7 @@ make test-defold                      # ด่านตรวจทั้งห�
 tools/defold/bundle.sh                # เกมแบบรันเดี่ยวของ Linux, Windows, macOS ลง build/defold-bundle/
 ```
 
+- `divergences.yaml` ทะเบียนความต่างที่ตั้งใจจาก baseline (`reimpl-final`) ทุกการเปลี่ยนวิธีเล่น ภาพ หรือเสียงต้องลงที่นี่ ดู [docs/defold-divergences.md](../docs/defold-divergences.md)
 - `generated/` สร้างโดย `tools/defold/sync-assets.py` และอยู่นอก Git ถ้าเปิดด้วย editor ให้รัน `build.sh` (หรือ `sync-assets.py`) ก่อน
 - `mappy/` ลอจิกของเกมเป็น Lua ล้วน พอร์ตจาก `reimpl/src` แบบไฟล์ต่อไฟล์ (`core/`, `app/`, `scenes/`, `world/`) ห้ามเรียก API ของ Defold พอร์ตครบทุกฉากแล้ว (เฟส 4) ผ่านฐานอ้างอิงเจตนา 57/57 และ transition matrix ใน engine
 - `main/game.script` คือเกมในหน้าต่าง (ลูปสเต็ปคงที่ เมนู Pause เสียง ไม่มีปุ่ม debug `R`/`N`/`L` ของ `reimpl/`) และโหมดภาพนิ่งของ `still-diff.py` (`main/controls.lua` คำนวณปุ่มจากคีย์บอร์ดและจอย, `main/audio.lua` เล่นเสียง, `main/drawlist_renderer.lua` แปลง draw list เป็น mesh) ส่วน `main/headless.script` คือตัวรันทดสอบที่ `tools/defold/mappy-headless` เรียก (รัน `mappy/app/headless_runner.lua`)

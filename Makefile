@@ -32,7 +32,7 @@ test-defold: reimpl
 	python3 tests/check_defold_clean_source.py
 	python3 tests/check_defold_schema.py
 	python3 tests/check_defold_pause.py
-	python3 tools/intent-check.py verify --all --program tools/defold/mappy-headless
+	python3 tests/check_defold_divergences.py
 	python3 tools/transition-matrix.py check --program tools/defold/mappy-headless --no-cache
 	@if command -v xvfb-run >/dev/null && command -v import >/dev/null; then \
 	    python3 tools/defold/still-diff.py --set; \

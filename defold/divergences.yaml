@@ -25,6 +25,8 @@
 #             differ at from_step or later. tools/defold/progress.py --list shows the first
 #             differing step of every case.
 #   still     labels of still-diff.py --set pictures that now differ (e.g. howto-1739)
+#   test      a check of its own that holds the change, for what cases and pictures cannot show
+#             (make test-defold must run it)
 #   other     other checks affected and what was done about them (text), e.g. the transition
 #             matrix or check_defold_pause.py
 #
@@ -93,3 +95,13 @@ divergences:
     other: >-
       The transition matrix and the still pictures still pass unchanged. defold/test/shaft_test.lua (run by
       tests/check_defold_support.py) plays normal and bonus rounds and checks the rule at every step.
+  - id: D005
+    date: 2026-12-22
+    title: ภาพบนจอมีเส้นสแกนแนวตั้งและขอบนุ่มเล็กน้อย แบบจอตู้เกม
+    why: เจ้าของงานอยากให้ภาพดูหยักน้อยลง และเลือกแบบจอตู้จริงจากภาพตัวอย่าง
+    files: [defold/render/screen.fp, defold/render/screen.vp, defold/render/screen.material, defold/render/screen.mesh, defold/render/mappy.render_script, defold/main/main.collection]
+    test: tests/check_defold_screen.py
+    other: >-
+      Only the last step, from the 224x288 picture to the window, changed; the picture itself still
+      matches the baseline. The lines show when a picture pixel is at least three window pixels wide,
+      so the still pictures (a 224x288 window) do not have them.

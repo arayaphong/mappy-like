@@ -35,7 +35,7 @@ test-defold: reimpl
 	python3 tests/check_defold_divergences.py
 	python3 tools/transition-matrix.py check --program tools/defold/mappy-headless --no-cache
 	@if command -v xvfb-run >/dev/null && command -v import >/dev/null; then \
-	    python3 tools/defold/still-diff.py --set; \
+	    python3 tools/defold/still-diff.py --set && python3 tests/check_defold_screen.py; \
 	else \
 	    echo "test-defold: still pictures skipped (needs xvfb-run and ImageMagick import)"; \
 	fi

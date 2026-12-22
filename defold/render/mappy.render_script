@@ -7,12 +7,16 @@ local touch = require "main.touch"
 
 local REF_W = 224
 local REF_H = 288
+-- Window pixels per picture pixel from which the monitor lines are drawn (screen.fp).
+local LINES_FROM = 3
 
 function init(self)
 	self.drawlist_pred = render.predicate({ "drawlist" })
 	self.rects_pred = render.predicate({ "overlay_rects" })
 	self.overlay_pred = render.predicate({ "drawlist_overlay" })
 	self.upscale_pred = render.predicate({ "upscale" })
+	self.screen_pred = render.predicate({ "screen" })
+	self.screen_constants = render.constant_buffer()
 	local color_params = {
 		format = graphics.TEXTURE_FORMAT_RGBA,
 		width = REF_W,
@@ -65,7 +69,8 @@ function update(self)
 	render.draw(self.overlay_pred)
 	render.disable_state(graphics.STATE_BLEND)
 
-	-- 2. The picture scaled into the window.
+	-- 2. The picture scaled into the window, with the monitor lines when there is room for
+	-- them (divergence D005), else with plain pixels.
 	render.set_render_target(render.RENDER_TARGET_DEFAULT)
 	local win_w, win_h = render.get_window_width(), render.get_window_height()
 	render.set_viewport(0, 0, win_w, win_h)
@@ -75,7 +80,14 @@ function update(self)
 	render.set_view(vmath.matrix4())
 	render.set_projection(vmath.matrix4())
 	render.enable_texture(0, self.picture, graphics.BUFFER_TYPE_COLOR0_BIT)
-	render.draw(self.upscale_pred)
+	local wide = w / REF_W
+	if wide >= LINES_FROM then
+		local half = math.pi / wide
+		self.screen_constants.scale = vmath.vector4(wide, h / REF_H, math.sin(half) / half, 0)
+		render.draw(self.screen_pred, { constants = self.screen_constants })
+	else
+		render.draw(self.upscale_pred)
+	end
 	render.disable_texture(0)
 
 	-- 3. The on-screen controls, in window pixels.

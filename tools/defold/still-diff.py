@@ -70,7 +70,7 @@ SAMPLE_SET = [
 
 CAPTURE_SH = r"""
 set -u
-"$MAPPY_STILL_ENGINE" --config=display.width=224 --config=display.height=288 \
+"$MAPPY_STILL_ENGINE" --config=display.width="$MAPPY_STILL_W" --config=display.height="$MAPPY_STILL_H" \
     --config=mappy.args_file="$MAPPY_STILL_ARGS" "$MAPPY_STILL_PROJECTC" >"$MAPPY_STILL_LOG" 2>&1 &
 pid=$!
 for _ in $(seq 1 600); do
@@ -154,7 +154,8 @@ def reimpl_pause_picture(run, step, item):
     return raw_to_picture(subprocess.run(cmd, check=True, cwd=ROOT, capture_output=True).stdout)
 
 
-def defold_picture(run, step, pause, tmp):
+def defold_picture(run, step, pause, tmp, size=(W, H)):
+    """The game's window at one step; size is the window's (tests/check_defold_screen.py)."""
     ready = tmp / "ready"
     out = tmp / "capture.png"
     args = tmp / "args.tsv"
@@ -175,15 +176,15 @@ def defold_picture(run, step, pause, tmp):
     env = dict(os.environ, MAPPY_STILL_ENGINE=str(ENGINE), MAPPY_STILL_ARGS=str(args),
                MAPPY_STILL_PROJECTC=str(PROJECTC), MAPPY_STILL_READY=str(ready),
                MAPPY_STILL_OUT=str(out), MAPPY_STILL_LOG=str(tmp / "engine.log"),
-               DM_SERVICE_PORT="dynamic")
-    proc = subprocess.run(["xvfb-run", "-a", "-s", f"-screen 0 {W}x{H}x24", "bash", "-c", CAPTURE_SH],
+               MAPPY_STILL_W=str(size[0]), MAPPY_STILL_H=str(size[1]), DM_SERVICE_PORT="dynamic")
+    proc = subprocess.run(["xvfb-run", "-a", "-s", f"-screen 0 {size[0]}x{size[1]}x24", "bash", "-c", CAPTURE_SH],
                           env=env, cwd=PROJECTC.parent)
     if proc.returncode != 0 or not out.exists():
         log = (tmp / "engine.log").read_text(errors="replace") if (tmp / "engine.log").exists() else ""
         raise RuntimeError("capture failed:\n" + "\n".join(log.splitlines()[-15:]))
     picture = Image.open(out).convert("RGB")
-    if picture.size != (W, H):
-        raise RuntimeError(f"capture is {picture.size[0]}x{picture.size[1]}, expected {W}x{H}")
+    if picture.size != tuple(size):
+        raise RuntimeError(f"capture is {picture.size[0]}x{picture.size[1]}, expected {size[0]}x{size[1]}")
     return picture
 
 

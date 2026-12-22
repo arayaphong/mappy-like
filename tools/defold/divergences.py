@@ -9,7 +9,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "defold" / "divergences.yaml"
-FIELDS = {"id", "date", "title", "why", "files", "intent", "still", "other"}
+FIELDS = {"id", "date", "title", "why", "files", "intent", "still", "test", "other"}
 
 
 class RegistryError(Exception):
@@ -41,8 +41,8 @@ def load(path=REGISTRY, case_names=None, still_labels=None):
         seen.add(e["id"])
         if not isinstance(e["date"], datetime.date):
             raise RegistryError(f"{e['id']}: date must be YYYY-MM-DD")
-        if not e.get("intent") and not e.get("still") and not e.get("other"):
-            raise RegistryError(f"{e['id']}: says nothing about which checks differ (intent, still or other)")
+        if not e.get("intent") and not e.get("still") and not e.get("test") and not e.get("other"):
+            raise RegistryError(f"{e['id']}: says nothing about which checks differ (intent, still, test or other)")
         for item in e.get("intent") or []:
             if not isinstance(item, dict) or set(item) != {"case", "from_step"}:
                 raise RegistryError(f"{e['id']}: each intent item needs exactly case and from_step")
@@ -50,6 +50,8 @@ def load(path=REGISTRY, case_names=None, still_labels=None):
                 raise RegistryError(f"{e['id']}: from_step of {item['case']} must be a step number")
             if case_names is not None and item["case"] not in case_names:
                 raise RegistryError(f"{e['id']}: no case named {item['case']} in tests/cases/")
+        if e.get("test") and not (ROOT / e["test"]).is_file():
+            raise RegistryError(f"{e['id']}: no test {e['test']}")
         for label in e.get("still") or []:
             if still_labels is not None and label not in still_labels:
                 raise RegistryError(f"{e['id']}: no still picture labelled {label} in still-diff.py --set")

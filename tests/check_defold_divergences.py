@@ -9,7 +9,8 @@ defold/divergences.yaml:
     on the way), must differ at from_step or later (the entry is still true), and must match its
     lock tests/intent-defold/CASE at every step (the accepted change has not broken since).
 Every Defold case of tests/defold-cases/ must name an entry and match its lock. Every entry must be
-covered by at least one test (a listed case, a Defold case or a locked still picture), and every
+covered by at least one test (a listed case, a Defold case, a locked still picture or a check of its
+own named in its "test" field), and every
 lock must belong to a listed case or a Defold case.
 
     python3 tests/check_defold_divergences.py [-j N]
@@ -116,12 +117,12 @@ def main():
 
     for e in entries:
         own_cases = [n for n, c in defold_cases.items() if c["divergence"] == e["id"]]
-        if not e.get("intent") and not e.get("still") and not own_cases:
+        if not e.get("intent") and not e.get("still") and not e.get("test") and not own_cases:
             failures.append(f"{e['id']}: no test locks this change (needs listed cases, still pictures or a "
                             f"Defold case in tests/defold-cases/)")
         listed_cases = ", ".join(f"{i['case']} from step {i['from_step']}" for i in e.get("intent") or [])
         tests = ", ".join(filter(None, [listed_cases, ", ".join(own_cases),
-                                        ", ".join(e.get("still") or [])])) or "none"
+                                        ", ".join(e.get("still") or []), e.get("test")])) or "none"
         print(f"[meant] {e['id']} {e['date']}: {e['title']} (tests: {tests})")
 
     for name in sorted(locks.locked_names() - set(listed) - set(defold_cases)):

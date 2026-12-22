@@ -1,0 +1,11 @@
+// Full-window quad given directly in clip space, for screen.fp: exact places on the picture.
+attribute highp vec4 position;
+attribute mediump vec2 texcoord0;
+
+varying highp vec2 var_texcoord0;
+
+void main()
+{
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+    var_texcoord0 = texcoord0;
+}

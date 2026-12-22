@@ -19,6 +19,26 @@
 
 ## บันทึก
 
+### 2026-12-22: หยุด `reimpl/` ไว้ที่ tag `reimpl-final` (ย้ายมาที่ `main`)
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `62acfdc`)
+**ทำอะไรไป**
+- เจ้าของงานตัดสินข้อ 6 ของแผนพอร์ต: หยุด `reimpl/` (C++) ไว้ที่ tag ไม่แตะอีก ยกเว้นจะพอร์ตลงบอร์ดอย่าง Raspberry Pi และให้ย้าย `reimpl-final` จาก `c35df09` มาที่ `main` (`dad6e7a`, ตัวที่ Defold พอร์ตมา) พร้อมแก้ข้อความในแท็กให้สื่อว่างาน reimplementation จาก MAME สิ้นสุดที่นี่
+- สร้าง annotated tag `reimpl-final` ใหม่ที่ `dad6e7a` ในเครื่องแล้ว ข้อความ: "reimpl-final: end of the reimplementation of Mappy from MAME" ตามด้วยสรุปว่า `reimpl/` หยุดที่นี่ งานต่อที่ Defold แตะอีกเฉพาะพอร์ตลงบอร์ดเล็ก และเดิมชี้ที่ `c35df09`
+- บันทึกการตัดสินใน `docs/defold-port-plan.md` ข้อ 14 และ roadmap G
+**ตรวจแล้ว**
+- `git cat-file -p reimpl-final` ในเครื่องชี้ `dad6e7a` และข้อความถูกต้อง
+- `reimpl/` ใน `defold` ตรงกับ `origin/main` (ไม่มีไฟล์ต่าง) ส่วนเทียบกับ `c35df09` ต่าง 47 ไฟล์ (14 commit ของเล่นฟรี เมนู Pause และจอย)
+**ยังไม่เสร็จ**
+- tag บน `origin` ยังชี้ `c35df09` อยู่: `git push -f origin refs/tags/reimpl-final` ถูก proxy ของ session ตัดทุกครั้ง (อนุญาตแค่ push สาขางาน) และการย้ายผ่าน GitHub API ยังรอเจ้าของงานอนุญาต ถ้าทำเองให้รัน `git tag -f -a reimpl-final dad6e7a` (ข้อความตามข้างบน) แล้ว `git push -f origin refs/tags/reimpl-final`
+- สาขา `final-reimpl` บน `origin` ยังชี้ `c35df09` (ไม่ได้แตะ ให้เจ้าของงานตัดสินว่าจะเก็บหรือลบ)
+**ข้อควรรู้**
+- ใครที่ดึง tag เก่าไปแล้วต้อง `git fetch --tags --force` ถึงจะเห็นตำแหน่งใหม่
+**งานถัดไป**
+- ย้าย tag บน `origin` ให้เสร็จ, เจ้าของงานลองเล่นเฟส 5, ตัดสินการรวมสาขา `defold`
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: ปุ่มตายตัวของเกม Defold (ไม่ใช้ joystick.ini) และตัดปุ่ม debug
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `3bd287a`)

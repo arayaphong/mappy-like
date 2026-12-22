@@ -11,7 +11,7 @@ local M = {}
 -- Function -> actions of input/game.input_binding that hold it. Holding two actions of one
 -- function and releasing one keeps the function held (as the pressed-key set of reimpl does).
 --   p1_left / p1_right  walk          p1_button  door          start1  start, pause menu
---   quit                Esc: pause menu during play, cancel in the menu, quit in attract
+--   quit                Esc, or Back on an Android phone: pause menu during play, cancel in the menu, quit in attract
 --   menu_up / menu_down move in the pause menu (walking left/right moves it too)
 -- pad_lstick_* are the left stick's directions, with the deadzone below.
 M.BINDINGS = {
@@ -20,7 +20,7 @@ M.BINDINGS = {
 		p1_right = { "key_right", "key_d" },
 		p1_button = { "key_space", "key_z", "key_lctrl" },
 		start1 = { "key_1", "key_enter", "key_kp_enter" },
-		quit = { "key_esc" },
+		quit = { "key_esc", "key_back" },
 		menu_up = { "key_up", "key_kp_8", "key_w" },
 		menu_down = { "key_down", "key_kp_2", "key_s" },
 	},
@@ -72,6 +72,7 @@ end
 
 function Controls:clear()
 	self.held = {}  -- button and key actions held down
+	self.tapped = {} -- Back presses not yet seen: the phone may give press and release together
 	self.stick = {} -- stick action -> value 0..1
 	self.latch = {} -- stick action -> pressed last time (hysteresis)
 end
@@ -82,7 +83,9 @@ function Controls:on_input(name, pressed, released, value)
 		self.stick[name] = released and 0 or math.abs(value or 0)
 	elseif pressed then
 		self.held[name] = true
-	elseif released then
+		self.tapped[name] = name == "key_back" or nil
+	end
+	if released and not STICK[name] then
 		self.held[name] = nil
 	end
 end
@@ -94,7 +97,9 @@ local function action_held(self, name)
 		self.latch[name] = pressed
 		return pressed
 	end
-	return self.held[name] == true
+	local tapped = self.tapped[name]
+	self.tapped[name] = nil
+	return self.held[name] == true or tapped == true
 end
 
 local function evaluate_device(self, bindings)

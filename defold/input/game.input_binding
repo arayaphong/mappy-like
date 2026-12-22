@@ -43,6 +43,10 @@ key_trigger {
   action: "key_esc"
 }
 key_trigger {
+  input: KEY_BACK
+  action: "key_back"
+}
+key_trigger {
   input: KEY_UP
   action: "key_up"
 }

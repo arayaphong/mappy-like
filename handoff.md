@@ -19,6 +19,27 @@
 
 ## บันทึก
 
+### 2026-12-22: Android: ปุ่ม Back และ QUIT ปิดแอป (รอผลลองบนมือถือ)
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `28d712f`)
+**ทำอะไรไป**
+- เจ้าของงานเจอบนมือถือ: Back ที่ title ไม่มีผล และ QUIT ในเมนู pause แล้วแอปค้าง
+- Back: ไม่เคยผูกไว้ ผูก `KEY_BACK` เป็น `key_back` ให้ทำงานเหมือน Esc (title ปิดเกม, ระหว่างเล่นเปิดเมนู pause, ในเมนูปิดเมนู)
+- QUIT: `sys.exit` ของ engine บน Android ปิดทีละส่วนแล้ววนรอระบบปิดหน้าต่าง (เห็นจาก disassembly ของ `libdmengine_release.so`) คาดว่าค้างช่วงนี้ แต่ยังไม่ได้ยืนยันบนเครื่องจริง `defold/main/quit.lua` จบโปรเซสด้วย `_exit` ผ่าน LuaJIT FFI แทน เฉพาะ Android
+- `defold/android/AndroidManifest.xml` คือไฟล์ของ Defold 1.14.2 เพิ่ม `autoRemoveFromRecents` บรรทัดเดียว ให้การ์ดหายจากหน้าแอปล่าสุด
+**ตรวจแล้ว**
+- เทสใหม่ใน `tests/check_defold_touch.py` (Linux, `mappy.direct_quit=1`): Back ที่ title ปิดเกม, Back เปิดและปิดเมนู, QUIT ปิดเกม ทั้งสองทางจบด้วย `_exit`
+- ทุกด่านของ `make test-defold` ผ่าน (รันแยกขนาน)
+**ยังไม่เสร็จ**
+- ยังไม่ได้ลองบน Android จริง
+**ข้อควรรู้**
+- ถ้า FFI ใช้ไม่ได้บนเครื่องไหน จะกลับไปใช้ `sys.exit` ดูได้จาก logcat: `mappy: quit at once` หรือ `through the engine`
+- อัปเดต Defold แล้วต้องเทียบ manifest กับของรุ่นใหม่ด้วย
+**งานถัดไป**
+- รอผลลองจากเจ้าของงาน
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: ล็อก D004 (Mappy อยู่กลางปล่องเสมอ) เจ้าของงานยอมรับแล้ว
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `d444a9a`)

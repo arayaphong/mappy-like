@@ -21,10 +21,12 @@ shared_state = 1
 [android]
 package = com.mappylike.game
 immersive_mode = 1
+manifest = /android/AndroidManifest.xml
 
 [mappy]
 args_file = 
 touch_controls = 0
+direct_quit = 0
 
 [sound]
 max_component_count = 64

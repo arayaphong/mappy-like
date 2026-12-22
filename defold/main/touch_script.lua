@@ -5,6 +5,7 @@
 --   F size W H                 resize the window
 --   F finger ID down|move|up|tap x y      tap: down and up between two pictures
 --   F mouse down|move|up x y
+--   F key NAME down|up|tap     a key action of game.input_binding, such as key_back
 --   F end                      quit
 
 local M = {}
@@ -41,7 +42,7 @@ local function send(action_id, what)
 end
 
 -- Before each picture: the events that belong to it.
-function Script:play()
+function Script:play(controls)
 	local moved = {}
 	for _, words in ipairs(self.at[self.now] or {}) do
 		local kind = words[2]
@@ -49,6 +50,8 @@ function Script:play()
 			window.set_size(tonumber(words[3]), tonumber(words[4]))
 		elseif kind == "mouse" then
 			send("touch", action(nil, words[3], tonumber(words[4]), tonumber(words[5])))
+		elseif kind == "key" then
+			controls:on_input(words[3], words[4] ~= "up", words[4] ~= "down", 1)
 		elseif kind == "finger" then
 			moved[tonumber(words[3])] = action(tonumber(words[3]), words[4], tonumber(words[5]), tonumber(words[6]))
 		elseif kind == "end" then

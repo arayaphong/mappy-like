@@ -15,6 +15,7 @@ local run_args = require "main.run_args"
 local Renderer = require "main.drawlist_renderer"
 local controls_lib = require "main.controls"
 local touch = require "main.touch"
+local quit = require "main.quit"
 local touch_script = require "main.touch_script"
 local Audio = require "main.audio"
 local headless_runner = require "mappy.app.headless_runner"
@@ -223,7 +224,7 @@ local function game_frame(self, dt)
 			self.sim_accum = 0.0
 		elseif action == pause_lib.Action.Quit then
 			self.audio:set_paused(false)
-			sys.exit(0)
+			quit.now()
 			return
 		end
 	else
@@ -231,7 +232,7 @@ local function game_frame(self, dt)
 			and session:should_start_open_pause()
 		local esc_open = quit_pressed and session:can_pause()
 		if quit_pressed and not session:can_pause() then
-			sys.exit(0)
+			quit.now()
 			return
 		elseif start_open or esc_open then
 			self.pause_menu:open()
@@ -284,7 +285,7 @@ function update(self, dt)
 		return
 	end
 	if self.touch_script then
-		self.touch_script:play()
+		self.touch_script:play(self.controls)
 		game_frame(self, kSimStepSec)
 		self.touch_script:note(self.session:mode_name(), self.pause_menu, self.last_keys)
 	elseif not self.still then

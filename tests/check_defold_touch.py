@@ -12,6 +12,8 @@ accepted on 2026-12-22:
 - walking and opening doors with two fingers, each let go on its own, and very short taps;
 - MENU is Start and opens the pause menu; the stick moves in it and the door chooses;
 - touching the picture does nothing on the title, on PUSH START and in the pause menu;
+- the phone's Back key closes the game on the title, opens and closes the pause menu in play, and
+  QUIT in the menu closes the game: both end the process at once, as on Android (main/quit.lua);
 - turning the phone lets go of everything and moves the controls.
 
     python3 tests/check_defold_touch.py [--no-build]
@@ -39,8 +41,8 @@ EDGE = 70
 class Script:
     """Fingers over time, and what must come of them."""
 
-    def __init__(self, name, layout, scene=None):
-        self.name, self.at, self.scene = name, layout, scene
+    def __init__(self, name, layout, scene=None, quits=False):
+        self.name, self.at, self.scene, self.quits = name, layout, scene, quits
         self.lines = [f"0 size {layout['size'][0]} {layout['size'][1]}"]
         self.now = 40  # the window has its size by then
         self.wants = []
@@ -81,6 +83,7 @@ class Script:
             args.write_text(f"touch_script\t{script}\ntouch_log\t{log}\n" + (f"scene\t{self.scene}\n" if self.scene else ""))
             proc = subprocess.run(
                 ["xvfb-run", "-a", "-s", "-screen 0 900x900x24", str(ENGINE), "--config=mappy.touch_controls=1",
+                 "--config=mappy.direct_quit=1",
                  f"--config=mappy.args_file={args}", str(PROJECTC)],
                 capture_output=True, text=True, timeout=120)
             rows = [line.split() for line in log.read_text().splitlines()] if log.exists() else []
@@ -96,6 +99,9 @@ class Script:
             return [r for r in rows if r[0] <= step][-1]
 
         failures = []
+        quit_by_player = "mappy: quit at once" in proc.stdout + proc.stderr
+        if quit_by_player != self.quits or proc.returncode != 0:
+            failures.append(f"{self.name}: the game {'did' if quit_by_player else 'did not'} quit, exit status {proc.returncode}")
         size = "x".join(map(str, self.at["size"]))
         if at(self.now)[1] != size:
             failures.append(f"{self.name}: the window is {at(self.now)[1]}, not {size}")
@@ -206,6 +212,34 @@ def play_script(name, layout):
     return s
 
 
+def key(s, name, how="tap"):
+    s.lines.append(f"{s.now} key {name} {how}")
+
+
+def back_scripts():
+    title = Script("Back on the title", UPRIGHT, quits=True)
+    title.want("opens on the title", "attract", "-", "-")
+    key(title, "key_back")
+    title.wait(60)
+    play = Script("Back in play, then QUIT", UPRIGHT, scene="play", quits=True)
+    play.want("in the game", "play", "-", "-")
+    key(play, "key_back")
+    play.want("Back opens the pause menu", "play", "menu0")
+    key(play, "key_back", "down")
+    play.wait(3)
+    key(play, "key_back", "up")
+    play.want("Back closes it", "play", "-")
+    play.tap("menu")
+    play.wait(4)
+    for _ in range(2):
+        play.tap("stick", 0, EDGE)
+        play.wait(4)
+    play.want("on QUIT", "play", "menu2")
+    play.tap("door")
+    play.wait(60)
+    return [title, play]
+
+
 def turn_script():
     s = Script("turning the phone", UPRIGHT, scene="play")
     s.finger("down", "stick", EDGE)
@@ -227,7 +261,7 @@ def static_checks():
     """What the run above cannot see: the engine's own events, and the web page."""
     failures = []
     binding = (ROOT / "defold" / "input" / "game.input_binding").read_text()
-    for source, action in (("MOUSE_BUTTON_LEFT", "touch"), ("TOUCH_MULTI", "touch_multi")):
+    for source, action in (("MOUSE_BUTTON_LEFT", "touch"), ("TOUCH_MULTI", "touch_multi"), ("KEY_BACK", "key_back")):
         if not re.search(rf'input: {source}\s+action: "{action}"\s', binding):
             failures.append(f"game.input_binding: {source} is not bound to {action}")
     page = (ROOT / "tools" / "defold" / "web-page.py").read_text()
@@ -240,7 +274,8 @@ def main():
     if "--no-build" not in sys.argv[1:]:
         subprocess.run(["bash", str(ROOT / "tools" / "defold" / "build.sh")], check=True)
     scripts = [start_script("start, standing up", UPRIGHT, False), start_script("start, lying down, mouse", LYING, True),
-               play_script("play, standing up", UPRIGHT), play_script("play, lying down", LYING), turn_script()]
+               play_script("play, standing up", UPRIGHT), play_script("play, lying down", LYING), turn_script(),
+               *back_scripts()]
     failures = static_checks()
     with ThreadPoolExecutor(3) as pool:
         for result in pool.map(Script.run, scripts):

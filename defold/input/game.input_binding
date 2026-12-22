@@ -108,7 +108,7 @@ gamepad_trigger {
 }
 mouse_trigger {
   input: MOUSE_BUTTON_LEFT
-  action: "tap"
+  action: "touch"
 }
 touch_trigger {
   input: TOUCH_MULTI

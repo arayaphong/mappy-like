@@ -73,7 +73,6 @@ function M.run(expect_path)
 	check(json_out.int(42) == "42" and json_out.int(-3) == "-3", "int")
 	check(json_out.bool(true) == "true" and json_out.bool(false) == "false", "bool")
 	check(json_out.num(0 / 0) == "null" and json_out.num(math.huge) == "null", "num of NaN and infinity")
-	require("test.tap_test").run(check)
 	require("test.touch_test").run(check)
 	return checks, failures
 end

@@ -299,11 +299,6 @@ function GameSession:play_scene() return self.play_scene_ end
 function GameSession:test_play_scene() return self.play_scene_ end
 function GameSession:test_name_entry_scene() return self.name_entry_scene_ end
 
--- On the attract screens and the PUSH START screen a tap anywhere counts as Start.
-function GameSession:tap_is_start()
-	return self.mode_ == Mode.Attract or self.mode_ == Mode.Credit
-end
-
 function GameSession:can_pause()
 	return self.mode_ == Mode.Play and not self.play_scene_:is_game_over_phase()
 end

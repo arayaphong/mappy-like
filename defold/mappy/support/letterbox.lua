@@ -16,14 +16,4 @@ function M.rect(win_w, win_h)
 	return numeric.idiv(win_w - vw, 2), numeric.idiv(win_h - vh, 2), vw, vh
 end
 
--- A point of the window, given as fractions of it (0,0 top left), in picture units (0..224,
--- 0..288). Beside the picture the numbers go outside that range. x, y, w, h: where the picture
--- sits, M.rect when left out.
-function M.to_picture(win_w, win_h, fx, fy, x, y, w, h)
-	if not x then
-		x, y, w, h = M.rect(win_w, win_h)
-	end
-	return (fx * win_w - x) / w * kRefW, (fy * win_h - y) / h * kRefH
-end
-
 return M

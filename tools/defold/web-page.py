@@ -21,7 +21,7 @@ PAGE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mappy</title>
-<meta name="claude:search" content="Mappy, a playable platform arcade game with a mouse policeman, cats, doors and trampolines. Tap to start, then play with the on-screen stick, door and menu buttons or the keyboard, with sound. A phone-shaped screen with the pixel-art game on top and its controls below; fills the screen on a real phone. Test build of the web version.">
+<meta name="claude:search" content="Mappy, a playable platform arcade game with a mouse policeman, cats, doors and trampolines. Play with the on-screen stick, door and menu buttons or the keyboard, with sound. A phone-shaped screen with the pixel-art game on top and its controls below; fills the screen on a real phone. Test build of the web version.">
 <style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #2b4c9b; }
@@ -48,7 +48,7 @@ body { display: grid; place-items: center; font: 17px/1.8 system-ui, sans-serif;
 <canvas id="canvas" tabindex="1" width="672" height="864"></canvas>
 <button id="cover"><b id="cover-title">แตะเพื่อเริ่ม</b><br>
 <span class="keys">เดินซ้าย/ขวา: ลูกศร หรือ A D<br>เปิดประตู: Space หรือ Z<br>Start: Enter หรือ 1<br>เมนู Pause: Esc</span>
-<span class="touch">เดินด้วยก้านซ้าย<br>เปิดประตูด้วยปุ่มรูปประตู<br>แตะจอเกมหรือ MENU เพื่อเริ่ม<br>MENU พักเกมระหว่างเล่น แตะเมนูเลือกได้</span></button>
+<span class="touch">เดินด้วยก้านซ้าย<br>เปิดประตูด้วยปุ่มรูปประตู<br>MENU เริ่มเกม และพักเกมระหว่างเล่น<br>ในเมนูเลื่อนด้วยก้าน เลือกด้วยปุ่มประตู</span></button>
 </main>
 @FILES@
 <script>

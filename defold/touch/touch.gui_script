@@ -88,17 +88,6 @@ local function lay_out(self, win_w, win_h)
 	register_button(self, self.menu, "menu")
 end
 
-function on_message(self, message_id)
-	if message_id == hash("show") and not self.shown then
-		self.shown = true
-		for _, node in ipairs(self.all) do
-			gui.set_enabled(node, true)
-		end
-		lay_out(self, window.get_size())
-		msg.post(".", "acquire_input_focus")
-	end
-end
-
 function update(self)
 	if self.shown then
 		local win_w, win_h = window.get_size()
@@ -133,7 +122,7 @@ local function feed(self, action_id, t, is_multi)
 	end
 end
 
-function on_input(self, action_id, action)
+local function take_input(self, action_id, action)
 	if action_id ~= TOUCH and not action.touch then
 		return false
 	end
@@ -150,4 +139,21 @@ function on_input(self, action_id, action)
 	end
 	feed(self, action_id, in_window(action), false)
 	return true
+end
+
+function on_input(self, action_id, action)
+	return take_input(self, action_id, action)
+end
+
+function on_message(self, message_id, message)
+	if message_id == hash("show") and not self.shown then
+		self.shown = true
+		for _, node in ipairs(self.all) do
+			gui.set_enabled(node, true)
+		end
+		lay_out(self, window.get_size())
+		msg.post(".", "acquire_input_focus")
+	elseif message_id == hash("test_input") then -- main/touch_script.lua
+		take_input(self, hash(message.action_id), message.action)
+	end
 end

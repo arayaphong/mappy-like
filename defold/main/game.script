@@ -15,6 +15,7 @@ local run_args = require "main.run_args"
 local Renderer = require "main.drawlist_renderer"
 local controls_lib = require "main.controls"
 local touch = require "main.touch"
+local touch_script = require "main.touch_script"
 local Audio = require "main.audio"
 local headless_runner = require "mappy.app.headless_runner"
 local pause_lib = require "mappy.app.pause_menu"
@@ -168,6 +169,7 @@ function init(self)
 	self.sim_accum = 0.0
 	self.sfx = {}
 	reset_input_state(self)
+	self.touch_script = touch_script.open(args) -- tests only
 	if touch.wanted_at_start() then
 		show_touch_controls()
 	end
@@ -238,6 +240,7 @@ local function game_frame(self, dt)
 		end
 	end
 	self.prev_raw_start1 = curr_keys.start1
+	self.last_keys = curr_keys
 
 	-- Fixed simulation steps, so play is the same at any display rate.
 	if not self.pause_menu:is_open() then
@@ -278,7 +281,11 @@ function update(self, dt)
 	if not self.session then
 		return
 	end
-	if not self.still then
+	if self.touch_script then
+		self.touch_script:play()
+		game_frame(self, kSimStepSec)
+		self.touch_script:note(self.session:mode_name(), self.pause_menu, self.last_keys)
+	elseif not self.still then
 		game_frame(self, dt)
 	end
 	local out = self.draw_list

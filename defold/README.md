@@ -10,6 +10,7 @@ python3 tools/intent-check.py verify --all --program tools/defold/mappy-headless
 python3 tools/defold/progress.py      # สเต็ปที่ตรงแล้ว เทียบกับ 149,745
 MAPPY_DEFOLD_LUAJIT=1 python3 tools/intent-check.py verify idle --program tools/defold/mappy-headless  # รันใน luajit ไม่ต้อง build
 python3 tests/check_defold_pause.py   # ลอจิกเมนู Pause เทียบกับ C++
+python3 tests/check_defold_touch.py   # ปุ่มบนจอสัมผัสในหน้าต่างเกมจริง (ต้องมี xvfb-run)
 python3 tools/defold/still-diff.py --set   # ภาพนิ่ง 34 ภาพเทียบกับ reimpl/mappy --dump-frames (ต้องมี Xvfb)
 /opt/defold/dmengine defold/build/default/game.projectc   # เล่นในหน้าต่าง
 make test-defold                      # ด่านตรวจทั้งหมด (ราว 2–3 นาที)

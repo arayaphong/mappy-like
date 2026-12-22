@@ -24,8 +24,8 @@ test-intent: reimpl
 	python3 tools/intent-check.py verify --all
 
 # The Defold port (branch defold, docs/defold-port-plan.md): needs tools/defold/setup-defold.sh.
-# The still pictures need a display server to draw into, so they run only where xvfb-run and
-# ImageMagick's import exist.
+# The still pictures and the on-screen controls need a display server to draw into, so they run
+# only where xvfb-run (and, for the pictures, ImageMagick's import) exists.
 test-defold: reimpl
 	tools/defold/build.sh
 	python3 tests/check_defold_support.py
@@ -38,6 +38,11 @@ test-defold: reimpl
 	    python3 tools/defold/still-diff.py --set; \
 	else \
 	    echo "test-defold: still pictures skipped (needs xvfb-run and ImageMagick import)"; \
+	fi
+	@if command -v xvfb-run >/dev/null; then \
+	    python3 tests/check_defold_touch.py --no-build; \
+	else \
+	    echo "test-defold: on-screen controls skipped (needs xvfb-run)"; \
 	fi
 
 mame: $(MAME_DIR)/makefile

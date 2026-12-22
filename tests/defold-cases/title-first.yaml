@@ -1,0 +1,4 @@
+name: title-first
+divergence: D001
+purpose: the game opens on the title at step 0 (no sprite test, no RAM/ROM check) and goes on to starring
+steps: 0-400

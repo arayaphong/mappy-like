@@ -4,6 +4,11 @@ and runs the test-runner build (defold/build/headless/) in dmengine_headless.
 
     tools/defold/mappy-headless --headless N [--input FILE] [--trace-intent FILE]
         [--trace-state FILE] [--cat-choices FILE] [--assets DIR] [--round N] [--scene NAME]
+        [--game-start]
+
+A run starts with the start-up check scenes, as reimpl/mappy does, so its steps count like the
+baselines'. The real game has no such scenes and opens on the title (defold/divergences.yaml,
+D001): --game-start starts the run the way the game does.
 
 MAPPY_TEST_POKE and MAPPY_TEST_SUBSTEPS are passed on from the environment. The options go to
 the engine in a run-arguments file (key<TAB>value lines) named by --config=mappy.args_file.
@@ -52,6 +57,7 @@ def die(message):
 
 def parse(argv):
     args = {}
+    game_start = False
     i = 0
     while i < len(argv):
         opt = argv[i]
@@ -60,6 +66,10 @@ def parse(argv):
             sys.exit(0)
         if opt in UNSUPPORTED:
             die(f"{opt}: {UNSUPPORTED[opt]}")
+        if opt == "--game-start":
+            game_start = True
+            i += 1
+            continue
         if opt not in OPTIONS:
             die(f"unknown option {opt}")
         if i + 1 >= len(argv):
@@ -79,6 +89,8 @@ def parse(argv):
         i += 2
     if "headless" not in args and "unit_tests" not in args and "pause_seq" not in args:
         die("--headless N is required (the windowed game runs from the Defold editor or dmengine)")
+    if not game_start:
+        args["boot_scenes"] = "1"
     return args
 
 

@@ -71,14 +71,16 @@ def load_defold_cases():
 
 
 def run_defold_case(case, program=PROGRAM):
-    """(spec, frames) of a Defold case, like intent_baseline.run_case_intent does for tests/cases/."""
+    """(spec, frames) of a Defold case, like intent_baseline.run_case_intent does for tests/cases/,
+    but started the way the real game starts (--game-start)."""
     a, b = case["segments"][0]
     with tempfile.TemporaryDirectory(prefix=f"defold-case-{case['name']}-") as tmp:
         tmp = Path(tmp)
         inputs = tmp / "in.txt"
         trace = tmp / "intent.jsonl"
         inputs.write_text("".join(f"{line}\n" for _, line in case["events"]))
-        cmd = [str(program), "--headless", str(b + 1), "--trace-intent", str(trace), "--input", str(inputs)]
+        cmd = [str(program), "--headless", str(b + 1), "--game-start",
+               "--trace-intent", str(trace), "--input", str(inputs)]
         if case.get("round"):
             cmd += ["--round", str(case["round"])]
         if case.get("scene"):

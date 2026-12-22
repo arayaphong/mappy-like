@@ -160,7 +160,8 @@ def defold_picture(run, step, pause, tmp):
     args = tmp / "args.tsv"
     for stale in (ready, out):
         stale.unlink(missing_ok=True)
-    lines = [("still_step", step), ("still_ready", ready), ("input", run.input), ("assets", ROOT / "assets")]
+    lines = [("still_step", step), ("still_ready", ready), ("input", run.input), ("assets", ROOT / "assets"),
+             ("boot_scenes", 1)]  # steps count from reimpl's start, not the game's (divergence D001)
     if run.cat_choices:
         lines.append(("cat_choices", run.cat_choices))
     if run.round:

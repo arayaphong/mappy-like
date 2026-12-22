@@ -632,7 +632,7 @@ function M.open_session(opts, start_round)
 		return nil, err
 	end
 	local session = GameSession.new()
-	ok, err = session:init(opts.assets or "assets")
+	ok, err = session:init(opts.assets or "assets", opts.boot_scenes ~= nil)
 	if not ok then
 		return nil, err
 	end
@@ -687,7 +687,7 @@ function M.advance(ctx, step, before_step)
 end
 
 -- opts: the run arguments (string values): headless, input, trace_state, trace_intent, scene,
--- round, cat_choices, assets, poke, substeps. Returns the exit status and, on failure, the error.
+-- round, cat_choices, assets, poke, substeps, boot_scenes. Returns the exit status and, on failure, the error.
 function M.run(opts)
 	-- app/cli_options.cpp checks.
 	local steps = whole_int(opts.headless)

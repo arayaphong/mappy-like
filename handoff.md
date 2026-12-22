@@ -19,6 +19,29 @@
 
 ## บันทึก
 
+### 2026-12-22: D001 เปิดเกม Defold มาเจอ title เลย (รอเจ้าของงานยอมรับ ยังไม่ล็อก)
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `f8ff91e`) commit ก่อนล็อกเพราะ stop hook ให้ commit งานที่ค้าง ล็อกจะตามมาใน commit ถัดไปหลังเจ้าของงานยอมรับ
+**ทำอะไรไป**
+- เจ้าของงานขอตัดหน้าทดสอบ sprite และหน้าเช็ค RAM/ROM ให้เปิดมาเจอ title: `attract_sequence.lua` ไม่ใส่สองฉากนี้ในเกมจริงแล้ว
+- โค้ดของสองฉากยังอยู่ ใช้เฉพาะรันที่เทียบกับ baseline (`boot_scenes` ซึ่ง `mappy-headless` และ `still-diff.py` ใส่ให้เอง) เพื่อให้เลขสเต็ปของ 57 เคสยังตรงกับ `tests/intent/`
+- `mappy-headless --game-start` เริ่มแบบเกมจริง และ Defold case ทุกเคสใช้แบบนี้
+- `sync-assets.py` ไม่ใส่ `boot_sprite_test.tsv` ในเกมแล้ว
+- ลงทะเบียน `D001` และเขียน Defold case `title-first`, `title-first-start`
+**ตรวจแล้ว**
+- เกมเริ่มแบบใหม่ตรงกับ `reimpl/mappy --scene title` ทั้ง 6,000 สเต็ป
+- ล็อกชั่วคราวแล้ว `make test-defold` exit 0 (57 เคสตรง, 2 Defold case ตรงล็อก, ภาพนิ่ง 34/34) จากนั้นแก้ช่วงสเต็ปของ `title-first-start` เป็น 0-600 ให้ไปถึง story และ play จริง แล้วลบล็อกทดลอง
+- ใส่หน้าเช็คเครื่องกลับชั่วคราว: Defold case ทั้งสองล้มที่สเต็ป 0
+- เปิด bundle Linux ใต้ Xvfb: ภาพแรกที่จับได้เป็น title
+**ยังไม่เสร็จ**
+- `make test-defold` จะล้มว่า `not locked` จนกว่าจะล็อก
+**ข้อควรรู้**
+- `--scene boot-sprite-test` และ `--scene boot-self-test` ใช้ได้เฉพาะรันที่ไม่มี `--game-start`
+**งานถัดไป**
+- เมื่อเจ้าของงานยอมรับ: `python3 tools/defold/lock.py --entry D001`, `make test-defold`, commit และ push
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-22, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-22: ล็อก (เทสกันพัง) ของการเปลี่ยนเกม Defold ที่เจ้าของงานยอมรับ
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `8187066`)

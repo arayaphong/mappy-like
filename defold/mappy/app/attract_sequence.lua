@@ -28,14 +28,19 @@ function M.join(dir, ...)
 end
 
 -- Fills sequence (a SceneSequence). Returns true, or false and the error text.
-function M.build_attract_sequence(assets_dir, sequence)
-	local sprite_test = SpriteTestScene.new()
-	local ok, err = sprite_test:load(M.join(assets_dir, "data", "boot_sprite_test.tsv"))
-	if not ok then
-		return false, err .. " (run `python3 tools/asset-rip.py` first)"
+-- The game opens on the title (defold/divergences.yaml, D001). with_boot_scenes puts the two
+-- start-up check scenes of the original before it: only the runs compared with the baseline ask
+-- for them, so that their steps count from the same start.
+function M.build_attract_sequence(assets_dir, sequence, with_boot_scenes)
+	if with_boot_scenes then
+		local sprite_test = SpriteTestScene.new()
+		local ok, err = sprite_test:load(M.join(assets_dir, "data", "boot_sprite_test.tsv"))
+		if not ok then
+			return false, err .. " (run `python3 tools/asset-rip.py` first)"
+		end
+		sequence:add_scene(sprite_test)
+		sequence:add_scene(BootSelfTestScene.new())
 	end
-	sequence:add_scene(sprite_test)
-	sequence:add_scene(BootSelfTestScene.new())
 	sequence:add_scene(TitleScene.new())
 	sequence:add_scene(StarringScene.new())
 	sequence:add_scene(HowtoScene.new())

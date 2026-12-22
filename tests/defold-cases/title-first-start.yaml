@@ -1,0 +1,9 @@
+name: title-first-start
+divergence: D001
+purpose: Start works from the first moments of the title - PUSH START screen, then the story (step 203) and play (step 462)
+steps: 0-600
+inputs:
+  - "5 start1 press"
+  - "10 start1 release"
+  - "200 start1 press"
+  - "205 start1 release"

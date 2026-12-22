@@ -92,4 +92,8 @@
 
 ## รายการ
 
-ดูใน `defold/divergences.yaml` ตอนเริ่มใช้ยังว่าง (`divergences: []`) คือเกม Defold ยังตรงกับ baseline ทุกข้อ
+ดูใน `defold/divergences.yaml` รายการแรกคือ `D001` (เปิดเกมมาเจอ title เลย)
+
+`D001` ทำให้จุดเริ่มของเกมต่างจาก baseline ทุกเคสที่เทียบกับ baseline จึงยังเริ่มด้วยหน้าเช็คเครื่องเหมือน `reimpl/` เพื่อให้เลขสเต็ปตรงกัน:
+- `tools/defold/mappy-headless` และ `still-diff.py` ใส่ `boot_scenes` ให้เอง
+- `mappy-headless --game-start` และ Defold case ทุกเคส เริ่มแบบเกมจริง คือสเต็ป 0 อยู่ที่ title

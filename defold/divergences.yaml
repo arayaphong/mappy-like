@@ -40,4 +40,14 @@
 #     still: [play-1695]
 #     other: transition matrix unchanged
 
-divergences: []
+divergences:
+  - id: D001
+    date: 2026-12-22
+    title: เปิดเกมมาเจอหน้า title เลย ไม่มีหน้าทดสอบ sprite และหน้าเช็ค RAM/ROM
+    why: เจ้าของงานอยากให้เปิดมาแล้วเป็น title แรกเลย
+    files: [defold/mappy/app/attract_sequence.lua, defold/mappy/app/game_session.lua]
+    other: >-
+      tests/cases/, the still pictures, the transition matrix and the schema check still run with
+      the start-up scenes (mappy-headless without --game-start), so their steps count like the
+      baselines' and none of them differs. The real start is locked by the Defold cases
+      title-first and title-first-start.

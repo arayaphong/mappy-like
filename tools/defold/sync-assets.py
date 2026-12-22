@@ -207,7 +207,7 @@ def build():
     return len(images), len(glyphs), n_sounds, (ATLAS_W, height), changed or sounds_changed or data_changed
 
 
-DATA_FILES = ("boot_sprite_test.tsv", "demo_cat_decisions.tsv", "demo_play_inputs.tsv")
+DATA_FILES = ("demo_cat_decisions.tsv", "demo_play_inputs.tsv")
 
 
 def build_data():
@@ -217,6 +217,10 @@ def build_data():
     paths = [ROOT / "assets" / "data" / name for name in DATA_FILES]
     check_digests(paths)
     changed = False
+    for stale in sorted((OUT / "data").glob("*")) if (OUT / "data").exists() else []:
+        if stale.name not in DATA_FILES:
+            stale.unlink()
+            changed = True
     for path in paths:
         changed |= write_if_changed(OUT / "data" / path.name, path.read_bytes())
     return changed

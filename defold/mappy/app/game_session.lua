@@ -38,9 +38,9 @@ function GameSession.new()
 	}, GameSession)
 end
 
--- Returns true, or false and the error text.
-function GameSession:init(assets_dir)
-	local ok, err = attract_sequence.build_attract_sequence(assets_dir, self.attract_)
+-- with_boot_scenes: see attract_sequence.lua. Returns true, or false and the error text.
+function GameSession:init(assets_dir, with_boot_scenes)
+	local ok, err = attract_sequence.build_attract_sequence(assets_dir, self.attract_, with_boot_scenes)
 	if not ok then
 		return false, err
 	end

@@ -15,7 +15,7 @@ one copy in Git), so this tool makes the derived files the Defold project reads:
                                      game's "NAME" and "loop:NAME" commands (main/audio.lua)
     defold/generated/data/*.tsv      copies of the data files of assets/data/ the game reads,
                                      bundled through custom_resources in game.project
-    defold/generated/icon/           the app icon, Mappy from assets/sprites/mappy.png on yellow:
+    defold/generated/icon/           the app icon, defold/icon/police_mouse.png on light blue:
                                      Android's sizes, mappy.ico (Windows), mappy.icns (macOS)
     defold/generated/bundle/         files for the Android package (bundle_resources): the adaptive
                                      icon, which each phone cuts to its own shape
@@ -35,7 +35,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets"
@@ -209,12 +209,13 @@ def build():
     changed |= write_if_changed(OUT / "atlas_map.lua", ("\n".join(lines) + "\n").encode())
     n_sounds, sounds_changed = build_audio()
     data_changed = build_data()
-    data_changed |= build_icons(images["sprites/mappy"])
+    data_changed |= build_icons()
     return len(images), len(glyphs), n_sounds, (ATLAS_W, height), changed or sounds_changed or data_changed
 
 
-ICON_BACK = "#FFCC33"
-ICON_FRAME = 4                                # Mappy facing the player
+ICON = ROOT / "defold" / "icon" / "police_mouse.png"   # 1024x1024, from the owner; clear background
+ICON_BACK = "#8FD3F4"
+ICON_CIRCLE = (512, 484, 597)                 # the smallest circle around the figure: x, y, radius
 ANDROID_ICON_SIZES = (36, 48, 72, 96, 144, 192)
 ADAPTIVE_ICON = """<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -239,17 +240,27 @@ def ico(images):
     return struct.pack("<HHH", 0, 1, len(images)) + entries + blobs
 
 
-def build_icons(sheet):
-    mappy = sheet.crop((ICON_FRAME * 16, 0, ICON_FRAME * 16 + 16, 16))
+def build_icons():
+    figure = Image.open(ICON).convert("RGBA")
+    # The picture was cut out of a green background: no pixel may be greener than it is red or blue.
+    red, green, blue, alpha = figure.split()
+    green = ImageChops.darker(green, ImageChops.lighter(red, blue))
+    figure = Image.merge("RGBA", (red, green, blue, alpha))
 
-    # Android's adaptive icon: 432 pixels at the largest density, of which a phone shows at most
-    # the middle 288 and always the middle circle of 264.
-    front = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
-    front.paste(mappy.resize((224, 224), Image.NEAREST), (104, 104))
-    # The plain icon: what a phone shows, with rounded corners. Drawn large and scaled down.
-    tile = Image.new("RGBA", (432, 432), ICON_BACK)
+    # Android's adaptive icon is 432 pixels at the largest density, of which a phone shows at most
+    # the middle 288 and always the middle circle of 264, where the whole figure goes. Drawn here
+    # at four times that.
+    big = 4 * 432
+    scale = 4 * 132 / ICON_CIRCLE[2]
+    size = round(figure.width * scale)
+    figure = figure.resize((size, size), Image.LANCZOS)
+    front = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    front.paste(figure, (round(big / 2 - ICON_CIRCLE[0] * scale), round(big / 2 - ICON_CIRCLE[1] * scale)))
+    # The plain icon: what a phone shows, with rounded corners.
+    tile = Image.new("RGBA", front.size, ICON_BACK)
     tile.alpha_composite(front)
-    tile = tile.crop((72, 72, 360, 360)).resize((1152, 1152), Image.NEAREST)
+    tile = tile.crop((4 * 72, 4 * 72, 4 * 360, 4 * 360))
+    front = front.resize((432, 432), Image.LANCZOS)
     corners = Image.new("L", tile.size, 0)
     ImageDraw.Draw(corners).rounded_rectangle((0, 0, 1151, 1151), 230, fill=255)
     tile.putalpha(corners)

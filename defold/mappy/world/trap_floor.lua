@@ -108,7 +108,7 @@ function TrapFloor:emit_draw(out, cam)
 	for i = 0, 1 do
 		local sx = cam:world_to_screen_x((self.column_ + i) * kPanelW)
 		if not (sx + kPanelW <= 0.0 or sx >= kRefW) then
-			local cmd = draw_commands.image_cmd()
+			local cmd = draw_commands.image_cmd(out)
 			cmd.image = "house/trap_floor"
 			cmd.frame_index = frame
 			cmd.frame_w = 8

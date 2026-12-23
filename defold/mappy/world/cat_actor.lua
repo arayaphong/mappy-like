@@ -1545,7 +1545,7 @@ function CatActor:emit_draw(out, cam)
 	if self.surprise_sec_ > kSimStepSec + 1e-9 and self.surprise_sec_ <= kGoroSurpriseSec + 1e-9 then
 		local sign_sx = cam:sprite_to_screen_x(self.sign_wx_)
 		if sign_sx + 16.0 > 0.0 and sign_sx < kRefW then
-			local sign = draw_commands.image_cmd()
+			local sign = draw_commands.image_cmd(out)
 			sign.image = "sprites/goro"
 			sign.frame_index = (st == "idle") and kGoroSignFrame or kGoroSignWalkFrame
 			sign.frame_w = 16
@@ -1574,7 +1574,7 @@ function CatActor:emit_draw(out, cam)
 	else
 		flip = self.facing_right_
 	end
-	local cmd = draw_commands.image_cmd()
+	local cmd = draw_commands.image_cmd(out)
 	cmd.image = (self.kind_ == "goro") and "sprites/goro" or "sprites/meowky"
 	cmd.frame_index = frame
 	cmd.frame_w = 16

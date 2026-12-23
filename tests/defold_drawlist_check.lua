@@ -223,8 +223,37 @@ local function check_refresh()
 end
 check_refresh()
 
+-- D014: a reused slot must forget crop/flip information, while other pictures
+-- and standalone commands stay independent. Clearing twice is common in scenes.
+local function check_storage()
+	local a, b = dc.reusable_draw_list(), dc.reusable_draw_list()
+	local slot = dc.image_cmd(a)
+	local layer = a.bg_images
+	layer[1] = slot
+	for key, value in pairs(slot) do
+		slot[key] = type(value) == "boolean" and true or 17
+	end
+	local other = dc.image_cmd(b)
+	other.image = "other"
+	assert(dc.image_cmd(a) ~= slot)
+	dc.clear(a)
+	dc.clear(a)
+	assert(a.bg_images == layer and #layer == 0)
+	local reused = dc.image_cmd(a)
+	assert(reused == slot and other.image == "other")
+	for key, value in pairs(dc.image_cmd()) do assert(reused[key] == value, key) end
+	local r, mesh = Renderer.new(URLS), {}
+	a.fg_texts[1] = dc.text_cmd("LONG TEXT")
+	draw(r, mesh, a, 1)
+	a.fg_texts[1].text = "∞"
+	draw(r, mesh, a, 1)
+	assert(r.batches.main.count == 6, "no trailing glyphs after a shorter UTF-8 string")
+end
+check_storage()
+
 local PauseMenu = require("mappy.app.pause_menu").PauseMenu
 local renderer, kept = Renderer.new(URLS), {}
+local list = dc.reusable_draw_list()
 -- From the title through how-to and demo; a normal round, a bonus round and a late round. The pause
 -- menu opens and closes over some of the pictures.
 for _, run in ipairs({ { round = 1, last = 5900 }, { round = 1, scene = "play", last = 1500 },
@@ -235,7 +264,7 @@ for _, run in ipairs({ { round = 1, last = 5900 }, { round = 1, scene = "play", 
 		headless_runner.advance(ctx, step)
 		ctx.session:drain_sfx({})
 		if step % 5 == 0 then
-			local list = dc.frame_draw_list()
+			dc.clear(list)
 			ctx.session:collect_draw_commands(list)
 			if step % 100 >= 90 then
 				local menu = PauseMenu.new()

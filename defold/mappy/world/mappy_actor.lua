@@ -2,6 +2,7 @@
 -- doors, ledge hops, trampoline dips and rises, ceiling and wall rebounds, landings).
 -- State is the C++ state_name text ("hidden", "on_floor", ...). shaft_idx_ is 0-based.
 
+local event_queue = require "mappy.core.event_queue"
 local constants = require "mappy.core.constants"
 local control_events = require "mappy.core.control_events"
 local draw_commands = require "mappy.core.draw_commands"
@@ -957,10 +958,7 @@ function MappyActor:thrown_lead_wx()
 end
 
 function MappyActor:drain_rumble(out)
-	for _, ev in ipairs(self.pending_rumble_) do
-		out[#out + 1] = ev
-	end
-	self.pending_rumble_ = {}
+	event_queue.drain(self.pending_rumble_, out)
 end
 
 function MappyActor:begin_door_knock()
@@ -1115,7 +1113,7 @@ function MappyActor:emit_draw(out, cam)
 	if sx + 16.0 <= 0.0 or sx >= kRefW then
 		return
 	end
-	local cmd = draw_commands.image_cmd()
+	local cmd = draw_commands.image_cmd(out)
 	cmd.image = "sprites/mappy"
 	cmd.frame_index = sp
 	cmd.frame_w = 16

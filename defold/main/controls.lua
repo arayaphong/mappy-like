@@ -110,8 +110,8 @@ local function action_held(self, name)
 	return self.held[name] == true or tapped == true
 end
 
-local function evaluate_device(self, bindings)
-	local out = { controls = ce.control_state(), quit = false, menu_up = false, menu_down = false }
+local function evaluate_device(self, bindings, out)
+	out = out or { controls = ce.control_state() }
 	for _, fn in ipairs(FUNCTIONS) do
 		local on = false
 		for _, name in ipairs(bindings[fn] or {}) do
@@ -128,8 +128,8 @@ local function evaluate_device(self, bindings)
 end
 
 -- Returns keyboard and gamepad evaluations, each { controls, quit, menu_up, menu_down }.
-function Controls:evaluate()
-	return evaluate_device(self, M.BINDINGS.keyboard), evaluate_device(self, M.BINDINGS.gamepad)
+function Controls:evaluate(kb, joy)
+	return evaluate_device(self, M.BINDINGS.keyboard, kb), evaluate_device(self, M.BINDINGS.gamepad, joy)
 end
 
 return M

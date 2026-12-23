@@ -49,6 +49,40 @@ for _, key in ipairs({ "key_space", "pad_a", "key_enter", "pad_start" }) do
 	check_action(key, start, 1, true)
 end
 
+-- D014: drive three simulation steps together, then one at rest. Both event
+-- buffers must arrive empty at each drain and both buttons must clear.
+local function check_reuse()
+	local queue = require "mappy.core.event_queue"
+	local ticks, sounds, vibrations = 0, {}, 0
+	local pending, pulses = { "a", "b" }, { 0 }
+	vibrate = { start = function() vibrations = vibrations + 1 end }
+	local state = {
+		sim_accum = 0, prev_keys = ce.control_state(), controls = controls.new(),
+		draw_list = dc.reusable_draw_list(), pause_menu = { is_open = no, append_draw_commands = noop },
+		audio = { dispatch = function(_, cmd) table.insert(sounds, cmd) end },
+		renderer = { frame = noop },
+		session = { in_attract_mode = no, should_start_open_pause = no, is_attract_cycle_finished = no,
+			collect_draw_commands = noop,
+			step = function(_, _, ev)
+				ticks = ticks + 1
+				assert(ev.p1_input.move_x == (ticks <= 3 and -1 or 0))
+				assert(ev.p1_input.action_door == (ticks == 1))
+			end,
+			drain_sfx = function(_, out) assert(#out == 0) queue.drain(pending, out) end,
+			drain_rumble = function(_, out) assert(#out == 0) queue.drain(pulses, out) end },
+	}
+	state.controls:on_input("key_left", true, false)
+	state.controls:on_input("pad_a", true, false)
+	game.update(state, 3 * step)
+	assert(ticks == 3)
+	state.controls:on_input("key_left", false, true)
+	state.controls:on_input("pad_a", false, true)
+	game.update(state, step)
+	assert(ticks == 4 and table.concat(sounds) == "ab" and vibrations == 1)
+	vibrate = nil
+end
+check_reuse()
+
 -- Use window pixels for GUI units. The bottom strip stops accepting taps
 -- even though the picture origin and scale remain unchanged.
 local bottom = 0

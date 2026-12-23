@@ -1,6 +1,7 @@
 -- Port of reimpl/src/scenes/credit_scene.hpp / credit_scene.cpp: the "PUSH START BUTTON" screen
 -- and the player-start countdown.
 
+local event_queue = require "mappy.core.event_queue"
 local constants = require "mappy.core.constants"
 local dc = require "mappy.core.draw_commands"
 local hud_lib = require "mappy.core.hud"
@@ -200,10 +201,7 @@ function CreditScene:collect_draw_commands(out)
 end
 
 function CreditScene:drain_sfx(out)
-	for _, s in ipairs(self.pending_sfx_) do
-		out[#out + 1] = s
-	end
-	self.pending_sfx_ = {}
+	event_queue.drain(self.pending_sfx_, out)
 end
 
 return CreditScene

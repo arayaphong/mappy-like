@@ -1,6 +1,5 @@
 -- Port of reimpl/src/core/draw_commands.hpp: the engine-agnostic draw list one step produces.
--- Every command is a fresh table (C++ copies these structs by value), made by the functions here
--- with the same defaults as the C++ member initializers.
+-- Snapshot lists own fresh commands. The window can reuse storage until the next clear.
 
 local M = {}
 
@@ -20,20 +19,27 @@ end
 
 -- ImageDrawCmd: a whole image of assets/<image>.png, or one strip piece of it when frame_w > 0.
 -- Coordinates are fractions of the 224x288 picture; rel_w / rel_h <= 0 means the image's own size.
-function M.image_cmd()
-	return {
-		image = "",
-		frame_index = 0,
-		frame_w = 0,
-		src_h = 0,
-		src_y = 0,
-		rel_x = 0.0,
-		rel_y = 0.0,
-		rel_w = 0.0,
-		rel_h = 0.0,
-		flip_h = false,
-		flip_v = false,
-	}
+-- Keep private storage out of serialized commands. Each window list owns its pool.
+local pools = setmetatable({}, { __mode = "k" })
+
+function M.image_cmd(list)
+	local pool = pools[list]
+	local cmd
+	if pool then
+		pool.used = pool.used + 1
+		cmd = pool[pool.used]
+		if not cmd then
+			cmd = {}
+			pool[pool.used] = cmd
+		end
+	else
+		cmd = {}
+	end
+	cmd.image = ""
+	cmd.frame_index, cmd.frame_w, cmd.src_h, cmd.src_y = 0, 0, 0, 0
+	cmd.rel_x, cmd.rel_y, cmd.rel_w, cmd.rel_h = 0, 0, 0, 0
+	cmd.flip_h, cmd.flip_v = false, false
+	return cmd
 end
 
 -- RectDrawCmd.
@@ -80,10 +86,23 @@ function M.frame_draw_list()
 	return out
 end
 
--- FrameDrawList::clear (keeps the same table, like the C++ object).
+-- Only use this for a scratch picture. Clearing invalidates all its borrowed commands.
+function M.reusable_draw_list()
+	local list = M.frame_draw_list()
+	pools[list] = { used = 0 }
+	return list
+end
+
 function M.clear(list)
+	local pool = pools[list]
+	if pool then pool.used = 0 end
 	for _, name in ipairs(M.LAYERS) do
-		list[name] = {}
+		if pool then
+			local layer = list[name]
+			for i = #layer, 1, -1 do layer[i] = nil end
+		else
+			list[name] = {}
+		end
 	end
 end
 

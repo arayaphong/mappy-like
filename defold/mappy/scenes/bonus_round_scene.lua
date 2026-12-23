@@ -2,6 +2,7 @@
 -- (rounds 3, 7, 11, 15, ...): intro card, the trampoline course with 15 red balloons and Goro's
 -- balloon, Goro's run, and the EARNINGS tally. Phases are the C++ phase_name() text.
 
+local event_queue = require "mappy.core.event_queue"
 local constants = require "mappy.core.constants"
 local dc = require "mappy.core.draw_commands"
 local hud_lib = require "mappy.core.hud"
@@ -880,7 +881,7 @@ function BonusRoundScene:advance_phase(remaining)
 end
 
 local function sprite(out, image, frame_index, frame_w, x, y)
-	local cmd = dc.image_cmd()
+	local cmd = dc.image_cmd(out)
 	cmd.image = image
 	cmd.frame_index = frame_index
 	cmd.frame_w = frame_w
@@ -983,17 +984,11 @@ function BonusRoundScene:select_mappy_sprite()
 end
 
 function BonusRoundScene:drain_sfx(out)
-	for _, sfx in ipairs(self.pending_sfx_) do
-		out[#out + 1] = sfx
-	end
-	self.pending_sfx_ = {}
+	event_queue.drain(self.pending_sfx_, out)
 end
 
 function BonusRoundScene:drain_rumble(out)
-	for _, ev in ipairs(self.pending_rumble_) do
-		out[#out + 1] = ev
-	end
-	self.pending_rumble_ = {}
+	event_queue.drain(self.pending_rumble_, out)
 end
 
 function BonusRoundScene:balloons_remaining()
@@ -1058,7 +1053,7 @@ function BonusRoundScene:collect_draw_commands(out)
 		return
 	end
 	if not sprites_only then
-		local stage_bg = dc.image_cmd()
+		local stage_bg = dc.image_cmd(out)
 		stage_bg.image = "house/bonus_stage"
 		stage_bg.rel_x = -cam:scroll_rel_x()
 		stage_bg.rel_y = 16.0 / kRefH
@@ -1080,7 +1075,7 @@ function BonusRoundScene:collect_draw_commands(out)
 	local msx = self.mappy_wx_ + kActorDrawDx - mappy_scroll
 	local mappy_held_hidden = p == "bonus_pre_start" and t + kTimeEpsilon < kPreStartMappyShownSec
 	if not mappy_held_hidden and msx + 16.0 > 0.0 and msx < kRefW then
-		local cmd = dc.image_cmd()
+		local cmd = dc.image_cmd(out)
 		cmd.image = "sprites/mappy"
 		cmd.frame_index = self:select_mappy_sprite()
 		cmd.frame_w = 16
@@ -1093,7 +1088,7 @@ function BonusRoundScene:collect_draw_commands(out)
 	if p == "bonus_playing" or p == "bonus_goro_reveal" or p == "bonus_end_pause" or (sprites_only and self.goro_popped_) then
 		local gsx = cam:sprite_to_screen_x(self.goro_wx_ + kBalloonDrawDx)
 		if gsx + 16.0 > 0.0 and gsx < kRefW then
-			local cmd = dc.image_cmd()
+			local cmd = dc.image_cmd(out)
 			cmd.image = "sprites/goro"
 			if p == "bonus_playing" or (p == "bonus_goro_reveal" and self.goro_step_ < 2) then
 				cmd.frame_index = 8
@@ -1114,7 +1109,7 @@ function BonusRoundScene:collect_draw_commands(out)
 			local sx = cam:sprite_to_screen_x(b.wx + kBalloonDrawDx)
 			local cull_w = b.is_goro and 19.0 or 16.0
 			if not (sx + cull_w <= 0.0 or sx >= kRefW) then
-				local cmd = dc.image_cmd()
+				local cmd = dc.image_cmd(out)
 				cmd.image = b.is_goro and "sprites/balloon_goro" or "sprites/balloon_red"
 				cmd.frame_index = b.is_goro and bob or bxor(bob, b.first_frame)
 				cmd.frame_w = b.is_goro and 32 or 16

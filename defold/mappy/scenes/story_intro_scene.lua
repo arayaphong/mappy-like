@@ -1,6 +1,7 @@
 -- Port of reimpl/src/scenes/story_intro_scene.hpp / story_intro_scene.cpp: the game-start story
 -- parade ("NOW ON TO THE STORY / PLAYER 1  READY!").
 
+local event_queue = require "mappy.core.event_queue"
 local constants = require "mappy.core.constants"
 local dc = require "mappy.core.draw_commands"
 local hud_lib = require "mappy.core.hud"
@@ -105,10 +106,7 @@ function StoryIntroScene:collect_draw_commands(out)
 end
 
 function StoryIntroScene:drain_sfx(out)
-	for _, s in ipairs(self.pending_sfx_) do
-		out[#out + 1] = s
-	end
-	self.pending_sfx_ = {}
+	event_queue.drain(self.pending_sfx_, out)
 end
 
 return StoryIntroScene

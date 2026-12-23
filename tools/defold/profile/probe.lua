@@ -26,9 +26,9 @@ local function report(self)
 		local color = highlight and dc.rgb(0, 255, 255) or dc.rgb()
 		local x = math.floor((224 - #text * 8) / 2)
 		table.insert(list.fg_texts, dc.text_cmd(text, x / 224, y / 288, color))
-		print("D012 " .. text)
+		print("D014 " .. text)
 	end
-	line(12, "D012  /  12 SEC EACH", true)
+	line(12, "D014  /  12 SEC EACH", true)
 	line(36, "         R1    B3    R8", true)
 	local function row(y, label, key, fmt)
 		local f = "%-7s" .. fmt .. fmt .. fmt

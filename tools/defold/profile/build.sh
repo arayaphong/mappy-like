@@ -10,8 +10,8 @@ mkdir -p "$out"
 stage=$(mktemp -d "$out/project.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 cp -r defold/{game.project,android,generated,icon,input,main,mappy,render,touch,vendor} "$stage/"
-sed -i 's/^title = Mappy$/title = Mappy D012/;s/^package = com.mappylike.game$/package = com.mappylike.game.profile/;s/^touch_controls = 0$/touch_controls = 1/' "$stage/game.project"
-grep -qx 'package = com.mappylike.game.profile' "$stage/game.project"
+sed -i 's/^title = Mappy$/title = Mappy D014/;s/^package = com.mappylike.game$/package = com.mappylike.game.profile.d014/;s/^touch_controls = 0$/touch_controls = 1/' "$stage/game.project"
+grep -qx 'package = com.mappylike.game.profile.d014' "$stage/game.project"
 cat tools/defold/profile/probe.lua >> "$stage/main/game.script"
 printf "\nfunction on_input() return true end\n" >> "$stage/touch/touch.gui_script"
 case "${1:-android}" in

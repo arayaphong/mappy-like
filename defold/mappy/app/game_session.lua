@@ -2,6 +2,7 @@
 -- between the attract sequence, the PUSH START screen, the story, play and the name entry.
 -- Every scene it drives is the full port (the phase 1 stand-ins were removed in phase 4).
 
+local event_queue = require "mappy.core.event_queue"
 local SceneSequence = require("mappy.core.scene").SceneSequence
 local numeric = require "mappy.support.numeric"
 local attract_sequence = require "mappy.app.attract_sequence"
@@ -262,10 +263,7 @@ function GameSession:drain_sfx(out)
 	self.story_intro_scene_:drain_sfx(out)
 	self.play_scene_:drain_sfx(out)
 	self.name_entry_scene_:drain_sfx(out)
-	for _, sfx in ipairs(self.pending_sfx_) do
-		out[#out + 1] = sfx
-	end
-	self.pending_sfx_ = {}
+	event_queue.drain(self.pending_sfx_, out)
 end
 
 function GameSession:drain_rumble(out)
@@ -273,7 +271,7 @@ function GameSession:drain_rumble(out)
 		self.play_scene_:drain_rumble(out)
 		return
 	end
-	self.play_scene_:drain_rumble({})
+	self.play_scene_:drain_rumble(nil)
 end
 
 function GameSession:is_attract_cycle_finished()

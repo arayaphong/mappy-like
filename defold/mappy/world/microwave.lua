@@ -209,7 +209,7 @@ function MicrowaveBeam:emit_draw(out, cam)
 		local sx = cam:sprite_to_screen_x(self.wx_)
 		if sx + 16.0 > 0.0 and sx < kRefW then
 			local age_steps = trunc(floor(self.age_sec_ / kSimStepSec + 1e-6))
-			local cmd = draw_commands.image_cmd()
+			local cmd = draw_commands.image_cmd(out)
 			cmd.image = "sprites/microwave"
 			cmd.frame_index = imod(idiv(age_steps, 4), 3)
 			cmd.frame_w = 16
@@ -228,7 +228,7 @@ function MicrowaveBeam:emit_draw(out, cam)
 			if sx + 16.0 <= 0.0 or sx >= kRefW then
 				return
 			end
-			local cmd = draw_commands.image_cmd()
+			local cmd = draw_commands.image_cmd(out)
 			cmd.image = "sprites/wave_scores"
 			cmd.frame_index = glyph_idx * 3 + color_variant
 			cmd.frame_w = 16

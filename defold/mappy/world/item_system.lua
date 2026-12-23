@@ -223,7 +223,7 @@ function ItemSystem:emit_draw(out, cam)
 			if not (inst.hold_hidden or (self.active_blink_pair_ == def.pair_id and blink_hidden(inst))) then
 				local sx = cam:sprite_to_screen_x(def.wx)
 				if sx + 16.0 > 0.0 and sx < kRefW then
-					local cmd = draw_commands.image_cmd()
+					local cmd = draw_commands.image_cmd(out)
 					cmd.image = "sprites/items"
 					cmd.frame_index = def.item_type
 					cmd.frame_w = 16
@@ -235,7 +235,7 @@ function ItemSystem:emit_draw(out, cam)
 		elseif inst.popup_sec + kTimeEpsilon < kScorePopupSec then
 			local sx = cam:sprite_to_screen_x(def.score_wx)
 			if sx + 16.0 > 0.0 and sx < kRefW then
-				local cmd = draw_commands.image_cmd()
+				local cmd = draw_commands.image_cmd(out)
 				cmd.image = "sprites/item_scores"
 				cmd.frame_index = def.item_type
 				cmd.frame_w = 16
@@ -248,7 +248,7 @@ function ItemSystem:emit_draw(out, cam)
 				if mx + 16.0 > 0.0 and mx < kRefW then
 					local ticks = trunc(floor(badge_colour_sec / kSimStepSec + 1e-6))
 					local pal = idiv(imod(imod(ticks - 1, 12) + 12, 12), 4)
-					local mcmd = draw_commands.image_cmd()
+					local mcmd = draw_commands.image_cmd(out)
 					mcmd.image = "sprites/multipliers"
 					mcmd.frame_index = inst.mult_badge * 3 + pal
 					mcmd.frame_w = 16

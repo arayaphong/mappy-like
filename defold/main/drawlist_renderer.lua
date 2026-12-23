@@ -91,6 +91,7 @@ function Renderer.new(urls)
 	self.rect_count = -1
 	self.cur = self.batches.main
 	self.missing = {}
+	self.code_points = {}
 	return self
 end
 
@@ -165,8 +166,8 @@ function Renderer:images(cmds)
 end
 
 -- UTF-8 code points of a string (Lua 5.1 has no utf8 library).
-local function code_points(s)
-	local out, i, n = {}, 1, #s
+local function code_points(s, out)
+	local count, i, n = 0, 1, #s
 	while i <= n do
 		local c = s:byte(i)
 		local cp, len
@@ -177,10 +178,11 @@ local function code_points(s)
 		for k = 1, len - 1 do
 			cp = cp * 64 + (s:byte(i + k) or 0x80) % 0x40
 		end
-		out[#out + 1] = cp
+		count = count + 1
+		out[count] = cp
 		i = i + len
 	end
-	return out
+	return count
 end
 
 -- Text: the font is an 8x8 grid, so a string is a row of 8x8 cells from its left edge
@@ -188,15 +190,17 @@ end
 function Renderer:texts(cmds)
 	local gs = atlas.glyph_size
 	for _, cmd in ipairs(cmds) do
-		local cps = code_points(cmd.text)
-		if #cps > 0 then
+		local cps = self.code_points
+		local count = code_points(cmd.text, cps)
+		if count > 0 then
 			local x0 = lround(cmd.rel_x * REF_W)
 			local y0 = lround(cmd.rel_y * REF_H)
-			local x1 = lround((cmd.rel_x + (#cps * gs) / REF_W) * REF_W)
+			local x1 = lround((cmd.rel_x + (count * gs) / REF_W) * REF_W)
 			local y1 = lround((cmd.rel_y + gs / REF_H) * REF_H)
 			local c = cmd.color
-			local step = (x1 - x0) / #cps
-			for i, cp in ipairs(cps) do
+			local step = (x1 - x0) / count
+			for i = 1, count do
+				local cp = cps[i]
 				local glyph = atlas.glyphs[cp]
 				if not glyph then
 					warn_once(self, string.format("glyph U+%04X", cp))
@@ -409,7 +413,8 @@ function Renderer:rects(cmds)
 	if #cmds > kMaxRects then
 		warn_once(self, "overlay rectangles beyond " .. kMaxRects)
 	end
-	local rects, colors = {}, {}
+	local rects, colors
+	if n > 0 then rects, colors = {}, {} end
 	for i = 1, n do
 		local cmd = cmds[i]
 		local x0 = lround(cmd.rel_x * REF_W)

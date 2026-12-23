@@ -79,7 +79,7 @@ function Bell:emit_draw(out, cam)
 	if sx + 16.0 <= 0.0 or sx >= kRefW then
 		return
 	end
-	local cmd = draw_commands.image_cmd()
+	local cmd = draw_commands.image_cmd(out)
 	cmd.image = "sprites/bell"
 	cmd.frame_index = self.picture_
 	cmd.frame_w = 16

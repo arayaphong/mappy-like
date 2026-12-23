@@ -428,7 +428,7 @@ function GosenzoActor:emit_draw(out, cam)
 	elseif st == "ceiling_bounce" then
 		sp, flip_h = self.anim_pose_, false
 	end
-	local cmd = draw_commands.image_cmd()
+	local cmd = draw_commands.image_cmd(out)
 	cmd.image = "sprites/gosenzo"
 	cmd.frame_index = sp
 	cmd.frame_w = 16

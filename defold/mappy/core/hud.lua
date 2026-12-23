@@ -95,7 +95,7 @@ function M.put_stage_text(dst, col, row, color, text)
 end
 
 local function hud_image(out, image, x)
-	local cmd = dc.image_cmd()
+	local cmd = dc.image_cmd(out)
 	cmd.image = image
 	cmd.rel_x = x / kRefW
 	cmd.rel_y = 272.0 / kRefH

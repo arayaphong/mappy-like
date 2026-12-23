@@ -3,6 +3,7 @@
 -- and its draw order. Lists are 1-based; door and cat indices given to and returned from
 -- methods are 0-based as in C++ (spawn_cat returns the C++ index).
 
+local event_queue = require "mappy.core.event_queue"
 local constants = require "mappy.core.constants"
 local draw_commands = require "mappy.core.draw_commands"
 local hud_mod = require "mappy.core.hud"
@@ -939,7 +940,7 @@ function MansionWorld:emit_draw(out, include_hud)
 		if sx + draw_w <= 0.0 or sx >= kRefW then
 			return
 		end
-		local cmd = draw_commands.image_cmd()
+		local cmd = draw_commands.image_cmd(out)
 		cmd.image = image
 		cmd.frame_index = frame_idx
 		cmd.frame_w = frame_w
@@ -962,7 +963,7 @@ function MansionWorld:emit_draw(out, include_hud)
 	if l.walls_image ~= "" then
 		local lw_sx = cam:world_to_screen_x(l.left_wall_wx)
 		if top_joint_replaced(l.left_wall_wx) and lw_sx + 8.0 > 0.0 and lw_sx < kRefW then
-			local lwall = draw_commands.image_cmd()
+			local lwall = draw_commands.image_cmd(out)
 			lwall.image = l.walls_image
 			lwall.frame_index = 0
 			lwall.frame_w = 8
@@ -978,7 +979,7 @@ function MansionWorld:emit_draw(out, include_hud)
 		end
 		local rw_sx = cam:world_to_screen_x(l.right_wall_wx)
 		if rw_sx + 8.0 > 0.0 and rw_sx < kRefW then
-			local rwall = draw_commands.image_cmd()
+			local rwall = draw_commands.image_cmd(out)
 			rwall.image = l.walls_image
 			rwall.frame_index = 1
 			rwall.frame_w = 8
@@ -994,7 +995,7 @@ function MansionWorld:emit_draw(out, include_hud)
 			rwall.rel_w = 8.0 / kRefW
 			push(bg, rwall)
 			if self.entry_doorway_open_ then
-				local base = draw_commands.image_cmd()
+				local base = draw_commands.image_cmd(out)
 				base.image = l.walls_image
 				base.frame_index = 1
 				base.frame_w = 8
@@ -1047,14 +1048,14 @@ function MansionWorld:emit_draw(out, include_hud)
 		emit_piece(l.decor_image, o.frame, 8, o.wx, o.uy, 8.0)
 	end
 	if l.roof_image ~= "" then
-		local roof = draw_commands.image_cmd()
+		local roof = draw_commands.image_cmd(out)
 		roof.image = l.roof_image
 		roof.rel_x = -scroll_rel_x
 		roof.rel_y = Camera.to_rel_y(l.roof_uy)
 		push(out.fg_images, roof)
 	end
 	if l.roof_top_image ~= "" then
-		local top = draw_commands.image_cmd()
+		local top = draw_commands.image_cmd(out)
 		top.image = l.roof_top_image
 		top.rel_x = -scroll_rel_x
 		top.rel_y = Camera.to_rel_y(l.roof_uy - 8.0)
@@ -1104,7 +1105,7 @@ function MansionWorld:emit_draw(out, include_hud)
 			if not (sign.age_steps < 1) then
 				local sx = cam:sprite_to_screen_x(sign.wx)
 				if not (sx + 16.0 <= 0.0 or sx >= kRefW) then
-					local cmd = draw_commands.image_cmd()
+					local cmd = draw_commands.image_cmd(out)
 					cmd.image = sign.goro and "sprites/bell" or "sprites/item_scores"
 					cmd.frame_index = 2
 					cmd.frame_w = 16
@@ -1122,10 +1123,7 @@ function MansionWorld:emit_draw(out, include_hud)
 end
 
 function MansionWorld:drain_sfx(out)
-	for _, name in ipairs(self.pending_sfx_) do
-		out[#out + 1] = name
-	end
-	self.pending_sfx_ = {}
+	event_queue.drain(self.pending_sfx_, out)
 end
 
 function MansionWorld:drain_rumble(out)

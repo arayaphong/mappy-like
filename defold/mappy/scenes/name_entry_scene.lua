@@ -2,6 +2,7 @@
 -- TOP 5 score the board scrolls in with Goro on its roof, the player picks three initials (lever
 -- through A-Z and '.', button to set each), then the board scrolls away as Goro walks off.
 
+local event_queue = require "mappy.core.event_queue"
 local constants = require "mappy.core.constants"
 local dc = require "mappy.core.draw_commands"
 local hud_lib = require "mappy.core.hud"
@@ -118,10 +119,7 @@ function NameEntryScene:reset()
 end
 
 function NameEntryScene:drain_sfx(out)
-	for _, s in ipairs(self.pending_sfx_) do
-		out[#out + 1] = s
-	end
-	self.pending_sfx_ = {}
+	event_queue.drain(self.pending_sfx_, out)
 end
 
 function NameEntryScene:set_controls(input, button_pressed)

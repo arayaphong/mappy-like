@@ -1079,12 +1079,7 @@ function PlayScene:drain_sfx(out)
 end
 
 function PlayScene:drain_rumble(out)
-	if self.demo_ then
-		local discarded = {}
-		self.world_:drain_rumble(discarded)
-		self.bonus_scene_:drain_rumble(discarded)
-		return
-	end
+	if self.demo_ then out = nil end
 	self.world_:drain_rumble(out)
 	self.bonus_scene_:drain_rumble(out)
 end
@@ -1112,12 +1107,12 @@ function PlayScene:collect_draw_commands(out)
 	if p == "demo_entry" then
 		local k = steps_of(self.phase_sec_)
 		if k == 0 then
-			local logo = dc.image_cmd()
+			local logo = dc.image_cmd(out)
 			logo.image = "ui/mappy_logo"
 			logo.rel_x = 25.0 / kRefW
 			logo.rel_y = 80.0 / kRefH
 			out.sprites[#out.sprites + 1] = logo
-			local mappy = dc.image_cmd()
+			local mappy = dc.image_cmd(out)
 			mappy.image = "sprites/mappy"
 			mappy.frame_index = 3
 			mappy.frame_w = 16
@@ -1206,7 +1201,7 @@ function PlayScene:collect_draw_commands(out)
 	if self.demo_ and self.demo_game_over_shown_ then
 		local spinning = p == "caught_and_death" and steps_of(self.phase_sec_) >= self.death_shock_step_
 		if not spinning then
-			local go = dc.image_cmd()
+			local go = dc.image_cmd(out)
 			go.image = "ui/game_over"
 			go.rel_x = kDemoGameOverX / kRefW
 			go.rel_y = kDemoGameOverY / kRefH
@@ -1216,7 +1211,7 @@ function PlayScene:collect_draw_commands(out)
 	if p == "active_play" and self.hurry_stage_ == 1 and self.hurry_banner_sec_ > kTimeEpsilon then
 		local sx = w:camera():world_to_screen_x(self.hurry_banner_wx_)
 		if sx + 32.0 > 0.0 and sx < kRefW then
-			local hurry = dc.image_cmd()
+			local hurry = dc.image_cmd(out)
 			hurry.image = "ui/hurry"
 			hurry.frame_index = floor((self.hurry_banner_sec_ + 3.0 * kHurryBannerAnimStepSec - kSimStepSec)
 				/ kHurryBannerAnimStepSec + 1e-6) % 3

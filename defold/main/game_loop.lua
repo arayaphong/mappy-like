@@ -80,7 +80,7 @@ end
 function M.setup(self)
 	msg.post(".", "acquire_input_focus")
 	self.renderer = Renderer.new({ main = "#drawlist", overlay = "#drawlist_overlay", rects = "#overlay_rects" })
-	self.draw_list = dc.frame_draw_list()
+	self.draw_list = dc.reusable_draw_list()
 	self.pause_menu = pause_lib.PauseMenu.new()
 	self.controls = controls_lib.new()
 	self.action_names = {}
@@ -117,15 +117,33 @@ function M.start(self, assets, round, scene, side_choices)
 	end
 end
 
+-- Reused by this window only. Keep the previous simulation step distinct from
+-- live controls, including refreshes with no step or several catch-up steps.
+local function frame_buffers()
+	return {
+		kb = { controls = ce.control_state() }, joy = { controls = ce.control_state() },
+		screen = { controls = ce.control_state() }, current = ce.control_state(),
+		sim = ce.control_state(), events = ce.step_events(), menu = pause_lib.input(),
+		sfx = {}, rumble = {},
+	}
+end
+
+local function note_pause_keys(p, up, down, confirm, cancel)
+	p.up, p.down, p.confirm, p.cancel = up, down, confirm, cancel
+end
+
 -- One frame of the loop in run_windowed().
 local function game_frame(self, dt)
-	local kb, joy = self.controls:evaluate()
-	local screen = touch.controls:evaluate(dt, self.pause_menu:is_open())
+	if not self.buffers then self.buffers = frame_buffers() end
+	local buf = self.buffers
+	local kb, joy = self.controls:evaluate(buf.kb, buf.joy)
+	local screen = touch.controls:evaluate(dt, self.pause_menu:is_open(), buf.screen)
 	local curr_quit = kb.quit or joy.quit
 	local quit_pressed = curr_quit and not self.prev_quit
 	self.prev_quit = curr_quit
 
-	local curr_keys = ce.combine_control_states(ce.combine_control_states(kb.controls, joy.controls), screen.controls)
+	local curr_keys = ce.combine_control_states(kb.controls, joy.controls, buf.current)
+	ce.combine_control_states(curr_keys, screen.controls, curr_keys)
 	if not curr_keys.start1 then
 		self.suppress_start1 = false
 	end
@@ -137,19 +155,16 @@ local function game_frame(self, dt)
 	local curr_menu_down = curr_keys.p1_right or kb.menu_down or joy.menu_down or screen.menu_down
 	local curr_confirm = curr_keys.p1_button or curr_keys.start1
 	local curr_cancel = curr_quit
-	local function note_pause_keys()
-		self.prev_pause = { up = curr_menu_up, down = curr_menu_down, confirm = curr_confirm, cancel = curr_cancel }
-	end
 
 	local session = self.session
 	if self.pause_menu:is_open() then
 		local p = self.prev_pause
-		local p_in = pause_lib.input()
+		local p_in = buf.menu
 		p_in.up_pressed = not p.up and curr_menu_up
 		p_in.down_pressed = not p.down and curr_menu_down
 		p_in.confirm_pressed = not p.confirm and curr_confirm
 		p_in.cancel_pressed = not p.cancel and curr_cancel
-		note_pause_keys()
+		note_pause_keys(self.prev_pause, curr_menu_up, curr_menu_down, curr_confirm, curr_cancel)
 		local action = self.pause_menu:handle_input(p_in)
 		if action == pause_lib.Action.Resume then
 			self.audio:set_paused(false)
@@ -176,7 +191,7 @@ local function game_frame(self, dt)
 		elseif start_open or esc_open then
 			self.pause_menu:open()
 			self.audio:set_paused(true)
-			note_pause_keys()
+			note_pause_keys(self.prev_pause, curr_menu_up, curr_menu_down, curr_confirm, curr_cancel)
 			self.suppress_start1 = curr_keys.start1
 			self.suppress_door = curr_keys.p1_button
 		end
@@ -198,7 +213,7 @@ local function game_frame(self, dt)
 
 	-- Fixed simulation steps, so play is the same at any display rate.
 	if not self.pause_menu:is_open() then
-		local sim_keys = ce.copy_control_state(curr_keys)
+		local sim_keys = ce.copy_control_state(curr_keys, buf.sim)
 		if self.suppress_start1 then
 			sim_keys.start1 = false
 		end
@@ -209,28 +224,30 @@ local function game_frame(self, dt)
 		while self.sim_accum >= kSimStepSec do
 			self.sim_accum = self.sim_accum - kSimStepSec
 			local prev_attract = session:in_attract_mode()
-			local step_ev = ce.compute_step_events(self.prev_keys, sim_keys)
+			local step_ev = ce.compute_step_events(self.prev_keys, sim_keys, buf.events)
 			if self.pending_start then step_ev.start1_pressed = true end
 			if self.pending_door then
 				step_ev.p1_door_pressed = true
 				step_ev.p1_input.action_door = true
 			end
 			self.pending_start, self.pending_door = false, false
-			self.prev_keys = sim_keys
+			ce.copy_control_state(sim_keys, self.prev_keys)
 			session:step(kSimStepSec, step_ev)
 			self.redraw = true
 			if prev_attract and not session:in_attract_mode() then
 				self.audio:stop_all()
 			end
-			local sfx = {}
+			local sfx = buf.sfx
 			session:drain_sfx(sfx)
-			for _, cmd in ipairs(sfx) do
+			for i, cmd in ipairs(sfx) do
 				self.audio:dispatch(cmd)
+				sfx[i] = nil
 			end
 			-- On a phone these vibrate it; Defold has no gamepad rumble.
-			local rumble_events = {}
+			local rumble_events = buf.rumble
 			session:drain_rumble(rumble_events)
 			vibration.play(rumble_events)
+			for i = #rumble_events, 1, -1 do rumble_events[i] = nil end
 			if session:is_attract_cycle_finished() then
 				restart_attract(self)
 				self.sim_accum = 0.0

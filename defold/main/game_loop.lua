@@ -107,7 +107,12 @@ function M.start(self, assets, round, scene, side_choices)
 	self.sim_accum = 0.0
 	M.reset_input_state(self)
 	window.set_listener(function(_, event)
-		if event == window.WINDOW_EVENT_FOCUS_GAINED or event == window.WINDOW_EVENT_DEICONIFIED then
+		if event == window.WINDOW_EVENT_FOCUS_LOST or event == window.WINDOW_EVENT_ICONIFIED then
+			-- Releases can go to another window. Discard even edges waiting for a step.
+			M.reset_input_state(self)
+			touch.controls:clear()
+			touch.reset_gui = true
+		elseif event == window.WINDOW_EVENT_FOCUS_GAINED or event == window.WINDOW_EVENT_DEICONIFIED then
 			self.renderer:send_again()
 			self.redraw = true
 		end

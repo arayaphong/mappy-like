@@ -117,4 +117,67 @@ screen.update(state)
 assert(not touch.stick_id and state.at.stick_area.h == 313)
 press()
 assert(not touch.stick_id, "stick accepts a press inside the bottom inset")
-print("ok: action presses at 120 Hz, pause and safe area changes")
+
+-- Switch away between steps without receiving any key-up or finger-up events.
+local listener
+window.WINDOW_EVENT_FOCUS_LOST, window.WINDOW_EVENT_FOCUS_GAINED = 1, 2
+window.WINDOW_EVENT_ICONIFIED, window.WINDOW_EVENT_DEICONIFIED = 3, 4
+window.set_listener = function(fn) listener = fn end
+sys.get_sys_info = function() return { system_name = "Android" } end
+gui.pick_node = function(node, x) return node == state.door and x > 300 end
+local loop = require "main.game_loop"
+local s = {}
+loop.setup(s)
+loop.start(s, "assets")
+local doors, starts, movement = 0, 0, 0
+s.session = {
+	in_attract_mode = no, should_start_open_pause = no, is_attract_cycle_finished = no,
+	drain_sfx = noop, drain_rumble = noop, collect_draw_commands = noop,
+	step = function(_, _, ev)
+		if ev.p1_door_pressed then doors = doors + 1 end
+		if ev.start1_pressed then starts = starts + 1 end
+		movement = movement + math.abs(ev.p1_input.move_x)
+	end,
+}
+s.renderer.frame = noop
+local function finger(id, x, pressed)
+	screen.on_input(state, "touch_multi", { touch = { { id = id, x = x, y = 150, pressed = pressed } } })
+end
+finger(1, 90, true)
+finger(1, 155, false)
+finger(2, 350, true)
+assert(touch.x > 0 and touch.held.door)
+for _, key in ipairs({ "key_left", "pad_lstick_right", "key_space", "pad_start" }) do
+	game.on_input(s, key, { pressed = true, value = 1 })
+end
+game.update(s, 1 / 120)
+assert(s.pending_door and s.pending_start)
+listener(s, window.WINDOW_EVENT_FOCUS_LOST)
+listener(s, window.WINDOW_EVENT_FOCUS_GAINED)
+assert(s.redraw and s.renderer.batches.main.stale)
+local keys = loop.update(s, step)
+assert(not keys.p1_left and not keys.p1_right and not keys.p1_button and not keys.start1)
+assert(doors == 0 and starts == 0 and movement == 0)
+screen.update(state)
+assert(not next(state.fingers) and not touch.stick_id and not touch.cx and not touch.cy)
+assert(not touch.held.door and touch.x == 0 and touch.y == 0)
+finger(2, 350, true)
+game.update(s, step * 2)
+assert(doors == 1)
+
+-- Repeated minimize/restore preserves the menu. The first new input may
+-- arrive before GUI update and must be accepted with the same finger id.
+s.pause_menu:open()
+s.pause_menu:handle_input({ down_pressed = true })
+local selected = s.pause_menu:selected()
+for _ = 1, 2 do
+	game.on_input(s, "pad_start", { pressed = true })
+	listener(s, window.WINDOW_EVENT_ICONIFIED)
+	listener(s, window.WINDOW_EVENT_DEICONIFIED)
+	game.update(s, step)
+	assert(s.pause_menu:is_open() and s.pause_menu:selected() == selected)
+end
+finger(2, 350, true)
+screen.update(state)
+assert(touch.held.door and state.fingers[2])
+print("ok: action presses at 120 Hz, pause, safe area and focus changes")

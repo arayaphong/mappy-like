@@ -5,6 +5,7 @@ local letterbox = require "mappy.support.letterbox"
 local touch_layout = require "mappy.support.touch_layout"
 
 local M = {
+	reset_gui = false, -- clear finger ownership and visuals before the next GUI event
 	on = false, -- shown: on a touch screen (game.script decides)
 	controls = require("mappy.support.touch_controls").new(),
 }

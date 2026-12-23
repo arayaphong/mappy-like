@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-23: เตรียมเครื่อง Codex Cloud สำหรับบิลด์ Defold บน Linux
+
+**สาขาและ commit ล่าสุด** `defold` ที่ `936613f`
+**ทำอะไรไป** ติดตั้ง JDK 25, Defold 1.14.2, LuaJIT 2.1 และไลบรารีสำหรับ SDL2_ttf ใน `/workspace/sdk` เฉพาะเครื่องนี้
+**ตรวจแล้ว** `bash tools/defold/smoke.sh` ได้ `SMOKE_OK 1.14.2` และ `bash tools/defold/build.sh` ผ่าน พบ `game.projectc` ทั้งใน `defold/build/default` และ `defold/build/headless`
+**ยังไม่ได้ตรวจ** การเล่นจริง ชุดทดสอบเกม และการทำแพ็กเกจสำหรับแพลตฟอร์มอื่น
+**ข้อควรรู้** เครื่องนี้ไม่มี sudo ให้ใช้ `source /workspace/sdk/activate` ในแต่ละ shell ก่อนบิลด์ เครื่องมืออยู่นอก Git
+**งานถัดไป** ไม่มีงานค้างสำหรับการเตรียมบิลด์ Linux
+
+— ลายเซ็น: ChatGPT ผ่าน Codex Cloud, 2026-12-23, environment `6a415895eee881919dd466970d11d645`
+
 ### 2026-12-23: ล็อก D006 (ประตูลื่นทุกเฟรม) แล้ว
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `66d61c6`)

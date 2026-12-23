@@ -15,6 +15,7 @@ python3 tests/check_defold_pause.py   # ลอจิกเมนู Pause เท
 python3 tests/check_defold_touch.py   # ปุ่มบนจอสัมผัสในหน้าต่างเกมจริง (ต้องมี xvfb-run)
 python3 tools/defold/still-diff.py --set   # ภาพนิ่ง 39 ภาพเทียบกับ reimpl/mappy --dump-frames (ต้องมี Xvfb)
 /opt/defold/dmengine defold/build/default/game.projectc   # เล่นในหน้าต่าง
+make test-defold-allocations         # D018 ตรวจการจัดสรร 3 ฉากและตำแหน่งปุ่ม พร้อมทดสอบตัวตรวจ
 luajit -joff tests/defold_allocations.lua # วัดการจัดสรรหน่วยความจำ Lua ในลูปเกมที่จำลอง 120 Hz
 make test-defold                      # ด่านตรวจทั้งหมด (ราว 2–3 นาที)
 tools/defold/bundle.sh                # เกมแบบรันเดี่ยวของ Linux, Windows, macOS ลง build/defold-bundle/

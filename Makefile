@@ -7,7 +7,7 @@ MAME_COMMIT := $(word 2,$(file < third_party/mame.revision))
 MAME_FLAGS := SUBTARGET=mappy SOURCES=src/mame/namco/mappy.cpp TOOLS=0 USE_QTDEBUG=0 \
               NO_USE_PORTAUDIO=1 NO_USE_PULSEAUDIO=1 NO_USE_PIPEWIRE=1 NO_USE_MIDI=1
 
-.PHONY: mame reimpl test-attract test-intent test-defold
+.PHONY: mame reimpl test-attract test-intent test-defold test-defold-allocations
 
 reimpl:
 	+$(MAKE) -C reimpl
@@ -22,6 +22,12 @@ test-intent: reimpl
 	python3 tests/check_transition_matrix.py
 	python3 tests/check_intent_baseline.py
 	python3 tools/intent-check.py verify --all
+
+# Independent of frame timing and the Android profiling build.
+test-defold-allocations:
+	python3 tools/defold/sync-assets.py --quiet
+	luajit -joff tests/defold_allocations.lua --check
+	python3 tests/check_defold_allocation_guard.py
 
 # The Defold port (branch defold, docs/defold-port-plan.md): needs tools/defold/setup-defold.sh.
 # The still pictures and the on-screen controls need a display server to draw into, so they run

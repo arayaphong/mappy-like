@@ -215,7 +215,7 @@ def build():
 
 ICON = ROOT / "defold" / "icon" / "police_mouse.png"   # 1024x1024, from the owner; clear background
 ICON_BACK = "#8FD3F4"
-ICON_CIRCLE = (512, 484, 597)                 # the smallest circle around the figure: x, y, radius
+ICON_CIRCLE = (500, 524, 564)                 # the smallest circle around the figure: x, y, radius
 ANDROID_ICON_SIZES = (36, 48, 72, 96, 144, 192)
 ADAPTIVE_ICON = """<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">

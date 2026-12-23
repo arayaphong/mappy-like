@@ -92,8 +92,40 @@ function MansionWorld.new()
 	return w
 end
 
+-- Hatch gaps are fixed for the level. Keep camera clipping and the changing
+-- power door notches in emit_draw.
+local function beam_bodies(l)
+	local bodies = {}
+	for i, beam in ipairs(l.beams) do
+		local spans = {}
+		bodies[i] = spans
+		local body_x0 = beam.x_left + (beam.has_left_cap and 8.0 or 0.0)
+		local body_x1 = beam.x_right - (beam.has_right_cap and 8.0 or 0.0)
+		local hatches = {}
+		for _, o in ipairs(l.overlays) do
+			if o.frame == 7 and not o.trampoline_post and abs(o.uy - beam.uy) < 0.5
+				and o.wx + 8.0 > body_x0 and o.wx < body_x1 then
+				push(hatches, o.wx)
+			end
+		end
+		table.sort(hatches) -- plain numbers
+		local seg_x0 = body_x0
+		for _, hx in ipairs(hatches) do
+			if hx > seg_x0 then
+				push(spans, { x = seg_x0, width = hx - seg_x0 })
+			end
+			seg_x0 = max(seg_x0, hx + 8.0)
+		end
+		if body_x1 > seg_x0 then
+			push(spans, { x = seg_x0, width = body_x1 - seg_x0 })
+		end
+	end
+	return bodies
+end
+
 function MansionWorld:load(layout)
 	self.layout_ = mansion_layout.copy_layout(layout)
+	self.beam_bodies_ = beam_bodies(self.layout_)
 	local l = self.layout_
 	self.difficulty_ = round_difficulty.make_round_difficulty(1)
 	self.camera_:reset(l.max_scroll_px)
@@ -975,26 +1007,9 @@ function MansionWorld:emit_draw(out, include_hud)
 		end
 	end
 	if l.beam_image ~= "" then
-		for _, beam in ipairs(l.beams) do
-			local body_x0 = beam.x_left + (beam.has_left_cap and 8.0 or 0.0)
-			local body_x1 = beam.x_right - (beam.has_right_cap and 8.0 or 0.0)
-			local hatches = {}
-			for _, o in ipairs(l.overlays) do
-				if o.frame == 7 and not o.trampoline_post and abs(o.uy - beam.uy) < 0.5
-					and o.wx + 8.0 > body_x0 and o.wx < body_x1 then
-					push(hatches, o.wx)
-				end
-			end
-			table.sort(hatches) -- plain numbers
-			local seg_x0 = body_x0
-			for _, hx in ipairs(hatches) do
-				if hx > seg_x0 then
-					emit_piece(l.beam_image, 1, 8, seg_x0, beam.uy, hx - seg_x0)
-				end
-				seg_x0 = max(seg_x0, hx + 8.0)
-			end
-			if body_x1 > seg_x0 then
-				emit_piece(l.beam_image, 1, 8, seg_x0, beam.uy, body_x1 - seg_x0)
+		for i, beam in ipairs(l.beams) do
+			for _, span in ipairs(self.beam_bodies_[i]) do
+				emit_piece(l.beam_image, 1, 8, span.x, beam.uy, span.width)
 			end
 			if beam.has_left_cap then
 				emit_piece(l.beam_image, 0, 8, beam.x_left, beam.uy, 8.0)

@@ -351,7 +351,14 @@ function Renderer:trampolines(cmds, fraction)
 	local abs, max = math.abs, math.max
 	for _, cmd in ipairs(cmds) do
 		local span_px = lround(cmd.rel_w * REF_W)
-		if span_px > 0 then
+		-- A flat strip has uniform colour. Keep every column while interpolating,
+		-- including the step that ends at zero dip.
+		if span_px > 0 and cmd.dip == 0 and not cmd.previous_dip and not cmd.torn then
+			local x, y = lround(cmd.rel_x * REF_W), lround(cmd.rel_y * REF_H)
+			local c = cmd.color
+			self:quad(x, y, x + span_px, y + 1, white.x, white.y, white.w, white.h,
+				false, false, c.r, c.g, c.b, 255)
+		elseif span_px > 0 then
 			local y0, d = parabola(cmd.previous_dip or cmd.dip)
 			local y1, d1
 			if cmd.previous_dip then

@@ -80,15 +80,19 @@ local function check_bounce()
 	local function centre(list, fraction)
 		draw(r, mesh, list, fraction)
 		local y
-		local color = list.bg_trampolines[1].color
-		assert(r.batches.main.count == 17 * 6, "one quad per trampoline column")
+		local cmd = list.bg_trampolines[1]
+		local color = cmd.color
+		local flat = cmd.dip == 0 and cmd.previous_dip == nil
+		assert(r.batches.main.count == (flat and 1 or 17) * 6, "merge only stationary flat strips")
+		local pos = mesh.main.position
+		assert(pos[1] == 40 and pos[(r.batches.main.count - 6) * 3 + 4] == 57, "trampoline endpoints")
 		for i = 0, r.batches.main.count - 1 do
 			local c, k = mesh.main.color0, i * 4
 			assert(c[k+1] == color.r / 255 and c[k+2] == color.g / 255 and c[k+3] == color.b / 255
 				and c[k+4] == 1, "full trampoline colour throughout the bounce")
 		end
 		for i = 0, r.batches.main.count - 1, 6 do
-			if mesh.main.position[i * 3 + 1] == 48 then
+			if pos[i * 3 + 1] <= 48 and pos[i * 3 + 4] > 48 then
 				y = mesh.main.position[i * 3 + 2]
 				assert(math.abs(mesh.main.position[i * 3 + 8] - y - 1) < 1e-6, "trampoline thickness")
 			end
@@ -115,8 +119,42 @@ local function check_bounce()
 	local idle = dc.frame_draw_list()
 	tr:emit_draw(idle, cam, true)
 	assert(centre(idle, 0.5) == 0 and not r.interpolating, "idle trampoline")
+	idle.bg_trampolines[1].torn = true
+	draw(r, mesh, idle, 1)
+	assert(r.batches.main.count == 4 * 6 and mesh.main.position[37] == 55, "gap in torn strip")
 end
 check_bounce()
+
+-- D010: omit hatch gaps in world coordinates even when overlays arrive out of order.
+local function check_beams()
+	local layout = require("mappy.world.mansion_layout")
+	local world = require("mappy.world.mansion_world").new()
+	local l = layout.make_round_layout(1)
+	l.beams = { layout.beam_span(80, 32, 128, true, true) }
+	l.overlays = { layout.decor_overlay(96, 80, 7), layout.decor_overlay(56, 80, 7),
+		layout.decor_overlay(72, 80, 7, true) }
+	local function check(scroll, expected)
+		world:camera():set_scroll(scroll)
+		local list = dc.frame_draw_list()
+		world:emit_draw(list)
+		local n = 0
+		for _, cmd in ipairs(list.bg_images) do
+			if cmd.image == l.beam_image and cmd.frame_index == 1 then
+				n = n + 1
+				assert(cmd.rel_x == (expected[n][1] - scroll) / 224 and cmd.rel_w == expected[n][2] / 224,
+					"beam position and length")
+			end
+		end
+		assert(n == #expected, "visible beam segments")
+	end
+	world:load(l)
+	check(1, { {40, 16}, {64, 32}, {104, 16} })
+	check(60, { {64, 32}, {104, 16} })
+	l.overlays = {}
+	world:load(l)
+	check(1, { {40, 80} })
+end
+check_beams()
 
 -- D008: the ordinary and powered leaves use the same full-colour drawing code
 -- as D006, sampled at the fractional swing of the current display refresh.

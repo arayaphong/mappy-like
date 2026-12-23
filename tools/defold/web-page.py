@@ -48,7 +48,7 @@ body { display: grid; place-items: center; font: 17px/1.8 system-ui, sans-serif;
 <canvas id="canvas" tabindex="1" width="672" height="864"></canvas>
 <button id="cover"><b id="cover-title">แตะเพื่อเริ่ม</b><br>
 <span class="keys">เดินซ้าย/ขวา: ลูกศร หรือ A D<br>เปิดประตู: Space หรือ Z<br>Start: Enter หรือ 1<br>เมนู Pause: Esc</span>
-<span class="touch">เดินด้วยก้านซ้าย<br>เปิดประตูด้วยปุ่มรูปประตู<br>MENU เริ่มเกม และพักเกมระหว่างเล่น<br>ในเมนูเลื่อนด้วยก้าน เลือกด้วยปุ่มประตู</span></button>
+<span class="touch">แตะพื้นที่ควบคุมฝั่งซ้ายแล้วลากเพื่อเดิน<br>ยกนิ้วเพื่อหยุด<br>เปิดประตูด้วยปุ่มรูปประตู<br>MENU เริ่มเกม และพักเกมระหว่างเล่น<br>ในเมนูเลื่อนด้วยก้าน เลือกด้วยปุ่มประตู</span></button>
 </main>
 @FILES@
 <script>

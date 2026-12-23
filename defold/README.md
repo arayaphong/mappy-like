@@ -33,6 +33,10 @@ tools/defold/bundle.sh arm64-android  # APK ของ Android: build/defold-bund
 L-stick, ปุ่มประตู และปุ่ม MENU (เท่ากับ Start) แสดงบน Android, iOS, หน้าเว็บ `mappy.html` และเมื่อมีการแตะจอครั้งแรกบนเครื่องอื่น
 ลองบนเดสก์ท็อปได้ด้วย `--config=mappy.touch_controls=1`
 
+แตะครึ่งซ้ายของพื้นที่ใต้ภาพเกม (แนวนอนใช้พื้นที่ข้างภาพทางซ้าย) เพื่อวางฐานก้านตรงที่แตะ ยกเว้นปุ่ม MENU
+ลากจากจุดนั้นเพื่อเดินหรือเลื่อนเมนู ยกนิ้วแล้วหัวก้านจะคืนกลาง ฐานอยู่ที่เดิมจนแตะจุดใหม่หรือหมุนจอ
+แตะขอบก้านโดยไม่ลากจะไม่เดิน
+
 - `mappy/support/touch_layout.lua` ตำแหน่งภาพเกมและปุ่ม, `mappy/support/touch_controls.lua` ปุ่มที่กดค้างอยู่
-- `touch/touch.gui_script` วาดและรับนิ้วด้วย `vendor/defold_input/onscreen.lua` (Defold-Input 4.9.0 ไม่แก้ไข)
+- `touch/touch.gui_script` วาดก้านและปุ่ม รับสัมผัสปุ่มประตูและ MENU ด้วย `vendor/defold_input/onscreen.lua` (Defold-Input 4.9.0 ไม่แก้ไข)
 - `touch/*.png` วาดจาก `touch/controls.svg` ด้วย `node tools/defold/touch-images.js`

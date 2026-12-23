@@ -73,12 +73,22 @@ function update(self)
 	render.draw(self.overlay_pred)
 	render.disable_state(graphics.STATE_BLEND)
 
-	-- 2. The picture scaled into the window, with the monitor lines when there is room for
-	-- them (divergence D005), else with plain pixels.
+	-- 2. Draw the controls first so even a stick centred at the edge cannot hide the game.
 	render.set_render_target(render.RENDER_TARGET_DEFAULT)
 	local win_w, win_h = render.get_window_width(), render.get_window_height()
 	render.set_viewport(0, 0, win_w, win_h)
 	render.clear({ [graphics.BUFFER_TYPE_COLOR0_BIT] = self.black })
+	if touch.on then
+		render.set_view(vmath.matrix4())
+		render.set_projection(vmath.matrix4_orthographic(0, win_w, 0, win_h, -1, 1))
+		render.enable_state(graphics.STATE_BLEND)
+		render.set_blend_func(graphics.BLEND_FACTOR_ONE, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+		render.draw(self.gui_pred)
+		render.disable_state(graphics.STATE_BLEND)
+	end
+
+	-- 3. The picture scaled into the window, with the monitor lines when there is room for
+	-- them (divergence D005), else with plain pixels.
 	local x, y, w, h = touch.picture_rect(win_w, win_h)
 	render.set_viewport(x, win_h - y - h, w, h)
 	render.set_view(vmath.matrix4())
@@ -93,14 +103,4 @@ function update(self)
 		render.draw(self.upscale_pred)
 	end
 	render.disable_texture(0)
-
-	-- 3. The on-screen controls, in window pixels.
-	if touch.on then
-		render.set_viewport(0, 0, win_w, win_h)
-		render.set_projection(vmath.matrix4_orthographic(0, win_w, 0, win_h, -1, 1))
-		render.enable_state(graphics.STATE_BLEND)
-		render.set_blend_func(graphics.BLEND_FACTOR_ONE, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
-		render.draw(self.gui_pred)
-		render.disable_state(graphics.STATE_BLEND)
-	end
 end

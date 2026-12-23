@@ -1,6 +1,5 @@
--- The on-screen L-stick, door and MENU buttons, on Defold-Input's onscreen module. Nodes and
--- touches are in window pixels (adjust reference off, projection in mappy.render_script).
--- Takes input only once shown.
+-- Floating L-stick and Defold-Input buttons. The buttons use display units for gui.pick_node;
+-- the stick and layout use window pixels from the top left.
 
 local onscreen = require "vendor.defold_input.onscreen"
 local touch = require "main.touch"
@@ -9,15 +8,6 @@ local TOUCH = hash("touch") -- the first finger or the mouse; touch_multi has al
 local DISPLAY_W = sys.get_config_int("display.width")
 local DISPLAY_H = sys.get_config_int("display.height")
 local kKnob = 0.58 -- of the stick's base
-local kTravel = 0.29 -- how far the knob goes, of the base's width
-
--- gui.pick_node takes display units even though the nodes are in window pixels; this one takes
--- pixels. The library (kept as it is) sees it in place of the engine's.
-local function pick_node(node, x, y)
-	local win_w, win_h = window.get_size()
-	return gui.pick_node(node, x / win_w * DISPLAY_W, y / win_h * DISPLAY_H)
-end
-setfenv(onscreen.create, setmetatable({ gui = setmetatable({ pick_node = pick_node }, { __index = gui }) }, { __index = _G }))
 
 local function image_node(image)
 	local node = gui.new_box_node(vmath.vector3(), vmath.vector3(1, 1, 0))
@@ -28,32 +18,26 @@ local function image_node(image)
 end
 
 function init(self)
-	self.controls = onscreen.create({ touch = TOUCH })
+	self.buttons = onscreen.create({ touch = TOUCH })
 	self.base = image_node("stick_base")
-	-- The library moves the node that is touched: here a clear one as large as the base, so the
-	-- thumb may land anywhere on it; the knob rides on it, and goes to the thumb at once (feed).
-	self.stick = gui.new_box_node(vmath.vector3(), vmath.vector3(1, 1, 0))
-	gui.set_color(self.stick, vmath.vector4(1, 1, 1, 0))
 	self.knob = image_node("stick_knob")
-	gui.set_parent(self.knob, self.stick)
-	gui.set_inherit_alpha(self.knob, false)
+	gui.set_parent(self.knob, self.base)
 	self.door = image_node("door")
 	self.menu = image_node("menu")
-	self.all = { self.base, self.stick, self.knob, self.door, self.menu }
+	self.all = { self.base, self.knob, self.door, self.menu }
 	for _, node in ipairs(self.all) do
 		gui.set_enabled(node, false)
 	end
 end
 
 local function place(node, at, win_h)
-	gui.cancel_animations(node, gui.PROP_POSITION)
 	gui.set_position(node, vmath.vector3(at.x, win_h - at.y, 0))
 	gui.set_size(node, vmath.vector3(at.w, at.h, 0))
 	gui.set_scale(node, vmath.vector3(1))
 end
 
 local function register_button(self, node, name)
-	self.controls.register_button(node, nil, function(action)
+	self.buttons.register_button(node, nil, function(action)
 		if action == onscreen.BUTTON_PRESSED then
 			touch.controls:press(name)
 			gui.set_scale(node, vmath.vector3(0.92))
@@ -64,24 +48,18 @@ local function register_button(self, node, name)
 	end)
 end
 
--- Also lets go of everything: the library remembers where each control started.
+-- Turning the phone also releases all fingers and resets the stick position.
 local function lay_out(self, win_w, win_h, at)
 	self.win_w, self.win_h, self.at = win_w, win_h, at
-	self.controls.reset()
+	self.multi = false
+	self.buttons.reset()
 	touch.controls:clear()
 	place(self.base, at.stick, win_h)
-	place(self.stick, at.stick, win_h)
+	gui.set_position(self.knob, vmath.vector3())
 	place(self.door, at.door, win_h)
 	place(self.menu, at.menu, win_h)
 	local knob = at.stick.w * kKnob
 	gui.set_size(self.knob, vmath.vector3(knob, knob, 0))
-	self.controls.register_analog(self.stick, { radius = at.stick.w * kTravel }, function(action, _, data)
-		if action == onscreen.ANALOG_MOVED then
-			touch.controls:set_stick(data.x, data.y)
-		elseif action == onscreen.ANALOG_RELEASED then
-			touch.controls:set_stick(0, 0)
-		end
-	end)
 	register_button(self, self.door, "door")
 	register_button(self, self.menu, "menu")
 end
@@ -98,47 +76,45 @@ function update(self)
 	end
 end
 
--- One touch at a time to the library, which looks at one of pressed, moved and released per call.
--- It counts the stick's way from where the finger landed; a press goes in as one at the middle of
--- the stick and a move from there, so touching its edge pushes it that way without dragging.
 local function feed(self, action_id, t, is_multi)
-	local function give(x, y, pressed, released)
-		local one = { id = t.id, x = x, y = y, pressed = pressed, released = released }
-		self.controls.on_input(action_id, is_multi and { touch = { one } } or one)
+	-- A short tap may carry both flags. Defold-Input handles one at a time.
+	local function button(event)
+		self.buttons.on_input(action_id, is_multi and { touch = { event } } or event)
 	end
-	if t.pressed then
-		if pick_node(self.base, t.x, t.y) then
-			-- The stick may still be gliding back from the last push, away from the thumb.
-			local middle = gui.get_position(self.base)
-			gui.cancel_animations(self.stick, gui.PROP_POSITION)
-			gui.set_position(self.stick, middle)
-			give(middle.x, middle.y, true, false)
-			give(t.x, t.y, false, false)
-		else
-			give(t.x, t.y, true, false)
-		end
+	if t.pressed and t.released then
+		button({ id = t.id, x = t.x, y = t.y, pressed = true })
+		button({ id = t.id, x = t.x, y = t.y, released = true })
+	else
+		button(t)
 	end
-	if t.released or not t.pressed then
-		give(t.x, t.y, false, t.released)
+	local c, at = touch.controls, self.at
+	local x, y = t.x / DISPLAY_W * self.win_w, (1 - t.y / DISPLAY_H) * self.win_h
+	if c:stick_input(at, is_multi and t.id or TOUCH, x, y, t.pressed, t.released) then
+		gui.set_position(self.base, vmath.vector3(c.cx, self.win_h - c.cy, 0))
+		gui.set_position(self.knob, vmath.vector3(c.x * at.travel, c.y * at.travel, 0))
 	end
 end
 
 local function take_input(self, action_id, action)
-	if action_id ~= TOUCH and not action.touch then
+	if action.touch then
+		-- Defold also reports the first finger as a mouse. Adopt its real id on the
+		-- first multi-touch event, just as Defold-Input does for the buttons.
+		if not self.multi and action.touch[1] then
+			self.multi = true
+			if touch.controls.stick_id == TOUCH then
+				touch.controls.stick_id = action.touch[1].id
+			end
+		end
+		for _, t in ipairs(action.touch) do
+			feed(self, action_id, t, true)
+		end
+	elseif action_id == TOUCH then
+		if not self.multi then
+			feed(self, action_id, action, false)
+		end
+	else
 		return false
 	end
-	-- Input comes in units of the display setting; the nodes are in window pixels.
-	local function in_window(a)
-		return { id = a.id, pressed = a.pressed, released = a.released,
-			x = a.x / DISPLAY_W * self.win_w, y = a.y / DISPLAY_H * self.win_h }
-	end
-	if action.touch then
-		for _, t in ipairs(action.touch) do
-			feed(self, action_id, in_window(t), true)
-		end
-		return true
-	end
-	feed(self, action_id, in_window(action), false)
 	return true
 end
 

@@ -8,7 +8,7 @@ local M = {}
 
 -- The stick counts from 0.30 of its travel, until it is back under 0.22 (as the gamepad's).
 local kPress, kRelease = 0.30, 0.22
--- A very short tap stays down this long, so that a simulation step always sees it.
+-- A very short button tap stays down this long, so that a simulation step always sees it.
 local kMinHoldSec = 0.05
 
 local Touch = {}
@@ -22,22 +22,38 @@ end
 
 function Touch:clear()
 	self.x, self.y = 0, 0 -- the stick, -1..1, up positive
-	self.stick_age, self.let_go = kMinHoldSec, false
+	self.stick_id, self.cx, self.cy = nil, nil, nil
 	self.latch = { left = false, right = false, up = false, down = false }
 	self.held = { door = false, menu = false }
 	self.age = { door = kMinHoldSec, menu = kMinHoldSec }
 end
 
-function Touch:set_stick(x, y)
-	local rest = x == 0 and y == 0
-	if rest and self.stick_age < kMinHoldSec then
-		self.let_go = true
-		return
+-- Window pixels from the top left. Only the first press is confined to the stick area.
+-- On release the knob returns to neutral and the base stays where the drag began.
+function Touch:stick_input(at, id, x, y, pressed, released)
+	if pressed and not self.stick_id then
+		local area, menu = at.stick_area, at.menu
+		-- Reserve the full MENU button, including the part in the left half.
+		if math.abs(x - menu.x) <= menu.w / 2 and math.abs(y - menu.y) <= menu.h / 2 then
+			return false
+		end
+		if x < area.x or x >= area.x + area.w or y < area.y or y >= area.y + area.h then
+			return false
+		end
+		self.stick_id, self.cx, self.cy = id, x, y
 	end
-	if not rest and (self.let_go or (self.x == 0 and self.y == 0)) then
-		self.stick_age = 0
+	if id ~= self.stick_id then
+		return false
 	end
-	self.x, self.y, self.let_go = x, y, false
+	if released then
+		self.stick_id = nil
+		self.x, self.y = 0, 0
+	else
+		local dx, dy = x - self.cx, self.cy - y
+		local scale = math.max(at.travel, math.sqrt(dx * dx + dy * dy))
+		self.x, self.y = dx / scale, dy / scale
+	end
+	return true
 end
 
 function Touch:press(name)
@@ -65,10 +81,6 @@ function Touch:evaluate(dt, menu_open)
 		local across = math.abs(self.x) >= math.abs(self.y)
 		left, right = left and across, right and across
 		up, down = up and not across, down and not across
-	end
-	self.stick_age = self.stick_age + dt
-	if self.let_go and self.stick_age >= kMinHoldSec then
-		self:set_stick(0, 0)
 	end
 	local controls = ce.control_state()
 	controls.p1_left, controls.p1_right = left, right

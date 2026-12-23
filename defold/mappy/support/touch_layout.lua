@@ -13,16 +13,16 @@ local M = {}
 
 -- Sizes in units; a unit is a point on a common phone (412 x 840).
 local kStick, kDoor, kMenuW, kMenuH = 164, 124, 86, 38
+local kTravel = 0.29 * kStick -- maximum knob displacement
 M.kBelow = 236 -- room for the controls under the picture
 M.kBeside = 180 -- room for the controls on each side of it
 
--- { picture = { x, y, w, h }, stick / door / menu = { x, y, w, h } } with x, y the centre of each
--- control, and unit, the pixels in one unit. insets (optional) = { left, top, right, bottom }: the
--- edges of the window to stay out of, such as a phone's camera hole.
+-- x, y are the top left for picture and stick_area and the centre for stick, door and menu.
+-- insets (optional) = { left, top, right, bottom }: edges to avoid, such as a camera hole.
 function M.compute(win_w, win_h, insets)
 	if insets then
 		local at = M.compute(max(1, win_w - insets.left - insets.right), max(1, win_h - insets.top - insets.bottom))
-		for _, name in ipairs({ "picture", "stick", "door", "menu" }) do
+		for _, name in ipairs({ "picture", "stick_area", "stick", "door", "menu" }) do
 			at[name].x, at[name].y = at[name].x + insets.left, at[name].y + insets.top
 		end
 		return at
@@ -46,8 +46,9 @@ function M.compute(win_w, win_h, insets)
 		y = floor(max(0, min(24 * u, (win_h - h - M.kBelow * u) / 2)))
 		local under = y + h
 		return {
-			unit = u,
+			unit = u, travel = kTravel * u,
 			picture = { x = x, y = y, w = w, h = h },
+			stick_area = { x = 0, y = under, w = win_w / 2, h = win_h - under },
 			stick = control(104 * u, under + 150 * u, kStick),
 			door = control(win_w - 94 * u, under + 150 * u, kDoor),
 			menu = control(win_w / 2, under + 36 * u, kMenuW, kMenuH),
@@ -56,8 +57,9 @@ function M.compute(win_w, win_h, insets)
 	y = floor((win_h - h) / 2)
 	local side = x / 2
 	return {
-		unit = u,
+		unit = u, travel = kTravel * u,
 		picture = { x = x, y = y, w = w, h = h },
+		stick_area = { x = 0, y = 0, w = x, h = win_h },
 		stick = control(side, win_h * 0.65, kStick),
 		door = control(win_w - side, win_h * 0.65, kDoor),
 		menu = control(win_w - side, win_h * 0.146, kMenuW, kMenuH),

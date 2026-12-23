@@ -3,12 +3,11 @@
 
 Runs the built Defold game under Xvfb and gives it fingers from a script, one simulation step per
 picture (defold/main/touch_script.lua): they go through defold/touch/touch.gui_script, Defold-Input
-and the engine's own picking, and the test reads back what the game got. It keeps what the owner
-accepted on 2026-12-22:
+and the engine's own picking, and the test reads back what the game got.
 
 - where the controls sit, standing up (412x840) and lying down (840x412);
-- touching the stick's edge walks at once, sliding over turns round, its middle does nothing, and
-  a quick change of side is not missed;
+- a press anywhere in the stick area sets a new neutral centre, dragging walks relative to it,
+  and another finger cannot move that centre;
 - walking and opening doors with two fingers, each let go on its own, and very short taps;
 - MENU is Start and opens the pause menu; the stick moves in it and the door chooses;
 - touching the picture does nothing on the title, on PUSH START and in the pause menu;
@@ -71,6 +70,16 @@ class Script:
         self.finger("down", where, dx, dy, mouse=mouse)
         self.now += steps
         self.finger("up", where, dx, dy, mouse=mouse)
+
+    def push(self, dx, dy=0):
+        self.finger("down", "stick")
+        self.wait(1)
+        self.finger("move", "stick", dx, dy)
+
+    def swipe(self, dx, dy=0):
+        self.push(dx, dy)
+        self.wait(4)
+        self.finger("up", "stick", dx, dy)
 
     def want_seen(self, since, what, keys):
         """Between step `since` and now the game must have had exactly these keys, one after another."""
@@ -144,31 +153,46 @@ def start_script(name, layout, mouse):
 def play_script(name, layout):
     s = Script(name, layout, scene="play")
     s.want("in the game", "play", "-", "-")
-    # The stick.
+    # The old right edge becomes the new centre. Keep tracking outside the stick area.
     s.finger("down", "stick", EDGE)
-    s.want("touching the right edge walks right", keys="p1_right")
+    s.want("touching the old right edge does not walk", keys="-")
+    s.finger("move", "stick", 2 * EDGE)
+    s.want("dragging right past the area walks right", keys="p1_right")
     s.wait(30)
     s.want("for as long as it is touched", keys="p1_right")
-    s.finger("move", "stick", -EDGE)
-    s.want("sliding over turns round", keys="p1_left")
-    s.finger("up", "stick", -EDGE)
+    s.finger("move", "stick", EDGE)
+    s.want("back at the exact press point stops", keys="-")
+    s.finger("move", "stick")
+    s.want("the original centre is now to the left", keys="p1_left")
+    s.finger("move", "stick", 2 * EDGE)
+    s.want("sliding over turns round", keys="p1_right")
+    s.finger("up", "stick", 2 * EDGE)
     s.want("letting go stops", keys="-")
-    s.finger("down", "stick", 5, 5)
-    s.want("the middle does nothing", keys="-")
-    s.finger("up", "stick", 5, 5)
-    s.wait(20)
+    # A new origin outside the original base, even while another finger lands in the same area.
+    s.finger("down", "stick", -EDGE, -105)
+    s.want("a new press starts at rest", keys="-")
+    s.finger("move", "stick", 0, -105)
+    s.want("dragging from outside the old base", keys="p1_right")
+    s.finger("down", "stick", EDGE, finger=1)
+    s.wait(1)
+    s.finger("move", "stick", 0, finger=1)
+    s.want("another finger cannot take the stick", keys="p1_right")
+    s.finger("up", "stick", 0, finger=1)
+    s.want("lifting the second finger keeps walking", keys="p1_right")
+    s.finger("up", "stick", 0, -105)
+    s.want("lifting the owner stops", keys="-")
     since = s.now
     for side in (1, -1, 1, -1):
-        s.tap("stick", side * EDGE)
+        s.swipe(side * EDGE)
         s.wait(5)
     s.want_seen(since, "quick changes of side", ["p1_right", "p1_left"] * 2)
     s.wait(5)
     since = s.now
     s.finger("tap", "stick", EDGE)
     s.wait(10)
-    s.want_seen(since, "a very short push", ["p1_right"])
+    s.want_seen(since, "an edge tap without a drag never walks", [])
     # Two fingers, each let go on its own, in both orders.
-    s.finger("down", "stick", EDGE)
+    s.push(EDGE)
     s.want("walking", keys="p1_right")
     s.finger("down", "door", finger=1)
     s.want("a second finger opens a door", keys="p1_right+p1_button")
@@ -188,18 +212,18 @@ def play_script(name, layout):
     # The picture, during play and under the pause menu.
     s.tap("picture", 112, 156)
     s.want("the picture takes no touch during play", "play", "-", "-")
-    s.tap("menu")
+    s.tap("menu", -20)  # In portrait, the left part of MENU overlaps the stick area.
     s.want("MENU opens the pause menu", "play", "menu0", "-")
     for y in (132, 156, 180):
         s.tap("picture", 112, y)
         s.want("the menu takes no touch on the picture", "play", "menu0", "-")
-    s.tap("stick", 0, EDGE)
+    s.swipe(0, EDGE)
     s.want("the stick moves down", menu="menu1")
-    s.tap("stick", -40, EDGE)
+    s.swipe(-40, EDGE)
     s.want("also pushed a little aside", menu="menu2")
-    s.tap("stick", 0, -EDGE)
+    s.swipe(0, -EDGE)
     s.want("and up", menu="menu1")
-    s.tap("stick", 0, -EDGE)
+    s.swipe(0, -EDGE)
     s.want("up again", menu="menu0")
     s.tap("door")
     s.want("the door chooses RESUME", "play", "-", "-")
@@ -209,10 +233,28 @@ def play_script(name, layout):
     s.want("MENU chooses too", "play", "-", "-")
     s.tap("menu")
     s.wait(4)
-    s.tap("stick", 0, EDGE)
+    s.swipe(0, EDGE)
     s.wait(4)
     s.tap("door")
     s.want("the door chooses END GAME", "credit", "-", "-")
+    return s
+
+
+def mouse_script():
+    s = Script("mouse drag", UPRIGHT, scene="play")
+    # The lower margin, just to the right and then to the left of the halfway line.
+    s.finger("down", "stick", 110, 110, mouse=True)
+    s.wait(1)
+    s.finger("move", "stick", 0, 110, mouse=True)
+    s.want("dragging in from the right half does nothing", keys="-")
+    s.finger("up", "stick", 0, 110, mouse=True)
+    s.wait(1)
+    s.finger("down", "stick", 95, 110, mouse=True)
+    s.want("mouse press starts at rest", keys="-")
+    s.finger("move", "stick", 0, 110, mouse=True)
+    s.want("dragging left from the bottom of the area", keys="p1_left")
+    s.finger("up", "stick", 0, 110, mouse=True)
+    s.want("mouse release stops", keys="-")
     return s
 
 
@@ -236,7 +278,7 @@ def back_scripts():
     play.tap("menu")
     play.wait(4)
     for _ in range(2):
-        play.tap("stick", 0, EDGE)
+        play.swipe(0, EDGE)
         play.wait(4)
     play.want("on QUIT", "play", "menu2")
     play.tap("door")
@@ -246,7 +288,7 @@ def back_scripts():
 
 def turn_script():
     s = Script("turning the phone", UPRIGHT, scene="play")
-    s.finger("down", "stick", EDGE)
+    s.push(EDGE)
     s.want("walking", keys="p1_right")
     s.at = LYING
     s.lines.append(f"{s.now} size {LYING['size'][0]} {LYING['size'][1]}")
@@ -254,7 +296,7 @@ def turn_script():
     s.want("turning lets go", keys="-")
     s.finger("up", "stick", EDGE)
     s.wait(4)
-    s.finger("down", "stick", -EDGE)
+    s.push(-EDGE)
     s.want("the stick works in its new place", keys="p1_left")
     s.finger("down", "door", finger=1)
     s.want("so does the door", keys="p1_left+p1_button")
@@ -279,7 +321,7 @@ def main():
         subprocess.run(["bash", str(ROOT / "tools" / "defold" / "build.sh")], check=True)
     scripts = [start_script("start, standing up", UPRIGHT, False), start_script("start, lying down, mouse", LYING, True),
                play_script("play, standing up", UPRIGHT), play_script("play, lying down", LYING), turn_script(),
-               *back_scripts()]
+               mouse_script(), *back_scripts()]
     failures = static_checks()
     with ThreadPoolExecutor(3) as pool:
         for result in pool.map(Script.run, scripts):

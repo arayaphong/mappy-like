@@ -181,3 +181,52 @@ finger(2, 350, true)
 screen.update(state)
 assert(touch.held.door and state.fingers[2])
 print("ok: action presses at 120 Hz, pause, safe area and focus changes")
+
+-- A quick quit-key press can span two input events or arrive as one.
+local quit = require "main.quit"
+local original_quit = quit.now
+local exits = 0
+quit.now = function() exits = exits + 1 end
+local function check_quit(key, combined)
+	local playing = true
+	local w = {}
+	loop.setup(w)
+	loop.start(w, "assets")
+	w.renderer.frame = noop
+	w.audio.set_paused = noop
+	w.session = {
+		can_pause = function() return playing end, should_start_open_pause = no,
+		collect_draw_commands = noop, in_attract_mode = no, step = noop,
+		drain_sfx = noop, drain_rumble = noop, is_attract_cycle_finished = no,
+	}
+	local function tap()
+		game.on_input(w, key, { pressed = true, released = combined })
+		if not combined then game.on_input(w, key, { released = true }) end
+	end
+	local function tick()
+		for _ = 1, 3 do game.update(w, 1 / 120) end
+	end
+	tap()
+	tick()
+	assert(w.pause_menu:is_open(), key .. " tap lost in play")
+	tap()
+	tick()
+	assert(not w.pause_menu:is_open(), key .. " tap lost in pause")
+	playing = false
+	local before = exits
+	tap()
+	listener(w, window.WINDOW_EVENT_FOCUS_LOST)
+	listener(w, window.WINDOW_EVENT_FOCUS_GAINED)
+	tick()
+	assert(exits == before, key .. " survived focus loss")
+	tap()
+	tick()
+	assert(exits == before + 1, key .. " should quit exactly once")
+end
+touch:clear()
+for _, key in ipairs({ "key_back", "key_esc" }) do
+	check_quit(key, false)
+	check_quit(key, true)
+end
+quit.now = original_quit
+print("ok: Esc and Back taps in play, pause and title, including focus loss")

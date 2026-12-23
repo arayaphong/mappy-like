@@ -123,6 +123,40 @@ body { display: grid; place-items: center; font: 17px/1.8 system-ui, sans-serif;
   }, 250);
 
 
+  // Defold samples the keyboard once per frame. If Escape goes up before
+  // that sample, deliver its release just after the frame. A blur cancels
+  // the press immediately so it cannot trigger Pause or Quit on return.
+  let escapeDown = false, releasePending = false, escapeFrame = null;
+  function releaseEscape() {
+    if (!escapeDown) return;
+    escapeDown = releasePending = false;
+    escapeFrame = null;
+    window.dispatchEvent(new KeyboardEvent("keyup", {
+      key: "Escape", code: "Escape", keyCode: 27, which: 27
+    }));
+  }
+  addEventListener("keydown", e => {
+    if (state !== "running" || e.key !== "Escape" || e.repeat || document.activeElement !== canvas) return;
+    escapeDown = true;
+    releasePending = false;
+    const id = ask(() => {
+      if (escapeFrame !== id) return;
+      escapeFrame = null;
+      if (releasePending) releaseEscape();
+    });
+    escapeFrame = id;
+  }, true);
+  addEventListener("keyup", e => {
+    if (e.key !== "Escape") return;
+    if (escapeFrame === null) {
+      escapeDown = false;
+      return;
+    }
+    releasePending = true;
+    e.stopImmediatePropagation();
+  }, true);
+  addEventListener("blur", releaseEscape);
+
   // The game starts on a click: browsers allow sound, and give the page the keyboard, only then.
   cover.addEventListener("click", async () => {
     if (state === "stopped") return location.reload();

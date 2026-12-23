@@ -11,7 +11,7 @@ and the engine's own picking, and the test reads back what the game got.
 - walking and opening doors with two fingers, each let go on its own, and very short taps;
 - MENU is Start and opens the pause menu; the stick moves in it and the door chooses;
 - touching the picture does nothing on the title, on PUSH START and in the pause menu;
-- the phone's Back key closes the game on the title, opens and closes the pause menu in play, and
+- Esc and the phone's Back key quit on the title and toggle the pause menu in play, and
   QUIT in the menu closes the game: both end the process at once, as on Android (main/quit.lua);
 - turning the phone lets go of everything and moves the controls.
 
@@ -273,19 +273,25 @@ def key(s, name, how="tap"):
     s.lines.append(f"{s.now} key {name} {how}")
 
 
-def back_scripts():
-    title = Script("Back on the title", UPRIGHT, quits=True)
+def quit_key_scripts(action, label):
+    title = Script(f"{label} on the title", UPRIGHT, quits=True)
     title.want("opens on the title", "attract", "-", "-")
-    key(title, "key_back")
+    key(title, action)
     title.wait(60)
-    play = Script("Back in play, then QUIT", UPRIGHT, scene="play", quits=True)
+    play = Script(f"{label} in play, then QUIT", UPRIGHT, scene="play", quits=True)
     play.want("in the game", "play", "-", "-")
-    key(play, "key_back")
-    play.want("Back opens the pause menu", "play", "menu0")
-    key(play, "key_back", "down")
+    key(play, action)
+    play.want(f"short {label} opens the pause menu", "play", "menu0")
+    key(play, action)
+    play.want(f"short {label} closes it", "play", "-")
+    key(play, action, "down")
+    play.want(f"held {label} opens it only once", "play", "menu0")
+    key(play, action, "up")
     play.wait(3)
-    key(play, "key_back", "up")
-    play.want("Back closes it", "play", "-")
+    key(play, action, "down")
+    play.wait(3)
+    key(play, action, "up")
+    play.want(f"{label} closes it", "play", "-")
     play.tap("menu")
     play.wait(4)
     for _ in range(2):
@@ -318,7 +324,8 @@ def static_checks():
     """What the run above cannot see: the engine's own events, and the web page."""
     failures = []
     binding = (ROOT / "defold" / "input" / "game.input_binding").read_text()
-    for source, action in (("MOUSE_BUTTON_LEFT", "touch"), ("TOUCH_MULTI", "touch_multi"), ("KEY_BACK", "key_back")):
+    for source, action in (("MOUSE_BUTTON_LEFT", "touch"), ("TOUCH_MULTI", "touch_multi"),
+                           ("KEY_BACK", "key_back"), ("KEY_ESC", "key_esc")):
         if not re.search(rf'input: {source}\s+action: "{action}"\s', binding):
             failures.append(f"game.input_binding: {source} is not bound to {action}")
     page = (ROOT / "tools" / "defold" / "web-page.py").read_text()
@@ -332,7 +339,7 @@ def main():
         subprocess.run(["bash", str(ROOT / "tools" / "defold" / "build.sh")], check=True)
     scripts = [start_script("start, standing up", UPRIGHT, False), start_script("start, lying down, mouse", LYING, True),
                play_script("play, standing up", UPRIGHT), play_script("play, lying down", LYING), turn_script(),
-               mouse_script(), *back_scripts()]
+               mouse_script(), *quit_key_scripts("key_back", "Back"), *quit_key_scripts("key_esc", "Esc")]
     failures = static_checks()
     with ThreadPoolExecutor(3) as pool:
         for result in pool.map(Script.run, scripts):

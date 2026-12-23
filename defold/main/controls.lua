@@ -36,9 +36,9 @@ M.BINDINGS = {
 }
 
 -- A press and release may arrive together, before the first evaluation.
-local TAP = { key_back = true }
+local TAP = {}
 for _, bindings in pairs(M.BINDINGS) do
-	for _, fn in ipairs({ "start1", "p1_button" }) do
+	for _, fn in ipairs({ "start1", "p1_button", "quit" }) do
 		for _, name in ipairs(bindings[fn]) do TAP[name] = true end
 	end
 end

@@ -124,5 +124,5 @@ divergences:
     files: [defold/main/game.script, defold/main/drawlist_renderer.lua, defold/mappy/world/trampoline.lua, defold/mappy/world/mansion_world.lua, defold/mappy/scenes/bonus_round_scene.lua]
     test: tests/check_defold_drawlist.py
     other: >-
-      Interpolate the two latest shapes at display time. Simulation, audio, traces and
+      Interpolate the two latest shapes at display time with a fully opaque one-pixel line. Simulation, audio, traces and
       still captures at simulation boundaries retain their original values.

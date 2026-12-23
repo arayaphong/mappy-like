@@ -375,17 +375,10 @@ function Renderer:trampolines(cmds, fraction)
 				if not skip then
 					local x0 = lround((cmd.rel_x + i / REF_W) * REF_W)
 					local x1 = lround((cmd.rel_x + (i + 1) / REF_W) * REF_W)
-					-- Share a one-pixel line between rows instead of snapping to the nearest row.
-					local offset = math.floor(dy_px)
-					local py = lround(cmd.rel_y * REF_H) + offset
-					local alpha = (dy_px - offset) * 255
-					x1 = max(x0 + 1, x1)
-					self:quad(x0, py, x1, py + 1, white.x, white.y, white.w, white.h,
-						false, false, c.r, c.g, c.b, 255 - alpha)
-					if alpha > 0 then
-						self:quad(x0, py + 1, x1, py + 2, white.x, white.y, white.w, white.h,
-							false, false, c.r, c.g, c.b, alpha)
-					end
+					-- Keep fractional motion in the geometry and use the full colour on one row.
+					local py = lround(cmd.rel_y * REF_H) + dy_px
+					self:quad(x0, py, max(x0 + 1, x1), py + 1, white.x, white.y, white.w, white.h,
+						false, false, c.r, c.g, c.b, 255)
 				end
 			end
 		end

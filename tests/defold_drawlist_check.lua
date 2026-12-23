@@ -79,15 +79,20 @@ local function check_bounce()
 	local r, mesh = Renderer.new(URLS), {}
 	local function centre(list, fraction)
 		draw(r, mesh, list, fraction)
-		local sum, y = 0, 0
+		local y
+		local color = list.bg_trampolines[1].color
+		assert(r.batches.main.count == 17 * 6, "one quad per trampoline column")
+		for i = 0, r.batches.main.count - 1 do
+			local c, k = mesh.main.color0, i * 4
+			assert(c[k+1] == color.r / 255 and c[k+2] == color.g / 255 and c[k+3] == color.b / 255
+				and c[k+4] == 1, "full trampoline colour throughout the bounce")
+		end
 		for i = 0, r.batches.main.count - 1, 6 do
 			if mesh.main.position[i * 3 + 1] == 48 then
-				local a = mesh.main.color0[i * 4 + 4]
-				sum = sum + a
-				y = y + a * mesh.main.position[i * 3 + 2]
+				y = mesh.main.position[i * 3 + 2]
+				assert(math.abs(mesh.main.position[i * 3 + 8] - y - 1) < 1e-6, "trampoline thickness")
 			end
 		end
-		assert(math.abs(sum - 1) < 1e-6, "trampoline thickness")
 		return y - 100
 	end
 	tr:claim(true)

@@ -1,5 +1,7 @@
 # defold/: Mappy บน Defold
 
+[แผนหลัง D014 และลำดับงาน D015–D019](../docs/defold-after-d014.md)
+
 โปรเจกต์ Defold ที่พอร์ตเกมจาก `reimpl/` ตาม [docs/defold-port-plan.md](../docs/defold-port-plan.md) ติดตั้งเครื่องมือด้วย `sudo bash tools/defold/setup-defold.sh` (รายละเอียดใน [docs/setup.md](../docs/setup.md) หัวข้อ 1 และ 8)
 
 ```bash

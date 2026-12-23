@@ -1,0 +1,8 @@
+# Still pictures of the Defold game locked after the owner accepted a change listed in
+# defold/divergences.yaml: SHA-256 of the 224x288 RGB pixels (tools/defold/still-diff.py).
+# Written by still-diff.py --set --lock-meant.
+b3ff33c337798a7113ce1888a94651efb03887736c21e6e855f0b9f313c18539  door-closing-1407
+41ba5b1781ff8aacb300385c4355040e397d279b8c011f17a939f4927a7dcace  door-opening-1980
+08898f36e742ec7ff6cc37d46bab53e2176d93b043177dee2b213083cf2de738  door-opening-2196
+f4df93402ddc41aaa76a212ce0d07572aae3d0e580cff60daa02ecc3bd846c34  door-opening-3528
+b530a282914b83aa39cd9844ec233eae959c43f7e5dcc012ef09ca59a04aceeb  door-opening-4203

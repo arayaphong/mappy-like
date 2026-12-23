@@ -110,9 +110,10 @@ divergences:
     title: ประตูเปิดปิดลื่นทุกเฟรม โดยยืดภาพประตูไปถึงขนาดของภาพถัดไปพอดีจังหวะที่ภาพนั้นถูกใช้
     why: เจ้าของงานเคยทำแบบนี้แล้วเห็นว่าประตูเปิดปิดสวยกว่ากระโดดทีละภาพ
     files: [defold/mappy/world/door.lua, defold/mappy/core/draw_commands.lua, defold/main/drawlist_renderer.lua]
+    still: [door-opening-1980, door-opening-2196, door-opening-3528, door-opening-4203, door-closing-1407]
     test: tests/check_defold_support.py
     other: >-
       Only the two steps between door pictures look different; the pictures at the beats and the
-      game's own door progress are the baseline's, so no case and no still picture of the set differs.
+      game's own door progress are the baseline's, so no case differs.
       defold/test/door_test.lua (run by tests/check_defold_support.py) plays normal rounds and
       checks the drawn swing at every step.

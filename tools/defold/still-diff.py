@@ -61,6 +61,9 @@ SAMPLE_SET = [
     ("top5", None, [5200, 5800], None),
     ("play", "round8", None, None),
     ("torn-trampoline", "bonus-life-20000", [2001], None),
+    # doors between two pictures (divergence D006): normal and power opening, normal closing
+    ("door-opening", None, [1980, 2196, 3528, 4203], None),
+    ("door-closing", "replay-search-name-entry-2500-r1", [1407], None),
     ("bonus", "bonus-r3", None, None),
     ("name-entry", "name-entry-tail", None, None),
     ("pause", "replay-wander", [1500], 0),

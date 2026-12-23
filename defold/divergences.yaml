@@ -126,3 +126,12 @@ divergences:
     other: >-
       Interpolate the two latest shapes at display time with a fully opaque one-pixel line. Simulation, audio, traces and
       still captures at simulation boundaries retain their original values.
+  - id: D008
+    date: 2026-12-23
+    title: วาดบานประตูธรรมดาและประตูพลังตามเวลาแต่ละเฟรมขณะเปิดและปิด
+    why: ต้องการให้ประตูเคลื่อนลื่นเหมือนแทรมโปลีน โดยคงสีเต็ม
+    files: [defold/main/game.script, defold/main/drawlist_renderer.lua, defold/mappy/world/door.lua, defold/mappy/world/mansion_world.lua]
+    test: tests/check_defold_drawlist.py
+    other: >-
+      Sample the swing between the last two simulation steps. D006 still pictures,
+      collisions, door timing and sounds stay at the original simulation values.

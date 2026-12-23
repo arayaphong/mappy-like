@@ -219,15 +219,20 @@ local kNormalBoxes = { [0] = { 3.0, 2.0 }, { 4.0, 9.0 }, { 4.0, 14.0 }, { 5.0, 1
 local kPowerBoxes = { [0] = { 18.0, 4.0 }, { 8.0, 13.0 }, { 3.0, 17.0 }, { 0.0, 18.0 } }
 local kSnap = 1e-4
 
-function Renderer:doors(cmds)
+function Renderer:doors(cmds, fraction)
 	local floor, abs, min, max = math.floor, math.abs, math.min, math.max
 	for _, cmd in ipairs(cmds) do
-		local u = numeric.clamp(cmd.swing, 0.0, 3.0)
+		local u = cmd.swing
+		if cmd.previous_swing then
+			self.interpolating = true
+			u = cmd.previous_swing + (u - cmd.previous_swing) * fraction
+		end
+		u = numeric.clamp(u, 0.0, 3.0)
 		local y0 = lround(cmd.rel_y * REF_H)
 		local y1 = lround((cmd.rel_y + 24.0 / REF_H) * REF_H)
 		local whole_x0 = lround(cmd.rel_x * REF_W)
 		local whole_x1 = lround((cmd.rel_x + 24.0 / REF_W) * REF_W)
-		if not cmd.is_power then
+		if not (cmd.is_power or (cmd.power_leaf and u > 2)) then
 			local img = atlas.images["house/door_normal"]
 			if not img then
 				warn_once(self, "image house/door_normal")
@@ -342,7 +347,6 @@ local function parabola(dip)
 end
 
 function Renderer:trampolines(cmds, fraction)
-	self.bouncing = false
 	local white = atlas.white
 	local abs, max = math.abs, math.max
 	for _, cmd in ipairs(cmds) do
@@ -351,7 +355,7 @@ function Renderer:trampolines(cmds, fraction)
 			local y0, d = parabola(cmd.previous_dip or cmd.dip)
 			local y1, d1
 			if cmd.previous_dip then
-				self.bouncing = true
+				self.interpolating = true
 				y1, d1 = parabola(cmd.dip)
 			end
 			local half_w = 0.5 * span_px
@@ -432,7 +436,8 @@ end
 function Renderer:frame(draw, fraction)
 	self:begin()
 	self:images(draw.bg_images or {})
-	self:doors(draw.bg_doors or {})
+	self.interpolating = false
+	self:doors(draw.bg_doors or {}, fraction or 1)
 	self:trampolines(draw.bg_trampolines or {}, fraction or 1)
 	self:texts(draw.bg_texts or {})
 	self:images(draw.hud_images or {})

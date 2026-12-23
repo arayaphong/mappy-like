@@ -423,6 +423,11 @@ function Door:emit_draw(out, cam)
 	cmd.closed_color_idx = self.closed_color_idx_
 	cmd.leaf_color_idx = self.leaf_color_idx_
 	cmd.swing = self:drawn_swing()
+	if self.previous_swing_ ~= cmd.swing then
+		cmd.previous_swing = self.previous_swing_
+		-- A spent power door switches to its ordinary leaf at the first closing beat.
+		cmd.power_leaf = self.power_leaf_
+	end
 	-- A power door's leaf comes out in the color of its first picture.
 	cmd.swing_color_idx = self.leaf_color_idx_
 	if self:is_opening() and self.progress_ < 1.0 then

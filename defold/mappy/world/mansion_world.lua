@@ -207,6 +207,10 @@ function MansionWorld:reset_timers()
 	self.chimney_timer_:reset()
 end
 function MansionWorld:advance_timers(dt_sec)
+	-- Save the actual panel position before the shared clock changes its phase.
+	for _, door in ipairs(self.doors_) do
+		door.previous_swing_ = door:drawn_swing()
+	end
 	self.door_timer_:advance(dt_sec)
 	self.chimney_timer_:advance(dt_sec)
 end

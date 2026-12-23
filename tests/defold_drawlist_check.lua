@@ -104,19 +104,63 @@ local function check_bounce()
 		for _, f in ipairs({ 0, 0.125, 0.37, 0.5, 0.875, 1 }) do
 			assert(math.abs(centre(list, f) - (last + (expected - last) * f)) < 1e-6,
 				"trampoline step " .. step .. " fraction " .. f)
-			assert(r.bouncing, "redraw between steps")
+			assert(r.interpolating, "redraw between steps")
 		end
 		local frozen = dc.frame_draw_list()
 		tr:emit_draw(frozen, cam, false)
-		assert(centre(frozen, 0.25) == expected and not r.bouncing, "frozen trampoline")
+		assert(centre(frozen, 0.25) == expected and not r.interpolating, "frozen trampoline")
 		last = expected
 	end
 	tr:task_step()
 	local idle = dc.frame_draw_list()
 	tr:emit_draw(idle, cam, true)
-	assert(centre(idle, 0.5) == 0 and not r.bouncing, "idle trampoline")
+	assert(centre(idle, 0.5) == 0 and not r.interpolating, "idle trampoline")
 end
 check_bounce()
+
+-- D008: the ordinary and powered leaves use the same full-colour drawing code
+-- as D006, sampled at the fractional swing of the current display refresh.
+local function check_door(power, right)
+	local world = require("mappy.world.mansion_world").new()
+	local clock = world:door_timer()
+	local door = require("mappy.world.door").Door.new(41, 100, power, right, clock)
+	world.doors_[1] = door
+	local dt = require("mappy.core.constants").kSimStepSec
+	local r, mesh = Renderer.new(URLS), {}
+	clock:set_running(true)
+	for _, opening in ipairs({ true, false }) do
+		if opening then assert(door:open()) else assert(door:close()) end
+		for step = 1, 12 do
+			local last = door:drawn_swing()
+			world:advance_timers(dt)
+			door:update(dt)
+			local list = dc.frame_draw_list()
+			door:emit_draw(list, world:camera())
+			local cmd = list.bg_doors[1]
+			local moving = last ~= cmd.swing
+			assert(moving == (cmd.previous_swing ~= nil), "door motion flag")
+			for _, f in ipairs({ 0, 0.25, 0.5, 0.75, 1 }) do
+				draw(r, mesh, list, f)
+				assert(r.interpolating == moving, "refresh only moving doors")
+				local expected = dc.frame_draw_list()
+				local leaf = {}
+				for k, v in pairs(cmd) do leaf[k] = v end
+				leaf.previous_swing, leaf.power_leaf = nil, nil
+				leaf.swing = last + (cmd.swing - last) * f
+				leaf.is_power = power and (opening or leaf.swing > 2)
+				expected.bg_doors[1] = leaf
+				local ref, result = Renderer.new(URLS), {}
+				draw(ref, result, expected)
+				assert(visible(mesh.main, r.batches.main.count) == visible(result.main, ref.batches.main.count),
+					"door at fraction " .. f .. " of step " .. step)
+			end
+		end
+	end
+end
+for _, power in ipairs({ false, true }) do
+	check_door(power, false)
+	check_door(power, true)
+end
 
 -- A display refresh with no simulation step must still redraw a moving line.
 -- Exercise the real update loop with a cached picture and no advance of the world.
@@ -129,7 +173,7 @@ local function check_refresh()
 		session = {}, sim_accum = 0, controls = require("main.controls").new(),
 		pause_menu = { is_open = function() return paused end, selected = function() return 0 end,
 			handle_input = function() end },
-		renderer = { bouncing = true, frame = function(_, _, f) fractions[#fractions + 1] = f end },
+		renderer = { interpolating = true, frame = function(_, _, f) fractions[#fractions + 1] = f end },
 		prev_pause = {},
 	}
 	script.update(state, step / 4)

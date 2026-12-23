@@ -5,115 +5,26 @@
 local constants = require "mappy.core.constants"
 local draw_commands = require "mappy.core.draw_commands"
 local numeric = require "mappy.support.numeric"
+local motion = require "mappy.world.enemy_motion"
 local mansion_layout = require "mappy.world.mansion_layout"
 local trampoline_mod = require "mappy.world.trampoline"
 
 local kSimStepSec, kTimeEpsilon, kRefW = constants.kSimStepSec, constants.kTimeEpsilon, constants.kRefW
 local idiv, imod, clamp = numeric.idiv, numeric.imod, numeric.clamp
 local floor, abs, min = math.floor, math.abs, math.min
-local shaft_serves_floor = mansion_layout.shaft_serves_floor
 local drop_landing_uy = mansion_layout.drop_landing_uy
 local TrampolineDipPath = trampoline_mod.TrampolineDipPath
-
-local function pts(list)
-	local out = {}
-	for i, p in ipairs(list) do
-		out[i] = { x = p[1], y = p[2] }
-	end
-	return out
-end
-
-local kHopArc = pts({
-	{ 0.0, 0.0 },
-	{ 1.0, 0.0 }, { 1.0, -1.0 }, { 1.0, -2.0 }, { 2.0, -3.0 }, { 2.0, -4.0 },
-	{ 3.0, -5.0 }, { 4.0, -6.0 }, { 5.0, -6.0 }, { 6.0, -7.0 }, { 7.0, -7.0 },
-	{ 8.0, -7.0 }, { 9.0, -7.0 }, { 10.0, -7.0 }, { 11.0, -6.0 }, { 12.0, -6.0 },
-	{ 13.0, -5.0 }, { 14.0, -4.0 }, { 14.0, -3.0 }, { 15.0, -2.0 }, { 15.0, -1.0 },
-	{ 15.0, 0.0 },
-})
-local kBounceArc = pts({
-	{ 0.0, 0.0 },
-	{ 1.0, -1.0 }, { 2.0, -2.0 }, { 3.0, -2.0 }, { 4.0, -3.0 }, { 5.0, -3.0 },
-	{ 6.0, -4.0 }, { 7.0, -4.0 }, { 8.0, -4.0 }, { 9.0, -4.0 }, { 10.0, -4.0 },
-	{ 11.0, -4.0 }, { 12.0, -3.0 }, { 13.0, -3.0 }, { 14.0, -3.0 }, { 15.0, -2.0 },
-	{ 16.0, -1.0 }, { 16.0, 0.0 }, { 17.0, 1.0 }, { 17.0, 2.0 },
-})
-local kCeilingBounceDy = { 0.0, -2.0, -3.0, -4.0, -5.0, -5.0, -5.0, -5.0, -4.0, -3.0, -2.0, 0.0 }
 
 local kChimneyDropWx = 220.0
 local kChimneySpawnUy = 16.0
 local kTopDefaultFloorUy = 80.0
 local kBottomFloorUy = 240.0
 local kFloorSpacing = 32.0
-local kHopDurationSec = 21.0 * kSimStepSec
-local kBounceDurationSec = 20.0 * kSimStepSec
-local kCeilingBounceDurationSec = 11.0 * kSimStepSec
 local kTrapLandingWaitSteps = 60
 local kInitialStandWaitSteps = 255
 local kFloorCatchDy = 2.0
 local kShaftCatchDy = 4.0
 local kCeilingToFloorUy = 4.0
-
-local function interpolate_1d(samples, sample_pos)
-	local n = #samples
-	local clamped = clamp(sample_pos, 0.0, n - 1)
-	local i0 = floor(clamped)
-	if i0 + 1 >= n then
-		return samples[n]
-	end
-	local frac = clamped - i0
-	return samples[i0 + 1] + (samples[i0 + 2] - samples[i0 + 1]) * frac
-end
-
-local function interpolate_2d(samples, sample_pos)
-	local n = #samples
-	local clamped = clamp(sample_pos, 0.0, n - 1)
-	local i0 = floor(clamped)
-	if i0 + 1 >= n then
-		return samples[n]
-	end
-	local frac = clamped - i0
-	local a, b = samples[i0 + 1], samples[i0 + 2]
-	return { x = a.x + (b.x - a.x) * frac, y = a.y + (b.y - a.y) * frac }
-end
-
-local function shaft_has_floor_on_side(sh, dir)
-	if dir < 0 then
-		return sh.has_left_floors
-	end
-	return sh.has_right_floors
-end
-
-local function find_ledge_shaft(layout, wx, uy, move_dir)
-	for _, s in ipairs(layout.shafts) do
-		if shaft_serves_floor(s, uy) then
-			if move_dir < 0 and s.has_right_floors and abs(wx - (s.right_ledge_wx + 1.0)) <= 3.0 then
-				return s
-			end
-			if move_dir > 0 and s.has_left_floors and abs(wx - (s.left_ledge_wx + 1.0)) <= 3.0 then
-				return s
-			end
-		end
-	end
-	return nil
-end
-
-local function find_exit_floor_segment(layout, sh, dir, target_uy)
-	if not shaft_has_floor_on_side(sh, dir) then
-		return -1
-	end
-	for i, f in ipairs(layout.floors) do
-		if not (abs(f.uy - target_uy) > 2.0) then
-			if dir < 0 and abs(f.x_max - sh.left_ledge_wx) <= 4.0 then
-				return i - 1
-			end
-			if dir > 0 and abs(f.x_min - sh.right_ledge_wx) <= 4.0 then
-				return i - 1
-			end
-		end
-	end
-	return -1
-end
 
 local GosenzoActor = {}
 GosenzoActor.__index = GosenzoActor
@@ -294,11 +205,10 @@ function GosenzoActor:update(dt_sec, layout, doors, trampolines, mappy_wx, mappy
 		self:count_wait_step()
 	elseif st == "hop_off_ledge" then
 		self.state_sec_ = self.state_sec_ + dt_sec
-		local t = min(1.0, self.state_sec_ / kHopDurationSec)
-		local off = interpolate_2d(kHopArc, t * (#kHopArc - 1))
+		local off = motion.hop(self.state_sec_)
 		self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * off.x
 		self.uy_ = self.arc_origin_uy_ + off.y
-		if self.state_sec_ + 1e-9 >= kHopDurationSec then
+		if self.state_sec_ + 1e-9 >= motion.kHopDurationSec then
 			self.uy_ = self.arc_origin_uy_ + self.shaft_speed_px_per_sec_ * kSimStepSec
 			self.chimney_drop_ = false
 			self.state_ = "shaft_fall"
@@ -369,7 +279,7 @@ function GosenzoActor:update(dt_sec, layout, doors, trampolines, mappy_wx, mappy
 			end
 			if want_aim then
 				local want_dir = (mappy_wx >= self.wx_) and 1 or -1
-				if not shaft_has_floor_on_side(sh, want_dir) then
+				if not mansion_layout.shaft_has_floor_on_side(sh, want_dir) then
 					want_dir = -want_dir
 				end
 				self.rise_aim_dir_ = want_dir
@@ -383,10 +293,10 @@ function GosenzoActor:update(dt_sec, layout, doors, trampolines, mappy_wx, mappy
 				local fl_uy = sh.bottom_floor_uy - f * kFloorSpacing
 				if prev_uy <= fl_uy - 0.5 and prev_uy >= fl_uy - 4.0 then
 					local want_dir = self.rise_aim_dir_
-					local fl_idx = find_exit_floor_segment(layout, sh, want_dir, fl_uy)
+					local fl_idx = mansion_layout.find_exit_floor_segment(layout, sh, want_dir, fl_uy)
 					if fl_idx < 0 then
 						want_dir = -want_dir
-						fl_idx = find_exit_floor_segment(layout, sh, want_dir, fl_uy)
+						fl_idx = mansion_layout.find_exit_floor_segment(layout, sh, want_dir, fl_uy)
 					end
 					if fl_idx >= 0 then
 						self.target_floor_uy_ = fl_uy
@@ -422,9 +332,8 @@ function GosenzoActor:update(dt_sec, layout, doors, trampolines, mappy_wx, mappy
 		end
 	elseif st == "ceiling_bounce" then
 		self.state_sec_ = self.state_sec_ + dt_sec
-		local t = min(1.0, self.state_sec_ / kCeilingBounceDurationSec)
-		self.uy_ = self.ceil_base_uy_ + interpolate_1d(kCeilingBounceDy, t * (#kCeilingBounceDy - 1))
-		if self.state_sec_ + 1e-9 >= kCeilingBounceDurationSec + kSimStepSec then
+		self.uy_ = self.ceil_base_uy_ + motion.ceiling_bounce_dy(self.state_sec_)
+		if self.state_sec_ + 1e-9 >= motion.kCeilingBounceDurationSec + kSimStepSec then
 			self.uy_ = 2.0 * floor((self.uy_ + 1e-6) / 2.0) + self.shaft_speed_px_per_sec_ * kSimStepSec
 			self.chimney_drop_ = false
 			self.state_ = "shaft_fall"
@@ -434,11 +343,10 @@ function GosenzoActor:update(dt_sec, layout, doors, trampolines, mappy_wx, mappy
 		end
 	elseif st == "bounce_to_floor" then
 		self.state_sec_ = self.state_sec_ + dt_sec
-		local step = self.state_sec_ / kSimStepSec
-		local off = interpolate_2d(kBounceArc, step)
+		local off = motion.bounce(self.state_sec_)
 		self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * off.x
 		self.uy_ = self.arc_origin_uy_ + off.y
-		if self.state_sec_ + 1e-9 >= kBounceDurationSec then
+		if self.state_sec_ + 1e-9 >= motion.kBounceDurationSec then
 			self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * 18.0
 			self.uy_ = self.target_floor_uy_
 			self.move_dir_ = self.arc_dir_
@@ -480,7 +388,7 @@ function GosenzoActor:step_walk(dt_sec, layout, doors, mappy_wx, mappy_uy)
 		local min_wx = fl.x_min + 1.0
 		local max_wx = fl.x_max + 1.0
 		if (self.move_dir_ < 0 and floor(self.wx_ + 1e-6) <= min_wx) or (self.move_dir_ > 0 and self.wx_ + 1e-6 >= max_wx) then
-			local sh = find_ledge_shaft(layout, self.wx_, self.uy_, self.move_dir_)
+			local sh = mansion_layout.find_ledge_shaft(layout, self.wx_, self.uy_, self.move_dir_, 1.0)
 			if sh ~= nil then
 				self.shaft_idx_ = sh.id
 				self.arc_origin_wx_ = self.wx_

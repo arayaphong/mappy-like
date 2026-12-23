@@ -9,6 +9,7 @@
 local constants = require "mappy.core.constants"
 local draw_commands = require "mappy.core.draw_commands"
 local numeric = require "mappy.support.numeric"
+local motion = require "mappy.world.enemy_motion"
 local mansion_layout = require "mappy.world.mansion_layout"
 local trampoline_mod = require "mappy.world.trampoline"
 local cat_side_script = require "mappy.world.cat_side_script"
@@ -22,40 +23,13 @@ local shaft_serves_floor = mansion_layout.shaft_serves_floor
 local drop_landing_uy = mansion_layout.drop_landing_uy
 local TrampolineDipPath = trampoline_mod.TrampolineDipPath
 
-local function pts(list)
-	local out = {}
-	for i, p in ipairs(list) do
-		out[i] = { x = p[1], y = p[2] }
-	end
-	return out
-end
-
 local kScriptedKnockbackDx = {
 	0.0, 1.0, 8.0, 12.0, 16.0, 20.0, 24.0, 28.0,
 	30.0, 32.0, 34.0, 35.0, 36.0, 37.0, 38.0,
 }
 local kLiveKnockbackDx = kScriptedKnockbackDx
 
-local kHopArc = pts({
-	{ 0.0, 0.0 },
-	{ 1.0, 0.0 }, { 1.0, -1.0 }, { 1.0, -2.0 }, { 2.0, -3.0 }, { 2.0, -4.0 },
-	{ 3.0, -5.0 }, { 4.0, -6.0 }, { 5.0, -6.0 }, { 6.0, -7.0 }, { 7.0, -7.0 },
-	{ 8.0, -7.0 }, { 9.0, -7.0 }, { 10.0, -7.0 }, { 11.0, -6.0 }, { 12.0, -6.0 },
-	{ 13.0, -5.0 }, { 14.0, -4.0 }, { 14.0, -3.0 }, { 15.0, -2.0 }, { 15.0, -1.0 },
-	{ 15.0, 0.0 },
-})
-
-local kBounceArc = pts({
-	{ 0.0, 0.0 },
-	{ 1.0, -1.0 }, { 2.0, -2.0 }, { 3.0, -2.0 }, { 4.0, -3.0 }, { 5.0, -3.0 },
-	{ 6.0, -4.0 }, { 7.0, -4.0 }, { 8.0, -4.0 }, { 9.0, -4.0 }, { 10.0, -4.0 },
-	{ 11.0, -4.0 }, { 12.0, -3.0 }, { 13.0, -3.0 }, { 14.0, -3.0 }, { 15.0, -2.0 },
-	{ 16.0, -1.0 }, { 16.0, 0.0 }, { 17.0, 1.0 }, { 17.0, 2.0 },
-})
-
-local kCeilingBounceDy = { 0.0, -2.0, -3.0, -4.0, -5.0, -5.0, -5.0, -5.0, -4.0, -3.0, -2.0, 0.0 }
-
-local kWallReboundPath = pts({
+local kWallReboundPath = motion.points({
 	{ 0.0, 0.0 },
 	{ 1.0, -1.0 }, { 2.0, -2.0 }, { 3.0, -2.0 }, { 4.0, -3.0 }, { 5.0, -3.0 },
 	{ 5.0, -3.0 },
@@ -77,9 +51,6 @@ local kBlinkDurationSec = 45.0 * kSimStepSec
 local kBellStunSec = 211.0 * kSimStepSec
 local kTrapStunSec = 210.0 * kSimStepSec
 local kTrapStunnedFrame = 8
-local kHopDurationSec = 21.0 * kSimStepSec
-local kBounceDurationSec = 20.0 * kSimStepSec
-local kCeilingBounceDurationSec = 11.0 * kSimStepSec
 local kGoroItemHideSec = 120.0 * kSimStepSec
 local kGoroSurpriseSec = 90.0 * kSimStepSec
 local kGoroSignOffset = 8.0
@@ -100,51 +71,6 @@ local kCeilingToFloorUy = 4.0
 local kCeilingTriggerUy = 75.5
 local kOpenSkyCeilingUy = 40.0
 local kCatLayoutOffsetX = 2.0
-
--- samples is 1-based; sample_pos counts from 0 as in C++.
-local function interpolate_1d(samples, sample_pos)
-	local n = #samples
-	local clamped = clamp(sample_pos, 0.0, n - 1)
-	local i0 = floor(clamped)
-	if i0 + 1 >= n then
-		return samples[n]
-	end
-	local frac = clamped - i0
-	return samples[i0 + 1] + (samples[i0 + 2] - samples[i0 + 1]) * frac
-end
-
-local function interpolate_2d(samples, sample_pos)
-	local n = #samples
-	local clamped = clamp(sample_pos, 0.0, n - 1)
-	local i0 = floor(clamped)
-	if i0 + 1 >= n then
-		return samples[n]
-	end
-	local frac = clamped - i0
-	local a, b = samples[i0 + 1], samples[i0 + 2]
-	return { x = a.x + (b.x - a.x) * frac, y = a.y + (b.y - a.y) * frac }
-end
-
-local function shaft_has_floor_on_side(sh, dir)
-	if dir < 0 then
-		return sh.has_left_floors
-	end
-	return sh.has_right_floors
-end
-
-local function find_ledge_shaft(layout, wx, uy, move_dir)
-	for _, s in ipairs(layout.shafts) do
-		if shaft_serves_floor(s, uy) then
-			if move_dir < 0 and s.has_right_floors and abs(wx - (s.right_ledge_wx + kCatLayoutOffsetX)) <= 3.0 then
-				return s
-			end
-			if move_dir > 0 and s.has_left_floors and abs(wx - (s.left_ledge_wx + kCatLayoutOffsetX)) <= 3.0 then
-				return s
-			end
-		end
-	end
-	return nil
-end
 
 -- Returns scan (0, 1, 2) and the item's x.
 local function scan_goro_items(wx, uy, items)
@@ -551,7 +477,7 @@ function CatActor:update_scripted(dt_sec)
 			self.state_sec_ = 0.0
 		else
 			local t = self.state_sec_ / kKnockbackDurationSec
-			local dx = interpolate_1d(kScriptedKnockbackDx, t * (#kScriptedKnockbackDx - 1))
+			local dx = motion.interpolate_1d(kScriptedKnockbackDx, t * (#kScriptedKnockbackDx - 1))
 			self.wx_ = self.knock_origin_wx_ + self.knock_dir_ * dx + self.knock_dir_
 		end
 	elseif st == "swept_by_wave" then
@@ -935,7 +861,7 @@ function CatActor:step_live_physics(dt_sec, ctx)
 	elseif st == "door_knockback" then
 		self.state_sec_ = self.state_sec_ + dt_sec
 		local t = min(1.0, self.state_sec_ / kKnockbackDurationSec)
-		local dx = interpolate_1d(kLiveKnockbackDx, t * (#kLiveKnockbackDx - 1))
+		local dx = motion.interpolate_1d(kLiveKnockbackDx, t * (#kLiveKnockbackDx - 1))
 		self.wx_ = self.knock_origin_wx_ + self.knock_dir_ * dx
 		do
 			local whole_wx = floor(self.wx_ + 1e-6)
@@ -957,7 +883,7 @@ function CatActor:step_live_physics(dt_sec, ctx)
 				if not (from_wx < min_wx - 2.0 or from_wx > max_wx + 2.0) then
 					if (self.knock_dir_ < 0 and floor(self.wx_ + 1e-6) <= min_wx) or (self.knock_dir_ > 0 and self.wx_ >= max_wx) then
 						local edge_wx = (self.knock_dir_ < 0) and min_wx or max_wx
-						local sh = find_ledge_shaft(ctx.layout, edge_wx, self.uy_, self.knock_dir_)
+						local sh = mansion_layout.find_ledge_shaft(ctx.layout, edge_wx, self.uy_, self.knock_dir_, kCatLayoutOffsetX)
 						if sh ~= nil and self.knock_dir_ > 0 and abs(sh.bottom_floor_uy - self.uy_) <= 2.0 then
 							self.state_sec_ = kKnockbackDurationSec
 						else
@@ -1060,11 +986,10 @@ function CatActor:step_live_physics(dt_sec, ctx)
 		self.move_dir_ = self.facing_right_ and 1 or -1
 	elseif st == "hop_off_ledge" then
 		self.state_sec_ = self.state_sec_ + dt_sec
-		local t = min(1.0, self.state_sec_ / kHopDurationSec)
-		local off = interpolate_2d(kHopArc, t * (#kHopArc - 1))
+		local off = motion.hop(self.state_sec_)
 		self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * off.x
 		self.uy_ = self.arc_origin_uy_ + off.y
-		if self.state_sec_ + 1e-9 >= kHopDurationSec then
+		if self.state_sec_ + 1e-9 >= motion.kHopDurationSec then
 			self:begin_shaft_fall(self.wx_, self.arc_origin_uy_ + self.shaft_speed_px_per_sec_ * kSimStepSec)
 		end
 	elseif st == "shaft_fall" then
@@ -1094,8 +1019,7 @@ function CatActor:step_live_physics(dt_sec, ctx)
 			self.state_ = "ceiling_bounce"
 			self.state_sec_ = ceiling_now and dt_sec or 0.0
 			if ceiling_now then
-				self.uy_ = self.ceil_base_uy_ + interpolate_1d(kCeilingBounceDy,
-					min(1.0, self.state_sec_ / kCeilingBounceDurationSec) * (#kCeilingBounceDy - 1))
+				self.uy_ = self.ceil_base_uy_ + motion.ceiling_bounce_dy(self.state_sec_)
 			end
 			local top_uy = known_shaft and merged_shaft.top_floor_uy or ctx.layout.top_floor_uy
 			self:enter_ceiling_bounce_ai(top_uy)
@@ -1104,9 +1028,8 @@ function CatActor:step_live_physics(dt_sec, ctx)
 		self:step_aimed_rise(dt_sec, ctx)
 	elseif st == "ceiling_bounce" then
 		self.state_sec_ = self.state_sec_ + dt_sec
-		local t = min(1.0, self.state_sec_ / kCeilingBounceDurationSec)
-		self.uy_ = self.ceil_base_uy_ + interpolate_1d(kCeilingBounceDy, t * (#kCeilingBounceDy - 1))
-		if self.state_sec_ + 1e-9 >= kCeilingBounceDurationSec + kSimStepSec then
+		self.uy_ = self.ceil_base_uy_ + motion.ceiling_bounce_dy(self.state_sec_)
+		if self.state_sec_ + 1e-9 >= motion.kCeilingBounceDurationSec + kSimStepSec then
 			local count = self.anim_count_
 			self:begin_shaft_fall(self.wx_, 2.0 * floor((self.uy_ + 1e-6) / 2.0) + self.shaft_speed_px_per_sec_ * kSimStepSec)
 			if self.ceil_from_plain_rise_ then
@@ -1258,7 +1181,7 @@ function CatActor:step_aimed_rise(dt_sec, ctx)
 		self.arc_origin_wx_ = self.wx_
 		self.arc_origin_uy_ = self.uy_
 		self.state_sec_ = max(0.0, self.rise_tick_sec_)
-		if shaft_has_floor_on_side(sh, self.arc_dir_) then
+		if mansion_layout.shaft_has_floor_on_side(sh, self.arc_dir_) then
 			self.state_ = "bounce_to_floor"
 		else
 			self:begin_wall_rebound()
@@ -1297,11 +1220,10 @@ function CatActor:step_bounce_to_floor(dt_sec, ctx)
 		end
 	end
 	self.state_sec_ = self.state_sec_ + dt_sec
-	local idx = min(self.state_sec_ / kSimStepSec, #kBounceArc - 1)
-	local off = interpolate_2d(kBounceArc, idx)
+	local off = motion.bounce(self.state_sec_)
 	self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * off.x
 	self.uy_ = self.arc_origin_uy_ + off.y
-	if self.state_sec_ + 1e-9 >= kBounceDurationSec then
+	if self.state_sec_ + 1e-9 >= motion.kBounceDurationSec then
 		self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * 18.0
 		self.uy_ = self.catch_floor_uy_
 		self.move_dir_ = self.arc_dir_
@@ -1441,7 +1363,7 @@ function CatActor:step_walk(dt_sec, ctx)
 			local max_wx = fl.x_max + kCatLayoutOffsetX
 			if not (self.wx_ < min_wx - 2.0 or self.wx_ > max_wx + 2.0) then
 				if (self.move_dir_ < 0 and floor(self.wx_ + 1e-6) <= min_wx) or (self.move_dir_ > 0 and self.wx_ + 1e-6 >= max_wx) then
-					local sh = find_ledge_shaft(ctx.layout, self.wx_, self.uy_, self.move_dir_)
+					local sh = mansion_layout.find_ledge_shaft(ctx.layout, self.wx_, self.uy_, self.move_dir_, kCatLayoutOffsetX)
 					if sh ~= nil then
 						self:begin_hop_off_ledge(sh, self.move_dir_)
 						return
@@ -1500,7 +1422,7 @@ function CatActor:update_live_motion_wall_rebound(dt_sec)
 	local path = wall_rebound_path(self.rebound_out_steps_)
 	local last = self.rebound_out_steps_ + 5
 	local idx = min(self.state_sec_ / kSimStepSec, last)
-	local off = interpolate_2d(path, idx)
+	local off = motion.interpolate_2d(path, idx)
 	self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * off.x
 	self.uy_ = self.arc_origin_uy_ + off.y
 	if self.state_sec_ + 1e-9 >= (last + 1.0) * kSimStepSec then

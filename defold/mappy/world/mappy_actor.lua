@@ -128,13 +128,6 @@ local function sample_scalar(vals, elapsed_sec)
 	return vals[i0 + 1] + (vals[i0 + 2] - vals[i0 + 1]) * frac
 end
 
-local function shaft_has_floor_on_side(sh, dir)
-	if dir < 0 then
-		return sh.has_left_floors
-	end
-	return sh.has_right_floors
-end
-
 local function col_of(x)
 	return floor(x / 8.0 + 1e-6)
 end
@@ -335,23 +328,6 @@ function MappyActor:shaft_idx() return self.shaft_idx_ end
 
 function MappyActor:in_deep_dip_end()
 	return self.state_ == "trampoline_rise" and self.dip_from_floor0_ and self.state_sec_ < 1e-9
-end
-
-function MappyActor:find_exit_floor_segment(layout, sh, dir, target_uy)
-	if not shaft_has_floor_on_side(sh, dir) then
-		return -1
-	end
-	for i, f in ipairs(layout.floors) do
-		if not (abs(f.uy - target_uy) > 2.0) then
-			if dir < 0 and abs(f.x_max - sh.left_ledge_wx) <= 4.0 then
-				return i - 1
-			end
-			if dir > 0 and abs(f.x_min - sh.right_ledge_wx) <= 4.0 then
-				return i - 1
-			end
-		end
-	end
-	return -1
 end
 
 function MappyActor:find_floor_segment_at(layout, wx, uy)
@@ -659,7 +635,7 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 			local candidate_uy = self.rise_base_uy_ - shaft_speed * (self.state_sec_ - self.rise_latch_sec_)
 
 			local own_floor_exit = self.rise_aim_dir_ ~= 0
-				and self:find_exit_floor_segment(layout, sh, self.rise_aim_dir_, sh.bottom_floor_uy) >= 0
+				and mansion_layout.find_exit_floor_segment(layout, sh, self.rise_aim_dir_, sh.bottom_floor_uy) >= 0
 				and candidate_uy >= sh.bottom_floor_uy - 7.0 - 1e-6
 			if not own_floor_exit and self.uy_ < sh.ceiling_bounce_uy + 1.0 - 1e-6 then
 				self.ceiling_pose_count_ = self:rise_pose_count()
@@ -674,7 +650,7 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 				local f = 0
 				while sh.bottom_floor_uy - 32.0 * f >= sh.top_floor_uy - 1e-6 do
 					local fl_uy = sh.bottom_floor_uy - f * 32.0
-					local fl_idx = self:find_exit_floor_segment(layout, sh, self.rise_aim_dir_, fl_uy)
+					local fl_idx = mansion_layout.find_exit_floor_segment(layout, sh, self.rise_aim_dir_, fl_uy)
 					if f == 0 then
 						if latched_now and abs(self.uy_ - (fl_uy - 3.0)) < 1e-6 then
 							self.bounce_base_uy_ = fl_uy

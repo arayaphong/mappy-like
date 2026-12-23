@@ -618,6 +618,45 @@ function M.shaft_serves_floor(s, uy)
 	return uy >= s.top_floor_uy - 2.0 and uy <= s.bottom_floor_uy + 2.0
 end
 
+function M.shaft_has_floor_on_side(sh, dir)
+	if dir < 0 then
+		return sh.has_left_floors
+	end
+	return sh.has_right_floors
+end
+
+function M.find_ledge_shaft(layout, wx, uy, move_dir, offset_x)
+	for _, s in ipairs(layout.shafts) do
+		if M.shaft_serves_floor(s, uy) then
+			if move_dir < 0 and s.has_right_floors and abs(wx - (s.right_ledge_wx + offset_x)) <= 3.0 then
+				return s
+			end
+			if move_dir > 0 and s.has_left_floors and abs(wx - (s.left_ledge_wx + offset_x)) <= 3.0 then
+				return s
+			end
+		end
+	end
+	return nil
+end
+
+-- Return the zero-based segment index, or -1 if this side has no exit.
+function M.find_exit_floor_segment(layout, sh, dir, target_uy)
+	if not M.shaft_has_floor_on_side(sh, dir) then
+		return -1
+	end
+	for i, f in ipairs(layout.floors) do
+		if abs(f.uy - target_uy) <= 2.0 then
+			if dir < 0 and abs(f.x_max - sh.left_ledge_wx) <= 4.0 then
+				return i - 1
+			end
+			if dir > 0 and abs(f.x_min - sh.right_ledge_wx) <= 4.0 then
+				return i - 1
+			end
+		end
+	end
+	return -1
+end
+
 -- shaft_idx is 0-based; trampolines is a 1-based array of Trampoline objects. Returns a fresh table.
 function M.effective_rise_shaft(layout, shaft_idx, trampolines)
 	local merged = M.copy_shaft(layout.shafts[shaft_idx + 1])

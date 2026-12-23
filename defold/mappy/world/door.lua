@@ -409,6 +409,11 @@ function Door:drawn_swing()
 	return self.progress_
 end
 
+-- Called before the shared timer advances to the next simulation step.
+function Door:remember_swing()
+	self.previous_swing_ = self:drawn_swing()
+end
+
 function Door:emit_draw(out, cam)
 	local sx = cam:world_to_screen_x(self.wx_)
 	if sx + 24.0 <= 0.0 or sx >= kRefW then

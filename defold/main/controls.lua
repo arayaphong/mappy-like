@@ -35,6 +35,14 @@ M.BINDINGS = {
 	},
 }
 
+-- A press and release may arrive together, before the first evaluation.
+local TAP = { key_back = true }
+for _, bindings in pairs(M.BINDINGS) do
+	for _, fn in ipairs({ "start1", "p1_button" }) do
+		for _, name in ipairs(bindings[fn]) do TAP[name] = true end
+	end
+end
+
 local FUNCTIONS = { "p1_left", "p1_right", "p1_button", "start1", "quit", "menu_up", "menu_down" }
 local CONTROL = { p1_left = true, p1_right = true, p1_button = true, start1 = true }
 local STICK = { pad_lstick_left = true, pad_lstick_right = true, pad_lstick_up = true, pad_lstick_down = true }
@@ -72,7 +80,7 @@ end
 
 function Controls:clear()
 	self.held = {}  -- button and key actions held down
-	self.tapped = {} -- Back presses not yet seen: the phone may give press and release together
+	self.tapped = {} -- action presses not yet seen by evaluate()
 	self.stick = {} -- stick action -> value 0..1
 	self.latch = {} -- stick action -> pressed last time (hysteresis)
 end
@@ -83,7 +91,7 @@ function Controls:on_input(name, pressed, released, value)
 		self.stick[name] = released and 0 or math.abs(value or 0)
 	elseif pressed then
 		self.held[name] = true
-		self.tapped[name] = name == "key_back" or nil
+		self.tapped[name] = TAP[name]
 	end
 	if released and not STICK[name] then
 		self.held[name] = nil

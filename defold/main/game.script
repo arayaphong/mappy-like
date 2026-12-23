@@ -77,6 +77,8 @@ local function reset_input_state(self)
 	self.prev_keys = ce.control_state()
 	self.prev_quit = false
 	self.prev_raw_start1 = false
+	self.prev_raw_door = false
+	self.pending_start, self.pending_door = false, false
 	self.prev_pause = { up = false, down = false, confirm = false, cancel = false }
 	self.suppress_start1 = false
 	self.suppress_door = false
@@ -250,6 +252,19 @@ local function game_frame(self, dt)
 			self.suppress_door = curr_keys.p1_button
 		end
 	end
+	-- Keep action edges across refreshes with no simulation step. Menu input
+	-- must not reach gameplay on resume.
+	if self.pause_menu:is_open() then
+		self.pending_start, self.pending_door = false, false
+	else
+		if curr_keys.start1 and not self.prev_raw_start1 and not self.suppress_start1 then
+			self.pending_start = true
+		end
+		if curr_keys.p1_button and not self.prev_raw_door and not self.suppress_door then
+			self.pending_door = true
+		end
+	end
+	self.prev_raw_door = curr_keys.p1_button
 	self.prev_raw_start1 = curr_keys.start1
 	self.last_keys = curr_keys
 
@@ -267,6 +282,12 @@ local function game_frame(self, dt)
 			self.sim_accum = self.sim_accum - kSimStepSec
 			local prev_attract = session:in_attract_mode()
 			local step_ev = ce.compute_step_events(self.prev_keys, sim_keys)
+			if self.pending_start then step_ev.start1_pressed = true end
+			if self.pending_door then
+				step_ev.p1_door_pressed = true
+				step_ev.p1_input.action_door = true
+			end
+			self.pending_start, self.pending_door = false, false
 			self.prev_keys = sim_keys
 			session:step(kSimStepSec, step_ev)
 			self.redraw = true

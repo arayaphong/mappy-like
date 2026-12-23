@@ -48,11 +48,16 @@ local function register_button(self, node, name)
 	end)
 end
 
+local function bind_buttons(self)
+	self.buttons.reset()
+	register_button(self, self.door, "door")
+	register_button(self, self.menu, "menu")
+end
+
 -- Turning the phone also releases all fingers and resets the stick position.
 local function lay_out(self, win_w, win_h, at)
 	self.win_w, self.win_h, self.at = win_w, win_h, at
-	self.multi = false
-	self.buttons.reset()
+	self.fingers = {}
 	touch.controls:clear()
 	place(self.base, at.stick, win_h)
 	gui.set_position(self.knob, vmath.vector3())
@@ -60,17 +65,17 @@ local function lay_out(self, win_w, win_h, at)
 	place(self.menu, at.menu, win_h)
 	local knob = at.stick.w * kKnob
 	gui.set_size(self.knob, vmath.vector3(knob, knob, 0))
-	register_button(self, self.door, "door")
-	register_button(self, self.menu, "menu")
+	bind_buttons(self)
 end
 
 function update(self)
 	if self.shown then
 		local win_w, win_h = window.get_size()
 		-- The safe area may come or change after the window has its size.
-		local at, was = touch.layout(win_w, win_h), self.at
-		if win_w ~= self.win_w or win_h ~= self.win_h or at.unit ~= was.unit
-			or at.picture.x ~= was.picture.x or at.picture.y ~= was.picture.y then
+		local at = touch.layout(win_w, win_h)
+		local now, was = at.insets, self.at.insets
+		if win_w ~= self.win_w or win_h ~= self.win_h or now.left ~= was.left
+			or now.top ~= was.top or now.right ~= was.right or now.bottom ~= was.bottom then
 			lay_out(self, win_w, win_h, at)
 		end
 	end
@@ -99,17 +104,17 @@ local function take_input(self, action_id, action)
 	if action.touch then
 		-- Defold also reports the first finger as a mouse. Adopt its real id on the
 		-- first multi-touch event, just as Defold-Input does for the buttons.
-		if not self.multi and action.touch[1] then
-			self.multi = true
-			if touch.controls.stick_id == TOUCH then
-				touch.controls.stick_id = action.touch[1].id
-			end
+		if not next(self.fingers) and action.touch[1] and touch.controls.stick_id == TOUCH then
+			touch.controls.stick_id = action.touch[1].id
 		end
 		for _, t in ipairs(action.touch) do
 			feed(self, action_id, t, true)
+			self.fingers[t.id] = not t.released or nil
 		end
+		-- Defold-Input otherwise ignores mouse actions permanently after a touch.
+		if not next(self.fingers) then bind_buttons(self) end
 	elseif action_id == TOUCH then
-		if not self.multi then
+		if not next(self.fingers) then
 			feed(self, action_id, action, false)
 		end
 	else

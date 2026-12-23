@@ -128,7 +128,7 @@ local function check_door(power, right)
 	local dt = require("mappy.core.constants").kSimStepSec
 	local r, mesh = Renderer.new(URLS), {}
 	clock:set_running(true)
-	for _, opening in ipairs({ true, false }) do
+	for phase, opening in ipairs({ true, false, true }) do
 		if opening then assert(door:open()) else assert(door:close()) end
 		for step = 1, 12 do
 			local last = door:drawn_swing()
@@ -147,7 +147,7 @@ local function check_door(power, right)
 				for k, v in pairs(cmd) do leaf[k] = v end
 				leaf.previous_swing, leaf.power_leaf = nil, nil
 				leaf.swing = last + (cmd.swing - last) * f
-				leaf.is_power = power and (opening or leaf.swing > 2)
+				leaf.is_power = power and (phase == 1 or (phase == 2 and leaf.swing > 2))
 				expected.bg_doors[1] = leaf
 				local ref, result = Renderer.new(URLS), {}
 				draw(ref, result, expected)

@@ -12,8 +12,11 @@ local M = {
 -- touch_layout.compute() for the window, clear of the phone's camera hole and rounded corners.
 function M.layout(win_w, win_h)
 	local safe = window.get_safe_area()
-	return touch_layout.compute(win_w, win_h, { left = safe.inset_left, top = safe.inset_top,
-		right = safe.inset_right, bottom = safe.inset_bottom })
+	local insets = { left = safe.inset_left, top = safe.inset_top,
+		right = safe.inset_right, bottom = safe.inset_bottom }
+	local at = touch_layout.compute(win_w, win_h, insets)
+	at.insets = insets
+	return at
 end
 
 -- x, y, width and height of the picture in the window, in window pixels from the top left.

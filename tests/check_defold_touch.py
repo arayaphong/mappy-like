@@ -209,6 +209,17 @@ def play_script(name, layout):
     s.finger("tap", "door")
     s.wait(10)
     s.want_seen(since, "a very short press of the door", ["p1_button"])
+    # The mouse must work again after lifting the last real finger.
+    s.finger("down", "stick", mouse=True)
+    s.wait(1)
+    s.finger("move", "stick", EDGE, mouse=True)
+    s.want("mouse drag after touch", keys="p1_right")
+    s.finger("up", "stick", EDGE, mouse=True)
+    s.want("mouse release after touch", keys="-")
+    since = s.now
+    s.tap("door", mouse=True)
+    s.wait(6)
+    s.want_seen(since, "mouse door after touch", ["p1_button"])
     # The picture, during play and under the pause menu.
     s.tap("picture", 112, 156)
     s.want("the picture takes no touch during play", "play", "-", "-")

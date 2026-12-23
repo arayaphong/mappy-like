@@ -19,6 +19,28 @@
 
 ## บันทึก
 
+### 2026-12-23: Android สั่นเมื่อเด้งแทรมโปลีนหรือโดนประตูฟาด (รอเจ้าของงานลอง)
+
+**สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `c31417a`)
+**ทำอะไรไป**
+- `defold/main/vibration.lua` ใช้เหตุการณ์ rumble ที่พอร์ตไว้แล้ว (เดิม `game.script` ทิ้งไป): เด้งแทรมโปลีน แทรมโปลีนแดงขาด และโดนประตูฟาด สั่น 115 ms เท่าค่าของ `reimpl` ถ้าเกิดพร้อมกันสั่นครั้งเดียว เดโมไม่สั่น
+- Defold ไม่มีคำสั่งสั่น จึงมี native extension `tools/defold/android-extension/vibrate/` และสิทธิ์ `VIBRATE` ใน manifest
+- `tools/defold/android-engine.sh` คอมไพล์ engine ที่ `build.defold.com` (เจ้าของงานอนุญาตโฮสต์นี้ใน environment แล้ว) จากโปรเจกต์เปล่า ไม่ส่งชื่อเกม ไอคอน หรือไฟล์เกม แล้ววางไว้หน้า `bob.jar` ใน class path
+**ตรวจแล้ว**
+- `defold/test/vibration_test.lua` (รันใน `check_defold_support.py`): เด้งแทรมโปลีนและโดนประตูสั่นอย่างละครั้ง เดโมไม่สั่น ไม่มี extension ก็ไม่พัง
+- APK: มี engine ที่คอมไพล์ใหม่ สิทธิ์ `VIBRATE` และกุญแจเดิม
+- ทุกด่านของ `make test-defold` ผ่าน (รันแยกขนาน) ไม่ต้องลงทะเบียน divergence เพราะภาพ เสียง และการเล่นไม่เปลี่ยน
+**ยังไม่เสร็จ**
+- ยังไม่ได้ลองบนมือถือ ทั้งการสั่นและ engine ที่คอมไพล์ใหม่
+**ข้อควรรู้**
+- อย่าวาง extension ไว้ใน `defold/` เพราะทุกบิลด์รวมทั้งเทสบน Linux จะต้องใช้เซิร์ฟเวอร์
+- bob ไม่ใช้พร็อกซี จึงมี `tools/defold/build-server-relay.py` ซึ่งเปิดเองเมื่อมี `HTTPS_PROXY`
+- เว็บและจอยยังไม่สั่น
+**งานถัดไป**
+- รอผลจากเจ้าของงาน
+
+— ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-23, session https://claude.ai/code/session_01LBrBzkf64ngaJijdMPfvJh
+
 ### 2026-12-23: เปลี่ยนรูปไอคอนแอปเป็นหนูตำรวจหมวกทรงสูง (รอเจ้าของงานดู)
 
 **สาขาและ commit ล่าสุด** `defold` (commit นี้ ต่อจาก `4cf93a3`)

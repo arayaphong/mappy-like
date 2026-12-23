@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Defold 1.14.2's own manifest (builtins/manifests/android) with one line added: autoRemoveFromRecents,
-     so that the game leaves the list of recent apps when it quits. -->
+<!-- Defold 1.14.2's own manifest (builtins/manifests/android) with two lines added: autoRemoveFromRecents,
+     so that the game leaves the list of recent apps when it quits, and the permission VIBRATE. -->
 <!-- BEGIN_INCLUDE(manifest) -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:tools="http://schemas.android.com/tools"
@@ -51,6 +51,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
 </manifest>
 <!-- END_INCLUDE(manifest) -->

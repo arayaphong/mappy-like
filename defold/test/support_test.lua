@@ -65,6 +65,7 @@ function M.run(expect_path, assets)
 	check(json_out.num(0 / 0) == "null" and json_out.num(math.huge) == "null", "num of NaN and infinity")
 	require("test.touch_test").run(check)
 	require("test.shaft_test").run(check, assets)
+	require("test.vibration_test").run(check, assets)
 	return checks, failures
 end
 

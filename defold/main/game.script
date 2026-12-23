@@ -16,6 +16,7 @@ local Renderer = require "main.drawlist_renderer"
 local controls_lib = require "main.controls"
 local touch = require "main.touch"
 local quit = require "main.quit"
+local vibration = require "main.vibration"
 local touch_script = require "main.touch_script"
 local Audio = require "main.audio"
 local headless_runner = require "mappy.app.headless_runner"
@@ -277,8 +278,10 @@ local function game_frame(self, dt)
 			for _, cmd in ipairs(sfx) do
 				self.audio:dispatch(cmd)
 			end
-			-- Defold has no gamepad rumble: the events are drained and dropped.
-			session:drain_rumble({})
+			-- On a phone these vibrate it; Defold has no gamepad rumble.
+			local rumble_events = {}
+			session:drain_rumble(rumble_events)
+			vibration.play(rumble_events)
 			if session:is_attract_cycle_finished() then
 				restart_attract(self)
 				self.sim_accum = 0.0

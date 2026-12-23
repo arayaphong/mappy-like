@@ -222,7 +222,7 @@ local kSnap = 1e-4
 function Renderer:doors(cmds)
 	local floor, abs, min, max = math.floor, math.abs, math.min, math.max
 	for _, cmd in ipairs(cmds) do
-		local u = numeric.clamp(cmd.progress, 0.0, 3.0)
+		local u = numeric.clamp(cmd.swing, 0.0, 3.0)
 		local y0 = lround(cmd.rel_y * REF_H)
 		local y1 = lround((cmd.rel_y + 24.0 / REF_H) * REF_H)
 		local whole_x0 = lround(cmd.rel_x * REF_W)
@@ -272,7 +272,7 @@ function Renderer:doors(cmds)
 				if not img then
 					warn_once(self, "image house/door_power_open")
 				else
-					local open_src_y = (cmd.leaf_color_idx * 2 + (cmd.opens_right and 1 or 0)) * 24
+					local open_src_y = (cmd.swing_color_idx * 2 + (cmd.opens_right and 1 or 0)) * 24
 					local snapped = false
 					for kf = 1, 3 do
 						if abs(u - kf) < kSnap then

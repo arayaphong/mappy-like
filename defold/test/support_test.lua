@@ -66,6 +66,7 @@ function M.run(expect_path, assets)
 	require("test.touch_test").run(check)
 	require("test.shaft_test").run(check, assets)
 	require("test.vibration_test").run(check, assets)
+	require("test.door_test").run(check, assets)
 	return checks, failures
 end
 

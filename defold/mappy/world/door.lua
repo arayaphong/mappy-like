@@ -41,6 +41,7 @@ function DoorTimer:reset()
 	self.steps_until_beat_ = DoorTimer.kBeatIntervalSteps
 	self.running_ = false
 	self.beats_ = 0
+	self.phase_ = 0.0
 	self.carry_sec_ = 0.0
 	self.saved_steps_before_beat_ = -1
 	self.beat_this_step_ = false
@@ -63,6 +64,17 @@ function DoorTimer:advance(dt_sec)
 		elseif self.steps_until_beat_ < 0 then
 			self.steps_until_beat_ = self.steps_until_beat_ + DoorTimer.kIdleCycleSteps
 		end
+		self:update_phase()
+	end
+end
+
+-- How far the picture is from the last beat to the next, 0 to below 1. Only for drawing. It stays
+-- where it is while the clock is stopped, and never goes back between two beats.
+function DoorTimer:update_phase()
+	if self.beat_this_step_ then
+		self.phase_ = 0.0
+	elseif self.running_ then
+		self.phase_ = max(self.phase_, 1.0 - self.steps_until_beat_ / DoorTimer.kBeatIntervalSteps)
 	end
 end
 
@@ -71,6 +83,7 @@ function DoorTimer:set_running(running)
 		self.steps_until_beat_ = self.saved_steps_before_beat_
 		self.beat_this_step_ = false
 		self.beats_ = self.beats_ - 1
+		self.phase_ = 1.0 - 1.0 / DoorTimer.kBeatIntervalSteps
 	end
 	self.saved_steps_before_beat_ = -1
 	self.running_ = running
@@ -83,6 +96,7 @@ function DoorTimer:start_with_this_step()
 		self.beat_this_step_ = true
 		self.steps_until_beat_ = DoorTimer.kBeatIntervalSteps
 		self.beats_ = self.beats_ + 1
+		self.phase_ = 0.0
 		return true
 	end
 	return false
@@ -90,6 +104,7 @@ end
 
 function DoorTimer:running() return self.running_ end
 function DoorTimer:beats() return self.beats_ end
+function DoorTimer:phase() return self.phase_ end
 function DoorTimer:beats_before_step() return self.beats_ - (self.beat_this_step_ and 1 or 0) end
 function DoorTimer:beat_last_step() return self.beat_last_step_ end
 
@@ -383,6 +398,17 @@ function Door:is_near_actor(actor_wx, actor_uy)
 	return abs(actor_uy - floor_uy) < 6.0 and abs(actor_wx - self.wx_) <= 24.0
 end
 
+-- The swing as drawn: between two beats the leaf grows or shrinks towards the next picture and
+-- reaches its width just as the beat shows that picture. The game itself only knows progress_.
+function Door:drawn_swing()
+	if self.closing_ then
+		return max(0.0, self.progress_ - self.timer_:phase())
+	elseif self:is_opening() then
+		return min(3.0, self.progress_ + self.timer_:phase())
+	end
+	return self.progress_
+end
+
 function Door:emit_draw(out, cam)
 	local sx = cam:world_to_screen_x(self.wx_)
 	if sx + 24.0 <= 0.0 or sx >= kRefW then
@@ -396,6 +422,12 @@ function Door:emit_draw(out, cam)
 	cmd.opens_right = self.opens_right_
 	cmd.closed_color_idx = self.closed_color_idx_
 	cmd.leaf_color_idx = self.leaf_color_idx_
+	cmd.swing = self:drawn_swing()
+	-- A power door's leaf comes out in the color of its first picture.
+	cmd.swing_color_idx = self.leaf_color_idx_
+	if self:is_opening() and self.progress_ < 1.0 then
+		cmd.swing_color_idx = imod(self.timer_:beats() + 1 + kLeafColorCycleOffset, 8)
+	end
 	out.bg_doors[#out.bg_doors + 1] = cmd
 end
 

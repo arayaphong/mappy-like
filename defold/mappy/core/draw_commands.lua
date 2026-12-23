@@ -61,6 +61,8 @@ function M.door_cmd()
 		opens_right = true,
 		closed_color_idx = 0,
 		leaf_color_idx = 0,
+		swing = 0.0, -- progress as drawn, also between the pictures
+		swing_color_idx = 0,
 	}
 end
 

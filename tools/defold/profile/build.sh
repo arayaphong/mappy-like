@@ -10,9 +10,17 @@ mkdir -p "$out"
 stage=$(mktemp -d "$out/project.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 cp -r defold/{game.project,android,generated,icon,input,main,mappy,render,touch,vendor} "$stage/"
-sed -i 's/^title = Mappy$/title = Mappy D017/;s/^package = com.mappylike.game$/package = com.mappylike.game.profile.d017/;s/^touch_controls = 0$/touch_controls = 1/' "$stage/game.project"
-grep -qx 'package = com.mappylike.game.profile.d017' "$stage/game.project"
-cat tools/defold/profile/probe.lua >> "$stage/main/game.script"
+case "${2:-frame}" in
+    frame) id=017; probe=probe.lua ;;
+    renderer)
+        id=019; probe=renderer.lua
+        python3 tools/defold/profile/instrument.py "$stage/main/drawlist_renderer.lua"
+        ;;
+    *) echo 'Expected frame or renderer' >&2; exit 2 ;;
+esac
+sed -i "s/^title = Mappy$/title = Mappy D$id/;s/^package = com.mappylike.game$/package = com.mappylike.game.profile.d$id/;s/^touch_controls = 0$/touch_controls = 1/" "$stage/game.project"
+grep -Fxq "package = com.mappylike.game.profile.d$id" "$stage/game.project"
+cat "tools/defold/profile/$probe" >> "$stage/main/game.script"
 printf "\nfunction on_input() return true end\n" >> "$stage/touch/touch.gui_script"
 case "${1:-android}" in
     linux)

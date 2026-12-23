@@ -117,3 +117,12 @@ divergences:
       game's own door progress are the baseline's, so no case differs.
       defold/test/door_test.lua (run by tests/check_defold_support.py) plays normal rounds and
       checks the drawn swing at every step.
+  - id: D007
+    date: 2026-12-23
+    title: วาดแทรมโปลีนตามเวลาของแต่ละเฟรมที่แสดง
+    why: ให้เส้นยุบและเด้งกลับต่อเนื่องบนจอที่แสดงผลได้ถี่กว่ารอบจำลองเกม
+    files: [defold/main/game.script, defold/main/drawlist_renderer.lua, defold/mappy/world/trampoline.lua, defold/mappy/world/mansion_world.lua, defold/mappy/scenes/bonus_round_scene.lua]
+    test: tests/check_defold_drawlist.py
+    other: >-
+      Interpolate the two latest shapes at display time. Simulation, audio, traces and
+      still captures at simulation boundaries retain their original values.

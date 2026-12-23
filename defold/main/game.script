@@ -308,14 +308,17 @@ function update(self, dt)
 	elseif not self.still then
 		game_frame(self, dt)
 	end
-	-- The picture changes only with a simulation step or the pause menu. A display faster than the
-	-- steps, and the open menu, keep showing the one that is there.
+	-- Reuse the draw list between simulation steps. A moving trampoline can still
+	-- change on each display refresh. Pause keeps the same fraction of a step.
 	local menu = self.pause_menu:is_open() and self.pause_menu:selected() or nil
-	if self.redraw or menu ~= self.drawn_menu or self.still then
+	local changed = self.redraw or menu ~= self.drawn_menu or self.still
+	if changed then
 		self.redraw = false
 		self.drawn_menu = menu
 		collect_picture(self, self.draw_list)
-		self.renderer:frame(self.draw_list)
+	end
+	if changed or (self.renderer.bouncing and not menu and dt > 0) then
+		self.renderer:frame(self.draw_list, self.still and 1 or self.sim_accum / kSimStepSec)
 	end
 	if self.touch_script then
 		local fresh = dc.frame_draw_list()

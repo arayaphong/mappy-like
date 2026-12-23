@@ -335,21 +335,36 @@ local function eval_parabola(abs_dip)
 	return -0.35 + (0.95 - (-0.35)) * t, 4.25 + (4.80 - 4.25) * t
 end
 
-function Renderer:trampolines(cmds)
+local function parabola(dip)
+	local y, depth = eval_parabola(math.abs(dip))
+	if dip < 0 then return -y, -depth end
+	return y, depth
+end
+
+function Renderer:trampolines(cmds, fraction)
+	self.bouncing = false
 	local white = atlas.white
 	local abs, max = math.abs, math.max
 	for _, cmd in ipairs(cmds) do
 		local span_px = lround(cmd.rel_w * REF_W)
 		if span_px > 0 then
-			local dip = numeric.clamp(cmd.dip, -1.0, 1.0)
-			local sign = (dip >= 0.0) and 1.0 or -1.0
-			local y0, d = eval_parabola(abs(dip))
+			local y0, d = parabola(cmd.previous_dip or cmd.dip)
+			local y1, d1
+			if cmd.previous_dip then
+				self.bouncing = true
+				y1, d1 = parabola(cmd.dip)
+			end
 			local half_w = 0.5 * span_px
 			local center = 0.5 * (span_px - 1)
 			local c = cmd.color
 			for i = 0, span_px - 1 do
 				local u = abs((i - center) / half_w)
-				local dy_px = numeric.round(sign * (y0 + d * (1.0 - u * u)))
+				local curve = 1.0 - u * u
+				local dy_px = numeric.round(y0 + d * curve)
+				if y1 then
+					-- Match the original pixel positions exactly at both ends of the step.
+					dy_px = dy_px + (numeric.round(y1 + d1 * curve) - dy_px) * fraction
+				end
 				local skip = false
 				if cmd.torn then
 					if i >= 2 and i < span_px - 2 then
@@ -360,10 +375,17 @@ function Renderer:trampolines(cmds)
 				if not skip then
 					local x0 = lround((cmd.rel_x + i / REF_W) * REF_W)
 					local x1 = lround((cmd.rel_x + (i + 1) / REF_W) * REF_W)
-					local py0 = lround((cmd.rel_y + dy_px / REF_H) * REF_H)
-					local py1 = lround((cmd.rel_y + (dy_px + 1.0) / REF_H) * REF_H)
-					self:quad(x0, py0, max(x0 + 1, x1), max(py0 + 1, py1), white.x, white.y, white.w, white.h,
-						false, false, c.r, c.g, c.b, 255)
+					-- Share a one-pixel line between rows instead of snapping to the nearest row.
+					local offset = math.floor(dy_px)
+					local py = lround(cmd.rel_y * REF_H) + offset
+					local alpha = (dy_px - offset) * 255
+					x1 = max(x0 + 1, x1)
+					self:quad(x0, py, x1, py + 1, white.x, white.y, white.w, white.h,
+						false, false, c.r, c.g, c.b, 255 - alpha)
+					if alpha > 0 then
+						self:quad(x0, py + 1, x1, py + 2, white.x, white.y, white.w, white.h,
+							false, false, c.r, c.g, c.b, alpha)
+					end
 				end
 			end
 		end
@@ -414,11 +436,11 @@ function Renderer:send_again()
 end
 
 -- The whole picture, in the layer order of SdlRenderer::render_frame.
-function Renderer:frame(draw)
+function Renderer:frame(draw, fraction)
 	self:begin()
 	self:images(draw.bg_images or {})
 	self:doors(draw.bg_doors or {})
-	self:trampolines(draw.bg_trampolines or {})
+	self:trampolines(draw.bg_trampolines or {}, fraction or 1)
 	self:texts(draw.bg_texts or {})
 	self:images(draw.hud_images or {})
 	self:images(draw.sprites or {})

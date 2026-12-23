@@ -61,6 +61,7 @@ function Trampoline:reset_round()
 	self.frame_ = 0
 	self.bouncer_ = 0
 	self.shape_frame_ = 0
+	self.previous_shape_ = nil
 	self:reset_bounce()
 end
 
@@ -112,6 +113,7 @@ function Trampoline:break_under_mappy()
 end
 
 function Trampoline:task_step()
+	self.previous_shape_ = self.shape_frame_
 	if self.bouncer_ == 0 then
 		return false
 	end
@@ -145,7 +147,7 @@ function Trampoline:current_color()
 	return draw_commands.rgb(c.r, c.g, c.b)
 end
 
-function Trampoline:emit_draw(out, cam)
+function Trampoline:emit_draw(out, cam, running)
 	local sx = cam:world_to_screen_x(self.wx_)
 	if sx + self.width_ <= 0.0 or sx >= kRefW then
 		return
@@ -156,6 +158,10 @@ function Trampoline:emit_draw(out, cam)
 	cmd.rel_w = self.width_ / kRefW
 	cmd.torn = self.torn_ or self.shape_frame_ == 11
 	cmd.dip = cmd.torn and 0.0 or kDipWave[clamp(self.shape_frame_, 0, 10)]
+	-- Only the renderer samples between beats. Keep the simulation and trace at the current dip.
+	if running and not cmd.torn and self.previous_shape_ ~= self.shape_frame_ then
+		cmd.previous_dip = kDipWave[self.previous_shape_]
+	end
 	cmd.color = self:current_color()
 	out.bg_trampolines[#out.bg_trampolines + 1] = cmd
 end

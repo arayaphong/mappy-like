@@ -1047,7 +1047,7 @@ function MansionWorld:emit_draw(out, include_hud)
 		door:emit_draw(out, cam)
 	end
 	for _, tramp in ipairs(self.trampolines_) do
-		tramp:emit_draw(out, cam)
+		tramp:emit_draw(out, cam, self.trampoline_task_on_ and not self:is_catch_settled())
 	end
 
 	if self.mappy_only_sprites_ then

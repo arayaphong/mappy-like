@@ -1108,7 +1108,7 @@ function BonusRoundScene:collect_draw_commands(out)
 		stage_bg.rel_y = 16.0 / kRefH
 		push(out.bg_images, stage_bg)
 		for _, tr in ipairs(self.trampolines_) do
-			tr:emit_draw(out, cam)
+			tr:emit_draw(out, cam, p == "bonus_playing")
 		end
 	end
 	if p == "bonus_pre_start" and t + kTimeEpsilon < kPreStartSpritesSec then

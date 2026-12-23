@@ -41,9 +41,9 @@ local dc = require "mappy.core.draw_commands"
 local headless_runner = require "mappy.app.headless_runner"
 local URLS = { main = "main", overlay = "overlay", rects = "rects" }
 
-local function draw(renderer, into, list)
+local function draw(renderer, into, list, fraction)
 	meshes, writes, sends = into, 0, 0
-	renderer:frame(list)
+	renderer:frame(list, fraction)
 	return writes, sends
 end
 
@@ -70,6 +70,71 @@ local function check(renderer, kept, list, what)
 	assert(w == 0 and s == 0, what .. ": the same picture again was sent again")
 	pictures = pictures + 1
 end
+
+-- D007: sample a whole bounce between simulation steps, including its upward rebound.
+-- The centre column must move continuously and keep one pixel of total coverage.
+local function check_bounce()
+	local tr = require("mappy.world.trampoline").Trampoline.new(41, 100, 17)
+	local cam = require("mappy.world.camera").new()
+	local r, mesh = Renderer.new(URLS), {}
+	local function centre(list, fraction)
+		draw(r, mesh, list, fraction)
+		local sum, y = 0, 0
+		for i = 0, r.batches.main.count - 1, 6 do
+			if mesh.main.position[i * 3 + 1] == 48 then
+				local a = mesh.main.color0[i * 4 + 4]
+				sum = sum + a
+				y = y + a * mesh.main.position[i * 3 + 2]
+			end
+		end
+		assert(math.abs(sum - 1) < 1e-6, "trampoline thickness")
+		return y - 100
+	end
+	tr:claim(true)
+	local last = 0
+	for step, expected in ipairs({ 2, 4, 6, 4, 2, 0, -2, -4, -2, 0 }) do
+		assert(tr:task_step() == (step == 3), "bounce sound timing")
+		local list = dc.frame_draw_list()
+		tr:emit_draw(list, cam, true)
+		for _, f in ipairs({ 0, 0.125, 0.37, 0.5, 0.875, 1 }) do
+			assert(math.abs(centre(list, f) - (last + (expected - last) * f)) < 1e-6,
+				"trampoline step " .. step .. " fraction " .. f)
+			assert(r.bouncing, "redraw between steps")
+		end
+		local frozen = dc.frame_draw_list()
+		tr:emit_draw(frozen, cam, false)
+		assert(centre(frozen, 0.25) == expected and not r.bouncing, "frozen trampoline")
+		last = expected
+	end
+	tr:task_step()
+	local idle = dc.frame_draw_list()
+	tr:emit_draw(idle, cam, true)
+	assert(centre(idle, 0.5) == 0 and not r.bouncing, "idle trampoline")
+end
+check_bounce()
+
+-- A display refresh with no simulation step must still redraw a moving line.
+-- Exercise the real update loop with a cached picture and no advance of the world.
+local function check_refresh()
+	local script = setmetatable({}, { __index = _G })
+	setfenv(assert(loadfile(root .. "/defold/main/game.script")), script)()
+	local step = require("mappy.core.constants").kSimStepSec
+	local paused, fractions = false, {}
+	local state = {
+		session = {}, sim_accum = 0, controls = require("main.controls").new(),
+		pause_menu = { is_open = function() return paused end, selected = function() return 0 end,
+			handle_input = function() end },
+		renderer = { bouncing = true, frame = function(_, _, f) fractions[#fractions + 1] = f end },
+		prev_pause = {},
+	}
+	script.update(state, step / 4)
+	script.update(state, step / 2)
+	assert(fractions[1] == 0.25 and fractions[2] == 0.75, "use the actual time between steps")
+	paused, state.drawn_menu = true, 0
+	script.update(state, step)
+	assert(#fractions == 2 and state.sim_accum == 0.75 * step, "pause holds the same shape")
+end
+check_refresh()
 
 local PauseMenu = require("mappy.app.pause_menu").PauseMenu
 local renderer, kept = Renderer.new(URLS), {}

@@ -74,9 +74,7 @@ local function refresh_layout(self)
 		local win_w, win_h = window.get_size()
 		-- The safe area may come or change after the window has its size.
 		local at = touch.layout(win_w, win_h)
-		local now, was = at.insets, self.at.insets
-		if touch.reset_gui or win_w ~= self.win_w or win_h ~= self.win_h or now.left ~= was.left
-			or now.top ~= was.top or now.right ~= was.right or now.bottom ~= was.bottom then
+		if touch.reset_gui or at ~= self.at then
 			lay_out(self, win_w, win_h, at)
 		end
 	end

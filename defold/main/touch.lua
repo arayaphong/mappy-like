@@ -10,13 +10,23 @@ local M = {
 	controls = require("mappy.support.touch_controls").new(),
 }
 
--- touch_layout.compute() for the window, clear of the phone's camera hole and rounded corners.
+-- GUI and render share the latest layout. Replace it on change so a GUI
+-- still holding the previous snapshot can detect it, even if render ran first.
+local cached, cached_w, cached_h
 function M.layout(win_w, win_h)
 	local safe = window.get_safe_area()
+	if cached and win_w == cached_w and win_h == cached_h then
+		local old = cached.insets
+		if old.left == safe.inset_left and old.top == safe.inset_top
+			and old.right == safe.inset_right and old.bottom == safe.inset_bottom then
+			return cached
+		end
+	end
 	local insets = { left = safe.inset_left, top = safe.inset_top,
 		right = safe.inset_right, bottom = safe.inset_bottom }
 	local at = touch_layout.compute(win_w, win_h, insets)
 	at.insets = insets
+	cached, cached_w, cached_h = at, win_w, win_h
 	return at
 end
 

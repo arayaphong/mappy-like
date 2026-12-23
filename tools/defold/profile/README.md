@@ -1,12 +1,12 @@
-# D014 Android profiling
+# D017 Android profiling
 
 Run `tools/defold/profile/build.sh android` from the repository root with the usual Defold environment.
 The script makes a temporary project in the ignored build tree. Bob builds an ARM64 release
 engine APK with a debug signature under `build/defold-profile/android`. Its package
-`com.mappylike.game.profile.d014` is separate from the normal game. No data is uploaded by the probe.
+`com.mappylike.game.profile.d017` is separate from the normal game. No data is uploaded by the probe.
 For a desktop smoke test, use `tools/defold/profile/build.sh linux`.
 
-Launch Mappy D014, leave it in the foreground without interacting and take a screenshot of
+Launch Mappy D017, leave it in the foreground without interacting and take a screenshot of
 the final table after about 42 seconds. Note device model, Android version, refresh rate and
 power mode. Repeat with a cold device if results vary. Stop the app and reopen for a new run.
 
@@ -25,6 +25,10 @@ when switching apps. The sample includes the normal progression after entering e
 
 The test has no per-frame logging, forced collection or diagnostic overlay during sampling.
 The frame sample array and weak reference introduce some overhead. Compare like-for-like runs.
+
+## เทียบ D017 กับ D014 บน Pixel 11
+
+ติดตั้ง D017 คู่กับ D014 ได้ ใช้โหมดพลังงานและอัตรารีเฟรชจอเดิม เปิดแอปทิ้งไว้ประมาณ 42 วินาทีโดยไม่ต้องกดปุ่ม แล้วเก็บภาพตารางสรุป เทียบ GC OBS, Lua สูงสุด, CPU และ P99 แยกตามฉากกับตาราง D014 ด้านล่าง หากค่าผันผวนให้พักเครื่องแล้ววัดซ้ำ ผลเทียบรวมการแก้ D015 และ D016 ด้วย
 
 ## D014 เทียบกับ D012 บน Pixel 11
 

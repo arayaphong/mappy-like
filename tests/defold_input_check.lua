@@ -85,14 +85,12 @@ check_reuse()
 
 -- Use window pixels for GUI units. The bottom strip stops accepting taps
 -- even though the picture origin and scale remain unchanged.
-local bottom = 0
+local safe = { inset_left = 0, inset_top = 0, inset_right = 0, inset_bottom = 0 }
 function hash(s) return s end
 sys = { get_config_int = function(key) return key == "display.width" and 412 or 915 end }
 window = {
 	get_size = function() return 412, 915 end,
-	get_safe_area = function()
-		return { inset_left = 0, inset_top = 0, inset_right = 0, inset_bottom = bottom }
-	end,
+	get_safe_area = function() return safe end,
 }
 msg = { post = noop }
 vmath = { vector3 = function() return {} end }
@@ -104,6 +102,33 @@ gui = {
 }
 local screen = load_script("defold/touch/touch.gui_script")
 local touch = require("main.touch").controls
+-- Count only outer computations: compute recurses once for the inset-free rectangle.
+local shared = require "main.touch"
+local layout = require "mappy.support.touch_layout"
+local compute, calls = layout.compute, 0
+layout.compute = function(w, h, insets)
+	if insets then calls = calls + 1 end
+	return compute(w, h, insets)
+end
+shared.on = true
+local function check_layout(w, h, safe, render_first)
+	local insets = { left = safe.inset_left, top = safe.inset_top,
+		right = safe.inset_right, bottom = safe.inset_bottom }
+	local expected = compute(w, h, insets)
+	local before = calls
+	local at
+	if not render_first then at = shared.layout(w, h) end
+	local x, y, width, height = shared.picture_rect(w, h)
+	at = at or shared.layout(w, h)
+	assert(calls == before + 1, "expected one layout per change")
+	local p = expected.picture
+	assert(x == p.x and y == p.y and width == p.w and height == p.h)
+	for _, name in ipairs({ "picture", "stick", "stick_area", "door", "menu" }) do
+		for k, v in pairs(expected[name]) do assert(at[name][k] == v, name .. "." .. k) end
+	end
+	assert(at.travel == expected.travel and at.unit == expected.unit)
+end
+
 local state = {}
 screen.init(state)
 screen.on_message(state, "show", {})
@@ -112,11 +137,36 @@ local function press()
 end
 press()
 assert(touch.stick_id and state.at.stick_area.h == 361)
-bottom = 48
+local first = state.at
+for _ = 1, 1440 do
+	screen.update(state)
+	shared.picture_rect(412, 915)
+end
+assert(calls == 1, "steady layout computed " .. calls .. " times")
+assert(touch.stick_id and state.at == first)
+safe.inset_bottom = 48
+check_layout(412, 915, safe, true)
+assert(first.stick_area.h == 361 and first.insets.bottom == 0)
 screen.update(state)
 assert(not touch.stick_id and state.at.stick_area.h == 313)
 press()
 assert(not touch.stick_id, "stick accepts a press inside the bottom inset")
+
+safe.inset_bottom = 0
+screen.update(state)
+assert(calls == 3 and state.at.stick_area.h == 361)
+shared.picture_rect(412, 915)
+assert(calls == 3)
+for i, side in ipairs({ "left", "top", "right", "bottom" }) do
+	safe["inset_" .. side] = i * 4
+	check_layout(412, 915, safe, i % 2 == 0)
+end
+check_layout(413, 915, safe, true)
+check_layout(413, 914, safe, false)
+check_layout(915, 412, safe, true)
+layout.compute = compute
+safe = { inset_left = 0, inset_top = 0, inset_right = 0, inset_bottom = 0 }
+screen.update(state)
 
 -- Switch away between steps without receiving any key-up or finger-up events.
 local listener

@@ -5,7 +5,6 @@
 local SceneSequence = require("mappy.core.scene").SceneSequence
 local numeric = require "mappy.support.numeric"
 local attract_sequence = require "mappy.app.attract_sequence"
-local cat_side_script = require "mappy.world.cat_side_script"
 local top5_lib = require "mappy.scenes.top5_scene"
 local PlayScene = require "mappy.scenes.play_scene"
 local CreditScene = require "mappy.scenes.credit_scene"
@@ -22,12 +21,13 @@ local GameSession = {}
 GameSession.__index = GameSession
 GameSession.Mode = Mode
 
-function GameSession.new()
+function GameSession.new(side_choices)
 	return setmetatable({
 		attract_ = SceneSequence.new(),
 		credit_scene_ = CreditScene.new(),
 		story_intro_scene_ = StoryIntroScene.new(),
-		play_scene_ = PlayScene.new(),
+		side_choices_ = side_choices,
+		play_scene_ = PlayScene.new(side_choices),
 		name_entry_scene_ = NameEntryScene.new(),
 		top5_ = top5_lib.default_top5_entries(),
 		mode_ = Mode.Attract,
@@ -70,16 +70,6 @@ function GameSession:push_attract_score()
 	if starring then
 		starring:set_last_score(self.last_game_score_)
 	end
-end
-
-function GameSession:test_set_top5_row(row, score, round)
-	if row < 0 or row >= 5 then
-		return
-	end
-	self.top5_[row + 1].score = score
-	self.top5_[row + 1].round = round
-	self.play_scene_:set_high_score_cutoff(self.top5_[5].score)
-	self:push_top5()
 end
 
 function GameSession:sync_top5()
@@ -171,7 +161,7 @@ end
 -- ev: ControlStepEvents (mappy.core.control_events).
 function GameSession:step(dt_sec, ev)
 	self.play_scene_:advance_timers(dt_sec)
-	cat_side_script.advance_step()
+	if self.side_choices_ then self.side_choices_.advance_step() end
 	local mode = self.mode_
 	if mode == Mode.Attract then
 		if (ev.start1_pressed or ev.p1_door_pressed) and self:can_interrupt_attract() then
@@ -296,8 +286,6 @@ function GameSession:in_credit_mode() return self.mode_ == Mode.Credit end
 function GameSession:mode_index() return self.mode_ end
 function GameSession:mode_name() return MODE_NAMES[self.mode_] or "unknown" end
 function GameSession:play_scene() return self.play_scene_ end
-function GameSession:test_play_scene() return self.play_scene_ end
-function GameSession:test_name_entry_scene() return self.name_entry_scene_ end
 
 function GameSession:can_pause()
 	return self.mode_ == Mode.Play and not self.play_scene_:is_game_over_phase()

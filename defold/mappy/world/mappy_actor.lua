@@ -233,23 +233,6 @@ function MappyActor:set_speeds(walk, shaft)
 	self.shaft_speed_px_per_sec_ = shaft
 end
 
-function MappyActor:test_place_on_floor(wx, uy, facing_right)
-	self:reset()
-	self.wx_ = wx
-	self.uy_ = uy
-	self.facing_right_ = facing_right
-	self.state_ = "on_floor"
-end
-
-function MappyActor:test_start_shaft_fall(shaft, wx, uy)
-	self:reset()
-	self.shaft_idx_ = shaft
-	self.wx_ = wx
-	self.uy_ = uy
-	self.fall_start_uy_ = uy
-	self.state_ = "shaft_fall"
-end
-
 function MappyActor:spawn(wx, uy, facing_right, floor_index)
 	local saved_walk = (self.walk_speed_px_per_sec_ > 0.0) and self.walk_speed_px_per_sec_ or kWalkSpeedPxPerSec
 	local saved_shaft = (self.shaft_speed_px_per_sec_ > 0.0) and self.shaft_speed_px_per_sec_ or kShaftSpeedPxPerSec

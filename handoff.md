@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-23: D013 แยกทางเข้า Release ออกจากการทดสอบ
+
+**สาขาและ commit ล่าสุด** `defold` ที่ `eabe2a9` ซอร์สเกม D011
+**ทำอะไรไป** แยก main/game_loop.lua ให้ Release และ test/window.script ใช้ร่วมกัน ย้ายการจัดฉากรีเพลย์ไป test/fixtures.lua ให้ตัวรันทดสอบส่งตัวเลือกทิศแมวเข้ามา แยกการจำลองสัมผัสและไฟล์พารามิเตอร์ออกจากเกมปกติ ปรับ D012 ให้ใช้ลูปใหม่ และให้ bundle.sh ตรวจ game.graph.json ด้วย tests/check_defold_release.py ทุกครั้ง
+**ตรวจแล้ว** บิลด์ Release เว็บ Linux Android ARM64 ตัดโมดูลทดสอบเดิม 6 ตัว ตรวจว่า APK มี game.arcd ตรงกับผลบิลด์และลายเซ็น debug ผ่าน v1/v2/v3 เปิด Linux เห็นหน้าไตเติลและ D012 บน Linux แสดงสรุปครบ เทียบ state/intent กับ D011 ตรงกัน 80,725 สเต็ปใน 26 รีเพลย์ ตรวจ divergences 64 กรณี still-diff 39/39 drawlist 2,084 ภาพ touch 103 ข้อ support 752 ข้อ pause 547 ครั้ง schema 14 จุดเริ่ม input motion และ clean source ผ่าน เว็บอยู่ที่ /workspace/D013.html
+**ยังไม่ได้ตรวจ** ไม่ได้รัน make test-defold ทั้งชุด ไม่ได้เปิดเว็บหรือเล่นบน Android จริง
+**ข้อควรรู้** build.sh ใช้ window-test.settings สร้างบิลด์สำหรับเทสใน build/default และใช้ headless.settings ใน build/headless ส่วน editor และ bundle.sh ใช้ main/game.script ของเกมปกติ ดู defold/README.md ไม่เปลี่ยนล็อก
+**งานถัดไป** หยุดรอเจ้าของงานตรวจ D013 ก่อนเริ่ม D014 ยังไม่ push
+
+— ลายเซ็น: ChatGPT ผ่าน Codex Cloud, 2026-12-23 อ้างอิง `eabe2a9`
+
 ### 2026-12-23: D012 เตรียมชุดวัดบน Android และทดสอบเครื่องมือบน Linux
 
 **สาขาและ commit ล่าสุด** `defold` ที่ `a6b19e7` (D011)

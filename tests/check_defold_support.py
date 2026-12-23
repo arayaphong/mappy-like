@@ -64,8 +64,8 @@ def main():
         subprocess.run(["bash", str(ROOT / "tools" / "defold" / "build.sh")], check=True)
 
     # The game in its window seeds Defold's math.random from the clock (D003); test runs do not.
-    if "math.randomseed(os.time())" not in (ROOT / "defold" / "main" / "game.script").read_text():
-        print("FAIL: game.script does not seed math.random from the clock")
+    if "math.randomseed(os.time())" not in (ROOT / "defold" / "main" / "game_loop.lua").read_text():
+        print("FAIL: game_loop.lua does not seed math.random from the clock")
         return 1
 
     with tempfile.TemporaryDirectory(prefix="defold-support-") as tmp:

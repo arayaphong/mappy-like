@@ -1,0 +1,6 @@
+[bootstrap]
+main_collection = /generated/test_window.collectionc
+
+[mappy]
+args_file =
+direct_quit = 0

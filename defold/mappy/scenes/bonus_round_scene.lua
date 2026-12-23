@@ -361,50 +361,6 @@ function BonusRoundScene:note_buttons(door, start1)
 	end
 end
 
-function BonusRoundScene:test_pop_goro_balloon()
-	local b = self.balloons_[1]
-	if self.phase_ ~= "bonus_playing" or b == nil or b.popped then
-		return
-	end
-	b.popped = true
-	self.goro_popped_ = true
-	self.goro_count_ = 1
-	push(self.pending_sfx_, "sfx_item")
-	push(self.pending_sfx_, "stop:bgm_bonus_play")
-	self:start_goro_run()
-end
-
-function BonusRoundScene:test_pop_red_balloons(count, count_goro)
-	if count_goro then
-		self.goro_popped_ = true
-		self.goro_count_ = 1
-	end
-	for _, b in ipairs(self.balloons_) do
-		if count <= 0 then
-			break
-		end
-		if not b.is_goro and not b.popped then
-			b.popped = true
-			self.red_popped_ = self.red_popped_ + 1
-			count = count - 1
-		end
-	end
-end
-
-function BonusRoundScene:test_set_pop_count(total, goro)
-	self.goro_popped_ = goro
-	self.goro_count_ = goro and 1 or 0
-	self.red_popped_ = max(0, total - self.goro_count_)
-end
-
-function BonusRoundScene:test_set_course_round(round_number)
-	if self.phase_ ~= "bonus_intro" then
-		return
-	end
-	self.course_round_ = clamp(round_number, 1, 99)
-	self:setup_course()
-end
-
 function BonusRoundScene:setup_course()
 	self.trampolines_ = {}
 	for _, def in ipairs(kBonusTrampolines) do

@@ -12,7 +12,6 @@ local numeric = require "mappy.support.numeric"
 local motion = require "mappy.world.enemy_motion"
 local mansion_layout = require "mappy.world.mansion_layout"
 local trampoline_mod = require "mappy.world.trampoline"
-local cat_side_script = require "mappy.world.cat_side_script"
 
 local kSimStepSec, kTimeEpsilon, kRefW = constants.kSimStepSec, constants.kTimeEpsilon, constants.kRefW
 local idiv, imod, clamp = numeric.idiv, numeric.imod, numeric.clamp
@@ -435,27 +434,6 @@ function CatActor:begin_trap_fall(land_uy)
 	self.anim_tick_sec_ = 0.0
 end
 
-function CatActor:test_start_shaft_fall(shaft, wx, uy)
-	self.shaft_idx_ = shaft
-	self.wx_ = wx
-	self.uy_ = uy
-	self.state_ = "shaft_fall"
-	self.state_sec_ = 0.0
-end
-
-function CatActor:test_place_walking(wx, uy, dir)
-	self.wx_ = wx
-	self.uy_ = uy
-	self.move_dir_ = (dir >= 0) and 1 or -1
-	self.facing_right_ = (self.move_dir_ > 0)
-	self.state_ = "walk"
-	self.state_sec_ = 0.0
-	self.ai_goal_ = (self.kind_ == "goro") and "patrol" or "chase_mappy"
-	self.waiting_for_rise_ = false
-	self.waiting_for_ceil_dip_ = false
-	self.waiting_door_idx_ = -1
-end
-
 function CatActor:nudge_x(dx)
 	self.wx_ = self.wx_ + dx
 end
@@ -599,13 +577,13 @@ function CatActor:choose_side(ctx)
 		end
 	end
 	if self.ai_role_ == "chaser" then
-		local held = cat_side_script.at_step(self.ai_slot_)
+		local held = ctx.side_choices and ctx.side_choices.at_step(self.ai_slot_)
 		if held then
 			return held
 		end
 		return self:mappy_side(ctx)
 	end
-	local side = cat_side_script.pop(self.ai_slot_)
+	local side = ctx.side_choices and ctx.side_choices.pop(self.ai_slot_)
 	if not side then
 		side = math.random(2) == 1 and -1 or 1
 	end

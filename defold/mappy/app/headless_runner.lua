@@ -12,6 +12,7 @@ local J = require "mappy.support.json_out"
 local InputScript = require "mappy.app.input_script"
 local GameSession = require "mappy.app.game_session"
 local cat_side_script = require "mappy.world.cat_side_script"
+local fixtures = require "test.fixtures"
 local ce = require "mappy.core.control_events"
 
 local colors = constants.colors
@@ -131,21 +132,21 @@ function M.parse_test_pokes(spec)
 end
 
 local function apply_test_poke(session, p)
-	local ps = session:test_play_scene()
+	local ps = session:play_scene()
 	if p.cat == -2 then
-		ps:test_bonus_scene():test_pop_goro_balloon()
+		fixtures.pop_goro_balloon(ps:bonus_scene())
 	elseif p.cat == -3 then
-		ps:test_bonus_scene():test_pop_red_balloons(trunc(p.wx), p.dir > 0)
+		fixtures.pop_red_balloons(ps:bonus_scene(), trunc(p.wx), p.dir > 0)
 	elseif p.cat == -9 then
-		ps:test_bonus_scene():test_set_pop_count(trunc(p.wx), p.uy > 0.5)
+		fixtures.set_pop_count(ps:bonus_scene(), trunc(p.wx), p.uy > 0.5)
 	elseif p.cat == -12 then
-		ps:test_world():hud().bonus_lives_given = trunc(p.wx)
+		ps:world():hud().bonus_lives_given = trunc(p.wx)
 	elseif p.cat == -11 then
-		ps:test_bonus_scene():test_set_course_round(trunc(p.wx))
+		fixtures.set_course_round(ps:bonus_scene(), trunc(p.wx))
 	elseif p.cat == -10 then
-		session:test_set_top5_row(p.dir, trunc(p.wx), trunc(p.uy))
+		fixtures.set_top5_row(session, p.dir, trunc(p.wx), trunc(p.uy))
 	elseif p.cat == -15 then
-		local list = ps:test_world():trampolines()
+		local list = ps:world():trampolines()
 		local index = trunc(p.wx)
 		if index >= 0 and index < #list then
 			local trampoline = list[index + 1]
@@ -158,41 +159,41 @@ local function apply_test_poke(session, p)
 			end
 		end
 	elseif p.cat == -16 then
-		ps:test_world():mappy():test_start_shaft_fall(p.dir, p.wx, p.uy)
+		fixtures.mappy_start_shaft_fall(ps:world():mappy(), p.dir, p.wx, p.uy)
 	elseif p.cat == -17 then
-		ps:test_world():mappy():test_place_on_floor(p.wx, p.uy, p.dir > 0)
+		fixtures.mappy_place_on_floor(ps:world():mappy(), p.wx, p.uy, p.dir > 0)
 	elseif p.cat <= -100 then
-		local cats = ps:test_world():cats()
+		local cats = ps:world():cats()
 		local index = -p.cat - 100
 		if index >= 0 and index < #cats then
-			cats[index + 1]:test_start_shaft_fall(p.dir, p.wx, p.uy)
+			fixtures.cat_start_shaft_fall(cats[index + 1], p.dir, p.wx, p.uy)
 		end
 	elseif p.cat == -19 then
-		ps:test_world():gosenzo():test_place_walking(p.wx, p.uy, p.dir)
+		fixtures.gosenzo_place_walking(ps:world():gosenzo(), p.wx, p.uy, p.dir)
 	elseif p.cat == -20 then
-		local floors = ps:test_world():trap_floors()
+		local floors = ps:world():trap_floors()
 		local index = trunc(p.wx)
 		if index >= 0 and index < #floors then
 			floors[index + 1]:open()
 		end
 	elseif p.cat == -7 then
-		ps:test_force_clear(trunc(p.wx))
+		fixtures.force_clear(ps, trunc(p.wx))
 	elseif p.cat == -8 then
-		ps:test_set_hurry_steps(trunc(p.wx), trunc(p.uy))
+		fixtures.set_hurry_steps(ps, trunc(p.wx), trunc(p.uy))
 	elseif p.cat == -4 or p.cat == -14 then
-		local hud = ps:test_world():hud()
+		local hud = ps:world():hud()
 		hud.score_1up = trunc(p.wx)
 		hud.reserve_lives = trunc(p.uy)
 		if p.dir > 0 then
 			hud.high_score = p.dir
 		end
 	else
-		local world = ps:test_world()
+		local world = ps:world()
 		if p.cat < 0 then
 			world:mappy():set_position(p.wx, p.uy)
 			world:mappy():set_facing_right(p.dir > 0)
 		elseif p.cat < #world:cats() then
-			world:cats()[p.cat + 1]:test_place_walking(p.wx, p.uy, p.dir)
+			fixtures.cat_place_walking(world:cats()[p.cat + 1], p.wx, p.uy, p.dir)
 		end
 	end
 end
@@ -636,7 +637,7 @@ function M.open_session(opts, start_round)
 	if not ok then
 		return nil, err
 	end
-	local session = GameSession.new()
+	local session = GameSession.new(opts.cat_choices and cat_side_script)
 	ok, err = session:init(opts.assets or "assets", opts.boot_scenes ~= nil)
 	if not ok then
 		return nil, err

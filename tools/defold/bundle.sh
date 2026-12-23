@@ -43,6 +43,7 @@ for platform in "${platforms[@]}"; do
         grep -E "ERROR|WARNING|Exception" "$log" >&2 || cat "$log" >&2
         exit 1
     fi
+    python3 "$ROOT/tests/check_defold_release.py" "build/bundle-$platform/game.graph.json"
     echo "bundle: $platform -> ${out#"$ROOT"/}"
     if [ "$platform" = wasm-web ]; then python3 "$ROOT/tools/defold/web-page.py"; fi
 done

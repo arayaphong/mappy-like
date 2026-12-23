@@ -37,9 +37,7 @@ app_icon = /generated/icon/mappy.ico
 app_icon = /generated/icon/mappy.icns
 
 [mappy]
-args_file = 
 touch_controls = 0
-direct_quit = 0
 
 [sound]
 max_component_count = 64

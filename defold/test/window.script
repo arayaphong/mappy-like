@@ -1,0 +1,101 @@
+-- Windowed test entry. Only the test collection loads the capture and input runners.
+local game = require "main.game_loop"
+local run_args = require "main.run_args"
+local touch_script = require "main.touch_script"
+local headless_runner = require "mappy.app.headless_runner"
+local cat_side_script = require "mappy.world.cat_side_script"
+local pause_lib = require "mappy.app.pause_menu"
+local dc = require "mappy.core.draw_commands"
+local kSimStepSec = require("mappy.core.constants").kSimStepSec
+
+local function fail(message)
+	io.stderr:write("mappy-defold: " .. message .. "\n")
+	sys.exit(2)
+end
+
+local function whole_int(s)
+	if s == nil or not s:match("^[+-]?%d+$") then
+		return nil
+	end
+	return tonumber(s)
+end
+
+local function init_still(self, args)
+	local step = whole_int(args.still_step)
+	if step == nil or step < 0 then
+		return fail("still_step needs a step number")
+	end
+	local start_round = whole_int(args.round or "1")
+	local ctx, err = headless_runner.open_session(args, start_round)
+	if not ctx then
+		return fail(err)
+	end
+	local ok
+	ok, err = headless_runner.start_session(ctx, args.scene)
+	if not ok then
+		return fail(err)
+	end
+	for s = 0, step do
+		headless_runner.advance(ctx, s)
+		ctx.session:drain_sfx({})
+	end
+	self.session = ctx.session
+	if args.still_pause then
+		self.pause_menu:open()
+		local down = pause_lib.input()
+		down.down_pressed = true
+		for _ = 1, whole_int(args.still_pause) or 0 do
+			self.pause_menu:handle_input(down)
+		end
+	end
+	self.still = true
+end
+
+function init(self)
+	game.setup(self)
+	self.direct_quit = sys.get_config_int("mappy.direct_quit", 0) == 1
+	local args, err = run_args.load()
+	if not args then return fail(err) end
+	self.args = args
+	if not args.assets then args.assets = game.bundled_assets() end
+	if args.still_step then
+		self.frames_drawn = 0
+		return init_still(self, args)
+	end
+	local ok
+	ok, err = cat_side_script.load(args.cat_choices)
+	if not ok then return fail(err) end
+	game.start(self, args.assets, whole_int(args.round or "1") or 1, args.scene, args.cat_choices and cat_side_script)
+	self.touch_script = touch_script.open(args)
+end
+
+function update(self, dt)
+	if not self.session then return end
+	if self.still then
+		game.collect_picture(self, self.draw_list)
+		self.renderer:frame(self.draw_list, 1)
+		self.frames_drawn = self.frames_drawn + 1
+		-- Tell the capture harness the picture is on screen (a few frames in, after the first swaps).
+		if self.frames_drawn == 10 and self.args.still_ready then
+			local f = io.open(self.args.still_ready, "w")
+			if f then f:write("ready\n") f:close() end
+		end
+	elseif self.touch_script then
+		self.touch_script:play(self.controls)
+		local keys = game.update(self, kSimStepSec)
+		self.touch_script:note(self.session:mode_name(), self.pause_menu, keys)
+		local fresh = dc.frame_draw_list()
+		game.collect_picture(self, fresh)
+		self.touch_script:check_picture(self.draw_list, fresh)
+	else
+		game.update(self, dt)
+	end
+end
+
+function on_input(self, action_id, action)
+	if not self.still then
+		game.on_input(self, action_id, action)
+	elseif self.action_names[action_id] == "key_esc" and action.pressed then
+		sys.exit(0)
+	end
+end

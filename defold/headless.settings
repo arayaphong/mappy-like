@@ -1,2 +1,5 @@
 [bootstrap]
 main_collection = /main/headless.collectionc
+
+[mappy]
+args_file =

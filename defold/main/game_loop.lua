@@ -1,0 +1,283 @@
+-- Windowed game: the loop of run_windowed() in reimpl/src/main.cpp on Defold.
+-- Fixed 0.0165 s simulation steps from the frame time, keyboard and gamepad (main/controls.lua),
+-- sounds (main/audio.lua), the pause menu (Esc, or Start during play) and the draw list on the
+-- mesh renderer. On a touch screen there are an L-stick, a door and a MENU button
+-- (touch/touch.gui_script); touching the picture itself does nothing. reimpl's debug
+-- shortcuts (R reset, N/Tab next scene, L attract loop on/off) are left out on purpose; the attract sequence always loops.
+
+local M = {}
+local files = require "mappy.support.files"
+local Renderer = require "main.drawlist_renderer"
+local controls_lib = require "main.controls"
+local touch = require "main.touch"
+local quit = require "main.quit"
+local vibration = require "main.vibration"
+local Audio = require "main.audio"
+local pause_lib = require "mappy.app.pause_menu"
+local ce = require "mappy.core.control_events"
+local dc = require "mappy.core.draw_commands"
+local constants = require "mappy.core.constants"
+
+local kSimStepSec = constants.kSimStepSec
+
+local SOUND_NAMES = {
+	"bgm_bonus_end", "bgm_bonus_intro", "bgm_bonus_play", "bgm_game_over", "bgm_main",
+	"bgm_main_hurry", "bgm_name_entry", "bgm_name_entry_end", "bgm_round_clear", "bgm_round_start",
+	"bgm_story_intro", "sfx_bonus_goro", "sfx_coin", "sfx_death", "sfx_door", "sfx_extra_life",
+	"sfx_gosenzo", "sfx_hurry", "sfx_item", "sfx_microwave", "sfx_trampoline",
+}
+
+local function fail(message)
+	io.stderr:write("mappy-defold: " .. message .. "\n")
+	sys.exit(2)
+end
+
+function M.bundled_assets()
+	files.set_reader(function(path)
+		local ok, data = pcall(sys.load_resource, path)
+		if ok then
+			return data
+		end
+		return nil
+	end)
+	return "/generated"
+end
+
+local function show_touch_controls()
+	touch.on = true
+	msg.post("touch#gui", "show")
+end
+
+function M.reset_input_state(self)
+	self.controls:clear()
+	self.prev_keys = ce.control_state()
+	self.prev_quit = false
+	self.prev_raw_start1 = false
+	self.prev_raw_door = false
+	self.pending_start, self.pending_door = false, false
+	self.prev_pause = { up = false, down = false, confirm = false, cancel = false }
+	self.suppress_start1 = false
+	self.suppress_door = false
+end
+
+local function reset_to_start(self)
+	if self.start_scene ~= "" then
+		return self.session:seek_scene(self.start_scene)
+	end
+	self.session:reset()
+	return true
+end
+
+local function restart_attract(self)
+	self.audio:stop_all()
+	if self.start_scene ~= "" then
+		reset_to_start(self)
+	else
+		self.session:seek_scene("title")
+	end
+end
+
+function M.setup(self)
+	msg.post(".", "acquire_input_focus")
+	self.renderer = Renderer.new({ main = "#drawlist", overlay = "#drawlist_overlay", rects = "#overlay_rects" })
+	self.draw_list = dc.frame_draw_list()
+	self.pause_menu = pause_lib.PauseMenu.new()
+	self.controls = controls_lib.new()
+	self.action_names = {}
+	for _, name in ipairs(controls_lib.action_names()) do
+		self.action_names[hash(name)] = name
+	end
+	self.audio = Audio.new(function(name) return msg.url("audio#" .. name) end, SOUND_NAMES)
+	self.redraw = true
+end
+
+function M.start(self, assets, round, scene, side_choices)
+	-- The cats that pick a side at random play differently every time the game is opened.
+	math.randomseed(os.time())
+	self.session = require("mappy.app.game_session").new(side_choices)
+	local ok, err = self.session:init(assets)
+	if not ok then
+		return fail(err)
+	end
+	self.session:set_start_round(round or 1)
+	self.start_scene = scene or ""
+	if not reset_to_start(self) then
+		return fail("unknown scene: " .. self.start_scene)
+	end
+	self.sim_accum = 0.0
+	M.reset_input_state(self)
+	window.set_listener(function(_, event)
+		if event == window.WINDOW_EVENT_FOCUS_GAINED or event == window.WINDOW_EVENT_DEICONIFIED then
+			self.renderer:send_again()
+			self.redraw = true
+		end
+	end)
+	if touch.wanted_at_start() then
+		show_touch_controls()
+	end
+end
+
+-- One frame of the loop in run_windowed().
+local function game_frame(self, dt)
+	local kb, joy = self.controls:evaluate()
+	local screen = touch.controls:evaluate(dt, self.pause_menu:is_open())
+	local curr_quit = kb.quit or joy.quit
+	local quit_pressed = curr_quit and not self.prev_quit
+	self.prev_quit = curr_quit
+
+	local curr_keys = ce.combine_control_states(ce.combine_control_states(kb.controls, joy.controls), screen.controls)
+	if not curr_keys.start1 then
+		self.suppress_start1 = false
+	end
+	if not curr_keys.p1_button then
+		self.suppress_door = false
+	end
+
+	local curr_menu_up = curr_keys.p1_left or kb.menu_up or joy.menu_up or screen.menu_up
+	local curr_menu_down = curr_keys.p1_right or kb.menu_down or joy.menu_down or screen.menu_down
+	local curr_confirm = curr_keys.p1_button or curr_keys.start1
+	local curr_cancel = curr_quit
+	local function note_pause_keys()
+		self.prev_pause = { up = curr_menu_up, down = curr_menu_down, confirm = curr_confirm, cancel = curr_cancel }
+	end
+
+	local session = self.session
+	if self.pause_menu:is_open() then
+		local p = self.prev_pause
+		local p_in = pause_lib.input()
+		p_in.up_pressed = not p.up and curr_menu_up
+		p_in.down_pressed = not p.down and curr_menu_down
+		p_in.confirm_pressed = not p.confirm and curr_confirm
+		p_in.cancel_pressed = not p.cancel and curr_cancel
+		note_pause_keys()
+		local action = self.pause_menu:handle_input(p_in)
+		if action == pause_lib.Action.Resume then
+			self.audio:set_paused(false)
+			self.suppress_start1 = curr_keys.start1
+			self.suppress_door = curr_keys.p1_button
+		elseif action == pause_lib.Action.EndGame then
+			self.audio:stop_all()
+			session:end_current_game()
+			self.suppress_start1 = curr_keys.start1
+			self.suppress_door = curr_keys.p1_button
+			self.sim_accum = 0.0
+		elseif action == pause_lib.Action.Quit then
+			self.audio:set_paused(false)
+			quit.now(self.direct_quit)
+			return
+		end
+	else
+		local start_open = not self.prev_raw_start1 and curr_keys.start1 and not self.suppress_start1
+			and session:should_start_open_pause()
+		local esc_open = quit_pressed and session:can_pause()
+		if quit_pressed and not session:can_pause() then
+			quit.now(self.direct_quit)
+			return
+		elseif start_open or esc_open then
+			self.pause_menu:open()
+			self.audio:set_paused(true)
+			note_pause_keys()
+			self.suppress_start1 = curr_keys.start1
+			self.suppress_door = curr_keys.p1_button
+		end
+	end
+	-- Keep action edges across refreshes with no simulation step. Menu input
+	-- must not reach gameplay on resume.
+	if self.pause_menu:is_open() then
+		self.pending_start, self.pending_door = false, false
+	else
+		if curr_keys.start1 and not self.prev_raw_start1 and not self.suppress_start1 then
+			self.pending_start = true
+		end
+		if curr_keys.p1_button and not self.prev_raw_door and not self.suppress_door then
+			self.pending_door = true
+		end
+	end
+	self.prev_raw_door = curr_keys.p1_button
+	self.prev_raw_start1 = curr_keys.start1
+
+	-- Fixed simulation steps, so play is the same at any display rate.
+	if not self.pause_menu:is_open() then
+		local sim_keys = ce.copy_control_state(curr_keys)
+		if self.suppress_start1 then
+			sim_keys.start1 = false
+		end
+		if self.suppress_door then
+			sim_keys.p1_button = false
+		end
+		self.sim_accum = self.sim_accum + math.max(0.0, math.min(dt, 0.25))
+		while self.sim_accum >= kSimStepSec do
+			self.sim_accum = self.sim_accum - kSimStepSec
+			local prev_attract = session:in_attract_mode()
+			local step_ev = ce.compute_step_events(self.prev_keys, sim_keys)
+			if self.pending_start then step_ev.start1_pressed = true end
+			if self.pending_door then
+				step_ev.p1_door_pressed = true
+				step_ev.p1_input.action_door = true
+			end
+			self.pending_start, self.pending_door = false, false
+			self.prev_keys = sim_keys
+			session:step(kSimStepSec, step_ev)
+			self.redraw = true
+			if prev_attract and not session:in_attract_mode() then
+				self.audio:stop_all()
+			end
+			local sfx = {}
+			session:drain_sfx(sfx)
+			for _, cmd in ipairs(sfx) do
+				self.audio:dispatch(cmd)
+			end
+			-- On a phone these vibrate it; Defold has no gamepad rumble.
+			local rumble_events = {}
+			session:drain_rumble(rumble_events)
+			vibration.play(rumble_events)
+			if session:is_attract_cycle_finished() then
+				restart_attract(self)
+				self.sim_accum = 0.0
+				break
+			end
+		end
+	end
+	return curr_keys
+end
+
+function M.collect_picture(self, out)
+	dc.clear(out)
+	self.session:collect_draw_commands(out)
+	self.pause_menu:append_draw_commands(out)
+end
+
+function M.update(self, dt)
+	if not self.session then
+		return
+	end
+	local keys = game_frame(self, dt)
+	-- Reuse the draw list between simulation steps. A door or trampoline can still
+	-- change on each display refresh. Pause keeps the same fraction of a step.
+	local menu = self.pause_menu:is_open() and self.pause_menu:selected() or nil
+	local changed = self.redraw or menu ~= self.drawn_menu
+	if changed then
+		self.redraw = false
+		self.drawn_menu = menu
+		M.collect_picture(self, self.draw_list)
+	end
+	if changed or (self.renderer.interpolating and not menu and dt > 0) then
+		self.renderer:frame(self.draw_list, self.sim_accum / kSimStepSec)
+	end
+	return keys
+end
+
+function M.on_input(self, action_id, action)
+	if action.touch then
+		if not touch.on then
+			show_touch_controls()
+		end
+		return
+	end
+	local name = action_id and self.action_names[action_id]
+	if name then
+		self.controls:on_input(name, action.pressed, action.released, action.value)
+	end
+end
+
+return M

@@ -109,9 +109,9 @@ end
 local PlayScene = {}
 PlayScene.__index = PlayScene
 
-function PlayScene.new()
+function PlayScene.new(side_choices)
 	local self = setmetatable({}, PlayScene)
-	self.world_ = MansionWorld.new()
+	self.world_ = MansionWorld.new(side_choices)
 	self.bonus_scene_ = BonusRoundScene.new()
 	self.difficulty_ = round_difficulty.make_round_difficulty(1)
 	self.phase_ = "first_round_entry"
@@ -135,7 +135,6 @@ function PlayScene.new()
 	self.is_respawn_ = false
 	self.round_from_clear_ = false
 	self.round_from_bonus_ = false
-	self.test_clear_round_ = 0
 	self.respawn_actors_spawned_ = false
 	self.respawn_door_flash_pending_ = false
 	self.respawn_door_beat_color_ = false
@@ -185,8 +184,6 @@ function PlayScene:is_awaiting_bonus_secret_start()
 	return self.phase_ == "bonus_round" and self.bonus_scene_:is_awaiting_secret_start()
 end
 function PlayScene:world() return self.world_ end
-function PlayScene:test_world() return self.world_ end
-function PlayScene:test_bonus_scene() return self.bonus_scene_ end
 function PlayScene:bonus_scene() return self.bonus_scene_ end
 function PlayScene:hurry_stage() return self.hurry_stage_ end
 
@@ -406,11 +403,11 @@ function PlayScene:stop_all_bgm()
 end
 
 function PlayScene:bonus_round_next()
-	local round = self.test_clear_round_ > 0 and self.test_clear_round_ or self.world_:hud().round_number
-	return is_bonus_round(round + 1)
+	return is_bonus_round(self.next_round_)
 end
 
-function PlayScene:begin_round_clear()
+function PlayScene:begin_round_clear(round)
+	self.next_round_ = (round or self.world_:hud().round_number) + 1
 	self:stop_all_bgm()
 	local w = self.world_
 	w:door_timer():set_running(false)
@@ -420,27 +417,6 @@ function PlayScene:begin_round_clear()
 	self.clear_cats_hidden_ = false
 	self.clear_fanfare_played_ = false
 	self.clear_parked_ = w:microwave_busy()
-end
-
-function PlayScene:test_force_clear(round_number)
-	if self.phase_ ~= "active_play" then
-		return
-	end
-	self.test_clear_round_ = round_number
-	self:begin_round_clear()
-	for _, door in ipairs(self.world_:doors()) do
-		door:refresh_flash_color()
-	end
-end
-
-function PlayScene:test_set_hurry_steps(steps, frame_count)
-	if self.phase_ ~= "active_play" or (self.hurry_stage_ ~= 0 and self.hurry_stage_ ~= 2) or steps < 1 then
-		return
-	end
-	self.hurry_timer_sec_ = steps * kSimStepSec
-	if frame_count >= 0 then
-		self.blink_base_sec_ = (frame_count - 1) * kSimStepSec - self.play_elapsed_sec_
-	end
 end
 
 function PlayScene:set_player_controls(raw_input, door_pressed_edge)
@@ -995,11 +971,7 @@ function PlayScene:step_round_clear(remaining)
 	end
 	if self.phase_sec_ + kTimeEpsilon >= clear_total_sec then
 		local hud = w:hud()
-		if self.test_clear_round_ > 0 then
-			hud.round_number = self.test_clear_round_
-			self.test_clear_round_ = 0
-		end
-		hud.round_number = hud.round_number + 1
+		hud.round_number = self.next_round_
 		if is_bonus_round(hud.round_number) then
 			self.phase_ = "bonus_round"
 			self.phase_sec_ = 0.0

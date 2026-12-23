@@ -15,10 +15,9 @@ end
 -- On Android the engine's own way out (sys.exit) shuts down piece by piece and then waits for the
 -- system to close its window; on the owner's phone the game froze there. The game has nothing to
 -- save or finish, so there the process ends at once and Android closes the window itself.
--- mappy.direct_quit = 1 does the same elsewhere (tests).
-function M.now()
+function M.now(force_direct)
 	local direct = sys.get_sys_info({ ignore_secure = true }).system_name == "Android"
-		or sys.get_config_int("mappy.direct_quit", 0) == 1
+		or force_direct
 	local exit = direct and process_exit()
 	print("mappy: quit " .. (exit and "at once" or "through the engine"))
 	if exit then

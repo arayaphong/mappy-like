@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the Defold project in defold/ with bob: the game in defold/build/default/ and the test
+# Build the window test entry in defold/build/default/ and the headless
 # runner (bootstrap from defold/headless.settings) in defold/build/headless/. bob builds only what
 # the bootstrap collection reaches, so each entry needs its own build.
 # Runs sync-assets first when it exists, so defold/generated/ always matches assets/.
@@ -23,5 +23,11 @@ run_bob() {
     fi
     grep -E "WARNING" "$log" >&2 || true
 }
-run_bob
+# Derive the window test entry from the real collection so all component IDs,
+# meshes, audio and GUI resources stay in sync with the shipped game.
+sed -e 's@/main/game.script@/test/window.script@' -e 's@/touch/touch.gui@/generated/test_touch.gui@' \
+    main/main.collection > generated/test_window.collection
+sed 's@/touch/touch.gui_script@/generated/test_touch.gui_script@' touch/touch.gui > generated/test_touch.gui
+cat touch/touch.gui_script test/touch_input.lua > generated/test_touch.gui_script
+run_bob --settings window-test.settings
 run_bob --settings headless.settings --output build/headless

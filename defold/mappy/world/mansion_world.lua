@@ -50,7 +50,7 @@ end
 local MansionWorld = {}
 MansionWorld.__index = MansionWorld
 
-function MansionWorld.new()
+function MansionWorld.new(side_choices)
 	local w = setmetatable({
 		catch_recheck_ = false,
 		catch_cat_wx_ = 0.0,
@@ -74,6 +74,7 @@ function MansionWorld.new()
 		microwave_ = MicrowaveBeam.new(),
 		items_ = ItemSystem.new(),
 		hud_ = hud_mod.hud_state(),
+		side_choices_ = side_choices,
 		demo_cat_script_ = nil,
 		mappy_caught_ = false,
 		items_shown_ = true,
@@ -619,6 +620,7 @@ function MansionWorld:make_cat_ctx(dt_sec, thrown_dir, thrown_lead_wx, catch_wx)
 		caught_by_cat = false,
 		caught_cat_wx = 0.0,
 		caught_cat_uy = 0.0,
+		side_choices = self.side_choices_,
 		demo_cat_script = nil,
 		chimney_timer = nil,
 	}

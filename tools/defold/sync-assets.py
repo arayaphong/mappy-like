@@ -293,7 +293,7 @@ DATA_FILES = ("demo_cat_decisions.tsv", "demo_play_inputs.tsv")
 
 def build_data():
     """The data files the game reads (attract_sequence.lua), copied to generated/data/ so that
-    game.project bundles them (custom_resources) and main/game.script loads them with
+    game.project bundles them (custom_resources) and main/game_loop.lua loads them with
     sys.load_resource; checked against assets.sha256 like the images."""
     paths = [ROOT / "assets" / "data" / name for name in DATA_FILES]
     check_digests(paths)

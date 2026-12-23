@@ -138,21 +138,6 @@ function GosenzoActor:begin_trap_fall(land_uy)
 	self.uy_ = self.uy_ + self.shaft_speed_px_per_sec_ * kSimStepSec
 end
 
-function GosenzoActor:test_place_walking(wx, uy, dir)
-	self.wx_ = wx
-	self.uy_ = uy
-	self.move_dir_ = (dir >= 0) and 1 or -1
-	self.facing_right_ = (self.move_dir_ > 0)
-	self.state_ = "walk"
-	self.state_sec_ = 0.0
-	self.chimney_drop_ = false
-	self.wait_steps_ = 0
-	self.anim_pose_ = 4
-	self.anim_flip_ = false
-	self.rise_aim_dir_ = 0
-	self.skip_wait_step_ = false
-end
-
 function GosenzoActor:find_floor_at(layout, wx, uy)
 	for _, fl in ipairs(layout.floors) do
 		if abs(fl.uy - uy) <= 2.0 and wx + 2.0 >= fl.x_min + 1.0 and wx - 2.0 <= fl.x_max + 1.0 then

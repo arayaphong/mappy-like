@@ -1,6 +1,7 @@
 
 -- Appended to the staged game.script only. No overlay or logging during sampling.
-local normal_update = update
+local normal_update = game.update
+local dc = require "mappy.core.draw_commands"
 local scenes = { { "play", 1 }, { "bonus", 3 }, { "play", 8 } }
 local results = {}
 local warmup, duration = 2, 12
@@ -13,7 +14,7 @@ local function start_scene(self, i)
 	math.randomseed(2)
 	self.session:set_start_round(scenes[i][2])
 	assert(self.session:seek_scene(scenes[i][1]))
-	reset_input_state(self)
+	game.reset_input_state(self)
 	self.sim_accum, self.redraw = 0, true
 	ready, start = socket.gettime() + warmup, nil
 end

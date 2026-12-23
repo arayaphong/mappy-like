@@ -136,7 +136,5 @@ function on_message(self, message_id, message)
 		local win_w, win_h = window.get_size()
 		lay_out(self, win_w, win_h, touch.layout(win_w, win_h))
 		msg.post(".", "acquire_input_focus")
-	elseif message_id == hash("test_input") then -- main/touch_script.lua
-		take_input(self, hash(message.action_id), message.action)
 	end
 end

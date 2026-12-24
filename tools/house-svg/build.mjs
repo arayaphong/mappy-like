@@ -80,7 +80,9 @@ function roof(style,color) {
     for(const x of [20,436]) gable(x,'M-20 40L0 0L20 40Z','M-18.5 40L0 3L18.5 40Z');
     for(const x of [132,228,324]) arch(x,20,17,19.5);
     for(const x of [168,192,264,288]) arch(x,13.5,15,18);
-    const rail=rect(40,34,64,1,cream)+repeat(16,i=>rect(43+4*i,33+i%2*2,2,7-i%2*2,cream));
+    // Each 64-unit rail ends in half posts, with 15 alternating posts between.
+    const rail=rect(40,34,64,1,cream)+rect(40,35,1,5,cream)+rect(103,35,1,5,cream)
+      +repeat(15,i=>rect(43+4*i,33+i%2*2,2,7-i%2*2,cream));
     body+=rail+mirror(456,rail);
   } else {
     // Carry both outlines to the baseline. Separate gables leave triangular

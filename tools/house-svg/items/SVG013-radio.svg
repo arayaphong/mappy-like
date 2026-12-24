@@ -1,14 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
   <title>วิทยุ</title>
   <path d="M20 56V28Q20 18 30 18H130Q140 18 140 28V56" fill="none" stroke="#b9c4e1" stroke-width="16"/>
+  <path d="M40 45H65M70 45H90" stroke="#8892b8" stroke-width="10"/>
+  <path d="M100 45H120" stroke="#ff5036" stroke-width="10"/>
   <rect y="50" width="160" height="110" rx="10" fill="#8892b8"/>
   <rect y="50" width="160" height="100" rx="10" fill="#e0e6fa"/>
   <rect x="20" y="60" width="120" height="20" rx="4" fill="#172146"/>
-  <path d="M30 70H130" stroke="#36d5db" stroke-width="8"/>
+  <path d="M30 74H130" stroke="#36d5db" stroke-width="6"/>
+  <path d="M33 66H130" stroke="#bbeefd" stroke-width="5" stroke-dasharray="4 11"/>
   <path d="M90 60V80" stroke="#ff5036" stroke-width="10"/>
   <g fill="#1b2353">
     <circle cx="40" cy="115" r="28"/>
     <circle cx="120" cy="115" r="28"/>
+  </g>
+  <g fill="none" stroke="#7495c7" stroke-width="4">
+    <circle cx="40" cy="115" r="21"/>
+    <circle cx="120" cy="115" r="21"/>
   </g>
   <g fill="#74c4ed">
     <circle cx="40" cy="115" r="11"/>

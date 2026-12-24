@@ -4,8 +4,8 @@ title: สถาปัตยกรรมบอร์ด ผังหน่วย
 category: hardware
 confidence: verified
 sources:
-  - third_party/mame/src/mame/namco/mappy.cpp
-  - third_party/mame/src/mame/namco/namcoio.cpp
+  - https://github.com/mamedev/mame/blob/mame0289/src/mame/namco/mappy.cpp
+  - https://github.com/mamedev/mame/blob/mame0289/src/mame/namco/namcoio.cpp
   - maincpu ROM ($FF01-$FFD2, $FFF0-$FFFF)
   - sub ROM ($E000-$E051, $E332-$E36D, $FFF0-$FFFF)
 verify_cmd: python3 tools/rom-probe.py watch 5000:500f --from 0 --to 805

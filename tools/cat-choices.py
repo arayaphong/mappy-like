@@ -65,7 +65,7 @@ def main():
                         help="master frame of reimpl/'s first step (default 410)")
     parser.add_argument("--poke", action="append", default=[], metavar="FRAME:ADDR=VAL[,ADDR=VAL]",
                         help="RAM poke for the run, passed to rom-probe watch (repeatable)")
-    parser.add_argument("--mame", type=Path, default=ROOT / "third_party" / "mame" / "mappy")
+    parser.add_argument("--mame", type=Path, default=ROOT / "tools" / "mame" / "run")
     parser.add_argument("--rom-path", type=Path, default=ROOT)
     args = parser.parse_args()
 

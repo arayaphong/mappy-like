@@ -4,7 +4,7 @@ title: "ระบบเสียง: Sound CPU และชิป Namco 15XX"
 category: audio
 confidence: verified
 sources:
-  - third_party/mame/src/devices/sound/namco.cpp
+  - https://github.com/mamedev/mame/blob/mame0289/src/devices/sound/namco.cpp
   - sub ROM ($E000-$E36D)
   - maincpu ROM ($FF98-$FFAA, $A149-$A14E, $A99F, $FBF9-$FC13)
 verify_cmd: python3 tools/rom-probe.py watch 4040:410f --from 2145 --to 2160

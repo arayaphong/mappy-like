@@ -34,7 +34,7 @@ from av_trace import MameTrace  # noqa: E402
 from master import MASTERS, Master, MasterError  # noqa: E402
 from play import load_scenario, load_situations, read_events  # noqa: E402
 
-MAME = ROOT / "third_party" / "mame" / "mappy"
+MAME = ROOT / "tools" / "mame" / "run"
 RECORD = ROOT / "tools" / "master-record.py"
 DIFF = ROOT / "tools" / "pixel-diff.py"
 REPLAY = ROOT / "tools" / "master-replay.py"

@@ -19,7 +19,7 @@ Task 1.1 against the master. MAME always runs unmodified.
    stored master (replayed by tools/master-replay.py) over the frames before
    the first sound, so the stored images and a live run agree.
 
-Needs third_party/mame/mappy (make mame) and mappy.zip in the project root.
+Needs tools/mame/run and mappy.zip in the project root.
 """
 
 import argparse
@@ -35,7 +35,7 @@ from av_trace import (RASTER_BYTES, TRACE_SAMPLES, MameTrace, TraceError,  # noq
                       master_sample_tick)
 from pixel_compare import compare, peak_rss_kib  # noqa: E402
 
-MAME = ROOT / "third_party" / "mame" / "mappy"
+MAME = ROOT / "tools" / "mame" / "run"
 FRAMES = 7800
 SHORT_FRAMES = 60
 MAX_RSS_GROWTH_KIB = 4 * 1024  # One frame is about 252 KiB.

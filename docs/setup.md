@@ -1,6 +1,6 @@
 # Setup บน Linux จากเครื่องเปล่า
 
-ขั้นตอนนี้พาจากการ clone repository บนเครื่อง Linux ที่ยังไม่มีอะไร ไปจนเครื่องมือทุกตัวใช้งานได้และชุดทดสอบผ่าน ทดสอบบน Ubuntu 24.04 x86-64 (เครื่อง 4 CPU, RAM 15 GB) และ CachyOS x86-64 (Arch-based, Python 3.14) เมื่อ 2026-12-01 บน CachyOS ตรวจ dependency, build MAME, ตรวจ ROM, สร้าง master และรันชุดทดสอบครบ แต่เครื่องมีแพ็กเกจบางส่วนอยู่แล้ว ไม่ใช่เครื่องเปล่า ส่วน Arch Linux โดยตรงยังไม่ได้ทดสอบ ระบบ Linux อื่นใช้ได้ถ้ามีแพ็กเกจเทียบเท่า
+คู่มือนี้ใช้เตรียมโปรเจกต์บน Linux ตั้งแต่ checkout จนถึงการบิลด์เกมและตรวจผลกับ Master โดยใช้ไบนารี MAME 0.289 ร่วมกัน
 
 ถ้าเครื่องทำตามนี้แล้วผลไม่ตรงกับที่เขียนไว้ ให้จดลงบันทึก handoff ([AGENTS.md](../AGENTS.md))
 
@@ -9,10 +9,9 @@
 | รายการ | รายละเอียด |
 | --- | --- |
 | ระบบ | Linux x86-64 รันแบบไม่มีจอได้ทั้งหมด ไม่ต้องใช้ X หรือ Wayland |
-| ดิสก์ | ว่างอย่างน้อย 3 GB: clone ของ MAME 212 MB, worktree กับ build ของ MAME 1.6 GB, ภาพของ master ราว 16 MB |
-| หน่วยความจำ | 4 GB ขึ้นไป ตอน build MAME ด้วยหลาย job ใช้มากที่สุด ถ้าหน่วยความจำไม่พอ ให้ลดจำนวน job |
+| ดิสก์ | เผื่อพื้นที่สำหรับแคช MAME ประมาณ 540 MiB รวมทั้งไฟล์ชั่วคราว ภาพอ้างอิง และผลบิลด์เกม |
+| หน่วยความจำ | แนะนำ 4 GB ขึ้นไป |
 | เครือข่าย | ใช้ครั้งแรกเท่านั้น เพื่อดาวน์โหลดแพ็กเกจจาก Debian และ clone repository จาก GitHub |
-| เวลา | เฉพาะชุดทดสอบ master จากซอร์ส ราว 15–20 นาทีบนเครื่อง 4 CPU ส่วนใหญ่เป็นการ build MAME |
 | สาขา `defold` | Java 25, Defold 1.14.2 และ `luajit` 2.1 ติดตั้งครบด้วย `bash tools/defold/setup-defold.sh` (หัวข้อ 1 และ 8) ทั้งหมดนี้ใช้เฉพาะงานพอร์ต Defold |
 | ไฟล์เกม | `mappy.zip` ของ Mappy (US) ชุด 11 ไฟล์ ซึ่งคุณมีสิทธิ์ใช้ ไม่อยู่ใน Git และโปรเจกต์ไม่ดาวน์โหลดให้ |
 
@@ -25,11 +24,10 @@
 ```bash
 sudo apt-get update
 sudo apt-get install -y git build-essential pkg-config python3 python3-pil python3-yaml unzip \
-    libsdl2-dev libsdl2-ttf-dev libasound2-dev libxinerama-dev libxi-dev libxrandr-dev \
-    libgl-dev libfontconfig-dev
+    libsdl2-dev libsdl2-ttf-dev libpng-dev dpkg
 ```
 
-- กลุ่ม `lib...-dev` เป็นสิ่งที่ MAME ต้องใช้ตอน build (`mame0289` ใช้ SDL2)
+- SDL2, SDL2_ttf และ libpng ใช้กับเกม `reimpl/` ส่วน `dpkg-deb` ใช้แตกแพ็กเกจไบนารี
 - `python3-pil` (Pillow) และ `python3-yaml` (PyYAML) ใช้ในเครื่องมือและชุดทดสอบ
 - ถ้าใช้ virtualenv แทนแพ็กเกจของระบบ ให้ติดตั้ง `pip install Pillow PyYAML`
 
@@ -37,7 +35,7 @@ sudo apt-get install -y git build-essential pkg-config python3 python3-pil pytho
 
 ```bash
 sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml unzip \
-    sdl2 sdl2_ttf alsa-lib libxinerama libxi libxrandr mesa libglvnd fontconfig
+    sdl2 sdl2_ttf libpng dpkg
 ```
 
 `base-devel` มี `make` และ C++ compiler, `pkgconf` ให้คำสั่ง `pkg-config`, ส่วน `python-pillow` และ `python-yaml` คือ Pillow และ PyYAML สำหรับเครื่องมือและชุดทดสอบ
@@ -46,7 +44,7 @@ sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml 
 
 ```bash
 sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml unzip \
-    sdl2-compat sdl2_ttf alsa-lib libxinerama libxi libxrandr mesa libglvnd fontconfig
+    sdl2-compat sdl2_ttf libpng dpkg
 ```
 
 ### แพ็กเกจเพิ่มสำหรับสาขา `defold`
@@ -65,14 +63,10 @@ luajit -v                           # ต้องขึ้นต้นด้ว
 ### ตรวจ dependency
 
 ```bash
-pkg-config --modversion sdl2 SDL2_ttf alsa xinerama xi xrandr gl fontconfig   # ต้องได้ 8 บรรทัด ไม่มี error
+pkg-config --modversion sdl2 SDL2_ttf
 python3 --version                                                              # 3.10 ขึ้นไป (ทดสอบกับ 3.13 บน Ubuntu และ 3.14 บน CachyOS)
 python3 -c "import PIL, yaml; print(PIL.__version__, yaml.__version__)"
 ```
-
-บนเครื่องที่ทดสอบได้ SDL2 2.30.0, SDL2_ttf 2.22.0, alsa 1.2.11, xinerama 1.1.4, xi 1.8.1, xrandr 1.5.2, gl 1.2, fontconfig 2.15.0, g++ 13.3, GNU Make 4.3, Pillow 13.0 และ PyYAML 6.0
-
-บน CachyOS ที่ตรวจ dependency ได้ SDL2 2.32.74 (`sdl2-compat`), SDL2_ttf 2.24.0, alsa 1.2.16, xinerama 1.1.6, xi 1.8.4, xrandr 1.5.5, gl 1.2, fontconfig 2.18.4, g++ 16.2.1, GNU Make 4.4.1, Pillow 13.0 และ PyYAML 6.0.4
 
 ## 2. Clone และเลือกสาขา
 
@@ -105,29 +99,14 @@ make check-assets
 
 ถ้าไฟล์ขาดหรือไม่ตรงกับรายการอ้างอิง ให้แก้ต้นเหตุแล้วเตรียม assets อีกครั้ง สคริปต์บิลด์จะหยุดก่อนสร้างผลลัพธ์ใหม่ ไม่ดาวน์โหลดข้อมูลเกมเอง สำหรับ Defold ไปข้อ 8 ต่อได้เลย ข้อ 5 เป็นการสร้างภาพอ้างอิงสำหรับทดสอบ
 
-บน Linux x86-64 ต้องมี Python 3, Pillow, make และ `dpkg-deb` (แพ็กเกจ `dpkg`) ครั้งแรกจะดาวน์โหลด MAME 0.289 และไลบรารีจาก Debian ประมาณ 120 MB ตรวจ SHA-256 ทุกแพ็กเกจตาม `third_party/mame-linux-amd64.sha256` ก่อนแตกไฟล์ใน `build/mame-bin/` ใช้พื้นที่ประมาณ 540 MiB ไม่ติดตั้งลงระบบ ไม่ต้องใช้ sudo หรือคอมไพล์ MAME ครั้งต่อไปใช้แคชเดิมได้ หากลบแคชจะดาวน์โหลดใหม่เมื่อสั่ง rip อีกครั้ง
+บน Linux x86-64 ต้องมี Python 3, Pillow, make และ `dpkg-deb` (แพ็กเกจ `dpkg`) ครั้งแรกจะดาวน์โหลด MAME 0.289 และไลบรารีจาก Debian ประมาณ 120 MB ตรวจ SHA-256 ทุกแพ็กเกจตาม `third_party/mame-linux-amd64.sha256` ก่อนแตกไฟล์ใน `build/mame-bin/` ใช้พื้นที่ประมาณ 540 MiB ไม่ติดตั้งลงระบบ ไม่ต้องใช้ sudo ครั้งต่อไปใช้แคชเดิมได้ หากลบแคชจะดาวน์โหลดใหม่เมื่อเรียก MAME อีกครั้ง
 
-ถ้ามีไบนารี MAME 0.289 อยู่แล้ว หรือใช้เครื่องสถาปัตยกรรมอื่น ระบุพาธเองได้ด้วย `MAME_BIN=/path/to/mame make rip-assets` คำสั่งนี้ข้ามการดาวน์โหลด หากต้องการตรวจ ROM ด้วยไบนารีที่ดาวน์โหลดแล้ว ใช้ `build/mame-bin/*/mappy -verifyroms mappy -rompath .` เมื่อมีแคชรุ่นเดียว
+ถ้ามี MAME 0.289 ในเครื่องแล้ว ให้ตั้ง `export MAME_BIN=/path/to/mame` ก่อนรันคำสั่งเตรียมไฟล์หรือเทียบ Master เพื่อใช้ไบนารีนั้นโดยตรง
 
-สำหรับบิลด์เกม หยุดขั้นตอนเตรียม MAME ได้ที่นี่ ข้อ 4.1 ใช้กับเครื่องมือเทียบ master ตั้งแต่ข้อ 5 ที่อ้างถึง `third_party/mame/mappy` โดยตรง
-
-## 4.1 เฉพาะงานอ้างอิงที่ต้องใช้ MAME จากซอร์ส
+### ตรวจไบนารีและ ROM (เลือกทำ)
 
 ```bash
-make -j"$(nproc)" mame
-```
-
-- ครั้งแรกจะ clone MAME แบบ `--depth 1` ไปที่ `third_party/mame.git` สร้าง worktree ที่ `third_party/mame` ตาม revision ใน `third_party/mame.revision` (`mame0289`) แล้ว build เฉพาะไดรเวอร์ `mappy`
-- ทั้งสองโฟลเดอร์อยู่นอก Git
-- คำสั่งสร้าง worktree ระบุ bare repository ด้วย `--git-dir` เพื่อให้ใช้ได้เมื่อ Git ตั้ง `safe.bareRepository=explicit`
-- ถ้า worktree ไม่ได้อยู่ที่ commit ที่กำหนด คำสั่งจะหยุดพร้อมข้อความ `is not at mame0289 ...`
-- ใช้เวลาราว 10 นาทีบนเครื่อง 4 CPU ได้ไฟล์ `third_party/mame/mappy` ขนาดราว 70 MB
-- ถ้าหน่วยความจำไม่พอ ใช้ `make -j2 mame`
-
-ตรวจผล:
-
-```bash
-T=$(mktemp -d); third_party/mame/mappy -verifyroms mappy -rompath . -homepath $T
+T=$(mktemp -d); tools/mame/run -verifyroms mappy -rompath . -homepath $T
 ```
 
 ต้องจบด้วย `1 romsets found, 1 were OK.` ส่วนบรรทัด `58xx.bin ... NOT FOUND - NO GOOD DUMP KNOWN` เป็นเรื่องปกติ ชิปตัวนี้ไม่เคยมีใคร dump ได้ MAME จึงไม่ต้องใช้ไฟล์นี้
@@ -136,7 +115,7 @@ T=$(mktemp -d); third_party/mame/mappy -verifyroms mappy -rompath . -homepath $T
 
 ```bash
 T=$(mktemp -d)
-MAPPY_FRAMES=7800 timeout -s KILL 300 third_party/mame/mappy mappy -rompath . \
+MAPPY_FRAMES=7800 timeout -s KILL 300 tools/mame/run mappy -rompath . \
     -video none -sound none -nothrottle -skip_gameinfo -noreadconfig \
     -homepath $T -cfg_directory $T/cfg -nvram_directory $T/nvram \
     -autoboot_script tools/mame/smoke.lua
@@ -246,8 +225,7 @@ bob --variant headless --platform x86_64-linux build
 | หน่วยความจำเต็มหรือ MAME ถูก kill (สถานะ -9) | ใน `mame0289` การเปิด sound hook ของ Lua รั่วราว 100 KB ต่อเฟรม `master-record` ปิดเสียงไว้แล้ว ปัญหานี้จะเกิดถ้ารันฉากยาวด้วย `pixel-diff --live-mame` หรือสคริปต์ที่เปิดเสียงเอง |
 | `No master digests ...` หรือ `No stored image for frame ...` | ยังไม่ได้ทำขั้นที่ 5 หรือทำในโฟลเดอร์อื่น |
 | `... changed since its master was recorded` | ไฟล์ฉาก `tests/masters/NAME.yaml` ถูกแก้หลังบันทึก master ให้ใช้ไฟล์จาก Git (`git checkout -- tests/masters/NAME.yaml`) หรือบันทึก master ใหม่โดยตั้งใจด้วย `--update` |
-| `make mame` ล้มตอน clone | ต้องเข้าถึง `github.com` ได้ ถ้าเครื่องอยู่หลัง proxy ให้ตั้งค่า proxy ของ git ก่อน |
-| ดิสก์เต็มระหว่าง build | ลบ `third_party/mame` กับ `third_party/mame.git` ทิ้ง เพิ่มพื้นที่ แล้ว build ใหม่ |
+| ดาวน์โหลดไบนารีไม่ได้ | ตรวจการเชื่อมต่อกับ Debian หรือกำหนด `MAME_BIN` เป็นพาธไบนารี MAME 0.289 ที่มีอยู่ |
 
 ## ยังไม่ต้องติดตั้ง
 

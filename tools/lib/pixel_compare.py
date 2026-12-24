@@ -14,7 +14,7 @@ from av_trace import (RASTER_BYTES, RASTER_WIDTH, MameTrace, ReimplTrace, TraceE
 from master import MASTERS, STORE, Master, MasterError
 
 ROOT = Path(__file__).resolve().parents[2]
-MAME = ROOT / "third_party" / "mame" / "mappy"
+MAME = ROOT / "tools" / "mame" / "run"
 SEARCH_CHUNK = 4096  # bytes; a multiple of the pixel and sample sizes
 
 

@@ -34,7 +34,7 @@ sys.path.insert(0, str(ROOT / "tools" / "lib"))
 
 from master import MASTERS, Master, MasterError  # noqa: E402
 
-MAME = ROOT / "third_party" / "mame" / "mappy"
+MAME = ROOT / "tools" / "mame" / "run"
 PROBE_LUA = ROOT / "tools" / "mame" / "probe.lua"
 PROBE_OUT_DIR = ROOT / "build" / "probe"
 MAPS_DIR = ROOT / "knowledge" / "maps"
@@ -113,7 +113,7 @@ def load_maps(cpu="maincpu"):
 
 def run_mame_probe(env_vars, mame=MAME, rom_path=ROOT, timeout=300):
     if not Path(mame).exists():
-        raise ProbeError(f"MAME binary not found at {mame}; run `make mame` first")
+        raise ProbeError(f"MAME binary not found at {mame}")
     if not (Path(rom_path) / "mappy.zip").exists():
         raise ProbeError(f"mappy.zip not found in {rom_path}")
     with tempfile.TemporaryDirectory(prefix="rom-probe-") as tmp:

@@ -23,7 +23,7 @@
 
 | ชื่อ | ความหมาย |
 | --- | --- |
-| **Master** | MAME `mame0289` ที่ build จาก worktree ใน `third_party/mame` รันไดรเวอร์ `mappy` แบบไม่แก้ไข |
+| **Master** | MAME `mame0289` ผ่าน `tools/mame/run` รันไดรเวอร์ `mappy` แบบไม่แก้ไข |
 | **ฉาก (scenario)** | การรันจาก cold boot จำนวนเฟรมที่กำหนด พร้อมลำดับการกดปุ่ม ผลของ master ในแต่ละฉากถูกบันทึกไว้ใช้เทียบ |
 | **reimpl** | เกมที่ออกแบบใหม่ ภาษาและเอนจินใดก็ได้ ไม่ใช้โปรแกรม ROM และไม่จำลอง CPU, บัส หรือชิป |
 | **การ sync** | จับคู่เฟรมตามจังหวะ VBlank ของ master (เฟรมละ 25,344 tick ของนาฬิกา 1.536 MHz) ไม่ใช้เวลานาฬิกาจริง โดยระบุจุดเริ่มบนเส้นเวลา master ที่ตรงกับเฟรม `0` ของ `reimpl` ได้ด้วย `--master-start M` (ค่าเริ่มต้น `0`) เมื่อ `reimpl` ข้ามช่วงทดสอบฮาร์ดแวร์ตอนเปิดเครื่อง |
@@ -48,7 +48,7 @@
 
 | ส่วน | สถานะ | บทบาทตามแกนใหม่ |
 | --- | --- | --- |
-| Master | `make mame` และ `tools/mame/trace.lua` ส่งภาพและเสียง 15XX ราย VBlank (รายละเอียดใน [MAME master](master.md)) | ฐานของทั้งสามผลงาน |
+| Master | `tools/mame/run` และ `tools/mame/trace.lua` ส่งภาพและเสียง 15XX ราย VBlank (รายละเอียดใน [MAME master](master.md)) | ฐานของทั้งสามผลงาน |
 | `master-record` | `tools/master-record.py` เก็บภาพไม่ซ้ำเป็น PNG นอก Git และ SHA-256 รายเฟรมใน `tests/masters/` มีสองโหมด (ไม่กดปุ่ม และ `--scripted-play`) และสองฉาก: `idle` (เฟรม 0–6,311 ไม่กดปุ่ม) กับ `coin-start` (3,000 เฟรม สั่งเล่นตามสคริปต์) | ใช้ดูภาพของ master ทีละเฟรม และเป็นแหล่ง assets |
 | `pixel-diff` | `tools/pixel-diff.py --program PROGRAM` เทียบ trace `MPNF` เวอร์ชัน 2 ทุกพิกเซล รองรับการผูกจุดเริ่ม `--master-start M` และเลือกช่วงเฟรม `--from A --to B` หรือ `--checkpoint NAME` (และทุกตัวอย่างเสียงเมื่อใช้ `--live-mame`) | ตัวเปรียบเทียบหลัก (เกณฑ์ผ่าน) |
 | `make rip-assets` | เตรียมภาพ PNG และเสียง WAV ในเครื่องด้วยเครื่องมือเดิม ตรวจไฟล์กับ `tests/masters/assets.sha256` และ `tests/masters/sounds.sha256` เก็บฟอนต์และข้อมูล TSV เดิมใน Git | เตรียม assets ให้ Defold และ `reimpl/` |

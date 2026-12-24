@@ -87,7 +87,7 @@
      - `python3 tests/check_transition_matrix.py`
      - `python3 tests/check_intent_baseline.py`
      - `python3 tools/intent-check.py verify --all`
-  2. ทดสอบรัน `make test-intent` ทั้งแบบปกติและแบบซ่อนไฟล์จริงพร้อมกันครบทั้ง 10 พาธ (`third_party/mame`, `third_party/mame.git`, `mappy.zip`, `build/master`, `build/transitions/cache`, และไฟล์สื่อทั้งหมด **70 ไฟล์** ใน `assets/{sprites,house,ui,fonts,audio}` — 48 PNG + 1 TTF + 21 WAV โดยเหลือเฉพาะตารางสคริปต์ข้อความ `assets/data/*.tsv` 3 ไฟล์สำหรับฉาก attract) แล้วยืนยันว่าคืนสภาพไฟล์เดิมครบทุกพาธ
+  2. ทดสอบรัน `make test-intent` ทั้งแบบปกติและแบบซ่อนไฟล์จริงพร้อมกัน (`build/mame-bin`, `mappy.zip`, `build/master`, `build/transitions/cache`, และไฟล์สื่อทั้งหมด **70 ไฟล์** ใน `assets/{sprites,house,ui,fonts,audio}` — 48 PNG + 1 TTF + 21 WAV โดยเหลือเฉพาะตารางสคริปต์ข้อความ `assets/data/*.tsv` 3 ไฟล์สำหรับฉาก attract) แล้วยืนยันว่าคืนสภาพไฟล์เดิมครบทุกพาธ
   3. เพิ่มคู่มือใช้งานต่อยอดด้านล่างและสรุปวิธีรัน `make test-intent` ใน `reimpl/README.md`
 - **ผลตรวจจบเฟส 4:**
   - `make test-intent` (แบบปกติ): **ผ่านครบทั้ง 5 ด่าน (`exit 0`, `32.44s`)** — `57/57` เคส (`149,745` สเต็ป), `81/81`, `30/30`, `63/63`, `0` violations

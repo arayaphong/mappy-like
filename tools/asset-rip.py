@@ -73,7 +73,7 @@ sys.path.insert(0, str(ROOT / "tools" / "lib"))
 
 from master import MASTERS, Master, MasterError, mame_revision  # noqa: E402
 
-MAME = ROOT / "third_party" / "mame" / "mappy"
+MAME = ROOT / "tools" / "mame" / "run"
 ASSETS_DIR = ROOT / "assets"
 TMP_DIR = ROOT / "tmp"
 DIGESTS_PATH = MASTERS / "assets.sha256"
@@ -1286,7 +1286,7 @@ def extract_boot_sprite_test(mame_bin, rom_dir, sprites_upright, argb_list, spri
     deltas, and verify playback matches all 337 master frames.
     """
     if not Path(mame_bin).exists():
-        raise AssetError(f"MAME executable not found: {mame_bin}; run `make mame`")
+        raise AssetError(f"MAME executable not found: {mame_bin}")
     master = Master("idle", masters_dir)
     with tempfile.TemporaryDirectory(prefix="asset-rip-") as tmp:
         tmp_path = Path(tmp)

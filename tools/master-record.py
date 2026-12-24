@@ -45,7 +45,7 @@ from master import (MASTERS, ROOT, STORE, Digests, MasterError, load_digests,  #
 from play import (compile_plan, events_sha256, events_text, load_scenario,  # noqa: E402
                   load_situations, read_events, situations_file)
 
-MAME = ROOT / "third_party" / "mame" / "mappy"
+MAME = ROOT / "tools" / "mame" / "run"
 
 
 def record(scenario, store, mame=MAME, rom_path=ROOT):

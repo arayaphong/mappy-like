@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+"""Run the same prebuilt MAME as asset preparation, preserving the caller's cwd."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from mame_binary import resolve
+
+try:
+    if any(pair == ("-video", "none") for pair in zip(sys.argv, sys.argv[1:])):
+        os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    binary = resolve()
+    os.execv(binary, [str(binary), *sys.argv[1:]])
+except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+    raise SystemExit(f"MAME setup failed: {exc}")

@@ -34,9 +34,9 @@ def main():
         root = Path(tmp)
         check_download(root)
         for name in ("Makefile", "third_party/mame.revision", "tools/lib/runtime_assets.py",
-                     "tools/lib/mame_binary.py", "tools/defold/sync-assets.py"):
+                     "tools/lib/mame_binary.py", "tools/mame/run", "tools/defold/sync-assets.py"):
             (root / name).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / name, root / name)
+            shutil.copy(ROOT / name, root / name)
         assets = root / "assets"
         masters = root / "tests/masters"
         masters.mkdir(parents=True)
@@ -66,7 +66,13 @@ def main():
         binary.write_text("#!/bin/sh\necho 0.288\n")
         binary.chmod(0o755)
         run("make", "rip-assets", error="Expected MAME 0.289")
-        binary.write_text("#!/bin/sh\necho 0.289\n")
+        run("tools/mame/run", "-version", error="Expected MAME 0.289")
+        binary.write_text("""#!/bin/sh
+if [ "$1" = "-version" ]; then echo 0.289; exit 0; fi
+test "$SDL_VIDEODRIVER" = dummy && test "$4" = "path with spaces"
+""")
+        env.pop("SDL_VIDEODRIVER", None)
+        run("tools/mame/run", "mappy", "-video", "none", "path with spaces")
         stub = "import sys, pathlib\nout = pathlib.Path(sys.argv[sys.argv.index('--out-dir') + 1])\n"
         stub += "import os\nassert sys.argv[sys.argv.index('--mame') + 1] == os.environ['MAME_BIN']\n"
         (root / "tools/asset-rip.py").write_text(stub + """

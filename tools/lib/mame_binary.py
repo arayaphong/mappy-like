@@ -1,6 +1,8 @@
 """Fetch the pinned Debian MAME runtime into an isolated, unprivileged cache."""
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import os
+import sys
 from pathlib import Path
 import platform
 import shutil
@@ -49,7 +51,7 @@ def install():
         return cache / "mappy"
     if not shutil.which("dpkg-deb"):
         raise OSError("Install dpkg-deb or set MAME_BIN to a local MAME 0.289 executable.")
-    print("Downloading MAME 0.289 and runtime libraries from Debian...", flush=True)
+    print("Downloading MAME 0.289 and runtime libraries from Debian...", file=sys.stderr, flush=True)
     cache.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=cache.parent) as tmp:
         stage = Path(tmp)
@@ -63,12 +65,32 @@ def install():
         wrapper.chmod(0o755)
         if subprocess.check_output([wrapper, "-version"], text=True).split()[:1] != ["0.289"]:
             raise ValueError("Expected MAME 0.289")
-        runtime.rename(cache)
+        try:
+            runtime.rename(cache)
+        except OSError:
+            # Another process may have finished installing the same lock.
+            if not (cache / "mappy").is_file():
+                raise
     return cache / "mappy"
+
+
+def resolve():
+    if os.environ.get("MAME_BIN"):
+        mame = Path(os.environ["MAME_BIN"]).resolve()
+        if mame == ROOT / "tools/mame/run":
+            raise ValueError("MAME_BIN must point to the binary, not the launcher")
+        if not mame.is_file() or not os.access(mame, os.X_OK):
+            raise ValueError(f"Invalid MAME_BIN: {mame}")
+    else:
+        mame = install()
+    version = subprocess.check_output([mame, "-version"], text=True).split()
+    if not version or version[0] != "0.289":
+        raise ValueError("Expected MAME 0.289")
+    return mame
 
 
 if __name__ == "__main__":
     try:
-        print(install())
+        print(resolve())
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         raise SystemExit(f"MAME setup failed: {exc}")

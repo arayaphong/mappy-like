@@ -1,7 +1,6 @@
 """Validate local game inputs before a build, or stage the existing local rip tools."""
 import argparse
 import hashlib
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -57,16 +56,8 @@ def check(directory=ASSETS):
 def prepare():
     if not (ROOT / "mappy.zip").is_file():
         raise AssetError("Missing local mappy.zip at the repository root (see docs/setup.md)")
-    from mame_binary import install
-    if os.environ.get("MAME_BIN"):
-        mame = Path(os.environ["MAME_BIN"]).resolve()
-        if not mame.is_file() or not os.access(mame, os.X_OK):
-            raise AssetError(f"Invalid MAME_BIN: {mame}")
-    else:
-        mame = install()
-    version = subprocess.check_output([mame, "-version"], text=True).split()
-    if not version or version[0] != "0.289":
-        raise AssetError("Expected MAME 0.289")
+    from mame_binary import resolve
+    mame = resolve()
     # Both tools verify their output. Do not overwrite tracked fonts or TSV files.
     manifest()
     with tempfile.TemporaryDirectory(dir=ASSETS, prefix=".rip-") as temp:

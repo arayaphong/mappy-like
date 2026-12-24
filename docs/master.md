@@ -1,16 +1,14 @@
 # MAME master
 
-MAME คือ master ของโปรเจกต์ เป็นแหล่งความจริงของพฤติกรรมเกมที่ `reimpl/` ยึดตาม (ดู [roadmap](roadmap.md)) เอกสารนี้รวมวิธี build, ข้อเท็จจริงที่ตรวจแล้ว, รูปแบบ trace, ค่าอ้างอิง และเครื่องมือที่ใช้กับ master
+MAME คือ master ของโปรเจกต์ เป็นแหล่งความจริงของพฤติกรรมเกมที่ `reimpl/` ยึดตาม (ดู [roadmap](roadmap.md)) เอกสารนี้รวมวิธีเรียกใช้, ข้อเท็จจริงที่ตรวจแล้ว, รูปแบบ trace, ค่าอ้างอิง และเครื่องมือที่ใช้กับ master
 
-## Build
+## ไบนารีอ้างอิง
 
 | รายการ | ค่า |
 | --- | --- |
 | revision | `mame0289` = `f34f02505e32c1993c6a782b6814232cbfc74e36` (2026-07-30) บันทึกใน `third_party/mame.revision` ค่าอ้างอิงทุกค่าขึ้นกับ revision นี้ ถ้าเลื่อนรุ่นต้องวัดใหม่และบันทึกความต่าง |
-| คำสั่ง | `make mame` สร้าง bare clone แบบ `--depth 1` ที่ `third_party/mame.git` และ worktree ที่ `third_party/mame` เมื่อยังไม่มี ตรวจว่า HEAD ตรงกับ commit ที่ตรึง (ไม่ตรงคืนสถานะ 2) แล้ว build ด้วย `SUBTARGET=mappy SOURCES=src/mame/namco/mappy.cpp TOOLS=0 USE_QTDEBUG=0 NO_USE_PORTAUDIO=1 NO_USE_PULSEAUDIO=1 NO_USE_PIPEWIRE=1 NO_USE_MIDI=1` |
-| dependency | `libsdl2-dev libsdl2-ttf-dev libasound2-dev libxinerama-dev libxi-dev libxrandr-dev libgl-dev libfontconfig-dev` ตรวจด้วย `pkg-config --modversion sdl2 SDL2_ttf alsa xinerama xi xrandr gl fontconfig` |
-| เวลาและพื้นที่ | build จากศูนย์ด้วย `-j4` บนเครื่อง 4 CPU ราว 458 วินาทีเฉพาะคอมไพล์ หรือ 617 วินาทีรวม clone clone 212 MB, worktree 1.6 GB (ในนั้น `build/` 584 MB) |
-| binary | `third_party/mame/mappy` 70,240,128 ไบต์ SHA-256 `1936a8afa0a11a4bdaeefe238118249b936fca0c9a7c584a52f3149981371328` (g++ 13.3 บน Ubuntu 24.04 x86-64 ค่านี้ขึ้นกับคอมไพเลอร์) |
+| ไบนารี | `tools/mame/run -version` ใช้ MAME 0.289 ชุดเดียวกับ `make rip-assets` ตั้งค่า `MAME_BIN` เพื่อเลือกไฟล์ในเครื่องได้ |
+| การตรวจสอบ | ตรวจ SHA-256 ของแพ็กเกจก่อนแตกไฟล์ ตรวจรุ่นก่อนรัน และเทียบผลกับค่าเดิมใน `tests/masters/` ดู [ขั้นตอนติดตั้ง](setup.md) |
 | ROM | CRC ของทั้ง 11 ไฟล์ใน `mappy.zip` ตรงกับ `ROM_START( mappy )` |
 | สัญญาอนุญาต | MAME ใช้ GPL-2.0-or-later ซอร์สและ binary อยู่นอก Git และไม่ได้ลิงก์เข้ากับโปรเจกต์ (ดู `third_party/MAME-NOTICE.md`) |
 
@@ -18,7 +16,7 @@ MAME คือ master ของโปรเจกต์ เป็นแหล่
 
 ```bash
 T=$(mktemp -d)
-MAPPY_FRAMES=7800 timeout -s KILL 300 third_party/mame/mappy mappy -rompath . \
+MAPPY_FRAMES=7800 timeout -s KILL 300 tools/mame/run mappy -rompath . \
     -video none -sound none -nothrottle -skip_gameinfo -noreadconfig \
     -homepath $T -cfg_directory $T/cfg -nvram_directory $T/nvram \
     -autoboot_script tools/mame/smoke.lua

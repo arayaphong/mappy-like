@@ -4,8 +4,8 @@ title: "วงจรภาพ: Tilemap, การเลื่อนฉาก แ
 category: video
 confidence: verified
 sources:
-  - third_party/mame/src/mame/namco/mappy_v.cpp
-  - third_party/mame/src/mame/namco/mappy.cpp
+  - https://github.com/mamedev/mame/blob/mame0289/src/mame/namco/mappy_v.cpp
+  - https://github.com/mamedev/mame/blob/mame0289/src/mame/namco/mappy.cpp
   - maincpu ROM ($FF23-$FF62, $C074-$C0E9)
 verify_cmd: python3 tools/rom-probe.py watch 3800:3fff --from 990 --to 1020
 updated: 2026-12-01

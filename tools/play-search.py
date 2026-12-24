@@ -43,7 +43,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LUA = ROOT / "tools" / "mame" / "play-search.lua"
-MAME = ROOT / "third_party" / "mame" / "mappy"
+MAME = ROOT / "tools" / "mame" / "run"
 OUT_DIR = ROOT / "build" / "play-search"
 BUTTONS = {"L": ("p1_left",), "R": ("p1_right",), "B": ("p1_button",), "BL": ("p1_button", "p1_left"),
            "BR": ("p1_button", "p1_right"), "N": ()}

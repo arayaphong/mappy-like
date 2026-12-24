@@ -44,8 +44,8 @@ knowledge base of how the board and the game work, readable by people and by
 AI tools, and comparison tools that check the reimplementation against the
 original.
 
-MAME is the master. It is built from a pinned release in `third_party/mame`
-(outside Git) with only the `mappy` driver and runs unmodified. Its output is
+MAME 0.289 is the master. The comparison tools and asset preparation share
+the same prebuilt executable and support the same `MAME_BIN` override. Output is
 recorded once per scenario and stored on the test machine. See the
 [roadmap](docs/roadmap.md), the [MAME master](docs/master.md), and the
 [knowledge base](knowledge/README.md).
@@ -58,13 +58,12 @@ On a fresh Linux machine, follow [docs/setup.md](docs/setup.md) to get every too
 
 ## Tools and tests
 
-The optional source master and developer tools need Python 3, the build dependencies of MAME (SDL2, SDL2_ttf, ALSA,
-Xinerama, Xi, Xrandr, OpenGL and fontconfig development packages), and the
-game archive `mappy.zip` in the project root. Pillow is used by the tests.
+The comparison tools use Python 3 and the local `mappy.zip`. See
+[Linux setup](docs/setup.md) for the SDL and Defold dependencies.
 
 | Command | What it does |
 | --- | --- |
-| `make mame` | Clones and builds the pinned MAME master in `third_party/mame` |
+| `tools/mame/run -version` | Checks the prebuilt MAME runtime, downloading it on first use if needed |
 | `python3 tools/master-record.py idle` | Runs MAME once and stores every distinct frame in `build/master/idle` (outside Git), checked against `tests/masters/idle.sha256` |
 | `python3 tools/master-record.py --scripted-play coin-start` | The same for a scripted scenario: the YAML steps press buttons when screen situations appear, and the buttons actually pressed are kept in `tests/masters/coin-start.inputs` |
 | `python3 tests/check_scenarios.py [--with-mame]` | Scenarios, situations and input timing |

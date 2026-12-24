@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / "tools" / "lib"))
 
 from master import MASTERS, MasterError, mame_revision  # noqa: E402
 
-MAME = ROOT / "third_party" / "mame" / "mappy"
+MAME = ROOT / "tools" / "mame" / "run"
 TRACE_LUA = ROOT / "tools" / "mame" / "trace.lua"
 ASSETS_DIR = ROOT / "assets"
 DIGESTS_PATH = MASTERS / "sounds.sha256"
@@ -82,7 +82,7 @@ def capture_scenario_audio(mame_bin, rom_dir, first_frame, last_frame, inputs_pa
                            sound_trigger=None):
     """Return dict[frame -> list[int]] of raw 192 kHz 15XX samples for first..last."""
     if not Path(mame_bin).exists():
-        raise SoundCutError(f"MAME executable not found: {mame_bin}; run `make mame`")
+        raise SoundCutError(f"MAME executable not found: {mame_bin}")
     with tempfile.TemporaryDirectory(prefix="sound-cut-") as tmp:
         tmp_path = Path(tmp)
         trace_bin = tmp_path / "trace.bin"

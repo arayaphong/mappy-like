@@ -19,13 +19,24 @@
 
 ## บันทึก
 
+### 2026-12-24: ใช้ไบนารี MAME ร่วมกันทุกเครื่องมือ
+
+**สาขาและ commit ล่าสุด** `main` ที่ `d106b22`
+**ทำอะไรไป** ลบเป้าหมายคอมไพล์และขั้นตอนดึงซอร์สออกจาก Makefile ปรับคู่มือและนำคำสั่งที่เลิกใช้แล้วออกจากบันทึกเก่า เครื่องมือเทียบ Master และชุดทดสอบใช้ `tools/mame/run` ซึ่งเลือกไบนารีผ่านตัวเดียวกับ `make rip-assets` และรองรับเครื่องที่ไม่มีจอ
+**ตรวจแล้ว** checkout ทดสอบบน Linux x86-64 ดาวน์โหลดไบนารีจาก Debian และตรวจ ROM ผ่าน idle 6,312 เฟรมตรงกับ digest เดิม check_mame_trace ผ่านทั้งภาพและเสียง 7,800 เฟรม check_rom_probe --with-mame และ check_runtime_assets ผ่าน ตรวจภาพและเสียง 69 ไฟล์ครบ ฟอนต์และ TSV เดิมไม่เปลี่ยน
+**ยังไม่ได้ตรวจ** แพลตฟอร์มอื่นและชุดทดสอบทุกฉาก
+**ข้อควรรู้** ตั้ง `MAME_BIN` เป็นพาธเต็มของ MAME 0.289 เพื่อใช้ไฟล์ในเครื่อง เก็บไฟล์อ้างอิงและข้อมูลรุ่นเดิมไว้ ไม่แก้ digest
+**งานถัดไป** รอเจ้าของงานตรวจ ยังไม่ได้ push
+
+— ลายเซ็น: ChatGPT ผ่าน Codex Cloud, 2026-12-24 อ้างอิง `d106b22`
+
 ### 2026-12-24: ทดสอบ ZIP จริงและใช้ไบนารีสำหรับเตรียมภาพและเสียง
 
 **สาขาและ commit ล่าสุด** `main` ที่ `0a8edcb`
 **ทำอะไรไป** ให้ `make rip-assets` บน Linux x86-64 ดาวน์โหลด MAME 0.289 และไลบรารีจาก Debian ตรวจ SHA-256 ก่อนแตกลงแคชใน build รองรับ MAME_BIN สำหรับไบนารีในเครื่อง อัปเดตคู่มือและเทส
 **ตรวจแล้ว** checkout ใหม่หยุดก่อนบิลด์เมื่อขาด 69 ไฟล์ ทดสอบ mappy.zip ของเจ้าของงานผ่าน -verifyroms, make rip-assets และ make check-assets ครบ PNG 48 และ WAV 21 ฟอนต์และ TSV สามไฟล์มี SHA-256 เดิม ทดสอบใช้แคชโดยปิดทางออกผ่าน HTTPS proxy และตรวจแพ็กเกจเสียด้วย tests/check_runtime_assets.py ผ่าน make test-defold-allocations และ make test-defold รวมภาพ 39/39 และปุ่มสัมผัส 112 จุด
 **ยังไม่ได้ตรวจ** เครื่องสถาปัตยกรรมอื่นและ mirror สำรอง
-**ข้อควรรู้** ทดสอบใน checkout แยก ไม่เก็บ ZIP หรือไบนารีใน Git เครื่องมือเทียบ master จากซอร์สยังใช้ make mame ตาม docs/setup.md ข้อ 4.1
+**ข้อควรรู้** ทดสอบใน checkout แยก ไม่เก็บ ZIP หรือไบนารีใน Git
 **งานถัดไป** รอเจ้าของงานตรวจ ยังไม่ได้ push
 
 — ลายเซ็น: ChatGPT ผ่าน Codex Cloud, 2026-12-24 อ้างอิง `0a8edcb`
@@ -2447,7 +2458,7 @@
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `f0b55fc`
 **ทำอะไรไป**
-- เจ้าของงานอัปโหลด `mappy.zip` และ MAME ที่ build แล้ว (`mappy-mame0289-linux-x86_64.zip`) มาให้ จึงไม่ต้องรัน `make mame` ผมแตกไฟล์ไว้ที่ `third_party/mame/` (binary อยู่ที่ `third_party/mame/mappy` ตามที่ `tools/lib/pixel_compare.py` คาดไว้) และวาง `mappy.zip` ไว้ที่ root ทั้งสองอยู่นอก Git
+- เจ้าของงานอัปโหลด `mappy.zip` และ ไบนารี MAME (`mappy-mame0289-linux-x86_64.zip`) มาให้ ผมแตกไฟล์ไว้ที่ `third_party/mame/` (binary อยู่ที่ `third_party/mame/mappy` ตามที่ `tools/lib/pixel_compare.py` คาดไว้) และวาง `mappy.zip` ไว้ที่ root ทั้งสองอยู่นอก Git
 - `mappy.zip` ที่อัปโหลดมามี SHA-256 ตรงกับ `roms/mappy.zip` ในชุด MAME (`79c147f7...44d6cf`)
 - สร้างภาพของ master ใน `build/master/` ทั้ง `idle` และ `coin-start`
 **ตรวจแล้ว** (2026-12-17 บนเครื่อง cloud ของ session นี้)
@@ -2457,7 +2468,7 @@
 - ผ่าน: `check_scenarios.py`, `check_scenarios.py --with-mame`, `check_master_av.py` (19 กรณี), `check_mame_trace.py`, `check_rom_map.py` และ `--with-mame`, `check_write_scan.py` (ไม่ใช้ MAME), `check_coverage.py` (ไม่ใช้ MAME)
 - ล้ม: `check_coverage.py --with-mame` 1 ข้อ คือ `coverage-report: wave-clear: the case changed since it was collected` สาเหตุอยู่ในไฟล์ของ repo ไม่ใช่เครื่องนี้ เพราะโหมดนี้ไม่รัน MAME และ `tests/cases/coverage/wave-clear.cov` (commit `623f53a`) ไม่มีบรรทัด `case <sha256>` ในหัวไฟล์เหมือน `.cov` อื่น และหลังจากนั้น `tests/cases/wave-clear.yaml` ถูกแก้ใน `514c4a5`
 **ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ยังไม่ได้รัน `check_write_scan.py --with-mame`, `check_trace_state.py`, `check_state_catalog.py` และยังไม่ได้ `make reimpl` ยังไม่ได้แก้ `wave-clear.cov` (ต้องเก็บใหม่ด้วย `python3 tools/coverage-report.py collect wave-clear`)
-**ข้อควรรู้** ชุด MAME ที่อัปโหลดมาไม่ใช่ worktree ของ Git ถ้ารัน `make mame` จะหยุดเพราะ `git -C third_party/mame rev-parse` ใช้ไม่ได้ ไม่ต้องรัน เพราะ binary ใช้งานได้แล้ว เครื่อง cloud ใหม่ทุกเครื่องต้องแตกไฟล์และสร้าง master ใหม่ (ราว 2 นาที)
+**ข้อควรรู้** ไบนารี MAME ที่อัปโหลดมาใช้งานได้ใน session นั้น
 **งานถัดไป** เก็บ coverage ของ `wave-clear` ใหม่ให้ `check_coverage.py --with-mame` ผ่าน แล้วทำงานต่อจากรายการของ Kimi ด้านล่าง
 
 — ลายเซ็น: Claude (Anthropic) ผ่าน Claude Code บน claude.ai, 2026-12-17, session https://claude.ai/code/session_01LBrBzhAzYARDrbY44938jU
@@ -3301,7 +3312,7 @@
 
 **สาขาและ commit ล่าสุด** `claude/trusting-galileo-l74a3w` commit "Coverage plan phase 0: collected coverage of the 12 compared cases, baseline counters 5 and 6"
 **ทำอะไรไป**
-- เจ้าของงานส่ง `mappy.zip` มาใน session จึง build MAME (`make -j4 mame`, mame0289) บน cloud container นี้
+- เจ้าของงานส่ง `mappy.zip` มาใน session จึงเตรียม MAME รุ่น mame0289 บน cloud container นี้
 - รัน collect ของ 12 case ด้วย MAME จริง และบันทึก baseline:
   - ตัวนับ 5 = 1977/2246 (88.0%)
   - ตัวนับ 6 = 1534/2072 (74.0%)
@@ -5183,7 +5194,7 @@ fuzz-playtest 9/13: 4 ฉากที่ล้มคือปัญหา FZ เ
 **สาขาและ commit ล่าสุด** `ccr-4e4993d2-x2r9o5` ที่ `3c55a4e`
 **ทำอะไรไป**
 - เจ้าของงานอัปโหลด `mappy.zip` (11 ไฟล์) วางไว้ที่ root ของเครื่อง cloud ของ session นี้ ไม่เข้า Git
-- `make mame -j4` บนเครื่อง cloud (Python 3.13.18, zlib 1.3, 4 CPU) ใช้ราว 20 นาที ได้ `third_party/mame/mappy` 70 MB
+- การเตรียมไบนารีรุ่นเดิมบนเครื่อง cloud (Python 3.13.18, zlib 1.3, 4 CPU) ใช้ราว 20 นาที ได้ `third_party/mame/mappy` 70 MB
 - สร้าง master `idle` และ `coin-start` ใน `build/master/` และรัน `tools/asset-rip.py` (ได้ `tmp/` ครบ)
 **ตรวจแล้ว**
 - `-verifyroms`: `1 romsets found, 1 were OK.` และ smoke test ได้ `smoke: 7800 frames, ... time 128.699999999 s` ตรงตาม `docs/setup.md`
@@ -6377,7 +6388,7 @@ fuzz-playtest 9/13: 4 ฉากที่ล้มคือปัญหา FZ เ
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `4966e90`
 **ทำอะไรไป** เพิ่มคำสั่งติดตั้งแพ็กเกจสำหรับ Arch Linux และ CachyOS ใน `docs/setup.md` พร้อมระบุว่า CachyOS ใช้ `sdl2-compat` แทนแพ็กเกจ `sdl2` เพิ่ม `unzip` ในชุด dependencies เพราะใช้ตรวจรายการ ROM และแก้ `Makefile` ให้ใช้ `git --git-dir` ตอนสร้าง MAME worktree เพื่อให้ทำงานได้เมื่อ Git ตั้ง `safe.bareRepository=explicit`
-**ตรวจแล้ว** บน CachyOS x86-64, Python 3.14: ติดตั้ง `python-pillow`, `python-yaml` และ `sdl2_ttf`; `pkg-config` พบครบ 8 โมดูลและ import Pillow/PyYAML ได้; `make -j4 mame` build revision `f34f02505e32c1993c6a782b6814232cbfc74e36` สำเร็จ และรันซ้ำได้ หลังเจ้าของงานเพิ่ม `mappy.zip` แล้ว `-verifyroms` ผ่าน, smoke test ได้ 7,800 เฟรมตามคู่มือ และ `master-record` ทั้ง `idle` และ `coin-start` ตรงกับ digest ที่บันทึกไว้; `python3 tests/check_scenarios.py`, `python3 tests/check_master_av.py` (19 กรณี), `python3 tests/check_mame_trace.py` และ `python3 tests/check_scenarios.py --with-mame` ผ่านทั้งหมด
+**ตรวจแล้ว** บน CachyOS x86-64, Python 3.14: ติดตั้ง `python-pillow`, `python-yaml` และ `sdl2_ttf`; `pkg-config` พบครบ 8 โมดูลและ import Pillow/PyYAML ได้; เตรียม MAME revision `f34f02505e32c1993c6a782b6814232cbfc74e36` สำเร็จ และรันซ้ำได้ หลังเจ้าของงานเพิ่ม `mappy.zip` แล้ว `-verifyroms` ผ่าน, smoke test ได้ 7,800 เฟรมตามคู่มือ และ `master-record` ทั้ง `idle` และ `coin-start` ตรงกับ digest ที่บันทึกไว้; `python3 tests/check_scenarios.py`, `python3 tests/check_master_av.py` (19 กรณี), `python3 tests/check_mame_trace.py` และ `python3 tests/check_scenarios.py --with-mame` ผ่านทั้งหมด
 **ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ยังไม่ได้ทดสอบบน Arch Linux โดยตรงหรือบนเครื่องเปล่า เพราะ CachyOS เครื่องนี้มีบางแพ็กเกจติดตั้งอยู่แล้ว ก่อนมี ROM ได้ลอง `check_scenarios.py` แล้วไม่ผ่านเพราะยังไม่มีภาพ master แต่รันผ่านหลังสร้าง master แล้ว
 **ข้อควรรู้** CachyOS ที่ตรวจนี้มี `sdl2-compat` ซึ่งให้โมดูล pkg-config `sdl2`; ROM, ภาพ master และ MAME binary อยู่ในไฟล์ที่ Git ละเว้นตามที่กำหนด จำนวนภาพ `idle` ไม่ซ้ำจาก digest และการบันทึกครั้งนี้คือ 3,203 ภาพ แต่ `docs/master.md` ระบุ 3,202 ภาพ
 **งานถัดไป** D: คลังความรู้ (ข้อมูล) ตาม roadmap
@@ -6387,7 +6398,7 @@ fuzz-playtest 9/13: 4 ฉากที่ล้มคือปัญหา FZ เ
 ### 2026-12-01: เอกสาร setup สำหรับเครื่อง Linux ใหม่
 
 **สาขาและ commit ล่าสุด** `reimpl` ที่ `2e9a010`
-**ทำอะไรไป** เพิ่ม `docs/setup.md` ขั้นตอนจากเครื่องเปล่าจนเครื่องมือพร้อมใช้: แพ็กเกจ, clone, วาง `mappy.zip`, `make mame`, `-verifyroms`, smoke test, สร้างภาพของ master, รันชุดทดสอบพร้อมผลที่ต้องได้ และตารางปัญหาที่พบบ่อย เพิ่มลิงก์ใน README และ `AGENTS.md`
+**ทำอะไรไป** เพิ่ม `docs/setup.md` ขั้นตอนจากเครื่องเปล่าจนเครื่องมือพร้อมใช้: แพ็กเกจ, clone, วาง `mappy.zip`, `-verifyroms`, smoke test, สร้างภาพของ master, รันชุดทดสอบพร้อมผลที่ต้องได้ และตารางปัญหาที่พบบ่อย เพิ่มลิงก์ใน README และ `AGENTS.md`
 **ตรวจแล้ว** บนเครื่องของ session นี้ (Ubuntu 24.04.5): `pkg-config` ได้ครบ 8 รายการ, `-verifyroms` ได้ `1 romsets found, 1 were OK.`, Pillow 13.0 กับ PyYAML 6.0 ใช้ได้, smoke test, `master-record` ทั้งสองฉาก และชุดทดสอบทั้งสี่ชุดผ่านใน session นี้ ตัวเลขเวลาในเอกสารมาจากการรันเหล่านั้น
 **ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ยังไม่ได้ลองทำตามเอกสารบนเครื่องที่เปล่าจริงตั้งแต่ต้น (เครื่องนี้มี MAME และแพ็กเกจอยู่แล้ว) ยังไม่ได้ทดสอบกับ Python 3.10–3.12 เพราะเครื่องนี้มีแค่ 3.13 และยังไม่ได้ลองติดตั้ง `python3-pil` กับ `python3-yaml` จาก apt จริง
 **ข้อควรรู้** คนแรกที่ทำตามเอกสารบนเครื่องใหม่จริง ควรจดผลและเวลาลง handoff และแก้เอกสารถ้าไม่ตรง
@@ -6416,13 +6427,13 @@ fuzz-playtest 9/13: 4 ฉากที่ล้มคือปัญหา FZ เ
 
 **สถานะของโปรเจกต์โดยย่อ**
 - แกนของโปรเจกต์ (ตกลง 2026-12-01): reimplement Mappy (US) ด้วย API ระดับสูง ไม่จำลองฮาร์ดแวร์ ผลงานสามอย่างคือ คลังความรู้, เกมใหม่ใน `reimpl/` (C++ กับ SDL2, SDL_image, SDL_mixer แล้วพอร์ตไป Defold ภายหลัง) และเครื่องมือเปรียบเทียบ รายละเอียดอยู่ใน `docs/roadmap.md`
-- master คือ MAME `mame0289` ที่ build ด้วย `make mame` (worktree ใน `third_party/mame` อยู่นอก Git)
+- master คือ MAME `mame0289`
 - เครื่องมือที่มีแล้ว: `master-record` (สองโหมด: ไม่กดปุ่ม และ `--monkey-play`), `pixel-diff` (เทียบทุกพิกเซล ใช้วินิจฉัย), `master-replay` (ตัวแทนโปรแกรมที่ทดสอบ แทรกความผิดได้), `timeline-sheet` (ตารางและภาพ timeline ของฉาก) ข้อเท็จจริงและวิธีใช้อยู่ใน `docs/master.md`
 - ฉากที่บันทึกแล้ว: `idle` (เฟรม 0–6,311 การบูตบวกโหมดสาธิตหนึ่งรอบ) และ `coin-start` (3,000 เฟรม หยอดเหรียญ กด start เดินและเปิดประตู) timeline อยู่ใน `docs/scenarios/`
 - ยังไม่มี: `reimpl/`, `state-diff`, `asset-rip`, `sound-cut`, `rom-probe`, เสียงใน master ที่บันทึกไว้ และคลังความรู้
 
 **ทำอะไรไปใน session นี้** (ทั้งหมดใน commit ตั้งแต่ M1 ถึง `d762f67`)
-- ตรวจ setup ของ environment และ build MAME, ทำ trace ภาพและเสียงจาก MAME (M1–M3), ตัวเปรียบเทียบ (M5)
+- ตรวจ setup ของ environment และตรวจ MAME, ทำ trace ภาพและเสียงจาก MAME (M1–M3), ตัวเปรียบเทียบ (M5)
 - เปลี่ยนแผนตามเจ้าของงาน: เลิกแก้ emulator เดิม แยกสาขา `reimpl` ที่ไม่มีโค้ด Native แล้วเขียน roadmap ใหม่ตามแกนสามข้อ
 - master ที่บันทึกไว้ (digest ใน Git ภาพนอก Git), ตั้งชื่อชุดเครื่องมือ, timeline ของฉาก
 - งาน B: ไฟล์ฉาก YAML, ตัวตรวจสถานการณ์ `title`/`credit`/`ready`, monkey-play, ช่วงเฟรม `from`/`to`, จุดหยุดตามรอบ, เหตุการณ์ปุ่มที่ตรึงเป็นเฟรม (`NAME.inputs`) และ `pixel-diff --input`
@@ -6446,8 +6457,8 @@ fuzz-playtest 9/13: 4 ฉากที่ล้มคือปัญหา FZ เ
 - **PyYAML อ่านคีย์ `on` เป็น `True`** `tools/lib/play.py` แปลงกลับให้แล้ว อย่าเอาออก
 - **รอบโหมดสาธิตไม่ซ้ำทุกพิกเซล** รอบเริ่มที่ "NAMCO PRESENTS." (เฟรม 802 และรอบสองที่ 6,312 ห่างกัน 5,510 เฟรม)
 - **ช่วงนิ่งตอนถูกแมวจับ** ยาวราว 101–102 เฟรมเท่ากันทั้งโหมดสาธิตและเล่นจริง เป็นพารามิเตอร์ที่ `reimpl/` ต้องทำให้เหมือน
-- **ไฟล์ที่ต้องสร้างในเครื่องใหม่:** `mappy.zip` ที่ root (ไม่อยู่ใน Git), `make mame` (ราว 10 นาที) แล้ว `python3 tools/master-record.py idle` และ `python3 tools/master-record.py --monkey-play coin-start` เพื่อสร้างภาพใน `build/master/`
-- **dependency:** เครื่องที่ใช้ build MAME มี SDL2 2.30 แล้ว แต่ยังไม่ได้ติดตั้ง SDL_image และ SDL_mixer สำหรับ `reimpl/` ชุดทดสอบใช้ Pillow และ PyYAML
+- **ไฟล์ที่ต้องสร้างในเครื่องใหม่:** `mappy.zip` ที่ root (ไม่อยู่ใน Git), `python3 tools/master-record.py idle` และ `python3 tools/master-record.py --monkey-play coin-start` เพื่อสร้างภาพใน `build/master/`
+- **dependency:** เครื่องที่ใช้ทดสอบ MAME มี SDL2 2.30 แล้ว แต่ยังไม่ได้ติดตั้ง SDL_image และ SDL_mixer สำหรับ `reimpl/` ชุดทดสอบใช้ Pillow และ PyYAML
 
 **งานถัดไป** ตามลำดับใน roadmap คือ D: คลังความรู้ (ข้อมูล) เริ่มจากตาราง RAM ต้องคุยกับเจ้าของงานเรื่องโครง ที่เก็บ หมวด และรูปแบบก่อนลงมือ หลังจากนั้นคือ E (`state-diff`) และ F (assets) ซึ่งทำคู่ขนานกันได้
 

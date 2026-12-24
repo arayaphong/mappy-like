@@ -74,7 +74,7 @@ def main():
     left.add_argument("--master", default="idle",
                       help="stored master scenario for the left side (default: idle)")
     left.add_argument("--live-mame", type=Path, nargs="?", const=MAME, metavar="MAME",
-                      help="run MAME on the left instead (default: third_party/mame/mappy)")
+                      help="run MAME on the left instead (default: tools/mame/run)")
     parser.add_argument("--input", dest="input_file", type=Path,
                         help="stored master only: give the program this input file (its own frame "
                              "numbers) instead of the master's events, for a program that reaches the "

@@ -68,6 +68,24 @@ const bracket = path('M0 0H6V5L5 8H3L2 5H0Z',cream)+path('M0 1H4L5 2V5H3L2 4H0Z'
 save('extra_tiles',64,8,bracket+mirror(16,bracket)+move(16,0,post(8))+move(24,0,post(8))
   +move(32,0,corner)+mirror(48,corner)+move(48,0,post(8))+rect(56,0,8,2,cream));
 
+// Rounded 12×8 tiles, staggered by half a tile. Keep the trim and window
+// masks above the tile layer, including on the narrower menu facades.
+function tiledRoof(shape,color,width=456) {
+  let seams='', shine='';
+  for (let row=-1; row<5; row++) {
+    const y=row*8;
+    for (let x=-12+(row%2)*6; x<width; x+=12) {
+      seams+='M'+x+' '+y+'v2q0 6 6 6t6 -6V'+y;
+      shine+='M'+(x+2)+' '+(y+3)+'q1 3 4 3';
+    }
+  }
+  return path(shape,color)
+    +'<defs><clipPath id="tiles">'+path(shape)+'</clipPath></defs>'
+    +'<g clip-path="url(#tiles)" fill="none">'
+    +'<path stroke="black" stroke-opacity=".32" stroke-width="1.25" d="'+seams+'"/>'
+    +'<path stroke="white" stroke-opacity=".19" stroke-width="1.2" d="'+shine+'"/></g>';
+}
+
 // The 480-unit sheets have 456 units of art and a transparent right margin.
 // Cut windows out of every layer, leaving the original transparent interiors.
 const towers = [24,72,120,168,288,336,384,432];
@@ -89,17 +107,17 @@ function roof(style,color) {
     arch(x,19,19,21,false);
   }
   if (style==='plain') {
-    body=path('M0 40L40 0H416L456 40Z',color);
+    body=tiledRoof('M0 40L40 0H416L456 40Z',color);
     for(const x of [108,228,348]) gable(x,'M-20 40V16L0 0L20 16V40Z','M-18 40V17L0 2L18 17V40Z');
     for(const x of [68,148,308,388]) arch(x,20,17,19.5);
   } else if (style==='attic') {
     const wing=path('M0 40L16 8H147V3H156V40Z')+path('M1.5 40L17 9H147V4H154V40Z',cream);
-    body=wing+mirror(456,wing)+path('M144 40V24L156 0H300L312 24V40Z',color);
+    body=wing+mirror(456,wing)+tiledRoof('M144 40V24L156 0H300L312 24V40Z',color);
     gable(228,'M-20 40V24L-12 8H12L20 24V40Z','M-19 40V25L-11 9H11L19 25V40Z');
     for(const x of [24,56,88,120,336,368,400,432]) arch(x,22,15,17.5);
     for(const x of [164,188,268,292]) arch(x,20,17,19.5);
   } else if (style==='bell') {
-    body=path('M104 40L124 0H332L352 40Z',color);
+    body=tiledRoof('M104 40L124 0H332L352 40Z',color);
     for(const x of [20,436]) gable(x,'M-20 40L0 0L20 40Z','M-18.5 40L0 3L18.5 40Z');
     for(const x of [132,228,324]) arch(x,20,17,19.5);
     for(const x of [168,192,264,288]) arch(x,13.5,15,18);
@@ -123,7 +141,7 @@ function roof(style,color) {
       }
       return d+'L'+(456-base)+' 40Z';
     }
-    body=rect(24,0,408,25,color)+path(silhouette(0))+path(silhouette(1),cream);
+    body=tiledRoof("M24 0H432V25H24Z",color)+path(silhouette(0))+path(silhouette(1),cream);
     for(const x of towers) arch(x,22,15,17.5);
     arch(228,11,35,29,false);
     for (const x of [48,96,144,192,264,312,360,408]) {
@@ -150,7 +168,7 @@ function menuRoof(color) {
   const opening = 'M-8 39V27Q-7 23 0 20.5Q7 23 8 27V39Z';
   const windows = [68,148].map(x=>move(x,0,path(opening,'black'))).join('');
   const door = 'M99 40V28A9 9 0 0 1 117 28V40Z';
-  const facade = path('M0 40L40 0H176L216 40Z',color)
+  const facade = tiledRoof('M0 40L40 0H176L216 40Z',color,216)
     +path('M88 40V16L107 0H109L128 16V40Z')
     +path('M90 40V17L108 2L126 17V40Z',cream)
     +path('M98 40V28A10 10 0 0 1 118 28V40Z')

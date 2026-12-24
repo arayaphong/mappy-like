@@ -334,3 +334,41 @@ divergences:
       - play-3025
       - top5-5200
       - torn-trampoline-2001
+
+  - id: D027
+    date: 2026-12-24
+    title: กระเบื้องปลายโค้งแบบ A บนหลังคาทุกสีและทรง
+    why: เรียงกระเบื้องขนาด 12×8 สลับครึ่งแผ่นตามภาพที่เลือก ทั้งในเกม หน้าเริ่ม และหน้าคะแนน
+    files: [tools/house-svg/build.mjs]
+    test: tests/check_defold_house.py
+    still:
+      - demo-3400
+      - demo-3526
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - demo-4700
+      - door-closing-1407
+      - door-opening-1980
+      - door-opening-2196
+      - door-opening-3528
+      - door-opening-4203
+      - howto-1600
+      - howto-1739
+      - howto-1745
+      - howto-1981
+      - howto-2197
+      - howto-2500
+      - howto-2800
+      - howto-3100
+      - name-entry-2526
+      - name-entry-2862
+      - name-entry-3198
+      - pause-1500-pause0
+      - pause-1500-pause1
+      - pause-1500-pause2
+      - play-1695
+      - play-2360
+      - play-3025
+      - top5-5200

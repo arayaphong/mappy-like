@@ -1,4 +1,4 @@
-// SVG001–005. All coordinates are in the original sheet's logical units.
+// SVG001–007 and SVG012. All coordinates are in the original sheet's logical units.
 // Run with Node.js. The game still uses its local PNGs until renderer integration.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -117,3 +117,54 @@ for (const [tone,color] of Object.entries({red:'#de0000',blue:'#2168ff',green:'#
   for(const style of ['attic','bell','twin']) save('roof_'+style+'_'+tone,480,40,roof(style,color));
   save('roof_twin_'+tone+'_top',480,8,tips);
 }
+
+// SVG006–007: the two 216-unit facades share their geometry. Use real
+// openings, so the underlying scene shows through both windows and the door.
+function menuRoof(color) {
+  const window = 'M-9 40V27Q-8 22 0 19Q8 22 9 27V40Z';
+  const bars = rect(-1,19,2,21,gold)+repeat(3,i=>rect(-9,27+6*i,18,1,gold));
+  const side = path(window);
+  const opening = 'M-8 39V27Q-7 23 0 20.5Q7 23 8 27V39Z';
+  const windows = [68,148].map(x=>move(x,0,path(opening,'black'))).join('');
+  const door = 'M99 40V28A9 9 0 0 1 117 28V40Z';
+  const facade = path('M0 40L40 0H176L216 40Z',color)
+    +path('M88 40V16L107 0H109L128 16V40Z')
+    +path('M90 40V17L108 2L126 17V40Z',cream)
+    +path('M98 40V28A10 10 0 0 1 118 28V40Z')
+    +[68,148].map(x=>move(x,0,side)).join('');
+  return '<defs><mask id="openings" maskUnits="userSpaceOnUse" x="0" y="0" width="216" height="40">'
+    +rect(0,0,216,40,'white')+windows+path(door,'black')+'</mask></defs>'
+    +'<g mask="url(#openings)">'+facade+'</g>'
+    +[68,148].map(x=>move(x,0,bars)).join('');
+}
+save('credit_roof',216,40,menuRoof('#de0000'));
+save('top5_roof',216,40,menuRoof('#2168ff'));
+
+// SVG012: ten piers spaced 48 units apart. The scene clips the column
+// layer at y=184 and y=224 when the final balloon pops.
+function bonusStage() {
+  const runs = [
+    [[12,224]], [[16,48],[88,144],[216,224]], [[16,176],[216,224]],
+    [[16,48],[120,224]], [[16,112],[184,224]], [[16,48],[120,144],[184,224]],
+    [[16,80],[120,224]], [[16,112],[184,224]], [[16,48],[88,176],[216,224]],
+    [[12,224]]
+  ];
+  const foot = path('M-2 -3H2L4 0H-4Z',cream)+path('M-1 -3H1L2 0H-2Z');
+  const ledge = foot+path('M-4 0H8Q10 0 10 2V5L9 8H7L6 5H-4Z',cream)
+    +path('M-4 1H8L9 2V5H7L6 4H-4Z')+rect(-1,0,2,5,gold);
+  const lintel = rect(10,8,436,5,cream)+rect(11,9,434,3,gold)
+    +repeat(8,i=>move(60+48*i,12,path('M-4 0H4L2 4H-2Z',cream)+path('M-2 0H2L1 2H-1Z')));
+  // A course is 20 units wide with two open joints. Keep the pale end
+  // highlights and the narrow central bridge aligned on every row.
+  const row = '<path fill="'+gold+'" fill-rule="evenodd" d="M-10 0H10V8H-10Z '
+    +'M-7 3.5L-5 2H-3L-1 3.5V5.5L-3 7H-5L-7 5.5Z '
+    +'M1 3.5L3 2H5L7 3.5V5.5L5 7H3L1 5.5Z"/>'
+    +path('M-10 1L-9 0H9L10 1V6L9 8L8 6H9V2L8 1H-8L-9 2V6H-8L-9 8L-10 6Z',cream);
+  const piers = runs.map((segments,i)=>move(12+48*i,0,
+    segments.map(([a,b])=>move(-4,a,post(b-a))).join('')
+    +move(0,224,foot+repeat(4,j=>move(0,8*j,row))))).join('');
+  const ledges = [[12,104],[108,152],[252,136],[396,120]].map(([x,y])=>
+    move(x,y,ledge+mirror(48,ledge))).join('');
+  return lintel+piers+ledges;
+}
+save('bonus_stage',480,256,bonusStage());

@@ -32,7 +32,12 @@ function init(self)
 		u_wrap = graphics.TEXTURE_WRAP_CLAMP_TO_EDGE,
 		v_wrap = graphics.TEXTURE_WRAP_CLAMP_TO_EDGE,
 	}
-	self.picture = render.render_target("picture", { [graphics.BUFFER_TYPE_COLOR0_BIT] = color_params })
+	self.doors = render.predicate({"door"})
+	self.door_proj = vmath.matrix4_orthographic(0, REF_W, REF_H, 0, -32, 32)
+	self.picture = render.render_target("picture", {
+		[graphics.BUFFER_TYPE_COLOR0_BIT] = color_params,
+		[graphics.BUFFER_TYPE_DEPTH_BIT] = {format = graphics.TEXTURE_FORMAT_DEPTH, width = REF_W, height = REF_H},
+	})
 	self.under = render.render_target("under", { [graphics.BUFFER_TYPE_COLOR0_BIT] = color_params })
 	-- Top-left origin, y down, one unit per picture pixel.
 	self.projection = vmath.matrix4_orthographic(0, REF_W, REF_H, 0, -1, 1)
@@ -65,6 +70,14 @@ function update(self)
 	render.enable_state(graphics.STATE_BLEND)
 	render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
 	render.draw(self.drawlist_pred)
+	-- Only the models use depth. Actors and labels retain their draw-list order.
+	render.set_projection(self.door_proj)
+	render.set_depth_mask(true)
+	render.clear({[graphics.BUFFER_TYPE_DEPTH_BIT] = 1})
+	render.enable_state(graphics.STATE_DEPTH_TEST)
+	render.draw(self.doors)
+	render.disable_state(graphics.STATE_DEPTH_TEST)
+	render.set_depth_mask(false)
 	labels(self, self.bg_text)
 	render.draw(self.actors)
 	labels(self, self.fg_text)

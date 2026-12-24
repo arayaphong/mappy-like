@@ -138,10 +138,7 @@ function MansionWorld:load(layout)
 	self.trampolines_ = {}
 	self.microwave_:reset()
 	self.hud_ = hud_mod.hud_state()
-	self.mappy_caught_ = false
-	self.catch_trap_tail_pending_ = false
-	self.catch_grace_steps_ = 0
-	self.catch_recheck_ = false
+	self:clear_catch()
 	self.mappy_only_sprites_ = false
 	self.entry_doorway_open_ = false
 	self.frozen_ = false
@@ -184,10 +181,7 @@ function MansionWorld:reset_for_respawn()
 	self.trampolines_ = {}
 	self.microwave_:reset()
 	self:apply_difficulty(self.difficulty_)
-	self.mappy_caught_ = false
-	self.catch_trap_tail_pending_ = false
-	self.catch_grace_steps_ = 0
-	self.catch_recheck_ = false
+	self:clear_catch()
 	self.mappy_only_sprites_ = false
 	self.entry_doorway_open_ = false
 	self.frozen_ = false
@@ -264,6 +258,13 @@ function MansionWorld:items() return self.items_ end
 function MansionWorld:layout() return self.layout_ end
 function MansionWorld:hud() return self.hud_ end
 function MansionWorld:set_hud(h) self.hud_ = h end
+function MansionWorld:clear_catch()
+	self.mappy_caught_ = false
+	self.catch_trap_tail_pending_ = false
+	self.catch_grace_steps_ = 0
+	self.catch_recheck_ = false
+end
+
 function MansionWorld:is_mappy_caught() return self.mappy_caught_ end
 function MansionWorld:freeze_after_mappy_step()
 	self.frozen_ = true

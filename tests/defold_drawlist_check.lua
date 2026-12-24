@@ -78,6 +78,23 @@ local function check(renderer, kept, list, what)
 		assert(batch.count == fresh.batches[name].count, what .. ": number of quads")
 		assert(visible(kept[name], batch.count) == visible(own[name], batch.count), what .. ": mesh " .. name)
 	end
+	for key, pool in pairs(renderer.door_pools) do
+		local other = fresh.door_pools[key]
+		assert(pool.used == other.used, what .. ": door count")
+		for i, item in ipairs(pool) do
+			if i <= pool.used then
+				local ref = other[i].id
+				assert(item.id.layer == ref.layer, what .. ": door model")
+				for _, field in ipairs({ "pos", "swing" }) do
+					for j, v in ipairs(ref[field]) do
+						assert(item.id[field][j] == v, what .. ": stale door " .. field)
+					end
+				end
+			else
+				assert(item.id.pos[1] < 0, what .. ": unused door still visible")
+			end
+		end
+	end
 	for layer, pool in pairs(renderer.labels) do
 		local other = fresh.labels[layer]
 		assert(pool.used == other.used)
@@ -184,8 +201,7 @@ local function check_beams()
 end
 check_beams()
 
--- D008: the ordinary and powered leaves use the same full-colour drawing code
--- as D006, sampled at the fractional swing of the current display refresh.
+-- D028: exercise actual hinge uniforms throughout each display interval.
 local function check_door(power, right)
 	local world = require("mappy.world.mansion_world").new()
 	local clock = world:door_timer()
@@ -208,17 +224,21 @@ local function check_door(power, right)
 			for _, f in ipairs({ 0, 0.25, 0.5, 0.75, 1 }) do
 				draw(r, mesh, list, f)
 				assert(r.interpolating == moving, "refresh only moving doors")
-				local expected = dc.frame_draw_list()
-				local leaf = {}
-				for k, v in pairs(cmd) do leaf[k] = v end
-				leaf.previous_swing, leaf.power_leaf = nil, nil
-				leaf.swing = last + (cmd.swing - last) * f
-				leaf.is_power = power and (phase == 1 or (phase == 2 and leaf.swing > 2))
-				expected.bg_doors[1] = leaf
-				local ref, result = Renderer.new(URLS), {}
-				draw(ref, result, expected)
-				assert(visible(mesh.main, r.batches.main.count) == visible(result.main, ref.batches.main.count),
-					"door at fraction " .. f .. " of step " .. step)
+				local u = last + (cmd.swing - last) * f
+				local powered = power and (phase == 1 or (phase == 2 and u > 2))
+				local key = powered and "d" or "b"
+				local pool = r.door_pools[key]
+				assert(pool.used == 1 and pool[1].id.layer == "#door_" .. key)
+				local id = pool[1].id
+				local theta = u * math.pi / 6
+				assert(math.abs(id.swing[1] - math.sin(theta)) < 1e-6)
+				assert(math.abs(id.swing[2] - math.cos(theta)) < 1e-6)
+				assert(id.swing[3] == (right and 1 or -1))
+				assert(id.swing[4] == (powered and u == 0 and cmd.closed_color_idx + 1 or 0))
+				assert(id.pos[1] == math.floor(cmd.rel_x * 224 + 0.5) + (right and 4 or 20))
+				assert(id.pos[2] == math.floor(cmd.rel_y * 288 + 0.5) + 24)
+				local other = r.door_pools[powered and "b" or "d"]
+				assert(other.used == 0 and (not other[1] or other[1].id.pos[1] < 0))
 			end
 		end
 	end

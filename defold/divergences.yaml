@@ -372,3 +372,43 @@ divergences:
       - play-2360
       - play-3025
       - top5-5200
+
+  - id: D028
+    date: 2026-12-24
+    title: ใช้ประตูสามมิติ B และ D พร้อมลูกบิด
+    why: หมุนบานรอบบานพับตามจังหวะเดิมและรักษาสัญญาณกะพริบของประตูพลัง
+    files: [defold/main/drawlist_renderer.lua, defold/render/mappy.render_script, defold/doors/door.vp]
+    test: tests/defold_drawlist_check.lua
+    still:
+      - demo-3400
+      - demo-3526
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - demo-4700
+      - door-closing-1407
+      - door-opening-1980
+      - door-opening-2196
+      - door-opening-3528
+      - door-opening-4203
+      - howto-1600
+      - howto-1739
+      - howto-1745
+      - howto-1981
+      - howto-2197
+      - howto-2500
+      - howto-3100
+      - pause-1500-pause0
+      - pause-1500-pause1
+      - pause-1500-pause2
+      - play-1695
+      - play-2360
+      - play-3025
+
+  - id: D029
+    date: 2026-12-24
+    title: ผ่านด่านเมื่อเก็บของครบพร้อมกับถูกจับ
+    why: ให้คะแนนชิ้นสุดท้ายและยกเลิกสถานะถูกจับ รวมถึงจังหวะยืนยันการชนที่ค้างมาจากเฟรมก่อน
+    files: [defold/mappy/scenes/play_scene.lua, defold/mappy/world/mansion_world.lua]
+    test: tests/defold_last_item_check.lua

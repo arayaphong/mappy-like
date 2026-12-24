@@ -1,0 +1,6 @@
+mesh: "/doors/b.glb"
+materials {
+ name: "door"
+ material: "/doors/door.material"
+ textures { sampler: "tex0" texture: "/doors/b.png" }
+}

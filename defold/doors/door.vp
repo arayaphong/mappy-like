@@ -1,0 +1,40 @@
+// swing = (sin(angle), cos(angle), facing sign, flash index + 1 or zero).
+// UV.x carries +4 for moving geometry. Solid materials use (2+R, G+2*round(100*B))
+// before Defold flips V. This keeps frame, panel and hardware in one mesh.
+attribute highp vec4 position;
+attribute highp vec2 texcoord0;
+attribute mediump vec3 normal;
+uniform highp mat4 mvp;
+uniform highp vec4 swing;
+varying mediump vec2 uv;
+varying lowp vec4 tint;
+void main(){
+ highp vec3 p=position.xyz;
+ vec3 n=normal;
+ highp vec2 t=texcoord0;
+ if(t.x>3.5){
+   t.x-=4.0;
+   mat2 rotate=mat2(swing.x,-swing.y,swing.y,swing.x);
+   p.xz=rotate*p.xz;
+   n.xz=rotate*n.xz;
+ }
+ gl_Position=mvp*vec4(p.x*10.0*swing.z,-p.y*9.2,p.z*10.0,1.0);
+ float l=0.84+0.32*max(0.0,dot(n,normalize(vec3(0.46,0.6,0.8))));
+ uv=t;
+ tint=vec4(vec3(l),1.0);
+ if(t.x>1.5){
+   float packedY=1.0-t.y;
+   float b=floor(packedY*0.5);
+   tint=vec4(vec3(t.x-2.0,packedY-2.0*b,b*0.01)*l,0.0);
+   // Preserve the closed power-door cue on the teal wood, leaving brass intact.
+   if(swing.w>0.5 && tint.g>tint.r){
+     vec3 flash=vec3(0.0,1.0,0.0);
+     if(swing.w>1.5) flash=vec3(0.0,0.87,1.0);
+     if(swing.w>2.5) flash=vec3(0.87,0.0,0.0);
+     if(swing.w>3.5) flash=vec3(0.87,0.59,0.0);
+     if(swing.w>4.5) flash=vec3(1.0,0.59,1.0);
+     tint.rgb=flash*l;
+   }
+   uv=vec2(0.5);
+ }
+}

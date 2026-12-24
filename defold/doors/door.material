@@ -1,0 +1,14 @@
+name: "door"
+tags: "door"
+vertex_program: "/doors/door.vp"
+fragment_program: "/doors/door.fp"
+vertex_space: VERTEX_SPACE_LOCAL
+vertex_constants { name: "mvp" type: CONSTANT_TYPE_WORLDVIEWPROJ }
+vertex_constants { name: "swing" type: CONSTANT_TYPE_USER value { x: 1 y: 0 z: 1 w: 1 } }
+samplers {
+ name: "tex0"
+ wrap_u: WRAP_MODE_CLAMP_TO_EDGE
+ wrap_v: WRAP_MODE_CLAMP_TO_EDGE
+ filter_min: FILTER_MODE_MIN_NEAREST
+ filter_mag: FILTER_MODE_MAG_NEAREST
+}

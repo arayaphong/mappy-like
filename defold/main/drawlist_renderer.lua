@@ -79,6 +79,7 @@ end
 function Renderer.new(urls)
 	local self = setmetatable({}, Renderer)
 	self.batches = { main = Batch.new(urls.main), actors = Batch.new(urls.actors), overlay = Batch.new(urls.overlay) }
+	self.door_pools = { b = {}, d = {} }
 	self.rects_url = urls.rects
 	self.rect_count = -1
 	self.cur = self.batches.main
@@ -205,119 +206,48 @@ function Renderer:texts(layer, cmds)
 	end
 end
 
-local function img_quad(self, img, sx, sy, sw, sh, x0, y0, x1, y1)
-	self:quad(x0, y0, x1, y1, img.x + sx, img.y + sy, sw, sh, false, false, 255, 255, 255, 255)
-end
-
--- Door panels: keyframes 0-3 drawn whole, in-between progress as a stretched slice of the next
--- keyframe (SdlRenderer::draw_doors).
-local kNormalBoxes = { [0] = { 3.0, 2.0 }, { 4.0, 9.0 }, { 4.0, 14.0 }, { 5.0, 16.0 } }
-local kPowerBoxes = { [0] = { 18.0, 4.0 }, { 8.0, 13.0 }, { 3.0, 17.0 }, { 0.0, 18.0 } }
-local kSnap = 1e-4
-
+-- Reuse one model per visible door, with separate pools for ordinary and power doors.
+-- Each model includes the stationary frame. The shader rotates only its leaf and hardware.
 function Renderer:doors(cmds, fraction)
-	local floor, abs, min, max = math.floor, math.abs, math.min, math.max
+	for _, pool in pairs(self.door_pools) do pool.used = 0 end
 	for _, cmd in ipairs(cmds) do
 		local u = cmd.swing
 		if cmd.previous_swing then
 			self.interpolating = true
 			u = cmd.previous_swing + (u - cmd.previous_swing) * fraction
 		end
-		u = numeric.clamp(u, 0.0, 3.0)
-		local y0 = lround(cmd.rel_y * REF_H)
-		local y1 = lround((cmd.rel_y + 24.0 / REF_H) * REF_H)
-		local whole_x0 = lround(cmd.rel_x * REF_W)
-		local whole_x1 = lround((cmd.rel_x + 24.0 / REF_W) * REF_W)
-		if not (cmd.is_power or (cmd.power_leaf and u > 2)) then
-			local img = atlas.images["house/door_normal"]
-			if not img then
-				warn_once(self, "image house/door_normal")
-			else
-				local src_y = cmd.opens_right and 0 or 24
-				local snapped = false
-				for kf = 0, 3 do
-					if abs(u - kf) < kSnap then
-						img_quad(self, img, kf * 24, src_y, 24, 24, whole_x0, y0, whole_x1, y1)
-						snapped = true
-						break
-					end
-				end
-				if not snapped then
-					local seg = min(2, floor(u))
-					local t = u - seg
-					local a, b = kNormalBoxes[seg], kNormalBoxes[seg + 1]
-					local ax = cmd.opens_right and a[1] or (24.0 - (a[1] + a[2]))
-					local bx = cmd.opens_right and b[1] or (24.0 - (b[1] + b[2]))
-					local cur_x = ax + (bx - ax) * t
-					local cur_w = a[2] + (b[2] - a[2]) * t
-					local x0 = lround((cmd.rel_x + cur_x / REF_W) * REF_W)
-					local x1 = lround((cmd.rel_x + (cur_x + cur_w) / REF_W) * REF_W)
-					self:stretched(img, (seg + 1) * 24 + numeric.trunc(bx), src_y, numeric.trunc(b[2]), 24,
-						x0, y0, max(x0 + 1, x1), y1)
-				end
-			end
-		else
-			local src_y = cmd.opens_right and 24 or 0
-			if u < kSnap then
-				local img = atlas.images["house/door_power"]
-				if not img then
-					warn_once(self, "image house/door_power")
-				else
-					local post_dx = cmd.opens_right and 0.0 or 16.0
-					local x0 = lround((cmd.rel_x + post_dx / REF_W) * REF_W)
-					local x1 = lround((cmd.rel_x + (post_dx + 8.0) / REF_W) * REF_W)
-					img_quad(self, img, cmd.closed_color_idx * 8, src_y, 8, 24, x0, y0, x1, y1)
-				end
-			else
-				local img = atlas.images["house/door_power_open"]
-				if not img then
-					warn_once(self, "image house/door_power_open")
-				else
-					local open_src_y = (cmd.swing_color_idx * 2 + (cmd.opens_right and 1 or 0)) * 24
-					local snapped = false
-					for kf = 1, 3 do
-						if abs(u - kf) < kSnap then
-							img_quad(self, img, (kf - 1) * 24, open_src_y, 24, 24, whole_x0, y0, whole_x1, y1)
-							snapped = true
-							break
-						end
-					end
-					if not snapped then
-						local seg = min(2, floor(u))
-						local t = u - seg
-						local a, b = kPowerBoxes[seg], kPowerBoxes[seg + 1]
-						local ax = cmd.opens_right and (24.0 - (a[1] + a[2])) or a[1]
-						local bx = cmd.opens_right and (24.0 - (b[1] + b[2])) or b[1]
-						local cur_x = ax + (bx - ax) * t
-						local cur_w = a[2] + (b[2] - a[2]) * t
-						local x0 = lround((cmd.rel_x + cur_x / REF_W) * REF_W)
-						local x1 = lround((cmd.rel_x + (cur_x + cur_w) / REF_W) * REF_W)
-						self:stretched(img, seg * 24 + numeric.trunc(bx), open_src_y, numeric.trunc(b[2]), 24,
-							x0, y0, max(x0 + 1, x1), y1)
-					end
-				end
+		local key = (cmd.is_power or (cmd.power_leaf and u > 2)) and "d" or "b"
+		local pool = self.door_pools[key]
+		pool.used = pool.used + 1
+		local item = pool[pool.used]
+		if not item then
+			local id = factory.create("#door_" .. key)
+			item = { id = id, url = msg.url(nil, id, "panel") }
+			pool[pool.used] = item
+		end
+		local dir = cmd.opens_right and 1 or -1
+		local x = lround(cmd.rel_x * REF_W) + (dir == 1 and 4 or 20)
+		local y = lround(cmd.rel_y * REF_H) + 24
+		if x ~= item.x or y ~= item.y then
+			go.set_position(vmath.vector3(x, y, 0), item.id)
+			item.x, item.y = x, y
+		end
+		local flash = key == "d" and u == 0 and (cmd.closed_color_idx + 1) or 0
+		if u ~= item.u or dir ~= item.dir or flash ~= item.flash then
+			local theta = numeric.clamp(u, 0, 3) * math.pi / 6
+			go.set(item.url, "swing", vmath.vector4(math.sin(theta), math.cos(theta), dir, flash))
+			item.u, item.dir, item.flash = u, dir, flash
+		end
+	end
+	for _, pool in pairs(self.door_pools) do
+		for i = pool.used + 1, #pool do
+			local item = pool[i]
+			if item.x then
+				go.set_position(vmath.vector3(-100, -100, 0), item.id)
+				item.x = nil
 			end
 		end
 	end
-end
-
--- A source slice drawn into a box of another width. Each destination column samples one source
--- column, chosen the way SDL's software scaler does (see stretch_column).
-function Renderer:stretched(img, sx, sy, sw, sh, x0, y0, x1, y1)
-	local dw = x1 - x0
-	if dw == sw then
-		return img_quad(self, img, sx, sy, sw, sh, x0, y0, x1, y1)
-	end
-	for i = 0, dw - 1 do
-		local col = self.stretch_column(i, sw, dw)
-		img_quad(self, img, sx + col, sy, 1, sh, x0 + i, y0, x0 + i + 1, y1)
-	end
-end
-
--- Nearest-neighbour column for destination column i of dw, from a source of sw columns
--- (sampled at the column's centre, as a GPU does).
-function Renderer.stretch_column(i, sw, dw)
-	return math.floor((i + 0.5) * sw / dw)
 end
 
 -- Trampolines: a 1 px column per x on a parabola (SdlRenderer::draw_trampolines).

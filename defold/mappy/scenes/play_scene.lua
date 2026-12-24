@@ -802,6 +802,12 @@ function PlayScene:step_active_play(remaining)
 		w:door_timer():set_running(true)
 	end
 
+	-- A pickup and a confirmed catch can share a step, including the grace recheck.
+	if w:items():all_collected() then
+		w:clear_catch()
+		self:begin_round_clear()
+		return remaining
+	end
 	local hud = w:hud()
 	if w:is_catch_settled() then
 		w:door_timer():set_running(false)
@@ -818,8 +824,6 @@ function PlayScene:step_active_play(remaining)
 		self.death_life_taken_ = false
 		self.death_wave_wait_steps_ = 0
 		self.death_tasks_steps_ = 0
-	elseif w:items():all_collected() then
-		self:begin_round_clear()
 	elseif self.hurry_stage_ == 0 or self.hurry_stage_ == 2 then
 		self.hurry_timer_sec_ = self.hurry_timer_sec_ - step_dt
 		if self.hurry_timer_sec_ <= kTimeEpsilon then

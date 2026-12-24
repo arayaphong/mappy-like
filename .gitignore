@@ -15,3 +15,4 @@ __pycache__/
 /assets/sprites/*.png
 /assets/ui/*.png
 /assets/.rip-*/
+/tools/house-svg/node_modules/

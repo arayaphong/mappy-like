@@ -25,6 +25,7 @@ test-defold-allocations:
 # The still pictures and the on-screen controls need a display server to draw into, so they run
 # only where xvfb-run (and, for the pictures, ImageMagick's import) exists.
 test-defold: defold
+	python3 tests/check_defold_house.py
 	python3 tests/check_runtime_assets.py
 	python3 tests/check_defold_support.py
 	python3 tests/check_defold_drawlist.py

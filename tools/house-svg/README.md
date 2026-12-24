@@ -1,5 +1,7 @@
 # โครงสร้างคฤหาสน์ SVG001–007 และ SVG012
 
+ก่อนบิลด์ครั้งแรก ติดตั้ง Node.js และรัน `npm ci --prefix tools/house-svg` จากรากโปรเจกต์ เมื่อบิลด์ Defold สคริปต์ `sync-assets.py` จะเรียก `build.mjs --atlas` ใช้ resvg วาด 23 ภาพตามขนาดจริงลงแอตลาสโดยตรง ไม่อ่าน SVG ที่อาจค้างจากหน้าเปรียบเทียบ ประตูสามภาพและพื้นกับดักยังใช้ PNG ส่วนไฟล์ต้นฉบับทุกภาพยังต้องผ่าน `make check-assets`
+
 รัน `node tools/house-svg/build.mjs` ที่รากโปรเจกต์เพื่อสร้าง SVG ใน `assets/house/` จำนวน 23 ไฟล์จากรูปทรงในโค้ด ใช้ชื่อและพื้นที่วาดตาม PNG เดิม เก็บไฟล์ที่สร้างไว้เฉพาะในเครื่อง แก้รูปทรงและชุดสีที่ต้นฉบับ `build.mjs`
 
 เมื่อมี PNG จาก `make rip-assets` แล้ว รัน `tools/house-svg/preview.sh` (ใช้ Bash, Node.js และ zip) เปิด `build/web-preview/house/index.html` เพื่อเทียบภาพและดาวน์โหลดไฟล์รวม คำสั่งนี้ไม่แก้ PNG หรือเปลี่ยนการวาดใน Defold

@@ -1,9 +1,11 @@
 // SVG001–007 and SVG012. All coordinates are in the original sheet's logical units.
-// Run with Node.js. The game still uses its local PNGs until renderer integration.
+// Write SVGs for the gallery, or render those same shapes for the Defold atlas.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const out = fileURLToPath(new URL('../../assets/house/', import.meta.url));
-mkdirSync(out, { recursive: true });
+const atlas = process.argv.includes('--atlas');
+const sheets = {};
+if (!atlas) mkdirSync(out, { recursive: true });
 const gold = '#de9751', cream = '#ffdeae';
 const rect = (x,y,w,h,c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
 const path = (d,c=gold) => `<path fill="${c}" d="${d}"/>`;
@@ -16,7 +18,8 @@ function save(name,w,h,body) {
 <title>${name}</title>
 ${body.split('><').join('>\n<')}
 </svg>\n`;
-  writeFileSync(out + name + '.svg',svg);
+  if (atlas) sheets[name] = svg;
+  else writeFileSync(out + name + '.svg',svg);
 }
 
 // Beam frames: left end, stretchable span, notch, right end, power door.
@@ -185,3 +188,12 @@ function bonusStage() {
   return base+lintel+piers+ledges;
 }
 save('bonus_stage',480,256,bonusStage());
+
+if (atlas) {
+  const { Resvg } = await import('@resvg/resvg-js');
+  for (const [name, svg] of Object.entries(sheets)) {
+    const image = new Resvg(svg, {font: {loadSystemFonts:false}}).render();
+    sheets[name] = image.asPng().toString('base64');
+  }
+  process.stdout.write(JSON.stringify(sheets));
+}

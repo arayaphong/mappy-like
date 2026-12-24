@@ -4,7 +4,7 @@
 
 โปรเจกต์หลักอยู่ใน `defold/` บนสาขา `main` ดู [โครงสร้างระบบ](../docs/defold-port-plan.md)
 
-**ก่อนบิลด์ครั้งแรกหลัง checkout** ทำตาม[ขั้นตอนตั้งค่า](../docs/setup.md) วางไฟล์ `mappy.zip` ที่คุณมีสิทธิ์ใช้ที่ราก repository แล้วรัน `make rip-assets` จากราก repository ก่อนใช้คำสั่งด้านล่าง รวมถึงก่อนสร้างไฟล์สำหรับ Editor ภาพและเสียงใน `assets/` อยู่เฉพาะในเครื่อง
+**ก่อนบิลด์ครั้งแรกหลัง checkout** ทำตาม[ขั้นตอนตั้งค่า](../docs/setup.md) วางไฟล์ `mappy.zip` ที่คุณมีสิทธิ์ใช้ที่ราก repository แล้วรัน `npm ci --prefix tools/house-svg` และ `make rip-assets` จากราก repository ก่อนใช้คำสั่งด้านล่าง รวมถึงก่อนสร้างไฟล์สำหรับ Editor ภาพและเสียงใน `assets/` อยู่เฉพาะในเครื่อง
 
 ```bash
 tools/defold/build.sh                 # sync assets แล้ว build ทั้งเกมและตัวรันทดสอบ

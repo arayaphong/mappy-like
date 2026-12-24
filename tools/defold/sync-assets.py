@@ -4,7 +4,7 @@
 Defold can only use files inside its project folder, and the game's assets stay in assets/ (the
 local source directory), so this tool makes the derived files the Defold project reads:
 
-    defold/generated/atlas.png       every image of assets/{sprites,house,ui} and a white block
+    defold/generated/atlas.png       sprite, house and UI sheets, including SVG001–007 and SVG012
     defold/generated/atlas_map.lua   positions of the images
     defold/generated/mappy.ttf   unmodified source for Defold's Font resource
     defold/generated/audio/*.wav     copies of assets/audio/*.wav
@@ -26,7 +26,9 @@ only when their contents change. tools/defold/build.sh runs this before every bu
 """
 
 import argparse
+import base64
 import io
+import json
 import struct
 import subprocess
 import sys
@@ -46,6 +48,8 @@ AUDIO_DIR = ASSETS / "audio"
 FONT = runtime_assets.FONT
 PAD = 2            # empty pixels around every packed piece, so nearest sampling never bleeds
 ATLAS_W = 1024
+
+
 class SyncError(Exception):
     pass
 
@@ -83,6 +87,26 @@ def write_if_changed(path, data):
     return True
 
 
+def apply_house_art(images):
+    # Render from the generator directly, never from stale local gallery files.
+    try:
+        result = subprocess.run(["node", str(ROOT / "tools/house-svg/build.mjs"), "--atlas"],
+                                check=True, stdout=subprocess.PIPE)
+    except (FileNotFoundError, subprocess.CalledProcessError) as exc:
+        raise SyncError("Check Node.js and run npm ci --prefix tools/house-svg") from exc
+    sheets = json.loads(result.stdout)
+    original = {"door_normal", "door_power", "door_power_open", "trap_floor"}
+    required = {key.split("/")[1] for key in images if key.startswith("house/")} - original
+    if set(sheets) != required:
+        raise SyncError(f"Unexpected or missing SVG sheets: {sorted(set(sheets) ^ required)}")
+    for name, data in sheets.items():
+        key = "house/" + name
+        sheet = Image.open(io.BytesIO(base64.b64decode(data, validate=True))).convert("RGBA")
+        if sheet.size != images[key].size or not sheet.getbbox():
+            raise SyncError(f"Invalid or empty SVG sheet: {key}, expected {images[key].size}")
+        images[key] = sheet
+
+
 def build():
     image_paths = sorted(p for d in IMAGE_DIRS for p in (ASSETS / d).glob("*.png"))
     try:
@@ -97,6 +121,7 @@ def build():
     images = {p.relative_to(ASSETS).with_suffix("").as_posix(): Image.open(p).convert("RGBA")
               for p in image_paths}
 
+    apply_house_art(images)
     pieces = {name: img.size for name, img in images.items()}
     pieces["@white"] = (4, 4)
     placed, height = pack(pieces)

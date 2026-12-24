@@ -23,7 +23,7 @@
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y git build-essential pkg-config python3 python3-pil python3-yaml unzip \
+sudo apt-get install -y git nodejs npm build-essential pkg-config python3 python3-pil python3-yaml unzip \
     libsdl2-dev libpng-dev dpkg
 ```
 - Defold อ่าน Mappy Arcade จากไฟล์ TTF ผ่าน `render/mappy.font` โดยตรง ชุดทดสอบตัวเลขใน `tests/check_defold_support.py` ยังใช้ g++ ส่วน dpkg ใช้แตกแพ็กเกจไบนารี
@@ -34,7 +34,7 @@ sudo apt-get install -y git build-essential pkg-config python3 python3-pil pytho
 ### Arch Linux
 
 ```bash
-sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml unzip \
+sudo pacman -S --needed git nodejs npm base-devel pkgconf python python-pillow python-yaml unzip \
     sdl2 libpng dpkg python-numpy xorg-server-xvfb xorg-xauth imagemagick
 ```
 
@@ -43,7 +43,7 @@ sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml 
 บน CachyOS ซึ่งใช้ทดสอบคู่มือนี้ แพ็กเกจ SDL2 ชื่อ `sdl2-compat` (ทำหน้าที่แทน `sdl2`) ใช้คำสั่งนี้แทน:
 
 ```bash
-sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml unzip \
+sudo pacman -S --needed git nodejs npm base-devel pkgconf python python-pillow python-yaml unzip \
     sdl2-compat libpng dpkg
 ```
 
@@ -91,11 +91,12 @@ unzip -l mappy.zip   # ต้องเห็น 11 ไฟล์: mp1-3.3m mp1-5.
 หลัง checkout ใหม่ Git จะมีฟอนต์และไฟล์ TSV ใน `assets/` เท่านั้น เมื่อวาง `mappy.zip` ตามข้อ 3 แล้ว รันที่ราก repository
 
 ```bash
+npm ci --prefix tools/house-svg
 make rip-assets
 make check-assets
 ```
 
-คำสั่งแรกเรียกเครื่องมือเดิมทั้งสองตัวในพื้นที่ชั่วคราว ตรวจผลกับ `tests/masters/assets.sha256` และ `tests/masters/sounds.sha256` แล้วนำเฉพาะภาพ PNG และเสียง WAV มาใช้ ฟอนต์และ TSV เดิมจะไม่ถูกเขียนทับ คำสั่งที่สองใช้ตรวจซ้ำได้โดยไม่ต้องเรียก MAME
+คำสั่ง npm ติดตั้ง resvg สำหรับสร้างภาพคฤหาสน์ตอนบิลด์ ส่วน `make rip-assets` เรียกเครื่องมือเดิมทั้งสองตัวในพื้นที่ชั่วคราว ตรวจผลกับ `tests/masters/assets.sha256` และ `tests/masters/sounds.sha256` แล้วนำเฉพาะภาพ PNG และเสียง WAV มาใช้ ฟอนต์และ TSV เดิมจะไม่ถูกเขียนทับ ใช้ `make check-assets` ตรวจซ้ำได้โดยไม่ต้องเรียก MAME
 
 ถ้าไฟล์ขาดหรือไม่ตรงกับรายการอ้างอิง ให้แก้ต้นเหตุแล้วเตรียม assets อีกครั้ง สคริปต์บิลด์จะหยุดก่อนสร้างผลลัพธ์ใหม่ ไม่ดาวน์โหลดข้อมูลเกมเอง สำหรับ Defold ไปข้อ 8 ต่อได้เลย ข้อ 5 เป็นการสร้างภาพอ้างอิงสำหรับทดสอบ
 

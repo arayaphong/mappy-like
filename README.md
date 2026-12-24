@@ -18,9 +18,10 @@ use. It does not download game data.
 Git includes [Mappy Arcade](assets/fonts/mappy.ttf) and the TSV
 files in `assets/`. Game images and audio are
 local build inputs. Follow [Linux setup](docs/setup.md) for the dependencies
-and provide your own authorized `mappy.zip` in the repository root.
+including Node.js and npm for the SVG renderer, and provide your own authorized `mappy.zip` in the repository root.
 
 ```sh
+npm ci --prefix tools/house-svg
 make rip-assets
 make check-assets
 ```

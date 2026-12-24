@@ -40,7 +40,7 @@ def main():
         assets = root / "assets"
         masters = root / "tests/masters"
         masters.mkdir(parents=True)
-        font = assets / "fonts/VT323-Regular.ttf"
+        font = assets / "fonts/mappy.ttf"
         font.parent.mkdir(parents=True)
         shutil.copyfile(ROOT / font.relative_to(root), font)
         pixel = b"rgba8 1x1\n" + bytes(4)
@@ -79,7 +79,7 @@ from PIL import Image
 (out / "ui").mkdir()
 Image.new("RGBA", (1, 1)).save(out / "ui/test.png")
 (out / "fonts").mkdir()
-(out / "fonts/VT323-Regular.ttf").write_bytes(b"ignore")
+(out / "fonts/mappy.ttf").write_bytes(b"ignore")
 """)
         sound = root / "tools/sound-cut.py"
         sound.write_text("raise SystemExit(2)")
@@ -100,7 +100,7 @@ Image.new("RGBA", (1, 1)).save(out / "ui/test.png")
         run("python3", "tools/defold/sync-assets.py", error="audio/test.wav")
         assert not (root / "defold/generated").exists()
         font.write_bytes(b"broken")
-        run("make", "check-assets", error="Restore assets/fonts/VT323-Regular.ttf")
+        run("make", "check-assets", error="Restore assets/fonts/mappy.ttf")
     print("ok: missing, partial and corrupt assets rejected, staged install preserves tracked font")
 
 

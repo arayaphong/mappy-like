@@ -8,8 +8,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets"
-FONT = ASSETS / "fonts/VT323-Regular.ttf"
-FONT_SHA256 = "cee34b1d391e4b77b07b514f2c9c98fb2f60b49d4936fde107d212cceac5e012"
+FONT = ASSETS / "fonts/mappy.ttf"
+FONT_SHA256 = "573adfb2e555a2b0a0fa33fb465fa6c180e70f832c5e4d7c3230264a5f54c116"
 MASTERS = ROOT / "tests/masters"
 
 

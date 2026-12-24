@@ -6,7 +6,7 @@ local source directory), so this tool makes the derived files the Defold project
 
     defold/generated/atlas.png       every image of assets/{sprites,house,ui} and a white block
     defold/generated/atlas_map.lua   positions of the images
-    defold/generated/VT323-Regular.ttf   unmodified source for Defold's Font resource
+    defold/generated/mappy.ttf   unmodified source for Defold's Font resource
     defold/generated/audio/*.wav     copies of assets/audio/*.wav
     defold/generated/audio.go        a game object with two sound components per sound: NAME
                                      (plays once) and NAME_loop (loops until stopped), for the
@@ -232,7 +232,6 @@ def build_data():
     game.project bundles them (custom_resources) and main/game_loop.lua loads them with
     sys.load_resource; checked against assets.sha256 like the images."""
     paths = [ROOT / "assets" / "data" / name for name in DATA_FILES]
-    paths.append(FONT.with_name("OFL.txt"))
     changed = False
     for stale in sorted((OUT / "data").glob("*")) if (OUT / "data").exists() else []:
         if stale.name not in {p.name for p in paths}:

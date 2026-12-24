@@ -249,3 +249,47 @@ divergences:
       - top5-5200
       - top5-5800
       - torn-trampoline-2001
+  - id: D025
+    date: 2026-12-24
+    title: ใช้ Mappy Arcade เป็นฟอนต์เริ่มต้นของ Defold
+    why: ใช้ขนาด 8 ตามช่อง 8×8 โดยไม่ยืดแนวนอนตามเว็บทดลองที่เลือก
+    files: [assets/fonts/mappy.ttf, defold/render/mappy.font, defold/main/drawlist_renderer.lua]
+    test: tests/check_defold_screen.py
+    still:
+      - bonus-1695
+      - bonus-2360
+      - bonus-3025
+      - demo-3400
+      - demo-3526
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - demo-4700
+      - door-closing-1407
+      - door-opening-1980
+      - door-opening-2196
+      - door-opening-3528
+      - door-opening-4203
+      - howto-1600
+      - howto-1739
+      - howto-1745
+      - howto-1981
+      - howto-2197
+      - howto-2500
+      - howto-2800
+      - howto-3100
+      - name-entry-2526
+      - name-entry-2862
+      - name-entry-3198
+      - pause-1500-pause0
+      - pause-1500-pause1
+      - pause-1500-pause2
+      - play-1695
+      - play-2360
+      - play-3025
+      - title-starring-1100
+      - title-starring-600
+      - top5-5200
+      - top5-5800
+      - torn-trampoline-2001

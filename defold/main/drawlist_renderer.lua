@@ -165,7 +165,6 @@ local function put_label(pool, layer, ch, x, y, c)
 	local item = pool[i]
 	if not item then
 		local id = factory.create("#" .. layer)
-		go.set_scale(vmath.vector3(1.35, 1, 1), id)
 		item = { id = id, url = msg.url(nil, id, "glyph") }
 		pool[i] = item
 	end
@@ -191,7 +190,7 @@ function Renderer:texts(layer, cmds)
 		local x, y = lround(cmd.rel_x * REF_W), lround(cmd.rel_y * REF_H)
 		for ch in cmd.text:gmatch("[^\128-\191][\128-\191]*") do
 			if ch == "─" then
-				-- VT323 lacks U+2500. The header rule is a solid line.
+				-- Keep adjacent header rules continuous across label cells.
 				local c, w = cmd.color, atlas.white
 				self:quad(x, y+3, x+8, y+4, w.x, w.y, 1, 1, false, false, c.r, c.g, c.b, 255)
 			elseif ch ~= " " then

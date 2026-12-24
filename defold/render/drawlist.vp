@@ -1,11 +1,11 @@
 // Draw-list quads: positions in screen pixels of the 224x288 picture (top-left origin).
 attribute highp vec4 position;
-attribute highp vec2 texcoord0;
+attribute mediump vec2 texcoord0;
 attribute lowp vec4 color0;
 
 uniform highp mat4 view_proj;
 
-varying highp vec2 var_texcoord0;
+varying mediump vec2 var_texcoord0;
 varying lowp vec4 var_color;
 
 void main()

@@ -1,9 +1,9 @@
-// Generate the two Defold glyph atlas sizes.
+// Generate the 8x8 Defold glyph cells.
 //
 //     glyph-cells FONT.ttf FIRST LAST [FIRST LAST ...]
 //
 // For every code point in each half-open range [FIRST, LAST) that the font provides, one line:
-// "<code point> <width> <height> <bits> <hex coverage>", where bits holds one '0' or '1' per pixel, row by row.
+// "<code point> <width> <height> <bits>", where bits holds one '0' or '1' per pixel, row by row.
 
 #include <SDL.h>
 #include <SDL_ttf.h>
@@ -30,7 +30,6 @@ int main(int argc, char** argv) {
     }
     TTF_SetFontHinting(font, TTF_HINTING_NONE);
 
-    constexpr char hex[] = "0123456789abcdef";
     for (int arg = 2; arg < argc; arg += 2) {
         const Uint32 first = static_cast<Uint32>(std::strtoul(argv[arg], nullptr, 0));
         const Uint32 last = static_cast<Uint32>(std::strtoul(argv[arg + 1], nullptr, 0));
@@ -38,13 +37,8 @@ int main(int argc, char** argv) {
             if (cp != 0x2500 && !TTF_GlyphIsProvided32(font, cp)) continue;
             std::string bits;
             for (auto pixel : game_font::cell(font, cp)) bits += pixel ? '1' : '0';
-            std::string coverage;
-            for (auto a : game_font::smooth_cell(font, cp)) {
-                coverage += hex[a >> 4];
-                coverage += hex[a & 15];
-            }
-            std::printf("%u %d %d %s %s\n", static_cast<unsigned>(cp),
-                        game_font::size, game_font::size, bits.c_str(), coverage.c_str());
+            std::printf("%u %d %d %s\n", static_cast<unsigned>(cp),
+                        game_font::size, game_font::size, bits.c_str());
         }
     }
     TTF_CloseFont(font);

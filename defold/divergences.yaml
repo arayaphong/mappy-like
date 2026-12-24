@@ -138,12 +138,10 @@ divergences:
     date: 2026-12-24
     title: วาดข้อความแบบลบรอยหยักที่ความละเอียดหน้าต่าง
     why: ให้ขอบอักษรโค้งมนโดยคงตำแหน่งและขนาดข้อความเดิม
-    files: [defold/main/drawlist_renderer.lua, defold/render/mappy.render_script, defold/render/text.vp, defold/render/text.fp, tools/defold/sync-assets.py, tools/defold/font_cell.hpp]
+    files: [defold/main/drawlist_renderer.lua, defold/render/mappy.render_script, tools/defold/sync-assets.py, tools/defold/font_cell.hpp]
     test: tests/check_defold_screen.py
     other: >-
-      Above 1x, the renderer uses synthetic bold text with 48x48 coverage per glyph. Defold draws text after D005
-      monitor filtering and preserves sprite occlusion with a visibility mask. The 224x288
-      reference, game state and timing stay unchanged.
+      Superseded by D023. Text previously used a separate pass at window resolution.
   - id: D021
     date: 2026-12-24
     title: จบด่านโบนัสเมื่อโกโร่ตกถึงก้นปล่อง
@@ -201,3 +199,9 @@ divergences:
       - top5-5200
       - top5-5800
       - torn-trampoline-2001
+  - id: D023
+    date: 2026-12-24
+    title: วาดข้อความลงภาพเกม 224×288 ก่อนขยายและใส่สแกนไลน์
+    why: ให้ฟอนต์ VT323 ผ่านฟิลเตอร์เดียวกับฉากและตัวละคร คงปุ่มสัมผัสไว้ที่ความละเอียดจอ
+    files: [defold/main/drawlist_renderer.lua, defold/render/mappy.render_script, tools/defold/sync-assets.py]
+    test: tests/check_defold_screen.py

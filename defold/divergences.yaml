@@ -138,7 +138,7 @@ divergences:
     date: 2026-12-24
     title: วาดข้อความแบบลบรอยหยักที่ความละเอียดหน้าต่าง
     why: ให้ขอบอักษรโค้งมนโดยคงตำแหน่งและขนาดข้อความเดิม
-    files: [defold/main/drawlist_renderer.lua, defold/render/mappy.render_script, tools/defold/sync-assets.py, tools/defold/font_cell.hpp]
+    files: [defold/main/drawlist_renderer.lua, defold/render/mappy.render_script, tools/defold/sync-assets.py]
     test: tests/check_defold_screen.py
     other: >-
       Superseded by D023. Text previously used a separate pass at window resolution.
@@ -159,7 +159,7 @@ divergences:
     date: 2026-12-24
     title: ใช้ VT323 ในช่องอักษรเดิมของเกม
     why: เปลี่ยนฟอนต์ตามไฟล์ที่เจ้าของงานส่งมา คงตำแหน่งเดิมและเว้นช่องว่างในเครื่องหมายเครดิต
-    files: [assets/fonts/VT323-Regular.ttf, tools/defold/font_cell.hpp, tools/lib/runtime_assets.py]
+    files: [assets/fonts/VT323-Regular.ttf, tools/lib/runtime_assets.py]
     test: tests/check_defold_screen.py
     still:
       - bonus-1695
@@ -205,3 +205,47 @@ divergences:
     why: ให้ฟอนต์ VT323 ผ่านฟิลเตอร์เดียวกับฉากและตัวละคร คงปุ่มสัมผัสไว้ที่ความละเอียดจอ
     files: [defold/main/drawlist_renderer.lua, defold/render/mappy.render_script, tools/defold/sync-assets.py]
     test: tests/check_defold_screen.py
+  - id: D024
+    date: 2026-12-24
+    title: ใช้ Font และ Label ของ Defold วาด VT323
+    why: วาดข้อความตามลำดับชั้นในภาพ 224×288 แล้วขยายพร้อมสแกนไลน์ ให้เอนจินจัดการฟอนต์
+    files: [defold/render/vt323.font, defold/main/drawlist_renderer.lua, defold/render/mappy.render_script, tools/defold/sync-assets.py]
+    test: tests/check_defold_screen.py
+    still:
+      - bonus-1695
+      - bonus-2360
+      - bonus-3025
+      - demo-3400
+      - demo-3526
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - demo-4700
+      - door-closing-1407
+      - door-opening-1980
+      - door-opening-2196
+      - door-opening-3528
+      - door-opening-4203
+      - howto-1600
+      - howto-1739
+      - howto-1745
+      - howto-1981
+      - howto-2197
+      - howto-2500
+      - howto-2800
+      - howto-3100
+      - name-entry-2526
+      - name-entry-2862
+      - name-entry-3198
+      - pause-1500-pause0
+      - pause-1500-pause1
+      - pause-1500-pause2
+      - play-1695
+      - play-2360
+      - play-3025
+      - title-starring-1100
+      - title-starring-600
+      - top5-5200
+      - top5-5800
+      - torn-trampoline-2001

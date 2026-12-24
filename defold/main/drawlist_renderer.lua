@@ -1,13 +1,5 @@
--- Turns a FrameDrawList (the game's draw commands, coordinates relative to the 224x288 picture)
--- into quads on the draw-list meshes, one texture (defold/generated/atlas.png) for everything.
--- Drawn in this order by render/mappy.render_script:
---   main     mesh: every layer up to fg_texts (alpha blending)
---   rects    the overlay rectangles, as constants of a full-picture shader pass (Renderer:rects)
---   overlay  mesh: overlay images and overlay texts (alpha blending)
--- The geometry follows the reference geometry so the pictures match
--- pixel for pixel: every edge is lround(rel * 224) or lround(rel * 288), as SDL computes it.
--- Layer order is the order of render_frame().
-
+-- Images use batched meshes. Defold labels sit between them in draw-list order.
+-- Both use the same 224x288 picture before the final monitor pass.
 local numeric = require "mappy.support.numeric"
 local atlas = require "generated.atlas_map"
 
@@ -82,16 +74,16 @@ function Batch:upload()
 	end
 end
 
--- urls: the mesh components main and overlay, and rects, the full-picture pass of the overlay
+-- urls: the mesh components main, actors and overlay, and rects, the full-picture pass of the overlay
 -- rectangles (render/overlay_rects.material).
 function Renderer.new(urls)
 	local self = setmetatable({}, Renderer)
-	self.batches = { main = Batch.new(urls.main), overlay = Batch.new(urls.overlay) }
+	self.batches = { main = Batch.new(urls.main), actors = Batch.new(urls.actors), overlay = Batch.new(urls.overlay) }
 	self.rects_url = urls.rects
 	self.rect_count = -1
 	self.cur = self.batches.main
 	self.missing = {}
-	self.code_points = {}
+	self.labels = { bg_text = {}, fg_text = {}, overlay_text = {} }
 	return self
 end
 
@@ -165,51 +157,52 @@ function Renderer:images(cmds)
 	end
 end
 
--- UTF-8 code points of a string (Lua 5.1 has no utf8 library).
-local function code_points(s, out)
-	local count, i, n = 0, 1, #s
-	while i <= n do
-		local c = s:byte(i)
-		local cp, len
-		if c < 0x80 then cp, len = c, 1
-		elseif c < 0xE0 then cp, len = c % 0x20, 2
-		elseif c < 0xF0 then cp, len = c % 0x10, 3
-		else cp, len = c % 0x08, 4 end
-		for k = 1, len - 1 do
-			cp = cp * 64 + (s:byte(i + k) or 0x80) % 0x40
-		end
-		count = count + 1
-		out[count] = cp
-		i = i + len
+-- Keep Defold labels for reuse. The draw list specifies 8-pixel cells even
+-- for symbols whose advance in the typeface differs from the digits.
+local function put_label(pool, layer, ch, x, y, c)
+	local i = pool.used + 1
+	pool.used = i
+	local item = pool[i]
+	if not item then
+		local id = factory.create("#" .. layer)
+		go.set_scale(vmath.vector3(1.35, 1, 1), id)
+		item = { id = id, url = msg.url(nil, id, "glyph") }
+		pool[i] = item
 	end
-	return count
+	if item.ch ~= ch then
+		go.set(item.url, "text", ch)
+		item.ch = ch
+	end
+	if item.x ~= x or item.y ~= y then
+		go.set_position(vmath.vector3(x + 4, REF_H - y - 4, 0), item.id)
+		item.x, item.y = x, y
+	end
+	if item.r ~= c.r or item.g ~= c.g or item.b ~= c.b then
+		go.set(item.url, "color", vmath.vector4(c.r/255, c.g/255, c.b/255, 1))
+		item.r, item.g, item.b = c.r, c.g, c.b
+	end
 end
 
--- Text: the font is an 8x8 grid, so a string is a row of 8x8 cells from its left edge
--- in the same 224x288 target as the other quads.
-function Renderer:texts(cmds)
-	local gs = atlas.glyph_size
+function Renderer:texts(layer, cmds)
+	local pool = self.labels[layer]
+	local previous = pool.used or 0
+	pool.used = 0
 	for _, cmd in ipairs(cmds) do
-		local cps = self.code_points
-		local count = code_points(cmd.text, cps)
-		if count > 0 then
-			local x0 = lround(cmd.rel_x * REF_W)
-			local y0 = lround(cmd.rel_y * REF_H)
-			local x1 = lround((cmd.rel_x + (count * gs) / REF_W) * REF_W)
-			local y1 = lround((cmd.rel_y + gs / REF_H) * REF_H)
-			local c = cmd.color
-			local step = (x1 - x0) / count
-			for i = 1, count do
-				local cp = cps[i]
-				local glyph = atlas.glyphs[cp]
-				if not glyph then
-					warn_once(self, string.format("glyph U+%04X", cp))
-				elseif cp ~= 0x20 then
-					local gx0 = x0 + (i - 1) * step
-					self:quad(gx0, y0, gx0 + step, y1, glyph.x, glyph.y, gs, gs, false, false, c.r, c.g, c.b, 255)
-				end
+		local x, y = lround(cmd.rel_x * REF_W), lround(cmd.rel_y * REF_H)
+		for ch in cmd.text:gmatch("[^\128-\191][\128-\191]*") do
+			if ch == "─" then
+				-- VT323 lacks U+2500. The header rule is a solid line.
+				local c, w = cmd.color, atlas.white
+				self:quad(x, y+3, x+8, y+4, w.x, w.y, 1, 1, false, false, c.r, c.g, c.b, 255)
+			elseif ch ~= " " then
+				put_label(pool, layer, ch, x, y, cmd.color)
 			end
+			x = x + 8
 		end
+	end
+	for i = pool.used + 1, previous do
+		go.set(pool[i].url, "text", "")
+		pool[i].ch = nil
 	end
 end
 
@@ -436,7 +429,7 @@ function Renderer:rects(cmds)
 	end
 end
 
--- Sends both meshes again with the next picture, changed or not (after the program was away, when
+-- Sends all meshes again with the next picture, changed or not (after the program was away, when
 -- the phone may have dropped them).
 function Renderer:send_again()
 	for _, batch in pairs(self.batches) do
@@ -451,15 +444,16 @@ function Renderer:frame(draw, fraction)
 	self.interpolating = false
 	self:doors(draw.bg_doors or {}, fraction or 1)
 	self:trampolines(draw.bg_trampolines or {}, fraction or 1)
-	self:texts(draw.bg_texts or {})
+	self:texts("bg_text", draw.bg_texts or {})
+	self.cur = self.batches.actors
 	self:images(draw.hud_images or {})
 	self:images(draw.sprites or {})
 	self:images(draw.fg_images or {})
-	self:texts(draw.fg_texts or {})
+	self:texts("fg_text", draw.fg_texts or {})
 	self:rects(draw.overlay_rects or {})
 	self.cur = self.batches.overlay
 	self:images(draw.overlay_images or {})
-	self:texts(draw.overlay_texts or {})
+	self:texts("overlay_text", draw.overlay_texts or {})
 	for _, batch in pairs(self.batches) do
 		batch:upload()
 	end

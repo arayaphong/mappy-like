@@ -12,6 +12,11 @@ local REF_H = 288
 local LINES_FROM = 3
 
 function init(self)
+	self.label_projection = vmath.matrix4_orthographic(0, REF_W, 0, REF_H, -1, 1)
+	self.bg_text = render.predicate({ "bg_text" })
+	self.actors = render.predicate({ "actors" })
+	self.fg_text = render.predicate({ "fg_text" })
+	self.overlay_text = render.predicate({ "overlay_text" })
 	self.drawlist_pred = render.predicate({ "drawlist" })
 	self.rects_pred = render.predicate({ "overlay_rects" })
 	self.overlay_pred = render.predicate({ "drawlist_overlay" })
@@ -35,6 +40,15 @@ function init(self)
 	self.black = vmath.vector4(0, 0, 0, 1)
 end
 
+-- Labels use a bottom-left origin and premultiplied alpha.
+local function labels(self, predicate)
+	render.set_projection(self.label_projection)
+	render.set_blend_func(graphics.BLEND_FACTOR_ONE, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+	render.draw(predicate)
+	render.set_projection(self.projection)
+	render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+end
+
 function update(self)
 	render.set_depth_mask(false)
 	render.disable_state(graphics.STATE_DEPTH_TEST)
@@ -51,6 +65,9 @@ function update(self)
 	render.enable_state(graphics.STATE_BLEND)
 	render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
 	render.draw(self.drawlist_pred)
+	labels(self, self.bg_text)
+	render.draw(self.actors)
+	labels(self, self.fg_text)
 	render.disable_state(graphics.STATE_BLEND)
 	-- Overlay rectangles the way SDL's software renderer blends them (render/overlay_rects.fp):
 	-- copy the picture, then redraw it from the copy with the rectangles applied.
@@ -71,6 +88,7 @@ function update(self)
 	render.enable_state(graphics.STATE_BLEND)
 	render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
 	render.draw(self.overlay_pred)
+	labels(self, self.overlay_text)
 	render.disable_state(graphics.STATE_BLEND)
 
 	-- 2. Draw the controls first so even a stick centred at the edge cannot hide the game.

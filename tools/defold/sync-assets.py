@@ -4,11 +4,9 @@
 Defold can only use files inside its project folder, and the game's assets stay in assets/ (the
 local source directory), so this tool makes the derived files the Defold project reads:
 
-    defold/generated/atlas.png       every image of assets/{sprites,house,ui} packed on one texture,
-                                     a white block, one 8x8 cell per glyph
-                                     of assets/fonts/VT323-Regular.ttf, drawn by SDL_ttf
-                                     (tools/defold/glyph-cells.cpp)
-    defold/generated/atlas_map.lua   where each image and glyph sits on atlas.png
+    defold/generated/atlas.png       every image of assets/{sprites,house,ui} and a white block
+    defold/generated/atlas_map.lua   positions of the images
+    defold/generated/VT323-Regular.ttf   unmodified source for Defold's Font resource
     defold/generated/audio/*.wav     copies of assets/audio/*.wav
     defold/generated/audio.go        a game object with two sound components per sound: NAME
                                      (plays once) and NAME_loop (loops until stopped), for the
@@ -46,58 +44,10 @@ import runtime_assets  # noqa: E402
 IMAGE_DIRS = ("sprites", "house", "ui")
 AUDIO_DIR = ASSETS / "audio"
 FONT = runtime_assets.FONT
-GLYPH_TOOL_SRC = ROOT / "tools" / "defold" / "glyph-cells.cpp"
-GLYPH_HEADER = ROOT / "tools/defold/font_cell.hpp"
-GLYPH = 8  # game text grid
 PAD = 2            # empty pixels around every packed piece, so nearest sampling never bleeds
 ATLAS_W = 1024
-# Code points tried for glyphs; a glyph is kept when the font provides it and it draws at least
-# one pixel (the space is always kept).
-GLYPH_RANGES = ((0x20, 0x5B), (0xA9, 0xAA), (0xD7, 0xD8), (0x221E, 0x221F), (0x2500, 0x2501))
-
-
 class SyncError(Exception):
     pass
-
-
-def glyph_tool():
-    # Built into build/ (outside Git) and rebuilt whenever its source is newer.
-    exe = ROOT / "build" / "defold-tools" / "glyph-cells"
-    if exe.exists() and exe.stat().st_mtime >= max(GLYPH_TOOL_SRC.stat().st_mtime, GLYPH_HEADER.stat().st_mtime):
-        return exe
-    exe.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        flags = subprocess.run(["pkg-config", "--cflags", "--libs", "SDL2_ttf"], check=True,
-                               capture_output=True, text=True).stdout.split()
-        subprocess.run(["g++", "-std=c++17", "-O1", "-o", str(exe), str(GLYPH_TOOL_SRC)] + flags,
-                       check=True, capture_output=True, text=True)
-    except (OSError, subprocess.CalledProcessError) as exc:
-        detail = getattr(exc, "stderr", "") or str(exc)
-        raise SyncError(f"cannot build {GLYPH_TOOL_SRC.relative_to(ROOT)} (needs g++ and SDL2_ttf):\n{detail}")
-    return exe
-
-
-def collect_glyphs():
-    # The cells come from SDL_ttf itself (see glyph-cells.cpp).
-    ranges = [str(v) for r in GLYPH_RANGES for v in r]
-    try:
-        out = subprocess.run([str(glyph_tool()), str(FONT)] + ranges, check=True,
-                             capture_output=True, text=True).stdout
-    except subprocess.CalledProcessError as exc:
-        raise SyncError(f"glyph-cells failed:\n{exc.stderr}")
-    glyphs = {}
-    for line in out.splitlines():
-        cp, w, h, bits = line.split()
-        cp, w, h = int(cp), int(w), int(h)
-        if (w, h) != (GLYPH, GLYPH):
-            raise SyncError(f"glyph U+{cp:04X} is {w}x{h}, expected {GLYPH}x{GLYPH}")
-        if cp != 0x20 and "1" not in bits:
-            continue
-        glyphs[cp] = Image.frombytes("L", (GLYPH, GLYPH), bytes(255 if b == "1" else 0 for b in bits))
-    for char in " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#-./=?©×∞─":
-        if ord(char) not in glyphs:
-            raise SyncError(f"Missing game glyph: {char!r}")
-    return glyphs
 
 
 def pack(pieces):
@@ -146,14 +96,9 @@ def build():
 
     images = {p.relative_to(ASSETS).with_suffix("").as_posix(): Image.open(p).convert("RGBA")
               for p in image_paths}
-    glyphs = collect_glyphs()
 
     pieces = {name: img.size for name, img in images.items()}
     pieces["@white"] = (4, 4)
-    stride = GLYPH + 1
-    glyph_cols = 8  # fit beside the tallest sprite sheets on the 1024px atlas
-    glyph_rows = (len(glyphs) + glyph_cols - 1) // glyph_cols
-    pieces["@glyphs"] = (glyph_cols * stride, glyph_rows * stride)
     placed, height = pack(pieces)
 
     atlas = Image.new("RGBA", (ATLAS_W, height), (0, 0, 0, 0))
@@ -161,25 +106,15 @@ def build():
         atlas.paste(img, placed[name])
     wx, wy = placed["@white"]
     atlas.paste(Image.new("RGBA", (4, 4), (255, 255, 255, 255)), (wx, wy))
-    gx0, gy0 = placed["@glyphs"]
-    glyph_pos = {}
-    white_glyph = Image.new("RGBA", (GLYPH, GLYPH), (255, 255, 255, 255))
-    for i, cp in enumerate(sorted(glyphs)):
-        gx = gx0 + (i % glyph_cols) * stride
-        gy = gy0 + (i // glyph_cols) * stride
-        atlas.paste(white_glyph, (gx, gy), glyphs[cp])
-        glyph_pos[cp] = (gx, gy)
-
     png = io.BytesIO()
     atlas.save(png, format="PNG", optimize=False, compress_level=9)
 
     lines = [
         "-- Generated by tools/defold/sync-assets.py from assets/: do not edit.",
-        "-- Where each image of assets/ and each glyph of VT323-Regular.ttf sits on atlas.png (pixels, top-left origin).",
+        "-- Where each image of assets/ sits on atlas.png (pixels, top-left origin).",
         "return {",
         f"\twidth = {ATLAS_W},",
         f"\theight = {height},",
-        f"\tglyph_size = {GLYPH},",
         f"\twhite = {{ x = {wx + 1}, y = {wy + 1}, w = 2, h = 2 }},",
         "\timages = {",
     ]
@@ -188,19 +123,15 @@ def build():
         w, h = images[name].size
         lines.append(f"\t\t[{lua_string(name)}] = {{ x = {x}, y = {y}, w = {w}, h = {h} }},")
     lines.append("\t},")
-    lines.append("\tglyphs = {")
-    for cp in sorted(glyph_pos):
-        x, y = glyph_pos[cp]
-        lines.append(f"\t\t[{cp}] = {{ x = {x}, y = {y} }},")
-    lines.append("\t},")
     lines.append("}")
 
     changed = write_if_changed(OUT / "atlas.png", png.getvalue())
     changed |= write_if_changed(OUT / "atlas_map.lua", ("\n".join(lines) + "\n").encode())
+    changed |= write_if_changed(OUT / FONT.name, FONT.read_bytes())
     n_sounds, sounds_changed = build_audio()
     data_changed = build_data()
     data_changed |= build_icons()
-    return len(images), len(glyphs), n_sounds, (ATLAS_W, height), changed or sounds_changed or data_changed
+    return len(images), n_sounds, (ATLAS_W, height), changed or sounds_changed or data_changed
 
 
 def build_gamepads():
@@ -344,7 +275,7 @@ def main():
     ap.add_argument("--skip-gamepads", action="store_true", help="skip bob.jar for Lua-only tests")
     args = ap.parse_args()
     try:
-        n_images, n_glyphs, n_sounds, size, changed = build()
+        n_images, n_sounds, size, changed = build()
         if not args.skip_gamepads:
             changed |= build_gamepads()
     except SyncError as exc:
@@ -352,7 +283,7 @@ def main():
         return 1
     if not args.quiet:
         state = "updated" if changed else "unchanged"
-        print(f"sync-assets: {n_images} images and {n_glyphs} glyphs on a {size[0]}x{size[1]} atlas, "
+        print(f"sync-assets: {n_images} images on a {size[0]}x{size[1]} atlas, "
               f"{n_sounds} sounds, {len(DATA_FILES)} data files ({state})")
     return 0
 

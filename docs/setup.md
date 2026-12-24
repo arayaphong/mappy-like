@@ -24,9 +24,9 @@
 ```bash
 sudo apt-get update
 sudo apt-get install -y git build-essential pkg-config python3 python3-pil python3-yaml unzip \
-    libsdl2-dev libsdl2-ttf-dev libpng-dev dpkg
+    libsdl2-dev libpng-dev dpkg
 ```
-- ใช้ SDL2_ttf และ g++ สร้างแอตลาสฟอนต์ตอนบิลด์ ส่วน dpkg ใช้แตกแพ็กเกจไบนารี
+- Defold อ่าน VT323 จากไฟล์ TTF ผ่าน `render/vt323.font` โดยตรง ชุดทดสอบตัวเลขใน `tests/check_defold_support.py` ยังใช้ g++ ส่วน dpkg ใช้แตกแพ็กเกจไบนารี
 - ติดตั้ง `python3-numpy xvfb xauth imagemagick` เพื่อทดสอบหน้าต่างและภาพนิ่งบน Debian หรือ Ubuntu
 - `python3-pil` (Pillow) และ `python3-yaml` (PyYAML) ใช้ในเครื่องมือและชุดทดสอบ
 - ถ้าใช้ virtualenv แทนแพ็กเกจของระบบ ให้ติดตั้ง `pip install Pillow PyYAML`
@@ -35,7 +35,7 @@ sudo apt-get install -y git build-essential pkg-config python3 python3-pil pytho
 
 ```bash
 sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml unzip \
-    sdl2 sdl2_ttf libpng dpkg python-numpy xorg-server-xvfb xorg-xauth imagemagick
+    sdl2 libpng dpkg python-numpy xorg-server-xvfb xorg-xauth imagemagick
 ```
 
 `base-devel` มี `make` และ C++ compiler, `pkgconf` ให้คำสั่ง `pkg-config`, ส่วน `python-pillow` และ `python-yaml` คือ Pillow และ PyYAML สำหรับเครื่องมือและชุดทดสอบ
@@ -44,13 +44,13 @@ sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml 
 
 ```bash
 sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml unzip \
-    sdl2-compat sdl2_ttf libpng dpkg
+    sdl2-compat libpng dpkg
 ```
 
 ### ตรวจ dependency
 
 ```bash
-pkg-config --modversion sdl2 SDL2_ttf
+pkg-config --modversion sdl2
 python3 --version                                                              # 3.10 ขึ้นไป (ทดสอบกับ 3.13 บน Ubuntu และ 3.14 บน CachyOS)
 python3 -c "import PIL, yaml; print(PIL.__version__, yaml.__version__)"
 ```

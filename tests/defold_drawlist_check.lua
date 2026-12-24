@@ -9,7 +9,20 @@ package.path = root .. "/defold/?.lua;" .. package.path
 local meshes, writes, sends -- what the renderer now drawing works on
 function hash(s) return s end
 vmath = { vector4 = function(...) return { ... } end }
-go = { get = function(url) return url end, set = function() end }
+vmath.vector3 = vmath.vector4
+factory = { create = function(layer) return { layer = layer } end }
+msg = { url = function(_, id) return id end }
+go = {
+	get = function(url) return url end,
+	set = function(url, property, value)
+		if type(url) == "table" then
+			url[property] = value
+			writes = writes + 1
+		end
+	end,
+	set_position = function(pos, id) id.pos = pos end,
+	set_scale = function(scale, id) id.scale = scale end,
+}
 buffer = { VALUE_TYPE_FLOAT32 = 1 }
 function buffer.create()
 	local streams = {}
@@ -39,7 +52,7 @@ end }
 local Renderer = require "main.drawlist_renderer"
 local dc = require "mappy.core.draw_commands"
 local headless_runner = require "mappy.app.headless_runner"
-local URLS = { main = "main", overlay = "overlay", rects = "rects" }
+local URLS = { main = "main", actors = "actors", overlay = "overlay", rects = "rects" }
 
 local function draw(renderer, into, list, fraction)
 	meshes, writes, sends = into, 0, 0
@@ -64,6 +77,21 @@ local function check(renderer, kept, list, what)
 	for name, batch in pairs(renderer.batches) do
 		assert(batch.count == fresh.batches[name].count, what .. ": number of quads")
 		assert(visible(kept[name], batch.count) == visible(own[name], batch.count), what .. ": mesh " .. name)
+	end
+	for layer, pool in pairs(renderer.labels) do
+		local other = fresh.labels[layer]
+		assert(pool.used == other.used)
+		for i, item in ipairs(pool) do
+			local id = item.id
+			assert(id.layer == "#" .. layer)
+			if i <= pool.used then
+				local ref = other[i].id
+				assert(id.text == ref.text and id.pos[1] == ref.pos[1] and id.pos[2] == ref.pos[2], what)
+				assert(table.concat(id.color) == table.concat(ref.color), what)
+			else
+				assert(id.text == "", what)
+			end
+		end
 	end
 	assert(Renderer.shown.rects == (#list.overlay_rects > 0), what .. ": shown.rects")
 	local w, s = draw(renderer, kept, list)
@@ -247,7 +275,9 @@ local function check_storage()
 	draw(r, mesh, a, 1)
 	a.fg_texts[1].text = "∞"
 	draw(r, mesh, a, 1)
-	assert(r.batches.main.count == 6, "no trailing glyphs after a shorter UTF-8 string")
+	local pool = r.labels.fg_text
+	assert(pool.used == 1 and pool[1].url.text == "∞")
+	for i = 2, #pool do assert(pool[i].url.text == "", "no trailing glyphs") end
 end
 check_storage()
 
@@ -277,7 +307,7 @@ for _, run in ipairs({ { round = 1, last = 5900 }, { round = 1, scene = "play", 
 end
 renderer:send_again()
 local _, sent = draw(renderer, kept, dc.frame_draw_list())
-assert(sent == 2, "send_again sends both meshes")
+assert(sent == 3, "send_again sends all meshes")
 assert(all_writes < new_writes / 3, "far fewer values are written than drawing everything anew")
 print(string.format("ok: %d pictures reach the engine as if drawn anew, with %.0f%% of the writes", pictures,
 	100 * all_writes / new_writes))

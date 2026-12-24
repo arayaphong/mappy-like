@@ -42,3 +42,6 @@ touch_controls = 0
 
 [sound]
 max_component_count = 64
+
+[label]
+max_count = 512

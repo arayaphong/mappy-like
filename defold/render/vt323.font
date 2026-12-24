@@ -1,0 +1,7 @@
+font: "/generated/VT323-Regular.ttf"
+material: "/builtins/fonts/font.material"
+size: 13
+antialias: 0
+alpha: 1.0
+output_format: TYPE_BITMAP
+characters: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~©×∞"

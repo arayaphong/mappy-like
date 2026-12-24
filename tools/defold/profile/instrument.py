@@ -13,7 +13,7 @@ for anchor, addition in [
     ("\t\tresource.set_buffer(self.resource, self.buffer)",
      "\n\t\tRenderer.submit = Renderer.submit + (socket.gettime() - started)"),
     ("function Renderer:frame(draw, fraction)", "\n\tlocal started = socket.gettime()"),
-    ("\tself:texts(draw.overlay_texts or {})",
+    ("\tself:texts(\"overlay_text\", draw.overlay_texts or {})",
      "\n\tRenderer.geometry = socket.gettime() - started\n\tRenderer.stream, Renderer.submit = 0, 0"),
 ]:
     if source.count(anchor) != 1:

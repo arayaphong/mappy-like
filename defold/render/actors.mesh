@@ -1,0 +1,5 @@
+material: "/render/actors.material"
+vertices: "/render/actors.buffer"
+textures: "/generated/atlas.png"
+primitive_type: PRIMITIVE_TRIANGLES
+position_stream: "position"

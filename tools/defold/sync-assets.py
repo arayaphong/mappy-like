@@ -5,7 +5,7 @@ Defold can only use files inside its project folder, and the game's assets stay 
 local source directory), so this tool makes the derived files the Defold project reads:
 
     defold/generated/atlas.png       every image of assets/{sprites,house,ui} packed on one texture,
-                                     a white block for solid rectangles, and one 8x8 cell per glyph
+                                     a white block, 8x8 reference cells and 48x48 coverage masks per glyph
                                      of assets/fonts/PatrickHand-Regular.ttf, drawn by SDL_ttf like reimpl does
                                      (tools/defold/glyph-cells.cpp)
     defold/generated/atlas_map.lua   where each image and glyph sits on atlas.png
@@ -49,11 +49,12 @@ FONT = runtime_assets.FONT
 GLYPH_TOOL_SRC = ROOT / "tools" / "defold" / "glyph-cells.cpp"
 GLYPH_HEADER = ROOT / "reimpl/src/platform/font_cell.hpp"
 GLYPH = 8  # fixed grid shared with the SDL renderer
+FONT_SCALE = 6
 PAD = 2            # empty pixels around every packed piece, so nearest sampling never bleeds
 ATLAS_W = 1024
 # Code points tried for glyphs; a glyph is kept when the font provides it and it draws at least
 # one pixel (the space is always kept).
-GLYPH_RANGES = ((0x20, 0x7F), (0xA0, 0x100), (0x2000, 0x2300), (0x2500, 0x2580))
+GLYPH_RANGES = ((0x20, 0x5B), (0xA9, 0xAA), (0xD7, 0xD8), (0x221E, 0x221F), (0x2500, 0x2501))
 
 
 class SyncError(Exception):
@@ -88,13 +89,14 @@ def collect_glyphs():
         raise SyncError(f"glyph-cells failed:\n{exc.stderr}")
     glyphs = {}
     for line in out.splitlines():
-        cp, w, h, bits = line.split()
+        cp, w, h, bits, coverage = line.split()
         cp, w, h = int(cp), int(w), int(h)
         if (w, h) != (GLYPH, GLYPH):
             raise SyncError(f"glyph U+{cp:04X} is {w}x{h}, expected {GLYPH}x{GLYPH}")
         if cp != 0x20 and "1" not in bits:
             continue
-        glyphs[cp] = Image.frombytes("L", (GLYPH, GLYPH), bytes(255 if b == "1" else 0 for b in bits))
+        glyphs[cp] = (Image.frombytes("L", (GLYPH, GLYPH), bytes(255 if b == "1" else 0 for b in bits)),
+                      Image.frombytes("L", (GLYPH * FONT_SCALE,) * 2, bytes.fromhex(coverage)))
     for char in " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#-./=?©×∞─":
         if ord(char) not in glyphs:
             raise SyncError(f"Missing game glyph: {char!r}")
@@ -151,9 +153,11 @@ def build():
 
     pieces = {name: img.size for name, img in images.items()}
     pieces["@white"] = (4, 4)
-    glyph_cols = 32
+    stride = GLYPH + 1
+    glyph_cols = 8  # fit beside the tallest sprite sheets on the 1024px atlas
     glyph_rows = (len(glyphs) + glyph_cols - 1) // glyph_cols
-    pieces["@glyphs"] = (glyph_cols * GLYPH, glyph_rows * GLYPH)
+    pieces["@glyphs"] = (glyph_cols * stride, glyph_rows * stride)
+    pieces["@smooth"] = tuple(side * FONT_SCALE for side in pieces["@glyphs"])
     placed, height = pack(pieces)
 
     atlas = Image.new("RGBA", (ATLAS_W, height), (0, 0, 0, 0))
@@ -162,12 +166,15 @@ def build():
     wx, wy = placed["@white"]
     atlas.paste(Image.new("RGBA", (4, 4), (255, 255, 255, 255)), (wx, wy))
     gx0, gy0 = placed["@glyphs"]
+    hx, hy = placed["@smooth"]
     glyph_pos = {}
     white_glyph = Image.new("RGBA", (GLYPH, GLYPH), (255, 255, 255, 255))
+    smooth_white = Image.new("RGBA", (GLYPH * FONT_SCALE,) * 2, (255, 255, 255, 255))
     for i, cp in enumerate(sorted(glyphs)):
-        gx = gx0 + (i % glyph_cols) * GLYPH
-        gy = gy0 + (i // glyph_cols) * GLYPH
-        atlas.paste(white_glyph, (gx, gy), glyphs[cp])
+        gx = gx0 + (i % glyph_cols) * stride
+        gy = gy0 + (i // glyph_cols) * stride
+        atlas.paste(white_glyph, (gx, gy), glyphs[cp][0])
+        atlas.paste(smooth_white, (hx + (gx - gx0) * FONT_SCALE, hy + (gy - gy0) * FONT_SCALE), glyphs[cp][1])
         glyph_pos[cp] = (gx, gy)
 
     png = io.BytesIO()
@@ -180,6 +187,9 @@ def build():
         f"\twidth = {ATLAS_W},",
         f"\theight = {height},",
         f"\tglyph_size = {GLYPH},",
+        f"\tfont_scale = {FONT_SCALE},",
+        f"\tfont_u = {(hx - FONT_SCALE * gx0) / ATLAS_W},",
+        f"\tfont_v = {1 - FONT_SCALE + (FONT_SCALE * gy0 - hy) / height},",
         f"\twhite = {{ x = {wx + 1}, y = {wy + 1}, w = 2, h = 2 }},",
         "\timages = {",
     ]

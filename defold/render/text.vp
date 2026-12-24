@@ -1,0 +1,18 @@
+attribute highp vec4 position;
+attribute highp vec2 texcoord0;
+attribute lowp vec4 color0;
+uniform highp mat4 view_proj;
+uniform highp vec4 font_uv;
+varying highp vec2 glyph_uv;
+varying highp vec2 mask_uv;
+varying lowp vec4 ink;
+
+void main()
+{
+    vec4 clip = view_proj * vec4(position.xyz, 1.0);
+    // Collapse non-text triangles outside the viewport.
+    gl_Position = texcoord0.x < 0.0 ? clip : vec4(2.0, 2.0, 0.0, 1.0);
+    glyph_uv = (texcoord0 + vec2(1.0, 0.0)) * font_uv.z + font_uv.xy;
+    mask_uv = clip.xy * 0.5 + 0.5;
+    ink = color0;
+}

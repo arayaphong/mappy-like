@@ -186,7 +186,7 @@ local function code_points(s, out)
 end
 
 -- Text: the font is an 8x8 grid, so a string is a row of 8x8 cells from its left edge
--- (the size of the SDL_ttf surface is 8 per character by 8).
+-- Negative U marks a glyph for the native-resolution text pass.
 function Renderer:texts(cmds)
 	local gs = atlas.glyph_size
 	for _, cmd in ipairs(cmds) do
@@ -206,7 +206,7 @@ function Renderer:texts(cmds)
 					warn_once(self, string.format("glyph U+%04X", cp))
 				elseif cp ~= 0x20 then
 					local gx0 = x0 + (i - 1) * step
-					self:quad(gx0, y0, gx0 + step, y1, glyph.x, glyph.y, gs, gs, false, false, c.r, c.g, c.b, 255)
+					self:quad(gx0, y0, gx0 + step, y1, glyph.x - AW, glyph.y, gs, gs, false, false, c.r, c.g, c.b, 255)
 				end
 			end
 		end
@@ -451,6 +451,7 @@ function Renderer:frame(draw, fraction)
 	self.interpolating = false
 	self:doors(draw.bg_doors or {}, fraction or 1)
 	self:trampolines(draw.bg_trampolines or {}, fraction or 1)
+	Renderer.shown.background_text = draw.bg_texts and #draw.bg_texts > 0
 	self:texts(draw.bg_texts or {})
 	self:images(draw.hud_images or {})
 	self:images(draw.sprites or {})

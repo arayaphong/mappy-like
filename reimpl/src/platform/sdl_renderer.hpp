@@ -64,6 +64,8 @@ private:
     SDL_Renderer* renderer_ = nullptr;
     std::filesystem::path assets_dir_;
     TTF_Font* font_ = nullptr;
+    SDL_Texture* smooth_glyph(Uint32 code);
+    std::unordered_map<Uint32, SDL_Texture*> smooth_glyphs_;
     std::unordered_map<std::string, CachedTexture> image_cache_;
     std::unordered_map<TextCacheKey, CachedTexture, TextCacheKeyHash> text_cache_;
 

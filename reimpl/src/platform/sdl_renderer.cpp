@@ -10,7 +10,16 @@
 
 namespace mappy {
 
+static Uint32* codepoints(const std::string& text) {
+    constexpr auto encoding = SDL_BYTEORDER == SDL_LIL_ENDIAN ? "UTF-32LE" : "UTF-32BE";
+    return reinterpret_cast<Uint32*>(SDL_iconv_string(
+        encoding, "UTF-8", text.c_str(), text.size() + 1));
+}
+
 SdlRenderer::~SdlRenderer() {
+    for (auto& kv : smooth_glyphs_) {
+        if (kv.second) SDL_DestroyTexture(kv.second);
+    }
     for (auto& kv : text_cache_) {
         if (kv.second.tex) {
             SDL_DestroyTexture(kv.second.tex);
@@ -95,9 +104,7 @@ const SdlRenderer::CachedTexture* SdlRenderer::get_or_render_text(const TextDraw
         return &it->second;
     }
 
-    constexpr auto encoding = SDL_BYTEORDER == SDL_LIL_ENDIAN ? "UTF-32LE" : "UTF-32BE";
-    auto* codes = reinterpret_cast<Uint32*>(SDL_iconv_string(
-        encoding, "UTF-8", cmd.text.c_str(), cmd.text.size() + 1));
+    auto* codes = codepoints(cmd.text);
     if (!codes) return nullptr;
     int count = 0;
     while (codes[count]) ++count;
@@ -148,8 +155,45 @@ void SdlRenderer::draw_rects(const SDL_Rect& viewport, const std::vector<RectDra
     SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_NONE);
 }
 
+// Share white coverage textures between strings, scores and ink colours.
+SDL_Texture* SdlRenderer::smooth_glyph(Uint32 code) {
+    auto it = smooth_glyphs_.find(code);
+    if (it != smooth_glyphs_.end()) return it->second;
+    constexpr int side = game_font::smooth_size;
+    const auto coverage = game_font::smooth_cell(font_, code);
+    std::array<Uint32, side * side> rgba;
+    for (size_t i = 0; i < rgba.size(); ++i) {
+        rgba[i] = 0x00ffffffu | (Uint32(coverage[i]) << 24);
+    }
+    auto* tex = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, side, side);
+    if (tex) {
+        SDL_UpdateTexture(tex, nullptr, rgba.data(), side * sizeof(Uint32));
+        SDL_SetTextureScaleMode(tex, SDL_ScaleModeLinear);
+        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+    }
+    smooth_glyphs_.emplace(code, tex);
+    return tex;
+}
+
 void SdlRenderer::draw_texts(const SDL_Rect& viewport, const std::vector<TextDrawCmd>& cmds) {
     for (const TextDrawCmd& cmd : cmds) {
+        if (viewport.w > kRefW) {
+            auto* codes = codepoints(cmd.text);
+            if (!codes) continue;
+            const float sx = viewport.w / float(kRefW), sy = viewport.h / float(kRefH);
+            SDL_FRect dst{float(std::lround(cmd.rel_x * kRefW)) * sx,
+                          float(std::lround(cmd.rel_y * kRefH)) * sy,
+                          game_font::size * sx, game_font::size * sy};
+            for (auto* cp = codes; *cp; ++cp, dst.x += dst.w) {
+                if (*cp == ' ') continue;
+                if (auto* glyph = smooth_glyph(*cp)) {
+                    SDL_SetTextureColorMod(glyph, cmd.color.r, cmd.color.g, cmd.color.b);
+                    SDL_RenderCopyF(renderer_, glyph, nullptr, &dst);
+                }
+            }
+            SDL_free(codes);
+            continue;
+        }
         const CachedTexture* entry = get_or_render_text(cmd);
         if (!entry || !entry->tex) {
             continue;

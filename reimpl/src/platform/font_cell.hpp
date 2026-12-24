@@ -52,4 +52,50 @@ inline Cell cell(TTF_Font* font, Uint32 cp) {
     return result;
 }
 
+// Retain antialiased coverage for window rendering. The 8x8 version above
+// is only for the original-resolution reference frame.
+constexpr int smooth_size = size * scale;
+using Coverage = std::array<Uint8, smooth_size * smooth_size>;
+
+inline Coverage smooth_cell(TTF_Font* font, Uint32 cp) {
+    Coverage result{};
+    if (cp == 0x2500) {
+        std::fill_n(result.begin() + 21 * smooth_size, 4 * smooth_size, 255);
+        return result;
+    }
+    if (cp == ' ' || !TTF_GlyphIsProvided32(font, cp)) return result;
+    SDL_Surface* glyph = TTF_RenderGlyph32_Blended(font, cp, {255, 255, 255, 255});
+    if (!glyph) return result;
+    auto alpha = [glyph](int x, int y) {
+        const auto* row = static_cast<const Uint8*>(glyph->pixels) + y * glyph->pitch;
+        return reinterpret_cast<const Uint32*>(row)[x] >> 24;
+    };
+    int left = glyph->w, right = 0, top = glyph->h, bottom = 0;
+    for (int y = 0; y < glyph->h; ++y) {
+        for (int x = 0; x < glyph->w; ++x) {
+            if (!alpha(x, y)) continue;
+            left = std::min(left, x);
+            right = std::max(right, x + 1);
+            top = std::min(top, y);
+            bottom = std::max(bottom, y + 1);
+        }
+    }
+    const int w = right - left, h = bottom - top;
+    if (w > 0 && h > 0) {
+        const int width = std::min((w * 5 + 2) / 4, smooth_size - 5);
+        const int height = std::min(h, smooth_size - 2);
+        const int x0 = (smooth_size - width) / 2;
+        const int y0 = std::clamp(top - TTF_FontAscent(font) + 43, 1, smooth_size - height - 1);
+        for (int y = 0; y < height; ++y) {
+            for (int x = 0; x < width; ++x) {
+                const int sx = left + (2 * x + 1) * w / (2 * width);
+                const int sy = top + (2 * y + 1) * h / (2 * height);
+                result[(y0 + y) * smooth_size + x0 + x] = alpha(sx, sy);
+            }
+        }
+    }
+    SDL_FreeSurface(glyph);
+    return result;
+}
+
 }  // namespace game_font

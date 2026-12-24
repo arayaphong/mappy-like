@@ -135,3 +135,13 @@ divergences:
     other: >-
       Sample the swing between the last two simulation steps. D006 still pictures,
       collisions, door timing and sounds stay at the original simulation values.
+  - id: D020
+    date: 2026-12-24
+    title: วาด Patrick Hand แบบลบรอยหยักที่ความละเอียดหน้าต่าง
+    why: ให้ขอบอักษรโค้งมนโดยคงตำแหน่งและขนาดข้อความเดิม
+    files: [defold/main/drawlist_renderer.lua, defold/render/mappy.render_script, defold/render/text.vp, defold/render/text.fp, tools/defold/sync-assets.py, reimpl/src/platform/font_cell.hpp]
+    test: tests/check_defold_screen.py
+    other: >-
+      Above 1x, both renderers use 48x48 coverage per glyph. Defold draws text after D005
+      monitor filtering and preserves sprite occlusion with a visibility mask. The 224x288
+      reference, game state and timing stay unchanged.

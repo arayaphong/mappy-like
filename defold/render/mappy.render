@@ -1,1 +1,2 @@
 script: "/render/mappy.render_script"
+render_resources { name: "text" path: "/render/text.material" }

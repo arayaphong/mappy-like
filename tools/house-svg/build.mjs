@@ -1,6 +1,6 @@
-// SVG001–007 and SVG012. All coordinates are in the original sheet's logical units.
+// SVG001–007 and SVG012–017. All coordinates are in the original sheet's logical units.
 // Write SVGs for the gallery, or render those same shapes for the Defold atlas.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const out = fileURLToPath(new URL('../../assets/house/', import.meta.url));
 const atlas = process.argv.includes('--atlas');
@@ -213,5 +213,11 @@ if (atlas) {
     const image = new Resvg(svg, {font: {loadSystemFonts:false}}).render();
     sheets[name] = image.asPng().toString('base64');
   }
+  // Keep local SVG IDs isolated by rendering each pickup in its own document.
+  const items = ['SVG013-radio', 'SVG014-tv', 'SVG015-computer', 'SVG016-painting', 'SVG017-safe'];
+  sheets['sprites/items'] = items.map(name => {
+    const source = readFileSync(new URL(`items/${name}.svg`, import.meta.url));
+    return new Resvg(source).render().asPng().toString('base64');
+  });
   process.stdout.write(JSON.stringify(sheets));
 }

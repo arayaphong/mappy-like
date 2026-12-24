@@ -4,7 +4,7 @@
 Defold can only use files inside its project folder, and the game's assets stay in assets/ (the
 local source directory), so this tool makes the derived files the Defold project reads:
 
-    defold/generated/atlas.png       sprite, house and UI sheets, including SVG001–007 and SVG012
+    defold/generated/atlas.png       sprite, house and UI sheets, including SVG001–007 and SVG012–017
     defold/generated/atlas_map.lua   positions of the images
     defold/generated/mappy.ttf   unmodified source for Defold's Font resource
     defold/generated/audio/*.wav     copies of assets/audio/*.wav
@@ -87,7 +87,7 @@ def write_if_changed(path, data):
     return True
 
 
-def apply_house_art(images):
+def apply_svg_art(images):
     # Render from the generator directly, never from stale local gallery files.
     try:
         result = subprocess.run(["node", str(ROOT / "tools/house-svg/build.mjs"), "--atlas"],
@@ -95,6 +95,17 @@ def apply_house_art(images):
     except (FileNotFoundError, subprocess.CalledProcessError) as exc:
         raise SyncError("Check Node.js and run npm ci --prefix tools/house-svg") from exc
     sheets = json.loads(result.stdout)
+    frames = sheets.pop("sprites/items", [])
+    items = Image.new("RGBA", (80, 16))
+    if len(frames) != 5 or items.size != images["sprites/items"].size:
+        raise SyncError("Expected five 16x16 pickup frames")
+    for index, data in enumerate(frames):
+        frame = Image.open(io.BytesIO(base64.b64decode(data, validate=True))).convert("RGBA")
+        if frame.size != (16, 16) or not frame.getbbox():
+            raise SyncError(f"Invalid or empty pickup SVG frame {index}")
+        items.paste(frame, (index * 16, 0))
+    images["sprites/items"] = items
+
     original = {"door_normal", "door_power", "door_power_open"}
     required = {key.split("/")[1] for key in images if key.startswith("house/")} - original
     if set(sheets) != required:
@@ -121,7 +132,7 @@ def build():
     images = {p.relative_to(ASSETS).with_suffix("").as_posix(): Image.open(p).convert("RGBA")
               for p in image_paths if p != ASSETS / "house/trap_floor.png"}
 
-    apply_house_art(images)
+    apply_svg_art(images)
     pieces = {name: img.size for name, img in images.items()}
     pieces["@white"] = (4, 4)
     placed, height = pack(pieces)

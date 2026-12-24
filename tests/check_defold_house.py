@@ -1,4 +1,4 @@
-"""Verify every house sheet in the built atlas, including frames outside still captures."""
+"""Verify house sheets and collectible frames in the built atlas, including frames outside still captures."""
 import base64
 import io
 import json
@@ -43,6 +43,7 @@ def main():
     sheets = json.loads(subprocess.check_output([
         "node", ROOT / "tools/house-svg/build.mjs", "--atlas",
     ]))
+    items = sheets.pop("sprites/items")
     sources = {p.stem: p for p in (ROOT / "assets/house").glob("*.png")}
     sources.pop("trap_floor")
     assert len(sheets) == 23 and set(sheets) == sources.keys() - ORIGINALS
@@ -58,6 +59,21 @@ def main():
         assert entry, name
         x, y, w, h = map(int, entry.groups())
         assert atlas.crop((x, y, x+w, y+h)) == expected, name
+    entry = re.search(r'\["sprites/items"\] = \{ x = (\d+), y = (\d+), w = 80, h = 16', layout)
+    assert entry and len(items) == 5
+    x, y = map(int, entry.groups())
+    # Render the approved files in score order independently of the packing code.
+    for i, name in enumerate(("radio", "tv", "computer", "painting", "safe")):
+        path = ROOT / "tools/house-svg/items" / f"SVG{13+i:03}-{name}.svg"
+        png = subprocess.check_output([
+            "node", "-e", "const {Resvg} = require('@resvg/resvg-js');"
+            "process.stdout.write(new Resvg(require('fs').readFileSync(process.argv[1])).render().asPng())",
+            path,
+        ], cwd=path.parent)
+        expected = Image.open(io.BytesIO(png)).convert("RGBA")
+        left = x + i * 16
+        assert atlas.crop((left, y, left+16, y+16)) == expected, name
+    print("ok: SVG013–017 in score order, 16x16 each")
     print("ok: atlas matches 23 rendered SVG sheets and 3 door sheets, no trap sprite")
 
 

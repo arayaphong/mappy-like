@@ -441,3 +441,29 @@ divergences:
       - play-1695
       - play-2360
       - play-3025
+
+  - id: D031
+    date: 2026-12-24
+    title: สิ่งของสะสม SVG013–017
+    why: ใช้ภาพวาดที่อนุมัติทั้งห้าชิ้นในแอตลาสโดยคงลำดับและขนาด 16×16 ของแต่ละเฟรม
+    files: [tools/house-svg/items, tools/house-svg/build.mjs, tools/defold/sync-assets.py]
+    test: tests/check_defold_house.py
+    still:
+      - demo-3400
+      - demo-3526
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - demo-4700
+      - door-closing-1407
+      - door-opening-3528
+      - door-opening-4203
+      - howto-2500
+      - howto-2800
+      - pause-1500-pause0
+      - pause-1500-pause1
+      - pause-1500-pause2
+      - play-1695
+      - play-2360
+      - play-3025

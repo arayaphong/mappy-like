@@ -51,7 +51,7 @@
 | อ่านพิกเซลกลับ (จากเอกสาร Defold) | ไม่มีใน Lua มีแค่ `dmGraphics::ReadPixels` ใน C++ SDK ซึ่งต้องเขียน native extension และต้องมี build server | ตรวจภาพด้วยการจับจอใต้ Xvfb แทน (เฟส 5) |
 | หน้าต่างบน cloud | `dmengine` รันใต้ `xvfb-run` ได้ ใช้ OpenGL แบบซอฟต์แวร์ ไม่มีอุปกรณ์เสียง | จับภาพด้วย `import` (ImageMagick) ที่มีในเครื่องแล้ว |
 | อัปเดต mesh ทุกเฟรม (จากเอกสาร Defold) | สร้าง buffer ด้วย `buffer.create` แล้วใส่ด้วย `resource.set_buffer` | ใช้ทำตัววาด draw list |
-| จอย | engine มีฐานข้อมูล mapping แบบ SDL ในตัว (`builtins/input/default.gamepads`) | ไม่ต้องพอร์ต `joystick_config` |
+| จอย | ใช้ฐาน SDL จาก `builtins/input/gamecontrollerdb.txt` รวมกับ[ผังจอยเสริม](../defold/input/gamecontrollerdb.txt) ตาม GUID และใช้ `builtins/input/default.gamepads` สำหรับผังตามชื่ออุปกรณ์ | ไม่ต้องพอร์ต `joystick_config` |
 
 ## 4. ขนาดงาน
 

@@ -31,6 +31,7 @@ tools/defold/bundle.sh arm64-android  # APK ของ Android: build/defold-bund
 - `render/` render script วาด draw list ลง render target 224×288 แล้วขยายแบบ letterbox สี่เหลี่ยมของ overlay ผสมสีด้วย shader (`overlay_rects.fp`) ให้ตรงกับ SDL
 - ข้อมูลเกม (`assets/data/*.tsv`) ถูกคัดลอกลง `generated/data/` และรวมลงผล build ด้วย `custom_resources` ลอจิกเปิดไฟล์ผ่าน `mappy/support/files.lua` (เกมอ่านด้วย `sys.load_resource` ตัวรันทดสอบอ่านจากดิสก์)
 - ปุ่มตายตัวอยู่ในตาราง `BINDINGS` ของ `main/controls.lua` (จอย: D-pad/ก้านซ้าย เดินและเลื่อนเมนู, A ประตู, Start) ไม่อ่าน `joystick.ini` อนาคตจะมีเมนู option ตั้งปุ่มในเกม และไม่มีการสั่น
+- ถ้า `dmengine` แจ้ง `No gamepad map found` จอยจะส่งแต่ข้อมูลดิบ ไม่ส่งปุ่มที่เกมใช้ ให้เพิ่มผัง SDL ตาม GUID และแพลตฟอร์มใน [input/gamecontrollerdb.txt](input/gamecontrollerdb.txt) แล้วบิลด์ใหม่ เช่น `Generic X-Box pad` USB `2f24:00b7` บน Linux ตัวสร้างจะรวมผังนี้กับฐานเดิมของ Defold ไม่ต้องแก้ `generated/` เอง
 - `mappy/support/` ตัวช่วยตัวเลขและตัวเขียน JSON ที่ต้องได้ผลตรงกับ C++ ทุกบิต
 
 ## ปุ่มบนจอสัมผัส

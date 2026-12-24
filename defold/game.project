@@ -15,6 +15,7 @@ high_dpi = 0
 
 [input]
 game_binding = /input/game.input_bindingc
+gamepad_database = /generated/gamecontrollerdb.txt
 
 [script]
 shared_state = 1

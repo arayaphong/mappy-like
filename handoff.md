@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-24: แก้ Defold ไม่รับจอย Generic X-Box pad บน Linux
+
+**สาขาและ commit ล่าสุด** `defold` ที่ `558a2be`
+**ทำอะไรไป** พบว่าจอย USB `2f24:00b7` ที่เสียบอยู่ขึ้น `No gamepad map found` ใน `dmengine` จึงได้แค่ raw input เพิ่ม[ผัง SDL ตาม GUID ที่ Defold เห็น](defold/input/gamecontrollerdb.txt) ตามปุ่มและแกนที่ SDL อ่านจากจอยจริง ให้ `sync-assets.py` รวมกับฐานจาก `bob.jar` ก่อนบิลด์ เพิ่มเทสตรวจผังในผลบิลด์ และให้ `make test-defold-allocations` ยังรันได้โดยไม่มี Bob ไม่เปลี่ยนกติกาเกมหรือปุ่มที่ตกลงไว้ จึงไม่เพิ่ม divergence
+**ตรวจแล้ว** เทสใหม่ล้มก่อนแก้ ผ่านหลังแก้ `python3 tests/check_defold_support.py` ผ่านผังจอยสองรุ่นและ 752 ข้อ ฐานเดิมอยู่ครบ 2,259 บรรทัด จอยจริงไม่ขึ้น raw fallback แล้ว ใช้ Xvfb กับ umockdev จำลองเหตุการณ์ของจอยรุ่นนี้ผ่านเอนจิน เห็น Start เข้า credit และเปิด Pause, A ยืนยันและส่งปุ่มประตู, D-pad และก้านซ้ายเดินซ้ายขวา เลื่อนเมนู ปล่อยแล้วคืนกลาง และใช้ร่วมกับคีย์บอร์ดได้ `luajit tests/defold_input_check.lua`, `python3 tests/check_defold_clean_source.py`, `DEFOLD_DIR=/nonexistent make test-defold-allocations` และ `git diff --check` ผ่าน บิลด์ `bash tools/defold/bundle.sh x86_64-linux` ผ่าน รวมตรวจ release graph และ `cmp` ผังจอยตรงกับบิลด์ทดสอบ
+**ยังไม่ได้ตรวจ** ยังไม่ได้กดปุ่มบนจอยจริงด้วยมือ ไม่ได้รัน `make test-defold` ทั้งชุดหรือบิลด์แพลตฟอร์มอื่น
+**ข้อควรรู้** `python3 tests/check_defold_touch.py --no-build` รอบแรกหน้าต่างขนานใช้ X display `:99` ซ้ำจนถูกปิดกลางทาง ใช้ `xvfb-run -d` จัดจอแยกแล้วผ่าน 112 ข้อใน 10 รอบ พบข้อความ `on_message must have exactly 0 return values` จากทางส่ง `test_input` ของชุดทดสอบสัมผัส ไม่แก้ในงานนี้ เครื่องนี้มี LuaJIT แล้ว
+**งานถัดไป** ให้เจ้าของงานลองจอยจริงกับ `build/defold-bundle/x86_64-linux/Mappy/Mappy.x86_64` ที่บิลด์ใหม่
+
+— ลายเซ็น: Copilot ผ่าน GitHub Copilot SDK ใน VS Code, 2026-12-24, session `19d64818-697d-4014-a01a-53896dd86860`
+
 ### 2026-12-24: ทำให้ติดตั้ง Defold ได้โดยไม่ต้องเรียก sudo นอกสคริปต์
 
 **สาขาและ commit ล่าสุด** `defold` ที่ `0341ee2`

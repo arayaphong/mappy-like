@@ -25,7 +25,7 @@ test-intent: reimpl
 
 # Independent of frame timing and the Android profiling build.
 test-defold-allocations:
-	python3 tools/defold/sync-assets.py --quiet
+	python3 tools/defold/sync-assets.py --quiet --skip-gamepads
 	luajit -joff tests/defold_allocations.lua --check
 	python3 tests/check_defold_allocation_guard.py
 

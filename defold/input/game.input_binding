@@ -71,6 +71,14 @@ key_trigger {
   action: "key_s"
 }
 gamepad_trigger {
+  input: GAMEPAD_CONNECTED
+  action: "pad_connected"
+}
+gamepad_trigger {
+  input: GAMEPAD_DISCONNECTED
+  action: "pad_disconnected"
+}
+gamepad_trigger {
   input: GAMEPAD_LPAD_LEFT
   action: "pad_left"
 }

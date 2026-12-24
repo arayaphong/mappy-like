@@ -29,7 +29,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECTC = ROOT / "defold" / "build" / "default" / "game.projectc"
-ENGINE = Path(os.environ.get("DEFOLD_DIR", "/opt/defold")) / "dmengine"
+LEGACY_DIR = Path("/opt/defold")
+DEFAULT_DIR = LEGACY_DIR if (LEGACY_DIR / "VERSION").is_file() else Path(
+    os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")
+) / "defold"
+ENGINE = Path(os.environ.get("DEFOLD_DIR", DEFAULT_DIR)) / "dmengine"
 
 # The accepted layout: middles in window pixels, how far the stick's edge is, and the picture.
 UPRIGHT = {"size": (412, 840), "stick": (104, 704), "door": (318, 704), "menu": (206, 590), "picture": (0, 24, 412)}

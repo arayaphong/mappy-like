@@ -19,6 +19,50 @@
 
 ## บันทึก
 
+### 2026-12-24: รวมประวัติ defold เพื่อส่งเข้า main
+
+**สาขาและ commit ล่าสุด** `defold` ในเครื่องที่ `662119f` และบน GitHub ที่ `93b2918` โดย `main` อยู่ที่ `dad6e7a`
+**ทำอะไรไป** รวมบันทึก Release APK กับสาม commit เรื่องการติดตั้งและจอย Linux แก้จุดขัดแย้งใน handoff.md โดยเก็บรายการทั้งสองฝั่ง โค้ดตรงกับ `93b2918`
+**ตรวจแล้ว** luajit tests/defold_input_check.lua รวมกรณีมอเตอร์จอย และ make test-defold-allocations ผ่าน ตรวจว่าบันทึกเดิมอยู่ครบ
+**ยังไม่ได้ตรวจ** ไม่ได้รันชุดเต็มหรือทดลองกับจอยจริงในรอบรวมสาขานี้
+**ข้อควรรู้** APK ที่บิลด์จาก `0341ee2` ก่อนหน้านี้ยังไม่รวมสาม commit ใหม่
+**งานถัดไป** ส่ง defold แล้วรวมเข้า main แบบ fast-forward ตามคำสั่งเจ้าของงาน
+
+— ลายเซ็น: ChatGPT ผ่าน Codex Cloud, 2026-12-24 อ้างอิง `662119f` และ `93b2918`
+
+### 2026-12-24: จอย Defold บน Linux สั่นเมื่อเด้งแทรมโปลีนหรือโดนประตูฟาด
+
+**สาขาและ commit ล่าสุด** `defold` ที่ `56d4dc3`
+**ทำอะไรไป** ต่อเหตุการณ์สั่นเดิมของเกมเข้ากับ[มอเตอร์จอย Linux](defold/main/gamepad_rumble.lua) ผ่าน LuaJIT FFI และ SDL2 ให้ Defold รับปุ่มตามเดิม ใช้แรง 56%/70% นาน 115 ms เมื่อเด้ง แทรมโปลีนขาด หรือผู้เล่นโดนประตูฟาด เลือกเหตุการณ์สำคัญที่สุดครั้งเดียวต่อสเต็ป ไม่สั่นในเดโม หยุดเมื่อพัก เสียโฟกัส ถอดจอย หรือปิดเกม คงการสั่นโทรศัพท์ Android ไว้ ไม่เปลี่ยนกติกา ภาพ เสียง หรือค่าแรงจาก baseline จึงไม่เพิ่ม divergence
+**ตรวจแล้ว** `python3 tests/check_defold_support.py` ผ่านผังจอยสองรุ่นและ 753 ข้อ (เทสจอยใหม่ล้มก่อนแก้), `luajit tests/defold_input_check.lua` ผ่านทั้งสามกลุ่มรวมกรณีจอยไม่มีมอเตอร์, `python3 tests/check_defold_clean_source.py` ผ่าน 100 ไฟล์, `luajit -joff tests/defold_allocations.lua --check` ผ่านทั้งสี่งบ, `git diff --check` และ `bash tools/defold/bundle.sh x86_64-linux` ผ่าน จำลองไม่มี SDL2 แล้วยังกด Start ได้
+**ตรวจจอยจริง** ใช้คีย์บอร์ดจำลองบน Xvfb เล่นถึงแทรมโปลีนรอบ 1 ในตัวเกม Linux แบบรันเดี่ยว และให้ประตูฟาดรอบ 2 ใน `dmengine` ผ่านตัวทดสอบหน้าต่าง ทั้งคู่ส่ง `FF_RUMBLE` ค่า `36700/45875` แล้ว `0/0` ไปที่จอย USB `Generic X-Box pad` (`2f24:00b7`) สำเร็จ ห่างกัน 116.5 และ 116.3 ms ตามลำดับ ตัวทดสอบคืนเอฟเฟกต์ตอนจบด้วย `EVIOCRMFF` สำเร็จ
+**ยังไม่ได้ตรวจ** ยังไม่ได้จับจอยประเมินความแรงด้วยมือ ไม่ได้รัน `make test-defold` ทั้งชุดหรือลอง Android ซ้ำบนเครื่องจริง
+**ข้อควรรู้** ต้องมี `libSDL2-2.0.so.0` (SDL2 ≥ 2.0.18 หรือ `sdl2-compat`) และสิทธิ์เขียนอุปกรณ์จอยเพื่อสั่น ต้องเรียก `SDL_JoystickUpdate` ทุกครั้งที่อัปเดตหน้าต่างเพื่อให้หยุดตามเวลา ทดสอบ release ครั้งแรกพบว่า SDL ดัก SIGTERM จนปิดไม่ได้ จึงตั้ง `SDL_NO_SIGNAL_HANDLERS` ก่อนเริ่ม SDL แล้วทดสอบซ้ำ ปิดด้วย SIGTERM ได้แล้ว
+**งานถัดไป** ให้เจ้าของงานลองความแรงกับ `build/defold-bundle/x86_64-linux/Mappy/Mappy.x86_64` ที่บิลด์ใหม่
+
+— ลายเซ็น: Copilot ผ่าน GitHub Copilot SDK ใน VS Code, 2026-12-24, session `19d64818-697d-4014-a01a-53896dd86860`
+
+### 2026-12-24: แก้ Defold ไม่รับจอย Generic X-Box pad บน Linux
+
+**สาขาและ commit ล่าสุด** `defold` ที่ `558a2be`
+**ทำอะไรไป** พบว่าจอย USB `2f24:00b7` ที่เสียบอยู่ขึ้น `No gamepad map found` ใน `dmengine` จึงได้แค่ raw input เพิ่ม[ผัง SDL ตาม GUID ที่ Defold เห็น](defold/input/gamecontrollerdb.txt) ตามปุ่มและแกนที่ SDL อ่านจากจอยจริง ให้ `sync-assets.py` รวมกับฐานจาก `bob.jar` ก่อนบิลด์ เพิ่มเทสตรวจผังในผลบิลด์ และให้ `make test-defold-allocations` ยังรันได้โดยไม่มี Bob ไม่เปลี่ยนกติกาเกมหรือปุ่มที่ตกลงไว้ จึงไม่เพิ่ม divergence
+**ตรวจแล้ว** เทสใหม่ล้มก่อนแก้ ผ่านหลังแก้ `python3 tests/check_defold_support.py` ผ่านผังจอยสองรุ่นและ 752 ข้อ ฐานเดิมอยู่ครบ 2,259 บรรทัด จอยจริงไม่ขึ้น raw fallback แล้ว ใช้ Xvfb กับ umockdev จำลองเหตุการณ์ของจอยรุ่นนี้ผ่านเอนจิน เห็น Start เข้า credit และเปิด Pause, A ยืนยันและส่งปุ่มประตู, D-pad และก้านซ้ายเดินซ้ายขวา เลื่อนเมนู ปล่อยแล้วคืนกลาง และใช้ร่วมกับคีย์บอร์ดได้ `luajit tests/defold_input_check.lua`, `python3 tests/check_defold_clean_source.py`, `DEFOLD_DIR=/nonexistent make test-defold-allocations` และ `git diff --check` ผ่าน บิลด์ `bash tools/defold/bundle.sh x86_64-linux` ผ่าน รวมตรวจ release graph และ `cmp` ผังจอยตรงกับบิลด์ทดสอบ
+**ยังไม่ได้ตรวจ** ยังไม่ได้กดปุ่มบนจอยจริงด้วยมือ ไม่ได้รัน `make test-defold` ทั้งชุดหรือบิลด์แพลตฟอร์มอื่น
+**ข้อควรรู้** `python3 tests/check_defold_touch.py --no-build` รอบแรกหน้าต่างขนานใช้ X display `:99` ซ้ำจนถูกปิดกลางทาง ใช้ `xvfb-run -d` จัดจอแยกแล้วผ่าน 112 ข้อใน 10 รอบ พบข้อความ `on_message must have exactly 0 return values` จากทางส่ง `test_input` ของชุดทดสอบสัมผัส ไม่แก้ในงานนี้ เครื่องนี้มี LuaJIT แล้ว
+**งานถัดไป** ให้เจ้าของงานลองจอยจริงกับ `build/defold-bundle/x86_64-linux/Mappy/Mappy.x86_64` ที่บิลด์ใหม่
+
+— ลายเซ็น: Copilot ผ่าน GitHub Copilot SDK ใน VS Code, 2026-12-24, session `19d64818-697d-4014-a01a-53896dd86860`
+
+### 2026-12-24: ทำให้ติดตั้ง Defold ได้โดยไม่ต้องเรียก sudo นอกสคริปต์
+
+**สาขาและ commit ล่าสุด** `defold` ที่ `0341ee2`
+**ทำอะไรไป** ปรับ `tools/defold/setup-defold.sh` และ `setup.sh` ให้เป็นคำสั่ง `bash ...` ทั่วไป เก็บ toolchain ใต้ home เริ่มต้น ยกระดับสิทธิ์เฉพาะตอนติดตั้งแพ็กเกจ รองรับ apt, dnf, pacman, zypper, apk รวมถึง `sudo`/`doas` ปรับ env และเครื่องมือ Python ให้หาพาธเดียวกัน และอัปเดตคู่มือกับข้อความแนะนำ
+**ตรวจแล้ว** `bash -n` กับ `python3 -m py_compile` ผ่าน `git diff --check` ผ่าน จำลองติดตั้งครบใน home ชั่วคราวแบบไม่ใช้ root ผ่าน รันจริง `bash tools/defold/setup.sh` แล้ว `bash tools/defold/smoke.sh` ได้ `SMOKE_OK 1.14.2`
+**ยังไม่ได้ตรวจ** ยังไม่ได้ให้ตัวตั้งติดตั้งแพ็กเกจ Java/LuaJIT ผ่าน package manager จริง เพราะเครื่องมี Java 25 แล้วแต่ยังไม่มี `luajit`; ยังไม่ได้ทดสอบบน Ubuntu/dnf/zypper/apk จริง
+**ข้อควรรู้** ค่าเริ่มต้นใหม่คือ `${XDG_DATA_HOME:-$HOME/.local/share}/defold` แต่ยังใช้ `/opt/defold` อัตโนมัติถ้ามี `VERSION` เดิมอยู่ ตั้ง `DEFOLD_DIR` เพื่อบังคับพาธได้
+**งานถัดไป** รัน `bash tools/defold/setup-defold.sh` บน Ubuntu และตรวจเวอร์ชัน/การขอสิทธิ์ติดตั้ง `luajit` ด้วย
+
+— ลายเซ็น: Copilot ผ่าน GitHub Copilot SDK ใน VS Code, 2026-12-24, session `323f12e7-f4da-47b6-bf05-aeecd53c5467`
 ### 2026-12-23: บิลด์ Android Release หลังปิด D019
 
 **สาขาและ commit ล่าสุด** `defold` ที่ `0341ee2` ตรงกับ GitHub ตอนบิลด์

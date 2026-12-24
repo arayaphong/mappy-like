@@ -25,7 +25,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PROJECTC = ROOT / "defold" / "build" / "headless" / "game.projectc"
-ENGINE = Path(os.environ.get("DEFOLD_DIR", "/opt/defold")) / "dmengine_headless"
+LEGACY_DIR = Path("/opt/defold")
+DEFAULT_DIR = LEGACY_DIR if (LEGACY_DIR / "VERSION").is_file() else Path(
+    os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")
+) / "defold"
+ENGINE = Path(os.environ.get("DEFOLD_DIR", DEFAULT_DIR)) / "dmengine_headless"
 
 # option -> (run-arguments key, value kind)
 OPTIONS = {
@@ -107,7 +111,7 @@ def main():
     elif not PROJECTC.exists():
         die(f"missing {PROJECTC.relative_to(ROOT)}; run tools/defold/build.sh first")
     if not luajit and not ENGINE.exists():
-        die(f"missing {ENGINE}; run sudo bash tools/defold/setup.sh")
+        die(f"missing {ENGINE}; run bash tools/defold/setup.sh")
 
     with tempfile.TemporaryDirectory(prefix="mappy-defold-") as tmp:
         args_file = Path(tmp) / "args.tsv"

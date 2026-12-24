@@ -19,6 +19,7 @@ one copy in Git), so this tool makes the derived files the Defold project reads:
                                      Android's sizes, mappy.ico (Windows), mappy.icns (macOS)
     defold/generated/bundle/         files for the Android package (bundle_resources): the adaptive
                                      icon, which each phone cuts to its own shape
+    defold/generated/gamecontrollerdb.txt  Defold's SDL database plus project gamepad mappings
 
 The sources are first checked against tests/masters/assets.sha256 (same digests as
 tools/asset-rip.py). Files are only rewritten when their contents change, so bob does not rebuild
@@ -33,6 +34,7 @@ import io
 import struct
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw
@@ -213,6 +215,21 @@ def build():
     return len(images), len(glyphs), n_sounds, (ATLAS_W, height), changed or sounds_changed or data_changed
 
 
+def build_gamepads():
+    # Setting input.gamepad_database replaces the built-in database, not just one device.
+    directory = subprocess.check_output(
+        ["bash", "-c", "source tools/defold/common.sh && defold_default_dir"], cwd=ROOT, text=True
+    ).rstrip("\n")
+    bob = Path(directory) / "bob.jar"
+    try:
+        with zipfile.ZipFile(bob) as jar:
+            defaults = jar.read("builtins/input/gamecontrollerdb.txt")
+    except (OSError, zipfile.BadZipFile, KeyError) as exc:
+        raise SyncError(f"cannot read gamepad database from {bob}; run bash tools/defold/setup.sh: {exc}") from exc
+    extra = (ROOT / "defold" / "input" / "gamecontrollerdb.txt").read_bytes()
+    return write_if_changed(OUT / "gamecontrollerdb.txt", defaults.rstrip(b"\n") + b"\n" + extra)
+
+
 ICON = ROOT / "defold" / "icon" / "police_mouse.png"   # 1024x1024, from the owner; clear background
 ICON_BACK = "#8FD3F4"
 ICON_CIRCLE = (500, 524, 564)                 # the smallest circle around the figure: x, y, radius
@@ -337,9 +354,12 @@ def go_string(s):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--quiet", action="store_true", help="print nothing unless something fails")
+    ap.add_argument("--skip-gamepads", action="store_true", help="skip bob.jar for Lua-only tests")
     args = ap.parse_args()
     try:
         n_images, n_glyphs, n_sounds, size, changed = build()
+        if not args.skip_gamepads:
+            changed |= build_gamepads()
     except SyncError as exc:
         print(f"sync-assets: {exc}", file=sys.stderr)
         return 1

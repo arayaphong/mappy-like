@@ -14,7 +14,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 . "$ROOT/tools/defold/env.sh"
 if [ -z "$DEFOLD_JAVA" ] || [ ! -f "$DEFOLD_DIR/bob.jar" ]; then
-    echo "Defold toolchain missing: run sudo bash tools/defold/setup-defold.sh" >&2
+    echo "Defold toolchain missing: run bash tools/defold/setup-defold.sh" >&2
     exit 2
 fi
 python3 "$ROOT/tools/defold/sync-assets.py" --quiet

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests of the Lua support code of the Defold port (defold/mappy/support/) against C++.
+"""Check the built Linux gamepad database and compare the Lua support code to C++.
 
 A small C++ program (built here with g++) writes the reference values: double-to-text with
 std::fixed and setprecision(3) as the trace writer uses it, and the integer conversions and
@@ -9,6 +9,7 @@ rounding of section 6 of docs/defold-port-plan.md. defold/test/support_test.lua 
     python3 tests/check_defold_support.py --no-build
 """
 
+import configparser
 import subprocess
 import sys
 import tempfile
@@ -59,9 +60,31 @@ int main() {
 """
 
 
+def check_gamepads():
+    # Bob embeds the SDL rows in the map selected by the compiled project. Lua action
+    # tests alone cannot tell if Defold will send only raw input for a controller.
+    build = ROOT / "defold" / "build" / "default"
+    project = configparser.ConfigParser(interpolation=None)
+    project.read(build / "game.projectc")
+    maps = (build / project["input"]["gamepads"].lstrip("/")).read_bytes()
+    required = {b"a:b0", b"start:b7", b"leftx:a0", b"lefty:a1",
+                b"dpup:h0.1", b"dpright:h0.2", b"dpdown:h0.4", b"dpleft:h0.8"}
+    for name, guid in (("Generic X-Box pad", b"03000000242f0000b700000000010000"),
+                       ("built-in Xbox 360", b"030000005e0400008e02000003030000")):
+        _, found, row = maps.partition(guid + b",")
+        if not found:
+            raise SystemExit(f"FAIL: {name} missing from the compiled Linux gamepad database")
+        missing = required.difference(row.split(b"\n", 1)[0].split(b","))
+        if missing:
+            raise SystemExit(f"FAIL: {name} missing gamepad bindings: {sorted(missing)}")
+    print("ok: compiled Linux mappings for Generic X-Box pad and built-in Xbox 360")
+
+
 def main():
     if "--no-build" not in sys.argv[1:]:
         subprocess.run(["bash", str(ROOT / "tools" / "defold" / "build.sh")], check=True)
+
+    check_gamepads()
 
     # The game in its window seeds Defold's math.random from the clock (D003); test runs do not.
     if "math.randomseed(os.time())" not in (ROOT / "defold" / "main" / "game_loop.lua").read_text():

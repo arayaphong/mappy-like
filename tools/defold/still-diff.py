@@ -45,7 +45,11 @@ import locks  # noqa: E402
 
 REIMPL = ROOT / "reimpl" / "mappy"
 PROJECTC = ROOT / "defold" / "build" / "default" / "game.projectc"
-ENGINE = Path(os.environ.get("DEFOLD_DIR", "/opt/defold")) / "dmengine"
+LEGACY_DIR = Path("/opt/defold")
+DEFAULT_DIR = LEGACY_DIR if (LEGACY_DIR / "VERSION").is_file() else Path(
+    os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")
+) / "defold"
+ENGINE = Path(os.environ.get("DEFOLD_DIR", DEFAULT_DIR)) / "dmengine"
 W, H = 224, 288
 
 # The sample set: (label, case or None, steps, pause item or None). At least one picture per

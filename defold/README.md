@@ -2,7 +2,7 @@
 
 [แผนหลัง D014 และลำดับงาน D015–D019](../docs/defold-after-d014.md)
 
-โปรเจกต์ Defold ที่พอร์ตเกมจาก `reimpl/` ตาม [docs/defold-port-plan.md](../docs/defold-port-plan.md) ติดตั้งเครื่องมือด้วย `sudo bash tools/defold/setup-defold.sh` (รายละเอียดใน [docs/setup.md](../docs/setup.md) หัวข้อ 1 และ 8)
+โปรเจกต์ Defold ที่พอร์ตเกมจาก `reimpl/` ตาม [docs/defold-port-plan.md](../docs/defold-port-plan.md) ติดตั้งเครื่องมือด้วย `bash tools/defold/setup-defold.sh` (รายละเอียดใน [docs/setup.md](../docs/setup.md) หัวข้อ 1 และ 8)
 
 ```bash
 tools/defold/build.sh                 # sync assets แล้ว build ทั้งเกมและตัวรันทดสอบ
@@ -14,7 +14,7 @@ MAPPY_DEFOLD_LUAJIT=1 python3 tools/intent-check.py verify idle --program tools/
 python3 tests/check_defold_pause.py   # ลอจิกเมนู Pause เทียบกับ C++
 python3 tests/check_defold_touch.py   # ปุ่มบนจอสัมผัสในหน้าต่างเกมจริง (ต้องมี xvfb-run)
 python3 tools/defold/still-diff.py --set   # ภาพนิ่ง 39 ภาพเทียบกับ reimpl/mappy --dump-frames (ต้องมี Xvfb)
-/opt/defold/dmengine defold/build/default/game.projectc   # เล่นในหน้าต่าง
+"$DEFOLD_DIR/dmengine" defold/build/default/game.projectc   # เล่นในหน้าต่าง
 make test-defold-allocations         # D018 ตรวจการจัดสรร 3 ฉากและตำแหน่งปุ่ม พร้อมทดสอบตัวตรวจ
 luajit -joff tests/defold_allocations.lua # วัดการจัดสรรหน่วยความจำ Lua ในลูปเกมที่จำลอง 120 Hz
 make test-defold                      # ด่านตรวจทั้งหมด (ราว 2–3 นาที)
@@ -30,7 +30,9 @@ tools/defold/bundle.sh arm64-android  # APK ของ Android: build/defold-bund
 - `tools/defold/build.sh` สร้าง collection กับ GUI สำหรับทดสอบใน `generated/` จากไฟล์จริงของเกม และเลือก `test/window.script` ผ่าน `window-test.settings` เฉพาะบิลด์ `build/default/` ตัวนี้รับ `mappy.args_file` สำหรับภาพนิ่งกับการจำลองสัมผัส ส่วน `main/headless.script` ใช้ `headless.settings` สำหรับ `build/headless/` ทั้งสองเรียกตัวรันรีเพลย์ได้ และใช้ `test/fixtures.lua` เมื่อต้องจัดสถานะเกมตามเคส
 - `render/` render script วาด draw list ลง render target 224×288 แล้วขยายแบบ letterbox สี่เหลี่ยมของ overlay ผสมสีด้วย shader (`overlay_rects.fp`) ให้ตรงกับ SDL
 - ข้อมูลเกม (`assets/data/*.tsv`) ถูกคัดลอกลง `generated/data/` และรวมลงผล build ด้วย `custom_resources` ลอจิกเปิดไฟล์ผ่าน `mappy/support/files.lua` (เกมอ่านด้วย `sys.load_resource` ตัวรันทดสอบอ่านจากดิสก์)
-- ปุ่มตายตัวอยู่ในตาราง `BINDINGS` ของ `main/controls.lua` (จอย: D-pad/ก้านซ้าย เดินและเลื่อนเมนู, A ประตู, Start) ไม่อ่าน `joystick.ini` อนาคตจะมีเมนู option ตั้งปุ่มในเกม และไม่มีการสั่น
+- ปุ่มตายตัวอยู่ในตาราง `BINDINGS` ของ `main/controls.lua` (จอย: D-pad/ก้านซ้าย เดินและเลื่อนเมนู, A ประตู, Start) ไม่อ่าน `joystick.ini` อนาคตจะมีเมนู option ตั้งปุ่มในเกม
+- จอยบน Linux ที่รองรับการสั่นจะสั่น 115 ms เมื่อผู้เล่นเด้งแทรมโปลีน แทรมโปลีนขาด หรือโดนประตูฟาด ไม่สั่นตอนเดโม และหยุดเมื่อเปิด Pause หรือสลับไปหน้าต่างอื่น [gamepad_rumble.lua](main/gamepad_rumble.lua) ใช้ SDL2 ≥ 2.0.18 เฉพาะมอเตอร์ ถ้าไม่มีไลบรารีก็ยังใช้ปุ่มผ่าน Defold ได้ตามเดิม
+- ถ้า `dmengine` แจ้ง `No gamepad map found` จอยจะส่งแต่ข้อมูลดิบ ไม่ส่งปุ่มที่เกมใช้ ให้เพิ่มผัง SDL ตาม GUID และแพลตฟอร์มใน [input/gamecontrollerdb.txt](input/gamecontrollerdb.txt) แล้วบิลด์ใหม่ เช่น `Generic X-Box pad` USB `2f24:00b7` บน Linux ตัวสร้างจะรวมผังนี้กับฐานเดิมของ Defold ไม่ต้องแก้ `generated/` เอง
 - `mappy/support/` ตัวช่วยตัวเลขและตัวเขียน JSON ที่ต้องได้ผลตรงกับ C++ ทุกบิต
 
 ## ปุ่มบนจอสัมผัส

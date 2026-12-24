@@ -12,6 +12,7 @@ local controls_lib = require "main.controls"
 local touch = require "main.touch"
 local quit = require "main.quit"
 local vibration = require "main.vibration"
+local gamepad_rumble = require "main.gamepad_rumble"
 local Audio = require "main.audio"
 local pause_lib = require "mappy.app.pause_menu"
 local ce = require "mappy.core.control_events"
@@ -109,10 +110,13 @@ function M.start(self, assets, round, scene, side_choices)
 	window.set_listener(function(_, event)
 		if event == window.WINDOW_EVENT_FOCUS_LOST or event == window.WINDOW_EVENT_ICONIFIED then
 			-- Releases can go to another window. Discard even edges waiting for a step.
+			self.rumble_muted = true
+			if self.gamepad then self.gamepad:stop() end
 			M.reset_input_state(self)
 			touch.controls:clear()
 			touch.reset_gui = true
 		elseif event == window.WINDOW_EVENT_FOCUS_GAINED or event == window.WINDOW_EVENT_DEICONIFIED then
+			self.rumble_muted = false
 			self.renderer:send_again()
 			self.redraw = true
 		end
@@ -195,6 +199,7 @@ local function game_frame(self, dt)
 			return
 		elseif start_open or esc_open then
 			self.pause_menu:open()
+			if self.gamepad then self.gamepad:stop() end
 			self.audio:set_paused(true)
 			note_pause_keys(self.prev_pause, curr_menu_up, curr_menu_down, curr_confirm, curr_cancel)
 			self.suppress_start1 = curr_keys.start1
@@ -248,10 +253,9 @@ local function game_frame(self, dt)
 				self.audio:dispatch(cmd)
 				sfx[i] = nil
 			end
-			-- On a phone these vibrate it; Defold has no gamepad rumble.
 			local rumble_events = buf.rumble
 			session:drain_rumble(rumble_events)
-			vibration.play(rumble_events)
+			vibration.play(rumble_events, not self.rumble_muted and self.gamepad)
 			for i = #rumble_events, 1, -1 do rumble_events[i] = nil end
 			if session:is_attract_cycle_finished() then
 				restart_attract(self)
@@ -273,6 +277,7 @@ function M.update(self, dt)
 	if not self.session then
 		return
 	end
+	if self.gamepad then self.gamepad:update() end
 	local keys = game_frame(self, dt)
 	-- Reuse the draw list between simulation steps. A door or trampoline can still
 	-- change on each display refresh. Pause keeps the same fraction of a step.
@@ -296,10 +301,24 @@ function M.on_input(self, action_id, action)
 		end
 		return
 	end
+	if action.gamepad ~= nil then
+		if action_id == hash("pad_connected") and not action.gamepad_unknown then
+			self.gamepad = self.gamepad or gamepad_rumble.new()
+			if self.gamepad then self.gamepad:connect(action.gamepad, action.gamepad_guid_info) end
+		elseif action_id == hash("pad_disconnected") then
+			if self.gamepad then self.gamepad:disconnect(action.gamepad) end
+		elseif self.gamepad and (action.pressed or (action.value or 0) >= controls_lib.kDeadzone) then
+			self.gamepad:select(action.gamepad)
+		end
+	end
 	local name = action_id and self.action_names[action_id]
 	if name then
 		self.controls:on_input(name, action.pressed, action.released, action.value)
 	end
+end
+
+function M.final(self)
+	if self.gamepad then self.gamepad:close() end
 end
 
 return M

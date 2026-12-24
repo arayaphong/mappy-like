@@ -280,3 +280,67 @@ for _, key in ipairs({ "key_back", "key_esc" }) do
 end
 quit.now = original_quit
 print("ok: Esc and Back taps in play, pause and title, including focus loss")
+
+-- Simulate SDL, not the gamepad driver: Defold slot 0 is SDL device 1.
+local function check_rumble()
+	local calls, closed, updates = {}, 0, 0
+	local function zero() return 0 end
+	local function one() return 1 end
+	local sdl = {
+		SDL_SetHint = one, SDL_InitSubSystem = zero, SDL_QuitSubSystem = noop, SDL_JoystickEventState = noop,
+		SDL_JoystickUpdate = function() updates = updates + 1 end,
+		SDL_NumJoysticks = function() return 2 end,
+		SDL_JoystickGetDeviceVendor = function(i) return i end,
+		SDL_JoystickGetDeviceProduct = one, SDL_JoystickHasRumble = one,
+		SDL_JoystickOpen = function(i) assert(i == 1) return i end,
+		SDL_JoystickClose = function() closed = closed + 1 end,
+		SDL_JoystickRumble = function(pad, low, high, ms)
+			assert(pad == 1)
+			assert((low == 36700 and high == 45875 and ms == 115) or (low == 0 and high == 0 and ms == 0))
+			calls[#calls + 1] = ms
+			return 0
+		end,
+	}
+	local preload, info = package.preload.ffi, sys.get_sys_info
+	package.preload.ffi = function() return { cdef = noop, load = function() return sdl end } end
+	sys.get_sys_info = function() return { system_name = "Linux" } end
+	local w = {}
+	loop.setup(w)
+	loop.start(w, "assets", 1, "play")
+	w.renderer.frame, w.audio.dispatch, w.audio.set_paused = noop, noop, noop
+	local connected = { gamepad = 0, gamepad_guid_info = { vendor = 1, product = 1 } }
+	game.on_input(w, "pad_connected", connected)
+	local function hit()
+		w.session:play_scene():world().mappy_:begin_door_knock()
+		game.update(w, step)
+	end
+	hit()
+	assert(#calls == 1 and calls[1] == 115 and updates >= 2)
+	listener(w, window.WINDOW_EVENT_FOCUS_LOST)
+	hit()
+	assert(#calls == 2 and calls[2] == 0)
+	listener(w, window.WINDOW_EVENT_FOCUS_GAINED)
+	hit()
+	game.on_input(w, "pad_start", { gamepad = 0, pressed = true })
+	game.update(w, step)
+	assert(w.pause_menu:is_open() and calls[3] == 115 and calls[4] == 0)
+	game.on_input(w, "pad_disconnected", { gamepad = 0 })
+	assert(closed == 1)
+	game.on_input(w, "pad_connected", connected)
+	game.final(w)
+	assert(closed == 2)
+
+	local test_window = load_script("defold/test/window.script")
+	local other = {}
+	sdl.SDL_JoystickHasRumble = zero
+	loop.setup(other)
+	test_window.on_input(other, "pad_connected", connected)
+	test_window.on_input(other, "pad_a", { gamepad = 0, pressed = true })
+	local _, joy = other.controls:evaluate()
+	assert(joy.controls.p1_button and closed == 3)
+	test_window.final(other)
+	assert(closed == 3)
+	package.preload.ffi, sys.get_sys_info = preload, info
+end
+check_rumble()
+print("ok: gamepad motors, pause, focus loss, disconnect and shutdown")

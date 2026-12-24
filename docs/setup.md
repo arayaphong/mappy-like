@@ -13,7 +13,7 @@
 | หน่วยความจำ | 4 GB ขึ้นไป ตอน build MAME ด้วยหลาย job ใช้มากที่สุด ถ้าหน่วยความจำไม่พอ ให้ลดจำนวน job |
 | เครือข่าย | ใช้ครั้งแรกเท่านั้น เพื่อ clone repository นี้และ MAME จาก `github.com` และติดตั้งแพ็กเกจ |
 | เวลา | ราว 15–20 นาทีบนเครื่อง 4 CPU ส่วนใหญ่เป็นการ build MAME |
-| สาขา `defold` | Java 25, Defold 1.14.2 และ `luajit` 2.1 ติดตั้งครบด้วย `sudo bash tools/defold/setup-defold.sh` (หัวข้อ 1 และ 8) ทั้งหมดนี้ใช้เฉพาะงานพอร์ต Defold |
+| สาขา `defold` | Java 25, Defold 1.14.2 และ `luajit` 2.1 ติดตั้งครบด้วย `bash tools/defold/setup-defold.sh` (หัวข้อ 1 และ 8) ทั้งหมดนี้ใช้เฉพาะงานพอร์ต Defold |
 | ไฟล์เกม | `mappy.zip` ของ Mappy (US) ชุด 11 ไฟล์ ซึ่งคุณมีสิทธิ์ใช้ ไม่อยู่ใน Git และโปรเจกต์ไม่ดาวน์โหลดให้ |
 
 ## 1. ติดตั้งแพ็กเกจ
@@ -54,9 +54,11 @@ sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml 
 งานบนสาขา `defold` ต้องมี Java 25, Defold 1.14.2 และ `luajit` 2.1 (`luajit` ใช้รันลอจิก Lua ของโปรเจกต์ `defold/` โดยไม่ต้อง build ด้วย `MAPPY_DEFOLD_LUAJIT=1` ดูหัวข้อ 8) เครื่องหรือ container ใหม่ไม่มีมาให้ ติดตั้งครบด้วยคำสั่งเดียว:
 
 ```bash
-sudo bash tools/defold/setup-defold.sh   # เรียก tools/defold/setup.sh (Java 25 + Defold) แล้วติดตั้ง luajit ด้วย apt-get หรือ pacman
-luajit -v                                # ต้องขึ้นต้นด้วย LuaJIT 2.1
+bash tools/defold/setup-defold.sh   # ติดตั้ง Defold และติดตั้ง Java 25 + luajit เมื่อจำเป็น
+luajit -v                           # ต้องขึ้นต้นด้วย LuaJIT 2.1
 ```
+
+สคริปต์หลักรองรับ apt (Ubuntu และ Debian-based), dnf, pacman, zypper และ apk โดยรันคำสั่งแพ็กเกจด้วย `sudo` หรือ `doas` เฉพาะเมื่อจำเป็น ไม่ต้องรันสคริปต์เองด้วย `sudo` ค่าเริ่มต้นเก็บ toolchain ใต้ `${XDG_DATA_HOME:-$HOME/.local/share}/defold` ดังนั้นผู้ใช้ปกติเขียนได้ ถ้าเครื่องมี `/opt/defold` รุ่นเดิมอยู่แล้วจะใช้ที่เดิมเพื่อไม่ต้องดาวน์โหลดซ้ำ และตั้ง `DEFOLD_DIR` ได้เมื่อต้องการพาธอื่น
 
 ถ้าจะติดตั้ง `luajit` เอง: `sudo apt-get install -y luajit` (Ubuntu และ Debian-based) หรือ `sudo pacman -S --needed luajit` (Arch Linux) บนเครื่องที่ทดสอบ (Ubuntu 24.04) ได้ LuaJIT 2.1.1703358377 ส่วน Arch ยังไม่ได้ทดสอบ
 
@@ -172,8 +174,8 @@ python3 tools/master-record.py --scripted-play coin-start  # ไม่ถึง 
 
 | คำสั่ง | ทำอะไร |
 | --- | --- |
-| `sudo bash tools/defold/setup-defold.sh` | ติดตั้งทุกอย่างของสาขา `defold`: เรียก `setup.sh` ข้างล่าง แล้วติดตั้ง `luajit` 2.1 ถ้ายังไม่มี (apt-get หรือ pacman) และตรวจว่าเป็นรุ่น 2.1 |
-| `sudo bash tools/defold/setup.sh` | ติดตั้ง Java 25 (ถ้ายังไม่มี) และดาวน์โหลด `bob.jar`, `dmengine`, `dmengine_headless` ไว้ที่ `/opt/defold` (เปลี่ยนด้วย `DEFOLD_DIR`) ข้ามการดาวน์โหลดถ้ารุ่นตรงแล้ว |
+| `bash tools/defold/setup-defold.sh` | ติดตั้งทุกอย่างของสาขา `defold`: เรียก `setup.sh` ข้างล่าง แล้วติดตั้ง `luajit` 2.1 ถ้ายังไม่มี และตรวจว่าเป็นรุ่น 2.1 |
+| `bash tools/defold/setup.sh` | ติดตั้ง Java 25 (ถ้ายังไม่มี) และดาวน์โหลด `bob.jar`, `dmengine`, `dmengine_headless` ไปยังพาธใต้ home (เปลี่ยนด้วย `DEFOLD_DIR`) ข้ามการดาวน์โหลดถ้ารุ่นตรงแล้ว |
 | `. tools/defold/env.sh` | ตั้ง `DEFOLD_DIR`, `DEFOLD_JAVA` และฟังก์ชัน `bob` ใน shell |
 | `bash tools/defold/smoke.sh` | build โปรเจกต์ทิ้งชั่วคราวแล้วรันใน `dmengine_headless` 60 รอบ update ผ่านเมื่อพิมพ์ `SMOKE_OK 1.14.2` |
 
@@ -190,12 +192,12 @@ bob --variant headless --platform x86_64-linux build
 | คำสั่ง | ทำอะไร |
 | --- | --- |
 | `tools/defold/build.sh` | เรียก `sync-assets.py` แล้ว build สองชุด: `defold/build/default` (เกม) และ `defold/build/headless` (ตัวรันทดสอบ, `--settings headless.settings`) |
-| `python3 tools/defold/sync-assets.py` | ตรวจ `assets/` กับ `tests/masters/assets.sha256` แล้วสร้าง `defold/generated/atlas.png` กับ `atlas_map.lua` (อยู่นอก Git) พร้อมไอคอนแอปจาก `defold/icon/police_mouse.png` (`generated/icon/`, `generated/bundle/`) ตัวอักษรวาดด้วย SDL_ttf ผ่าน `tools/defold/glyph-cells.cpp` ซึ่ง compile ลง `build/defold-tools/` เอง (ต้องมี g++ และ SDL2_ttf เหมือน `make reimpl`) |
+| `python3 tools/defold/sync-assets.py` | ตรวจ `assets/` กับ `tests/masters/assets.sha256` แล้วสร้าง `defold/generated/atlas.png` กับ `atlas_map.lua` (อยู่นอก Git) พร้อมไอคอนแอปจาก `defold/icon/police_mouse.png` (`generated/icon/`, `generated/bundle/`) ตัวอักษรวาดด้วย SDL_ttf ผ่าน `tools/defold/glyph-cells.cpp` ซึ่ง compile ลง `build/defold-tools/` เอง (ต้องมี g++ และ SDL2_ttf เหมือน `make reimpl`) รวมฐานจอย SDL จาก `bob.jar` กับ [ผังจอยเสริม](../defold/input/gamecontrollerdb.txt) เป็น `generated/gamecontrollerdb.txt` (ใช้ `--skip-gamepads` เฉพาะเทส Lua ที่ไม่บิลด์เกม) |
 | `tools/defold/mappy-headless` | ตัวห่อที่รับตัวเลือกแบบเดียวกับ `reimpl/mappy --headless` (`--trace-intent`, `--trace-state`, `--input`, `--cat-choices`, `--round`, `--scene`, `--assets` ค่าเริ่มเป็น `assets/` ของ repo, `MAPPY_TEST_POKE`, `MAPPY_TEST_SUBSTEPS`) แล้วรัน `dmengine_headless` ใช้เป็น `--program` ของ `intent-check.py`, `transition-matrix.py` และ `tests/check_trace_state.py` ได้ |
 | `MAPPY_DEFOLD_LUAJIT=1 tools/defold/mappy-headless ...` | รัน Lua ชุดเดียวกันใน `luajit` ตรงผ่าน `tools/defold/luajit_main.lua` ไม่ต้อง build และเร็วกว่า ใช้ตอนพัฒนา ผลที่นับเป็นเกณฑ์ของแผนต้องรันใน engine ต้องมี `luajit` (ติดตั้งด้วย `setup-defold.sh`) |
 | `python3 tools/defold/progress.py [--list]` | ตัวนับความคืบหน้าของการพอร์ต: สเต็ปที่ตรงก่อนจุดต่างแรกของทุกเคสใน `tests/cases/` รวมเทียบกับ 149,745 |
 | `python3 tests/check_defold_schema.py` | เทียบรูปแบบ trace ของ Defold กับ `reimpl/mappy` ทุกบรรทัดใน 14 จุดเริ่ม และ exit status กับไฟล์ `--input`/`--cat-choices` แปลกๆ |
-| `python3 tests/check_defold_support.py` | build แล้วเทียบตัวช่วยใน `defold/mappy/support/` กับ C++ (`%.3f`, การปัด, การหาร) |
+| `python3 tests/check_defold_support.py` | build แล้วตรวจผังจอย Linux ที่คอมไพล์แล้วทั้งรุ่นเดิมและรุ่นเสริม และเทียบตัวช่วยใน `defold/mappy/support/` กับ C++ (`%.3f`, การปัด, การหาร) |
 | `python3 tools/defold/still-diff.py --set` | ชุดภาพนิ่ง (39 ภาพ รวม 5 ภาพที่ล็อกไว้ของ D006): รันเกม (`defold/build/default`) ใน `dmengine` ใต้ Xvfb โหมดภาพนิ่ง เดินถึงสเต็ป S แล้วจับภาพด้วย `import` เทียบทุกพิกเซลกับเฟรม S ของ `reimpl/mappy --dump-frames` เก็บภาพไว้ใน `build/defold-still/` เลือกเองได้ด้วย `--case NAME --steps S[,S...]` (เคสใน `tests/cases/`) และ `--pause 0-2` (เปิดเมนู Pause ภาพอ้างอิงจาก `tools/defold/pause-check.cpp`) |
 | `python3 tests/check_defold_pause.py` | เทียบลอจิกเมนู Pause ของ Lua กับ `PauseMenu` ของ C++ ด้วยลำดับปุ่มชุดเดียวกัน |
 | `python3 tests/check_defold_touch.py` | ป้อนนิ้วและเมาส์เข้าปุ่มบนจอ (ก้าน, ประตู, MENU) ในหน้าต่างเกมจริงใต้ `xvfb-run` แนวตั้ง แนวนอน และหมุนจอ แล้วตรวจว่าเกมได้รับคำสั่งตามที่เจ้าของงานยอมรับ |
@@ -207,9 +209,10 @@ bob --variant headless --platform x86_64-linux build
 | `tools/defold/bundle.sh wasm-web` | สร้างเกมบนเว็บ แล้วรวมเป็นไฟล์เดียว `build/defold-bundle/wasm-web/mappy.html` (`tools/defold/web-page.py`) เปิดจากดิสก์ได้โดยไม่ต้องมี web server ไฟล์มีกราฟิกและเสียงของเกม ห้ามใส่ Git |
 | `tools/defold/bundle.sh arm64-android` | สร้าง APK ของ Android (ARM 64 บิต, Android 5.0 ขึ้นไปที่มี OpenGL ES 3) `build/defold-bundle/arm64-android/Mappy/Mappy.apk` ลงนามด้วยกุญแจ debug ที่ bob สร้างเองครั้งแรก (`defold/debug.keystore` อยู่นอก Git) กุญแจต่างกันลงทับกันไม่ได้ ต้องถอนตัวเก่าก่อน ไฟล์มีกราฟิกและเสียงของเกม ห้ามใส่ Git |
 | `tools/defold/android-engine.sh` | (`bundle.sh arm64-android` เรียกให้เอง) engine ของ Android ที่มีคำสั่งสั่นโทรศัพท์จาก `tools/defold/android-extension/` คอมไพล์ที่ `build.defold.com` ครั้งแรกหรือเมื่อโค้ดส่วนนี้เปลี่ยน จึงต้องต่อโฮสต์นี้ได้ ส่งไปเฉพาะโปรเจกต์เปล่ากับโค้ดสั่น เก็บผลที่ `build/defold-android-engine/` |
-| `/opt/defold/dmengine defold/build/default/game.projectc` | เล่นเกมในหน้าต่าง (รันจากโฟลเดอร์ไหนก็ได้ ข้อมูลเกมอยู่ในผล build แล้ว) คีย์บอร์ด `←`/`→`/`A`/`D` เดิน, `Space`/`Z`/`Ctrl` ประตู, `1`/`Enter` Start, `Esc` เมนู Pause หรือออก (ใน attract), `↑`/`↓`/`W`/`S` เลื่อนเมนู; จอย D-pad หรือก้านซ้ายเดินและเลื่อนเมนู, A ประตู, Start เริ่ม/เมนู Pause ไม่มีปุ่ม debug `R`/`N`/`L` ของ `reimpl/` ไม่อ่าน `joystick.ini` และไม่สั่น (ปุ่มอยู่ใน `defold/main/controls.lua`) |
+| `. tools/defold/env.sh; "$DEFOLD_DIR/dmengine" defold/build/default/game.projectc` | เล่นเกมในหน้าต่าง (รันจากโฟลเดอร์ไหนก็ได้ ข้อมูลเกมอยู่ในผล build แล้ว) คีย์บอร์ด `←`/`→`/`A`/`D` เดิน, `Space`/`Z`/`Ctrl` ประตู, `1`/`Enter` Start, `Esc` เมนู Pause หรือออก (ใน attract), `↑`/`↓`/`W`/`S` เลื่อนเมนู; จอย D-pad หรือก้านซ้ายเดินและเลื่อนเมนู, A ประตู, Start เริ่ม/เมนู Pause ไม่มีปุ่ม debug `R`/`N`/`L` ของ `reimpl/` ไม่อ่าน `joystick.ini` (ปุ่มอยู่ใน `defold/main/controls.lua`) |
 
 ข้อควรรู้
+- ทั้ง `dmengine` และตัวเกม Linux แบบรันเดี่ยวใช้ `libSDL2-2.0.so.0` (SDL2 ≥ 2.0.18 หรือ `sdl2-compat`) สำหรับการสั่นของจอยเท่านั้น จอยต้องรองรับ rumble และผู้เล่นต้องมีสิทธิ์เขียนอุปกรณ์จอย ไม่ต้องรันเกมด้วย `sudo`
 - `bob.jar` 1.14.x ต้องใช้ Java 25 แบบ JDK (class file 69; `jarsigner` ใช้ลงนาม APK) Java 21 ที่ติดมากับเครื่องรันไม่ได้
 - ต้องเข้าถึง `d.defold.com` ได้ (ใน environment `mappy-like` บน claude.ai อนุญาตไว้แล้ว 2026-12-21)
 - ค่าใน `game.project` ที่ชี้ไฟล์ต้องเป็นชื่อหลัง compile (ลงท้าย `c`) เช่น `/main/main.collectionc` และต้องกำหนด `[input] game_binding` (ใช้ `/builtins/input/all.input_bindingc` ได้)

@@ -13,3 +13,7 @@ end
 function on_input(self, action_id, action)
 	game.on_input(self, action_id, action)
 end
+
+function final(self)
+	game.final(self)
+end

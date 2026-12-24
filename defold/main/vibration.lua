@@ -1,15 +1,13 @@
--- Makes the phone vibrate for the game's rumble events (core/rumble_events.lua): a jump on a
--- trampoline, a trampoline that tears, a door that knocks Mappy. Needs the native extension in
--- tools/defold/android-extension/, which only the Android app has; elsewhere nothing happens.
+-- The Android phone and Linux gamepad share the events of core/rumble_events.lua.
 
 local rumble = require "mappy.core.rumble_events"
 
 local M = {}
 
 -- The events of one step. Of several, the strongest counts, as in reimpl/src/main.cpp.
-function M.play(events)
+function M.play(events, gamepad)
 	local best = events[1]
-	if best == nil or vibrate == nil then
+	if best == nil or (not gamepad and not vibrate) then
 		return
 	end
 	for _, ev in ipairs(events) do
@@ -17,7 +15,12 @@ function M.play(events)
 			best = ev
 		end
 	end
-	vibrate.start(rumble.spec_for(best).duration_ms)
+	local spec = rumble.spec_for(best)
+	if gamepad then
+		gamepad:play(spec)
+	else
+		vibrate.start(spec.duration_ms)
+	end
 end
 
 return M

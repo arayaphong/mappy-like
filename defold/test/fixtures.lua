@@ -43,7 +43,6 @@ function M.pop_goro_balloon(self)
 	self.goro_popped_ = true
 	self.goro_count_ = 1
 	push(self.pending_sfx_, "sfx_item")
-	push(self.pending_sfx_, "stop:bgm_bonus_play")
 	self:start_goro_run()
 end
 

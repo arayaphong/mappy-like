@@ -145,3 +145,16 @@ divergences:
       Above 1x, both renderers use synthetic bold Patrick Hand with 48x48 coverage per glyph. Defold draws text after D005
       monitor filtering and preserves sprite occlusion with a visibility mask. The 224x288
       reference, game state and timing stay unchanged.
+  - id: D021
+    date: 2026-12-24
+    title: จบด่านโบนัสเมื่อโกโร่ตกถึงก้นปล่อง
+    why: ให้ Mappy ยืนดูบนฐานอิฐซ้าย และให้โกโร่เก็บลูกโป่งในปล่องเมื่อแทรมโปลีนขาด
+    files: [defold/mappy/scenes/bonus_round_scene.lua, defold/test/fixtures.lua]
+    intent:
+      - case: bonus-r11
+        from_step: 2090
+      - case: bonus-r15
+        from_step: 2090
+      - case: replay-pilot-s5-bonus-goro
+        from_step: 2619
+    test: tests/defold_bonus_check.lua

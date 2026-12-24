@@ -35,6 +35,7 @@ test-defold: reimpl
 	python3 tests/check_defold_drawlist.py
 	luajit tests/defold_input_check.lua
 	luajit tests/defold_motion_check.lua
+	luajit tests/defold_bonus_check.lua
 	python3 tests/check_defold_clean_source.py
 	python3 tests/check_defold_schema.py
 	python3 tests/check_defold_pause.py

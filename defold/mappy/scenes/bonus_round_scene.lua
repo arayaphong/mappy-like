@@ -95,13 +95,12 @@ local kPreStartSpritesSec = 50.0 * kSimStepSec
 local kPreStartMappyShownSec = 96.0 * kSimStepSec
 
 local kGoroCallSpacingSteps = 38
-local kGoroCallLengthSteps = 27
-local kGoroStartWx = 28.0
+local kGoroStartWx = kShaftCenterWx[0]
 local kGoroStartUy = 208.0
-local kGoroTopUy = 40.0
-local kGoroHopEndDy = -8.0
-local kGoroCatchUy = 225.0
-local kGoroHopFloorUy = 231.0
+local kCeilingUnderside = 29
+local kShaftBottom = 256
+local kLedgeX, kLedgeY = 3, 224
+local kLandingSteps = 24
 local kBonusPlayMusicSec = 2216.0 * kSimStepSec
 local kBlink1UpIntervalSec = 16.0 * kSimStepSec
 local kBalloonBobIntervalSec = 40.0 * kSimStepSec
@@ -257,9 +256,6 @@ function BonusRoundScene.new()
 		goro_uy_ = 208.0,
 		goro_step_accum_sec_ = 0.0,
 		goro_step_ = 0,
-		goro_calls_ = 1,
-		goro_hops_ = false,
-		goro_target_balloon_ = -1,
 		goro_motion_ = "rise",
 		red_popped_ = 0,
 		goro_popped_ = false,
@@ -428,7 +424,6 @@ function BonusRoundScene:check_balloon_pops()
 				if b.is_goro then
 					self.goro_popped_ = true
 					self.goro_count_ = 1
-					push(self.pending_sfx_, "stop:bgm_bonus_play")
 					self:start_goro_run()
 					return
 				end
@@ -548,7 +543,7 @@ function BonusRoundScene:step_mappy_motion(dt_sec)
 				end
 			end
 		end
-		if self.mappy_uy_ >= 256.0 then
+		if self.mappy_uy_ >= kShaftBottom then
 			self.mappy_pose_ = 4
 			push(self.next_step_sfx_, "stop:bgm_bonus_play")
 			self.phase_ = "bonus_end_pause"
@@ -651,86 +646,67 @@ function BonusRoundScene:step_mappy_motion(dt_sec)
 end
 
 function BonusRoundScene:start_goro_run()
-	local variant = bonus_course_variant(self.course_round_)
-	self.goro_calls_ = 1 + variant
-	self.goro_hops_ = (variant == 3)
-	self.goro_target_balloon_ = (variant == 0) and -1 or (self.goro_hops_ and 7 or 6)
+	if self.play_remaining_sec_ <= kTimeEpsilon then
+		self.play_remaining_sec_ = 0
+		push(self.pending_sfx_, "stop:bgm_bonus_play")
+	end
+	self.camera_:set_scroll(1)
 	self.goro_step_ = 0
 	self.goro_step_accum_sec_ = 0.0
 	self.goro_wx_ = kGoroStartWx
 	self.goro_uy_ = kGoroStartUy
-	self.goro_motion_ = self.goro_hops_ and "hop" or "rise"
+	self.goro_motion_ = "rise"
+	self.arc_origin_wx_, self.arc_origin_uy_ = self.mappy_wx_, self.mappy_uy_
+	self.mappy_state_ = "leap_arc"
+	self.mappy_facing_right_ = false
 	push(self.pending_sfx_, "sfx_bonus_goro")
 	self.phase_ = "bonus_goro_reveal"
 	self.phase_sec_ = 0.0
 end
 
-function BonusRoundScene:end_goro_run()
-	self.phase_ = "bonus_end_pause"
-	self.phase_sec_ = 0.0
-	self.end_pause_sec_ = kEndPauseSec
-end
-
 function BonusRoundScene:step_goro_run()
 	self.goro_step_ = self.goro_step_ + 1
 	local gs = self.goro_step_
-	local last_call_start = kGoroCallSpacingSteps * (self.goro_calls_ - 1)
-	if gs < last_call_start then
+	if gs <= kLandingSteps then
+		local t = gs / kLandingSteps
+		self.mappy_wx_ = self.arc_origin_wx_ + (kLedgeX - self.arc_origin_wx_) * t
+		self.mappy_uy_ = self.arc_origin_uy_ + (kLedgeY - self.arc_origin_uy_) * t - 40 * t * (1 - t)
+		if gs == kLandingSteps then
+			self.mappy_state_ = "on_floor"
+			self.mappy_pose_ = 1
+			self.mappy_facing_right_ = true
+		end
+	end
+
+	local dy = kShaftSpeedPxPerSec * kSimStepSec
+	if self.goro_motion_ == "rise" then
 		if gs % kGoroCallSpacingSteps == 0 then
 			push(self.pending_sfx_, "sfx_bonus_goro")
 		end
-	elseif gs == last_call_start and self.goro_calls_ > 1 then
-		push(self.pending_sfx_, "sfx_bonus_goro")
-	end
-
-	local shaft_step = kShaftSpeedPxPerSec * kSimStepSec
-	local m = self.goro_motion_
-	if m == "hop" then
-		local i = gs - 1
-		if i >= 1 then
-			local off = kLeapArc[min(i, #kLeapArc - 1) + 1]
-			self.goro_wx_ = kGoroStartWx + off[1]
-			self.goro_uy_ = kGoroStartUy + off[2]
-			if i >= #kLeapArc - 1 then
-				self.goro_uy_ = kGoroStartUy + kGoroHopEndDy
-				self.goro_motion_ = "fall"
-			end
-		end
-	elseif m == "fall" then
-		if self.goro_uy_ + shaft_step + 1e-6 >= kGoroCatchUy - 1.0 then
-			self.goro_uy_ = kGoroCatchUy
-			self.goro_motion_ = "dip"
-		else
-			self.goro_uy_ = self.goro_uy_ + shaft_step
-		end
-	elseif m == "dip" then
-		if self.goro_uy_ + 1e-6 >= kGoroHopFloorUy + shaft_step then
-			self.goro_uy_ = kGoroHopFloorUy
-			self.goro_motion_ = "rise"
-		else
-			self.goro_uy_ = self.goro_uy_ + shaft_step
-		end
-	elseif m == "rise" then
-		if gs >= 2 then
-			self.goro_uy_ = max(kGoroTopUy - 1.0, self.goro_uy_ - shaft_step)
-		end
-	end
-	if gs >= last_call_start then
-		if self.goro_uy_ <= kGoroTopUy + 1e-6 then
-			local popped_total = self.red_popped_ + (self.goro_popped_ and 1 or 0)
-			if self.goro_target_balloon_ >= 0 and popped_total < 16 then
-				local target = self.balloons_[self.goro_target_balloon_ + 1]
-				if not target.popped then
-					target.popped = true
+		local cap = self.trampolines_[#kBonusTrampolines] -- shaft zero
+		local top = cap:is_broken() and kCeilingUnderside or cap:uy() + 1
+		self.goro_uy_ = max(top, self.goro_uy_ - dy)
+		if cap:is_broken() then
+			for _, b in ipairs(self.balloons_) do
+				if not b.popped and not b.is_goro and abs(b.wx - self.goro_wx_) < 16
+					and abs(b.uy - self.goro_uy_) <= kBalloonHitDy then
+					b.popped = true
 					self.red_popped_ = self.red_popped_ + 1
 					push(self.pending_sfx_, "sfx_item")
 				end
 			end
-			self:end_goro_run()
-			return
 		end
-		if gs >= last_call_start + kGoroCallLengthSteps then
-			self:end_goro_run()
+		if self.goro_uy_ <= top then self.goro_motion_ = "fall" end
+	else
+		self.goro_uy_ = min(kShaftBottom, self.goro_uy_ + dy)
+		if self.goro_uy_ >= kShaftBottom then
+			if self.play_remaining_sec_ > 0 then
+				push(self.pending_sfx_, "stop:bgm_bonus_play")
+				self.play_remaining_sec_ = 0
+			end
+			self.phase_ = "bonus_end_pause"
+			self.phase_sec_ = 0.0
+			self.end_pause_sec_ = kEndPauseSec
 		end
 	end
 end
@@ -840,6 +816,13 @@ function BonusRoundScene:advance_phase(remaining)
 	elseif p == "bonus_goro_reveal" then
 		local step_dt = min(remaining, kSimStepSec - self.goro_step_accum_sec_)
 		self.phase_sec_ = self.phase_sec_ + step_dt
+		if self.play_remaining_sec_ > 0 then
+			self.play_remaining_sec_ = self.play_remaining_sec_ - step_dt
+			if self.play_remaining_sec_ <= kTimeEpsilon then
+				self.play_remaining_sec_ = 0
+				push(self.pending_sfx_, "stop:bgm_bonus_play")
+			end
+		end
 		self.goro_step_accum_sec_ = self.goro_step_accum_sec_ + step_dt
 		remaining = remaining - step_dt
 		if self.goro_step_accum_sec_ + kTimeEpsilon >= kSimStepSec then
@@ -1001,6 +984,16 @@ function BonusRoundScene:balloons_remaining()
 	return count
 end
 
+local function stage_piece(out, cam, frame, width, y, height)
+	local cmd = dc.image_cmd(out)
+	cmd.image = "house/bonus_stage"
+	cmd.frame_index, cmd.frame_w = frame, width
+	cmd.src_y, cmd.src_h = y, height
+	cmd.rel_x = frame * width / kRefW - cam:scroll_rel_x()
+	cmd.rel_y = (16 + y) / kRefH
+	push(out.bg_images, cmd)
+end
+
 function BonusRoundScene:collect_draw_commands(out)
 	dc.clear(out)
 	local hud = hud_lib.copy_hud_state(self.hud_)
@@ -1053,11 +1046,19 @@ function BonusRoundScene:collect_draw_commands(out)
 		return
 	end
 	if not sprites_only then
-		local stage_bg = dc.image_cmd(out)
-		stage_bg.image = "house/bonus_stage"
-		stage_bg.rel_x = -cam:scroll_rel_x()
-		stage_bg.rel_y = 16.0 / kRefH
-		push(out.bg_images, stage_bg)
+		if self.balloons_[1].popped then
+			-- Leave the brickwork at y=240. Omit only the left column and foot at y=200..239.
+			stage_piece(out, cam, 0, 0, 0, 184)
+			stage_piece(out, cam, 0, 0, 224, 32)
+			-- Frame 1 of each strip begins at x=width. Cover x=24..383.
+			local width = 24
+			while width < kRefW do
+				stage_piece(out, cam, 1, width, 184, 40)
+				width = width * 2
+			end
+		else
+			stage_piece(out, cam, 0, 0, 0, 0)
+		end
 		for _, tr in ipairs(self.trampolines_) do
 			tr:emit_draw(out, cam, p == "bonus_playing")
 		end

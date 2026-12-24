@@ -81,6 +81,12 @@ def score_reference():
             v = round(y * scale + (1 - scale - field("font_v")) * alpha.shape[0])
             glyph = alpha[v:v + side, u:u + side]
             assert np.any((glyph > 0) & (glyph < 1)), ch
+            if ch == "0":
+                # A filled bold face with an open counter and clear spacing.
+                assert 0.40 < glyph.mean() < 0.55, "score digit weight"
+                mid = glyph[side // 2] > 0.5
+                assert not mid[side // 2] and not mid[0] and not mid[-1]
+                assert np.count_nonzero(np.diff(mid)) == 4, "two solid strokes"
             start = (col + i) * side
             score[row * side:(row + 1) * side, start:start + side] = glyph[:, :, None] * rgb
     return score / 255

@@ -60,13 +60,16 @@ using Coverage = std::array<Uint8, smooth_size * smooth_size>;
 inline Coverage smooth_cell(TTF_Font* font, Uint32 cp) {
     Coverage result{};
     if (cp == 0x2500) {
-        std::fill_n(result.begin() + 21 * smooth_size, 4 * smooth_size, 255);
+        std::fill_n(result.begin() + 20 * smooth_size, 7 * smooth_size, 255);
         return result;
     }
     if (cp == ' ' || !TTF_GlyphIsProvided32(font, cp)) return result;
+    // Synthetic bold for the supplied Regular face. Expand both sides of each stroke.
+    constexpr int stroke = 2;
     SDL_Surface* glyph = TTF_RenderGlyph32_Blended(font, cp, {255, 255, 255, 255});
     if (!glyph) return result;
-    auto alpha = [glyph](int x, int y) {
+    auto alpha = [glyph](int x, int y) -> Uint8 {
+        if (x < 0 || y < 0 || x >= glyph->w || y >= glyph->h) return 0;
         const auto* row = static_cast<const Uint8*>(glyph->pixels) + y * glyph->pitch;
         return reinterpret_cast<const Uint32*>(row)[x] >> 24;
     };
@@ -80,7 +83,9 @@ inline Coverage smooth_cell(TTF_Font* font, Uint32 cp) {
             bottom = std::max(bottom, y + 1);
         }
     }
-    const int w = right - left, h = bottom - top;
+    left -= stroke;
+    top -= stroke;
+    const int w = right + stroke - left, h = bottom + stroke - top;
     if (w > 0 && h > 0) {
         const int width = std::min((w * 5 + 2) / 4, smooth_size - 5);
         const int height = std::min(h, smooth_size - 2);
@@ -90,7 +95,15 @@ inline Coverage smooth_cell(TTF_Font* font, Uint32 cp) {
             for (int x = 0; x < width; ++x) {
                 const int sx = left + (2 * x + 1) * w / (2 * width);
                 const int sy = top + (2 * y + 1) * h / (2 * height);
-                result[(y0 + y) * smooth_size + x0 + x] = alpha(sx, sy);
+                // Dilate coverage with a round brush, keeping the filled centre and soft edges.
+                Uint8 ink = 0;
+                for (int dy = -stroke; dy <= stroke; ++dy) {
+                    for (int dx = -stroke; dx <= stroke; ++dx) {
+                        if (dx * dx + dy * dy <= stroke * stroke)
+                            ink = std::max(ink, alpha(sx + dx, sy + dy));
+                    }
+                }
+                result[(y0 + y) * smooth_size + x0 + x] = ink;
             }
         }
     }

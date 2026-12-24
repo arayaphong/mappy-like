@@ -142,6 +142,6 @@ divergences:
     files: [defold/main/drawlist_renderer.lua, defold/render/mappy.render_script, defold/render/text.vp, defold/render/text.fp, tools/defold/sync-assets.py, reimpl/src/platform/font_cell.hpp]
     test: tests/check_defold_screen.py
     other: >-
-      Above 1x, both renderers use 48x48 coverage per glyph. Defold draws text after D005
+      Above 1x, both renderers use synthetic bold Patrick Hand with 48x48 coverage per glyph. Defold draws text after D005
       monitor filtering and preserves sprite occlusion with a visibility mask. The 224x288
       reference, game state and timing stay unchanged.

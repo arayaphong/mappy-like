@@ -83,16 +83,23 @@ function roof(style,color) {
     const rail=rect(40,34,64,1,cream)+repeat(16,i=>rect(43+4*i,33+i%2*2,2,7-i%2*2,cream));
     body+=rail+mirror(456,rail);
   } else {
-    body=rect(24,0,408,25,color)+path('M8 40L16 24H440L448 40Z')
-      +path('M10 40L17 25H439L446 40Z',cream);
-    for(const x of towers) {
-      const left = x===24 ? '-24 40' : '-17 25';
-      const right = x===432 ? '24 40' : '17 25';
-      body+=move(x,0,path(`M${left}L-5 0H5L${right}L0 27Z`)
-        +path(`M${x===24?'-23 40':'-16 26'}L-3 0H3L${x===432?'23 40':'16 26'}L0 31Z`,cream));
-      arch(x,22,15,17.5);
+    // Carry both outlines to the baseline. Separate gables leave triangular
+    // gaps where the two outer slopes meet the lower band.
+    function silhouette(inset) {
+      const base = inset ? 1 : 0;
+      const valley = inset ? 25 : 24;
+      let d = 'M'+base+' 40';
+      for (const x of [...towers.slice(0,4),228,...towers.slice(4)]) {
+        const tip = (x===228 ? 17 : 5) - 2*inset;
+        const foot = (x===228 ? 29 : 17) - inset;
+        if (x!==24) d+='L'+(x-foot)+' '+valley;
+        d+='L'+(x-tip)+' 0H'+(x+tip);
+        if (x!==432) d+='L'+(x+foot)+' '+valley;
+      }
+      return d+'L'+(456-base)+' 40Z';
     }
-    body+=path('M199 25L211 0H245L257 25Z')+path('M200 26L213 0H243L256 26Z',cream);
+    body=rect(24,0,408,25,color)+path(silhouette(0))+path(silhouette(1),cream);
+    for(const x of towers) arch(x,22,15,17.5);
     arch(228,11,35,29,false);
     for (const x of [48,96,144,192,264,312,360,408]) {
       openings+=`<circle cx="${x}" cy="32.5" r="5.5" fill="black"/>`;

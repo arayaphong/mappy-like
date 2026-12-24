@@ -1,18 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
   <title>คอมพิวเตอร์</title>
-  <defs>
-    <pattern id="keys" width="20" height="20" patternUnits="userSpaceOnUse">
-      <rect width="20" height="20" fill="#dedeff"/>
-      <rect width="10" height="10" rx="1.5" fill="#0a0aa8"/>
-      <rect x="10" y="10" width="10" height="10" rx="1.5" fill="#0a0aa8"/>
-    </pattern>
-  </defs>
-  <path d="M20 90H140V103L160 135V155H0V135L20 103Z" fill="#9999b3"/>
-  <rect x="10" y="20" width="140" height="80" rx="6" fill="#dedeff"/>
-  <rect x="20" y="30" width="80" height="60" rx="6" fill="#0504a8"/>
-  <path d="M30 45H40M50 45H80M45 50V70M30 65H42M60 65H85V80M70 75H80M50 75H60" fill="none" stroke="#00b8b0" stroke-width="10"/>
-  <rect x="110" y="40" width="30" height="50" rx="3" fill="#9797b1"/>
-  <circle cx="125" cy="55" r="5.6" fill="#dd0010"/><circle cx="125" cy="75" r="5.6" fill="#dd0010"/>
-  <path d="M30 110H90L102 130V140H20V130ZM110 110H130L142 130V140H120Z" fill="url(#keys)"/>
-  <rect y="150" width="160" height="10" rx="2" fill="#2666ff"/>
+  <!-- Green phosphor CRT on a twin floppy drive base -->
+  <rect x="20" width="120" height="84" rx="8" fill="#aea0a2"/>
+  <rect x="20" width="116" height="76" rx="8" fill="#ffebc6"/>
+  <rect x="30" y="8" width="96" height="59" rx="9" fill="#867572"/>
+  <path d="M45 16Q77 11 111 16Q121 18 117 53Q116 59 109 59Q77 63 44 59Q36 58 38 27Q38 18 45 16" fill="#072331"/>
+  <path d="M49 25L62 36L49 47M72 47H92" stroke="#42ffa1" stroke-width="8" fill="none"/>
+  <path d="M91 72H120" stroke="#6f6260" stroke-width="4" stroke-dasharray="3 3"/>
+  <rect x="10" y="82" width="140" height="38" rx="4" fill="#9e8880"/>
+  <rect x="10" y="82" width="140" height="29" rx="3" fill="#e8cfa6"/>
+  <path d="M20 89H34V102H20Z" fill="#d54328"/>
+  <path d="M43 87H90V106H43ZM94 87H141V106H94Z" fill="#332c41"/>
+  <path d="M49 95H83M100 95H134" stroke="#050919" stroke-width="5"/>
+  <path d="M64 98H75M115 98H126" stroke="#dad1bc" stroke-width="6"/>
+  <path d="M0 147H160V157Q160 160 157 160H3Q0 160 0 157Z" fill="#ac9388"/>
+  <path d="M0 150L13 118H147L160 150Z" fill="#ffedca"/>
+  <path d="M20 125H112M10 135H114M10 145H39M100 145H115" stroke="#342c43" stroke-width="8" stroke-dasharray="12 8"/>
+  <path d="M43 145H98M120 125H140M120 135H144M120 145H148" stroke="#645364" stroke-width="7"/>
 </svg>

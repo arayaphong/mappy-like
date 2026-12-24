@@ -1,15 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
   <title>ตู้เซฟ</title>
-  <rect width="160" height="160" rx="6" fill="#9999b1"/>
-  <path d="M4 4H156L150 10H10L4 156Z" fill="#bdbdd9"/>
-  <rect x="10" y="10" width="130" height="140" rx="3" fill="#00596b"/>
-  <rect x="10" y="10" width="130" height="138" rx="3" fill="#00b6ac"/>
-  <path d="M10 15H140" stroke="#22d1c1" stroke-width="4"/>
-  <path d="M130 30H140V60H130ZM130 110H140V140H130Z"/>
-  <path d="M130 30H140V50H130ZM130 110H140V130H130Z" fill="#ecdf00"/>
-  <path d="M35 50V80M20 65H50" stroke="black" stroke-width="10"/>
-  <circle cx="35" cy="65" r="6" fill="#df9950"/>
-  <rect x="30" y="100" width="20" height="30" rx="2" fill="#0609ae"/>
-  <rect x="30" y="90" width="10" height="30" rx="2" fill="#e7df00"/>
-  <rect x="30" y="90" width="10" height="10" rx="2" fill="#e39951"/>
+  <defs>
+    <linearGradient id="brass" x2="0" y2="1">
+      <stop stop-color="#fff6ab"/><stop offset=".55" stop-color="#ffc04b"/><stop offset="1" stop-color="#cf6924"/>
+    </linearGradient>
+  </defs>
+  <path d="M15 140H38V160H15ZM122 140H145V160H122Z" fill="url(#brass)"/>
+  <rect y="2" width="160" height="147" rx="10" fill="#185675"/>
+  <rect y="2" width="156" height="141" rx="9" fill="#1faaa6"/>
+  <path d="M4 131V15Q4 6 13 6H145" fill="none" stroke="#85ffda" stroke-width="7"/>
+  <rect x="13" y="15" width="128" height="118" rx="7" fill="#0a213f"/>
+  <rect x="21" y="23" width="111" height="102" rx="4" fill="#03787f"/>
+  <path d="M23 25H130L23 122Z" fill="#098e90"/>
+  <path d="M29 43V32H44M109 32H123V44M29 104V116H44M109 116H123V104" fill="none" stroke="#65d6b9" stroke-width="4"/>
+  <path d="M131 31H149V61H131ZM131 88H149V118H131Z" fill="url(#brass)"/>
+  <circle cx="62" cy="78" r="32" fill="#09425a"/>
+  <circle cx="62" cy="72" r="32" fill="url(#brass)"/>
+  <circle cx="62" cy="72" r="24" fill="#112542"/>
+  <circle cx="62" cy="72" r="20" stroke="#ffe58f" stroke-width="5" fill="none" stroke-dasharray="2.5 5.35"/>
+  <circle cx="62" cy="72" r="12" fill="url(#brass)"/>
+  <path d="M62 72L70 64" stroke="#7a3721" stroke-width="4"/>
+  <circle cx="111" cy="67" r="12" fill="#112542"/>
+  <path d="M111 68V95" stroke="#112542" stroke-width="14" stroke-linecap="round"/>
+  <path d="M111 66V93" stroke="#ffce58" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="111" cy="66" r="7" fill="#fff3ab"/>
 </svg>

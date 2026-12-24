@@ -3,6 +3,7 @@ import base64
 import io
 import json
 import re
+import struct
 import subprocess
 from pathlib import Path
 
@@ -13,7 +14,32 @@ GENERATED = ROOT / "defold/generated"
 ORIGINALS = {"door_normal", "door_power", "door_power_open", "trap_floor"}
 
 
+def check_knob(model):
+    # The closed hinge projects local +Z onto the opening side (door.vp).
+    # Read the two tightly packed float streams of the single door primitive.
+    raw = model.read_bytes()
+    end = 20 + struct.unpack_from("<I", raw, 12)[0]
+    doc = json.loads(raw[20:end])
+    attrs = doc["meshes"][0]["primitives"][0]["attributes"]
+
+    def stream(name, fmt):
+        acc = doc["accessors"][attrs[name]]
+        view = doc["bufferViews"][acc["bufferView"]]
+        start = end + 8 + view.get("byteOffset", 0) + acc.get("byteOffset", 0)
+        assert acc["componentType"] == 5126 and "byteStride" not in view
+        return struct.iter_unpack(fmt, raw[start:start + acc["count"] * struct.calcsize(fmt)])
+
+    # At handle height, exclude the frame (U < 4) and look beyond the wood.
+    depths = [z for (x, y, z), (u, _) in zip(stream("POSITION", "<3f"), stream("TEXCOORD_0", "<2f"))
+              if u >= 4 and 1.2 < x < 1.55 and 0.95 < y < 1.25]
+    assert depths and max(depths) > 0.25, f"{model.name}: missing pull-side knob"
+    assert min(depths) > -0.2, f"{model.name}: knob on the opposite side"
+
+
 def main():
+    for door in ("b.glb", "d.glb"):
+        check_knob(ROOT / "defold/doors" / door)
+    print("ok: ordinary and power doors have a knob only on the opening side")
     sheets = json.loads(subprocess.check_output([
         "node", ROOT / "tools/house-svg/build.mjs", "--atlas",
     ]))

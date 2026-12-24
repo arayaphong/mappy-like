@@ -13,7 +13,7 @@
 | หน่วยความจำ | 4 GB ขึ้นไป ตอน build MAME ด้วยหลาย job ใช้มากที่สุด ถ้าหน่วยความจำไม่พอ ให้ลดจำนวน job |
 | เครือข่าย | ใช้ครั้งแรกเท่านั้น เพื่อ clone repository นี้และ MAME จาก `github.com` และติดตั้งแพ็กเกจ |
 | เวลา | ราว 15–20 นาทีบนเครื่อง 4 CPU ส่วนใหญ่เป็นการ build MAME |
-| สาขา `defold` | Java 25, Defold 1.14.2 และ `luajit` 2.1 ติดตั้งครบด้วย `sudo bash tools/defold/setup-defold.sh` (หัวข้อ 1 และ 8) ทั้งหมดนี้ใช้เฉพาะงานพอร์ต Defold |
+| สาขา `defold` | Java 25, Defold 1.14.2 และ `luajit` 2.1 ติดตั้งครบด้วย `bash tools/defold/setup-defold.sh` (หัวข้อ 1 และ 8) ทั้งหมดนี้ใช้เฉพาะงานพอร์ต Defold |
 | ไฟล์เกม | `mappy.zip` ของ Mappy (US) ชุด 11 ไฟล์ ซึ่งคุณมีสิทธิ์ใช้ ไม่อยู่ใน Git และโปรเจกต์ไม่ดาวน์โหลดให้ |
 
 ## 1. ติดตั้งแพ็กเกจ
@@ -54,9 +54,11 @@ sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml 
 งานบนสาขา `defold` ต้องมี Java 25, Defold 1.14.2 และ `luajit` 2.1 (`luajit` ใช้รันลอจิก Lua ของโปรเจกต์ `defold/` โดยไม่ต้อง build ด้วย `MAPPY_DEFOLD_LUAJIT=1` ดูหัวข้อ 8) เครื่องหรือ container ใหม่ไม่มีมาให้ ติดตั้งครบด้วยคำสั่งเดียว:
 
 ```bash
-sudo bash tools/defold/setup-defold.sh   # เรียก tools/defold/setup.sh (Java 25 + Defold) แล้วติดตั้ง luajit ด้วย apt-get หรือ pacman
-luajit -v                                # ต้องขึ้นต้นด้วย LuaJIT 2.1
+bash tools/defold/setup-defold.sh   # ติดตั้ง Defold และติดตั้ง Java 25 + luajit เมื่อจำเป็น
+luajit -v                           # ต้องขึ้นต้นด้วย LuaJIT 2.1
 ```
+
+สคริปต์หลักรองรับ apt (Ubuntu และ Debian-based), dnf, pacman, zypper และ apk โดยรันคำสั่งแพ็กเกจด้วย `sudo` หรือ `doas` เฉพาะเมื่อจำเป็น ไม่ต้องรันสคริปต์เองด้วย `sudo` ค่าเริ่มต้นเก็บ toolchain ใต้ `${XDG_DATA_HOME:-$HOME/.local/share}/defold` ดังนั้นผู้ใช้ปกติเขียนได้ ถ้าเครื่องมี `/opt/defold` รุ่นเดิมอยู่แล้วจะใช้ที่เดิมเพื่อไม่ต้องดาวน์โหลดซ้ำ และตั้ง `DEFOLD_DIR` ได้เมื่อต้องการพาธอื่น
 
 ถ้าจะติดตั้ง `luajit` เอง: `sudo apt-get install -y luajit` (Ubuntu และ Debian-based) หรือ `sudo pacman -S --needed luajit` (Arch Linux) บนเครื่องที่ทดสอบ (Ubuntu 24.04) ได้ LuaJIT 2.1.1703358377 ส่วน Arch ยังไม่ได้ทดสอบ
 
@@ -172,8 +174,8 @@ python3 tools/master-record.py --scripted-play coin-start  # ไม่ถึง 
 
 | คำสั่ง | ทำอะไร |
 | --- | --- |
-| `sudo bash tools/defold/setup-defold.sh` | ติดตั้งทุกอย่างของสาขา `defold`: เรียก `setup.sh` ข้างล่าง แล้วติดตั้ง `luajit` 2.1 ถ้ายังไม่มี (apt-get หรือ pacman) และตรวจว่าเป็นรุ่น 2.1 |
-| `sudo bash tools/defold/setup.sh` | ติดตั้ง Java 25 (ถ้ายังไม่มี) และดาวน์โหลด `bob.jar`, `dmengine`, `dmengine_headless` ไว้ที่ `/opt/defold` (เปลี่ยนด้วย `DEFOLD_DIR`) ข้ามการดาวน์โหลดถ้ารุ่นตรงแล้ว |
+| `bash tools/defold/setup-defold.sh` | ติดตั้งทุกอย่างของสาขา `defold`: เรียก `setup.sh` ข้างล่าง แล้วติดตั้ง `luajit` 2.1 ถ้ายังไม่มี และตรวจว่าเป็นรุ่น 2.1 |
+| `bash tools/defold/setup.sh` | ติดตั้ง Java 25 (ถ้ายังไม่มี) และดาวน์โหลด `bob.jar`, `dmengine`, `dmengine_headless` ไปยังพาธใต้ home (เปลี่ยนด้วย `DEFOLD_DIR`) ข้ามการดาวน์โหลดถ้ารุ่นตรงแล้ว |
 | `. tools/defold/env.sh` | ตั้ง `DEFOLD_DIR`, `DEFOLD_JAVA` และฟังก์ชัน `bob` ใน shell |
 | `bash tools/defold/smoke.sh` | build โปรเจกต์ทิ้งชั่วคราวแล้วรันใน `dmengine_headless` 60 รอบ update ผ่านเมื่อพิมพ์ `SMOKE_OK 1.14.2` |
 
@@ -207,7 +209,7 @@ bob --variant headless --platform x86_64-linux build
 | `tools/defold/bundle.sh wasm-web` | สร้างเกมบนเว็บ แล้วรวมเป็นไฟล์เดียว `build/defold-bundle/wasm-web/mappy.html` (`tools/defold/web-page.py`) เปิดจากดิสก์ได้โดยไม่ต้องมี web server ไฟล์มีกราฟิกและเสียงของเกม ห้ามใส่ Git |
 | `tools/defold/bundle.sh arm64-android` | สร้าง APK ของ Android (ARM 64 บิต, Android 5.0 ขึ้นไปที่มี OpenGL ES 3) `build/defold-bundle/arm64-android/Mappy/Mappy.apk` ลงนามด้วยกุญแจ debug ที่ bob สร้างเองครั้งแรก (`defold/debug.keystore` อยู่นอก Git) กุญแจต่างกันลงทับกันไม่ได้ ต้องถอนตัวเก่าก่อน ไฟล์มีกราฟิกและเสียงของเกม ห้ามใส่ Git |
 | `tools/defold/android-engine.sh` | (`bundle.sh arm64-android` เรียกให้เอง) engine ของ Android ที่มีคำสั่งสั่นโทรศัพท์จาก `tools/defold/android-extension/` คอมไพล์ที่ `build.defold.com` ครั้งแรกหรือเมื่อโค้ดส่วนนี้เปลี่ยน จึงต้องต่อโฮสต์นี้ได้ ส่งไปเฉพาะโปรเจกต์เปล่ากับโค้ดสั่น เก็บผลที่ `build/defold-android-engine/` |
-| `/opt/defold/dmengine defold/build/default/game.projectc` | เล่นเกมในหน้าต่าง (รันจากโฟลเดอร์ไหนก็ได้ ข้อมูลเกมอยู่ในผล build แล้ว) คีย์บอร์ด `←`/`→`/`A`/`D` เดิน, `Space`/`Z`/`Ctrl` ประตู, `1`/`Enter` Start, `Esc` เมนู Pause หรือออก (ใน attract), `↑`/`↓`/`W`/`S` เลื่อนเมนู; จอย D-pad หรือก้านซ้ายเดินและเลื่อนเมนู, A ประตู, Start เริ่ม/เมนู Pause ไม่มีปุ่ม debug `R`/`N`/`L` ของ `reimpl/` ไม่อ่าน `joystick.ini` และไม่สั่น (ปุ่มอยู่ใน `defold/main/controls.lua`) |
+| `. tools/defold/env.sh; "$DEFOLD_DIR/dmengine" defold/build/default/game.projectc` | เล่นเกมในหน้าต่าง (รันจากโฟลเดอร์ไหนก็ได้ ข้อมูลเกมอยู่ในผล build แล้ว) คีย์บอร์ด `←`/`→`/`A`/`D` เดิน, `Space`/`Z`/`Ctrl` ประตู, `1`/`Enter` Start, `Esc` เมนู Pause หรือออก (ใน attract), `↑`/`↓`/`W`/`S` เลื่อนเมนู; จอย D-pad หรือก้านซ้ายเดินและเลื่อนเมนู, A ประตู, Start เริ่ม/เมนู Pause ไม่มีปุ่ม debug `R`/`N`/`L` ของ `reimpl/` ไม่อ่าน `joystick.ini` และไม่สั่น (ปุ่มอยู่ใน `defold/main/controls.lua`) |
 
 ข้อควรรู้
 - `bob.jar` 1.14.x ต้องใช้ Java 25 แบบ JDK (class file 69; `jarsigner` ใช้ลงนาม APK) Java 21 ที่ติดมากับเครื่องรันไม่ได้

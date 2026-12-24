@@ -19,6 +19,17 @@
 
 ## บันทึก
 
+### 2026-12-24: ทำให้ติดตั้ง Defold ได้โดยไม่ต้องเรียก sudo นอกสคริปต์
+
+**สาขาและ commit ล่าสุด** `defold` ที่ `0341ee2`
+**ทำอะไรไป** ปรับ `tools/defold/setup-defold.sh` และ `setup.sh` ให้เป็นคำสั่ง `bash ...` ทั่วไป เก็บ toolchain ใต้ home เริ่มต้น ยกระดับสิทธิ์เฉพาะตอนติดตั้งแพ็กเกจ รองรับ apt, dnf, pacman, zypper, apk รวมถึง `sudo`/`doas` ปรับ env และเครื่องมือ Python ให้หาพาธเดียวกัน และอัปเดตคู่มือกับข้อความแนะนำ
+**ตรวจแล้ว** `bash -n` กับ `python3 -m py_compile` ผ่าน `git diff --check` ผ่าน จำลองติดตั้งครบใน home ชั่วคราวแบบไม่ใช้ root ผ่าน รันจริง `bash tools/defold/setup.sh` แล้ว `bash tools/defold/smoke.sh` ได้ `SMOKE_OK 1.14.2`
+**ยังไม่ได้ตรวจ** ยังไม่ได้ให้ตัวตั้งติดตั้งแพ็กเกจ Java/LuaJIT ผ่าน package manager จริง เพราะเครื่องมี Java 25 แล้วแต่ยังไม่มี `luajit`; ยังไม่ได้ทดสอบบน Ubuntu/dnf/zypper/apk จริง
+**ข้อควรรู้** ค่าเริ่มต้นใหม่คือ `${XDG_DATA_HOME:-$HOME/.local/share}/defold` แต่ยังใช้ `/opt/defold` อัตโนมัติถ้ามี `VERSION` เดิมอยู่ ตั้ง `DEFOLD_DIR` เพื่อบังคับพาธได้
+**งานถัดไป** รัน `bash tools/defold/setup-defold.sh` บน Ubuntu และตรวจเวอร์ชัน/การขอสิทธิ์ติดตั้ง `luajit` ด้วย
+
+— ลายเซ็น: Copilot ผ่าน GitHub Copilot SDK ใน VS Code, 2026-12-24, session `323f12e7-f4da-47b6-bf05-aeecd53c5467`
+
 ### 2026-12-23: บันทึก D019 บน Pixel 11 และปิดแผน D015–D019
 
 **สาขาและ commit ล่าสุด** `defold` ที่ `2c1f49b`

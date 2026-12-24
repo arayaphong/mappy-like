@@ -135,10 +135,39 @@ local function warn_once(self, key)
 	end
 end
 
+-- Keep the original per-panel draw commands for replays. No trap texture is packed.
+local colors = require("mappy.core.constants").colors
+local trap_fill = {
+	colors.kGreen, colors.kBlue, colors.kYellow, colors.kRed,
+	colors.kBlue, colors.kRed, colors.kGreen, colors.kIceWhite,
+}
+local black = { r = 0, g = 0, b = 0 }
+
+local function trap_band(self, x, y, w, h, c)
+	self:quad(x, y, x + w, y + h, atlas.white.x, atlas.white.y, 1, 1,
+		false, false, c.r, c.g, c.b, 255)
+end
+
+local function trap_panel(self, cmd)
+	local x, y = lround(cmd.rel_x * REF_W), lround(cmd.rel_y * REF_H)
+	local frame, w = cmd.frame_index, cmd.frame_w
+	if frame == 10 then
+		trap_band(self, x, y, w, 8, black)
+		return
+	end
+	local rim, fill = colors.kGreen, trap_fill[frame + 1]
+	if frame == 8 then rim, fill = colors.kCyan, colors.kOrange end
+	trap_band(self, x, y, w, 1, rim)
+	trap_band(self, x, y + 1, w, 3, fill)
+	trap_band(self, x, y + 4, w, 1, rim)
+end
+
 function Renderer:images(cmds)
 	for _, cmd in ipairs(cmds) do
 		local img = atlas.images[cmd.image]
-		if not img then
+		if cmd.image == "house/trap_floor" then
+			trap_panel(self, cmd)
+		elseif not img then
 			warn_once(self, "image " .. tostring(cmd.image))
 		else
 			local frame_w = cmd.frame_w or 0

@@ -10,5 +10,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+from PIL import Image
+
 ROOT = Path(__file__).resolve().parents[1]
-sys.exit(subprocess.run(["luajit", str(ROOT / "tests" / "defold_drawlist_check.lua"), str(ROOT)]).returncode)
+with Image.open(ROOT / "assets/house/trap_floor.png") as trap:
+    assert trap.size == (88, 8)
+    reference = trap.convert("RGBA").tobytes()
+sys.exit(subprocess.run(["luajit", str(ROOT / "tests/defold_drawlist_check.lua"), str(ROOT)],
+                        input=reference).returncode)

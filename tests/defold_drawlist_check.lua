@@ -301,6 +301,60 @@ local function check_storage()
 end
 check_storage()
 
+-- The old 88x8 sheet is a test fixture only. Exercise actual vertex colours,
+-- coverage, repeated blink phases, the opening delay and the return to plain floor.
+local function check_trap()
+	local atlas = require "generated.atlas_map"
+	local cam = require("mappy.world.camera").new()
+	local trap = require("mappy.world.trap_floor").new({ column = 6, uy = 80 })
+	local r, mesh, list = Renderer.new(URLS), {}, dc.reusable_draw_list()
+	local sheet = assert(io.read(88 * 8 * 4), "run via tests/check_defold_drawlist.py")
+	local function check_frame(frame)
+		dc.clear(list)
+		trap:emit_draw(list, cam)
+		draw(r, mesh, list, 1)
+		local batch = r.batches.main
+		if frame == nil then
+			assert(batch.count == 0)
+			return
+		end
+		local rows = { [47] = {}, [55] = {} }
+		for i = 0, batch.count - 1, 6 do
+			local p, t, c = i * 3, i * 2, i * 4
+			local x = batch.pos[p + 1]
+			assert(rows[x] and batch.pos[p + 7] == x + 8)
+			assert(batch.uv[t + 1] == atlas.white.x / atlas.width)
+			assert(batch.uv[t + 2] == 1 - atlas.white.y / atlas.height)
+			local rgba = {}
+			for j = 1, 4 do rgba[j] = math.floor(batch.col[c + j] * 255 + 0.5) end
+			for y = batch.pos[p + 2], batch.pos[p + 8] - 1 do
+				rows[x][y - 96] = string.char(unpack(rgba))
+			end
+		end
+		for y = 0, 7 do
+			local start = (y * 88 + frame * 8) * 4 + 1
+			for _, panel in pairs(rows) do
+				local row = (panel[y] or "\0\0\0\0"):rep(8)
+				assert(row == sheet:sub(start, start + 31), "trap colour or coverage at frame " .. frame)
+			end
+		end
+	end
+	check_frame(8)
+	for step = 1, 32 do
+		trap:step()
+		check_frame(math.floor(step / 4) % 8)
+	end
+	trap:redraw()
+	check_frame(8)
+	trap:open()
+	check_frame(10)
+	for _ = 1, 180 do trap:step() end
+	check_frame(10)
+	trap:step()
+	check_frame(nil)
+end
+check_trap()
+
 local PauseMenu = require("mappy.app.pause_menu").PauseMenu
 local renderer, kept = Renderer.new(URLS), {}
 local list = dc.reusable_draw_list()

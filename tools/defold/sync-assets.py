@@ -95,7 +95,7 @@ def apply_house_art(images):
     except (FileNotFoundError, subprocess.CalledProcessError) as exc:
         raise SyncError("Check Node.js and run npm ci --prefix tools/house-svg") from exc
     sheets = json.loads(result.stdout)
-    original = {"door_normal", "door_power", "door_power_open", "trap_floor"}
+    original = {"door_normal", "door_power", "door_power_open"}
     required = {key.split("/")[1] for key in images if key.startswith("house/")} - original
     if set(sheets) != required:
         raise SyncError(f"Unexpected or missing SVG sheets: {sorted(set(sheets) ^ required)}")
@@ -119,7 +119,7 @@ def build():
         raise SyncError(f"Unlisted asset: {min(unexpected)}")
 
     images = {p.relative_to(ASSETS).with_suffix("").as_posix(): Image.open(p).convert("RGBA")
-              for p in image_paths}
+              for p in image_paths if p != ASSETS / "house/trap_floor.png"}
 
     apply_house_art(images)
     pieces = {name: img.size for name, img in images.items()}

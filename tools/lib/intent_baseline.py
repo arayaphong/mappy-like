@@ -1,7 +1,7 @@
 """Shared engine-agnostic Intent-Verification Baseline codec, runner, and differ.
 
 Records and verifies per-step game intent (state + 8 draw layers + sfx) from
-`reimpl/mappy --headless --trace-intent` without SDL rendering, PNG/TTF/WAV
+`tools/defold/mappy-headless --headless --trace-intent` without SDL rendering, PNG/TTF/WAV
 assets, ROMs, or MAME.
 """
 
@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_PROGRAM = ROOT / "reimpl" / "mappy"
+DEFAULT_PROGRAM = ROOT / "tools" / "defold" / "mappy-headless"
 DEFAULT_INTENT_DIR = ROOT / "tests" / "intent"
 MASTERS_DIR = ROOT / "tests" / "masters"
 FORMAT_VERSION = "mappy-intent-v1"
@@ -52,7 +52,7 @@ def build_case_run_spec(case):
     is_special_name_entry = (
         case.get("compare") == "custom"
         and case.get("scenario") == "name-entry"
-        and case.get("checked_by") in ("check_name_entry_pixels", "check_name_entry_credit_pixels")
+        and case.get("setup") == "name-entry"
     )
 
     events = []
@@ -88,11 +88,11 @@ def build_case_run_spec(case):
     else:
         off = int(case.get("master_start", 410))
         extra_cli = []
-        poke_str = str(case.get("reimpl_poke") or "")
+        poke_str = str(case.get("defold_poke") or "")
         inputs_file = MASTERS_DIR / f"{case['scenario']}.inputs"
         raw_lines = list(inputs_file.read_text().splitlines() if inputs_file.exists() else [])
         raw_lines += [str(e) for e in (case.get("extra_inputs") or [])]
-        events = case_lib.translate_master_events_for_reimpl(raw_lines, off)
+        events = case_lib.translate_master_events_for_defold(raw_lines, off)
 
     step_segments = []
     wanted_steps = set()
@@ -128,10 +128,10 @@ def build_case_run_spec(case):
 
 
 def run_case_intent(case, program=DEFAULT_PROGRAM, assets_dir=None):
-    """Run headless reimpl with --trace-intent for the given case dict."""
+    """Run headless defold with --trace-intent for the given case dict."""
     prog = Path(program)
     if not prog.exists():
-        raise IntentError(f"missing binary {prog}; run 'make reimpl' first")
+        raise IntentError(f"missing binary {prog}; run 'make defold' first")
 
     spec = build_case_run_spec(case)
     wanted = spec["wanted_steps"]
@@ -163,7 +163,7 @@ def run_case_intent(case, program=DEFAULT_PROGRAM, assets_dir=None):
         proc = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=180)
         if proc.returncode != 0:
             detail = (proc.stderr.strip() or proc.stdout.strip() or f"exit {proc.returncode}")
-            raise IntentError(f"case {spec['name']}: reimpl failed ({detail})")
+            raise IntentError(f"case {spec['name']}: defold failed ({detail})")
 
         frames = []
         with trace_path.open("r", encoding="utf-8") as fh:

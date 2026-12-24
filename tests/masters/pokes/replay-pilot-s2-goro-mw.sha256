@@ -1,5 +1,5 @@
 # Raster SHA-256 of each frame of a MAME run (288 x 224 0xAARRGGBB, little-endian,
-# unrotated). Regenerate with: python3 tools/replay-check.py tests/masters/replays/pilot-s2-goro-mw.inputs --name pilot-s2-goro-mw --poke 1410:2001=01,2002=79,2004=40,2201=01,2202=57,2204=40 --env-poke '1000:mappy=376,80,-1;999:cat0=344,80,-1'
+# unrotated).
 scenario replays/pilot-s2-goro-mw
 poke 1410:2001=01,2002=79,2004=40,2201=01,2202=57,2204=40
 from 410

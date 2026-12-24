@@ -7,7 +7,7 @@ sources:
   - master scenario: idle (เฟรม 2300-2567)
   - docs/scenarios/idle.md
   - knowledge/logic/mappy-movement-and-trampoline.md
-verify_cmd: python3 tools/pixel-diff.py --program reimpl/mappy --master-start 410 --from 1975 --to 2567
+verify_cmd: python3 tests/check_defold_divergences.py
 updated: 2026-12-01
 ---
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sound-diff: compare when reimpl/ starts and stops each sound with the game's sound commands.
+"""sound-diff: compare when Defold starts and stops each sound with the game's sound commands.
 
     python3 tools/sound-diff.py record NAME [--scenario S] [--from A] [--to B] [--poke F:ADDR=VAL,...]
     python3 tools/sound-diff.py compare NAME [--from A] [--to B] [--master-start M]
@@ -19,7 +19,7 @@ events seen in MAME, like NAME.inputs, not ROM data. The rules that turn writes 
     mailbox that is not playing, or a one-shot the sound CPU ends by itself, and are dropped;
   - frames before 790 (power-on: the RAM test fills the mailboxes) are left out.
 
-`compare` runs reimpl/mappy like tools/pixel-diff.py (step s = frame s + M, the master's own
+`compare` runs tools/defold/mappy-headless like tools/pixel-diff.py (step s = frame s + M, the master's own
 inputs shifted by -M, its cat picks) with --trace-state, turns the sound names of each step
 into the same events (NAMES below) and lists every frame where the two differ. Exit 0 when they
 are the same in --from..--to, 1 when they differ, 2 on an error.
@@ -36,7 +36,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTERS = ROOT / "tests" / "masters"
-DEFAULT_PROGRAM = ROOT / "reimpl" / "mappy"
+DEFAULT_PROGRAM = ROOT / "tools" / "defold" / "mappy-headless"
 WATCH_RANGES = "4040:4056,405E"
 FIRST_FRAME = 790
 
@@ -50,10 +50,10 @@ CHANNELS = {
 }
 # Sounds the game holds and stops itself (the tunes and the microwave beam).
 HELD = {"4042", "404A", "404B", "404D", "404E"}
-# reimpl/ silences everything ("stop_all") when it leaves a game; the game writes nothing then and
+# Defold silences everything ("stop_all") when it leaves a game; the game writes nothing then and
 # lets the name-entry tunes end by themselves, so stop_all is not a stop for those.
 LEFT_TO_END = {"404D", "404E"}
-# reimpl/ sound names -> mailbox. "loop:X" starts and "stop:X" stops the same mailbox as X.
+# Defold sound names -> mailbox. "loop:X" starts and "stop:X" stops the same mailbox as X.
 NAMES = {
     "bgm_story_intro": "4040", "bgm_round_start": "4041", "bgm_main": "4042",
     "bgm_main_hurry": "4042", "bgm_game_over": "4043", "sfx_extra_life": "4044",
@@ -112,7 +112,7 @@ def events_from_names(steps):
                 base, kind = name[5:], "stop"
             addr = NAMES.get(base)
             if addr is None:
-                raise SoundDiffError(f"frame {frame}: no mailbox for reimpl sound {name!r} (add it to NAMES)")
+                raise SoundDiffError(f"frame {frame}: no mailbox for defold sound {name!r} (add it to NAMES)")
             if kind == "start":
                 if addr in HELD and addr in playing:
                     continue
@@ -185,7 +185,7 @@ def master_inputs(scenario, start):
     return "\n".join(lines) + "\n"
 
 
-def run_reimpl(program, steps, start, program_args, input_text, env_poke):
+def run_defold(program, steps, start, program_args, input_text, env_poke):
     with tempfile.TemporaryDirectory(prefix="sound-diff-") as td:
         trace = Path(td) / "trace.jsonl"
         cmd = [str(program), "--headless", str(steps), "--trace-state", str(trace)]
@@ -207,9 +207,9 @@ def run_reimpl(program, steps, start, program_args, input_text, env_poke):
         return steps_out
 
 
-def compare(master_events, reimpl_events, first, last):
+def compare(master_events, defold_events, first, last):
     m = {(f, a, k) for f, a, k in master_events if first <= f <= last}
-    r = {(f, a, k) for f, a, k in reimpl_events if first <= f <= last}
+    r = {(f, a, k) for f, a, k in defold_events if first <= f <= last}
     return sorted(m - r), sorted(r - m), len(m & r)
 
 
@@ -224,18 +224,18 @@ def cmd_compare(args):
     if args.input:
         inputs += Path(args.input).read_text()
     steps = args.to_frame - args.master_start + 1
-    reimpl = events_from_names(run_reimpl(args.program, steps, args.master_start, program_args,
+    defold = events_from_names(run_defold(args.program, steps, args.master_start, program_args,
                                           inputs, args.env_poke))
-    missing, extra, same = compare(master, reimpl, args.from_frame, args.to_frame)
+    missing, extra, same = compare(master, defold, args.from_frame, args.to_frame)
     if not missing and not extra:
         print(f"Matched {same} sound events (frames {args.from_frame}-{args.to_frame}) with {args.name}")
         return 0
     print(f"Sound events differ in frames {args.from_frame}-{args.to_frame} of {args.name}: "
-          f"{len(missing)} only in the game, {len(extra)} only in reimpl, {same} the same")
+          f"{len(missing)} only in the game, {len(extra)} only in defold, {same} the same")
     for f, a, k in missing:
         print(f"  game   {f} ${a} {k} ({CHANNELS.get(a, '?')})")
     for f, a, k in extra:
-        print(f"  reimpl {f} ${a} {k} ({CHANNELS.get(a, '?')})")
+        print(f"  defold {f} ${a} {k} ({CHANNELS.get(a, '?')})")
     return 1
 
 
@@ -248,7 +248,7 @@ def main():
     rec.add_argument("--from", dest="from_frame", type=int, default=0)
     rec.add_argument("--to", dest="to_frame", type=int, required=True)
     rec.add_argument("--poke", action="append", help="as rom-probe --poke (repeatable)")
-    cmp_ = sub.add_parser("compare", help="compare reimpl with tests/masters/NAME.sounds")
+    cmp_ = sub.add_parser("compare", help="compare defold with tests/masters/NAME.sounds")
     cmp_.add_argument("name")
     cmp_.add_argument("--scenario", help="the scenario for the inputs and cat picks (default: NAME)")
     cmp_.add_argument("--program", type=Path, default=DEFAULT_PROGRAM)

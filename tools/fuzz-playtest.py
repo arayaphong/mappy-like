@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""fuzz-playtest: automated gameplay invariant harness for reimpl/mappy.
+"""fuzz-playtest: automated gameplay invariant harness for tools/defold/mappy-headless.
 
-Drives `reimpl/mappy --headless N --trace-state ...` through fixed scenarios (lever scripts
+Drives `tools/defold/mappy-headless --headless N --trace-state ...` through fixed scenarios (lever scripts
 written for the purpose or kept in tests/inputs; nothing is drawn at random), checking
 universal and scenario-specific gameplay invariants without manual playtesting.
 
@@ -27,7 +27,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_PROGRAM = ROOT / "reimpl" / "mappy"
+DEFAULT_PROGRAM = ROOT / "tools" / "defold" / "mappy-headless"
 
 SIM_DT = 1.0 / 60.60606060606061
 FLOOR_UY = (240.0, 208.0, 176.0, 144.0, 112.0, 80.0)
@@ -444,7 +444,7 @@ def scenario_goro_surprise(program):
                 if not any(c.get("surprised") for c in records[i]["cats"])), None)
     # The 90 count starts on the step of the touch; the trace marks Goro surprised from the step
     # after it (Mappy runs a step behind the cats), so he walks 89 marked steps later
-    # (Master(name-entry): touch 3998, walks 4088; reimpl marks 3999-4087).
+    # (Master(name-entry): touch 3998, walks 4088; defold marks 3999-4087).
     if end is None or end - (start - 1) != 90:
         violations.append({"rule": "GORO_SURPRISE_TIME", "step": start,
                            "detail": f"surprised from {start} to {end}, want 90 steps from the touch at {start - 1}"})
@@ -579,7 +579,7 @@ def scenario_goro_no_freeze(program, round_num, steps=2600):
 def scenario_hurry_gosenzo(program):
     # Keep Mappy on Round 18 long enough to hit Hurry-Up #1 (~1200) and Gosenzo Coin (~3800+).
     # Mappy may not bounce a fourth time on red (states.yaml trampoline.bounces 3 -> 4),
-    # so he steps out after the third bounce and back in (same script as check_range_and_assets).
+    # so he steps out after the third bounce and back in.
     inp = (ROOT / "tests" / "inputs" / "round18-stay.inputs").read_text()
     records = run_trace(program, 4700, "play", 18, inp)
     violations = check_universal_invariants(records)
@@ -656,7 +656,7 @@ SCENARIOS = {
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--program", type=Path, default=DEFAULT_PROGRAM,
-                        help="reimpl binary (default: reimpl/mappy)")
+                        help="defold binary (default: tools/defold/mappy-headless)")
     parser.add_argument("--scenario", action="append", choices=sorted(SCENARIOS),
                         help="run specific scenario(s) only (repeatable; default: all)")
     parser.add_argument("--json-out", type=Path,

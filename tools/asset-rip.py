@@ -4,7 +4,7 @@
     python3 tools/asset-rip.py              extract to assets/ and check digests
     python3 tools/asset-rip.py --update     extract and record digests in tests/masters/assets.sha256
 
-Active runtime assets for `reimpl/` are written to grouped folders in `assets/` (the tracked Patrick Hand font is independent of this tool):
+Active runtime assets for `Defold` are written to grouped folders in `assets/` (the tracked Patrick Hand font is independent of this tool):
   sprites/mappy.png          320 x 16 RGBA full Mappy animation sheet (20 frames of 16x16)
   sprites/microwave.png      48 x 32 RGBA microwave wave ($32 over $33) in its 3 colours
   sprites/goro.png           208 x 16 RGBA full Goro (boss cat) sheet (13 frames of 16x16, 10-12 the item bonus)
@@ -880,7 +880,7 @@ def build_bonus_stage_bg(tiles, rgb_list, char_lut, rom_c000):
             vram[u + k] = 0x20
 
     # Trampolines ($BE64 list $D897, drawn by $E278 with the shapes of $DE09): the two posts,
-    # the body (left out: reimpl draws the line) and the row below cleared.
+    # the body (left out: defold draws the line) and the row below cleared.
     shapes = {}
     for kind in range(4):
         q = ((rom_c000[0xDE09 - 0xC000 + kind * 2] << 8) | rom_c000[0xDE09 - 0xC000 + kind * 2 + 1]) - 0xC000

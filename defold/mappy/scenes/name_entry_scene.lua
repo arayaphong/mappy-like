@@ -1,4 +1,4 @@
--- Port of reimpl/src/scenes/name_entry_scene.hpp / name_entry_scene.cpp: after a game over with a
+-- after a game over with a
 -- TOP 5 score the board scrolls in with Goro on its roof, the player picks three initials (lever
 -- through A-Z and '.', button to set each), then the board scrolls away as Goro walks off.
 

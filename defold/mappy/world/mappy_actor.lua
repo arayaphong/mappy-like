@@ -1,4 +1,4 @@
--- Port of reimpl/src/world/mappy_actor.hpp / mappy_actor.cpp: the player actor (floor walk,
+-- the player actor (floor walk,
 -- doors, ledge hops, trampoline dips and rises, ceiling and wall rebounds, landings).
 -- State is the C++ state_name text ("hidden", "on_floor", ...). shaft_idx_ is 0-based.
 

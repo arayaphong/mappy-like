@@ -1,4 +1,4 @@
--- Port of reimpl/src/scenes/top5_scene.hpp / top5_scene.cpp: the TOP 5 table helpers, the
+-- the TOP 5 table helpers, the
 -- board drawing (also used by the name entry) and the attract scene (M.Top5Scene).
 
 local constants = require "mappy.core.constants"

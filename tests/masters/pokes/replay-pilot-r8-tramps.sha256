@@ -1,5 +1,5 @@
 # Raster SHA-256 of each frame of a MAME run (288 x 224 0xAARRGGBB, little-endian,
-# unrotated). Regenerate with: python3 tools/replay-check.py tests/masters/replays/pilot-r8-tramps.inputs --name pilot-r8-tramps --poke 1450:2031=06,2032=01 --env-poke '1040:clear=7,0,0' --skip-bug-e
+# unrotated).
 scenario replays/pilot-r8-tramps
 poke 1450:2031=06,2032=01
 from 410

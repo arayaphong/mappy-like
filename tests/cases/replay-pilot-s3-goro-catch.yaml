@@ -1,4 +1,4 @@
-# A recorded game (tools/replay-check.py)
+# Recorded game input
 name: replay-pilot-s3-goro-catch
 scenario: replays/pilot-s3-goro-catch
 mame_poke:
@@ -6,6 +6,6 @@ mame_poke:
 compare: poke-master
 compared: [410-1409, 1411-1520]
 skip:
-  - {frame: "1410", reason: "เฟรมที่ poke แมว: แมวของ reimpl/ เดินนำหนึ่งสเต็ป จึงวางก่อนหนึ่งสเต็ปและขึ้นจอก่อนหนึ่งเฟรม"}
+  - {frame: "1410", reason: "เฟรมที่ poke แมว: แมวของ Defold เดินนำหนึ่งสเต็ป จึงวางก่อนหนึ่งสเต็ปและขึ้นจอก่อนหนึ่งเฟรม"}
 cat_choices: tests/masters/replay-pilot-s3-goro-catch.cat-choices
-reimpl_poke: "999:cat0=420,240,-1"
+defold_poke: "999:cat0=420,240,-1"

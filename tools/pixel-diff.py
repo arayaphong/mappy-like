@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """pixel-diff: compare a program under test with the MAME master, pixel by pixel.
 
-The main comparator: a reimplementation passes when its frames match the
+The main comparator: a game implementation passes when its frames match the
 master's exactly. This shows exactly where frames differ.
 
     python3 tools/pixel-diff.py --program PROGRAM [--master NAME] [--frames N]

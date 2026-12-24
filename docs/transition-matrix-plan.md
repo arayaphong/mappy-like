@@ -4,13 +4,13 @@
 
 ## เป้าหมาย
 
-สร้างตัววัดความครอบคลุมของการทดสอบฝั่ง `reimpl/` ที่**เชื่อถือได้ตามจริงและโกงตัวเลขไม่ได้** โดยเปลี่ยนจากการเขียนติ๊กคำว่า "มีเทส" ด้วยมือใน Markdown และการวัดแต่คำสั่งฝั่ง ROM (ตัวนับ 5/6) มาเป็นการวัด **State Transitions + Input Guards + เรขาคณิตผังบ้าน (Topology Equivalence Classes)** โดยอัตโนมัติจากรันที่ผ่านการเทียบภาพกับ MAME (`pixel-diff` / `poke-master`) เท่านั้น
+สร้างตัววัดความครอบคลุมของการทดสอบฝั่ง Defold ที่**เชื่อถือได้ตามจริงและโกงตัวเลขไม่ได้** โดยเปลี่ยนจากการเขียนติ๊กคำว่า "มีเทส" ด้วยมือใน Markdown และการวัดแต่คำสั่งฝั่ง ROM (ตัวนับ 5/6) มาเป็นการวัด **State Transitions + Input Guards + เรขาคณิตผังบ้าน (Topology Equivalence Classes)** โดยอัตโนมัติจากรันที่ผ่านการเทียบภาพกับ MAME (`pixel-diff` / `poke-master`) เท่านั้น
 
 ## กฎเหล็ก 3 ข้อของความครอบคลุม
 
 1. **MAME คือ Oracle เดียวที่นับเข้า Coverage:**
    - ช่องใดใน Matrix จะถูกนับว่า `COVERED` ได้ ต้องเกิดจริงภายในช่วงเฟรม `compared` ของเคสใน `tests/cases/*.yaml` ที่ตรวจภาพตรงกับ MAME ทุกพิกเซลแล้วเท่านั้น
-   - ไม่นับเฟรมใน `skip`, ไม่นับการก้าวกระโดดสถานะในสเต็ปที่ `MAPPY_TEST_POKE` ย้ายตำแหน่งหรือเปลี่ยนสถานะตัวละครโดยตรง และไม่นับ semantic/unit test ที่รันเฉพาะ `reimpl/` โดยไม่เทียบ MAME
+   - ไม่นับเฟรมใน `skip`, ไม่นับการก้าวกระโดดสถานะในสเต็ปที่ `MAPPY_TEST_POKE` ย้ายตำแหน่งหรือเปลี่ยนสถานะตัวละครโดยตรง และไม่นับ semantic/unit test ที่รันเฉพาะ Defold โดยไม่เทียบ MAME
 2. **ห้ามเขียนสถานะ Coverage ด้วยมือ:**
    - ไฟล์สเปก `knowledge/maps/transitions.yaml` เก็บเฉพาะนิยามสถานะ กฎความถูกต้อง (`valid` / `impossible` / `active` / `guarded`) และรหัส predicate สำหรับตรวจจาก `--trace-state`
    - เครื่องมือ `tools/transition-matrix.py` เป็นผู้รันสแกนทุกเคสและคำนวณจำนวนครั้งที่พบพร้อมหลักฐาน `case:frame` ออกมาเป็นรายงาน `build/transitions/report.md` และตรวจกับ `tests/cases/coverage/transitions-baseline.txt`

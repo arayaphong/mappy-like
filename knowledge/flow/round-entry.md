@@ -7,7 +7,7 @@ sources:
   - maincpu ROM ($AB5B-$ABF0, $B849-$B93A, $EA7E-$EACD)
   - master scenario: coin-start (เฟรม 1133-1416)
   - knowledge/maps/states.yaml (flow.round_entry, flow.story_intro, flow.roof)
-verify_cmd: python3 tools/pixel-diff.py --master coin-start --program reimpl/mappy --from 1134 --to 1402
+verify_cmd: python3 tests/check_defold_divergences.py
 updated: 2026-12-05
 ---
 
@@ -36,7 +36,7 @@ updated: 2026-12-05
 | 208 | 1341 | ลบป้าย `?`, `$200C = 0`, `x -= $17`, `$1402 = $70`, แมวออกมาเฟรมถัดไป |
 | 270 | 1403 | เริ่มเล่น (Mappy ขยับเฟรมแรกตามคันโยกที่กดค้างไว้) |
 
-## ใน `reimpl/`
+## ใน เกมรุ่นที่บันทึกผล
 
 - `PlayScene` `EntryStage`: `WaitOutside` (33 ขั้น), `WalkAndBounce` (คันโยกซ้าย 50 ขั้น), `PanCamera` (ค้างหนึ่งเฟรมก่อนเลื่อน, ป้าย `?` ขึ้นพร้อมขั้นสุดท้ายของการเลื่อนและเลื่อนตามบ้าน), `QuestionDelay` 21, `DoorFlashDelay` 31 (คลื่นแทรมโพลีนที่เลื่อนมา `entry_wave_sec_`), `TrampolineResetDelay` 31, `PrePlayPause` 62
 - `MappyActor`: ระหว่างทางเข้า (`entry_ledge_enabled_`) แสดงท่าและตำแหน่งของขั้นก่อน (`entry_shown_`) เลื่อนขวา 2 px, กระโดดใช้เฟรม 8 (`$18`) และลอย/โค้งใช้เฟรม 9 (`$19`), แทรมโพลีนที่ใช้ระหว่างทางเป็นสำเนา (`entry_trampolines_`) จึงไม่ยุบในบ้านจริง

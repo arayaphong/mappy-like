@@ -1,4 +1,4 @@
--- Port of reimpl/src/core/draw_commands.hpp: the engine-agnostic draw list one step produces.
+-- the engine-agnostic draw list one step produces.
 -- Snapshot lists own fresh commands. The window can reuse storage until the next clear.
 
 local M = {}

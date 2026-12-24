@@ -1,5 +1,4 @@
--- Port of reimpl/src/app/headless_runner.cpp (and the headless checks of app/cli_options.cpp and
--- main.cpp): runs N fixed steps with no window and writes the state and intent traces.
+-- Runs N fixed steps with no window and writes the state and intent traces.
 --
 -- Every trace line is written field by field in the C++ order and number format (json_out), so
 -- tools/intent-check.py and tools/transition-matrix.py read the same text from both programs.
@@ -25,7 +24,7 @@ local concat = table.concat
 local M = {}
 
 ---------------------------------------------------------------------------------------------------
--- Test pokes (MAPPY_TEST_POKE="STEP:who=A,B,C;..."): see the list in headless_runner.cpp.
+-- Test pokes (MAPPY_TEST_POKE="STEP:who=A,B,C;...") are applied before the matching step.
 
 -- sscanf conversions: each returns the value and the position after it, or nil.
 local function scan_uint(s, pos)
@@ -626,7 +625,7 @@ local function whole_int(s)
 	return tonumber(s)
 end
 
--- The game set up as main.cpp does before run_headless: cat choices, assets, start round and the
+-- The headless game setup: cat choices, assets, start round and the
 -- input script. Also used by the windowed game's still mode (main/game.script). Returns ctx or
 -- nil and the error.
 function M.open_session(opts, start_round)
@@ -695,7 +694,7 @@ end
 -- opts: the run arguments (string values): headless, input, trace_state, trace_intent, scene,
 -- round, cat_choices, assets, poke, substeps, boot_scenes. Returns the exit status and, on failure, the error.
 function M.run(opts)
-	-- app/cli_options.cpp checks.
+	-- Validate command line options.
 	local steps = whole_int(opts.headless)
 	if steps == nil or steps < 1 then
 		return 2, "--headless requires a positive frame count"

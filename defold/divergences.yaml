@@ -1,10 +1,9 @@
-# Intentional differences of the Defold game from the baseline (reimpl/ at tag reimpl-final,
-# which matches the game running in MAME). Read with docs/defold-divergences.md.
+# Defold changes relative to the frozen behavior traces. See docs/defold-divergences.md.
 #
 # Every change to how the Defold game plays, looks or sounds that makes a check differ from the
 # baseline gets one entry here, in the same commit. The checks then know the difference is meant:
 #   tests/check_defold_divergences.py   intent baselines (tests/intent/, 57 cases)
-#   tools/defold/still-diff.py --set    still pictures against reimpl/mappy --dump-frames
+#   tools/defold/still-diff.py --set    still pictures against the approved Defold RGB digests
 # A difference with no entry is a bug, and an entry whose difference is gone fails too.
 #
 # Once the owner accepts an entry, it is locked so it cannot break later (owner's rule: every
@@ -139,10 +138,10 @@ divergences:
     date: 2026-12-24
     title: วาด Patrick Hand แบบลบรอยหยักที่ความละเอียดหน้าต่าง
     why: ให้ขอบอักษรโค้งมนโดยคงตำแหน่งและขนาดข้อความเดิม
-    files: [defold/main/drawlist_renderer.lua, defold/render/mappy.render_script, defold/render/text.vp, defold/render/text.fp, tools/defold/sync-assets.py, reimpl/src/platform/font_cell.hpp]
+    files: [defold/main/drawlist_renderer.lua, defold/render/mappy.render_script, defold/render/text.vp, defold/render/text.fp, tools/defold/sync-assets.py, tools/defold/font_cell.hpp]
     test: tests/check_defold_screen.py
     other: >-
-      Above 1x, both renderers use synthetic bold Patrick Hand with 48x48 coverage per glyph. Defold draws text after D005
+      Above 1x, the renderer uses synthetic bold Patrick Hand with 48x48 coverage per glyph. Defold draws text after D005
       monitor filtering and preserves sprite occlusion with a visibility mask. The 224x288
       reference, game state and timing stay unchanged.
   - id: D021

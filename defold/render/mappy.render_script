@@ -1,6 +1,6 @@
 -- Draws the game's 224x288 picture into a render target of that size (nearest filtering, so every
--- pixel matches the SDL software picture of reimpl/), then scales it into the window, letterboxed
--- like letterbox_viewport() of reimpl/src/main.cpp. With the on-screen controls on, the picture
+-- pixel matches the reference picture), then scales it into the window, letterboxed
+-- to preserve its aspect ratio. With the on-screen controls on, the picture
 -- makes room for them (mappy/support/touch_layout.lua) and they are drawn beside it.
 
 local atlas = require "generated.atlas_map"

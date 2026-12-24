@@ -1,4 +1,3 @@
--- Port of reimpl/src/core/input.hpp and core/control_events.hpp.
 
 local M = {}
 

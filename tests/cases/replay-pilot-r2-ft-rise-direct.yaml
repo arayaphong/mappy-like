@@ -1,4 +1,4 @@
-# A recorded game (tools/replay-check.py)
+# Recorded game input
 name: replay-pilot-r2-ft-rise-direct
 scenario: replays/pilot-r2-ft-rise-direct
 mame_poke:
@@ -8,6 +8,6 @@ mame_poke:
 compare: poke-master
 compared: [410-1955, 1957-2045]
 skip:
-  - {frame: 1956, reason: "เฟรมที่ poke แมว: แมวของ reimpl/ เดินนำหนึ่งสเต็ป จึงวางก่อนหนึ่งสเต็ปและขึ้นจอก่อนหนึ่งเฟรม"}
+  - {frame: 1956, reason: "เฟรมที่ poke แมว: แมวของ Defold เดินนำหนึ่งสเต็ป จึงวางก่อนหนึ่งสเต็ปและขึ้นจอก่อนหนึ่งเฟรม"}
 cat_choices: tests/masters/replay-pilot-r2-ft-rise-direct.cat-choices
-reimpl_poke: "1040:clear=1,0,0;1490:mappy=384,112,-1;1490:tramp=4,3,0;1545:cat2=402.125,208,1"
+defold_poke: "1040:clear=1,0,0;1490:mappy=384,112,-1;1490:tramp=4,3,0;1545:cat2=402.125,208,1"

@@ -1,4 +1,4 @@
--- Port of reimpl/src/scenes/starring_scene.hpp / starring_scene.cpp: the cast introduction.
+-- the cast introduction.
 -- The camera scrolls from the title to "STARRING", the MAPPY logo slides down like a curtain
 -- revealing the cast, wraps to the top, holds, then slides to the how-to house position.
 

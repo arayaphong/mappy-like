@@ -1,4 +1,4 @@
--- Port of reimpl/src/app/game_session.hpp / game_session.cpp: the top-level state machine
+-- the top-level state machine
 -- between the attract sequence, the PUSH START screen, the story, play and the name entry.
 -- Every scene it drives is the full port (the phase 1 stand-ins were removed in phase 4).
 

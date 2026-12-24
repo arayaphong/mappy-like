@@ -1,4 +1,4 @@
--- Port of reimpl/src/world/trap_floor.hpp / trap_floor.cpp: a trap floor of rounds 12-14.
+-- a trap floor of rounds 12-14.
 -- State is one of "armed", "open", "closed" (the C++ state_name text).
 
 local constants = require "mappy.core.constants"

@@ -1,5 +1,5 @@
 # Raster SHA-256 of each frame of a MAME run (288 x 224 0xAARRGGBB, little-endian,
-# unrotated). Regenerate with: python3 tools/replay-check.py tests/masters/replays/pilot-s4-gosenzo-door.inputs --name pilot-s4-gosenzo-door --poke 1445:13B8=01,13B0=FB --poke 1595:13B8=01,13B0=FB --poke 1605:2001=01,2002=79,2004=80,14C0=02,14C1=01,14C2=5E,14C3=00,14C4=80,14C5=00,14CE=E4,14CF=E8,14D7=00,14CA=3C,14CC=00 --env-poke '1034:hurry=5,252,0;1184:hurry=5,252,0;1195:mappy=376,144,-1;1195:gos=350,144,1'
+# unrotated).
 scenario replays/pilot-s4-gosenzo-door
 poke 1445:13B8=01,13B0=FB 1595:13B8=01,13B0=FB 1605:2001=01,2002=79,2004=80,14C0=02,14C1=01,14C2=5E,14C3=00,14C4=80,14C5=00,14CE=E4,14CF=E8,14D7=00,14CA=3C,14CC=00
 from 410

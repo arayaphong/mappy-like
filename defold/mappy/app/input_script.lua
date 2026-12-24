@@ -1,4 +1,4 @@
--- Port of reimpl/src/app/input_script.hpp / input_script.cpp: the timed button script of `--input`.
+-- the timed button script of `--input`.
 -- Lines are "<step> <button> press|release"; '#' starts a comment.
 
 local ce = require "mappy.core.control_events"

@@ -1,4 +1,4 @@
--- Port of reimpl/src/scenes/sprite_test_scene.hpp / sprite_test_scene.cpp: the opening sprite
+-- the opening sprite
 -- parade, timed keyframe sprite lists read from assets/data/boot_sprite_test.tsv.
 
 local constants = require "mappy.core.constants"

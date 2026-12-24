@@ -1,4 +1,4 @@
-# Sub-phase of every write site (docs/reimpl-from-states-plan.md, phase 2.0).
+# Sub-phase of every write site (docs/state-catalog-plan.md, phase 2.0).
 #
 # A write site belongs to the sub-phase of the range that holds its routine
 # entry (the routine tools/write-scan.py assigns to it). Ranges are ROM code

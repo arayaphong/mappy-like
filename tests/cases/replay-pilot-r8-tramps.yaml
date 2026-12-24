@@ -1,4 +1,4 @@
-# A recorded game (tools/replay-check.py)
+# Recorded game input
 name: replay-pilot-r8-tramps
 scenario: replays/pilot-r8-tramps
 mame_poke:
@@ -8,4 +8,4 @@ compared: [410-1766, 1768-2460]
 skip:
   - {frame: "1767", reason: "บั๊ก E: บล็อกมุมหลังคาผิดสีหนึ่งเฟรมระหว่างสร้างบ้าน (ตรวจ raster อัตโนมัติ)"}
 cat_choices: tests/masters/replay-pilot-r8-tramps.cat-choices
-reimpl_poke: "1040:clear=7,0,0"
+defold_poke: "1040:clear=7,0,0"

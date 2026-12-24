@@ -5,4 +5,4 @@ extra_inputs: ["14500 coin1 press", "14504 coin1 release", "15150 start1 press",
 compare: custom
 compared: [15065-15165]
 skip: []
-checked_by: check_name_entry_credit_pixels
+setup: name-entry

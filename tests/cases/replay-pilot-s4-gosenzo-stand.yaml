@@ -1,4 +1,4 @@
-# A recorded game (tools/replay-check.py)
+# Recorded game input
 name: replay-pilot-s4-gosenzo-stand
 scenario: replays/pilot-s4-gosenzo-stand
 mame_poke:
@@ -10,4 +10,4 @@ compared: [410-1634, 1636-1675]
 skip:
   - {frame: "1635", reason: "เฟรมที่ poke เลื่อนจอ"}
 cat_choices: tests/masters/replay-pilot-s4-gosenzo-stand.cat-choices
-reimpl_poke: "1034:hurry=5,252,0;1184:hurry=5,252,0;1225:mappy=212,80,1"
+defold_poke: "1034:hurry=5,252,0;1184:hurry=5,252,0;1225:mappy=212,80,1"

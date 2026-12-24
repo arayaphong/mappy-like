@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dump the data tables of the maincpu ROM (docs/reimpl-from-states-plan.md, phase 1 item 4).
+"""Dump the data tables of the maincpu ROM (docs/state-catalog-plan.md, phase 1 item 4).
 
     python3 tools/rom-tables.py [--out-dir build/probe/tables]
 

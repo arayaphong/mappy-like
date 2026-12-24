@@ -1,4 +1,4 @@
-# A recorded game (tools/replay-check.py)
+# Recorded game input
 name: replay-pilot-r12-floor-trap
 scenario: replays/pilot-r12-floor-trap
 mame_poke:
@@ -9,4 +9,4 @@ compared: [410-1766, 1768-2030]
 skip:
   - {frame: "1767", reason: "บั๊ก E: บล็อกมุมหลังคาผิดสีหนึ่งเฟรมระหว่างสร้างบ้าน (ตรวจ raster อัตโนมัติ)"}
 cat_choices: tests/masters/replay-pilot-r12-floor-trap.cat-choices
-reimpl_poke: "1040:clear=11,0,0;1490:mappy=336,80,-1"
+defold_poke: "1040:clear=11,0,0;1490:mappy=336,80,-1"

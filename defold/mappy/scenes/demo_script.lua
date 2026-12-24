@@ -1,4 +1,4 @@
--- Port of reimpl/src/scenes/demo_script.hpp / demo_script.cpp: the attract demo's lever and
+-- the attract demo's lever and
 -- button script, and its player. Each step holds the lever (or presses the button once) a time.
 
 local constants = require "mappy.core.constants"

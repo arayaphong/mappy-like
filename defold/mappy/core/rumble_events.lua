@@ -1,4 +1,4 @@
--- Port of reimpl/src/core/rumble_events.hpp: controller rumble events of interactive play.
+-- controller rumble events of interactive play.
 -- Kept apart from the sound queues, so traces are not affected.
 
 local M = {}

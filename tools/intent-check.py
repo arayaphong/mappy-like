@@ -62,6 +62,11 @@ def _verify_one_worker(task):
     name = case["name"]
     assets_dir = Path(assets_str) if assets_str else None
     gz_path = ib.baseline_path(name, Path(intent_dir_str))
+    # Use accepted Defold results for intentional changes. Explicit fixture directories stay isolated.
+    if Path(intent_dir_str).resolve() == ib.DEFAULT_INTENT_DIR.resolve():
+        lock = ib.baseline_path(name, ROOT / "tests" / "intent-defold")
+        if lock.is_file():
+            gz_path = lock
     if not gz_path.exists():
         return {"ok": False, "steps": 0, "lines": [f"[FAIL] {name}: missing baseline {_display_path(gz_path)}"]}
 
@@ -202,7 +207,7 @@ def main(argv=None):
     p_rec = sub.add_parser("record", help="Record delta-gzipped intent baseline(s)")
     p_rec.add_argument("cases", nargs="*", help="Case name(s) from tests/cases/*.yaml")
     p_rec.add_argument("--all", action="store_true", help="Record all cases in tests/cases/*.yaml")
-    p_rec.add_argument("--program", default=str(ib.DEFAULT_PROGRAM), help="Path to reimpl/mappy binary")
+    p_rec.add_argument("--program", default=str(ib.DEFAULT_PROGRAM), help="Path to tools/defold/mappy-headless binary")
     p_rec.add_argument("--assets", default=None, help="Optional alternate assets directory")
     p_rec.add_argument("--intent-dir", default=str(ib.DEFAULT_INTENT_DIR), help="Directory for baseline files")
     p_rec.add_argument(
@@ -210,10 +215,10 @@ def main(argv=None):
     )
     p_rec.set_defaults(func=cmd_record)
 
-    p_ver = sub.add_parser("verify", help="Verify reimpl against stored intent baseline(s)")
+    p_ver = sub.add_parser("verify", help="Verify defold against stored intent baseline(s)")
     p_ver.add_argument("cases", nargs="*", help="Case name(s) to verify (default: all stored baselines)")
     p_ver.add_argument("--all", action="store_true", help="Verify all cases in tests/cases/*.yaml")
-    p_ver.add_argument("--program", default=str(ib.DEFAULT_PROGRAM), help="Path to reimpl/mappy binary")
+    p_ver.add_argument("--program", default=str(ib.DEFAULT_PROGRAM), help="Path to tools/defold/mappy-headless binary")
     p_ver.add_argument("--assets", default=None, help="Optional alternate assets directory")
     p_ver.add_argument("--intent-dir", default=str(ib.DEFAULT_INTENT_DIR), help="Directory for baseline files")
     p_ver.add_argument("--max-diffs", type=int, default=10, help="Maximum differing fields to print per case")

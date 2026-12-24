@@ -5,5 +5,5 @@ mame_poke:
 compare: poke-master
 compared: [5520-6311]
 skip: []
-reimpl_poke: "5119:top5=1234560,123,0;5119:top5=200870,3,1"
+defold_poke: "5119:top5=1234560,123,0;5119:top5=200870,3,1"
 cat_choices: tests/masters/idle.cat-choices

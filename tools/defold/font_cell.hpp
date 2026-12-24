@@ -6,7 +6,7 @@
 
 namespace game_font {
 
-// Both renderers place text on an 8-pixel grid. Sample the outlines at higher
+// Defold places text on an 8-pixel grid. Sample the outlines at higher
 // resolution so narrow strokes survive rounding and the baseline stays fixed.
 constexpr int size = 8;
 constexpr int scale = 6;

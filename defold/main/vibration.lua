@@ -4,7 +4,7 @@ local rumble = require "mappy.core.rumble_events"
 
 local M = {}
 
--- The events of one step. Of several, the strongest counts, as in reimpl/src/main.cpp.
+-- The events of one step. Of several, the strongest counts, per simulation step.
 function M.play(events, gamepad)
 	local best = events[1]
 	if best == nil or (not gamepad and not vibrate) then

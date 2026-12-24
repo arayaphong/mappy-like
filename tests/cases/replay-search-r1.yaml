@@ -1,4 +1,4 @@
-# A recorded game (tools/replay-check.py)
+# Recorded game input
 name: replay-search-r1
 scenario: replays/search-r1
 mame_poke: []

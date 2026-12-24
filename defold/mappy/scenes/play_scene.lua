@@ -1,4 +1,4 @@
--- Port of reimpl/src/scenes/play_scene.hpp / play_scene.cpp: the playable game (round entry,
+-- the playable game (round entry,
 -- live play, Hurry-Up and the coin, catches, round clear, game over) and the attract demo (the
 -- same game on round 1 with its own entry, the controls from a DemoScript and a shorter end).
 

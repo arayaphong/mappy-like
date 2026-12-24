@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for reimpl --trace-state, --trace-intent, --record-input and tools/fuzz-playtest.py.
-
-    python3 tests/check_trace_state.py [--program PATH]
-
---program runs the trace checks against another program with reimpl's headless options (the
-Defold port: tools/defold/mappy-headless). --record-input and tools/fuzz-playtest.py belong to
-reimpl/mappy itself and are skipped then.
-"""
+"""Defold headless trace and control tests."""
 
 import argparse
 import json
@@ -20,8 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "lib"))
 import cases as case_lib  # noqa: E402
-REIMPL_BIN = ROOT / "reimpl" / "mappy"
-FUZZ_PLAYTEST = ROOT / "tools" / "fuzz-playtest.py"
+DEFOLD_BIN = ROOT / "tools" / "defold" / "mappy-headless"
 
 failures = []
 
@@ -32,15 +24,15 @@ def check(ok, message):
         failures.append(message)
 
 
-def check_reimpl_trace_state():
-    # Reject --headless with neither --trace-av nor --trace-state.
-    bad = subprocess.run([str(REIMPL_BIN), "--headless", "10"], capture_output=True, text=True, timeout=30)
+def check_defold_trace_state():
+    # Reject --headless with neither --trace-intent nor --trace-state.
+    bad = subprocess.run([str(DEFOLD_BIN), "--headless", "10"], capture_output=True, text=True, timeout=30)
     check(bad.returncode == 2, f"--headless without trace flag returns exit 2 (got {bad.returncode})")
 
     with tempfile.TemporaryDirectory(prefix="trace-state-test-") as td:
         out_path = Path(td) / "state.jsonl"
         proc = subprocess.run(
-            [str(REIMPL_BIN), "--headless", "60", "--scene", "play", "--trace-state", str(out_path)],
+            [str(DEFOLD_BIN), "--headless", "60", "--scene", "play", "--trace-state", str(out_path)],
             capture_output=True, text=True, timeout=30,
         )
         check(proc.returncode == 0, f"--headless 60 --scene play --trace-state succeeds (exit {proc.returncode})")
@@ -58,7 +50,7 @@ def check_reimpl_trace_state():
                   f"JSONL schema contains required telemetry keys (missing={missing})")
 
 
-def check_reimpl_trace_intent():
+def check_defold_trace_intent():
     draw_layers = {
         "bg_images", "bg_doors", "bg_trampolines", "bg_texts",
         "hud_images", "sprites", "fg_images", "fg_texts",
@@ -81,7 +73,7 @@ def check_reimpl_trace_intent():
         state_path = td_path / "state.jsonl"
         proc = subprocess.run(
             [
-                str(REIMPL_BIN),
+                str(DEFOLD_BIN),
                 "--assets", str(media_free_assets),
                 "--headless", "320",
                 "--scene", "play",
@@ -143,53 +135,6 @@ def check_reimpl_trace_intent():
                   f"dual --trace-state + --trace-intent preserves non-empty sfx events (any_sfx={any_sfx})")
 
 
-def check_record_input():
-    # --record-input writes the switches an input script drives back in master frames (step + 410):
-    # replaying a master's inputs gives the same events (the order inside a frame aside).
-    bad = subprocess.run([str(REIMPL_BIN), "--record-input", "/dev/null", "--round", "3"],
-                         capture_output=True, text=True, timeout=30)
-    check(bad.returncode == 2, f"--record-input with --round returns exit 2 (got {bad.returncode})")
-    for name in ("coin-start", "name-entry"):
-        master = ROOT / "tests" / "masters" / f"{name}.inputs"
-        translated = case_lib.translate_master_events_for_reimpl(master.read_text().splitlines(), 410)
-        events = [line.split() for _, line in translated]
-        with tempfile.TemporaryDirectory(prefix="record-input-test-") as td:
-            steps = Path(td) / "steps.txt"
-            steps.write_text("".join(f"{line}\n" for _, line in translated))
-            rec = Path(td) / "rec.inputs"
-            last = max(int(e[0]) for e in events) + 2
-            proc = subprocess.run([str(REIMPL_BIN), "--headless", str(last), "--trace-state", "/dev/null",
-                                   "--input", str(steps), "--record-input", str(rec)],
-                                  capture_output=True, text=True, timeout=120)
-            got = sorted(" ".join(line.split()) for line in rec.read_text().splitlines()
-                         if line.strip() and not line.startswith("#")) if rec.exists() else []
-            want = sorted(f"{int(s) + 410} {b} {a}" for s, b, a in events)
-            check(proc.returncode == 0 and got == want,
-                  f"--record-input gives back translated {name}.inputs ({len(got)}/{len(want)} events)")
-
-
-def check_fuzz_playtest_tool():
-    with tempfile.TemporaryDirectory(prefix="fuzz-test-") as td:
-        report_path = Path(td) / "fuzz.json"
-        proc = subprocess.run(
-            [
-                sys.executable, str(FUZZ_PLAYTEST),
-                "--scenario", "trampoline_break_r1",
-                "--scenario", "goro_no_freeze_r4",
-                "--json-out", str(report_path),
-            ],
-            capture_output=True, text=True, timeout=120,
-        )
-        check(proc.returncode == 0,
-              f"fuzz-playtest passes selected scenarios (exit {proc.returncode})")
-        data = json.loads(report_path.read_text()) if report_path.exists() else {}
-        check(data.get("total_scenarios") == 2 and len(data.get("scenarios", [])) == 2,
-              f"fuzz-playtest JSON report covers 2 scenarios (got {data.get('total_scenarios')})")
-        statuses = {r["name"]: r.get("status") for r in data.get("scenarios", [])}
-        check(statuses.get("goro_no_freeze_r4") == "PASS",
-              f"goro_no_freeze_r4 passes with no known failures listed (got {statuses.get('goro_no_freeze_r4')})")
-
-
 def check_single_player_and_menu_controls():
     with tempfile.TemporaryDirectory(prefix="single-player-ctrl-") as td:
         td_path = Path(td)
@@ -201,7 +146,7 @@ def check_single_player_and_menu_controls():
             flag = "--trace-intent" if trace_intent else "--trace-state"
             env = {**os.environ, **(env_extra or {})}
             proc = subprocess.run(
-                [str(REIMPL_BIN), "--headless", str(frames), "--input", str(inp), flag, str(out), *extra_args],
+                [str(DEFOLD_BIN), "--headless", str(frames), "--input", str(inp), flag, str(out), *extra_args],
                 capture_output=True, text=True, timeout=60, env=env,
             )
             check(proc.returncode == 0, f"control test run succeeds (exit {proc.returncode}, args={extra_args})")
@@ -270,29 +215,19 @@ def check_single_player_and_menu_controls():
 
 
 def main():
-    global REIMPL_BIN
+    global DEFOLD_BIN
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--program", type=Path, default=REIMPL_BIN,
-                    help="program with reimpl's headless options (default: reimpl/mappy)")
+    ap.add_argument("--program", type=Path, default=DEFOLD_BIN,
+                    help="program with defold's headless options (default: tools/defold/mappy-headless)")
     args = ap.parse_args()
-    REIMPL_BIN = args.program.resolve()
-    own_program = REIMPL_BIN == (ROOT / "reimpl" / "mappy").resolve()
-
-    check_reimpl_trace_state()
-    check_reimpl_trace_intent()
-    if own_program:
-        check_record_input()
-    else:
-        print("[skip] --record-input (reimpl/mappy only)")
+    DEFOLD_BIN = args.program.resolve()
+    check_defold_trace_state()
+    check_defold_trace_intent()
     check_single_player_and_menu_controls()
-    if own_program:
-        check_fuzz_playtest_tool()
-    else:
-        print("[skip] tools/fuzz-playtest.py (runs reimpl/mappy)")
     if failures:
         print(f"\nFAILED ({len(failures)} checks)", file=sys.stderr)
         return 1
-    print("\nAll trace-state, record-input and fuzz-playtest harness checks passed.")
+    print("\nAll trace and input checks passed.")
     return 0
 
 

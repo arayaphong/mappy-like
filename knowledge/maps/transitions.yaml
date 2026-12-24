@@ -13,8 +13,8 @@ scope: "Pilot: Mappy + Trampoline + Input Guards"
 layer1_state_machines:
   - id: mappy
     title: "MappyActor state transitions in mansion play"
-    actor_header: "reimpl/src/world/mappy_actor.hpp"
-    enum_name: "State"
+    actor_file: "defold/mappy/world/mappy_actor.lua"
+    state_field: state_
     excluded_states:
       - state: hidden
         reason: "Pre-spawn / non-play state before Mappy enters the mansion"
@@ -325,8 +325,8 @@ layer1_state_machines:
   - id: gosenzo
     suite: 4
     title: "Closed state machine ของเหรียญ Gosenzo (ผูกตรงกับ GosenzoActor::State)"
-    actor_header: reimpl/src/world/gosenzo_actor.hpp
-    enum_name: State
+    actor_file: defold/mappy/world/gosenzo_actor.lua
+    state_field: state_
     states:
       - inactive
       - walk
@@ -401,8 +401,8 @@ layer1_state_machines:
   - id: bell
     suite: 5
     title: "Closed state machine ของระฆัง (ผูกตรงกับ Bell::State)"
-    actor_header: reimpl/src/world/bell.hpp
-    enum_name: State
+    actor_file: defold/mappy/world/bell.lua
+    state_field: state_
     states: [hanging, falling, gone]
     valid_transitions:
       - id: BELL-L1-HANG-TO-FALL
@@ -419,8 +419,8 @@ layer1_state_machines:
   - id: trap_floor
     suite: 5
     title: "Closed state machine ของพื้นกับดัก (ผูกตรงกับ TrapFloor::State)"
-    actor_header: reimpl/src/world/trap_floor.hpp
-    enum_name: State
+    actor_file: defold/mappy/world/trap_floor.lua
+    state_field: state_
     states: [armed, open, closed]
     valid_transitions:
       - id: TRAP-L1-ARMED-TO-OPEN
@@ -437,8 +437,8 @@ layer1_state_machines:
   - id: bonus_phase
     suite: 5
     title: "Closed state machine ของเฟสรอบโบนัส (ผูกตรงกับ BonusRoundScene::Phase)"
-    actor_header: reimpl/src/scenes/bonus_round_scene.hpp
-    enum_name: Phase
+    actor_file: defold/mappy/scenes/bonus_round_scene.lua
+    state_field: phase_
     states: [intro, pre_start, playing, goro_reveal, end_pause, tally]
     valid_transitions:
       - id: BONUS-L1-INTRO-TO-PRESTART
@@ -475,8 +475,10 @@ layer1_state_machines:
   - id: bonus_mappy
     suite: 5
     title: "Closed state machine ของ Mappy ในรอบโบนัส (ผูกตรงกับ BonusRoundScene::MappyState)"
-    actor_header: reimpl/src/scenes/bonus_round_scene.hpp
-    enum_name: MappyState
+    actor_file: defold/mappy/scenes/bonus_round_scene.lua
+    state_field: mappy_state_
+    excluded_states:
+      - {state: on_floor, reason: "D021 landing after bonus_playing, covered by defold_bonus_check.lua"}
     states: [shaft_fall, trampoline_dip, trampoline_rise, ceiling_bounce, leap_arc, wall_rebound]
     valid_transitions:
       - id: BMAPPY-L1-FALL-TO-DIP

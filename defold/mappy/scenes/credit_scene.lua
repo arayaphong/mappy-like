@@ -1,4 +1,4 @@
--- Port of reimpl/src/scenes/credit_scene.hpp / credit_scene.cpp: the "PUSH START BUTTON" screen
+-- the "PUSH START BUTTON" screen
 -- and the player-start countdown.
 
 local event_queue = require "mappy.core.event_queue"

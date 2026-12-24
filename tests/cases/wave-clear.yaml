@@ -4,5 +4,5 @@ mame_poke:
   - "5030:2032=01"
 compare: poke-master
 compared: [5020-6000]
-reimpl_poke: "4620:clear=1,0,0"
+defold_poke: "4620:clear=1,0,0"
 cat_choices: tests/masters/wave-clear.cat-choices

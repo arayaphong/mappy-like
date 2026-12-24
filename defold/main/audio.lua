@@ -1,5 +1,5 @@
 -- The game's sound commands (drain_sfx) on the sound components of generated/audio.go, as
--- dispatch_audio_event of reimpl/src/main.cpp and SdlAudio do:
+-- the recorded event stream specifies:
 --   NAME       plays once (overlapping plays allowed)
 --   loop:NAME  loops until stopped, not started again while it loops
 --   stop:NAME  stops every voice of NAME

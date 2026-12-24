@@ -1,4 +1,4 @@
--- Where the 224x288 picture sits in the window, like letterbox_viewport() of reimpl/src/main.cpp:
+-- Where the 224x288 picture sits in the window, with letterboxing:
 -- as large as fits, centred.
 
 local constants = require "mappy.core.constants"

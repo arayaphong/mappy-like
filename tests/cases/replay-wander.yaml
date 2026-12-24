@@ -1,4 +1,4 @@
-# A recorded game (tools/replay-check.py)
+# Recorded game input
 name: replay-wander
 scenario: replays/wander
 mame_poke: []

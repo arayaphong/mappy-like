@@ -5,7 +5,7 @@
 
 Writes MPNF version 2 records whose rasters are the stored master's images
 (build/master/NAME) and whose PCM is silent, so the comparator can be tested
-over the whole scenario before a reimplementation exists. --input is accepted
+over the whole scenario before a game implementation exists. --input is accepted
 and ignored: the master already contains the effect of its inputs. Frames
 before the master's first recorded frame are black. Faults change one
 frame or the stream:

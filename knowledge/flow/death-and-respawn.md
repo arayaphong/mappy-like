@@ -7,25 +7,25 @@ sources:
   - maincpu ROM ($AB3C-$AC66, $AE16-$AE2C, $AE31-$AF2D, $B038-$B044, $C0EA-$C107, $C228-$C29F)
   - master scenario: coin-start (เฟรม 1575-2999), idle (เฟรม 3766-5264)
   - knowledge/maps/states.yaml (mappy.caught, flow.mode, flow.ready_card, meowky.dir)
-verify_cmd: python3 tools/pixel-diff.py --master coin-start --program reimpl/mappy --master-start 410 --program-arg=--cat-choices --program-arg=tests/masters/coin-start.cat-choices --from 1998 --to 2738
+verify_cmd: python3 tests/check_defold_divergences.py
 updated: 2026-12-06
 ---
 
 # แมวจับ Mappy ฉากตาย และกลับมาเล่น
 
-ตัวเลขเป็นเฟรมของ `coin-start` (แมวจับที่ 1575) เป็นค่าใน RAM; **ภาพที่ MAME แสดงช้ากว่า RAM 1 เฟรม** `reimpl/` เก็บเวลาตาม RAM แล้ววาดแมวและแทรมโพลีนจากสภาพที่เก็บไว้ต้นขั้น (`shown_`) ส่วน Mappy วาดตรงๆ
+ตัวเลขเป็นเฟรมของ `coin-start` (แมวจับที่ 1575) เป็นค่าใน RAM; **ภาพที่ MAME แสดงช้ากว่า RAM 1 เฟรม** เกมรุ่นที่บันทึกผล เก็บเวลาตาม RAM แล้ววาดแมวและแทรมโพลีนจากสภาพที่เก็บไว้ต้นขั้น (`shown_`) ส่วน Mappy วาดตรงๆ
 
 ## 1. แมวจับ (`$C22A–$C276`)
 
 - จับได้เฉพาะ Meowky สถานะ 1–2 (เดิน) หรือ `$0B` ขึ้นไป (โดนประตูดีด); สถานะ 0 (ยืน) ไปเลือกข้างแทน
 - y เต็มพิกเซลต้องเท่ากับ y ของ Mappy และ `x แมว − x Mappy + 4 ≤ 8` (ไม่มีเครื่องหมาย) ตรวจ **ก่อน** ขยับในเฟรมนั้น
-- ใน `reimpl/`: `CatActor::reaches_mappy` ใช้ `floor(wx) − 2 − floor(mappy_wx)` ห่างไม่เกิน 4 และ `floor(uy)` เท่ากัน ตรวจเฉพาะสถานะ Walk
+- ใน เกมรุ่นที่บันทึกผล: `CatActor::reaches_mappy` ใช้ `floor(wx) − 2 − floor(mappy_wx)` ห่างไม่เกิน 4 และ `floor(uy)` เท่ากัน ตรวจเฉพาะสถานะ Walk
 
 ## 2. แมวเลือกข้าง (`$C279–$C29F`, `$C235`)
 
 - **ยืน (สถานะ 0):** ช่องแรก (`$13E1 = 0`) หันหา Mappy (ขวาเมื่อ x ของ Mappy ≥ x ของแมว) ช่องอื่นสุ่มจาก `$13E4` เฉพาะตอนยังไม่มีทิศ
 - **ลอยขึ้นบนแทรมโพลีน (สถานะ 7):** แมว **ทุกช่อง** ที่ y เต็มพิกเซล ≤ y ของ Mappy ในเฟรมเดียวกัน (Mappy ขยับก่อนแมว) หันหา Mappy แล้วออกจากปล่องในเฟรมนั้นโดยไม่ขยับ (`idle` 4272: แมว y 144 Mappy 144) ไม่ได้สุ่ม
-- การสุ่มมีที่เดียวคือข้อแรก `reimpl/` ไม่ต้องมีตัวสุ่มเหมือน MAME; เพื่อเทียบภาพกับ master ให้ `tools/cat-choices.py` อ่านผลการสุ่มจาก MAME (ค่าที่ `$C298` เขียน 8 = ซ้าย, `$C29D` เขียน 2 = ขวา ใน byte 13 ของ `$2230 + $30 × ช่อง` ข้ามช่องแรกและข้ามตอนแมวอยู่สถานะ 7) แล้วส่งให้ `reimpl/mappy --cat-choices FILE` ใช้แทนตัวสุ่ม (ไฟล์ `tests/masters/*.cat-choices` ใช้ในเทสต์เท่านั้น)
+- การสุ่มมีที่เดียวคือข้อแรก เกมรุ่นที่บันทึกผล ไม่ต้องมีตัวสุ่มเหมือน MAME; เพื่อเทียบภาพกับ master ให้ `tools/cat-choices.py` อ่านผลการสุ่มจาก MAME (ค่าที่ `$C298` เขียน 8 = ซ้าย, `$C29D` เขียน 2 = ขวา ใน byte 13 ของ `$2230 + $30 × ช่อง` ข้ามช่องแรกและข้ามตอนแมวอยู่สถานะ 7) แล้วส่งให้ `tools/defold/mappy-headless --cat-choices FILE` ใช้แทนตัวสุ่ม (ไฟล์ `tests/masters/*.cat-choices` ใช้ในเทสต์เท่านั้น)
 
 ## 3. ฉากตาย (`$AE31–$AF2D`)
 

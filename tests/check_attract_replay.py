@@ -22,7 +22,7 @@ FRAME_COUNT = 6311 - 410 + 1
 
 def main():
     if not ib.DEFAULT_PROGRAM.exists():
-        print(f"missing {ib.DEFAULT_PROGRAM}; run `make reimpl` first", file=sys.stderr)
+        print(f"missing {ib.DEFAULT_PROGRAM}; run `make defold` first", file=sys.stderr)
         return 2
 
     try:

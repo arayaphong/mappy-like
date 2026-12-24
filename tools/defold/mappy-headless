@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Program under test for the Defold port: takes the options of `reimpl/mappy --headless`
+"""Defold command line test runner. Parses simulation and trace options
 and runs the test-runner build (defold/build/headless/) in dmengine_headless.
 
     tools/defold/mappy-headless --headless N [--input FILE] [--trace-intent FILE]
         [--trace-state FILE] [--cat-choices FILE] [--assets DIR] [--round N] [--scene NAME]
         [--game-start]
 
-A run starts with the start-up check scenes, as reimpl/mappy does, so its steps count like the
+A run starts with the start-up check scenes, so its steps count like the
 baselines'. The real game has no such scenes and opens on the title (defold/divergences.yaml,
 D001): --game-start starts the run the way the game does.
 
 MAPPY_TEST_POKE and MAPPY_TEST_SUBSTEPS are passed on from the environment. The options go to
 the engine in a run-arguments file (key<TAB>value lines) named by --config=mappy.args_file.
-Exit status: 0 ok, 2 error (as reimpl/mappy). Build first with tools/defold/build.sh.
+Exit status: 0 ok, 2 error. Build first with tools/defold/build.sh.
 With MAPPY_DEFOLD_LUAJIT=1 the same Lua runs in a plain `luajit` instead (no build; for quick
 checks while porting: confirm in the engine before a commit).
 """
@@ -41,10 +41,10 @@ OPTIONS = {
     "--assets": ("assets", "path"),
     "--round": ("round", "int"),
     "--scene": ("scene", "text"),
-    # Unit tests of the Lua support code (tests/check_defold_support.py), not a reimpl option.
+    # Unit tests of the Lua support code (tests/check_defold_support.py).
     "--unit-tests": ("unit_tests", "path"),
     "--unit-out": ("unit_out", "path"),
-    # Pause menu logic check (tests/check_defold_pause.py), not a reimpl option.
+    # Pause menu logic check (tests/check_defold_pause.py).
     "--pause-seq": ("pause_seq", "path"),
     "--pause-out": ("pause_out", "path"),
 }
@@ -100,7 +100,7 @@ def parse(argv):
 
 def main():
     args = parse(sys.argv[1:])
-    # reimpl/mappy finds assets/ next to its own folder; the Defold run uses the repo's assets/.
+    # Use local assets at the project root.
     args.setdefault("assets", str(ROOT / "assets"))
     for env_name, key in (("MAPPY_TEST_POKE", "poke"), ("MAPPY_TEST_SUBSTEPS", "substeps")):
         if env_name in os.environ:

@@ -1,4 +1,4 @@
--- Port of reimpl/src/app/attract_sequence.hpp / attract_sequence.cpp: the attract-mode scenes.
+-- the attract-mode scenes.
 
 local top5_lib = require "mappy.scenes.top5_scene"
 local SpriteTestScene = require "mappy.scenes.sprite_test_scene"

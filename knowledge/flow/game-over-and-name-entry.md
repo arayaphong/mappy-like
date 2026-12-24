@@ -8,7 +8,7 @@ sources:
   - master scenario: game-over (เฟรม 2741-3899)
   - tests/masters/states/name-entry.inputs (poke 1300:2030=00,2037=25), game-over กับ poke 1300:2030=00,2037=18, tests/masters/states/two-player.inputs
   - knowledge/maps/states.yaml (flow.mode, flow.game_over, flow.game_end, flow.player_swap, flow.high_score_insert, flow.name_entry_screen, flow.name_entry, flow.name_entry_end)
-verify_cmd: python3 tools/pixel-diff.py --master game-over --program reimpl/mappy --master-start 410 --program-arg=--cat-choices --program-arg=tests/masters/game-over.cat-choices --from 2741 --to 3899
+verify_cmd: python3 tests/check_defold_divergences.py
 updated: 2026-12-12
 ---
 
@@ -26,7 +26,7 @@ updated: 2026-12-12
 | 3777 | 423 | เพลงจบ: `$1389 = $FF` แมวหยุด จอเหลือ HUD |
 | 3809 | 455 | ไม่ติด TOP 5 → `$1402 = $B0`; 3810 ล้างธงในเกม `$1014` แถบล่างเป็น `CREDIT 0`; หน้าชื่อเกม 3823 |
 
-ฝั่ง `reimpl/`: `PlayScene` `Phase::GameOver`, `CatActor::update_game_over` (ดูเคส `tests/cases/game-over.yaml`)
+ฝั่ง เกมรุ่นที่บันทึกผล: `PlayScene` `Phase::GameOver`, `CatActor::update_game_over` (ดูเคส `tests/cases/game-over.yaml`)
 
 ## 2. ตาราง TOP 5 (`$B95D`)
 
@@ -51,8 +51,8 @@ updated: 2026-12-12
 - **ไม่มีเครดิตเหลือ (`$1372+$1373 = 0`):** ที่ t = 675 ล้างแถวล่างและขึ้น `CREDIT 0` จากนั้น 13 เฟรมจึงเริ่มหน้าชื่อเกม (เช่น `name-entry` 15080 → 15093)
 - **ยังมีเครดิตเหลือ (`$1372+$1373 > 0`):** `$A137` กระโดดไป `$A994` ทันที ข้ามการล้างแถวล่างและการรอ 13 เฟรม (คงคะแนน `1UP` และดอกไม้รอบเดิมไว้โดยยังไม่ขึ้น `CREDIT` ใน 3 เฟรมแรก) แล้วเริ่มฉาก `Credit` เลื่อนเข้าพร้อม `CREDIT N` หลังผ่านไป 5 เฟรมจาก `$B015` (และเปลี่ยนเป็น `1 OR 2 PLAYERS` เมื่อเลื่อนเข้าจนรอปุ่มเริ่มถ้ามี 2 เครดิตขึ้นไป); มีผลแบบเดียวกันเมื่อจบ `Game Over` โดยไม่ติด TOP 5
 
-ฝั่ง `reimpl/`: `NameEntryScene`, `PlayScene::Phase::GameOver`, `CreditScene::enter_from_game_end` และ `GameSession::leave_game` (ดูเคส `tests/cases/name-entry-tail.yaml`, `tests/cases/name-entry-credit.yaml` และ `tests/cases/game-over-credit.yaml`)
+ฝั่ง เกมรุ่นที่บันทึกผล: `NameEntryScene`, `PlayScene::Phase::GameOver`, `CreditScene::enter_from_game_end` และ `GameSession::leave_game` (ดูเคส `tests/cases/name-entry-tail.yaml`, `tests/cases/name-entry-credit.yaml` และ `tests/cases/game-over-credit.yaml`)
 
 ## 5. สลับผู้เล่น (`$AEF9`)
 
-เมื่ออีกคนยังมีชีวิต: `$1402 = $90` เก็บ `$2000–$21DF` ไว้ แล้วนำของอีกคน (`$1800`/`$1A00`) กลับมา สลับ `$1381` (two-player 1869, 2867, 3610) `reimpl/` ยังเล่นคนเดียว
+เมื่ออีกคนยังมีชีวิต: `$1402 = $90` เก็บ `$2000–$21DF` ไว้ แล้วนำของอีกคน (`$1800`/`$1A00`) กลับมา สลับ `$1381` (two-player 1869, 2867, 3610) เกมรุ่นที่บันทึกผล ยังเล่นคนเดียว

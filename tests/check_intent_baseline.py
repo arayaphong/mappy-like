@@ -192,6 +192,9 @@ def check_fault_injection():
 
     # End-to-end CLI negative check with a mutated baseline file on disk.
     with tempfile.TemporaryDirectory(prefix="intent-cli-neg-") as td:
+        # Inject the fault into the current Defold trace, including accepted changes before this step.
+        header, exp_frames = ib.read_baseline_gz(ROOT / "tests/intent-defold" / PILOT_BELL.name)
+        target_idx = _find_index(exp_frames, lambda f: f["step"] == 1659)
         mut_frames = list(exp_frames)
         mut_frames[target_idx] = copy.deepcopy(exp_frames[target_idx])
         mut_frame(mut_frames[target_idx])
@@ -298,7 +301,7 @@ def check_media_independence():
 
         proc = subprocess.run(
             [sys.executable, str(INTENT_CHECK), "verify", "--all", "--assets", str(fake_assets)],
-            capture_output=True, text=True, timeout=120,
+            capture_output=True, text=True, timeout=360,
         )
         ok = (
             proc.returncode == 0

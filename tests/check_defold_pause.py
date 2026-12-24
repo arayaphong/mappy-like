@@ -1,14 +1,7 @@
 #!/usr/bin/env python3
-"""check_defold_pause: the Defold port's pause menu against reimpl's, input for input.
+"""Check menu actions and draw commands against the approved Defold output."""
 
-The pause menu exists only in the windowed game, so no trace covers it. Both sides get the same
-sequence of menu inputs: reimpl's PauseMenu through tools/defold/pause-check.cpp (linked with
-reimpl's objects), the Lua port inside dmengine_headless (defold/test/pause_check.lua). Every
-call's action, open state, selection and overlay draw commands (numbers as %.17g) must match.
-
-    python3 tests/check_defold_pause.py [--no-build]
-"""
-
+import gzip
 import random
 import subprocess
 import sys
@@ -16,9 +9,6 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools" / "defold"))
-import pause_tool  # noqa: E402
-
 WRAPPER = ROOT / "tools" / "defold" / "mappy-headless"
 
 
@@ -39,9 +29,9 @@ def sequence():
 def main():
     if "--no-build" not in sys.argv[1:]:
         subprocess.run(["bash", str(ROOT / "tools" / "defold" / "build.sh")], check=True)
-    exe = pause_tool.build()
     seq = sequence()
-    expect = subprocess.run([str(exe), "logic"], input=seq, check=True, capture_output=True, text=True).stdout
+    with gzip.open(ROOT / "tests/defold-pause.txt.gz", "rt") as fixture:
+        expect = fixture.read()
     with tempfile.TemporaryDirectory(prefix="defold-pause-") as tmp:
         seq_path = Path(tmp) / "seq.txt"
         out = Path(tmp) / "out.txt"
@@ -56,13 +46,13 @@ def main():
     exp_lines, got_lines = expect.splitlines(), got.splitlines()
     for i, (a, b) in enumerate(zip(exp_lines, got_lines)):
         if a != b:
-            print(f"FAIL: line {i + 1} differs\n  C++: {a}\n  Lua: {b}")
+            print(f"FAIL: line {i + 1} differs\n  baseline: {a}\n  Lua: {b}")
             return 1
     if len(exp_lines) != len(got_lines):
-        print(f"FAIL: C++ printed {len(exp_lines)} lines, Lua {len(got_lines)}")
+        print(f"FAIL: baseline printed {len(exp_lines)} lines, Lua {len(got_lines)}")
         return 1
     calls = seq.count("\n")
-    print(f"ok: the pause menu matches reimpl on {calls} calls ({len(exp_lines)} lines: actions, "
+    print(f"ok: the pause menu matches its baseline on {calls} calls ({len(exp_lines)} lines: actions, "
           f"selection and overlay draw commands)")
     return 0
 

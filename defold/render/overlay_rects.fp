@@ -1,5 +1,5 @@
 // The overlay rectangles (pause menu), blended the way SDL's software renderer does it, so the
-// picture matches reimpl/ exactly (SDL_blendfillrect.c, DRAW_MUL truncates):
+// picture matches the reference exactly (SDL_blendfillrect.c, DRAW_MUL truncates):
 //   v = floor(v * (255 - a) / 255) + floor(c * a / 255)
 // A GPU blend rounds instead, hence this pass: texture0 is a copy of the picture so far, and the
 // rectangles (up to 16, in draw order) come as constants from main/drawlist_renderer.lua.

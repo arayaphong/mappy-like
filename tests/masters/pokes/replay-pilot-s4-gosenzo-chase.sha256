@@ -1,5 +1,5 @@
 # Raster SHA-256 of each frame of a MAME run (288 x 224 0xAARRGGBB, little-endian,
-# unrotated). Regenerate with: python3 tools/replay-check.py tests/masters/replays/pilot-s4-gosenzo-chase.inputs --name pilot-s4-gosenzo-chase --poke 1445:13B8=01,13B0=FB --poke 1595:13B8=01,13B0=FB --env-poke '1034:hurry=5,252,0;1184:hurry=5,252,0'
+# unrotated).
 scenario replays/pilot-s4-gosenzo-chase
 poke 1445:13B8=01,13B0=FB 1595:13B8=01,13B0=FB
 from 410

@@ -9,7 +9,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from av_trace import (RASTER_BYTES, RASTER_WIDTH, MameTrace, ReimplTrace, TraceError,
+from av_trace import (RASTER_BYTES, RASTER_WIDTH, MameTrace, ReplayTrace, TraceError,
                       master_sample_tick, master_vblank_tick)
 from master import MASTERS, STORE, Master, MasterError
 
@@ -152,8 +152,8 @@ def compare_stored(master, right, first_frame=None, last_frame=None, master_star
     cmp_last = (master_start + right.frames - 1) if last_frame is None else last_frame
     result = Result(first_frame=cmp_first, last_frame=cmp_last)
     video = hashlib.sha256()
-    for reimpl_frame, raster, _ in right:
-        frame = master_start + reimpl_frame
+    for replay_frame, raster, _ in right:
+        frame = master_start + replay_frame
         if frame < cmp_first or frame > cmp_last:  # outside window: read and header-checked only
             continue
         digest = hashlib.sha256(raster).hexdigest()
@@ -221,7 +221,7 @@ def run_stored(scenario, program, frames=None, store=STORE, directory=MASTERS,
     if not (master.first <= cmp_first <= cmp_last < frames):
         raise MasterError(f"Comparison range {cmp_first}..{cmp_last} must lie within "
                           f"recorded frames {master.first}..{frames - 1}")
-    reimpl_frames = frames - master_start
+    replay_frames = frames - master_start
     if input_file is not None:
         inputs_data = Path(input_file).read_text()  # already in the program's frame numbers
     else:
@@ -229,7 +229,7 @@ def run_stored(scenario, program, frames=None, store=STORE, directory=MASTERS,
     with tempfile.TemporaryDirectory(prefix="pixel-diff-") as directory:
         inputs = Path(directory) / "inputs.txt"
         inputs.write_text(inputs_data)
-        with ReimplTrace(program, reimpl_frames,
+        with ReplayTrace(program, replay_frames,
                          arguments=["--input", str(inputs), *program_args]) as right:
             return compare_stored(master, right, cmp_first, cmp_last, master_start), master
 
@@ -248,9 +248,9 @@ def run_live(program, frames=None, mame=MAME, rom_path=ROOT, first_frame=None, l
     if cmp_first < master_start or not (0 <= cmp_first <= cmp_last < frames):
         raise MasterError(f"Comparison range {cmp_first}..{cmp_last} must lie within "
                           f"{master_start}..{frames - 1}")
-    reimpl_frames = frames - master_start
+    replay_frames = frames - master_start
     with MameTrace(mame, rom_path, frames) as left, \
-            ReimplTrace(program, reimpl_frames, arguments=list(program_args)) as right:
+            ReplayTrace(program, replay_frames, arguments=list(program_args)) as right:
         return compare(left, right, cmp_first, cmp_last, master_start)
 
 

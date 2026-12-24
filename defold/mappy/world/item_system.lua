@@ -1,4 +1,4 @@
--- Port of reimpl/src/world/item_system.hpp / item_system.cpp: the stolen goods, the blinking
+-- the stolen goods, the blinking
 -- partner of a started pair, score signs, pair badges and their sounds.
 
 local constants = require "mappy.core.constants"

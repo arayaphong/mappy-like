@@ -1,4 +1,4 @@
--- Port of reimpl/src/world/bell.hpp / bell.cpp: a bell above an outer shaft (rounds 8-10).
+-- a bell above an outer shaft (rounds 8-10).
 -- State is one of "hanging", "falling", "gone" (the C++ state_name text).
 
 local constants = require "mappy.core.constants"

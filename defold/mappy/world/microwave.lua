@@ -1,4 +1,4 @@
--- Port of reimpl/src/world/microwave.hpp / microwave.cpp: the wave a power door fires and its
+-- the wave a power door fires and its
 -- sweep score sign.
 
 local constants = require "mappy.core.constants"

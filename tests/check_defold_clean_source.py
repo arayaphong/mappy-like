@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
-"""The clean-source rules of reimpl/src applied to the Defold port (docs/defold-port-plan.md, rule 6).
+"""Defold source rules.
 
-1. No hardware terms: the forbidden-word pattern, its allowed literals ("RAM OK", "ROM OK", ...)
-   and the `*_frames` rule of the game layers are read from check_reimpl_clean_source() in
-   tests/check_range_and_assets.py, so both checks stay the same rule. Scanned: every hand-written
-   file of defold/ (Lua, scripts, shaders, project files), and the game layers are
-   defold/mappy/{core,world,scenes}.
+1. Keep hardware terms and frame counters out of gameplay code.
 2. The game logic in defold/mappy/ is plain Lua: no calls into the engine's modules, so that it
    runs unchanged in luajit and dmengine_headless. The one way in for the host is
    mappy/support/files.lua's set_reader.
@@ -31,28 +27,36 @@ ENGINE_CALL = re.compile(r"\b(?:go|msg|sys|render|sound|vmath|resource|buffer|gu
 GOTO = re.compile(r"\bgoto\s+\w+|::\w+::")
 
 
-def extract_call(src, start):
-    """The text of the balanced (...) call that begins at src[start] == '('."""
-    depth = 0
-    for k in range(start, len(src)):
-        if src[k] == "(":
-            depth += 1
-        elif src[k] == ")":
-            depth -= 1
-            if depth == 0:
-                return src[start:k + 1]
-    raise SystemExit("check_defold_clean_source: unbalanced call in check_range_and_assets.py")
+def source_rules():
+    forbidden = re.compile(
+        r"(\b(?:mame|vblank|vblanks|tilemap|tiles?|palettes?|rom|ram|vram|prom|6809|15xx|lfsr|spriteram|cpu|master|arcade)\b"
+        r"|\bdip\s+switch(?:es)?\b"
+        r"|\bpower-on\b"
+        r"|\bstates\.yaml\b"
+        r"|\bknowledge/"
+        r"|\bsprite_slot\b"
+        r"|\b(?:same_frame|take_same_frame_tiles|DoorClock|ChimneyClock|g_attract_hud|stale_score|stale_badges|bg_clip_w|HouseBuild|portrait_to_raw_raster)\b"
+        r"|&\s*0xff\b"
+        r"|\b(?:25344|192000)\b"
+        r"|\battr\s+bit\b"
+        r"|\bram_x\b"
+        r"|\$[0-9A-Fa-f]{2,4}\b"
+        r"|\bmp[x1]_[0-9a-z.]+\b"
+        r"|\b\d+-frame\b"
+        r"|\b\d+\s*frames?\b"
+        r"|\bframes?\s+\d{3,4}\b"
+        r"|\b\d{3,4}-\d{3,4}\b"
+        r"|\(\d{3,4}\+\)"
+        r"|\(\d+f\)"
+        r"|\bpx/frame\b"
+        r"|\bslots?\s+\d+\b"
+        r"|\b(?:kClocksPerFrame|SlotDelta|SpriteSlotState|kGfxOffsets|num_slots_)\b)",
+        re.IGNORECASE,
+    )
+    frame_var = re.compile(r"\b\w+_frames\b")
+    allowed_literals = re.compile(r'"(?:RAM OK|ROM OK|ROM|house/extra_tiles)"')
 
-
-def reimpl_rules():
-    src = (ROOT / "tests" / "check_range_and_assets.py").read_text()
-    body = src[src.index("def check_reimpl_clean_source"):]
-    patterns = {}
-    for name in ("forbidden", "frame_var", "allowed_literals"):
-        at = body.index(f"{name} = re.compile")
-        call = extract_call(body, body.index("(", at))
-        patterns[name] = eval("re.compile" + call, {"re": re})
-    return patterns["forbidden"], patterns["frame_var"], patterns["allowed_literals"]
+    return forbidden, frame_var, allowed_literals
 
 
 def strip_lua_comment(line):
@@ -61,7 +65,7 @@ def strip_lua_comment(line):
 
 
 def main():
-    forbidden, frame_var, allowed = reimpl_rules()
+    forbidden, frame_var, allowed = source_rules()
     files = sorted(p for p in DEFOLD.rglob("*")
                    if p.is_file() and p.suffix in SUFFIXES
                    and not {"build", "generated"} & set(p.relative_to(DEFOLD).parts))

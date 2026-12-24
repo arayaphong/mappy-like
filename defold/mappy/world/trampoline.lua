@@ -1,4 +1,4 @@
--- Port of reimpl/src/world/trampoline.hpp / trampoline.cpp: a trampoline (bounce fatigue
+-- a trampoline (bounce fatigue
 -- green -> blue -> yellow -> red -> torn) and one actor's dip on it (TrampolineDipPath).
 
 local constants = require "mappy.core.constants"

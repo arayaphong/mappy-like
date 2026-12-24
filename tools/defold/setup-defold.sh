@@ -1,5 +1,5 @@
 #!/bin/bash
-# Everything the defold branch needs on a fresh machine, in one command:
+# Everything the Defold project needs on a fresh machine, in one command:
 #   1. tools/defold/setup.sh (Java 25 and the pinned Defold toolchain, unchanged)
 #   2. luajit 2.1, for the quick development runs (MAPPY_DEFOLD_LUAJIT=1 tools/defold/mappy-headless)
 # Usage: bash tools/defold/setup-defold.sh

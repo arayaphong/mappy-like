@@ -1,4 +1,4 @@
-# A recorded game (tools/replay-check.py)
+# Recorded game input
 name: replay-s3-p
 scenario: replays/s3-p
 mame_poke:
@@ -23,4 +23,4 @@ skip:
   - {frame: "1620", reason: "เฟรมที่ poke เลื่อนจอ"}
   - {frame: "1640", reason: "เฟรมที่ poke เลื่อนจอ"}
 cat_choices: tests/masters/replay-s3-p.cat-choices
-reimpl_poke: "1070:mappy=234,144,-1;1090:mappy=245,240,1;1110:mappy=53,80,1;1130:mappy=37,144,1;1150:mappy=378,144,1;1170:mappy=181,176,1;1190:mappy=376,80,1;1210:mappy=170,112,1;1230:mappy=37,240,1"
+defold_poke: "1070:mappy=234,144,-1;1090:mappy=245,240,1;1110:mappy=53,80,1;1130:mappy=37,144,1;1150:mappy=378,144,1;1170:mappy=181,176,1;1190:mappy=376,80,1;1210:mappy=170,112,1;1230:mappy=37,240,1"

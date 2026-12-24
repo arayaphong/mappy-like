@@ -1,4 +1,4 @@
--- Number helpers that give the results of the C++ game (reimpl/) bit for bit.
+-- Number helpers that give the results of the reference traces bit for bit.
 -- Lua numbers are doubles; these stand in for the C++ integer conversions and rounding.
 -- Rules for using them: docs/defold-port-plan.md, section 6.
 

@@ -10,7 +10,7 @@ Coverage plan, phase 0 (docs/coverage-plan.md).
     python3 tools/coverage-report.py report --update-baseline
 
 A case is tests/cases/NAME.yaml: a MAME run (scenario inputs and RAM pokes) and the frames
-of it that reimpl/ is compared with and matches (`compared`). `collect` runs MAME once per
+of it that Defold is compared with and matches (`compared`). `collect` runs MAME once per
 case with tools/mame/probe.lua in trace mode, one trace segment per compared range, each
 written into a named pipe and read as it comes (a trace is gigabytes; nothing is stored).
 From the trace it keeps:
@@ -32,7 +32,7 @@ outcome.
 
 The result goes to tests/cases/coverage/NAME.cov (addresses only, no ROM bytes), with the
 SHA-256 of what decides the run (scenario, pokes, extra inputs, compared frames; not the
-reasons or how reimpl/ is compared) so a changed run is seen as stale. `report` needs the ROM
+reasons or how Defold is compared) so a changed run is seen as stale. `report` needs the ROM
 (mappy.zip) for the code map, not MAME. Denominators: counter 5 counts every write site but
 those counter 4 marks blocked (a DIP change, a failing chip or the cocktail flip); counter 6
 counts both outcomes of every conditional branch with a known target, but those listed in

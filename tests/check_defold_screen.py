@@ -4,7 +4,7 @@ arcade monitor's scan lines and D020 native text, from top to bottom, when a pic
 pixels wide, and plain sprite pixels in smaller windows.
 
 One moment of the game is drawn in windows of several sizes and captured (still-diff.py). The
-224x288 picture (still-diff.py --set compares that one with reimpl/) goes through the same sums as
+224x288 picture (still-diff.py --set checks its RGB digest) goes through the same sums as
 the shader, written here on their own, and every pixel of the window must come out the same, give
 or take a little rounding.
 

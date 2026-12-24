@@ -1,4 +1,4 @@
-# A recorded game (tools/replay-check.py)
+# Recorded game input
 name: replay-pilot-tramp-guards
 scenario: replays/pilot-tramp-guards
 mame_poke: []

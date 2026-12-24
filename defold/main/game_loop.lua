@@ -1,8 +1,8 @@
--- Windowed game: the loop of run_windowed() in reimpl/src/main.cpp on Defold.
+-- Windowed game: the loop of the Defold game.
 -- Fixed 0.0165 s simulation steps from the frame time, keyboard and gamepad (main/controls.lua),
 -- sounds (main/audio.lua), the pause menu (Esc, or Start during play) and the draw list on the
 -- mesh renderer. On a touch screen there are an L-stick, a door and a MENU button
--- (touch/touch.gui_script); touching the picture itself does nothing. reimpl's debug
+-- (touch/touch.gui_script); touching the picture itself does nothing. development
 -- shortcuts (R reset, N/Tab next scene, L attract loop on/off) are left out on purpose; the attract sequence always loops.
 
 local M = {}

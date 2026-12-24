@@ -6,5 +6,5 @@ mame_poke:
 compare: poke-master
 compared: [1290-2383]
 skip: []
-reimpl_poke: "890:hudpoke=25000,0,0"
+defold_poke: "890:hudpoke=25000,0,0"
 cat_choices: tests/masters/name-entry-rank1.cat-choices

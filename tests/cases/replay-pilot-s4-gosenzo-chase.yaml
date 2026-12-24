@@ -1,4 +1,4 @@
-# A recorded game (tools/replay-check.py)
+# Recorded game input
 name: replay-pilot-s4-gosenzo-chase
 scenario: replays/pilot-s4-gosenzo-chase
 mame_poke:
@@ -8,4 +8,4 @@ compare: poke-master
 compared: [410-2238]
 skip: []
 cat_choices: tests/masters/replay-pilot-s4-gosenzo-chase.cat-choices
-reimpl_poke: "1034:hurry=5,252,0;1184:hurry=5,252,0"
+defold_poke: "1034:hurry=5,252,0;1184:hurry=5,252,0"

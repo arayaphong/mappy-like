@@ -1,4 +1,4 @@
--- Port of reimpl/src/scenes/howto_scene.hpp / howto_scene.cpp: the attract-mode how-to tutorial.
+-- the attract-mode how-to tutorial.
 -- A thin director: feeds scripted input, tutorial pauses and overlays into the shared world.
 
 local constants = require "mappy.core.constants"

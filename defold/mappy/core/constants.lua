@@ -1,4 +1,3 @@
--- Port of reimpl/src/core/constants.hpp.
 
 local dc = require "mappy.core.draw_commands"
 

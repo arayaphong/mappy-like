@@ -1,7 +1,5 @@
 /build/
 /tmp/
-/reimpl/mappy
-/reimpl/control-setup
 /third_party/mame/
 /third_party/mame.git/
 /mappy.zip

@@ -1,4 +1,4 @@
--- Port of reimpl/src/app/pause_menu.hpp / pause_menu.cpp: the in-game pause dialog over the frozen
+-- the in-game pause dialog over the frozen
 -- play screen (windowed game only). Items and actions are 0-based numbers as in the C++ enums.
 
 local constants = require "mappy.core.constants"

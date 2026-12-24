@@ -16,15 +16,15 @@ are skipped by tracking each slot's state byte.
 The result is the direction byte the pick writes: $08 at $C298 (left) or $02 at
 $C29D (right), in the Meowky table ($2230 + $30 * slot, byte 13). This watches
 those writes over the scenario's run with its inputs and writes one line per
-pick, `<slot> L|R  # frame N`, the format `reimpl/mappy --cat-choices FILE` reads.
+pick, `<slot> L|R  # frame N`, the format `tools/defold/mappy-headless --cat-choices FILE` reads.
 Tests then hold the cats to the master's picks and compare them frame by frame
 (tools/pixel-diff.py --program-arg=--cat-choices --program-arg=FILE).
 
 With --chaser it also records the chaser's sides, as `0 L|R @STEP  # frame N`: the
-chaser decides from where Mappy is after this frame's lever, which reimpl/ only
+chaser decides from where Mappy is after this frame's lever, which Defold only
 sees a step later (docs/name-entry-play-fixes.md, bug BR). Such a line holds the
 side the chaser takes when it decides on that step (STEP = frame - --master-start - 1,
-the reimpl/ step, counted from 0 at its power-on, that ends on frame N); a step with
+the Defold step, counted from 0 at its power-on, that ends on frame N); a step with
 no line leaves the chaser to its own logic.
 
 With --demo-trace it instead records every cat direction decision needed by the
@@ -62,7 +62,7 @@ def main():
     parser.add_argument("--demo-trace", action="store_true",
                         help="record the complete cat decision trace for the full-house demo")
     parser.add_argument("--master-start", type=int, default=410,
-                        help="master frame of reimpl/'s first step (default 410)")
+                        help="master frame of Defold's first step (default 410)")
     parser.add_argument("--poke", action="append", default=[], metavar="FRAME:ADDR=VAL[,ADDR=VAL]",
                         help="RAM poke for the run, passed to rom-probe watch (repeatable)")
     parser.add_argument("--mame", type=Path, default=ROOT / "tools" / "mame" / "run")

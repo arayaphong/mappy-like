@@ -1,4 +1,4 @@
--- Port of reimpl/src/scenes/title_scene.hpp / title_scene.cpp: "NAMCO PRESENTS.", then the
+-- "NAMCO PRESENTS.", then the
 -- MAPPY logo, then the copyright lines and the NAMCO mark.
 
 local constants = require "mappy.core.constants"

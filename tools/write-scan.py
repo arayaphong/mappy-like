@@ -45,7 +45,7 @@ How it works:
    here is code reached from an entry (vector, task, call or long-jump
    target, routine pointer, jump table) without a call, cut where a task
    resumes after a yield ($D08A, $D093, $A96B).
-6. Readers (docs/reimpl-from-states-plan.md, phase 1 item 2). For each group,
+6. Readers (docs/state-catalog-plan.md, phase 1 item 2). For each group,
    the instructions that read its addresses: statically (an extended or
    direct operand on one of them, or the same n,R field as a write of the
    group in the same routine) and from read logs of the masters (op r on
@@ -314,7 +314,7 @@ def window(romap, preds, site):
 
 
 # ---------------------------------------------------------------------------
-# Readers and drafts (docs/reimpl-from-states-plan.md, phase 1 items 2-3)
+# Readers and drafts (docs/state-catalog-plan.md, phase 1 items 2-3)
 # ---------------------------------------------------------------------------
 
 def reads_memory(ins):

@@ -1,4 +1,4 @@
-# A recorded game (tools/replay-check.py)
+# Recorded game input
 name: replay-pilot-r1-fall-rise-direct
 scenario: replays/pilot-r1-fall-rise-direct
 mame_poke: []

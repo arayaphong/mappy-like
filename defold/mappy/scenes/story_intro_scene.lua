@@ -1,4 +1,4 @@
--- Port of reimpl/src/scenes/story_intro_scene.hpp / story_intro_scene.cpp: the game-start story
+-- the game-start story
 -- parade ("NOW ON TO THE STORY / PLAYER 1  READY!").
 
 local event_queue = require "mappy.core.event_queue"

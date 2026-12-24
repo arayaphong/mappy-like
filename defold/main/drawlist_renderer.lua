@@ -4,7 +4,7 @@
 --   main     mesh: every layer up to fg_texts (alpha blending)
 --   rects    the overlay rectangles, as constants of a full-picture shader pass (Renderer:rects)
 --   overlay  mesh: overlay images and overlay texts (alpha blending)
--- The geometry follows SdlRenderer (reimpl/src/platform/sdl_renderer.cpp) so the pictures match
+-- The geometry follows the reference geometry so the pictures match
 -- pixel for pixel: every edge is lround(rel * 224) or lround(rel * 288), as SDL computes it.
 -- Layer order is the order of render_frame().
 

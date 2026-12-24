@@ -1,4 +1,4 @@
--- Port of reimpl/src/core/hud.hpp / hud.cpp: the score line at the top, the lives / CREDIT line
+-- the score line at the top, the lives / CREDIT line
 -- and the round flags at the bottom, and the one way points are added.
 
 local dc = require "mappy.core.draw_commands"

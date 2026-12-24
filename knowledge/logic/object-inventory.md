@@ -18,7 +18,7 @@ updated: 2026-12-17
 
 # บัญชีวัตถุสำหรับ interaction matrix
 
-เอกสารนี้เป็นบัญชีรายชื่อวัตถุและระบบของเกมสำหรับใช้อ้างอิงตอนออกแบบชุดทดสอบเท่านั้น **ไม่ได้ยืนยันว่าโค้ด `reimpl/` ทำงานถูกหรือมีเคสทดสอบครอบคลุมแล้ว** สถานะความครอบคลุมจริงต้องวัดด้วยเครื่องมืออัตโนมัติจากรันที่เทียบ MAME (master) ผ่านแล้วเท่านั้น ห้ามเขียนติ๊กสถานะในเอกสารด้วยมือ
+เอกสารนี้เป็นบัญชีรายชื่อวัตถุและระบบของเกมสำหรับใช้อ้างอิงตอนออกแบบชุดทดสอบเท่านั้น **ไม่ได้ยืนยันว่าโค้ด เกมรุ่นที่บันทึกผล ทำงานถูกหรือมีเคสทดสอบครอบคลุมแล้ว** สถานะความครอบคลุมจริงต้องวัดด้วยเครื่องมืออัตโนมัติจากรันที่เทียบ MAME (master) ผ่านแล้วเท่านั้น ห้ามเขียนติ๊กสถานะในเอกสารด้วยมือ
 
 ## 1. ตัวละคร
 
@@ -71,7 +71,7 @@ updated: 2026-12-17
 ตรวจเทียบแล้วดังนี้:
 
 - `states.yaml`: ครบทุก `object` ที่ใช้ ได้แก่ `bell`, `bonus`, `door`, `flow`, `goro`, `gosenzo`, `hud`, `item`, `mappy`, `meowky`, `microwave`, `trampoline`, `trap_floor` โดย `flow` และ `hud` ถูกแยกเป็นเวลา/ฉากและตัวนับคะแนน/ชีวิต
-- `reimpl/src/world/`: ครบทุกคลาสที่เป็น actor/system ได้แก่ MappyActor, CatActor (Goro/Meowky), GosenzoActor, Trampoline, Door, ItemSystem, MicrowaveBeam, Bell, TrapFloor, Camera และ MansionLayout ส่วน RoundDifficulty, DemoCatScript และ CatSideScript อยู่ในเงื่อนไขด่าน/อินพุต/ตัวสุ่ม
+- `defold/mappy/world/`: ครบทุกคลาสที่เป็น actor/system ได้แก่ MappyActor, CatActor (Goro/Meowky), GosenzoActor, Trampoline, Door, ItemSystem, MicrowaveBeam, Bell, TrapFloor, Camera และ MansionLayout ส่วน RoundDifficulty, DemoCatScript และ CatSideScript อยู่ในเงื่อนไขด่าน/อินพุต/ตัวสุ่ม
 - ตารางงาน 26 ช่อง: ครบ director, input overrides, Mappy, round clear, viewport, Gosenzo, Meowky, Goro, Goro bonus sign, trampoline, power-door flash, trap floors, microwave, items, bonus objects, trampoline effects, bells/stun signs, 1UP blink, HUD score และ floating score
 
-ข้อสรุปคือบัญชีนี้รวบรวมรายชื่อวัตถุและระบบที่ปรากฏใน ROM และ `states.yaml` ไว้สำหรับอ้างอิงเท่านั้น ไม่ใช่สถานะความถูกต้องของ `reimpl/` และไม่ใช่สถานะความครอบคลุมของการทดสอบ
+ข้อสรุปคือบัญชีนี้รวบรวมรายชื่อวัตถุและระบบที่ปรากฏใน ROM และ `states.yaml` ไว้สำหรับอ้างอิงเท่านั้น ไม่ใช่สถานะความถูกต้องของ เกมรุ่นที่บันทึกผล และไม่ใช่สถานะความครอบคลุมของการทดสอบ

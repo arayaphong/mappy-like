@@ -7,7 +7,7 @@ sources:
   - master scenario: idle (เฟรม 3632-3767)
   - maincpu ROM ($A773-$A80B, $C71C-$C7D5, $DEF1-$DF80, $E068-$E0FF)
   - docs/scenarios/idle.md
-verify_cmd: python3 tools/pixel-diff.py --program reimpl/mappy --master-start 410 --from 3641 --to 3767
+verify_cmd: python3 tests/check_defold_divergences.py
 updated: 2026-12-02
 ---
 

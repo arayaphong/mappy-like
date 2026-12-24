@@ -1,6 +1,5 @@
-// glyph-cells: print the cells of the game font exactly as reimpl draws them.
+// Generate the two Defold glyph atlas sizes.
 //
-// Share the same grid and sampling rules with the SDL renderer.
 //     glyph-cells FONT.ttf FIRST LAST [FIRST LAST ...]
 //
 // For every code point in each half-open range [FIRST, LAST) that the font provides, one line:
@@ -13,7 +12,7 @@
 #include <cstdlib>
 #include <string>
 
-#include "../../reimpl/src/platform/font_cell.hpp"
+#include "font_cell.hpp"
 
 int main(int argc, char** argv) {
     if (argc < 4 || argc % 2 != 0) {
@@ -24,7 +23,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "glyph-cells: TTF_Init failed: %s\n", TTF_GetError());
         return 1;
     }
-    TTF_Font* font = TTF_OpenFont(argv[1], game_font::point_size);  // same size and hinting as reimpl's SdlRenderer
+    TTF_Font* font = TTF_OpenFont(argv[1], game_font::point_size);
     if (!font) {
         std::fprintf(stderr, "glyph-cells: %s: %s\n", argv[1], TTF_GetError());
         return 1;

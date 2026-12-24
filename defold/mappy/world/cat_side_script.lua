@@ -1,4 +1,3 @@
--- Port of reimpl/src/world/cat_side_script.hpp / cat_side_script.cpp.
 --
 -- Side choices for the Meowkies that pick a side at random, from `--cat-choices <path>`, used in
 -- order, one list per slot. A line is "<slot> L|R", or "<slot> L|R @<step>" for the side a cat

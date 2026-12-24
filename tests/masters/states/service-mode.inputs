@@ -1,5 +1,5 @@
 # Test mode with the cabinet's Service Mode switch (task 4.7; owner decision 2: the switch may be
-# pressed in scripts, reimpl/ has no test mode). No RAM poke, no DIP change.
+# pressed in scripts, Defold has no test mode). No RAM poke, no DIP change.
 #   1          switch on at power-on: ROM/RAM tests, then the service loop ($F916) from about 900
 #   950-1200   scroll test: P1 right (stays at $FF), P1 left down to 0
 #   1250       bookkeeping display: the service coin with the P1 button

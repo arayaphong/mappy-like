@@ -1,4 +1,3 @@
--- Port of reimpl/src/world/round_difficulty.hpp / round_difficulty.cpp.
 
 local constants = require "mappy.core.constants"
 local numeric = require "mappy.support.numeric"

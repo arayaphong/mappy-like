@@ -6,7 +6,7 @@ local source directory), so this tool makes the derived files the Defold project
 
     defold/generated/atlas.png       every image of assets/{sprites,house,ui} packed on one texture,
                                      a white block, 8x8 reference cells and 48x48 coverage masks per glyph
-                                     of assets/fonts/PatrickHand-Regular.ttf, drawn by SDL_ttf like reimpl does
+                                     of assets/fonts/PatrickHand-Regular.ttf, drawn by SDL_ttf
                                      (tools/defold/glyph-cells.cpp)
     defold/generated/atlas_map.lua   where each image and glyph sits on atlas.png
     defold/generated/audio/*.wav     copies of assets/audio/*.wav
@@ -47,7 +47,7 @@ IMAGE_DIRS = ("sprites", "house", "ui")
 AUDIO_DIR = ASSETS / "audio"
 FONT = runtime_assets.FONT
 GLYPH_TOOL_SRC = ROOT / "tools" / "defold" / "glyph-cells.cpp"
-GLYPH_HEADER = ROOT / "reimpl/src/platform/font_cell.hpp"
+GLYPH_HEADER = ROOT / "tools/defold/font_cell.hpp"
 GLYPH = 8  # fixed grid shared with the SDL renderer
 FONT_SCALE = 6
 PAD = 2            # empty pixels around every packed piece, so nearest sampling never bleeds
@@ -74,13 +74,12 @@ def glyph_tool():
                        check=True, capture_output=True, text=True)
     except (OSError, subprocess.CalledProcessError) as exc:
         detail = getattr(exc, "stderr", "") or str(exc)
-        raise SyncError(f"cannot build {GLYPH_TOOL_SRC.relative_to(ROOT)} (needs g++ and SDL2_ttf, "
-                        f"as for make reimpl):\n{detail}")
+        raise SyncError(f"cannot build {GLYPH_TOOL_SRC.relative_to(ROOT)} (needs g++ and SDL2_ttf):\n{detail}")
     return exe
 
 
 def collect_glyphs():
-    # The cells come from SDL_ttf itself (see glyph-cells.cpp), so they match reimpl pixel for pixel.
+    # The cells come from SDL_ttf itself (see glyph-cells.cpp).
     ranges = [str(v) for r in GLYPH_RANGES for v in r]
     try:
         out = subprocess.run([str(glyph_tool()), str(FONT)] + ranges, check=True,

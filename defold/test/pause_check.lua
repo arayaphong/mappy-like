@@ -1,5 +1,5 @@
 -- The pause menu (mappy.app.pause_menu) driven by a sequence of inputs, printed in the format of
--- tools/defold/pause-check.cpp "logic", so tests/check_defold_pause.py can compare it with C++.
+-- tests/defold-pause.txt.gz for tests/check_defold_pause.py.
 
 local pause_lib = require "mappy.app.pause_menu"
 local dc = require "mappy.core.draw_commands"

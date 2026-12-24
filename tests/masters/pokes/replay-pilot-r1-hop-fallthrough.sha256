@@ -1,5 +1,5 @@
 # Raster SHA-256 of each frame of a MAME run (288 x 224 0xAARRGGBB, little-endian,
-# unrotated). Regenerate with: python3 tools/replay-check.py tests/masters/replays/pilot-r1-hop-fallthrough.inputs --name pilot-r1-hop-fallthrough --poke 1410:20A0=01,20A1=0A,20A2=02 --env-poke '1000:tramp=3,3,0'
+# unrotated).
 scenario replays/pilot-r1-hop-fallthrough
 poke 1410:20A0=01,20A1=0A,20A2=02
 from 410

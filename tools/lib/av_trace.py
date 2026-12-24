@@ -1,4 +1,4 @@
-"""Stream raster and PCM frames from a fresh MAME or reimpl process.
+"""Stream raster and PCM frames from a fresh MAME or replay process.
 
 Both write MPNF version 2 records, all little-endian: a 40-byte header (magic
 "MPNF", u32 version 2, u64 frame, u64 raster tick, u64 tick of PCM sample 0,
@@ -11,8 +11,7 @@ from VBlank n - 1, tick 25,344 n. The reader checks every header field against
 the frame's arrival order; it never shifts frames.
 
 MAME runs tools/mame/trace.lua and is read through a FIFO the reader creates.
-The program under test (reimpl) runs as `PROGRAM --headless N --trace-av` from
-cold boot with every button released and writes the records to stdout.
+Test replay streams use the same record format.
 
 Every reader exposes only the raster and PCM. Every buffer is allocated once,
 so memory does not grow with the number of frames.
@@ -146,40 +145,20 @@ class _ProcessTrace:
         return f"{note}; stderr: {message}" if message else note
 
 
-class ReimplTrace(_ProcessTrace):
-    """Stream frames from `PROGRAM --headless N`:
-    - `reimpl/mappy` runs with `--dump-frames` (raw upright 224x288 ARGB8888 portrait frames)
-      and this test-tool adapter rotates them 90 deg CCW to MAME's 288x224 raster layout.
-    - Stand-in programs (`master-replay.py` wrappers) run with `--trace-av` (MPNF v2 records).
-    """
+class ReplayTrace(_ProcessTrace):
+    """Read the MPNF stream of a replay fixture."""
 
-    def __init__(self, program, frames, name="reimpl", arguments=()):
+    def __init__(self, program, frames, name="replay", arguments=()):
         if frames < 1:
             raise ValueError("frames must be positive")
         self.name = name
         self.frames = frames
         prog_path = Path(program)
-        self._upright_frames = prog_path.name == "mappy"
-        flag = "--dump-frames" if self._upright_frames else "--trace-av"
-        self.command = [str(prog_path), "--headless", str(frames), flag, *arguments]
+        self.command = [str(prog_path), "--headless", str(frames), "--trace-av", *arguments]
         self._buffers()
-        if self._upright_frames:
-            self._upright_buf = bytearray(RASTER_BYTES)
         self._process = None
         self._stderr = None
         self._stream = None
-
-    def __iter__(self):
-        if not self._upright_frames:
-            yield from super().__iter__()
-            return
-        from PIL import Image
-        for frame in range(self.first, self.frames):
-            self._fill(self._upright_buf, frame, "upright frame")
-            img = Image.frombuffer("RGBA", (RASTER_HEIGHT, RASTER_WIDTH), self._upright_buf, "raw", "RGBA", 0, 1)
-            rotated = img.transpose(Image.Transpose.ROTATE_90)
-            self.raster[:] = rotated.tobytes()
-            yield frame, self.raster, self.pcm
 
     def __enter__(self):
         # stderr goes to a file so a chatty process can never block on a full pipe.

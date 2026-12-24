@@ -1,4 +1,4 @@
--- Port of reimpl/src/world/camera.hpp: the horizontal follow camera for the 480-px mansion seen
+-- the horizontal follow camera for the 480-px mansion seen
 -- through the 224-px picture. scroll_px stays at target_wx - 104 within [1, max_scroll_px].
 
 local constants = require "mappy.core.constants"
@@ -79,7 +79,7 @@ function Camera:set_scroll(scroll_px)
 	self.player_column_shift_px_ = 0.0
 end
 
--- See camera.hpp for the follow rules (stops, the player's own column).
+-- Follow rules (stops, the player's own column).
 function Camera:follow(target_wx)
 	if self.locked_ then
 		return

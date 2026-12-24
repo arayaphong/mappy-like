@@ -1,4 +1,4 @@
-# A recorded game (tools/replay-check.py)
+# Recorded game input
 name: replay-pilot-r1-caught-shaft
 scenario: replays/pilot-r1-caught-shaft
 mame_poke: []

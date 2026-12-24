@@ -38,7 +38,7 @@ SPEC_PATH = ROOT / "knowledge" / "maps" / "transitions.yaml"
 BASELINE_PATH = ROOT / "tests" / "cases" / "coverage" / "transitions-baseline.txt"
 DEFAULT_REPORT = ROOT / "build" / "transitions" / "report.md"
 CACHE_DIR = ROOT / "build" / "transitions" / "cache"
-DEFAULT_PROGRAM = ROOT / "reimpl" / "mappy"
+DEFAULT_PROGRAM = ROOT / "tools" / "defold" / "mappy-headless"
 MASTERS_DIR = ROOT / "tests" / "masters"
 
 # Custom cases that do not boot from power-on in mansion play are excluded from cold-boot tracing.
@@ -49,28 +49,11 @@ class MatrixError(Exception):
     pass
 
 
-def camel_to_snake(name):
-    s1 = re.sub(r"(.)([A-Z][a-z]+)", r"\1_\2", name)
-    return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", s1).lower()
-
-
-def parse_cpp_enum_states(header_path, enum_name):
-    """Extract enum class values from a C++ header and convert CamelCase to snake_case."""
-    text = header_path.read_text()
-    pattern = rf"enum\s+class\s+{re.escape(enum_name)}\s*\{{([^}}]+)\}}"
-    m = re.search(pattern, text, re.DOTALL)
-    if not m:
-        raise MatrixError(f"{header_path}: enum class {enum_name} not found")
-    states = []
-    for raw_line in m.group(1).splitlines():
-        line = raw_line.split("//", 1)[0].strip()
-        if not line:
-            continue
-        for part in line.split(","):
-            token = part.split("=", 1)[0].strip()
-            if token:
-                states.append(camel_to_snake(token))
-    return states
+def lua_states(path, field):
+    """Literal state assignments in the Defold actor, including its initial state."""
+    source = re.sub(r"--[^\n]*", "", path.read_text())
+    names = re.findall(rf"""\b{re.escape(field)}\s*=\s*["'](\w+)["']""", source)
+    return {name.removeprefix("bonus_") if field == "phase_" else name for name in names}
 
 
 def load_spec(path=SPEC_PATH):
@@ -91,19 +74,18 @@ def load_spec(path=SPEC_PATH):
             raise MatrixError(f"state machine {sm_id}: states must be unique and >= 2")
         state_set = set(states)
 
-        if sm.get("actor_header") and sm.get("enum_name"):
-            hdr = ROOT / sm["actor_header"]
-            cpp_states = set(parse_cpp_enum_states(hdr, sm["enum_name"]))
+        if "actor_file" in sm:
+            states_in_code = lua_states(ROOT / sm["actor_file"], sm["state_field"])
             excluded = {e["state"] for e in (sm.get("excluded_states") or [])}
-            unknown_excl = excluded - cpp_states
+            unknown_excl = excluded - states_in_code
             if unknown_excl:
-                raise MatrixError(f"{sm_id}: excluded_states not in C++ enum: {sorted(unknown_excl)}")
-            expected = cpp_states - excluded
+                raise MatrixError(f"{sm_id}: excluded_states not in Lua source: {sorted(unknown_excl)}")
+            expected = states_in_code - excluded
             if state_set != expected:
                 missing = sorted(expected - state_set)
                 extra = sorted(state_set - expected)
                 raise MatrixError(
-                    f"{sm_id}: states out of sync with {sm['actor_header']}::{sm['enum_name']} "
+                    f"{sm_id}: states out of sync with {sm['actor_file']}::{sm['state_field']} "
                     f"(missing={missing}, extra={extra})"
                 )
 
@@ -143,12 +125,12 @@ def load_spec(path=SPEC_PATH):
     return data
 
 
-def parse_poke_steps(reimpl_poke):
-    """Return set of reimpl step indices that inject test pokes (plus step-1 for pre-picture pokes)."""
+def parse_poke_steps(defold_poke):
+    """Return set of defold step indices that inject test pokes (plus step-1 for pre-picture pokes)."""
     steps = set()
-    if not reimpl_poke:
+    if not defold_poke:
         return steps
-    for item in str(reimpl_poke).split(";"):
+    for item in str(defold_poke).split(";"):
         item = item.strip()
         if not item or ":" not in item:
             continue
@@ -1152,14 +1134,14 @@ def run_case_analysis(case, program, spec, spec_hash, prog_hash, use_cache=True)
     if total_steps <= 1:
         return None
 
-    poke_str = str(case.get("reimpl_poke") or "")
+    poke_str = str(case.get("defold_poke") or "")
     cat_rel = case.get("cat_choices") or ""
     cat_hash = file_sha256(ROOT / cat_rel) if cat_rel and (ROOT / cat_rel).exists() else ""
 
     cache_key_obj = {
         "case": name,
         "run_key": case["run_key"],
-        "reimpl_poke": poke_str,
+        "defold_poke": poke_str,
         "cat_hash": cat_hash,
         "master_start": off,
         "prog_hash": prog_hash,
@@ -1174,11 +1156,11 @@ def run_case_analysis(case, program, spec, spec_hash, prog_hash, use_cache=True)
 
     step_inputs = build_step_inputs(case, total_steps)
 
-    # Build the shifted input script file for headless reimpl:
+    # Build the shifted input script file for headless defold:
     inputs_file = MASTERS_DIR / f"{case['scenario']}.inputs"
     raw_lines = list(inputs_file.read_text().splitlines() if inputs_file.exists() else [])
     raw_lines += list(case.get("extra_inputs") or [])
-    events = case_lib.translate_master_events_for_reimpl(raw_lines, off)
+    events = case_lib.translate_master_events_for_defold(raw_lines, off)
 
     with tempfile.TemporaryDirectory(prefix=f"tm-{name}-") as tmp:
         tmp_dir = Path(tmp)
@@ -1199,7 +1181,7 @@ def run_case_analysis(case, program, spec, spec_hash, prog_hash, use_cache=True)
 
         proc = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=180)
         if proc.returncode != 0:
-            raise MatrixError(f"case {name}: reimpl failed (exit {proc.returncode}): {proc.stderr.strip()}")
+            raise MatrixError(f"case {name}: defold failed (exit {proc.returncode}): {proc.stderr.strip()}")
 
         states = [json.loads(line) for line in trace_path.read_text().splitlines() if line.strip()]
 
@@ -1219,7 +1201,7 @@ def run_case_analysis(case, program, spec, spec_hash, prog_hash, use_cache=True)
 
 def aggregate_results(case_names, program, spec, use_cache=True):
     if not program.exists():
-        raise MatrixError(f"missing binary {program}; run 'make reimpl' first")
+        raise MatrixError(f"missing binary {program}; run 'make defold' first")
     spec_hash = hashlib.sha256(SPEC_PATH.read_bytes()).hexdigest()
     prog_hash = file_sha256(program)
     cases = case_lib.load_cases(case_names)

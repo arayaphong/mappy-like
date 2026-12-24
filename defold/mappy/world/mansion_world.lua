@@ -1,4 +1,4 @@
--- Port of reimpl/src/world/mansion_world.hpp / mansion_world.cpp: the shared mansion simulation
+-- the shared mansion simulation
 -- (layout, camera, Mappy, cats, coin, doors, trampolines, wave, items, bells, trap floors, HUD)
 -- and its draw order. Lists are 1-based; door and cat indices given to and returned from
 -- methods are 0-based as in C++ (spawn_cat returns the C++ index).

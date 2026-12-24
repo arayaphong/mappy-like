@@ -1,4 +1,4 @@
--- Port of reimpl/src/scenes/boot_self_test_scene.hpp / boot_self_test_scene.cpp: the pretend
+-- the pretend
 -- self test and settings summary on the character grid, then the score header.
 
 local constants = require "mappy.core.constants"

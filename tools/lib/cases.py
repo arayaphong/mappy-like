@@ -1,24 +1,8 @@
-"""Test cases compared with the MAME master: tests/cases/NAME.yaml (docs/coverage-plan.md).
-
-A case is one MAME run (its scenario's inputs, extra inputs and RAM pokes) and the frames of
-it that reimpl/ is compared with and matches (`compared`). Its `compare` field says how:
-
-- pixel-diff: tools/pixel-diff.py against the stored master tests/masters/SCENARIO.sha256,
-  one call per compared range, reimpl/ frame 0 at master frame `master_start` (default 410);
-- poke-master: tools/poke-master.py compare against tests/masters/pokes/NAME.sha256 with the
-  case's reimpl_poke (MAPPY_TEST_POKE) and cat picks, the frames between compared ranges skipped;
-- custom: a check function of its own (`checked_by`, in tests/check_range_and_assets.py), for
-  runs that need more set-up than these two.
-
-tests/check_range_and_assets.py runs every pixel-diff and poke-master case (check_cases), and
-tools/coverage-report.py measures what the cases run on MAME.
-"""
+"""Recorded input ranges shared by Defold traces and coverage tools."""
 
 import hashlib
 import json
 import re
-import subprocess
-import sys
 from pathlib import Path
 
 import yaml
@@ -46,8 +30,8 @@ def parse_range(text):
     return a, b
 
 
-def translate_master_events_for_reimpl(raw_lines, master_start=410):
-    """Translate MAME master input lines for Free Play reimpl/mappy.
+def translate_master_events_for_defold(raw_lines, master_start=410):
+    """Translate MAME master input lines for Free Play tools/defold/mappy-headless.
 
     Maps only the first coin1 press and its matching release to start1 so
     Attract -> CreditScene happens on the same step, and drops all later
@@ -121,8 +105,8 @@ def load_case(path):
         raise CaseError(f"{path}: name {data['name']!r} is not the file name")
     if data["compare"] not in COMPARES:
         raise CaseError(f"{path}: compare must be one of {', '.join(COMPARES)}")
-    if data["compare"] == "custom" and not data.get("checked_by"):
-        raise CaseError(f"{path}: a custom case names its check function in checked_by")
+    if data["compare"] == "custom" and data.get("setup") != "name-entry":
+        raise CaseError(f"{path}: unknown custom setup")
     data["segments"] = segments_of(data["compared"])
     if not data["segments"]:
         raise CaseError(f"{path}: compared is empty")
@@ -151,47 +135,6 @@ def load_cases(names=None):
             raise CaseError(f"no case {', '.join(sorted(unknown))} in tests/cases")
         paths = [p for p in paths if p.stem in wanted]
     return [load_case(p) for p in paths]
-
-
-def _first_line(proc):
-    out = (proc.stderr.strip() or proc.stdout.strip()).splitlines()
-    return out[0] if out else f"exit {proc.returncode}"
-
-
-def compare(case, program):
-    """Run a pixel-diff or poke-master case against program; [(ok, message)] (one per call)."""
-    name = case["name"]
-    cat = case.get("cat_choices")
-    if case["compare"] == "pixel-diff":
-        results = []
-        for a, b in case["segments"]:
-            cmd = [sys.executable, str(ROOT / "tools" / "pixel-diff.py"), "--program", str(program),
-                   "--master", case["scenario"], "--master-start", str(case["master_start"]),
-                   "--from", str(a), "--to", str(b)]
-            if cat:
-                cmd += ["--program-arg=--cat-choices", f"--program-arg={ROOT / cat}"]
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
-            line = _first_line(proc)
-            n = b - a + 1
-            ok = proc.returncode == 0 and f"Matched {n} frames (frames {a}-{b}) with master {case['scenario']}" in line
-            results.append((ok, f"case {name}: reimpl/mappy matches master {case['scenario']} {a}-{b}: {line[:90]}"))
-        return results
-    if case["compare"] == "poke-master":
-        first, last = case["segments"][0][0], case["segments"][-1][1]
-        skip = sorted(gaps(case["segments"]))
-        n = sum(b - a + 1 for a, b in case["segments"])
-        cmd = [sys.executable, str(ROOT / "tools" / "poke-master.py"), "compare", name, "--program", str(program),
-               "--master-start", str(case["master_start"]), "--from", str(first), "--to", str(last),
-               "--skip", ",".join(str(f) for f in skip)]
-        if case.get("reimpl_poke"):
-            cmd += ["--env-poke", case["reimpl_poke"]]
-        if cat:
-            cmd += ["--cat-choices", str(ROOT / cat)]
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
-        line = _first_line(proc)
-        ok = proc.returncode == 0 and line.startswith(f"Matched {n} frames")
-        return [(ok, f"case {name}: reimpl/mappy matches poke run {name} ({case.get('reimpl_poke', '')}): {line[:120]}")]
-    raise CaseError(f"case {name} is checked by {case['checked_by']}, not here")
 
 
 def poke_header(name):

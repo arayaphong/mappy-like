@@ -1,4 +1,3 @@
--- Port of reimpl/src/world/mansion_layout.hpp / mansion_layout.cpp.
 -- Lists in a layout are 1-based Lua arrays; ids and indices stored in them (shaft.id,
 -- layout.entry_shaft, item_type, pair_id) stay 0-based as in C++.
 
@@ -313,7 +312,7 @@ do
 	end
 end
 
--- Floor map of each house, rows 6, 10, ..., 26 (see mansion_layout.cpp for the legend).
+-- Floor map of each house, rows 6, 10, ..., 26.
 local kHouseA = {
 	"j###=#####=######=###=####*...x####=###=######=#####=###j...",
 	"....x#####=######*...x######=######*...x######=#####*.......",

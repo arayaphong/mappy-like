@@ -1,4 +1,3 @@
--- Port of reimpl/src/core/scene.hpp.
 --
 -- A scene is a table with the methods of the C++ Scene interface:
 --   scene:name(), scene:reset(), scene:advance(dt_sec) -> leftover seconds,

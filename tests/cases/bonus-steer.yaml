@@ -5,5 +5,5 @@ mame_poke:
 compare: poke-master
 compared: [2118-2460]
 skip: []
-reimpl_poke: "1040:clear=2,0,0"
+defold_poke: "1040:clear=2,0,0"
 cat_choices: tests/masters/bonus.cat-choices

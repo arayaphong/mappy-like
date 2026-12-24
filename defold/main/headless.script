@@ -24,7 +24,7 @@ local function run_unit_tests(args)
 end
 
 -- The pause menu's logic over a sequence of inputs (tests/check_defold_pause.py), printed in the
--- format of tools/defold/pause-check.cpp.
+-- format of the pause regression fixture.
 local function run_pause_check(args)
 	local pause_check = require "test.pause_check"
 	local f = assert(io.open(args.pause_seq, "r"))

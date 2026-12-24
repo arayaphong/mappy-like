@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Checks for tools/write-scan.py (state catalog plan, phase 2; readers and drafts from
-docs/reimpl-from-states-plan.md phase 1) and tools/rom-tables.py.
+docs/state-catalog-plan.md phase 1) and tools/rom-tables.py.
 
     python3 tests/check_write_scan.py             unit checks, plus the static list when mappy.zip exists
     python3 tests/check_write_scan.py --with-mame also the write logs and the two-way check (runs MAME

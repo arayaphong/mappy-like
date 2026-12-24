@@ -7,7 +7,7 @@ sources:
   - maincpu ROM ($A985-$AB58, $B734-$B861, $D0AB-$D0E4, $E000-$E160)
   - master scenario: coin-start (เฟรม 805-1132)
   - docs/scenarios/coin-start.md
-verify_cmd: python3 tools/pixel-diff.py --master coin-start --program reimpl/mappy --master-start 410 --to 1132
+verify_cmd: python3 tests/check_defold_divergences.py
 updated: 2026-12-03
 ---
 

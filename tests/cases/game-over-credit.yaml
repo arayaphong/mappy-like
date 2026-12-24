@@ -6,4 +6,4 @@ compare: custom
 compared: [3800-3880]
 skip: []
 cat_choices: tests/masters/game-over.cat-choices
-checked_by: check_name_entry_credit_pixels
+setup: name-entry

@@ -1,4 +1,4 @@
--- Port of reimpl/src/scenes/bonus_round_scene.hpp / bonus_round_scene.cpp: the bonus round
+-- the bonus round
 -- (rounds 3, 7, 11, 15, ...): intro card, the trampoline course with 15 red balloons and Goro's
 -- balloon, Goro's run, and the EARNINGS tally. Phases are the C++ phase_name() text.
 

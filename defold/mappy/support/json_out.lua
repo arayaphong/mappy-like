@@ -1,4 +1,4 @@
--- Pieces of the trace JSON, written as reimpl/src/app/headless_runner.cpp writes them, so the
+-- Pieces of the trace JSON, written in baseline order, so the
 -- trace tools (tools/intent-check.py, tools/transition-matrix.py) read the same text from both.
 -- Each function returns a string; callers concatenate a line field by field.
 

@@ -24,7 +24,7 @@ Each one is a MAME debugger breakpoint (a branch outcome is a condition on the f
 branch); a node gains --goal-weight for every goal its path ran first. The search stops after
 --stall steps without a new goal. Besides --out (the best path), each goal is written to
 OUT.goals with the path that ran it first, and the longest such paths that --out does not
-already contain are written as OUT-w1.inputs, OUT-w2.inputs, ... for tools/replay-check.py.
+already contain are written as OUT-w1.inputs, OUT-w2.inputs, ....
 
 The script it writes is an authoring result: freeze it under tests/ with a
 header comment saying how it was made. The search itself is not a test.

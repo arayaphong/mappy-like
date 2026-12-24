@@ -1,4 +1,4 @@
--- Port of reimpl/src/world/cat_actor.hpp / cat_actor.cpp: the cats (Meowky and Goro), scripted
+-- the cats (Meowky and Goro), scripted
 -- for the how-to and live with the game's brain and motion.
 -- Enums are the C++ names as text: kind "meowky"/"goro", control "scripted"/"live", role
 -- "chaser"/"roamer"/"patrol", state = state_name() text, goal snake_case of AiGoal.

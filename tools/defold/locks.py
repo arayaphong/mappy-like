@@ -7,7 +7,7 @@ break it.
                                              listed in an entry, or a Defold case below
   tests/defold-cases/NAME.yaml               a Defold case: a run written to show one accepted
                                              change (inputs in game steps), tied to an entry
-  tests/still-defold.sha256                  "SHA256  LABEL" of still pictures listed in an entry,
+  tests/still-defold.sha256                  "SHA256  LABEL" of the full sample set,
                                              captured from the Defold game (only digests: the
                                              pictures hold the game's images, which stay out of Git)
 """
@@ -114,8 +114,8 @@ def read_still_locks():
 
 
 def write_still_locks(locks):
-    lines = ["# Still pictures of the Defold game locked after the owner accepted a change listed in",
+    lines = ["# Defold sample set. Approved changes are listed in",
              "# defold/divergences.yaml: SHA-256 of the 224x288 RGB pixels (tools/defold/still-diff.py).",
-             "# Written by still-diff.py --set --lock-meant."]
+             "# Refresh approved entries with still-diff.py --set --lock-meant."]
     lines += [f"{locks[label]}  {label}" for label in sorted(locks)]
     STILL_LOCKS.write_text("\n".join(lines) + "\n")

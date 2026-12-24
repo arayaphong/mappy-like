@@ -1,4 +1,4 @@
--- Port of reimpl/src/world/demo_cat_script.hpp / demo_cat_script.cpp: the recorded side choices
+-- the recorded side choices
 -- of the demo cats. Decisions are "floor", "rise" or "resume".
 
 local files = require "mappy.support.files"

@@ -1,5 +1,5 @@
 # Raster SHA-256 of each frame of a MAME run (288 x 224 0xAARRGGBB, little-endian,
-# unrotated). Regenerate with: python3 tools/replay-check.py tests/masters/replays/search-r1-w2.inputs --name search-r1-w2
+# unrotated).
 scenario replays/search-r1-w2
 from 410
 to 9287

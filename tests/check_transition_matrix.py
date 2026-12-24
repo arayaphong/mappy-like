@@ -54,12 +54,12 @@ def make_frame(step, mappy_state="on_floor", x=100.0, y=240.0, facing_right=True
     }
 
 
-def check_schema_and_cpp_sync():
+def check_schema_and_lua_sync():
     spec = tm.load_spec(SPEC_PATH)
     mappy_sm = next(s for s in spec["layer1_state_machines"] if s["id"] == "mappy")
     check(len(mappy_sm["states"]) == 11, f"mappy closed matrix has 11 active states (got {len(mappy_sm['states'])})")
 
-    # Dropping a state from the spec must fail C++ enum sync validation.
+    # Dropping a state from the spec must fail Lua source sync validation.
     broken = copy.deepcopy(spec)
     broken["layer1_state_machines"][0]["states"].pop()
     with tempfile.TemporaryDirectory(prefix="tm-schema-") as td:
@@ -70,7 +70,7 @@ def check_schema_and_cpp_sync():
             tm.load_spec(p)
         except tm.MatrixError:
             caught_err = True
-        check(caught_err, "missing C++ enum state in transitions.yaml is rejected")
+        check(caught_err, "missing Lua source state in transitions.yaml is rejected")
 
 
 def check_analyzer_rules():
@@ -208,7 +208,7 @@ def check_live_baseline():
 
 
 def main():
-    check_schema_and_cpp_sync()
+    check_schema_and_lua_sync()
     check_analyzer_rules()
     check_live_baseline()
     if failures:

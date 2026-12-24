@@ -1,4 +1,4 @@
--- Port of reimpl/src/world/door.hpp / door.cpp: the door beat clock, the chimney release timer
+-- the door beat clock, the chimney release timer
 -- and the doors (normal wooden doors and flashing power doors).
 
 local constants = require "mappy.core.constants"

@@ -12,7 +12,7 @@
 | ดิสก์ | เผื่อพื้นที่สำหรับแคช MAME ประมาณ 540 MiB รวมทั้งไฟล์ชั่วคราว ภาพอ้างอิง และผลบิลด์เกม |
 | หน่วยความจำ | แนะนำ 4 GB ขึ้นไป |
 | เครือข่าย | ใช้ครั้งแรกเท่านั้น เพื่อดาวน์โหลดแพ็กเกจจาก Debian และ clone repository จาก GitHub |
-| สาขา `defold` | Java 25, Defold 1.14.2 และ `luajit` 2.1 ติดตั้งครบด้วย `bash tools/defold/setup-defold.sh` (หัวข้อ 1 และ 8) ทั้งหมดนี้ใช้เฉพาะงานพอร์ต Defold |
+| Defold | Java 25, Defold 1.14.2 และ `luajit` 2.1 ติดตั้งครบด้วย `bash tools/defold/setup-defold.sh` (หัวข้อ 1 และ 6) ทั้งหมดนี้ใช้สำหรับเกม Defold |
 | ไฟล์เกม | `mappy.zip` ของ Mappy (US) ชุด 11 ไฟล์ ซึ่งคุณมีสิทธิ์ใช้ ไม่อยู่ใน Git และโปรเจกต์ไม่ดาวน์โหลดให้ |
 
 ## 1. ติดตั้งแพ็กเกจ
@@ -26,8 +26,8 @@ sudo apt-get update
 sudo apt-get install -y git build-essential pkg-config python3 python3-pil python3-yaml unzip \
     libsdl2-dev libsdl2-ttf-dev libpng-dev dpkg
 ```
-
-- SDL2, SDL2_ttf และ libpng ใช้กับเกม `reimpl/` ส่วน `dpkg-deb` ใช้แตกแพ็กเกจไบนารี
+- ใช้ SDL2_ttf และ g++ สร้างแอตลาสฟอนต์ตอนบิลด์ ส่วน dpkg ใช้แตกแพ็กเกจไบนารี
+- ติดตั้ง `python3-numpy xvfb xauth imagemagick` เพื่อทดสอบหน้าต่างและภาพนิ่งบน Debian หรือ Ubuntu
 - `python3-pil` (Pillow) และ `python3-yaml` (PyYAML) ใช้ในเครื่องมือและชุดทดสอบ
 - ถ้าใช้ virtualenv แทนแพ็กเกจของระบบ ให้ติดตั้ง `pip install Pillow PyYAML`
 
@@ -35,7 +35,7 @@ sudo apt-get install -y git build-essential pkg-config python3 python3-pil pytho
 
 ```bash
 sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml unzip \
-    sdl2 sdl2_ttf libpng dpkg
+    sdl2 sdl2_ttf libpng dpkg python-numpy xorg-server-xvfb xorg-xauth imagemagick
 ```
 
 `base-devel` มี `make` และ C++ compiler, `pkgconf` ให้คำสั่ง `pkg-config`, ส่วน `python-pillow` และ `python-yaml` คือ Pillow และ PyYAML สำหรับเครื่องมือและชุดทดสอบ
@@ -46,19 +46,6 @@ sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml 
 sudo pacman -S --needed git base-devel pkgconf python python-pillow python-yaml unzip \
     sdl2-compat sdl2_ttf libpng dpkg
 ```
-
-### แพ็กเกจเพิ่มสำหรับสาขา `defold`
-
-งานบนสาขา `defold` ต้องมี Java 25, Defold 1.14.2 และ `luajit` 2.1 (`luajit` ใช้รันลอจิก Lua ของโปรเจกต์ `defold/` โดยไม่ต้อง build ด้วย `MAPPY_DEFOLD_LUAJIT=1` ดูหัวข้อ 8) เครื่องหรือ container ใหม่ไม่มีมาให้ ติดตั้งครบด้วยคำสั่งเดียว:
-
-```bash
-bash tools/defold/setup-defold.sh   # ติดตั้ง Defold และติดตั้ง Java 25 + luajit เมื่อจำเป็น
-luajit -v                           # ต้องขึ้นต้นด้วย LuaJIT 2.1
-```
-
-สคริปต์หลักรองรับ apt (Ubuntu และ Debian-based), dnf, pacman, zypper และ apk โดยรันคำสั่งแพ็กเกจด้วย `sudo` หรือ `doas` เฉพาะเมื่อจำเป็น ไม่ต้องรันสคริปต์เองด้วย `sudo` ค่าเริ่มต้นเก็บ toolchain ใต้ `${XDG_DATA_HOME:-$HOME/.local/share}/defold` ดังนั้นผู้ใช้ปกติเขียนได้ ถ้าเครื่องมี `/opt/defold` รุ่นเดิมอยู่แล้วจะใช้ที่เดิมเพื่อไม่ต้องดาวน์โหลดซ้ำ และตั้ง `DEFOLD_DIR` ได้เมื่อต้องการพาธอื่น
-
-ถ้าจะติดตั้ง `luajit` เอง: `sudo apt-get install -y luajit` (Ubuntu และ Debian-based) หรือ `sudo pacman -S --needed luajit` (Arch Linux) บนเครื่องที่ทดสอบ (Ubuntu 24.04) ได้ LuaJIT 2.1.1703358377 ส่วน Arch ยังไม่ได้ทดสอบ
 
 ### ตรวจ dependency
 
@@ -76,7 +63,20 @@ cd mappy-like
 git switch main
 ```
 
-งานปัจจุบันอยู่บนสาขา `main` รวมทั้ง Defold และ `reimpl/` ส่วนงาน emulator เดิมเก็บไว้เป็นประวัติที่ tag `native-final` (`63227b4`, เดิมคือสาขา `native-cpp`) ไม่ต้องใช้
+พัฒนาเกม Defold บน `main` เท่านั้น
+
+### แพ็กเกจเพิ่มสำหรับ Defold
+
+โปรเจกต์ Defold ต้องมี Java 25, Defold 1.14.2 และ `luajit` 2.1 (`luajit` ใช้รันลอจิก Lua ของโปรเจกต์ `defold/` โดยไม่ต้อง build ด้วย `MAPPY_DEFOLD_LUAJIT=1` ดูหัวข้อ 6) เครื่องหรือ container ใหม่ไม่มีมาให้ ติดตั้งครบด้วยคำสั่งเดียว:
+
+```bash
+bash tools/defold/setup-defold.sh   # ติดตั้ง Defold และติดตั้ง Java 25 + luajit เมื่อจำเป็น
+luajit -v                           # ต้องขึ้นต้นด้วย LuaJIT 2.1
+```
+
+สคริปต์หลักรองรับ apt (Ubuntu และ Debian-based), dnf, pacman, zypper และ apk โดยรันคำสั่งแพ็กเกจด้วย `sudo` หรือ `doas` เฉพาะเมื่อจำเป็น ไม่ต้องรันสคริปต์เองด้วย `sudo` ค่าเริ่มต้นเก็บ toolchain ใต้ `${XDG_DATA_HOME:-$HOME/.local/share}/defold` ดังนั้นผู้ใช้ปกติเขียนได้ ถ้าเครื่องมี `/opt/defold` รุ่นเดิมอยู่แล้วจะใช้ที่เดิมเพื่อไม่ต้องดาวน์โหลดซ้ำ และตั้ง `DEFOLD_DIR` ได้เมื่อต้องการพาธอื่น
+
+ถ้าจะติดตั้ง `luajit` เอง: `sudo apt-get install -y luajit` (Ubuntu และ Debian-based) หรือ `sudo pacman -S --needed luajit` (Arch Linux) บนเครื่องที่ทดสอบ (Ubuntu 24.04) ได้ LuaJIT 2.1.1703358377 ส่วน Arch ยังไม่ได้ทดสอบ
 
 ## 3. วางไฟล์เกม
 
@@ -123,89 +123,40 @@ MAPPY_FRAMES=7800 timeout -s KILL 300 tools/mame/run mappy -rompath . \
 
 ต้องได้ `smoke: 7800 frames, screen frame_number 7799, 288x224 pixels, time 128.699999999 s` และสถานะ 0 ในไม่กี่วินาที
 
-## 5. สร้างภาพของ master
 
-ใน Git มีแค่ digest ของ master ส่วนภาพทุกเฟรมต้องสร้างในเครื่อง:
+## 5. บิลด์และทดสอบ
 
 ```bash
-python3 tools/master-record.py idle                      # ไม่ถึง 2 นาทีครั้งแรก ถ้ามีภาพอยู่แล้วราว 15 วินาที
-python3 tools/master-record.py --scripted-play coin-start  # ไม่ถึง 1 นาที
+make defold
+make test-defold
+make test-defold-allocations
+tools/defold/bundle.sh wasm-web
 ```
 
-ทั้งสองคำสั่งต้องจบด้วย `Matches .../tests/masters/<ชื่อ>.sha256` ภาพอยู่ที่ `build/master/idle/` และ `build/master/coin-start/`
+คำสั่งทดสอบใช้ชุดข้อมูลอ้างอิงใน Git ดู [หลักการตรวจ](defold-divergences.md) และ [เครื่องมือสำหรับศึกษาต้นฉบับ](master.md) แยกต่างหาก
 
-**ห้ามใส่ `--update` ในขั้นนี้** ถ้าได้ `Differs from ...` (สถานะ 1) แปลว่า MAME หรือไฟล์เกมบนเครื่องนี้ให้ผลไม่ตรงกับที่บันทึกไว้ ให้ตรวจ revision ใน `third_party/mame.revision`, ผล `-verifyroms` และไฟล์ `mappy.zip` ก่อน การใช้ `--update` จะเขียนทับค่าอ้างอิงใน Git
-
-## 6. รันชุดทดสอบ
-
-| คำสั่ง | บรรทัดสุดท้ายที่ต้องได้ | เวลาโดยประมาณ |
-| --- | --- | ---: |
-| `python3 tests/check_scenarios.py` | `All scenario checks passed (without MAME).` | 10 วินาที |
-| `python3 tests/check_master_av.py` | `All 19 cases reported as expected against the stored master.` | 35 วินาที |
-| `python3 tests/check_mame_trace.py` | `Live MAME matches the stored master over frames 0-2152 (raster and PCM)` | 25 วินาที |
-| `python3 tests/check_scenarios.py --with-mame` | `All scenario checks passed.` | 1 นาที |
-| `python3 tests/check_trace_state.py` (ต้อง `make reimpl` ก่อน) | `All trace-state, record-input and fuzz-playtest harness checks passed.` | 5 วินาที |
-| `python3 tests/check_state_catalog.py` | `State catalog schema checks passed (...)` | 1 วินาที |
-| `python3 tests/check_rom_map.py` (ต้องมี `mappy.zip`) | `All rom-map checks passed (without MAME).` | 5 วินาที |
-| `python3 tests/check_rom_map.py --with-mame` | `All rom-map checks passed (with MAME).` | 1 นาที |
-| `python3 tests/check_write_scan.py` (ต้องมี `mappy.zip`) | `All write-scan checks passed (without MAME).` | 10 วินาที |
-| `python3 tests/check_write_scan.py --with-mame` | `All write-scan checks passed (with MAME).` | 1 นาที (ครั้งแรกที่ยังไม่มี log ราว 3 นาที) |
-| `python3 tests/check_coverage.py` | `All coverage checks passed (without MAME).` | 5 วินาที |
-| `python3 tests/check_coverage.py --with-mame` (ต้องมี `mappy.zip`; ไม่รัน MAME ใช้ผลใน `tests/cases/coverage/`) | `All coverage checks passed (with MAME).` | 10 วินาที |
-
-ทุกชุดต้องจบด้วยสถานะ 0 (`echo $?`) ผ่านครบแปลว่าเครื่องพร้อมทำงานต่อ
-
-## 7. เครื่องมือที่ใช้บ่อย
-
-| คำสั่ง | ทำอะไร |
-| --- | --- |
-| `python3 tools/pixel-diff.py --program PROGRAM [--master NAME]` | เทียบภาพของโปรแกรมที่ทดสอบกับ master ที่บันทึกไว้ทีละเฟรม `PROGRAM` ต้องรับ `--headless N --trace-av --input FILE` (ดู `docs/master.md`) |
-| `python3 tools/master-record.py NAME` / `--scripted-play NAME` | สร้างหรือตรวจ master ของฉาก |
-| `python3 tools/timeline-sheet.py NAME` | สร้างตารางและภาพ timeline จาก `tests/masters/NAME.timeline.yaml` |
-| `python3 tools/master-replay.py --headless N --trace-av` | ตัวแทนโปรแกรมที่ทดสอบ ใช้ลองตัวเปรียบเทียบ |
-
-## 8. เครื่องมือ Defold
+## 6. เครื่องมือ Defold
 
 ใช้ Defold แบบบรรทัดคำสั่ง ไม่ต้องใช้ตัว editor: `bob.jar` build โปรเจกต์ ส่วน `dmengine` (มีหน้าต่าง) และ `dmengine_headless` (ไม่มีจอและไม่มีเสียง ใช้ทดสอบ) รันผลที่ build แล้ว ตรึงรุ่นไว้ที่ Defold 1.14.2 (stable, sha1 `6e41e89f...`) ใน `tools/defold/setup.sh`
 
 | คำสั่ง | ทำอะไร |
 | --- | --- |
-| `bash tools/defold/setup-defold.sh` | ติดตั้งทุกอย่างของสาขา `defold`: เรียก `setup.sh` ข้างล่าง แล้วติดตั้ง `luajit` 2.1 ถ้ายังไม่มี และตรวจว่าเป็นรุ่น 2.1 |
+| `bash tools/defold/setup-defold.sh` | ติดตั้งทุกอย่างของDefold: เรียก `setup.sh` ข้างล่าง แล้วติดตั้ง `luajit` 2.1 ถ้ายังไม่มี และตรวจว่าเป็นรุ่น 2.1 |
 | `bash tools/defold/setup.sh` | ติดตั้ง Java 25 (ถ้ายังไม่มี) และดาวน์โหลด `bob.jar`, `dmengine`, `dmengine_headless` ไปยังพาธใต้ home (เปลี่ยนด้วย `DEFOLD_DIR`) ข้ามการดาวน์โหลดถ้ารุ่นตรงแล้ว |
 | `. tools/defold/env.sh` | ตั้ง `DEFOLD_DIR`, `DEFOLD_JAVA` และฟังก์ชัน `bob` ใน shell |
-| `bash tools/defold/smoke.sh` | build โปรเจกต์ทิ้งชั่วคราวแล้วรันใน `dmengine_headless` 60 รอบ update ผ่านเมื่อพิมพ์ `SMOKE_OK 1.14.2` |
-
-ตัวอย่าง build และรันแบบไม่มีจอ (ในโฟลเดอร์ที่มี `game.project`):
-
-```bash
-. tools/defold/env.sh
-bob --variant headless --platform x86_64-linux build
-(cd build/default && "$DEFOLD_DIR/dmengine_headless" ./game.projectc)
-```
-
-เครื่องมือของโปรเจกต์ `defold/` (เฟส 0 ของ [แผนพอร์ต](defold-port-plan.md))
 
 | คำสั่ง | ทำอะไร |
 | --- | --- |
-| `tools/defold/build.sh` | เรียก `sync-assets.py` แล้ว build สองชุด: `defold/build/default` (เกม) และ `defold/build/headless` (ตัวรันทดสอบ, `--settings headless.settings`) |
-| `python3 tools/defold/sync-assets.py` | ตรวจ `assets/` กับ `tests/masters/assets.sha256` และ `tests/masters/sounds.sha256` แล้วสร้าง `defold/generated/atlas.png` กับ `atlas_map.lua` (อยู่นอก Git) พร้อมไอคอนแอปจาก `defold/icon/police_mouse.png` (`generated/icon/`, `generated/bundle/`) ตัวอักษรวาดด้วย SDL_ttf ผ่าน `tools/defold/glyph-cells.cpp` ซึ่ง compile ลง `build/defold-tools/` เอง (ต้องมี g++ และ SDL2_ttf เหมือน `make reimpl`) รวมฐานจอย SDL จาก `bob.jar` กับ [ผังจอยเสริม](../defold/input/gamecontrollerdb.txt) เป็น `generated/gamecontrollerdb.txt` (ใช้ `--skip-gamepads` เฉพาะเทส Lua ที่ไม่บิลด์เกม) |
-| `tools/defold/mappy-headless` | ตัวห่อที่รับตัวเลือกแบบเดียวกับ `reimpl/mappy --headless` (`--trace-intent`, `--trace-state`, `--input`, `--cat-choices`, `--round`, `--scene`, `--assets` ค่าเริ่มเป็น `assets/` ของ repo, `MAPPY_TEST_POKE`, `MAPPY_TEST_SUBSTEPS`) แล้วรัน `dmengine_headless` ใช้เป็น `--program` ของ `intent-check.py`, `transition-matrix.py` และ `tests/check_trace_state.py` ได้ |
-| `MAPPY_DEFOLD_LUAJIT=1 tools/defold/mappy-headless ...` | รัน Lua ชุดเดียวกันใน `luajit` ตรงผ่าน `tools/defold/luajit_main.lua` ไม่ต้อง build และเร็วกว่า ใช้ตอนพัฒนา ผลที่นับเป็นเกณฑ์ของแผนต้องรันใน engine ต้องมี `luajit` (ติดตั้งด้วย `setup-defold.sh`) |
-| `python3 tools/defold/progress.py [--list]` | ตัวนับความคืบหน้าของการพอร์ต: สเต็ปที่ตรงก่อนจุดต่างแรกของทุกเคสใน `tests/cases/` รวมเทียบกับ 149,745 |
-| `python3 tests/check_defold_schema.py` | เทียบรูปแบบ trace ของ Defold กับ `reimpl/mappy` ทุกบรรทัดใน 14 จุดเริ่ม และ exit status กับไฟล์ `--input`/`--cat-choices` แปลกๆ |
-| `python3 tests/check_defold_support.py` | build แล้วตรวจผังจอย Linux ที่คอมไพล์แล้วทั้งรุ่นเดิมและรุ่นเสริม และเทียบตัวช่วยใน `defold/mappy/support/` กับ C++ (`%.3f`, การปัด, การหาร) |
-| `python3 tools/defold/still-diff.py --set` | ชุดภาพนิ่ง (39 ภาพ รวม 5 ภาพที่ล็อกไว้ของ D006): รันเกม (`defold/build/default`) ใน `dmengine` ใต้ Xvfb โหมดภาพนิ่ง เดินถึงสเต็ป S แล้วจับภาพด้วย `import` เทียบทุกพิกเซลกับเฟรม S ของ `reimpl/mappy --dump-frames` เก็บภาพไว้ใน `build/defold-still/` เลือกเองได้ด้วย `--case NAME --steps S[,S...]` (เคสใน `tests/cases/`) และ `--pause 0-2` (เปิดเมนู Pause ภาพอ้างอิงจาก `tools/defold/pause-check.cpp`) |
-| `python3 tests/check_defold_pause.py` | เทียบลอจิกเมนู Pause ของ Lua กับ `PauseMenu` ของ C++ ด้วยลำดับปุ่มชุดเดียวกัน |
-| `python3 tests/check_defold_touch.py` | ป้อนนิ้วและเมาส์เข้าปุ่มบนจอ (ก้าน, ประตู, MENU) ในหน้าต่างเกมจริงใต้ `xvfb-run` แนวตั้ง แนวนอน และหมุนจอ แล้วตรวจว่าเกมได้รับคำสั่งตามที่เจ้าของงานยอมรับ |
-| `make test-defold` | ด่านตรวจทั้งหมดของการพอร์ต: build, เทสต์หน่วย, กฎโค้ดสะอาด, รูปแบบ trace, เมนู Pause, ฐานอ้างอิงเจตนา 57 เคส (ยอมเฉพาะความต่างที่ลงทะเบียนใน `defold/divergences.yaml`), transition matrix, ภาพนิ่ง (เมื่อมี `xvfb-run` และ `import`) และปุ่มบนจอสัมผัส (เมื่อมี `xvfb-run`) ใช้เวลาราว 2–3 นาที |
-| `python3 tests/check_defold_divergences.py` | ฐานอ้างอิงเจตนา 57 เคสของเกม Defold โดยยอมเฉพาะความต่างที่ลงทะเบียนใน `defold/divergences.yaml` ([ความต่างที่ตั้งใจ](defold-divergences.md)) ใช้ใน `make test-defold` แทน `intent-check verify --all` |
-| `python3 tools/defold/lock.py --entry D00x` | ล็อกผลของเกม Defold ไว้ใน `tests/intent-defold/` หลังเจ้าของงานยอมรับรายการนั้น (เทสกันพัง) ภาพนิ่งล็อกด้วย `still-diff.py --set --lock-meant` |
-| `python3 tests/check_defold_clean_source.py` | กฎโค้ดสะอาดของ `reimpl/src` กับไฟล์ใน `defold/` และตรวจว่า `defold/mappy/` ไม่เรียก API ของ Defold |
+| `make defold` | เตรียมแอตลาสแล้วสร้างตัวรันแบบมีหน้าต่างและแบบไม่มีหน้าต่าง |
+| `tools/defold/mappy-headless --headless 60 --trace-state /tmp/state.jsonl` | เก็บสถานะ 60 สเต็ป |
+| `python3 tests/check_defold_schema.py` | ตรวจโครงสร้าง JSON และการอ่านไฟล์อินพุต |
+| `python3 tests/check_defold_pause.py` | ตรวจเหตุการณ์และภาพเมนูพักจากชุดคำสั่งคงที่ |
+| `python3 tools/defold/still-diff.py --set` | ตรวจภาพนิ่งกับค่า SHA-256 ที่บันทึกไว้ |
 | `tools/defold/bundle.sh [PLATFORM...]` | สร้างเกมแบบรันเดี่ยว (release) ลง `build/defold-bundle/PLATFORM/` ค่าเริ่มคือ `x86_64-linux x86_64-win32 x86_64-macos arm64-macos` ไม่ต้องใช้เน็ต ชุด macOS ไม่ได้ลงนาม |
 | `tools/defold/bundle.sh wasm-web` | สร้างเกมบนเว็บ แล้วรวมเป็นไฟล์เดียว `build/defold-bundle/wasm-web/mappy.html` (`tools/defold/web-page.py`) เปิดจากดิสก์ได้โดยไม่ต้องมี web server ไฟล์มีกราฟิกและเสียงของเกม ห้ามใส่ Git |
 | `tools/defold/bundle.sh arm64-android` | สร้าง APK ของ Android (ARM 64 บิต, Android 5.0 ขึ้นไปที่มี OpenGL ES 3) `build/defold-bundle/arm64-android/Mappy/Mappy.apk` ลงนามด้วยกุญแจ debug ที่ bob สร้างเองครั้งแรก (`defold/debug.keystore` อยู่นอก Git) กุญแจต่างกันลงทับกันไม่ได้ ต้องถอนตัวเก่าก่อน ไฟล์มีกราฟิกและเสียงของเกม ห้ามใส่ Git |
 | `tools/defold/android-engine.sh` | (`bundle.sh arm64-android` เรียกให้เอง) engine ของ Android ที่มีคำสั่งสั่นโทรศัพท์จาก `tools/defold/android-extension/` คอมไพล์ที่ `build.defold.com` ครั้งแรกหรือเมื่อโค้ดส่วนนี้เปลี่ยน จึงต้องต่อโฮสต์นี้ได้ ส่งไปเฉพาะโปรเจกต์เปล่ากับโค้ดสั่น เก็บผลที่ `build/defold-android-engine/` |
-| `. tools/defold/env.sh; "$DEFOLD_DIR/dmengine" defold/build/default/game.projectc` | เล่นเกมในหน้าต่าง (รันจากโฟลเดอร์ไหนก็ได้ ข้อมูลเกมอยู่ในผล build แล้ว) คีย์บอร์ด `←`/`→`/`A`/`D` เดิน, `Space`/`Z`/`Ctrl` ประตู, `1`/`Enter` Start, `Esc` เมนู Pause หรือออก (ใน attract), `↑`/`↓`/`W`/`S` เลื่อนเมนู; จอย D-pad หรือก้านซ้ายเดินและเลื่อนเมนู, A ประตู, Start เริ่ม/เมนู Pause ไม่มีปุ่ม debug `R`/`N`/`L` ของ `reimpl/` ไม่อ่าน `joystick.ini` (ปุ่มอยู่ใน `defold/main/controls.lua`) |
+| `. tools/defold/env.sh; "$DEFOLD_DIR/dmengine" defold/build/default/game.projectc` | เปิดหน้าต่างเกมหลังบิลด์ |
 
 ข้อควรรู้
 - ทั้ง `dmengine` และตัวเกม Linux แบบรันเดี่ยวใช้ `libSDL2-2.0.so.0` (SDL2 ≥ 2.0.18 หรือ `sdl2-compat`) สำหรับการสั่นของจอยเท่านั้น จอยต้องรองรับ rumble และผู้เล่นต้องมีสิทธิ์เขียนอุปกรณ์จอย ไม่ต้องรันเกมด้วย `sudo`
@@ -223,10 +174,4 @@ bob --variant headless --platform x86_64-linux build
 | `58xx.bin NOT FOUND` | ปกติ ดูขั้นที่ 4 |
 | MAME ค้างไม่จบเมื่อสั่งรันเองแบบมีหน้าต่าง | MAME ค้างที่หน้าคำเตือนก่อนโหลดสคริปต์ เครื่องมือของโปรเจกต์ใช้ `-video none` เสมอ ถ้าสั่งเองให้ใส่ `-video none` |
 | หน่วยความจำเต็มหรือ MAME ถูก kill (สถานะ -9) | ใน `mame0289` การเปิด sound hook ของ Lua รั่วราว 100 KB ต่อเฟรม `master-record` ปิดเสียงไว้แล้ว ปัญหานี้จะเกิดถ้ารันฉากยาวด้วย `pixel-diff --live-mame` หรือสคริปต์ที่เปิดเสียงเอง |
-| `No master digests ...` หรือ `No stored image for frame ...` | ยังไม่ได้ทำขั้นที่ 5 หรือทำในโฟลเดอร์อื่น |
-| `... changed since its master was recorded` | ไฟล์ฉาก `tests/masters/NAME.yaml` ถูกแก้หลังบันทึก master ให้ใช้ไฟล์จาก Git (`git checkout -- tests/masters/NAME.yaml`) หรือบันทึก master ใหม่โดยตั้งใจด้วย `--update` |
 | ดาวน์โหลดไบนารีไม่ได้ | ตรวจการเชื่อมต่อกับ Debian หรือกำหนด `MAME_BIN` เป็นพาธไบนารี MAME 0.289 ที่มีอยู่ |
-
-## ยังไม่ต้องติดตั้ง
-
-SDL_image และ SDL_mixer (`libsdl2-image-dev`, `libsdl2-mixer-dev`) จะต้องใช้ตอนเริ่มเขียน `reimpl/` ในภายหลัง ตอนนี้ยังไม่มีโค้ดที่ใช้

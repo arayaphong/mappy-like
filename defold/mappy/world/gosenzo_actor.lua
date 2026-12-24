@@ -1,4 +1,4 @@
--- Port of reimpl/src/world/gosenzo_actor.hpp / gosenzo_actor.cpp: the hurry-up pursuer coin.
+-- the hurry-up pursuer coin.
 -- State is the C++ state_name text. update() returns mappy_caught_out (the C++ out reference:
 -- pass its value in, get it back, set when caught).
 

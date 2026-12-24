@@ -40,12 +40,11 @@ def main():
         assets = root / "assets"
         masters = root / "tests/masters"
         masters.mkdir(parents=True)
-        font = assets / "fonts/test.ttf"
+        font = assets / "fonts/PatrickHand-Regular.ttf"
         font.parent.mkdir(parents=True)
-        font.write_bytes(b"keep")
+        shutil.copyfile(ROOT / font.relative_to(root), font)
         pixel = b"rgba8 1x1\n" + bytes(4)
         (masters / "assets.sha256").write_text(
-            f"{sha256(b'keep').hexdigest()}  fonts/test.ttf\n"
             f"{sha256(pixel).hexdigest()}  ui/test.png\n")
         (masters / "sounds.sha256").write_text(f"{sha256(b'test').hexdigest()}  audio/test.wav\n")
 
@@ -80,7 +79,7 @@ from PIL import Image
 (out / "ui").mkdir()
 Image.new("RGBA", (1, 1)).save(out / "ui/test.png")
 (out / "fonts").mkdir()
-(out / "fonts/test.ttf").write_bytes(b"keep")
+(out / "fonts/PatrickHand-Regular.ttf").write_bytes(b"ignore")
 """)
         sound = root / "tools/sound-cut.py"
         sound.write_text("raise SystemExit(2)")
@@ -100,6 +99,8 @@ Image.new("RGBA", (1, 1)).save(out / "ui/test.png")
         (assets / "audio/test.wav").unlink()
         run("python3", "tools/defold/sync-assets.py", error="audio/test.wav")
         assert not (root / "defold/generated").exists()
+        font.write_bytes(b"broken")
+        run("make", "check-assets", error="Restore assets/fonts/PatrickHand-Regular.ttf")
     print("ok: missing, partial and corrupt assets rejected, staged install preserves tracked font")
 
 

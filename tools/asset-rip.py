@@ -4,7 +4,7 @@
     python3 tools/asset-rip.py              extract to assets/ and check digests
     python3 tools/asset-rip.py --update     extract and record digests in tests/masters/assets.sha256
 
-Active runtime assets for `reimpl/` are written to grouped folders in `assets/` (only the font and TSVs are tracked):
+Active runtime assets for `reimpl/` are written to grouped folders in `assets/` (the tracked Patrick Hand font is independent of this tool):
   sprites/mappy.png          320 x 16 RGBA full Mappy animation sheet (20 frames of 16x16)
   sprites/microwave.png      48 x 32 RGBA microwave wave ($32 over $33) in its 3 colours
   sprites/goro.png           208 x 16 RGBA full Goro (boss cat) sheet (13 frames of 16x16, 10-12 the item bonus)
@@ -34,7 +34,6 @@ Active runtime assets for `reimpl/` are written to grouped folders in `assets/` 
   house/door_power.png        40 x 48 RGBA power/microwave door (row 0 opens left, row 1 opens right)
   house/door_power_open.png   72 x 384 RGBA open cyan power door, a pair of rows per palette 0..7
                              (row 2p opens left, row 2p+1 opens right; the leaf in group 16+p)
-  fonts/mappy.ttf            TrueType 8x8 pixel-outline font extracted from monochrome glyphs in mp1_5.3b
   data/boot_sprite_test.tsv  keyframe sprite placements (STEP hold_sec + SPRITE in [0..1] screen coords)
                              for the boot sprite-test stretch, verified bit-for-bit against master
   data/demo_play_inputs.tsv relative timed input steps (seconds) for Round 1 demo-play
@@ -586,192 +585,6 @@ def write_waveforms_wav(path, sound_prom):
         wav.setframerate(24000)
         wav.writeframes(samples.tobytes())
     tmp.replace(path)
-
-
-def _pack_ttf_glyph(grid):
-    """Pack an 8x8 1-bit bitmap into a TrueType simple glyph (64 units per pixel, 512 units/em)."""
-    pts, end_pts, xs, ys = [], [], [], []
-    for py in range(8):
-        for px in range(8):
-            if grid[py][px]:
-                x0, x1 = px * 64, (px + 1) * 64
-                y0, y1 = (7 - py) * 64, (8 - py) * 64
-                # Clockwise contour in y-up TrueType space fills the 1x1 pixel square.
-                pts.extend(((x0, y0), (x0, y1), (x1, y1), (x1, y0)))
-                xs.extend((x0, x1))
-                ys.extend((y0, y1))
-                end_pts.append(len(pts) - 1)
-    if not pts:
-        return b"", (0, 0, 0, 0), 0, 0
-    xmin, xmax, ymin, ymax = min(xs), max(xs), min(ys), max(ys)
-    hdr = struct.pack(">hhhhh", len(end_pts), xmin, ymin, xmax, ymax)
-    ends = struct.pack(f">{len(end_pts)}H", *end_pts)
-    ins = struct.pack(">H", 0)
-    flags = bytes([0x01]) * len(pts)  # on-curve, signed 16-bit delta coordinates
-    x_deltas, y_deltas = [], []
-    cx = cy = 0
-    for x, y in pts:
-        x_deltas.append(x - cx)
-        y_deltas.append(y - cy)
-        cx, cy = x, y
-    raw = (
-        hdr + ends + ins + flags
-        + struct.pack(f">{len(pts)}h", *x_deltas)
-        + struct.pack(f">{len(pts)}h", *y_deltas)
-    )
-    if len(raw) % 4:
-        raw += b"\x00" * (4 - (len(raw) % 4))
-    return raw, (xmin, ymin, xmax, ymax), len(end_pts), len(pts)
-
-
-def build_mappy_ttf(tiles):
-    """Build a deterministic standard TrueType (.ttf) font from Mappy's 1-bit 8x8 ROM glyphs."""
-    unicode_to_tile = {
-        0x0020: 0x20,  # ' '
-        0x0021: 0x3E,  # '!'
-        0x0023: 0x23,  # '#'
-        0x002D: 0x85,  # '-'
-        0x002E: 0x5F,  # '.'
-        0x002F: 0x2B,  # '/'
-        0x003D: 0xAB,  # '='
-        0x003F: 0x3F,  # '?'
-        0x00A9: 0x40,  # '©'
-        0x00D7: 0xAA,  # '×'
-        0x2500: 0x7C,  # '─' (TOP 5 horizontal rule bar, row 3)
-    }
-    for d in range(10):
-        unicode_to_tile[0x0030 + d] = 0x30 + d
-    for c in range(26):
-        unicode_to_tile[0x0041 + c] = 0x41 + c
-    # Also expose every 1-bit monochrome tile in Private Use Area U+E000..U+E0FF.
-    for tid, grid in enumerate(tiles):
-        if {px for row in grid for px in row} <= {0, 1}:
-            unicode_to_tile[0xE000 + tid] = tid
-
-    custom_glyphs = {
-        0x221E: [  # '∞' (U+221E, Free Play credit symbol)
-            [0, 0, 0, 0, 0, 0, 0, 0],
-            [0, 1, 1, 0, 0, 1, 1, 0],
-            [1, 0, 0, 1, 1, 0, 0, 1],
-            [1, 0, 0, 1, 1, 0, 0, 1],
-            [1, 0, 0, 1, 1, 0, 0, 1],
-            [0, 1, 1, 0, 0, 1, 1, 0],
-            [0, 0, 0, 0, 0, 0, 0, 0],
-            [0, 0, 0, 0, 0, 0, 0, 0],
-        ],
-    }
-
-    glyph_grids = {cp: tiles[tid] for cp, tid in unicode_to_tile.items()}
-    glyph_grids.update(custom_glyphs)
-
-    cps = sorted(glyph_grids)
-    ordered = [([[0] * 8 for _ in range(8)], None)] + [(glyph_grids[cp], cp) for cp in cps]
-    num_glyphs = len(ordered)
-
-    glyf_parts, loca_offsets, hmtx_parts = [], [0], []
-    max_contours = max_points = 0
-    for grid, _ in ordered:
-        gbytes, (xmin, _ymin, _xmax, _ymax), nc, np_ = _pack_ttf_glyph(grid)
-        glyf_parts.append(gbytes)
-        loca_offsets.append(loca_offsets[-1] + len(gbytes))
-        hmtx_parts.append(struct.pack(">Hh", 512, xmin if gbytes else 0))
-        max_contours = max(max_contours, nc)
-        max_points = max(max_points, np_)
-
-    glyf = b"".join(glyf_parts)
-    loca = struct.pack(f">{len(loca_offsets)}I", *loca_offsets)
-    hmtx = b"".join(hmtx_parts)
-
-    head = struct.pack(
-        ">IIIIHHQQhhhhHHhhh",
-        0x00010000, 0x00010000, 0, 0x5F0F3CF5,
-        0x000B, 512, 0, 0,
-        0, 0, 512, 512,
-        0, 8, 2, 1, 0,
-    )
-    hhea = struct.pack(
-        ">IhhhHhhhhhhHHHHHH",
-        0x00010000, 512, 0, 0,
-        512, 0, 0, 512,
-        1, 0, 0,
-        0, 0, 0, 0, 0, num_glyphs,
-    )
-    maxp = struct.pack(
-        ">I" + "H" * 14,
-        0x00010000, num_glyphs, max_points, max_contours,
-        0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0,
-    )
-
-    segs = [(cp, cp, (idx - cp) & 0xFFFF, 0) for idx, (_, cp) in enumerate(ordered[1:], 1)]
-    segs.append((0xFFFF, 0xFFFF, 1, 0))
-    sc = len(segs)
-    sr = 2 * (1 << (sc.bit_length() - 1))
-    es = sc.bit_length() - 1
-    rs = 2 * sc - sr
-    sub4_body = (
-        struct.pack(">HHHH", sc * 2, sr, es, rs)
-        + struct.pack(f">{sc}H", *(s[1] for s in segs))
-        + struct.pack(">H", 0)
-        + struct.pack(f">{sc}H", *(s[0] for s in segs))
-        + struct.pack(f">{sc}h", *(s[2] if s[2] < 0x8000 else s[2] - 0x10000 for s in segs))
-        + struct.pack(f">{sc}H", *(s[3] for s in segs))
-    )
-    cmap = (
-        struct.pack(">HH", 0, 1)
-        + struct.pack(">HHI", 3, 1, 12)
-        + struct.pack(">HHH", 4, 6 + len(sub4_body), 0)
-        + sub4_body
-    )
-
-    os2 = struct.pack(
-        ">HhHH" + "h" * 11 + "10sIIII4sHHHhhhHHII",
-        1, 512, 400, 5, 0,
-        256, 256, 0, 0, 256, 256, 0, 0, 64, 192,
-        b"\x02\x00\x05\x09\x00\x00\x00\x00\x00\x00",
-        1, 0, 0, 0, b"NAMC", 0x0040, cps[0], cps[-1],
-        512, 0, 0, 512, 0, 1, 0,
-    )
-    post = struct.pack(">IiHHIIIII", 0x00030000, 0, 0, 0, 1, 0, 0, 0, 0)
-
-    fam = "Mappy Arcade".encode("utf-16-be")
-    subf = "Regular".encode("utf-16-be")
-    psname = "MappyArcade-Regular".encode("utf-16-be")
-    recs = [(1, fam), (2, subf), (4, fam), (6, psname)]
-    str_buf, nrecs = b"", []
-    for nid, sbytes in recs:
-        nrecs.append(struct.pack(">HHHHHH", 3, 1, 0x0409, nid, len(sbytes), len(str_buf)))
-        str_buf += sbytes
-    name_tbl = struct.pack(">HHH", 0, len(nrecs), 6 + 12 * len(nrecs)) + b"".join(nrecs) + str_buf
-
-    tables = {
-        b"OS/2": os2, b"cmap": cmap, b"glyf": glyf, b"head": head,
-        b"hhea": hhea, b"hmtx": hmtx, b"loca": loca, b"maxp": maxp,
-        b"name": name_tbl, b"post": post,
-    }
-
-    def csum(b):
-        if len(b) % 4:
-            b = b + b"\x00" * (4 - len(b) % 4)
-        return sum(struct.unpack(f">{len(b) // 4}I", b)) & 0xFFFFFFFF
-
-    nt = len(tables)
-    tsr = 16 * (1 << (nt.bit_length() - 1))
-    tes = nt.bit_length() - 1
-    trs = 16 * nt - tsr
-    sfnt_hdr = struct.pack(">IHHHH", 0x00010000, nt, tsr, tes, trs)
-    offset = 12 + 16 * nt
-    dir_entries, bodies, head_offset = [], [], 0
-    for tag in sorted(tables):
-        body = tables[tag]
-        padded = body + (b"\x00" * ((4 - len(body) % 4) % 4))
-        if tag == b"head":
-            head_offset = offset
-        dir_entries.append(struct.pack(">4sIII", tag, csum(body), offset, len(body)))
-        bodies.append(padded)
-        offset += len(padded)
-    full = bytearray(sfnt_hdr + b"".join(dir_entries) + b"".join(bodies))
-    struct.pack_into(">I", full, head_offset + 8, (0xB1B0AFBA - csum(bytes(full))) & 0xFFFFFFFF)
-    return bytes(full)
 
 
 def _decode_slot_upright(s1, s2, s3, slot):
@@ -1636,12 +1449,6 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     go_w, go_h, go_rgba = build_game_over_sprite(sprites, rgb_list, sprite_lut)
     write_rgba_png(out_dir / "ui/game_over.png", go_w, go_h, go_rgba)
 
-    ttf_path = out_dir / "fonts/mappy.ttf"
-    ttf_path.parent.mkdir(parents=True, exist_ok=True)
-    ttf_tmp = ttf_path.with_suffix(".ttf.tmp")
-    ttf_tmp.write_bytes(build_mappy_ttf(tiles))
-    ttf_tmp.replace(ttf_path)
-
     boot_tsv, vram_1975 = extract_boot_sprite_test(
         mame_bin, rom_dir, sprites, argb_list, sprite_lut, masters_dir
     )
@@ -1799,7 +1606,6 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "house/door_normal.png",
         "house/door_power.png",
         "house/door_power_open.png",
-        "fonts/mappy.ttf",
         "data/boot_sprite_test.tsv",
         "data/demo_play_inputs.tsv",
         "data/demo_cat_decisions.tsv",

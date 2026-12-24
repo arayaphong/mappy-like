@@ -6,7 +6,7 @@
 namespace mappy {
 
 // Opening pretend self-test & game-settings summary scene rendered via UTF-8
-// text commands on the 28x36 character grid (mappy.ttf + SDL_ttf):
+// text commands on the 28x36 character grid (PatrickHand-Regular.ttf + SDL_ttf):
 //   - status check text progression (memory & I/O OK lines)
 //   - game configuration summary screen
 //   - "SCROLL 00" clear screen

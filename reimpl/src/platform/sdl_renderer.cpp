@@ -2,6 +2,7 @@
 
 #include "core/constants.hpp"
 #include "platform/png_loader.hpp"
+#include "platform/font_cell.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -42,8 +43,8 @@ bool SdlRenderer::init(SDL_Renderer* renderer,
         return false;
     }
 
-    const auto font_ttf = assets_dir_ / "fonts" / "mappy.ttf";
-    font_ = TTF_OpenFont(font_ttf.c_str(), kBaseFontPt);
+    const auto font_ttf = assets_dir_ / "fonts" / "PatrickHand-Regular.ttf";
+    font_ = TTF_OpenFont(font_ttf.c_str(), game_font::point_size);
     if (!font_) {
         error = font_ttf.string() + ": TTF_OpenFont failed: " + TTF_GetError();
         return false;
@@ -94,16 +95,28 @@ const SdlRenderer::CachedTexture* SdlRenderer::get_or_render_text(const TextDraw
         return &it->second;
     }
 
-    SDL_Color fg{cmd.color.r, cmd.color.g, cmd.color.b, 255};
-    SDL_Surface* indexed = TTF_RenderUTF8_Solid(font_, cmd.text.c_str(), fg);
-    if (!indexed) {
-        return nullptr;
-    }
-    SDL_Surface* argb = SDL_ConvertSurfaceFormat(indexed, SDL_PIXELFORMAT_ARGB8888, 0);
-    SDL_FreeSurface(indexed);
+    constexpr auto encoding = SDL_BYTEORDER == SDL_LIL_ENDIAN ? "UTF-32LE" : "UTF-32BE";
+    auto* codes = reinterpret_cast<Uint32*>(SDL_iconv_string(
+        encoding, "UTF-8", cmd.text.c_str(), cmd.text.size() + 1));
+    if (!codes) return nullptr;
+    int count = 0;
+    while (codes[count]) ++count;
+    constexpr int size = game_font::size;
+    SDL_Surface* argb = SDL_CreateRGBSurfaceWithFormat(0, count * size, size, 32, SDL_PIXELFORMAT_ARGB8888);
     if (!argb) {
+        SDL_free(codes);
         return nullptr;
     }
+    const Uint32 ink = SDL_MapRGB(argb->format, cmd.color.r, cmd.color.g, cmd.color.b);
+    for (int i = 0; i < count; ++i) {
+        const auto cell = game_font::cell(font_, codes[i]);
+        for (int y = 0; y < size; ++y) {
+            auto* row = static_cast<Uint8*>(argb->pixels) + y * argb->pitch;
+            auto* dst = reinterpret_cast<Uint32*>(row) + i * size;
+            for (int x = 0; x < size; ++x) dst[x] = cell[y * size + x] ? ink : 0;
+        }
+    }
+    SDL_free(codes);
 
     SDL_Texture* tex = SDL_CreateTextureFromSurface(renderer_, argb);
     const int w = argb->w;

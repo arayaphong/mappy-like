@@ -8,6 +8,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets"
+FONT = ASSETS / "fonts/PatrickHand-Regular.ttf"
+FONT_SHA256 = "496937dafcb18bf2c2f624ed02c8f7f4d47bd1e4e6e5646c42b6cfd873c6b13c"
 MASTERS = ROOT / "tests/masters"
 
 
@@ -42,7 +44,13 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def check_font():
+    if not FONT.is_file() or digest(FONT) != FONT_SHA256:
+        raise AssetError(f"Restore {FONT.relative_to(ROOT)} from Git")
+
+
 def check(directory=ASSETS):
+    check_font()
     expected = manifest()
     missing = [p for p in expected if not (directory / p).is_file()]
     if missing:
@@ -56,6 +64,7 @@ def check(directory=ASSETS):
 def prepare():
     if not (ROOT / "mappy.zip").is_file():
         raise AssetError("Missing local mappy.zip at the repository root (see docs/setup.md)")
+    check_font()
     from mame_binary import resolve
     mame = resolve()
     # Both tools verify their output. Do not overwrite tracked fonts or TSV files.

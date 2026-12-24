@@ -67,7 +67,6 @@ private:
     std::unordered_map<std::string, CachedTexture> image_cache_;
     std::unordered_map<TextCacheKey, CachedTexture, TextCacheKeyHash> text_cache_;
 
-    static constexpr int kBaseFontPt = 8;
     static constexpr double kRefW = 224.0;
     static constexpr double kRefH = 288.0;
 };

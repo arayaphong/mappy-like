@@ -15,7 +15,9 @@ use. It does not download game data.
 
 ### First build after checkout
 
-Git includes the font and TSV files in `assets/`. Game images and audio are
+Git includes [Patrick Hand](assets/fonts/PatrickHand-Regular.ttf) by Patrick
+Wagesreiter ([SIL Open Font License 1.1](assets/fonts/OFL.txt)) and the TSV
+files in `assets/`. Game images and audio are
 local build inputs. Follow [Linux setup](docs/setup.md) for the dependencies
 and provide your own authorized `mappy.zip` in the repository root.
 
@@ -72,7 +74,7 @@ The comparison tools use Python 3 and the local `mappy.zip`. See
 | `python3 tests/check_mame_trace.py` | A live MAME run gives the recorded raster and 15XX audio digests and agrees with the stored master |
 | `python3 tools/rom-probe.py {dasm,trace,watch,ram}` | Headless MAME debugger probe for ROM disassembly, execution traces, memory watches, and per-VBlank RAM diffs (raw output in `build/probe/`, outside Git) |
 | `python3 tests/check_rom_probe.py [--with-mame]` | Validates `rom-probe` and the `knowledge/` frontmatter and address maps |
-| `python3 tools/asset-rip.py` | Extracts active game assets into grouped folders under `assets/` (`sprites/{mappy,goro,meowky,gosenzo,balloon_{red,goro},items,item_scores,multipliers,wave_scores}.png`, `ui/{mappy_logo,namco_logo,round_rose,round_five,round_ten,hurry,music_note,life_badge,game_over}.png`, `house/{bonus_stage,roof,roof_green,roof_blue,roof_attic_{blue,red,green},top5_roof,credit_roof,walls,beam,foundation,foundation_caps,door_normal,door_power,door_power_open}.png`, `fonts/mappy.ttf`, `data/{boot_sprite_test,demo_play_inputs,demo_cat_decisions}.tsv`, checked against `tests/masters/assets.sha256`) and unused raw reference sheets into `tmp/` |
+| `python3 tools/asset-rip.py` | Extracts active game assets into grouped folders under `assets/` (`sprites/{mappy,goro,meowky,gosenzo,balloon_{red,goro},items,item_scores,multipliers,wave_scores}.png`, `ui/{mappy_logo,namco_logo,round_rose,round_five,round_ten,hurry,music_note,life_badge,game_over}.png`, `house/{bonus_stage,roof,roof_green,roof_blue,roof_attic_{blue,red,green},top5_roof,credit_roof,walls,beam,foundation,foundation_caps,door_normal,door_power,door_power_open}.png`, `data/{boot_sprite_test,demo_play_inputs,demo_cat_decisions}.tsv`, checked against `tests/masters/assets.sha256`) and unused raw reference sheets into `tmp/` |
 | `python3 tools/sound-cut.py` | Cuts active SFX/BGM WAV clips from the MAME 15XX stream into `assets/audio/` (`bgm_{main,main_hurry,round_start,round_clear,game_over,story_intro,bonus_intro,bonus_play,bonus_end}.wav` and `sfx_{coin,door,trampoline,microwave,item,extra_life,hurry,gosenzo,bonus_goro,death}.wav`, checked against `tests/masters/sounds.sha256`) |
 | `make reimpl` | Builds `reimpl/mappy` and the standalone TUI keyboard/joystick setup tool `reimpl/control-setup` (build, TUI control setup, and play guide in Thai: [reimpl/README.md](reimpl/README.md); C++17 + SDL2 + `SDL2_ttf`; run `./reimpl/mappy [--help] [--scene NAME] [--round N] [--no-vsync] [--joystick-config FILE] [--no-joystick]` interactively including `--scene play` and `--scene bonus`, with `5/C` Coin, `1/Enter` Start, Arrows/`A`/`D` Move, `Space/Z/LCtrl` Door, or configure a controller via `./reimpl/control-setup`, or compare via `pixel-diff.py`) |
 | `make test-attract` | Builds `reimpl/mappy` and runs the complete 5,902-step no-input attract loop; checks the game-state, draw-command, and sound-event intent baseline without MAME, master recordings, SDL rendering, or media assets |

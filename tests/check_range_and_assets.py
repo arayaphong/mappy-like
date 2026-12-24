@@ -154,9 +154,9 @@ def check_assets():
     check(not (ASSETS_DIR / "sprites.png").exists() and not (ASSETS_DIR / "tiles.png").exists(),
           "unused raw sheets/palette are not cluttering assets/")
 
-    ttf_bytes = (ASSETS_DIR / "fonts/mappy.ttf").read_bytes()
+    ttf_bytes = (ASSETS_DIR / "fonts/PatrickHand-Regular.ttf").read_bytes()
     check(len(ttf_bytes) > 1024 and ttf_bytes[:4] == b"\x00\x01\x00\x00",
-          f"fonts/mappy.ttf has TrueType SFNT magic 0x00010000 ({len(ttf_bytes)} bytes)")
+          f"fonts/PatrickHand-Regular.ttf has TrueType SFNT magic 0x00010000 ({len(ttf_bytes)} bytes)")
 
     tsv = (ASSETS_DIR / "data/boot_sprite_test.tsv").read_text().splitlines()
     step_lines = [l for l in tsv if l.startswith("STEP ")]

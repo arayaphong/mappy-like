@@ -53,7 +53,7 @@ struct RectDrawCmd {
     RgbaColor color{};
 };
 
-// Engine-agnostic UTF-8 text draw command rendered via mappy.ttf (SDL_ttf / FreeType).
+// Engine-agnostic UTF-8 text draw command rendered via PatrickHand-Regular.ttf (SDL_ttf / FreeType).
 struct TextDrawCmd {
     std::string text;
     double rel_x = 0.0;  // left edge as fraction of screen width (e.g. col / 28.0)

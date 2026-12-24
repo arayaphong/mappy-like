@@ -20,10 +20,14 @@ local build inputs. Follow [Linux setup](docs/setup.md) for the dependencies
 and provide your own authorized `mappy.zip` in the repository root.
 
 ```sh
-make mame
 make rip-assets
 make check-assets
 ```
+
+On Linux x86-64, install `dpkg-deb` (package `dpkg`). The first rip downloads
+MAME 0.289 and its runtime libraries from Debian (~120 MB), verifies the pinned
+SHA-256 hashes, and caches them under `build/mame-bin/`. To use a local binary
+offline, run `MAME_BIN=/path/to/mame make rip-assets` with MAME 0.289.
 
 Run these commands from the repository root. The last check is optional.
 Both Defold and the SDL game verify the required files before building.
@@ -54,7 +58,7 @@ On a fresh Linux machine, follow [docs/setup.md](docs/setup.md) to get every too
 
 ## Tools and tests
 
-These need Python 3, the build dependencies of MAME (SDL2, SDL2_ttf, ALSA,
+The optional source master and developer tools need Python 3, the build dependencies of MAME (SDL2, SDL2_ttf, ALSA,
 Xinerama, Xi, Xrandr, OpenGL and fontconfig development packages), and the
 game archive `mappy.zip` in the project root. Pillow is used by the tests.
 

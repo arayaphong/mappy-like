@@ -1,6 +1,7 @@
 """Validate local game inputs before a build, or stage the existing local rip tools."""
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -56,14 +57,22 @@ def check(directory=ASSETS):
 def prepare():
     if not (ROOT / "mappy.zip").is_file():
         raise AssetError("Missing local mappy.zip at the repository root (see docs/setup.md)")
-    if not (ROOT / "third_party/mame/mappy").is_file():
-        raise AssetError("Missing MAME executable. Run make mame first")
+    from mame_binary import install
+    if os.environ.get("MAME_BIN"):
+        mame = Path(os.environ["MAME_BIN"]).resolve()
+        if not mame.is_file() or not os.access(mame, os.X_OK):
+            raise AssetError(f"Invalid MAME_BIN: {mame}")
+    else:
+        mame = install()
+    version = subprocess.check_output([mame, "-version"], text=True).split()
+    if not version or version[0] != "0.289":
+        raise AssetError("Expected MAME 0.289")
     # Both tools verify their output. Do not overwrite tracked fonts or TSV files.
     manifest()
     with tempfile.TemporaryDirectory(dir=ASSETS, prefix=".rip-") as temp:
         stage = Path(temp)
         for tool in ("asset-rip.py", "sound-cut.py"):
-            subprocess.run([sys.executable, ROOT / "tools" / tool, "--out-dir", stage],
+            subprocess.run([sys.executable, ROOT / "tools" / tool, "--out-dir", stage, "--mame", mame],
                            cwd=ROOT, check=True)
         for path in check(stage):
             target = ASSETS / path
@@ -79,7 +88,7 @@ if __name__ == "__main__":
         if args.prepare:
             prepare()
         print(f"Verified {len(check())} local image and audio assets")
-    except (AssetError, OSError, subprocess.CalledProcessError) as exc:
+    except (AssetError, ValueError, OSError, subprocess.CalledProcessError) as exc:
         print(f"assets: {exc}", file=sys.stderr)
         if not args.prepare:
             print("Run make rip-assets from the repository root (see docs/setup.md).", file=sys.stderr)

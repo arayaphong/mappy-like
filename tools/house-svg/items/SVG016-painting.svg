@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
+  <title>ภาพวาด</title>
+  <path d="M20 0H140V160H20Z" fill="#b36a00"/>
+  <path d="M20 0H140L130 10H30L30 150L20 160Z" fill="#dc9429"/>
+  <path d="M20 160L30 150H130L140 160Z" fill="#804000"/>
+  <path d="M30 10H130V150H30Z" fill="#00b654"/>
+  <path d="M30 10H130V34L103 51L70 41L45 52L30 32Z" fill="#9999b1"/>
+  <path d="M30 10H130V30L108 42L90 28L57 26L45 41L37 30H30Z" fill="#dedfff"/>
+  <path d="M30 150V111L49 89L51 55Q49 28 70 28H83Q100 27 100 59L108 78Q120 79 120 108L130 129V150Z"/>
+  <path d="M60 40L79 39L85 49L92 50L89 69L80 77L70 70L68 53L60 50Z" fill="#df9b50"/>
+  <path d="M60 50L70 51L71 70L81 70V85H61Z" fill="#b36900"/>
+  <path d="M30 150V111L40 108L43 91Q45 82 60 80H88Q106 80 110 99L112 150Z" fill="#0809aa"/>
+  <path d="M60 80H91Q90 87 81 90L79 100H64Z" fill="#e09c4f"/>
+  <path d="M60 80L72 100H60Z" fill="#b66b04"/>
+  <path d="M70 114L80 109L81 117L66 123L69 129L60 131L58 123Z" fill="#df9950"/>
+</svg>

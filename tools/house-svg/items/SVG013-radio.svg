@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
+  <title>วิทยุ</title>
+  <defs>
+    <pattern id="mesh" width="20" height="20" patternUnits="userSpaceOnUse">
+      <rect width="20" height="20" fill="#070ba9"/>
+      <path d="M0 0h10v10H0zM10 10h10v10H10z" fill="#00bab1"/>
+    </pattern>
+  </defs>
+  <path d="M9 76V28Q9 18 19 18H141Q151 18 151 28V76" fill="none" stroke="#1015ad" stroke-width="18"/>
+  <path d="M5 60V25Q5 14 16 14H144Q155 14 155 25V60" fill="none" stroke="#999ab6" stroke-width="10"/>
+  <path d="M30 74V60H40V74M50 74V60H60V74M70 74V60H80V74M120 74V60H130V74" fill="#e0e0ff"/>
+  <rect x="90" y="60" width="20" height="14" rx="2" fill="#e8a000"/>
+  <rect y="70" width="160" height="90" rx="7" fill="#dedeff"/>
+  <path d="M1 75H159" stroke="#fff" stroke-width="4"/>
+  <rect x="80" y="80" width="70" height="70" rx="4" fill="url(#mesh)"/>
+  <rect x="20" y="80" width="40" height="10" rx="2" fill="#00b955"/>
+  <path d="M30 80H50V90H30Z" fill="#e20014"/>
+  <rect x="10" y="100" width="60" height="50" rx="4" fill="#1112a6"/>
+  <rect x="10" y="100" width="60" height="40" rx="4" fill="#999ab3"/>
+  <path d="M16 137L22 115H58L64 137" fill="#bfbfdf"/>
+  <circle cx="25" cy="125" r="6"/><circle cx="55" cy="125" r="6"/>
+</svg>

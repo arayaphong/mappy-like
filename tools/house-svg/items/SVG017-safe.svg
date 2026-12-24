@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
+  <title>ตู้เซฟ</title>
+  <rect width="160" height="160" rx="6" fill="#9999b1"/>
+  <path d="M4 4H156L150 10H10L4 156Z" fill="#bdbdd9"/>
+  <rect x="10" y="10" width="130" height="140" rx="3" fill="#00596b"/>
+  <rect x="10" y="10" width="130" height="138" rx="3" fill="#00b6ac"/>
+  <path d="M10 15H140" stroke="#22d1c1" stroke-width="4"/>
+  <path d="M130 30H140V60H130ZM130 110H140V140H130Z"/>
+  <path d="M130 30H140V50H130ZM130 110H140V130H130Z" fill="#ecdf00"/>
+  <path d="M35 50V80M20 65H50" stroke="black" stroke-width="10"/>
+  <circle cx="35" cy="65" r="6" fill="#df9950"/>
+  <rect x="30" y="100" width="20" height="30" rx="2" fill="#0609ae"/>
+  <rect x="30" y="90" width="10" height="30" rx="2" fill="#e7df00"/>
+  <rect x="30" y="90" width="10" height="10" rx="2" fill="#e39951"/>
+</svg>

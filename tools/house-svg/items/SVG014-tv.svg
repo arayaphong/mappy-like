@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
+  <title>โทรทัศน์</title>
+  <defs>
+    <pattern id="mesh" width="20" height="20" patternUnits="userSpaceOnUse">
+      <rect width="20" height="20" fill="#080baa"/>
+      <path d="M0 0h10v10H0zM10 10h10v10H10z" fill="#00b8ac"/>
+    </pattern>
+  </defs>
+  <path d="M10 145H20V160H10ZM140 145H150V160H140Z" fill="#bd6c00"/>
+  <rect y="120" width="160" height="30" rx="4" fill="#9999b2"/>
+  <path d="M10 135H30M50 135H70M90 135H110" stroke="#040797" stroke-width="10"/>
+  <circle cx="145" cy="135" r="5"/>
+  <rect y="20" width="160" height="110" rx="7" fill="#b76800"/>
+  <rect y="20" width="160" height="100" rx="7" fill="#df9951"/>
+  <path d="M8 23H152" stroke="#ffbf75" stroke-width="4"/>
+  <rect x="10" y="30" width="90" height="80" rx="8"/>
+  <path d="M28 40Q55 37 82 40Q90 41 90 50Q93 70 90 90Q90 100 80 100Q55 103 30 100Q20 100 20 90Q17 70 20 50Q20 41 28 40" fill="#2466ff"/>
+  <path d="M60 54H75Q80 54 80 59V70" fill="none" stroke="#e1e3ff" stroke-width="9"/>
+  <rect x="110" y="30" width="40" height="80" rx="3" fill="url(#mesh)"/>
+</svg>

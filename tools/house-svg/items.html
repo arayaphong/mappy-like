@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สิ่งของสะสม · SVG013–017</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d1015;color:#f8f6ed;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1260px;margin:auto;padding:36px 4%}
+nav,header,footer,.bar,.modes{display:flex;align-items:center;justify-content:space-between;gap:12px}
+nav{padding-bottom:20px;border-bottom:1px solid #31363f}
+nav b,code,strong,footer a{font:700 13px monospace;letter-spacing:1px}
+nav b,code,a{color:#ffc057}nav b:before{content:'◆';margin-right:10px}
+a{text-decoration:none}nav a{background:#ffc057;color:#211805;padding:9px 16px;border-radius:7px;font-weight:700;font-size:14px}
+a:hover{filter:brightness(1.2)}
+h1,h2,p,figure{margin:0}h1{font-size:clamp(28px,3vw,42px);line-height:1.35}
+.bar{margin:26px 0;flex-wrap:wrap}
+p,figcaption,footer{color:#adb4c0;font-size:14px}
+.modes{padding:4px;border:1px solid #353e49;border-radius:10px;gap:2px}
+button{font:inherit;font-size:14px;font-weight:600;color:#c3cad3;background:none;border:none;cursor:pointer;padding:8px 14px;border-radius:6px}
+button[aria-pressed=true]{background:#d0fff4;color:#102720}
+section{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+article{background:#171c24;border:1px solid #303843;border-radius:14px;overflow:hidden}
+header{padding:18px 14px 0}strong{color:#a5afbf;font-size:11px}
+h2{padding:4px 14px 12px;font-size:21px}
+figure{background:#000;text-align:center;padding:12px 0 20px}
+figure+figure{border-top:1px dashed #282c31}
+figcaption{margin-bottom:10px}figure+figure figcaption{color:#88eddb}
+img,.crop{display:block;width:var(--w);height:var(--w);margin:auto}
+.pair{--w:clamp(96px,10vw,144px)}
+.crop{position:relative;overflow:hidden}
+.crop img{width:500%;height:100%;position:absolute}
+img{image-rendering:pixelated}
+.vector{image-rendering:auto}
+.raster,.pixels .vector{display:none}
+.pixels .raster{display:block}
+footer{--w:16px;padding:13px 14px;gap:9px}footer img,footer .crop,footer a{margin:0}
+footer a{margin-left:auto;padding:5px 0}
+aside{margin:18px 0;color:#aab5c7;font-size:14px}
+@media(max-width:980px){
+section{grid-template-columns:repeat(2,1fr)}
+.pair{display:flex;--w:clamp(96px,15vw,136px)}
+figure{flex:1}figure+figure{border-top:0;border-left:1px dashed #282c31}
+}
+@media(max-width:650px){
+main{padding:20px 4%}section{grid-template-columns:1fr}
+.pair{--w:clamp(96px,30vw,144px)}
+nav b{font-size:11px}nav a{padding:8px 10px;font-size:13px}
+.bar{margin:19px 0}h2{font-size:20px}
+}
+</style>
+<main>
+<nav><b>DEFOLD / SET 03</b><a href="items-svg.zip" download>↓ โหลด SVG ทั้ง 5 ชิ้น</a></nav>
+<div class="bar">
+<div><h1>สิ่งของสะสม</h1><p>เปรียบเทียบภาพต้นฉบับกับ SVG013–017</p></div>
+<div class="modes" role="group" aria-label="การแสดงภาพ SVG">
+<button aria-pressed="true">เวกเตอร์</button>
+<button aria-pressed="false">ขยายจาก 16×16</button>
+</div>
+</div>
+<section><!-- items --></section>
+<aside>แถวล่างของแต่ละชิ้นแสดงขนาดจริง 16×16 &nbsp;·&nbsp; ต้นฉบับ → SVG</aside>
+</main>
+<script>
+const buttons=document.querySelectorAll('button')
+buttons.forEach((button,i)=>button.onclick=()=>{
+  document.body.classList.toggle('pixels',i===1)
+  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+})
+</script>
+</html>

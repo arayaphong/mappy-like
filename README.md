@@ -13,14 +13,22 @@ ROMs, generated files, and executables are kept out of Git. The build
 requires a local copy of the original game archive that you have permission to
 use. It does not download game data.
 
-The `assets/` folder is in Git, but it is not the game's own data: no ROM image
-and no raw dump of the game's graphics or sound is stored. Its files are what
-this project assembled, in the form the code in `reimpl/` draws and plays:
-whole sprite sheets (Mappy, the cats, items, badges), house pieces put together
-from many tiles (roofs, walls, beams, trap floors), title logos, a font, and
-short sound clips. `tools/asset-rip.py` and `tools/sound-cut.py` build them, from
-the original archive and the MAME master's audio, and
-`tests/masters/assets.sha256` checks the result.
+### First build after checkout
+
+Git includes the font and TSV files in `assets/`. Game images and audio are
+local build inputs. Follow [Linux setup](docs/setup.md) for the dependencies
+and provide your own authorized `mappy.zip` in the repository root.
+
+```sh
+make mame
+make rip-assets
+make check-assets
+```
+
+Run these commands from the repository root. The last check is optional.
+Both Defold and the SDL game verify the required files before building.
+Repeat `make rip-assets` if local media are missing or their checksums change.
+The preparation step leaves the tracked font and data untouched.
 
 ## Approach
 

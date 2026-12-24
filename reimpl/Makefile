@@ -69,9 +69,15 @@ OBJS     := $(patsubst src/%.cpp,$(OBJ_DIR)/%.o,$(SRCS))
 JOY_OBJS := $(patsubst src/%.cpp,$(OBJ_DIR)/%.o,$(JOY_SRCS))
 DEPS     := $(patsubst $(OBJ_DIR)/%.o,$(OBJ_DIR)/%.d,$(sort $(OBJS) $(JOY_OBJS)))
 
-.PHONY: all clean
+.PHONY: all clean check-assets
 
 all: $(TARGET) $(JOY_TARGET)
+
+check-assets:
+	python3 ../tools/lib/runtime_assets.py
+
+# Keep the standalone controller setup tool independent of game media.
+$(filter-out $(JOY_OBJS),$(OBJS)) $(TARGET): | check-assets
 
 $(TARGET): $(OBJS)
 	$(CXX) $(CXXFLAGS) -o $@ $(OBJS) $(SDL_LIBS) $(IMG_LIBS)

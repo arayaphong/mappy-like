@@ -4,7 +4,7 @@
     python3 tools/asset-rip.py              extract to assets/ and check digests
     python3 tools/asset-rip.py --update     extract and record digests in tests/masters/assets.sha256
 
-Active runtime assets for `reimpl/` are written to grouped folders in `assets/` (tracked in Git):
+Active runtime assets for `reimpl/` are written to grouped folders in `assets/` (only the font and TSVs are tracked):
   sprites/mappy.png          320 x 16 RGBA full Mappy animation sheet (20 frames of 16x16)
   sprites/microwave.png      48 x 32 RGBA microwave wave ($32 over $33) in its 3 colours
   sprites/goro.png           208 x 16 RGBA full Goro (boss cat) sheet (13 frames of 16x16, 10-12 the item bonus)

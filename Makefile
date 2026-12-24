@@ -7,10 +7,16 @@ MAME_COMMIT := $(word 2,$(file < third_party/mame.revision))
 MAME_FLAGS := SUBTARGET=mappy SOURCES=src/mame/namco/mappy.cpp TOOLS=0 USE_QTDEBUG=0 \
               NO_USE_PORTAUDIO=1 NO_USE_PULSEAUDIO=1 NO_USE_PIPEWIRE=1 NO_USE_MIDI=1
 
-.PHONY: mame reimpl test-attract test-intent test-defold test-defold-allocations
+.PHONY: mame reimpl test-attract test-intent test-defold test-defold-allocations rip-assets check-assets
 
 reimpl:
 	+$(MAKE) -C reimpl
+
+rip-assets:
+	python3 tools/lib/runtime_assets.py --prepare
+
+check-assets:
+	python3 tools/lib/runtime_assets.py
 
 test-attract: reimpl
 	python3 tests/check_attract_replay.py

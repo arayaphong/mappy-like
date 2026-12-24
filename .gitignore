@@ -8,3 +8,10 @@
 __pycache__/
 /defold/debug.keystore
 /defold/debug.keystore.pass.txt
+
+# Local game media. Keep the tracked font and TSV files.
+/assets/audio/*.wav
+/assets/house/*.png
+/assets/sprites/*.png
+/assets/ui/*.png
+/assets/.rip-*/

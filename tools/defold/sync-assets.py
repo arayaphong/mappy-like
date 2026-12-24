@@ -2,7 +2,7 @@
 """sync-assets: build defold/generated/ from assets/ for the Defold port.
 
 Defold can only use files inside its project folder, and the game's assets stay in assets/ (the
-one copy in Git), so this tool makes the derived files the Defold project reads:
+local source directory), so this tool makes the derived files the Defold project reads:
 
     defold/generated/atlas.png       every image of assets/{sprites,house,ui} packed on one texture,
                                      a white block for solid rectangles, and one 8x8 cell per glyph
@@ -21,15 +21,13 @@ one copy in Git), so this tool makes the derived files the Defold project reads:
                                      icon, which each phone cuts to its own shape
     defold/generated/gamecontrollerdb.txt  Defold's SDL database plus project gamepad mappings
 
-The sources are first checked against tests/masters/assets.sha256 (same digests as
-tools/asset-rip.py). Files are only rewritten when their contents change, so bob does not rebuild
-them needlessly. tools/defold/build.sh runs this before every build.
+The sources are checked against tests/masters/{assets,sounds}.sha256. Files are rewritten
+only when their contents change. tools/defold/build.sh runs this before every build.
 
     python3 tools/defold/sync-assets.py [--quiet]
 """
 
 import argparse
-import hashlib
 import io
 import struct
 import subprocess
@@ -42,7 +40,8 @@ from PIL import Image, ImageChops, ImageDraw
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets"
 OUT = ROOT / "defold" / "generated"
-DIGESTS = ROOT / "tests" / "masters" / "assets.sha256"
+sys.path.insert(0, str(ROOT / "tools/lib"))
+import runtime_assets  # noqa: E402
 
 IMAGE_DIRS = ("sprites", "house", "ui")
 AUDIO_DIR = ASSETS / "audio"
@@ -58,28 +57,6 @@ GLYPH_RANGES = ((0x20, 0x7F), (0xA0, 0x100), (0x2000, 0x2300), (0x2500, 0x2580))
 
 class SyncError(Exception):
     pass
-
-
-def asset_digest(path):
-    data = path.read_bytes()
-    if path.suffix == ".png":
-        img = Image.open(io.BytesIO(data)).convert("RGBA")
-        return hashlib.sha256(f"rgba8 {img.width}x{img.height}\n".encode() + img.tobytes()).hexdigest()
-    return hashlib.sha256(data).hexdigest()
-
-
-def check_digests(paths):
-    recorded = {}
-    for line in DIGESTS.read_text().splitlines():
-        parts = line.split()
-        if len(parts) == 2 and not line.startswith("#"):
-            recorded[parts[1]] = parts[0]
-    for path in paths:
-        rel = path.relative_to(ASSETS).as_posix()
-        if rel not in recorded:
-            raise SyncError(f"{rel} has no digest in {DIGESTS.relative_to(ROOT)}")
-        if asset_digest(path) != recorded[rel]:
-            raise SyncError(f"{rel} does not match its digest in {DIGESTS.relative_to(ROOT)}")
 
 
 def glyph_tool():
@@ -155,7 +132,14 @@ def write_if_changed(path, data):
 
 def build():
     image_paths = sorted(p for d in IMAGE_DIRS for p in (ASSETS / d).glob("*.png"))
-    check_digests(image_paths + [FONT])
+    try:
+        media = runtime_assets.check()
+    except (runtime_assets.AssetError, OSError) as exc:
+        raise SyncError(f"{exc}. Run make rip-assets from the repository root (see docs/setup.md).") from exc
+    expected = {ASSETS / p for p in media}
+    unexpected = (set(image_paths) | set(AUDIO_DIR.glob("*.wav"))) - expected
+    if unexpected:
+        raise SyncError(f"Unlisted asset: {min(unexpected)}")
 
     images = {p.relative_to(ASSETS).with_suffix("").as_posix(): Image.open(p).convert("RGBA")
               for p in image_paths}
@@ -313,7 +297,6 @@ def build_data():
     game.project bundles them (custom_resources) and main/game_loop.lua loads them with
     sys.load_resource; checked against assets.sha256 like the images."""
     paths = [ROOT / "assets" / "data" / name for name in DATA_FILES]
-    check_digests(paths)
     changed = False
     for stale in sorted((OUT / "data").glob("*")) if (OUT / "data").exists() else []:
         if stale.name not in DATA_FILES:
@@ -326,7 +309,6 @@ def build_data():
 
 def build_audio():
     wavs = sorted(AUDIO_DIR.glob("*.wav"))
-    # The sounds have no digests in assets.sha256 (asset-rip does not make them): copied as they are.
     changed = False
     for stale in sorted((OUT / "audio").glob("*.wav")) if (OUT / "audio").exists() else []:
         if not (AUDIO_DIR / stale.name).exists():

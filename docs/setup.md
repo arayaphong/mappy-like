@@ -79,10 +79,10 @@ python3 -c "import PIL, yaml; print(PIL.__version__, yaml.__version__)"
 ```bash
 git clone https://github.com/arayaphong/mappy-like.git
 cd mappy-like
-git checkout reimpl
+git switch main
 ```
 
-งานปัจจุบันอยู่บนสาขา `reimpl` ส่วนงาน emulator เดิมเก็บไว้เป็นประวัติที่ tag `native-final` (`63227b4`, เดิมคือสาขา `native-cpp`) ไม่ต้องใช้
+งานปัจจุบันอยู่บนสาขา `main` รวมทั้ง Defold และ `reimpl/` ส่วนงาน emulator เดิมเก็บไว้เป็นประวัติที่ tag `native-final` (`63227b4`, เดิมคือสาขา `native-cpp`) ไม่ต้องใช้
 
 ## 3. วางไฟล์เกม
 
@@ -127,6 +127,19 @@ MAPPY_FRAMES=7800 timeout -s KILL 300 third_party/mame/mappy mappy -rompath . \
 
 ต้องได้ `smoke: 7800 frames, screen frame_number 7799, 288x224 pixels, time 128.699999999 s` และสถานะ 0 ในไม่กี่วินาที
 
+### 4.1 เตรียมภาพและเสียงก่อนบิลด์เกม
+
+หลัง checkout ใหม่ Git จะมีฟอนต์และไฟล์ TSV ใน `assets/` เท่านั้น เมื่อเตรียมไฟล์เกมของคุณและ MAME ตามข้อ 3–4 แล้ว รันที่ราก repository
+
+```bash
+make rip-assets
+make check-assets
+```
+
+คำสั่งแรกเรียกเครื่องมือเดิมทั้งสองตัวในพื้นที่ชั่วคราว ตรวจผลกับ `tests/masters/assets.sha256` และ `tests/masters/sounds.sha256` แล้วนำเฉพาะภาพ PNG และเสียง WAV มาใช้ ฟอนต์และ TSV เดิมจะไม่ถูกเขียนทับ คำสั่งที่สองใช้ตรวจซ้ำได้โดยไม่ต้องเรียก MAME
+
+ถ้าไฟล์ขาดหรือไม่ตรงกับรายการอ้างอิง ให้แก้ต้นเหตุแล้วเตรียม assets อีกครั้ง สคริปต์บิลด์จะหยุดก่อนสร้างผลลัพธ์ใหม่ ไม่ดาวน์โหลดข้อมูลเกมเอง สำหรับ Defold ไปข้อ 8 ต่อได้เลย ข้อ 5 เป็นการสร้างภาพอ้างอิงสำหรับทดสอบ
+
 ## 5. สร้างภาพของ master
 
 ใน Git มีแค่ digest ของ master ส่วนภาพทุกเฟรมต้องสร้างในเครื่อง:
@@ -168,7 +181,7 @@ python3 tools/master-record.py --scripted-play coin-start  # ไม่ถึง 
 | `python3 tools/timeline-sheet.py NAME` | สร้างตารางและภาพ timeline จาก `tests/masters/NAME.timeline.yaml` |
 | `python3 tools/master-replay.py --headless N --trace-av` | ตัวแทนโปรแกรมที่ทดสอบ ใช้ลองตัวเปรียบเทียบ |
 
-## 8. เครื่องมือ Defold (สาขา `defold`)
+## 8. เครื่องมือ Defold
 
 ใช้ Defold แบบบรรทัดคำสั่ง ไม่ต้องใช้ตัว editor: `bob.jar` build โปรเจกต์ ส่วน `dmengine` (มีหน้าต่าง) และ `dmengine_headless` (ไม่มีจอและไม่มีเสียง ใช้ทดสอบ) รันผลที่ build แล้ว ตรึงรุ่นไว้ที่ Defold 1.14.2 (stable, sha1 `6e41e89f...`) ใน `tools/defold/setup.sh`
 
@@ -192,7 +205,7 @@ bob --variant headless --platform x86_64-linux build
 | คำสั่ง | ทำอะไร |
 | --- | --- |
 | `tools/defold/build.sh` | เรียก `sync-assets.py` แล้ว build สองชุด: `defold/build/default` (เกม) และ `defold/build/headless` (ตัวรันทดสอบ, `--settings headless.settings`) |
-| `python3 tools/defold/sync-assets.py` | ตรวจ `assets/` กับ `tests/masters/assets.sha256` แล้วสร้าง `defold/generated/atlas.png` กับ `atlas_map.lua` (อยู่นอก Git) พร้อมไอคอนแอปจาก `defold/icon/police_mouse.png` (`generated/icon/`, `generated/bundle/`) ตัวอักษรวาดด้วย SDL_ttf ผ่าน `tools/defold/glyph-cells.cpp` ซึ่ง compile ลง `build/defold-tools/` เอง (ต้องมี g++ และ SDL2_ttf เหมือน `make reimpl`) รวมฐานจอย SDL จาก `bob.jar` กับ [ผังจอยเสริม](../defold/input/gamecontrollerdb.txt) เป็น `generated/gamecontrollerdb.txt` (ใช้ `--skip-gamepads` เฉพาะเทส Lua ที่ไม่บิลด์เกม) |
+| `python3 tools/defold/sync-assets.py` | ตรวจ `assets/` กับ `tests/masters/assets.sha256` และ `tests/masters/sounds.sha256` แล้วสร้าง `defold/generated/atlas.png` กับ `atlas_map.lua` (อยู่นอก Git) พร้อมไอคอนแอปจาก `defold/icon/police_mouse.png` (`generated/icon/`, `generated/bundle/`) ตัวอักษรวาดด้วย SDL_ttf ผ่าน `tools/defold/glyph-cells.cpp` ซึ่ง compile ลง `build/defold-tools/` เอง (ต้องมี g++ และ SDL2_ttf เหมือน `make reimpl`) รวมฐานจอย SDL จาก `bob.jar` กับ [ผังจอยเสริม](../defold/input/gamecontrollerdb.txt) เป็น `generated/gamecontrollerdb.txt` (ใช้ `--skip-gamepads` เฉพาะเทส Lua ที่ไม่บิลด์เกม) |
 | `tools/defold/mappy-headless` | ตัวห่อที่รับตัวเลือกแบบเดียวกับ `reimpl/mappy --headless` (`--trace-intent`, `--trace-state`, `--input`, `--cat-choices`, `--round`, `--scene`, `--assets` ค่าเริ่มเป็น `assets/` ของ repo, `MAPPY_TEST_POKE`, `MAPPY_TEST_SUBSTEPS`) แล้วรัน `dmengine_headless` ใช้เป็น `--program` ของ `intent-check.py`, `transition-matrix.py` และ `tests/check_trace_state.py` ได้ |
 | `MAPPY_DEFOLD_LUAJIT=1 tools/defold/mappy-headless ...` | รัน Lua ชุดเดียวกันใน `luajit` ตรงผ่าน `tools/defold/luajit_main.lua` ไม่ต้อง build และเร็วกว่า ใช้ตอนพัฒนา ผลที่นับเป็นเกณฑ์ของแผนต้องรันใน engine ต้องมี `luajit` (ติดตั้งด้วย `setup-defold.sh`) |
 | `python3 tools/defold/progress.py [--list]` | ตัวนับความคืบหน้าของการพอร์ต: สเต็ปที่ตรงก่อนจุดต่างแรกของทุกเคสใน `tests/cases/` รวมเทียบกับ 149,745 |

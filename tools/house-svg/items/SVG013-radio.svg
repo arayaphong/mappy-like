@@ -1,31 +1,17 @@
-<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
   <title>วิทยุ</title>
-  <defs>
-    <g id="speaker">
-      <circle r="27" fill="#141533"/>
-      <circle r="22" fill="#373976" stroke="#67bce4" stroke-width="3"/>
-      <circle r="16" fill="#141735"/>
-      <circle r="9" fill="#abcae0"/>
-      <path d="M-7 0A7 7 0 0 1 0-7" stroke="#fff" stroke-width="3" fill="none"/>
-    </g>
-  </defs>
-  <!-- Folding handle and chrome switches -->
-  <path d="M20 61V24Q20 17 27 17H133Q140 17 140 24V61" fill="none" stroke="#676a93" stroke-width="14"/>
-  <path d="M15 52V23Q15 12 26 12H134Q145 12 145 23V52" fill="none" stroke="#eeeefa" stroke-width="5"/>
-  <path d="M40 45H66M107 45H122" stroke="#acbad0" stroke-width="10"/>
-  <path d="M74 45H88" stroke="#ff4e39" stroke-width="10"/>
-  <rect y="50" width="160" height="110" rx="7" fill="#7679a0"/>
-  <rect y="50" width="160" height="102" rx="7" fill="#d3deef"/>
-  <path d="M6 54H154" stroke="#fff" stroke-width="5"/>
-  <rect x="6" y="61" width="148" height="24" rx="3" fill="#1d2049"/>
-  <g fill="#f0f3ff"><circle cx="19" cy="73" r="8"/><circle cx="141" cy="73" r="8"/></g>
-  <path d="M34 76H126" stroke="#29dfde" stroke-width="6"/>
-  <path d="M36 68H124" stroke="#c2fdff" stroke-width="5" stroke-dasharray="3 6"/>
-  <path d="M92 64V82" stroke="#ff5240" stroke-width="5"/>
-  <use xlink:href="#speaker" x="32" y="119"/><use xlink:href="#speaker" x="128" y="119"/>
-  <rect x="61" y="94" width="38" height="42" rx="3" fill="#20204b"/>
-  <path d="M65 128L69 120H91L95 128" fill="#8193b7"/>
-  <rect x="65" y="100" width="30" height="16" rx="3" fill="#ffc65e"/>
-  <circle cx="72" cy="108" r="4"/><circle cx="88" cy="108" r="4"/>
-  <path d="M62 143H98" stroke="#313467" stroke-width="6" stroke-dasharray="7 3"/>
+  <path d="M20 56V28Q20 18 30 18H130Q140 18 140 28V56" fill="none" stroke="#b9c4e1" stroke-width="16"/>
+  <rect y="50" width="160" height="110" rx="10" fill="#8892b8"/>
+  <rect y="50" width="160" height="100" rx="10" fill="#e0e6fa"/>
+  <rect x="20" y="60" width="120" height="20" rx="4" fill="#172146"/>
+  <path d="M30 70H130" stroke="#36d5db" stroke-width="8"/>
+  <path d="M90 60V80" stroke="#ff5036" stroke-width="10"/>
+  <g fill="#1b2353">
+    <circle cx="40" cy="115" r="28"/>
+    <circle cx="120" cy="115" r="28"/>
+  </g>
+  <g fill="#74c4ed">
+    <circle cx="40" cy="115" r="11"/>
+    <circle cx="120" cy="115" r="11"/>
+  </g>
 </svg>

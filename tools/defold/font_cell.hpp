@@ -10,12 +10,12 @@ namespace game_font {
 // resolution so narrow strokes survive rounding and the baseline stays fixed.
 constexpr int size = 8;
 constexpr int scale = 6;
-constexpr int point_size = 11 * scale;
+constexpr int point_size = 13 * scale;
 using Cell = std::array<Uint8, size * size>;
 
 inline Cell cell(TTF_Font* font, Uint32 cp) {
     Cell result{};
-    if (cp == 0x2500) {  // continuous rule under TOP 5, absent from Patrick Hand
+    if (cp == 0x2500) {  // continuous rule under TOP 5, absent from VT323
         std::fill_n(result.begin() + 3 * size, size, 1);
         return result;
     }
@@ -33,7 +33,7 @@ inline Cell cell(TTF_Font* font, Uint32 cp) {
         }
     }
     const int width = right - left;
-    // Widen narrow handwriting by 25%, leaving at least one column between letters.
+    // Widen narrow glyphs by 25%, leaving at least one column between letters.
     const int cols = std::clamp((width * 5 + 2 * scale) / (4 * scale), 1, 7);
     const int top = TTF_FontAscent(font) - 7 * scale;
     for (int row = 0; row < size && width > 0; ++row) {
@@ -65,7 +65,8 @@ inline Coverage smooth_cell(TTF_Font* font, Uint32 cp) {
     }
     if (cp == ' ' || !TTF_GlyphIsProvided32(font, cp)) return result;
     // Synthetic bold for the supplied Regular face. Expand both sides of each stroke.
-    constexpr int stroke = 2;
+    // Keep the two small counters in the credit symbol open.
+    const int stroke = cp == 0x221E ? 0 : (cp >= '0' && cp <= '9' ? 2 : 1);
     SDL_Surface* glyph = TTF_RenderGlyph32_Blended(font, cp, {255, 255, 255, 255});
     if (!glyph) return result;
     auto alpha = [glyph](int x, int y) -> Uint8 {

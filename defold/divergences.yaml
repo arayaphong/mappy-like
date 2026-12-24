@@ -136,12 +136,12 @@ divergences:
       collisions, door timing and sounds stay at the original simulation values.
   - id: D020
     date: 2026-12-24
-    title: วาด Patrick Hand แบบลบรอยหยักที่ความละเอียดหน้าต่าง
+    title: วาดข้อความแบบลบรอยหยักที่ความละเอียดหน้าต่าง
     why: ให้ขอบอักษรโค้งมนโดยคงตำแหน่งและขนาดข้อความเดิม
     files: [defold/main/drawlist_renderer.lua, defold/render/mappy.render_script, defold/render/text.vp, defold/render/text.fp, tools/defold/sync-assets.py, tools/defold/font_cell.hpp]
     test: tests/check_defold_screen.py
     other: >-
-      Above 1x, the renderer uses synthetic bold Patrick Hand with 48x48 coverage per glyph. Defold draws text after D005
+      Above 1x, the renderer uses synthetic bold text with 48x48 coverage per glyph. Defold draws text after D005
       monitor filtering and preserves sprite occlusion with a visibility mask. The 224x288
       reference, game state and timing stay unchanged.
   - id: D021
@@ -157,3 +157,47 @@ divergences:
       - case: replay-pilot-s5-bonus-goro
         from_step: 2619
     test: tests/defold_bonus_check.lua
+  - id: D022
+    date: 2026-12-24
+    title: ใช้ VT323 ในช่องอักษรเดิมของเกม
+    why: เปลี่ยนฟอนต์ตามไฟล์ที่เจ้าของงานส่งมา คงตำแหน่งเดิมและเว้นช่องว่างในเครื่องหมายเครดิต
+    files: [assets/fonts/VT323-Regular.ttf, tools/defold/font_cell.hpp, tools/lib/runtime_assets.py]
+    test: tests/check_defold_screen.py
+    still:
+      - bonus-1695
+      - bonus-2360
+      - bonus-3025
+      - demo-3400
+      - demo-3526
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - demo-4700
+      - door-closing-1407
+      - door-opening-1980
+      - door-opening-2196
+      - door-opening-3528
+      - door-opening-4203
+      - howto-1600
+      - howto-1739
+      - howto-1745
+      - howto-1981
+      - howto-2197
+      - howto-2500
+      - howto-2800
+      - howto-3100
+      - name-entry-2526
+      - name-entry-2862
+      - name-entry-3198
+      - pause-1500-pause0
+      - pause-1500-pause1
+      - pause-1500-pause2
+      - play-1695
+      - play-2360
+      - play-3025
+      - title-starring-1100
+      - title-starring-600
+      - top5-5200
+      - top5-5800
+      - torn-trampoline-2001

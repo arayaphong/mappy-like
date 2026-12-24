@@ -295,7 +295,7 @@ def check_media_independence():
         (fake_assets / "sprites").mkdir(parents=True)
         (fake_assets / "sprites" / "mappy.png").write_bytes(b"NOT_A_PNG_FILE")
         (fake_assets / "fonts").mkdir(parents=True)
-        (fake_assets / "fonts" / "PatrickHand-Regular.ttf").write_bytes(b"NOT_A_TTF_FILE")
+        (fake_assets / "fonts" / "VT323-Regular.ttf").write_bytes(b"NOT_A_TTF_FILE")
         (fake_assets / "audio").mkdir(parents=True)
         (fake_assets / "audio" / "sfx_door.wav").write_bytes(b"NOT_A_WAV_FILE")
 

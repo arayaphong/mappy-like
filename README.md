@@ -15,8 +15,7 @@ use. It does not download game data.
 
 ### First build after checkout
 
-Git includes [Patrick Hand](assets/fonts/PatrickHand-Regular.ttf) by Patrick
-Wagesreiter ([SIL Open Font License 1.1](assets/fonts/OFL.txt)) and the TSV
+Git includes [VT323](assets/fonts/VT323-Regular.ttf) by the VT323 Project Authors ([SIL Open Font License 1.1](assets/fonts/OFL.txt)) and the TSV
 files in `assets/`. Game images and audio are
 local build inputs. Follow [Linux setup](docs/setup.md) for the dependencies
 and provide your own authorized `mappy.zip` in the repository root.

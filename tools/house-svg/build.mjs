@@ -28,19 +28,39 @@ save('beam',40,8,end + move(8,0,span)
   + mirror(32,end) + move(32,0,path('M0 0H8V5L6 8H2L0 5Z',cream)
   + path('M0 1H8V4H6L5 6H3L2 4H0Z')));
 
-// Each eight-unit brick course can continue seamlessly across a cropped span.
-const course = path('M0 0H8V2L5 3.5V5.5L8 7V8H0V7L3 5.5V3.5L0 2Z')
-  + rect(0,0,8,1,cream);
-const cap = path('M2 2Q2 0 4 0H8V2L5 3.5V5.5L8 7V8H4Q2 8 2 6Z')
-  + path('M2 2Q2 0 4 0H8V1H4L3 2V6L4 7H2Z',cream);
-const double = s => s+move(0,8,s);
-save('foundation',384,16,`<defs><pattern id="brick" width="8" height="8" patternUnits="userSpaceOnUse">${course}</pattern></defs>`
-  +rect(0,0,384,16,'url(#brick)'));
-save('foundation_caps',16,16,double(cap+mirror(16,cap)));
+// SVG003 / SVG012. A running bond repeats every eight units across
+// the floor. Clip the ends, so a half brick can continue into a cap.
+function masonry(width, rows, offset=0, edge='', pitch=8) {
+  const mortar='#733e2b', shadow='#ad5b2d', light='#ffc481';
+  const top=rows===6?2:1;
+  const height=top+5*rows;
+  let art=rect(0,0,width,height,mortar);
+  for(let j=0;j<rows;j++){
+    const y=top+5*j;
+    const phase=(offset+pitch/2*(j%2))%pitch;
+    for(let x=phase-pitch;x<width;x+=pitch){
+      const left=Math.max(0,x), right=Math.min(x+pitch-1,width);
+      if(right<=left) continue;
+      const w=right-left;
+      art+=rect(left,y,w,4,shadow)+rect(left,y,w,3,gold)
+        +rect(left,y,w,1,light);
+    }
+  }
+  // The pale coping marks the exact walkable surface.
+  art+=rect(0,0,width,top,cream);
+  if(edge.includes('L')) art+=rect(0,top,1,height-top-1,light);
+  if(edge.includes('R')) art+=rect(width-1,top,1,height-top-1,shadow);
+  return art;
+}
+const leftCap=move(2,0,masonry(6,3,6,'L'));
+const rightCap=masonry(6,3,0,'R');
+save('foundation',384,16,'<defs><pattern id="brick" width="8" height="16" patternUnits="userSpaceOnUse">'
+  +masonry(8,3)+'</pattern></defs>'+rect(0,0,384,16,'url(#brick)'));
+save('foundation_caps',16,16,leftCap+move(8,0,rightCap));
 const post = h => rect(2,0,4,h,cream)+rect(3,0,2,h,gold);
 const corner = path('M2 8V0H8V5H6V8Z',cream)+path('M3 8V1H8V4H5V8Z');
-const wall = corner+move(0,8,post(184))+move(0,192,double(mirror(8,cap)));
-save('walls',16,208,wall+mirror(16,wall));
+const wall = corner+move(0,8,post(184));
+save('walls',16,208,wall+mirror(16,wall)+move(0,192,rightCap+move(8,0,leftCap)));
 const bracket = path('M0 0H6V5L5 8H3L2 5H0Z',cream)+path('M0 1H4L5 2V5H3L2 4H0Z');
 save('extra_tiles',64,8,bracket+mirror(16,bracket)+move(16,0,post(8))+move(24,0,post(8))
   +move(32,0,corner)+mirror(48,corner)+move(48,0,post(8))+rect(56,0,8,2,cream));
@@ -154,17 +174,14 @@ function bonusStage() {
     +path('M-4 1H8L9 2V5H7L6 4H-4Z')+rect(-1,0,2,5,gold);
   const lintel = rect(10,8,436,5,cream)+rect(11,9,434,3,gold)
     +repeat(8,i=>move(60+48*i,12,path('M-4 0H4L2 4H-2Z',cream)+path('M-2 0H2L1 2H-1Z')));
-  // A course is 20 units wide with two open joints. Keep the pale end
-  // highlights and the narrow central bridge aligned on every row.
-  const row = '<path fill="'+gold+'" fill-rule="evenodd" d="M-10 0H10V8H-10Z '
-    +'M-7 3.5L-5 2H-3L-1 3.5V5.5L-3 7H-5L-7 5.5Z '
-    +'M1 3.5L3 2H5L7 3.5V5.5L5 7H3L1 5.5Z"/>'
-    +path('M-10 1L-9 0H9L10 1V6L9 8L8 6H9V2L8 1H-8L-9 2V6H-8L-9 8L-10 6Z',cream);
+  // Each 20-unit plinth has six courses. Its top stays flush at y=224.
+  // Two ten-unit bricks fit the narrow plinth without slivers on its edges.
+  const base = '<defs><g id="plinth">'+masonry(20,6,0,'LR',10)+'</g></defs>';
   const piers = runs.map((segments,i)=>move(12+48*i,0,
     segments.map(([a,b])=>move(-4,a,post(b-a))).join('')
-    +move(0,224,foot+repeat(4,j=>move(0,8*j,row))))).join('');
+    +move(0,224,foot+'<use href="#plinth" x="-10"/>'))).join('');
   const ledges = [[12,104],[108,152],[252,136],[396,120]].map(([x,y])=>
     move(x,y,ledge+mirror(48,ledge))).join('');
-  return lintel+piers+ledges;
+  return base+lintel+piers+ledges;
 }
 save('bonus_stage',480,256,bonusStage());

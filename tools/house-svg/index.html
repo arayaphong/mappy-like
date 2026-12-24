@@ -1,0 +1,38 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>คฤหาสน์ • SVG001–005</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11151c;color:#f8f2e7;font:16px/1.55 system-ui,sans-serif}main{max-width:1120px;padding:28px 16px;margin:auto}h1{font-size:clamp(25px,5vw,38px);margin:4px 0 16px}b,small{color:#ffc689;letter-spacing:1px}nav,header,.group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,nav{justify-content:space-between}nav{position:sticky;top:0;background:#11151cf5;padding:10px 0;z-index:1}button,a{color:inherit;border:1px solid #414958;border-radius:9px;background:#1d2531;padding:7px 12px;text-decoration:none;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#ffdfb2;color:#111;border-color:#ffdfb2}section{margin:14px 0 24px;background:#1c2330;border:1px solid #333a46;border-radius:14px;overflow:hidden}h2{margin:0;font-size:18px;padding:14px 16px}h2 span{float:right;font:13px monospace;color:#c0c9d7}article{overflow:auto;background:#030507}figure{margin:0;padding:14px;width:max-content;min-width:100%;border-top:1px solid #23272d}figcaption{position:sticky;left:14px;color:#9eafc1;font:12px monospace;letter-spacing:1.5px;width:max-content;margin-bottom:10px}figure:last-child figcaption{color:#79e6cb}img{display:block;margin:auto}.png img{image-rendering:pixelated}summary{cursor:pointer}p{color:#b7c0cd;margin:8px 0}i{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:5px}footer{display:flex;gap:10px;flex-wrap:wrap}footer a{font:13px monospace}
+</style><main><header><b>MAPPY &nbsp; / &nbsp; SVG001 – 005</b><a href="house-svg.zip" download>ดาวน์โหลด SVG ↓</a></header>
+<h1>โครงสร้างคฤหาสน์</h1>
+<nav><div class="group" id="tones"></div><div class="group" id="zooms"></div></nav>
+<p>ภาพบนเป็น PNG เดิม ภาพล่างเป็น SVG • เลื่อนในกรอบเพื่อดูรายละเอียดทั้งสองภาพพร้อมกัน</p>
+<div id="views"></div><h2>ไฟล์ SVG ทั้ง 20 ภาพ</h2><footer></footer></main>
+<script>
+let tone='red',zoom=0
+const names=['beam','walls','foundation','foundation_caps','extra_tiles']
+const roof=(type,t)=>type==='plain'?(t==='red'?'roof':'roof_'+t):'roof_'+type+'_'+t
+const types=['plain','attic','bell','twin']
+const tones=['red','blue','green']
+const files=names.concat(tones.flatMap(t=>[...types.map(s=>roof(s,t)),roof('twin',t)+'_top']))
+document.querySelector('footer').innerHTML=files.map(f=>'<a href="'+f+'.svg">'+f+'.svg</a>').join('')
+function choices(el,labels,selected,set){
+ el.innerHTML=''
+ labels.forEach((v,i)=>{const btn=document.createElement('button');btn.innerHTML=v;btn.setAttribute('aria-pressed',i===selected);btn.onclick=()=>{set(i);render()};el.append(btn)})
+}
+function render(){
+ choices(tonesEl,['แดง','น้ำเงิน','เขียว'].map((s,i)=>'<i style="--c:'+['#ed3737','#2168ff','#00cc55'][i]+'"></i>'+s),tones.indexOf(tone),i=>tone=tones[i])
+ const scales=[0,1,2,4,8]
+ choices(document.querySelector('#zooms'),['พอดี','1×','2×','4×','8×'],scales.indexOf(zoom),i=>zoom=scales[i])
+ const box=document.querySelector('#views')
+ const parts=types.map((type,i)=>[roof(type,tone),'005',['หลังคาปกติ','ห้องใต้หลังคา','หอระฆัง','หอคอยคู่และยอด'][i],480,i===3?48:40])
+ for(let i of [0,1,2,3,4])parts.push([names[i],['001','002','003','003','004'][i],['คานและพื้น','ผนัง','ฐานอิฐ','ขอบฐานอิฐ','ตอม่อและขอบผนัง'][i],[40,16,384,16,64][i],[8,208,16,16,8][i]])
+ box.innerHTML=parts.map(([file,id,label,w,h])=>{
+ const scale=zoom||Math.min((box.clientWidth-32)/w, h===208?2:12)
+ const stack=file.startsWith('roof_twin')?[file+'_top',file]:[file]
+ const pair=['png','svg'].map(ext=>'<figure class="'+ext+'"><figcaption>'+ext.toUpperCase()+'</figcaption>'+stack.map(f=>'<img alt="'+f+'" width="'+Math.floor(w*scale)+'" src="'+f+'.'+ext+'">').join('')+'</figure>').join('')
+ return '<section><h2><span>'+w+' × '+h+'</span><small>SVG'+id+'</small> &nbsp;'+label+'</h2><article>'+pair+'</article></section>'
+ }).join('')
+}
+const tonesEl=document.querySelector('#tones')
+render();window.onresize=render
+</script></html>

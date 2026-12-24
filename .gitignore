@@ -12,6 +12,8 @@ __pycache__/
 # Local game media. Keep the tracked font and TSV files.
 /assets/audio/*.wav
 /assets/house/*.png
+# Generated from the vector templates in tools/house-svg/.
+/assets/house/*.svg
 /assets/sprites/*.png
 /assets/ui/*.png
 /assets/.rip-*/

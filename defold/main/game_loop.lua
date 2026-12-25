@@ -80,7 +80,7 @@ end
 
 function M.setup(self)
 	msg.post(".", "acquire_input_focus")
-	self.renderer = Renderer.new({ main = "#drawlist", actors = "#actors", overlay = "#drawlist_overlay", rects = "#overlay_rects" })
+	self.renderer = Renderer.new({ main = "#drawlist", actors = "#actors", neon = "#neon", overlay = "#drawlist_overlay", rects = "#overlay_rects" })
 	self.draw_list = dc.reusable_draw_list()
 	self.pause_menu = pause_lib.PauseMenu.new()
 	self.controls = controls_lib.new()

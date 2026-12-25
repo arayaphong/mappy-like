@@ -260,7 +260,7 @@ function StarringScene:collect_draw_commands(out)
 
 	local logo = dc.image_cmd()
 	logo.image = "ui/mappy_logo"
-	logo.curtain = true
+	logo.curtain = self.show_cast_sprites_
 	logo.rel_x = kLogoRelX
 	logo.rel_y = self.logo_rel_y_
 	out.sprites[#out.sprites + 1] = logo

@@ -44,12 +44,18 @@ def main():
         "node", ROOT / "tools/house-svg/build.mjs", "--atlas",
     ]))
     items = sheets.pop("sprites/items")
+    neon = Image.open(io.BytesIO(base64.b64decode(sheets.pop("ui/neon")))).convert("RGBA")
     sources = {p.stem: p for p in (ROOT / "assets/house").glob("*.png")}
     sources.pop("trap_floor")
     assert len(sheets) == 23 and set(sheets) == sources.keys() - ORIGINALS
     layout = (GENERATED / "atlas_map.lua").read_text()
     assert "house/trap_floor" not in layout
     atlas = Image.open(GENERATED / "atlas.png").convert("RGBA")
+    entry = re.search(r'\["ui/neon"\] = \{ x = (\d+), y = (\d+), w = 224, h = 72', layout)
+    assert entry and neon.size == (1344, 432)
+    x, y = map(int, entry.groups())
+    assert atlas.crop((x, y, x+224, y+72)) == neon.resize((224, 72), Image.Resampling.BOX)
+    print("ok: neon sign baked into the atlas at 224x72")
     for name, source in sources.items():
         if name not in ORIGINALS:
             source = io.BytesIO(base64.b64decode(sheets[name]))

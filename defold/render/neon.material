@@ -1,8 +1,12 @@
-name: "title_outline"
-tags: "title_outline"
-vertex_program: "/render/upscale.vp"
-fragment_program: "/title/outline.fp"
+name: "neon"
+tags: "neon"
+vertex_program: "/render/drawlist.vp"
+fragment_program: "/render/drawlist.fp"
 vertex_space: VERTEX_SPACE_WORLD
+vertex_constants {
+  name: "view_proj"
+  type: CONSTANT_TYPE_VIEWPROJ
+}
 samplers {
   name: "texture0"
   wrap_u: WRAP_MODE_CLAMP_TO_EDGE

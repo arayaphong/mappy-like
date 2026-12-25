@@ -219,5 +219,8 @@ if (atlas) {
     const source = readFileSync(new URL(`items/${name}.svg`, import.meta.url));
     return new Resvg(source).render().asPng().toString('base64');
   });
+  // Rasterise the same lit artwork as the neon gallery, including both blurs.
+  const { artwork } = await import('../logo-neon/art.mjs');
+  sheets['ui/neon'] = new Resvg(artwork('a', true)).render().asPng().toString('base64');
   process.stdout.write(JSON.stringify(sheets));
 }

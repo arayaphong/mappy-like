@@ -52,7 +52,7 @@ end }
 local Renderer = require "main.drawlist_renderer"
 local dc = require "mappy.core.draw_commands"
 local headless_runner = require "mappy.app.headless_runner"
-local URLS = { main = "main", actors = "actors", overlay = "overlay", rects = "rects" }
+local URLS = { main = "main", actors = "actors", neon = "neon", overlay = "overlay", rects = "rects" }
 
 local function draw(renderer, into, list, fraction)
 	meshes, writes, sends = into, 0, 0
@@ -110,6 +110,11 @@ local function check(renderer, kept, list, what)
 			end
 		end
 	end
+	local layer
+	for _, cmd in ipairs(list.sprites) do
+		if cmd.image == "ui/mappy_logo" then layer = cmd.curtain and "front" or "back" end
+	end
+	assert(Renderer.shown.neon == layer, what .. ": neon layer")
 	assert(Renderer.shown.rects == (#list.overlay_rects > 0), what .. ": shown.rects")
 	local w, s = draw(renderer, kept, list)
 	assert(w == 0 and s == 0, what .. ": the same picture again was sent again")
@@ -355,9 +360,11 @@ local function check_trap()
 end
 check_trap()
 
--- Original no-input cue points, relative to the start of the title. The model
+-- Original no-input cue points, relative to the start of the title. The neon sign
 -- stays at the same anchor across the horizontal scroll into STARRING.
 local function check_title()
+	local atlas = require "generated.atlas_map"
+	local sign = atlas.images["ui/neon"]
 	local dt = require("mappy.core.constants").kSimStepSec
 	local ev = require("mappy.core.control_events").step_events()
 	local list, r, mesh = dc.reusable_draw_list(), Renderer.new(URLS), {}
@@ -365,7 +372,13 @@ local function check_title()
 		dc.clear(list)
 		session:collect_draw_commands(list)
 		draw(r, mesh, list, 1)
-		return Renderer.shown.sign_y
+		for i, cmd in ipairs(list.sprites) do
+			if cmd.image == "ui/mappy_logo" then
+				assert(Renderer.shown.neon and math.floor(cmd.rel_x * 224 + 0.5) == 25)
+				return math.floor(cmd.rel_y * 288 + 0.5), i == #list.sprites
+			end
+		end
+		assert(not Renderer.shown.neon)
 	end
 	-- Last step of each hold and the sprite's top edge in the original picture.
 	local holds = {
@@ -378,16 +391,27 @@ local function check_title()
 		local session, anchor, hold = ctx.session, 64, 1
 		for step = 1, 1349 do
 			session:step(dt, ev)
-			local y = picture(session)
+			local y, last = picture(session)
 			if step < 32 then
 				assert(not y)
 			else
 				if step > holds[hold][1] then hold = hold + 1 end
 				if step == 871 then anchor = -36
 				else anchor = math.min(anchor + 2, holds[hold][2]) end
-				assert(Renderer.shown.sign_x == 109 and y == anchor + 27, "logo at step " .. step)
-				if step == 650 then assert(Renderer.shown.sign_last) end
-				if step == 1349 then assert(not Renderer.shown.sign_last) end
+				assert(y == anchor, "logo at step " .. step)
+				-- Recover the unclipped origin from the actual quad and its atlas crop.
+				local batch = r.batches.neon
+				local mask_vertices = Renderer.shown.neon == "front" and 6 or 0
+				if anchor < 278 and anchor + 63 > 34 then
+					assert(batch.count == mask_vertices + 6)
+					local p, t = mask_vertices * 3, mask_vertices * 2
+					local crop = (1 - batch.uv[t + 2]) * atlas.height - sign.y
+					assert(batch.pos[p + 1] == -3 and batch.pos[p + 2] - crop == anchor - 9)
+				else
+					assert(batch.count == mask_vertices)
+				end
+				if step == 650 then assert(last and Renderer.shown.neon == "front") end
+				if step == 1349 then assert(not last and Renderer.shown.neon == "back") end
 			end
 			if step == skip then
 				local key = step == 62 and "start1_pressed" or "p1_door_pressed"
@@ -428,7 +452,7 @@ for _, run in ipairs({ { round = 1, last = 5900 }, { round = 1, scene = "play", 
 end
 renderer:send_again()
 local _, sent = draw(renderer, kept, dc.frame_draw_list())
-assert(sent == 3, "send_again sends all meshes")
+assert(sent == 4, "send_again sends all meshes")
 assert(all_writes < new_writes / 3, "far fewer values are written than drawing everything anew")
 print(string.format("ok: %d pictures reach the engine as if drawn anew, with %.0f%% of the writes", pictures,
 	100 * all_writes / new_writes))

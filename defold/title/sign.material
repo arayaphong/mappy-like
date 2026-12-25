@@ -1,8 +1,0 @@
-name: "title_sign"
-tags: "title_sign"
-vertex_program: "/title/sign.vp"
-fragment_program: "/title/sign.fp"
-vertex_space: VERTEX_SPACE_LOCAL
-vertex_constants { name: "mvp" type: CONSTANT_TYPE_WORLDVIEWPROJ }
-vertex_constants { name: "pose" type: CONSTANT_TYPE_USER value { x: 109 y: 91 z: 0 w: 3.2 } }
-vertex_constants { name: "lamp" type: CONSTANT_TYPE_USER value { x: 65 y: 150 z: 46 w: -3.25 } }

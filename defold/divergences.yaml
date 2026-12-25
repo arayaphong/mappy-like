@@ -564,3 +564,40 @@ divergences:
     other: >-
       ใช้ช่องอัลฟาของสไปรต์เดิมปิดชื่อตัวละครและบทบาทที่ยังไม่ถึงเวลาเผย
       ป้ายและเงาเลื่อนในช่วง Y 34 ถึง 277 ตรวจจุดหยุดและช่วงเลื่อนใน tests/check_defold_screen.py
+
+  - id: D036
+    date: 2026-12-25
+    title: โลโก้ MAPPY นีออนแบบ A พร้อมแสงฟุ้ง
+    why: ใช้ตัวอักษรการ์ตูนสีรุ้งและขอบไฟสีน้ำเงินที่เลือกจากเว็บตัวอย่างแทนป้ายสามมิติและเงาทอด
+    files: [tools/logo-neon/art.mjs, tools/house-svg/build.mjs, tools/defold/sync-assets.py, defold/main/drawlist_renderer.lua, defold/render/mappy.render_script, defold/mappy/scenes/starring_scene.lua]
+    still:
+      - title-sign-454
+      - title-starring-600
+      - title-sign-658
+      - title-sign-686
+      - title-sign-793
+      - title-sign-865
+      - title-sign-972
+      - title-sign-1125
+      - title-starring-1100
+      - title-sign-1269
+      - title-sign-1340
+      - title-sign-1520
+      - howto-1600
+      - howto-1739
+      - howto-1745
+      - howto-1981
+      - howto-2197
+      - howto-2500
+      - howto-2800
+      - howto-3100
+      - door-opening-1980
+      - door-opening-2196
+      - title-sign-801
+      - title-sign-820
+      - title-sign-889
+      - title-sign-1041
+      - title-sign-1277
+    other: >-
+      รวมแสงฟุ้งไว้ในแอตลาส วาดตามจังหวะเดิมก่อนขยายภาพและใส่สแกนไลน์
+      ตรวจแสงและแนวม่านใน tests/check_defold_screen.py เมื่อป้ายกลับขึ้นบนให้แสงแสดงได้ถึง Y 89 ก่อนถึงตัวละคร

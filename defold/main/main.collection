@@ -3,13 +3,9 @@ instances {
   id: "audio"
   prototype: "/generated/audio.go"
 }
-instances {
-  id: "title"
-  prototype: "/title/sign.go"
-}
 embedded_instances {
   id: "game"
-  data: "embedded_components {\n  id: \"bg_text\"\n  type: \"factory\"\n  data: \"prototype: \\\"/render/bg_text.go\\\"\"\n}\nembedded_components {\n  id: \"fg_text\"\n  type: \"factory\"\n  data: \"prototype: \\\"/render/fg_text.go\\\"\"\n}\nembedded_components {\n  id: \"overlay_text\"\n  type: \"factory\"\n  data: \"prototype: \\\"/render/overlay_text.go\\\"\"\n}\ncomponents {\n  id: \"actors\"\n  component: \"/render/actors.mesh\"\n}\ncomponents {\n  id: \"script\"\n  component: \"/main/game.script\"\n}\ncomponents {\n  id: \"drawlist\"\n  component: \"/render/drawlist.mesh\"\n}\ncomponents {\n  id: \"overlay_rects\"\n  component: \"/render/overlay_rects.mesh\"\n}\ncomponents {\n  id: \"drawlist_overlay\"\n  component: \"/render/drawlist_overlay.mesh\"\n}\ncomponents {\n  id: \"upscale\"\n  component: \"/render/upscale.mesh\"\n}\ncomponents {\n  id: \"screen\"\n  component: \"/render/screen.mesh\"\n}\ncomponents { id: \"door_b\" component: \"/doors/b.factory\" }\ncomponents { id: \"door_d\" component: \"/doors/d.factory\" }\n"
+  data: "embedded_components {\n  id: \"bg_text\"\n  type: \"factory\"\n  data: \"prototype: \\\"/render/bg_text.go\\\"\"\n}\nembedded_components {\n  id: \"fg_text\"\n  type: \"factory\"\n  data: \"prototype: \\\"/render/fg_text.go\\\"\"\n}\nembedded_components {\n  id: \"overlay_text\"\n  type: \"factory\"\n  data: \"prototype: \\\"/render/overlay_text.go\\\"\"\n}\ncomponents {\n  id: \"actors\"\n  component: \"/render/actors.mesh\"\n}\ncomponents {\n  id: \"neon\"\n  component: \"/render/neon.mesh\"\n}\ncomponents {\n  id: \"script\"\n  component: \"/main/game.script\"\n}\ncomponents {\n  id: \"drawlist\"\n  component: \"/render/drawlist.mesh\"\n}\ncomponents {\n  id: \"overlay_rects\"\n  component: \"/render/overlay_rects.mesh\"\n}\ncomponents {\n  id: \"drawlist_overlay\"\n  component: \"/render/drawlist_overlay.mesh\"\n}\ncomponents {\n  id: \"upscale\"\n  component: \"/render/upscale.mesh\"\n}\ncomponents {\n  id: \"screen\"\n  component: \"/render/screen.mesh\"\n}\ncomponents { id: \"door_b\" component: \"/doors/b.factory\" }\ncomponents { id: \"door_d\" component: \"/doors/d.factory\" }\n"
 }
 embedded_instances {
   id: "touch"

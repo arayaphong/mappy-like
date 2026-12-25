@@ -15,6 +15,7 @@ function init(self)
 	self.label_projection = vmath.matrix4_orthographic(0, REF_W, 0, REF_H, -1, 1)
 	self.bg_text = render.predicate({ "bg_text" })
 	self.actors = render.predicate({ "actors" })
+	self.neon = render.predicate({ "neon" })
 	self.fg_text = render.predicate({ "fg_text" })
 	self.overlay_text = render.predicate({ "overlay_text" })
 	self.drawlist_pred = render.predicate({ "drawlist" })
@@ -33,10 +34,6 @@ function init(self)
 		v_wrap = graphics.TEXTURE_WRAP_CLAMP_TO_EDGE,
 	}
 	self.doors = render.predicate({"door"})
-	self.title_sign = render.predicate({"title_sign"})
-	self.title_outline = render.predicate({"title_outline"})
-	self.shadow_pass = { constants = render.constant_buffer() }
-	self.sign_pass = { constants = render.constant_buffer() }
 	self.model_proj = vmath.matrix4_orthographic(0, REF_W, REF_H, 0, -32, 32)
 	self.picture = render.render_target("picture", {
 		[graphics.BUFFER_TYPE_COLOR0_BIT] = color_params,
@@ -44,9 +41,7 @@ function init(self)
 	})
 	self.under = render.render_target("under", {
 		[graphics.BUFFER_TYPE_COLOR0_BIT] = color_params,
-		[graphics.BUFFER_TYPE_DEPTH_BIT] = {format = graphics.TEXTURE_FORMAT_DEPTH, width = REF_W, height = REF_H},
 	})
-	self.transparent = vmath.vector4(0, 0, 0, 0)
 	-- Top-left origin, y down, one unit per picture pixel.
 	self.projection = vmath.matrix4_orthographic(0, REF_W, REF_H, 0, -1, 1)
 	self.gui_pred = render.predicate({ "gui" })
@@ -62,26 +57,11 @@ local function labels(self, predicate)
 	render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
 end
 
--- Isolate the model so its outer trim never picks up the doors or cast.
-local function sign(self, x, y)
-	render.set_render_target(self.under)
-	render.disable_state(graphics.STATE_BLEND)
-	render.set_projection(self.model_proj)
-	render.set_depth_mask(true)
-	render.clear({[graphics.BUFFER_TYPE_COLOR0_BIT] = self.transparent, [graphics.BUFFER_TYPE_DEPTH_BIT] = 1})
-	self.shadow_pass.constants.pose = vmath.vector4(x, y, 1, 3.2)
-	self.sign_pass.constants.pose = vmath.vector4(x, y, 0, 3.2)
-	render.draw(self.title_sign, self.shadow_pass)
-	render.enable_state(graphics.STATE_DEPTH_TEST)
-	render.draw(self.title_sign, self.sign_pass)
-	render.disable_state(graphics.STATE_DEPTH_TEST)
-	render.set_depth_mask(false)
-	render.set_projection(self.projection)
-	render.set_render_target(self.picture)
-	render.enable_texture(0, self.under, graphics.BUFFER_TYPE_COLOR0_BIT)
-	render.draw(self.title_outline)
-	render.disable_texture(0)
-	render.enable_state(graphics.STATE_BLEND)
+-- Defold premultiplies the halo. Keep this blend separate from the cast and items.
+local function neon(self)
+	render.set_blend_func(graphics.BLEND_FACTOR_ONE, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+	render.draw(self.neon)
+	render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
 end
 
 function update(self)
@@ -111,9 +91,9 @@ function update(self)
 	-- The cast and their names are behind the curtain. The heading and
 	-- score stay in the foreground even when the sign wraps from the top.
 	labels(self, self.bg_text)
-	if shown.sign_y and not shown.sign_last then sign(self, shown.sign_x, shown.sign_y) end
+	if shown.neon == "back" then neon(self) end
 	render.draw(self.actors)
-	if shown.sign_y and shown.sign_last then sign(self, shown.sign_x, shown.sign_y) end
+	if shown.neon == "front" then neon(self) end
 	labels(self, self.fg_text)
 	render.disable_state(graphics.STATE_BLEND)
 	-- Overlay rectangles the way SDL's software renderer blends them (render/overlay_rects.fp):

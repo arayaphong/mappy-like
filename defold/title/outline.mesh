@@ -1,4 +1,0 @@
-material: "/title/outline.material"
-vertices: "/render/upscale.buffer"
-primitive_type: PRIMITIVE_TRIANGLES
-position_stream: "position"

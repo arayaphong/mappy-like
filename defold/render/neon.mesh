@@ -1,0 +1,5 @@
+material: "/render/neon.material"
+vertices: "/render/neon.buffer"
+textures: "/generated/atlas.png"
+primitive_type: PRIMITIVE_TRIANGLES
+position_stream: "position"

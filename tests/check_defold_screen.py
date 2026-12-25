@@ -65,6 +65,25 @@ def capture(size, case=CASE, step=STEP, pause=None):
     return np.asarray(shot, dtype=float) / 255
 
 
+def check_neon():
+    title = capture((W, H), None, 600)
+    # A blue falloff above and below the yellow P. The outer samples catch
+    # both a missing blur and accidental double multiplication by alpha.
+    for rows in ([68, 66, 64], [114, 117, 118]):
+        halo = title[rows, 107] * 255
+        blue = halo[:, 2]
+        if not (blue[0] > blue[1] > blue[2] > 12 and (blue > 2 * halo[:, 1]).all()):
+            print(f"[FAIL] neon halo at rows {rows}: {halo}")
+            return 1
+    enlarged = capture((3 * W, 3 * H), None, 600)
+    error = np.abs(enlarged - expected(title, 3 * W, 3 * H, True)).max() * 255
+    if error > TOLERANCE:
+        print(f"[FAIL] neon at 3x: largest error {error:.1f}")
+        return 1
+    print("[ok] blue neon falloff and title scanlines at 3x")
+    return 0
+
+
 def check_sign_curtain():
     # Original curtain top at each hold, plus two mid-slide samples: the
     # character and name are still covered at 801, partially exposed at 817.
@@ -84,13 +103,13 @@ def check_sign_curtain():
             print(f"[FAIL] sign crosses the header or credit area at step {step}")
             failures += 1
         if step in returning:
-            if changed[80:].any() or not changed[34:80].any():
+            if changed[90:].any() or not changed[34:80].any():
                 print(f"[FAIL] returning sign missing or covering the cast at step {step}")
                 failures += 1
             continue
         edge = edges[step]
         # Every exposed row must match the clear shot. None of the hidden
-        # lettering or character pixels may leak through holes in the 3D model.
+        # lettering or character pixels may leak through holes in the neon lettering.
         if changed[34:edge].any() or (ink[edge:278] & ~changed[edge:278]).any():
             print(f"[FAIL] incorrect cast reveal at step {step}, curtain edge {edge}")
             failures += 1
@@ -129,6 +148,7 @@ def main():
     if error > TOLERANCE:
         print(f"[FAIL] pause overlay at 3x: largest error {error:.1f}")
         failures += 1
+    failures += check_neon()
     failures += check_sign_curtain()
     if failures:
         return 1

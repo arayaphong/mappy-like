@@ -74,11 +74,12 @@ function Batch:upload()
 	end
 end
 
--- urls: the mesh components main, actors and overlay, and rects, the full-picture pass of the overlay
+-- urls: the mesh components main, actors, neon and overlay, and rects, the full-picture pass of the overlay
 -- rectangles (render/overlay_rects.material).
 function Renderer.new(urls)
 	local self = setmetatable({}, Renderer)
-	self.batches = { main = Batch.new(urls.main), actors = Batch.new(urls.actors), overlay = Batch.new(urls.overlay) }
+	self.batches = { main = Batch.new(urls.main), actors = Batch.new(urls.actors),
+		neon = Batch.new(urls.neon), overlay = Batch.new(urls.overlay) }
 	self.door_pools = { b = {}, d = {} }
 	self.rects_url = urls.rects
 	self.rect_count = -1
@@ -162,21 +163,36 @@ local function trap_panel(self, cmd)
 	trap_band(self, x, y + 4, w, 1, rim)
 end
 
+-- The 224x72 artwork is centred on the old sign's anchor offset (84, 27).
+-- Keep its glow inside the stage, behind the heading and above CREDIT.
+local function neon_sign(self, cmd, mask)
+	Renderer.shown.neon = cmd.curtain and "front" or "back"
+	local x, y = lround(cmd.rel_x * REF_W), lround(cmd.rel_y * REF_H)
+	local sign = atlas.images["ui/neon"]
+	local left, top = x - 28, y - 9
+	local first = math.max(34, top)
+	local last = math.min(278, top + sign.h)
+	if cmd.curtain then
+		-- Keep the original silhouette over the cast, even in letter openings.
+		-- The descending glow ends at the reveal edge. On return it stops above Mappy.
+		if y >= 64 then first = y else last = math.min(last, 90) end
+		self:quad(x, y, x + mask.w, y + mask.h, mask.x, mask.y, mask.w, mask.h,
+			false, false, 0, 0, 0, 255)
+	end
+	if first < last then
+		self:quad(left, first, left + sign.w, last, sign.x, sign.y + first - top, sign.w, last - first,
+			false, false, 255, 255, 255, 255)
+	end
+end
+
 function Renderer:images(cmds)
-	for i, cmd in ipairs(cmds) do
+	for _, cmd in ipairs(cmds) do
 		local img = atlas.images[cmd.image]
 		if cmd.image == "ui/mappy_logo" then
-			-- The model's centre is (84, 27) relative to the original sprite's anchor.
-			-- The cast stands behind it in STARRING, the how-to actors in front.
-			local x, y = lround(cmd.rel_x * REF_W), lround(cmd.rel_y * REF_H)
-			Renderer.shown.sign_x, Renderer.shown.sign_y = x + 84, y + 27
-			Renderer.shown.sign_last = i == #cmds
-			if cmd.curtain then
-				-- Keep the original sprite's opaque footprint, including the gaps
-				-- between letters. Only the 3D model supplies the visible colours.
-				self:quad(x, y, x + img.w, y + img.h, img.x, img.y, img.w, img.h,
-					false, false, 0, 0, 0, 255)
-			end
+			local previous = self.cur
+			self.cur = self.batches.neon
+			neon_sign(self, cmd, img)
+			self.cur = previous
 		elseif cmd.image == "house/trap_floor" then
 			trap_panel(self, cmd)
 		elseif not img then
@@ -410,6 +426,7 @@ end
 -- The whole picture, in the layer order of SdlRenderer::render_frame.
 function Renderer:frame(draw, fraction)
 	self:begin()
+	Renderer.shown.neon = nil
 	self:images(draw.bg_images or {})
 	self.interpolating = false
 	self:doors(draw.bg_doors or {}, fraction or 1)
@@ -417,7 +434,6 @@ function Renderer:frame(draw, fraction)
 	self:texts("bg_text", draw.bg_texts or {})
 	self.cur = self.batches.actors
 	self:images(draw.hud_images or {})
-	Renderer.shown.sign_y = nil
 	self:images(draw.sprites or {})
 	self:images(draw.fg_images or {})
 	self:texts("fg_text", draw.fg_texts or {})

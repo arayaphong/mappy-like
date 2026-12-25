@@ -1,2 +1,0 @@
-mesh: "/title/sign.glb"
-materials { name: "sign" material: "/title/sign.material" }

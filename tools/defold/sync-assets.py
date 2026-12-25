@@ -95,6 +95,12 @@ def apply_svg_art(images):
     except (FileNotFoundError, subprocess.CalledProcessError) as exc:
         raise SyncError("Check Node.js and run npm ci --prefix tools/house-svg") from exc
     sheets = json.loads(result.stdout)
+    # Average the six samples per axis in premultiplied RGBA to preserve the halo.
+    sign = Image.open(io.BytesIO(base64.b64decode(sheets.pop("ui/neon", ""), validate=True))).convert("RGBA")
+    if sign.size != (1344, 432) or not sign.getbbox():
+        raise SyncError("Invalid or empty neon artwork")
+    images["ui/neon"] = sign.resize((224, 72), Image.Resampling.BOX)
+
     frames = sheets.pop("sprites/items", [])
     items = Image.new("RGBA", (80, 16))
     if len(frames) != 5 or items.size != images["sprites/items"].size:

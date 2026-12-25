@@ -5,7 +5,8 @@ const title=new Image()
 title.src='./title.png'
 await title.decode()
 const back=$('back').getContext('2d')
-const step=16.5, enter=32*step, settle=enter+60*step, end=settle+123*step
+const step=16.5, enter=32*step, settle=enter+60*step
+const depart=settle+123*step, end=depart+90*step
 const scale=3.2
 renderer.setSize(224,288,false)
 renderer.setClearColor(0,0)
@@ -37,8 +38,10 @@ function draw(){
   back.fillRect(25,64,176,48)
   if(elapsed<settle) back.fillRect(0,184,224,72)
   const t=Math.max(0,Math.min(1,(elapsed-enter)/(settle-enter)))
-  // A short acceleration and a gentle stop without overshoot.
-  sign.position.y=112*(1-t*t*(3-2*t))/scale
+  // Ease into motion again, then cross the lower edge at full speed.
+  const u=Math.max(0,(elapsed-depart)/(end-depart))
+  const exitDistance=-camera.bottom+24/scale
+  sign.position.y=112*(1-t*t*(3-2*t))/scale - exitDistance*u*u*(2-u)
   if (sign.position.y!==lastY) {
     renderer.render(scene,camera)
     lastY=sign.position.y
@@ -52,10 +55,11 @@ function stop(){
   $('pause').textContent=elapsed>=end?'ดูช้า ¼×':'เล่นต่อ'
 }
 function tick(now){
-  if(previous) elapsed=Math.min(end,elapsed+speed*Math.max(0,now-previous))
+  // Slow replay stretches only the two moves, keeping the original hold.
+  const rate=elapsed>=settle && elapsed<depart ? 1 : speed
+  if(previous) elapsed=Math.min(end,elapsed+rate*Math.max(0,now-previous))
   previous=now
   draw()
-  if(speed<1 && elapsed>=settle) { elapsed=end; draw() }
   if(elapsed>=end) stop()
   else frame=requestAnimationFrame(tick)
 }

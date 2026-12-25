@@ -14,6 +14,7 @@ local kPhaseHoldSec = {
 	32 * kSimStepSec, -- 0: NAMCO PRESENTS.
 	60 * kSimStepSec, -- 1: + MAPPY logo
 	123 * kSimStepSec, -- 2: + copyright + red NAMCO mark
+	90 * kSimStepSec, -- 3: sign drops out below the screen
 }
 
 local TitleScene = {}
@@ -45,13 +46,21 @@ function TitleScene:advance(dt_sec)
 	end
 	if self.phase_ >= #kPhaseHoldSec then
 		self.finished_ = true
-		self.phase_ = #kPhaseHoldSec - 1 -- hold the complete title if last scene
+		self.phase_ = #kPhaseHoldSec - 1
 		return max(0.0, self.phase_elapsed_sec_)
 	end
 	return 0.0
 end
 
 function TitleScene:is_finished() return self.finished_ end
+
+-- Screen-space centre of the model. Ease to rest, then accelerate off screen.
+local function centre_y(phase, elapsed)
+	local t = math.min(1, math.max(0, elapsed / kPhaseHoldSec[phase + 1]))
+	if phase == 1 then return 91 - 112 * (1 - t*t*(3 - 2*t)) end
+	if phase == 3 then return 91 + 221 * t*t*(2 - t) end
+	return 91
+end
 
 function TitleScene:collect_draw_commands(out)
 	local hud = hud_lib.hud_state()
@@ -60,11 +69,14 @@ function TitleScene:collect_draw_commands(out)
 
 	hud_lib.put_stage_text(out.bg_texts, 7, 5, kIceWhite, "NAMCO PRESENTS.")
 
-	if self.phase_ >= 1 then
+	if self.phase_ >= 1 and not self.finished_ then
 		local logo = dc.image_cmd()
-		logo.image = "ui/mappy_logo"
-		logo.rel_x = (3.0 + 0.125) / kGridCols
-		logo.rel_y = 8.0 / kGridRows
+		logo.image = "title/sign"
+		logo.rel_x = 109 / constants.kRefW
+		logo.rel_y = centre_y(self.phase_, self.phase_elapsed_sec_) / constants.kRefH
+		if self.phase_ ~= 2 then
+			logo.previous_y = centre_y(self.phase_, self.phase_elapsed_sec_ - kSimStepSec)
+		end
 		out.sprites[#out.sprites + 1] = logo
 	end
 

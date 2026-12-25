@@ -355,6 +355,51 @@ local function check_trap()
 end
 check_trap()
 
+-- The title sign is drawn once behind the HUD. It must leave immediately on
+-- Start/Door even during interpolation, without replacing the cast's flat logo.
+local function check_title()
+	local dt = require("mappy.core.constants").kSimStepSec
+	local ev = require("mappy.core.control_events").step_events()
+	local list, r, mesh = dc.reusable_draw_list(), Renderer.new(URLS), {}
+	local function picture(session, fraction)
+		dc.clear(list)
+		session:collect_draw_commands(list)
+		draw(r, mesh, list, fraction)
+		return Renderer.shown.sign_y
+	end
+	for _, skip in ipairs({62, 260, 0}) do
+		local ctx = assert(headless_runner.open_session({assets = root .. "/assets"}, 1))
+		assert(headless_runner.start_session(ctx))
+		local session = ctx.session
+		for step = 1, 305 do
+			session:step(dt, ev)
+			local y = picture(session, 1)
+			if step < 32 or step == 305 then
+				assert(not y)
+			elseif step >= 92 and step < 215 then
+				assert(math.abs(y - 91) < 1e-6 and not r.interpolating)
+			elseif step == 62 or step == 260 then
+				assert(r.interpolating and Renderer.shown.sign_x == 109)
+				local prev, mid = picture(session, 0), picture(session, 0.5)
+				assert(prev < mid and mid < y)
+				assert(math.abs(y - (step == 62 and 35 or 91+221*0.375)) < 1e-6)
+			elseif step == 304 then
+				assert(y > 308)
+			end
+			if step == skip then
+				local key = step == 62 and "start1_pressed" or "p1_door_pressed"
+				ev[key] = true
+				session:step(dt, ev)
+				ev[key] = false
+				assert(not session:in_attract_mode() and not picture(session, 1))
+				break
+			end
+		end
+		if skip == 0 then assert(list.sprites[#list.sprites].image == "ui/mappy_logo") end
+	end
+end
+check_title()
+
 local PauseMenu = require("mappy.app.pause_menu").PauseMenu
 local renderer, kept = Renderer.new(URLS), {}
 local list = dc.reusable_draw_list()

@@ -29,6 +29,7 @@ img{display:block;width:100%;image-rendering:pixelated}
 figure img,.stage{border-radius:10px;background:#000}
 .vector{image-rendering:auto}
 .stage{position:relative;overflow:hidden}
+.stage::before{content:"";position:absolute;inset:20% 0 54%;background:black}
 #logo{position:absolute;top:22.222222%;left:11.160714%;width:78.571429%;background:#000}
 button{font:inherit;font-size:14px;padding:7px 13px;border:0;border-radius:6px;color:white;background:#33374b;cursor:pointer}
 button[aria-pressed=true]{background:#95ebdd;color:#071521}
@@ -46,7 +47,7 @@ aside{text-align:center}
 <script>
 const buttons=document.querySelectorAll('button')
 buttons.forEach((b,i)=>b.onclick=()=>{
-  document.getElementById('logo').style.display=i?'block':'none'
+  document.getElementById('logo').src=i?'${raster}':'${original}'
   buttons.forEach(el=>el.setAttribute('aria-pressed',String(el===b)))
 })
 </script></html>`)

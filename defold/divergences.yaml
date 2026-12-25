@@ -467,3 +467,21 @@ divergences:
       - play-1695
       - play-2360
       - play-3025
+
+  - id: D032
+    date: 2026-12-25
+    title: ป้าย MAPPY สามมิติเลื่อนผ่านด้านหลังข้อความหน้าไตเติล
+    why: ใช้โมเดลตามแบบที่อนุมัติ วางไฟที่ X 65 Y 150 ให้เงาเปลี่ยนตามตำแหน่งและเลื่อนลงพ้นขอบหลังหยุดพัก
+    files: [defold/title, defold/mappy/scenes/title_scene.lua, defold/main/drawlist_renderer.lua, defold/render/mappy.render_script]
+    intent:
+      - case: idle
+        from_step: 423
+      - case: ten-credits
+        from_step: 1095
+      - case: top5-big
+        from_step: 5110
+    still: [title-sign-454, title-starring-600, title-sign-658, title-sign-686]
+    other: >-
+      เพิ่ม 90 จังหวะสำหรับขาออก ฉากถัดไปเลื่อนเวลาออกเท่ากัน
+      ตรวจฉากอื่นเทียบกับต้นฉบับใน tests/check_attract_replay.py
+      อัปเดตผล title-first, push-start-idle, push-start-idle-moved และ scores-stay

@@ -7,7 +7,7 @@ await title.decode()
 // Keep the title lettering above the moving sign and its shadow.
 const hud=$('hud').getContext('2d')
 hud.drawImage(title,0,0)
-hud.clearRect(25,64,176,48)
+hud.clearRect(0,56,title.width,80)
 const lettering=hud.getImageData(0,0,title.width,title.height)
 const {data,width,height}=lettering
 // Key out black except for a one-pixel outline around each glyph.

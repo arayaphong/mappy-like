@@ -33,7 +33,11 @@ function init(self)
 		v_wrap = graphics.TEXTURE_WRAP_CLAMP_TO_EDGE,
 	}
 	self.doors = render.predicate({"door"})
-	self.door_proj = vmath.matrix4_orthographic(0, REF_W, REF_H, 0, -32, 32)
+	self.title_sign = render.predicate({"title_sign"})
+	self.title_hud = render.predicate({"title_hud"})
+	self.shadow_pass = { constants = render.constant_buffer() }
+	self.sign_pass = { constants = render.constant_buffer() }
+	self.model_proj = vmath.matrix4_orthographic(0, REF_W, REF_H, 0, -32, 32)
 	self.picture = render.render_target("picture", {
 		[graphics.BUFFER_TYPE_COLOR0_BIT] = color_params,
 		[graphics.BUFFER_TYPE_DEPTH_BIT] = {format = graphics.TEXTURE_FORMAT_DEPTH, width = REF_W, height = REF_H},
@@ -54,6 +58,26 @@ local function labels(self, predicate)
 	render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
 end
 
+-- The title's ordinary 2D layers are already in "under". Use the same model
+-- for the cast shadow and the lit sign, then place the outlined lettering last.
+local function title(self, x, y)
+	render.set_render_target(self.picture)
+	render.set_projection(self.model_proj)
+	render.set_depth_mask(true)
+	render.clear({ [graphics.BUFFER_TYPE_COLOR0_BIT] = self.black, [graphics.BUFFER_TYPE_DEPTH_BIT] = 1 })
+	self.shadow_pass.constants.pose = vmath.vector4(x, y, 1, 3.2)
+	self.sign_pass.constants.pose = vmath.vector4(x, y, 0, 3.2)
+	render.draw(self.title_sign, self.shadow_pass)
+	render.enable_state(graphics.STATE_DEPTH_TEST)
+	render.draw(self.title_sign, self.sign_pass)
+	render.disable_state(graphics.STATE_DEPTH_TEST)
+	render.set_depth_mask(false)
+	render.set_projection(self.projection)
+	render.enable_texture(0, self.under, graphics.BUFFER_TYPE_COLOR0_BIT)
+	render.draw(self.title_hud)
+	render.disable_texture(0)
+end
+
 function update(self)
 	render.set_depth_mask(false)
 	render.disable_state(graphics.STATE_DEPTH_TEST)
@@ -62,7 +86,7 @@ function update(self)
 
 	-- 1. The picture, layer order = order of the quads in each draw-list mesh
 	-- (main/drawlist_renderer.lua says what goes on which mesh).
-	render.set_render_target(self.picture)
+	render.set_render_target(shown.sign_y and self.under or self.picture)
 	render.set_viewport(0, 0, REF_W, REF_H)
 	render.clear({ [graphics.BUFFER_TYPE_COLOR0_BIT] = self.black })
 	render.set_view(vmath.matrix4())
@@ -71,17 +95,20 @@ function update(self)
 	render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
 	render.draw(self.drawlist_pred)
 	-- Only the models use depth. Actors and labels retain their draw-list order.
-	render.set_projection(self.door_proj)
-	render.set_depth_mask(true)
-	render.clear({[graphics.BUFFER_TYPE_DEPTH_BIT] = 1})
-	render.enable_state(graphics.STATE_DEPTH_TEST)
-	render.draw(self.doors)
-	render.disable_state(graphics.STATE_DEPTH_TEST)
-	render.set_depth_mask(false)
+	if not shown.sign_y then
+		render.set_projection(self.model_proj)
+		render.set_depth_mask(true)
+		render.clear({[graphics.BUFFER_TYPE_DEPTH_BIT] = 1})
+		render.enable_state(graphics.STATE_DEPTH_TEST)
+		render.draw(self.doors)
+		render.disable_state(graphics.STATE_DEPTH_TEST)
+		render.set_depth_mask(false)
+	end
 	labels(self, self.bg_text)
 	render.draw(self.actors)
 	labels(self, self.fg_text)
 	render.disable_state(graphics.STATE_BLEND)
+	if shown.sign_y then title(self, shown.sign_x, shown.sign_y) end
 	-- Overlay rectangles the way SDL's software renderer blends them (render/overlay_rects.fp):
 	-- copy the picture, then redraw it from the copy with the rectangles applied.
 	-- Only the pause menu has any.

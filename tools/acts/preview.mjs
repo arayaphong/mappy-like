@@ -32,17 +32,22 @@ const library = {
     ['ลอยตัว', 4, 'ใช้ทั้งตอนตกลงปล่องและตอนเด้งขึ้นจากแทรมโปลีน'],
     ['กระโดดออกข้าง', 7, 'ใช้ตอนกระโดดเข้าและออกจากปล่อง รวมถึงฉากแนะนำตัว'],
     ['โดนกระแทก', 6, 'โดนประตูชนแล้วนอนหงายประมาณ 3 วินาที ก่อนกะพริบและฟื้น']
+  ],
+  gosenzo: [
+    ['หมุนตามพื้น', 0, 'เหรียญหมุนรอบแกนตั้งขณะไล่ตาม Mappy บนพื้น'],
+    ['พลิกกลางอากาศ', 4, 'เหรียญพลิกสลับด้านกว้างกับขอบบางตอนตกและเด้งขึ้นในปล่อง'],
+    ['กระโดดออกข้าง', 7, 'เหรียญเอียงค้างขณะกระโดดเข้าและออกจากปล่อง']
   ]
 }
 
 const characters = [
-  ['Mappy', 20, 7, 'M'], ['Goro', 13, 8, 'G'], ['Meowky', 11, 7, 'MK'], ['Gosenzo', 8, 0]
+  ['Mappy', 20, 7, 'M'], ['Goro', 13, 8, 'G'], ['Meowky', 11, 7, 'MK'], ['Gosenzo', 8, 0, 'GS']
 ].map(([name, count, portrait, prefix]) => {
   const key = name.toLowerCase()
   const png = readFileSync('assets/sprites/' + key + '.png')
   assert(png.readUInt32BE(16) === count * 16 && png.readUInt32BE(20) === 16, 'Check ' + key)
-  const entries = library[key] || []
-  assert.equal(entries.length, clips[key]?.length || 0)
+  const entries = library[key]
+  assert(entries.length > 0 && entries.length === clips[key].length, 'Check pose count for '+name)
   const poses = entries.map(([label, thumbnail, note, sign], i) => {
     const samples = clips[key][i]
     const code = prefix + String(i+1).padStart(2,'0')

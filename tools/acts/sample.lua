@@ -7,7 +7,7 @@ local constants = require "mappy.core.constants"
 local dt = constants.kSimStepSec
 local cam, list = Camera.new(), draw.reusable_draw_list()
 local scene, world, player, tape, ticks
-local mappy, goro, meowky = {}, {}, {}
+local mappy, goro, meowky, gosenzo = {}, {}, {}, {}
 
 local function start(x, y)
 	scene = Play.new()
@@ -87,10 +87,10 @@ local function start_cat(kind, x, y)
 	ctx = world:make_cat_ctx(dt, 0, 0, player:wx())
 end
 
-local function capture_cat()
-	cam:lock_unclamped(math.floor(cat:wx()) - 100)
+local function capture_actor(actor)
+	cam:lock_unclamped(math.floor(actor:wx()) - 100)
 	draw.clear(list)
-	cat:emit_draw(list, cam)
+	actor:emit_draw(list, cam)
 	local body = assert(list.sprites[#list.sprites])
 	tape[#tape + 1] = body.frame_index
 end
@@ -99,14 +99,14 @@ local function step_cat()
 	ticks = ticks + 1
 	assert(ticks < 600, "Unreachable cat action in round one")
 	cat:update_live(dt, ctx)
-	capture_cat()
+	capture_actor(cat)
 end
 
 -- Both cats walk, hop, fall and recover from a door hit. Their speeds
 -- differ, so start each one three full walk cycles away from the ledge.
 local function sample_cat(kind, start_x, poses, first)
 	start_cat(kind, start_x, 208)
-	capture_cat()
+	capture_actor(cat)
 	repeat step_cat() until cat:state() == "hop_off_ledge"
 	local hop = #tape
 	assert(hop - 1 == 24, "Incomplete walk cycle for " .. kind)
@@ -120,7 +120,7 @@ local function sample_cat(kind, start_x, poses, first)
 	-- Keep the first visible recovery sample after blinking.
 	start_cat(kind, 55, 208)
 	cat:hit_by_door(1, true)
-	capture_cat()
+	capture_actor(cat)
 	repeat step_cat() until cat:state() == "walk"
 	clip(poses, first + 3)
 end
@@ -138,9 +138,33 @@ step_cat()
 assert(cat:is_surprised() and #list.sprites == 2)
 clip(goro, 6, #tape)
 local sign, body = list.sprites[1], list.sprites[2]
+-- Snapshot the sign before the next sample reuses the draw commands.
+local sign_frame = sign.frame_index
 local dx = math.floor((sign.rel_x - body.rel_x) * constants.kRefW + 0.5)
 local dy = math.floor((sign.rel_y - body.rel_y) * constants.kRefH + 0.5)
 
-print(string.format('{"stepMs":%g,"mappy":[%s],"goro":[%s],"meowky":[%s],"goroSign":{"frame":%d,"dx":%d,"dy":%d}}',
+-- Follow the coin from its chimney drop into the first open shaft.
+-- Standing and the start of walking can still show the last falling pose.
+start(55, 208)
+world:spawn_gosenzo()
+local coin = world:gosenzo()
+local function step_coin()
+	ticks = ticks + 1
+	assert(ticks < 600, "Unreachable Gosenzo action in round one")
+	coin:update(dt, world:layout(), world:doors(), world:trampolines(),
+		player:wx(), player:uy(), not player:is_on_floor(), false)
+	capture_actor(coin)
+end
+
+repeat step_coin() until coin:state() == "hop_off_ledge"
+local hop = #tape
+clip(gosenzo, 1, hop - 24, hop - 1)
+repeat step_coin() until coin:state() == "shaft_fall"
+local drop = #tape
+clip(gosenzo, 3, hop, drop - 1)
+for _ = 1, 15 do step_coin() end
+clip(gosenzo, 2, drop)
+
+print(string.format('{"stepMs":%g,"mappy":[%s],"goro":[%s],"meowky":[%s],"gosenzo":[%s],"goroSign":{"frame":%d,"dx":%d,"dy":%d}}',
 	dt * 1000, table.concat(mappy, ",", 1, 6), table.concat(goro, ",", 1, 6),
-	table.concat(meowky, ",", 1, 4), sign.frame_index, dx, dy))
+	table.concat(meowky, ",", 1, 4), table.concat(gosenzo, ",", 1, 3), sign_frame, dx, dy))

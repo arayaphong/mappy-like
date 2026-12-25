@@ -79,7 +79,6 @@ h2{font-size:19px;line-height:1.3}
 #note{border-top:1px solid var(--line);padding:15px 20px 16px;color:#b9c7dd;font-size:14px;min-height:55px}
 #library{padding:19px;display:flex;flex-direction:column;align-self:stretch}
 #heading{margin-bottom:14px;font-size:18px}
-#waiting{padding:19px;border-radius:10px;border:1px dashed #344664;color:var(--muted);text-align:center}
 footer{margin:16px 0 3px;padding:0 2px;font:600 11px/1.6 var(--mono);letter-spacing:1px;color:#8396b6}
 footer i{font-style:normal;color:var(--mint)}
 .tips{gap:5px;letter-spacing:normal;font:13px "Noto Sans Thai",system-ui,sans-serif}
@@ -148,11 +147,13 @@ kbd:nth-child(2){margin-left:10px}
   .pose strong{font-size:13px}
 }
 @media(min-width:781px){
+  #poses:has(> :nth-child(3):last-child){grid-template-columns:1fr}
+  #poses:has(> :nth-child(3):last-child) .pose{padding-inline:10%;gap:8%}
   #poses:has(> :nth-child(4):last-child) .pose{flex-direction:column;justify-content:center;text-align:center;gap:10px}
 }
 @media(max-width:780px){
-  #poses{gap:7px}
-  #poses:has(> :nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #poses{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  #poses:has(> :nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
   .pose{flex-direction:column;text-align:center;gap:4px;padding:9px 2px;scroll-margin-block-start:calc(36svh + 125px)}
   .pose span{gap:0}.pose canvas{width:32px;height:32px}
   .pose small{font-size:11px}

@@ -41,12 +41,12 @@ function draw() {
   const size = actual.width
   const scale = Math.max(1, Math.min(14, Math.floor(Math.min(w-42, h-56)/size)))
   const tick = Math.floor(time/source.stepMs)
-  const pose = current ? current.samples[Math.min(tick, current.samples.length-1)] : character.portrait
-  const flip = !!current && !current.sign && right
+  const pose = current.samples[Math.min(tick, current.samples.length-1)]
+  const flip = !current.sign && right
   const left = Math.round((w - size*scale)/2)
   const top = Math.round((h - size*scale)/2)
-  paint(actor, character.image, pose, current?.sign, flip, left, top, scale)
-  paint(actual, character.image, pose, current?.sign, flip, 0, 0, 1)
+  paint(actor, character.image, pose, current.sign, flip, left, top, scale)
+  paint(actual, character.image, pose, current.sign, flip, 0, 0, 1)
   $('scale').textContent = scale+'×'
 }
 
@@ -79,7 +79,7 @@ function frame(now) {
 
 function setPlaying(on) {
   player.classList.toggle('playing', on)
-  $('status').textContent = on?'กำลังเล่น':current?.still?'ภาพนิ่ง':playable()?'หยุดอยู่':'ภาพอ้างอิง'
+  $('status').textContent = on?'กำลังเล่น':current?.still?'ภาพนิ่ง':'หยุดอยู่'
   $('play').title = on?'หยุดชั่วคราว':'เล่น'
   $('play').setAttribute('aria-label',$('play').title)
 }
@@ -126,11 +126,11 @@ function select(tab, i = characters[tab].selected) {
   }
   character.selected = index = i
   current = character.poses[index]
-  actual.width = actual.height = current?.size || 16
+  actual.width = actual.height = current.size
   $('size').textContent = actual.width+' × '+actual.height+' PX'
   time = 0
-  document.title = character.name + (current ? ' · '+current.name : '') + ' | Act Lab'
-  const hash = '#' + character.key + (current ? '-'+current.code.toLowerCase() : '')
+  document.title = character.name + ' · ' + current.name + ' | Act Lab'
+  const hash = '#' + character.key + '-' + current.code.toLowerCase()
   if (location.hash !== hash) {
     // Downloaded copies can run in browsers with an opaque file origin.
     if (location.protocol === 'file:') location.hash = hash
@@ -141,14 +141,11 @@ function select(tab, i = characters[tab].selected) {
     button.tabIndex = tab === j ? 0 : -1
   })
   $('lab').setAttribute('aria-labelledby',tabs[tab].id)
-  $('heading').hidden = $('poses').hidden = !current
-  $('direction').hidden = !current || !!current.sign
-  $('waiting').hidden = !!current
-  $('waiting').textContent = 'ยังไม่ได้กำหนดท่าของ '+character.name
+  $('direction').hidden = !!current.sign
   buttons.forEach((b,j) => press(b,j === index))
-  $('number').textContent = current?.code || 'SPRITE'
-  $('name').textContent = current?.name || character.name
-  $('note').textContent = current?.note || 'ภาพต้นฉบับของ '+character.name+' · เลือกแท็บอื่นเพื่อทดสอบท่า'
+  $('number').textContent = current.code
+  $('name').textContent = current.name
+  $('note').textContent = current.note
   $('actor').setAttribute('aria-label', $('name').textContent+' · '+$('note').textContent)
   $('controls').hidden = !playable()
   if (playable()) $('duration').textContent = (current.duration/1000).toFixed(2)+' s'

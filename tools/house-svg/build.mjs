@@ -1,4 +1,4 @@
-// SVG001–007, SVG012–018 and SVG023–030. All coordinates are in the original sheet's logical units.
+// SVG001–007, SVG012–018, SVG023–030 and SVG032–033. Coordinates use the original sheet's logical units.
 // Write SVGs for the gallery, or render those same shapes for the Defold atlas.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -219,6 +219,8 @@ if (atlas) {
     'ui/round_five': 'hud/SVG028-B.svg',
     'ui/round_ten': 'hud/SVG029-B.svg',
     'ui/music_note': 'hud/SVG030-B.svg',
+    'ui/game_over': 'signs/SVG032-A.svg',
+    'ui/hurry': 'signs/SVG033-B.svg',
   })) {
     sheets[key] = readFileSync(new URL(file, import.meta.url));
   }

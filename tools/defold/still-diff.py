@@ -55,6 +55,8 @@ SAMPLE_SET = [
     # D039: the bonus hint and a two-digit round with a castle and two balloons.
     ("bonus-hint", "bonus-r3", [1432], None),
     ("round-icons", "round12", [1695], None),
+    # D040: the demo already covers GAME OVER. Sample all three HURRY colours in motion.
+    ("hurry", "hurry", [1093, 1097, 1101], None),
     ("name-entry", "name-entry-tail", None, None),
     ("pause", "replay-wander", [1500], 0),
     ("pause", "replay-wander", [1500], 1),

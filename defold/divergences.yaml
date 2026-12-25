@@ -704,3 +704,33 @@ divergences:
       วาดตราตำรวจ ลูกโป่งแดงและน้ำเงิน ปราสาท และโน้ตดนตรีลงแอตลาสตอนบิลด์
       ลูกโป่งแดงแทนหนึ่งรอบใช้ช่อง ui/round_rose ขนาด 8×16 อีกสี่ภาพมีขนาด 16×16
       ใช้ตราตำรวจเดียวกันแสดงชีวิตสำรองและชี้ตัวเลือกในเมนูพัก
+
+  - id: D040
+    date: 2026-12-25
+    title: ใช้ SVG032 แบบ A สำหรับ GAME OVER ในเดโมและ SVG033 แบบ B สำหรับ HURRY
+    why: ใช้ป้ายที่เจ้าของเลือกโดยคงตำแหน่ง ขนาด และจังหวะของเกม
+    files:
+      - tools/house-svg/signs/SVG032-A.svg
+      - tools/house-svg/signs/SVG033-B.svg
+      - tools/house-svg/build.mjs
+      - tools/defold/sync-assets.py
+    still:
+      - demo-3400
+      - demo-3526
+      - door-opening-3528
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - door-opening-4203
+      - power-wave-4260
+      - wave-score-4485
+      - demo-4700
+      - hurry-1093
+      - hurry-1097
+      - hurry-1101
+    test: tests/check_defold_house.py
+    other: >-
+      ใช้ป้ายแดงขนาด 32×16 เฉพาะเดโม คงข้อความ GAME OVER สีเขียวตอนผู้เล่นแพ้
+      ป้าย HURRY มีสามช่องขนาด 32×16 ให้ Lua สลับสีทุก 4 ขั้นจำลอง
+      โลโก้ namco ใช้ภาพที่ดึงจาก ROM ตามเดิม

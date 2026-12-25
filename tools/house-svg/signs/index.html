@@ -121,7 +121,7 @@ const ids=['SVG032','SVG033'], names=['GAME OVER','HURRY']
 const styles=['','A','B','C'], labels=['ต้นฉบับ','คลาสสิก','โค้งมน','ตัวเอียง']
 const buttons=$$('.dot'), stages=$$('canvas')
 const cache=new Map()
-const chosen=['B','B']
+const chosen=[]
 let frame=0, x=96, request=0, expanded=false, ready=false
 function load(src) {
   if(!cache.has(src)){
@@ -220,7 +220,7 @@ $('#expand').onclick=e=>{
 }
 function restore(){
   const pair=location.hash.slice(1).toUpperCase()
-  chosen.splice(0,2,...(/^[ABC]{2}$/.test(pair)?pair:'BB'))
+  chosen.splice(0,2,...(/^[ABC]{2}$/.test(pair)?pair:'AB'))
   choose()
 }
 window.addEventListener('hashchange',restore)

@@ -124,6 +124,7 @@ def apply_svg_art(images):
     required = {key.split("/")[1] for key in images if key.startswith("house/")} - original
     required.update(("sprites/item_scores", "sprites/multipliers", "sprites/wave_scores"))
     required.update(("ui/life_badge", "ui/round_rose", "ui/round_five", "ui/round_ten", "ui/music_note"))
+    required.update(("ui/game_over", "ui/hurry"))
     if set(sheets) != required:
         raise SyncError(f"Unexpected or missing SVG sheets: {sorted(set(sheets) ^ required)}")
     for name, data in sheets.items():

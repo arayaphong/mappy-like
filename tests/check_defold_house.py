@@ -26,13 +26,37 @@ def render_svg(path):
     return Image.open(io.BytesIO(png)).convert("RGBA")
 
 
-def check_static_sheet(sheets, layout, atlas, key, expected):
-    rendered = io.BytesIO(base64.b64decode(sheets.pop(key)))
-    assert Image.open(rendered).convert("RGBA") == expected, key
+def check_atlas_image(layout, atlas, key, expected):
     entry = re.search(r'\["' + key + r'"\] = \{ x = (\d+), y = (\d+), w = (\d+), h = (\d+)', layout)
     assert entry, key
     x, y, w, h = map(int, entry.groups())
     assert (w, h) == expected.size and atlas.crop((x, y, x+w, y+h)) == expected, key
+
+
+def check_static_sheet(sheets, layout, atlas, key, expected):
+    rendered = io.BytesIO(base64.b64decode(sheets.pop(key)))
+    assert Image.open(rendered).convert("RGBA") == expected, key
+    check_atlas_image(layout, atlas, key, expected)
+
+
+def check_signs(sheets, layout, atlas):
+    # The logo must still come from the original ripped image.
+    logo = Image.open(ROOT / "assets/ui/namco_logo.png").convert("RGBA")
+    assert "ui/namco_logo" not in sheets
+    check_atlas_image(layout, atlas, "ui/namco_logo", logo)
+
+    signs = ROOT / "tools/house-svg/signs"
+    demo = render_svg(signs / "SVG032-A.svg")
+    hurry = render_svg(signs / "SVG033-B.svg")
+    assert demo.size == (32, 16) and demo.getbbox()
+    assert hurry.size == (96, 16)
+    check_static_sheet(sheets, layout, atlas, "ui/game_over", demo)
+    check_static_sheet(sheets, layout, atlas, "ui/hurry", hurry)
+    # The banner changes colour only. Its edges must not flicker between frames.
+    frames = [hurry.crop((x, 0, x+32, 16)) for x in (0, 32, 64)]
+    assert len({frame.tobytes() for frame in frames}) == 3
+    assert len({frame.getchannel("A").tobytes() for frame in frames}) == 1
+    print("ok: original namco logo, SVG032 A demo sign and all three SVG033 B colours")
 
 
 def check_hud(sheets, layout, atlas):
@@ -122,6 +146,7 @@ def main():
     atlas = Image.open(GENERATED / "atlas.png").convert("RGBA")
     check_scores(sheets, layout, atlas)
     check_hud(sheets, layout, atlas)
+    check_signs(sheets, layout, atlas)
     assert len(sheets) == 23 and set(sheets) == sources.keys() - ORIGINALS
     check_motion(layout, atlas)
     entry = re.search(r'\["ui/neon"\] = \{ x = (\d+), y = (\d+), w = 224, h = 72', layout)

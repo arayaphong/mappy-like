@@ -31,7 +31,7 @@ camera.position.z=80
 camera.updateProjectionMatrix()
 // The light stays at a fixed depth in world space while the sign moves.
 const lamp=new PointLight(0xfff4e5, 5100)
-const defaultLight={x:-9,y:-5}
+const defaultLight={x:65,y:150} // 224×288 title pixels, measured from top left
 lamp.position.z=46
 lamp.castShadow=true
 lamp.shadow.mapSize.set(512,512)
@@ -97,12 +97,12 @@ function showMarker(visible){
   $('toggle').textContent=visible?'ซ่อนจุดไฟ':'แสดงจุดไฟ'
 }
 function placeLight(x,y){
-  lamp.position.set(x,y,lamp.position.z)
-  const u=(x-camera.left)/(camera.right-camera.left)
-  const v=(camera.top-y)/(camera.top-camera.bottom)
+  const u=x/width, v=y/height
+  lamp.position.x=camera.left+u*(camera.right-camera.left)
+  lamp.position.y=camera.top-v*(camera.top-camera.bottom)
   marker.style.left=u*100+'%'
   marker.style.top=v*100+'%'
-  $('coords').value='X '+Math.min(width-1,Math.floor(u*width))+'   Y '+Math.min(height-1,Math.floor(v*height))
+  $('coords').value='X '+Math.min(width-1,Math.floor(x))+'   Y '+Math.min(height-1,Math.floor(y))
   showMarker(true)
   // Restore the resting pose for editing when the sign has left the screen.
   if(elapsed>=end){
@@ -117,7 +117,7 @@ function positionFromPointer(e){
   const rect=screen.getBoundingClientRect()
   const u=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width))
   const v=Math.max(0,Math.min(1,(e.clientY-rect.top)/rect.height))
-  placeLight(camera.left+u*(camera.right-camera.left),camera.top-v*(camera.top-camera.bottom))
+  placeLight(u*width,v*height)
 }
 screen.onpointerdown=e=>{
   if(!e.isPrimary || e.button!==0) return

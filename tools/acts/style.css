@@ -13,12 +13,12 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid white
 button:disabled{cursor:default;opacity:.38}
 svg{height:19px;width:19px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linecap:round;stroke-linejoin:round}
 canvas{display:block;image-rendering:pixelated}
-h1,h2,h3,p{margin:0}
+h1,h2,p{margin:0}
 main{max-width:1156px;padding:20px 28px;margin:auto}
-header,.brand,.utilities,#save,#tabs,.tab,.titlebar,.identity,.tools,.tools button,.heading,.transport,.timeline,.actions,.actions button,#speeds,.act,footer,.tips{
+header,.brand,.utilities,#save,#tabs,.tab,.titlebar,.identity,.tools,.tools button,.transport,.timeline,.actions,.actions button,#speeds,footer,.tips{
   display:flex;align-items:center
 }
-header,.titlebar,.heading,.transport,footer{justify-content:space-between}
+header,.titlebar,.transport,footer{justify-content:space-between}
 .brand{gap:13px}
 .logo{position:relative;margin:5px 7px;width:20px;height:16px;background:var(--mint);box-shadow:-6px 0 var(--mint),6px 0 var(--mint),0 5px var(--mint),0 -5px var(--mint)}
 .logo:before,.logo:after{content:"";position:absolute;top:5px;height:7px;width:4px;background:#071520}
@@ -44,13 +44,14 @@ h2{font-size:19px;line-height:1.3}
 .tools,.actions{gap:7px}
 .tools button,.actions button{border-radius:9px;color:var(--muted);justify-content:center;height:36px;width:36px}
 .tools button[aria-pressed=true],#loop[aria-pressed=true]{background:#173637;color:var(--mint)}
+/* Keep the pose buttons in place when the playback controls appear. */
+#viewer{display:flex;flex-direction:column;height:clamp(365px,100svh - 350px,490px)}
 #stage{
-  height:clamp(296px,100svh - 410px,444px);position:relative;isolation:isolate;
+  flex:1;min-height:0;position:relative;isolation:isolate;
   background:#060a12;border-block:1px solid var(--line);
 }
 #stage.grid{background-image:linear-gradient(#7a97bf12 1px,transparent 1px),linear-gradient(90deg,#7a97bf12 1px,transparent 1px);
   background-position:50% 50%;background-size:24px 24px}
-#stage.empty{background:#060a12}
 #actor{width:100%;height:100%}
 #status,#scale,#native{position:absolute;color:#a4b4cf;font:600 12px/1.45 var(--mono);user-select:none}
 #status{left:16px;top:14px;display:flex;align-items:center;gap:7px;font:500 13px/1.45 "Noto Sans Thai",system-ui,sans-serif}
@@ -59,8 +60,7 @@ h2{font-size:19px;line-height:1.3}
 #scale{right:16px;top:15px}
 #native{bottom:13px;right:13px;border:1px solid var(--line);background:#060a12;border-radius:8px;padding:7px 10px;display:flex;align-items:center;gap:9px}
 #native canvas{width:16px;height:16px}
-#stage.empty :is(#scale,#status,#native){display:none}
-#controls{padding:14px 20px 17px}
+#controls{flex:none;padding:14px 20px 17px}
 .timeline{gap:13px;color:var(--muted);font:500 12px/1.5 var(--mono)}
 #now{color:var(--mint)}
 #seek{margin:0;display:block;flex:1;min-width:0;cursor:pointer;appearance:none;height:26px;background:transparent;--at:0%}
@@ -78,23 +78,8 @@ h2{font-size:19px;line-height:1.3}
 #speeds button{font:600 13px/1.55 var(--mono);color:var(--muted);border-radius:6px;min-width:50px;padding:5px 8px}
 #speeds button[aria-pressed=true]{color:var(--ink);background:#2b3a53}
 #note{border-top:1px solid var(--line);padding:15px 20px 16px;color:#b9c7dd;font-size:14px;min-height:55px}
-#library{padding:19px}
-.heading{margin-bottom:14px}
-.heading h2{font-size:18px}
-#total{font-size:13px;color:var(--muted)}
-#groups{display:grid;gap:14px}
-h3{font-size:13px;line-height:1.5;font-weight:600;color:#a0b1cc;display:flex;align-items:center;gap:10px;margin-bottom:6px}
-h3:after{content:"";height:1px;background:var(--line);flex:1}
-.options{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.act{
-  background:#1c273b;color:#e6eefd;border:1px solid #29364f;border-radius:8px;
-  gap:10px;min-width:0;text-align:left;padding:8px 11px;line-height:1.35;font-weight:500;font-size:14px;min-height:38px
-}
-.act b{color:#93a6c5;font:600 12px/1.4 var(--mono)}
-.act.new{border:1px dashed #40506b;background:#131d2e;color:#bdc9de}
-.act.new b{color:var(--gold)}
-.act[aria-pressed=true]{background:#173a3a;color:var(--mint);border-color:#56dbc5;font-weight:700}
-.act[aria-pressed=true] b{color:var(--mint)}
+#library{padding:19px;display:flex;flex-direction:column;align-self:stretch}
+#heading{margin-bottom:14px;font-size:18px}
 #waiting{padding:19px;border-radius:10px;border:1px dashed #344664;color:var(--muted);text-align:center}
 footer{margin:16px 0 3px;padding:0 2px;font:600 11px/1.6 var(--mono);letter-spacing:1px;color:#8396b6}
 footer i{font-style:normal;color:var(--mint)}
@@ -107,7 +92,6 @@ kbd:nth-child(2){margin-left:10px}
 }
 @media(max-width:970px){
   main{padding:16px}#lab{gap:12px;grid-template-columns:minmax(0,1fr) minmax(366px,.95fr)}
-  .act{font-size:13px;gap:7px;padding:8px 9px}
   #library{padding:15px}.identity{gap:8px}.titlebar{padding:0 12px}h2{font-size:17px}
   #controls{padding:11px 14px 14px}#note{padding:12px 14px;min-height:48px;font-size:13px}
   #speeds button{font-size:12px;min-width:42px;padding:5px}
@@ -116,20 +100,14 @@ kbd:nth-child(2){margin-left:10px}
   main{max-width:635px;padding:14px}#lab{grid-template-columns:minmax(0,1fr);gap:14px}
   #tabs{margin:14px 0 12px;gap:7px}.tab{padding:10px 4px;gap:7px}.tab strong{font-size:14px}
   #player{position:sticky;top:0;z-index:2;box-shadow:0 8px 0 #0a101b}
-  /* Keep the pose buttons in place as playback controls appear and disappear. */
-  #viewer{display:flex;flex-direction:column;height:clamp(245px,36svh,365px)}
-  #stage{flex:1;min-height:0}
-  #controls{flex:none}
+  #viewer{height:clamp(245px,36svh,365px)}
   .titlebar{height:49px}
-  .act{padding:10px;font-size:14px;min-height:43px}
   #play{width:39px;height:39px}
   .transport{margin-top:5px}
   #controls{padding:6px 13px 10px}
   #note{font-size:12px;padding:9px 13px;min-height:54px;display:flex;align-items:center}
   #native{right:9px;bottom:9px;padding:6px 7px;gap:6px}
   .tips{display:none}.original{display:none}
-  .options{gap:7px}
-  .act{scroll-margin-block-start:calc(28svh + 220px)}
 }
 @media(max-width:535px){
   main{padding:10px}h1{font-size:18px}#tabs{margin-top:11px}
@@ -139,8 +117,7 @@ kbd:nth-child(2){margin-left:10px}
   .titlebar{padding:0 10px}.identity{gap:7px}#number{font-size:11px;padding:4px 6px}
   .tools{gap:3px}.tools button{width:32px;height:32px}
   h2{font-size:16px}
-  #library{padding:13px}.heading{margin-bottom:9px}.heading h2{font-size:16px}
-  #groups{gap:11px}.act{padding:9px 7px;font-size:13px;gap:7px}
+  #library{padding:13px}#heading{margin-bottom:9px;font-size:16px}
   #status{top:10px;left:12px;font-size:12px}#scale{top:10px;right:12px}
   .actions{gap:5px}#speeds button{min-width:37px}
   #seek{height:24px}.timeline{gap:9px;font-size:11px}
@@ -151,47 +128,33 @@ kbd:nth-child(2){margin-left:10px}
   #controls{padding-inline:10px}#play{width:34px;height:34px}
   .actions{gap:3px}.actions button{width:32px;height:32px}
   #speeds button{font-size:11px;min-width:30px;padding:5px 4px}
-  #library{padding:10px}.act{font-size:12px;padding:7px 5px;gap:5px}.act b{font-size:11px}
+  #library{padding:10px}
 }
 @media(max-height:570px){#player{position:static;box-shadow:none}}
 
-/* Primary poses and their original game actions. */
-.switch{display:flex;gap:4px;border:1px solid var(--line);padding:4px;border-radius:10px;background:#0b1220}
-.switch button{flex:1;font-size:14px;font-weight:600;padding:7px;color:var(--muted);border-radius:7px}
-.switch button[aria-pressed=true]{color:#062724;background:var(--mint)}
-#direction{gap:2px;padding:3px}
-#direction button{width:auto;height:28px;min-width:43px;padding:2px 7px;font-size:13px}
+#direction{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:10px;background:#0b1220}
+#direction button{width:auto;height:28px;min-width:43px;padding:2px 7px;font-size:13px;font-weight:600;border-radius:7px}
 #direction button[aria-pressed=true]{color:var(--mint);background:#214044}
-#modes{margin-bottom:16px}
-#poses{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
-.pose,.example{display:flex;align-items:center;text-align:left;background:#1b273c;border:1px solid #314058;border-radius:11px;gap:14px;padding:13px}
-.pose canvas{width:48px;height:48px}
+#poses{display:grid;flex:1;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:10px}
+.pose{display:flex;align-items:center;text-align:left;background:#1b273c;border:1px solid #314058;border-radius:11px;gap:14px;padding:13px}
+.pose canvas{width:64px;height:64px}
 .pose span{display:grid;gap:2px}
-.pose b,.example b{font:700 12px/1.4 var(--mono);color:var(--gold)}
+.pose b{font:700 12px/1.4 var(--mono);color:var(--gold)}
 .pose strong{font-size:15px}
 .pose small{color:var(--muted);font-size:12px}
-.pose[aria-pressed=true],.example[aria-pressed=true]{color:var(--mint);border-color:#56dbc5;background:#173a3a}
+.pose[aria-pressed=true]{color:var(--mint);border-color:#56dbc5;background:#173a3a}
 .pose[aria-pressed=true] b{color:var(--mint)}
-@media(hover:hover){.pose:hover,.example:hover,.switch button:hover{border-color:var(--mint)}}
-.example{width:100%;font-size:14px;padding:10px;gap:9px;border-radius:8px}
-.example b{color:#a5b6d1}
-.example[aria-pressed=true] b{color:var(--mint)}
-#examples{margin-bottom:16px}
-@media(max-width:970px){
-  .pose{gap:10px;padding:10px}.pose canvas{width:40px;height:40px}
-  .pose strong,.example{font-size:13px}
+@media(max-width:1080px){
+  .pose{gap:10px;padding:10px}.pose canvas{width:48px;height:48px}
+  .pose strong{font-size:13px}
 }
 @media(max-width:780px){
-  #poses{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:13px}
-  .pose{flex-direction:column;text-align:center;gap:4px;padding:9px 2px}
+  #poses{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .pose{flex-direction:column;text-align:center;gap:4px;padding:9px 2px;scroll-margin-block-start:calc(36svh + 125px)}
   .pose span{gap:0}.pose canvas{width:32px;height:32px}
-  .pose strong{font-size:13px}.pose small{font-size:11px}
-  .switch button{font-size:13px;padding:6px}
-  #modes{margin-bottom:10px}
-  #examples{margin-bottom:12px}
-  .pose,.example{scroll-margin-block-start:calc(28svh + 220px)}
+  .pose small{font-size:11px}
 }
 @media(max-width:374px){
   #direction button{min-width:31px;font-size:12px;height:24px;padding:1px 5px}
-  .pose strong,.example{font-size:12px}.example{padding:9px 5px;gap:5px}
+  .pose strong{font-size:12px}
 }

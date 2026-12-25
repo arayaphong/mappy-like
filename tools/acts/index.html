@@ -34,13 +34,10 @@
             <button id="grid" aria-label="เส้นตาราง" aria-pressed="true" title="เส้นตาราง">
               <svg viewBox="0 0 24 24"><path d="M3 8h18M3 16h18M8 3v18M16 3v18"/></svg>
             </button>
-            <div id="direction" class="switch" role="group" aria-label="ทิศที่หัน">
+            <div id="direction" role="group" aria-label="ทิศที่หัน">
               <button id="left" aria-pressed="true">ซ้าย</button>
               <button id="right" aria-pressed="false">ขวา</button>
             </div>
-            <button id="follow" aria-label="ตรึงตัวละครไว้ตรงกลาง" aria-pressed="false" title="ตรึงตัวละครไว้ตรงกลาง">
-              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
-            </button>
           </div>
         </div>
         <div id="viewer">
@@ -80,22 +77,8 @@
         <p id="note"></p>
       </section>
       <section id="library" aria-label="เลือกท่าทดสอบ">
-        <div id="modes" class="switch" role="group" aria-label="มุมมอง">
-          <button id="main-poses">6 ท่าหลัก</button>
-          <button id="all-acts">Act ทั้งหมด (20)</button>
-        </div>
-        <div id="core">
-          <div id="poses"></div>
-          <h3 id="uses"></h3>
-          <div id="examples" class="options"></div>
-          <h3>ท่าผสม</h3>
-          <button class="example" id="entry"><b>17</b>เข้าฉากครั้งแรก</button>
-        </div>
-        <div class="heading" id="heading">
-          <h2>เลือกท่าทดสอบ</h2>
-          <span id="total"></span>
-        </div>
-        <div id="groups"></div>
+        <h2 id="heading">6 ท่าหลัก</h2>
+        <div id="poses"></div>
         <p id="waiting" hidden></p>
       </section>
     </div>

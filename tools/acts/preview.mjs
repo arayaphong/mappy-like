@@ -7,13 +7,11 @@ import assert from 'node:assert/strict'
 process.chdir(fileURLToPath(new URL('../..', import.meta.url)))
 const read = file => readFileSync('tools/acts/' + file, 'utf8')
 const clips = JSON.parse(execFileSync('luajit', ['tools/acts/sample.lua'], {encoding: 'utf8'}))
-assert(clips.stepMs > 0 && clips.acts.length === 17)
-for (const [i, samples] of clips.acts.entries()) {
-  assert(samples.length > 0, 'Empty act ' + (i + 1))
-  for (const [pose, x, y, flip] of samples) {
+assert(clips.stepMs > 0 && clips.poses.length === 6)
+for (const [i, samples] of clips.poses.entries()) {
+  assert(samples.length > 0, 'Empty pose ' + (i + 1))
+  for (const pose of samples) {
     assert(Number.isInteger(pose) && pose >= 0 && pose < 20)
-    assert(Number.isFinite(x) && Number.isFinite(y))
-    assert(flip === 0 || flip === 1)
   }
 }
 

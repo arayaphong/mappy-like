@@ -65,27 +65,37 @@ def capture(size, case=CASE, step=STEP, pause=None):
     return np.asarray(shot, dtype=float) / 255
 
 
-def check_sign_text():
-    # During each overlap compare the entire line (including spaces, letter
-    # counters and two pixels of padding) with the same line on plain black.
-    # Each row lists the step, left and top in pixels, and width in cells.
-    samples = [
-        (801, 89, 112, 5), (820, 49, 128, 15),     # MAPPY, AS MICRO POLICE
-        (889, 97, 176, 4), (972, 33, 192, 19),     # GORO, AS BOSS THE BIG BIT
-        (1041, 89, 240, 6), (1125, 49, 256, 16),   # MEOWKY, AS NAUGHTY FOLKS
-        (1277, 81, 24, 8),                         # STARRING on the return
-    ]
+def check_sign_curtain():
+    # Original curtain top at each hold, plus two mid-slide samples: the
+    # character and name are still covered at 801, partially exposed at 817.
+    edges = {792: 64, 801: 82, 817: 114, 820: 120, 889: 138,
+             972: 184, 1041: 202, 1125: 250, 1201: 282}
+    returning = [1277, 1296]  # back through the top and at rest above the cast
+    steps = list(edges) + returning
     with ThreadPoolExecutor(3) as pool:
-        clear, *overlaps = pool.map(lambda step: capture((W, H), None, step),
-                                    [1210] + [row[0] for row in samples])
+        clear, *shots = pool.map(lambda step: capture((W, H), None, step), [1210] + steps)
+    # Step 1210 shows all characters and both lines per character on black.
+    ink = clear.any(axis=2)
+    assert all(ink[row:row+8].any() for row in (24, 112, 128, 176, 192, 240, 256))
     failures = 0
-    for (step, x, y, cells), frame in zip(samples, overlaps):
-        region = np.s_[y-2:y+10, x-2:x+8*cells+2]
-        if not clear[region].any() or not np.array_equal(frame[region], clear[region]):
-            print(f"[FAIL] sign interferes with lettering at step {step}")
+    for step, shot in zip(steps, shots):
+        changed = np.any(shot != clear, axis=2)
+        if changed[:34].any() or changed[278:].any():
+            print(f"[FAIL] sign crosses the header or credit area at step {step}")
+            failures += 1
+        if step in returning:
+            if changed[80:].any() or not changed[34:80].any():
+                print(f"[FAIL] returning sign missing or covering the cast at step {step}")
+                failures += 1
+            continue
+        edge = edges[step]
+        # Every exposed row must match the clear shot. None of the hidden
+        # lettering or character pixels may leak through holes in the 3D model.
+        if changed[34:edge].any() or (ink[edge:278] & ~changed[edge:278]).any():
+            print(f"[FAIL] incorrect cast reveal at step {step}, curtain edge {edge}")
             failures += 1
     if not failures:
-        print(f"[ok] {len(samples)} cast lines match the unobscured text including padding")
+        print("[ok] cast curtain hides and reveals whole lines at every stop, HUD stays clear")
     return failures
 
 
@@ -119,7 +129,7 @@ def main():
     if error > TOLERANCE:
         print(f"[FAIL] pause overlay at 3x: largest error {error:.1f}")
         failures += 1
-    failures += check_sign_text()
+    failures += check_sign_curtain()
     if failures:
         return 1
     print(f"ok: the picture is on the window as agreed in {len(WINDOWS)} window sizes")

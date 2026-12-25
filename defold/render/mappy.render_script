@@ -108,19 +108,12 @@ function update(self)
 	render.draw(self.doors)
 	render.disable_state(graphics.STATE_DEPTH_TEST)
 	render.set_depth_mask(false)
-	if shown.sign_y then
-		render.set_projection(self.projection)
-		if not shown.sign_last then sign(self, shown.sign_x, shown.sign_y) end
-	else
-		labels(self, self.bg_text)
-	end
+	-- The cast and their names are behind the curtain. The heading and
+	-- score stay in the foreground even when the sign wraps from the top.
+	labels(self, self.bg_text)
+	if shown.sign_y and not shown.sign_last then sign(self, shown.sign_x, shown.sign_y) end
 	render.draw(self.actors)
-	if shown.sign_y then
-		if shown.sign_last then sign(self, shown.sign_x, shown.sign_y) end
-		-- In attract mode the overlay batch contains the backing of each text line.
-		render.draw(self.overlay_pred)
-		labels(self, self.bg_text)
-	end
+	if shown.sign_y and shown.sign_last then sign(self, shown.sign_x, shown.sign_y) end
 	labels(self, self.fg_text)
 	render.disable_state(graphics.STATE_BLEND)
 	-- Overlay rectangles the way SDL's software renderer blends them (render/overlay_rects.fp):
@@ -141,7 +134,7 @@ function update(self)
 	render.set_projection(self.projection)
 	render.enable_state(graphics.STATE_BLEND)
 	render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
-	if not shown.sign_y then render.draw(self.overlay_pred) end
+	render.draw(self.overlay_pred)
 	labels(self, self.overlay_text)
 	render.disable_state(graphics.STATE_BLEND)
 

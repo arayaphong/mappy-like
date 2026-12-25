@@ -7,7 +7,7 @@ local constants = require "mappy.core.constants"
 local dt = constants.kSimStepSec
 local cam, list = Camera.new(), draw.reusable_draw_list()
 local scene, world, player, tape, ticks
-local mappy, goro = {}, {}
+local mappy, goro, meowky = {}, {}, {}
 
 local function start(x, y)
 	scene = Play.new()
@@ -76,17 +76,18 @@ local caught = #tape + 1
 repeat step() until scene:phase_name() ~= "caught_and_death"
 clip(mappy, 6, caught, #tape - 1)
 
--- Step one live Goro against the round-one layout. Keep his body separate
--- from the score placard, which emit_draw submits first when he holds it.
+-- Use each cat's live motion against the round-one layout. The body
+-- comes last in emit_draw when Goro is holding his score placard.
 local cat, ctx
-local function start_goro(x, y)
+local function start_cat(kind, x, y)
 	start(55, 208)
-	local slot = world:spawn_live_cat("goro", "patrol", x, y, -1, 1)
+	local role = kind == "goro" and "patrol" or "chaser"
+	local slot = world:spawn_live_cat(kind, role, x, y, -1, 1)
 	cat = world:cats()[slot + 1]
 	ctx = world:make_cat_ctx(dt, 0, 0, player:wx())
 end
 
-local function capture_goro()
+local function capture_cat()
 	cam:lock_unclamped(math.floor(cat:wx()) - 100)
 	draw.clear(list)
 	cat:emit_draw(list, cam)
@@ -94,44 +95,52 @@ local function capture_goro()
 	tape[#tape + 1] = body.frame_index
 end
 
-local function step_goro()
+local function step_cat()
 	ticks = ticks + 1
-	assert(ticks < 600, "Unreachable Goro action in round one")
+	assert(ticks < 600, "Unreachable cat action in round one")
 	cat:update_live(dt, ctx)
-	capture_goro()
+	capture_cat()
 end
 
--- G02 walk, G04 hop, and G03 two cycles of the vertical motion.
-start_goro(188, 208)
-capture_goro()
-repeat step_goro() until cat:state() == "hop_off_ledge"
-local hop = #tape
-clip(goro, 2, 1, hop - 1)
-repeat step_goro() until cat:state() == "shaft_fall"
-local drop = #tape
-clip(goro, 4, hop, drop - 1)
-for _ = 1, 15 do step_goro() end
-clip(goro, 3, drop)
+-- Both cats walk, hop, fall and recover from a door hit. Their speeds
+-- differ, so start each one three full walk cycles away from the ledge.
+local function sample_cat(kind, start_x, poses, first)
+	start_cat(kind, start_x, 208)
+	capture_cat()
+	repeat step_cat() until cat:state() == "hop_off_ledge"
+	local hop = #tape
+	assert(hop - 1 == 24, "Incomplete walk cycle for " .. kind)
+	clip(poses, first, 1, hop - 1)
+	repeat step_cat() until cat:state() == "shaft_fall"
+	local drop = #tape
+	clip(poses, first + 2, hop, drop - 1)
+	for _ = 1, 15 do step_cat() end
+	clip(poses, first + 1, drop)
 
--- G05 includes the door hit, stun and blinking, ending on the visible recovery.
-start_goro(55, 208)
-cat:hit_by_door(1, true)
-capture_goro()
-repeat step_goro() until cat:state() == "walk"
-clip(goro, 5)
+	-- Keep the first visible recovery sample after blinking.
+	start_cat(kind, 55, 208)
+	cat:hit_by_door(1, true)
+	capture_cat()
+	repeat step_cat() until cat:state() == "walk"
+	clip(poses, first + 3)
+end
+
+sample_cat("goro", 188, goro, 2)
+sample_cat("meowky", 185.5, meowky, 1)
 
 -- G01 sitting behind an item and G06 raising the sign when Mappy finds him.
-start_goro(75, 80)
-repeat step_goro() until cat:is_hiding()
+start_cat("goro", 75, 80)
+repeat step_cat() until cat:is_hiding()
 assert(cat:is_sitting() and not cat:is_surprised())
 clip(goro, 1, #tape)
 ctx.mappy_wx, ctx.mappy_uy = cat:wx(), cat:uy()
-step_goro()
+step_cat()
 assert(cat:is_surprised() and #list.sprites == 2)
 clip(goro, 6, #tape)
 local sign, body = list.sprites[1], list.sprites[2]
 local dx = math.floor((sign.rel_x - body.rel_x) * constants.kRefW + 0.5)
 local dy = math.floor((sign.rel_y - body.rel_y) * constants.kRefH + 0.5)
 
-print(string.format('{"stepMs":%g,"mappy":[%s],"goro":[%s],"goroSign":{"frame":%d,"dx":%d,"dy":%d}}',
-	dt * 1000, table.concat(mappy, ",", 1, 6), table.concat(goro, ",", 1, 6), sign.frame_index, dx, dy))
+print(string.format('{"stepMs":%g,"mappy":[%s],"goro":[%s],"meowky":[%s],"goroSign":{"frame":%d,"dx":%d,"dy":%d}}',
+	dt * 1000, table.concat(mappy, ",", 1, 6), table.concat(goro, ",", 1, 6),
+	table.concat(meowky, ",", 1, 4), sign.frame_index, dx, dy))

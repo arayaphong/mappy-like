@@ -148,7 +148,7 @@ function select(tab, i = characters[tab].selected) {
   buttons.forEach((b,j) => press(b,j === index))
   $('number').textContent = current?.code || 'SPRITE'
   $('name').textContent = current?.name || character.name
-  $('note').textContent = current?.note || 'ภาพต้นฉบับของ '+character.name+' · เลือกแท็บ Mappy หรือ Goro เพื่อทดสอบท่า'
+  $('note').textContent = current?.note || 'ภาพต้นฉบับของ '+character.name+' · เลือกแท็บอื่นเพื่อทดสอบท่า'
   $('actor').setAttribute('aria-label', $('name').textContent+' · '+$('note').textContent)
   $('controls').hidden = !playable()
   if (playable()) $('duration').textContent = (current.duration/1000).toFixed(2)+' s'

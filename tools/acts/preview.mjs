@@ -26,12 +26,18 @@ const library = {
     ['กระโดดออกข้าง', 7, 'ใช้ท่านี้ตอนกระโดดเข้าและออกจากปล่อง รวมถึงฉากแนะนำตัว'],
     ['โดนประตูชน', 6, 'โกโร่มึนอยู่ประมาณ 3 วินาที แล้วกะพริบก่อนฟื้น'],
     ['ตกใจชูป้าย', 10, 'เมื่อ Mappy เก็บของที่โกโร่ซ่อนอยู่ โกโร่จะชูป้าย 1,000 คะแนน', clips.goroSign]
+  ],
+  meowky: [
+    ['เดิน', 0, 'เหมียวกี้สลับเท้าสองท่า เวลาหยุดจะค้างภาพเดินไว้'],
+    ['ลอยตัว', 4, 'ใช้ทั้งตอนตกลงปล่องและตอนเด้งขึ้นจากแทรมโปลีน'],
+    ['กระโดดออกข้าง', 7, 'ใช้ตอนกระโดดเข้าและออกจากปล่อง รวมถึงฉากแนะนำตัว'],
+    ['โดนกระแทก', 6, 'โดนประตูชนแล้วนอนหงายประมาณ 3 วินาที ก่อนกะพริบและฟื้น']
   ]
 }
 
 const characters = [
-  ['Mappy', 20, 7], ['Goro', 13, 8], ['Meowky', 11, 7], ['Gosenzo', 8, 0]
-].map(([name, count, portrait]) => {
+  ['Mappy', 20, 7, 'M'], ['Goro', 13, 8, 'G'], ['Meowky', 11, 7, 'MK'], ['Gosenzo', 8, 0]
+].map(([name, count, portrait, prefix]) => {
   const key = name.toLowerCase()
   const png = readFileSync('assets/sprites/' + key + '.png')
   assert(png.readUInt32BE(16) === count * 16 && png.readUInt32BE(20) === 16, 'Check ' + key)
@@ -39,7 +45,7 @@ const characters = [
   assert.equal(entries.length, clips[key]?.length || 0)
   const poses = entries.map(([label, thumbnail, note, sign], i) => {
     const samples = clips[key][i]
-    const code = name[0] + String(i+1).padStart(2,'0')
+    const code = prefix + String(i+1).padStart(2,'0')
     assert(samples.length && samples.includes(thumbnail), 'Check thumbnail for '+code)
     for (const frame of samples) assert(Number.isInteger(frame) && frame >= 0 && frame < count)
     return {name:label, code, thumbnail, note, samples, sign}

@@ -101,15 +101,11 @@ footer button { min-height: 44px; padding: 0 14px }
   </footer>
 </dialog>
 <script>
-const eyes = new URLSearchParams(location.search).get('eyes')
-if (eyes === '1' || eyes === '2') {
-  const gaze = eyes === '2'
-  const labels = gaze ? ['A4','A5','A6'] : ['A1','A2','A3']
-  const title = gaze ? 'โกโร่ตาทะเล้น' : 'ตายิ้มของโกโร่'
+function showGallery(title, labels, zip) {
   document.title = title + ' · ' + labels.join(' / ')
-  document.querySelector('main').classList.add('eyes')
+  if (labels.length === 3) document.querySelector('main').classList.add('eyes')
   document.querySelector('h1').textContent = title
-  document.querySelector('header a').href = gaze ? './Goro-gaze.zip' : './Goro-eyes.zip'
+  document.querySelector('header a').href = zip
   const grid = document.querySelector('.grid')
   const template = grid.firstElementChild
   grid.replaceChildren(...labels.map(label => {
@@ -119,6 +115,14 @@ if (eyes === '1' || eyes === '2') {
     button.querySelector('img').src = label + '.svg'
     return button
   }))
+}
+const query = new URLSearchParams(location.search)
+if (query.get('cheeks') === '1') {
+  showGallery('แก้มและหนวดของโกโร่', ['A5a','A5b','A5c','A5d'], './Goro-cheeks.zip')
+} else if (query.get('eyes') === '2') {
+  showGallery('โกโร่ตาทะเล้น', ['A4','A5','A6'], './Goro-gaze.zip')
+} else if (query.get('eyes') === '1') {
+  showGallery('ตายิ้มของโกโร่', ['A1','A2','A3'], './Goro-eyes.zip')
 }
 const dialog = document.querySelector('dialog')
 for (const button of document.querySelectorAll('.grid button')) {

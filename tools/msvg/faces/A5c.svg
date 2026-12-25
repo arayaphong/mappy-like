@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="200" viewBox="0 0 240 200">
+  <title>โกโร่ A5c · แก้มป่องกับหนวดโค้ง</title>
+  <defs>
+    <linearGradient id="red" x2="0" y2="1">
+      <stop stop-color="#ff4030"/>
+      <stop offset=".48" stop-color="#ef1b1c"/>
+      <stop offset="1" stop-color="#c20725"/>
+    </linearGradient>
+    <clipPath id="eye">
+      <path d="M45 93C49 50 104 50 108 93C108 97 105 99 102 96C86 80 67 80 51 96C48 99 45 97 45 93Z"/>
+    </clipPath>
+  </defs>
+  <path fill="url(#red)" d="M29 124C29 95 39 79 55 62C57 45 62 24 70 14Q72 11 76 13C87 19 97 30 104 40Q120 37 136 40C144 29 155 19 165 13Q169 11 171 15C179 27 183 45 185 62C202 78 212 99 211 124C209 173 31 174 29 124Z"/>
+  <path fill="#ff928a" d="M66 53Q68 34 74 24Q84 31 91 43Q78 46 66 53ZM149 43Q157 31 167 24Q173 38 174 53Q162 46 149 43Z"/>
+  <path fill="#a00e28" d="M66 53Q68 34 74 24Q70 37 72 50ZM149 43Q157 31 167 24Q160 31 154 44Z"/>
+  <path fill="#ff6950" d="M84 53Q102 40 131 44Q106 45 84 53Z"/>
+  <g id="gaze" clip-path="url(#eye)">
+    <path fill="#efefff" d="M44 55H110V100H44Z"/>
+    <ellipse fill="#160f20" cx="54.5" cy="88" rx="10.4" ry="12.2"/>
+  </g>
+  <use href="#gaze" x="87"/>
+  <path fill="#eb597b" d="M13 138C13 101 78 91 120 114C162 91 227 101 227 138C227 165 204 179 177 179C145 199 95 199 63 179C36 179 13 165 13 138Z"/>
+  <path fill="#ff9bac" d="M15 139Q39 87 119 113Q194 86 225 139C208 168 191 172 171 173C145 190 95 190 68 173Q31 171 15 139Z"/>
+  <path fill="#ffb3bd" d="M120 114C89 96 14 94 13 137C11 161 42 180 75 175Q120 168 165 175C198 180 229 161 227 137C226 94 151 96 120 114Z"/>
+  <g id="pad">
+    <path fill="#ff8d9e" d="M65 174Q83 174 94 163Q88 173 79 175Z"/>
+    <path fill="#ffd6cb" d="M30 121Q44 105 78 108Q53 110 36 124C32 128 26 125 30 121Z"/>
+    <path fill="#401124" d="M64 135C39 136 20 128 5 115C2 112 5 108 9 110Q31 125 64 135ZM62 145Q34 141 8 151C3 153 5 159 10 158Q35 149 62 145Z"/>
+  </g>
+  <use href="#pad" transform="translate(240 0) scale(-1 1)"/>
+  <path fill="#1e0e22" d="M104 109C104 100 135 100 135 109C135 115 125 121 119.5 121C114 121 104 115 104 109Z"/>
+  <ellipse cx="114" cy="107" rx="5.3" ry="1.9" fill="#765061"/>
+  <ellipse cx="147" cy="154" rx="14.2" ry="15.5" transform="rotate(18 147 154)" fill="#2b1022"/>
+  <path fill="#f45370" d="M135 160Q142 153 154 164Q143 173 135 160Z"/>
+</svg>

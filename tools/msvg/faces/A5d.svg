@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="200" viewBox="0 0 240 200">
+  <title>โกโร่ A5d · แก้มฟูกับหนวดสามเส้น</title>
+  <defs>
+    <linearGradient id="red" x2="0" y2="1">
+      <stop stop-color="#ff4030"/>
+      <stop offset=".48" stop-color="#ef1b1c"/>
+      <stop offset="1" stop-color="#c20725"/>
+    </linearGradient>
+    <clipPath id="eye">
+      <path d="M45 93C49 50 104 50 108 93C108 97 105 99 102 96C86 80 67 80 51 96C48 99 45 97 45 93Z"/>
+    </clipPath>
+  </defs>
+  <path fill="url(#red)" d="M29 124C29 95 39 79 55 62C57 45 62 24 70 14Q72 11 76 13C87 19 97 30 104 40Q120 37 136 40C144 29 155 19 165 13Q169 11 171 15C179 27 183 45 185 62C202 78 212 99 211 124C209 173 31 174 29 124Z"/>
+  <path fill="#ff928a" d="M66 53Q68 34 74 24Q84 31 91 43Q78 46 66 53ZM149 43Q157 31 167 24Q173 38 174 53Q162 46 149 43Z"/>
+  <path fill="#a00e28" d="M66 53Q68 34 74 24Q70 37 72 50ZM149 43Q157 31 167 24Q160 31 154 44Z"/>
+  <path fill="#ff6950" d="M84 53Q102 40 131 44Q106 45 84 53Z"/>
+  <g id="gaze" clip-path="url(#eye)">
+    <path fill="#efefff" d="M44 55H110V100H44Z"/>
+    <ellipse fill="#160f20" cx="54.5" cy="88" rx="10.4" ry="12.2"/>
+  </g>
+  <use href="#gaze" x="87"/>
+  <path fill="#ed607e" d="M13 141L27 128L17 121Q59 85 119 115Q175 85 223 121L213 128L227 141Q219 151 203 155L208 161Q190 177 163 182Q120 200 77 182Q50 177 32 161L37 155Q21 151 13 141Z"/>
+  <path fill="#ffa5b0" d="M13 141Q20 132 28 128L17 121C45 99 82 94 119 113C158 94 195 99 223 121L212 128Q220 132 227 141Q214 149 195 152L203 158Q185 171 160 175Q121 191 80 175Q55 171 37 158L45 152Q24 148 13 141Z"/>
+  <path fill="#ffd4c7" d="M29 118Q52 101 87 107Q60 106 34 120Q28 123 29 118Z"/>
+  <g id="whiskers">
+    <g fill="#d95672"><circle cx="69" cy="131" r="3"/><circle cx="78" cy="137" r="2.6"/><circle cx="68" cy="143" r="2.7"/></g>
+    <path fill="#61172d" d="M62 134Q39 117 13 113C8 112 7 118 12 119Q40 124 62 134ZM58 140Q36 135 7 137C2 137 2 144 7 143Q29 140 58 140ZM61 147Q35 151 14 163C10 166 13 171 18 169Q37 156 61 147Z"/>
+  </g>
+  <use href="#whiskers" transform="translate(240 0) scale(-1 1)"/>
+  <path fill="#1e0e22" d="M104 109C104 100 135 100 135 109C135 115 125 121 119.5 121C114 121 104 115 104 109Z"/>
+  <ellipse cx="114" cy="107" rx="5.3" ry="1.9" fill="#765061"/>
+  <ellipse cx="147" cy="154" rx="14.2" ry="15.5" transform="rotate(18 147 154)" fill="#2b1022"/>
+  <path fill="#f45370" d="M135 160Q142 153 154 164Q143 173 135 160Z"/>
+</svg>

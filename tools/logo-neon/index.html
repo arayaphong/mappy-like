@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAPPY · เลือกป้ายไฟนีออน</title>
+<style>
+:root{color-scheme:dark;--mint:#79f6dc;--line:#2e3344;--dim:#afb6c9;--bg:#10121b}
+*{box-sizing:border-box}
+body{background:radial-gradient(1050px 580px at 24% 0,#191933,transparent),#0b0c13;color:#f7f7ff;min-height:100vh;margin:0;font:16px/1.5 "Noto Sans Thai",system-ui,sans-serif}
+main{max-width:1290px;margin:auto;padding:clamp(22px,4vw,56px) clamp(14px,3.8vw,48px)}
+header,.row,.bar,nav,.actions,.controls{display:flex;align-items:center;gap:12px}
+header,.bar,.controls,.actions{justify-content:space-between}
+header{margin-bottom:25px}
+.kicker{letter-spacing:3px;color:var(--mint);font:700 13px monospace;display:flex;gap:10px;align-items:center}
+.kicker:before{content:"";display:block;width:21px;height:11px;transform:skew(-24deg);background:linear-gradient(90deg,#ff448b 23%,transparent 23% 38%,#ffe44a 38% 61%,transparent 61% 77%,#39ffe2 77%)}
+h1{font-size:clamp(26px,3vw,36px);margin:8px 0 1px;line-height:1.4}
+p{margin:0;color:var(--dim);font-size:15px}
+button,a{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button{padding:0;background:none;border:0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffdf87;outline-offset:4px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,29%);align-items:start;gap:24px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.option,aside{border:1px solid var(--line);border-radius:18px;background:#141620;overflow:hidden}
+.option{padding:0;position:relative;text-align:left;min-width:0;transition:border-color .18s}
+.option:hover{border-color:#818ca6}
+.option[aria-pressed=true]{border-color:var(--mint);box-shadow:0 0 0 1px var(--mint)}
+.option[aria-pressed=true] .tick{background:var(--mint);border-color:var(--mint)}
+.option[aria-pressed=true] .tick:after{content:"";display:block;transform:rotate(45deg);height:9px;width:4px;border:solid #072722;border-width:0 2px 2px 0;margin:2px 0 0 6px}
+.tick{border:1px solid #535970;border-radius:100%;width:20px;height:20px}
+.ink{display:flex;background:#000;align-items:center;aspect-ratio:2.15}
+.ink img{width:100%;display:block}
+.bar{padding:13px 16px}
+.bar strong{font-size:17px}
+.key{font:bold 18px/1 monospace;color:var(--ink);background:color-mix(in srgb,var(--ink) 12%,#10111a);padding:7px 10px;border-radius:9px}
+.option:nth-child(1){--ink:#73b6ff}.option:nth-child(2){--ink:#ff8bc0}.option:nth-child(3){--ink:#6cfff1}.option:nth-child(4){--ink:#ffd676}
+aside{padding:12px 13px 13px;background:#12141e}
+nav{gap:4px;border-radius:10px;padding:3px;background:#080912}
+nav button{color:var(--dim);flex:1;padding:6px;border-radius:7px;font-size:14px}
+nav [aria-pressed=true]{background:#303548;color:white;font-weight:bold}
+canvas{display:block;width:100%;background:black;margin:12px auto;image-rendering:pixelated;border-radius:5px}
+.controls{font-size:14px;color:var(--dim);padding:0 3px}
+label{display:flex;align-items:center;gap:7px;cursor:pointer}
+input{accent-color:var(--mint);cursor:pointer;margin:0;width:16px;height:16px}
+.actions{margin-top:17px;flex-wrap:wrap}
+.actions a, .actions button,header a,.close{display:inline-flex;text-decoration:none;color:#e1e5fa;padding:8px 14px;border:1px solid #383d50;border-radius:10px;background:#171a26;font-size:14px;align-items:center;gap:8px}
+.actions a:hover,.actions button:hover,.close:hover{border-color:#929bb6}
+.actions .active{font-size:15px;color:var(--mint);font-weight:600}
+.actions .row{gap:8px}
+#quick{display:none}
+#slide{width:100%}
+#slide p{font-size:13px;display:flex;justify-content:space-between}
+#cue{width:100%;height:22px}
+dialog{background:#000;border:1px solid #42475c;padding:0;width:min(1100px,96vw);border-radius:16px;color:white}
+dialog::backdrop{background:rgb(3 4 12/.91)}
+.close{margin-left:auto}dialog img{display:block;width:100%;margin-bottom:5%}
+[hidden]{display:none!important}
+@media(max-width:1000px){
+.layout{grid-template-columns:minmax(0,1fr) 265px;gap:16px}
+.grid{gap:12px}.bar{padding:11px;gap:6px}.bar strong{font-size:15px}.row{gap:8px}
+.actions .active{display:none}
+}
+@media(max-width:830px){
+.layout{grid-template-columns:1fr}aside{width:min(100%,420px);margin:6px auto}
+.actions .active{display:inline}header a{display:inline-flex;flex-shrink:0;align-self:flex-end}
+#quick{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+#quick button{border:1px solid var(--line);border-radius:8px;background:#212537;flex:1;height:38px;font-weight:700}
+#quick button[aria-pressed=true]{background:var(--mint);color:#132328}
+#quick a{color:var(--dim);padding:5px;font-size:14px}
+#game{scroll-margin:10px}header{margin-bottom:17px}.grid{gap:14px}
+}
+@media(max-width:540px){
+main{padding:21px 14px 30px}header{position:relative;flex-wrap:wrap;gap:8px}header a{position:absolute;top:-6px;right:0;font-size:12px;padding:4px 9px}.kicker{font-size:11px;letter-spacing:1px}
+.grid{grid-template-columns:1fr;gap:12px}
+.ink{aspect-ratio:3.12}.bar{padding:8px 13px}.key{font-size:15px;padding:4px 8px}
+.option{border-radius:12px}.actions{margin-top:15px}.actions .active{font-size:14px}
+@media(max-width:360px){.actions .active{display:none}}
+.actions a,.actions button{font-size:13px;padding:7px 10px}
+p{font-size:14px}
+}
+</style>
+<main id="all">
+<header>
+ <div><div class="kicker">MAPPY &nbsp; / &nbsp; TITLE ART</div>
+ <h1>เลือกป้ายไฟนีออน</h1><p>แตะป้ายเพื่อดูบนจอเกมขนาด 224 × 288</p></div>
+ <a href="Mappy-Neon.zip" download>โหลดครบ 4 แบบ</a>
+</header>
+<div class="layout">
+<section>
+ <div class="grid" aria-label="แบบโลโก้"></div>
+ <div class="actions">
+   <span id="current" class="active" aria-live="polite"></span>
+   <div class="row"><button id="zoom">ขยายป้าย</button><a id="download" download>โหลด SVG</a></div>
+ </div>
+</section>
+<aside id="game">
+ <div id="quick" aria-label="เปลี่ยนแบบ"><a href="#all">ดูทุกแบบ</a></div>
+ <nav aria-label="ฉากตัวอย่าง"><button aria-pressed="true" id="title">ไตเติล</button><button aria-pressed="false" id="cast">STARRING</button></nav>
+ <canvas width="672" height="864" aria-label="ตัวอย่างที่ความละเอียดเกม"></canvas>
+ <div id="slide" hidden><p>ตำแหน่งม่าน <span id="pos"></span></p><input id="cue" aria-label="ตำแหน่งม่าน" type="range" min="0" max="8" value="3"></div>
+ <div class="controls">
+   <label><input type="checkbox" id="lit" checked>แสงฟุ้ง</label>
+   <label><input type="checkbox" id="lines" checked>สแกนไลน์</label>
+ </div>
+</aside>
+</div>
+</main>
+<dialog><div class="bar"><strong id="caption"></strong><button class="close">ปิด</button></div><img alt="ป้าย MAPPY ที่เลือก"></dialog>
+<script type="module" src="preview.mjs"></script>
+</html>

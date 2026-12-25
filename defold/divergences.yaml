@@ -658,3 +658,49 @@ divergences:
     other: >-
       วาด SVG ภาพนิ่งลงแอตลาส 56 ช่อง ขนาดช่องละ 16×16 พิกเซลตอนบิลด์
       Lua เลือกช่องสีของตัวคูณและคะแนน Power Door ทุก 4 ขั้นจำลองตามเดิม
+
+  - id: D039
+    date: 2026-12-25
+    title: ใช้ไอคอน SVG026–030 แบบ B บนแถบสถานะ เมนูพัก และคำใบ้ด่านโบนัส
+    why: ใช้แบบที่เลือกทั้งห้าภาพ โดยคงขนาดเดิมและตำแหน่งที่ Lua จัดวาง
+    files:
+      - tools/house-svg/hud/
+      - tools/house-svg/build.mjs
+      - tools/defold/sync-assets.py
+    still:
+      - demo-3400
+      - demo-3526
+      - door-opening-3528
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - door-opening-4203
+      - power-wave-4260
+      - wave-score-4485
+      - demo-4700
+      - top5-5200
+      - top5-5800
+      - play-1695
+      - play-2360
+      - play-3025
+      - torn-trampoline-2001
+      - door-closing-1407
+      - bonus-hint-1432
+      - bonus-1695
+      - bonus-2360
+      - bonus-3025
+      - balloon-goro-2400
+      - bell-drop-1660
+      - round-icons-1695
+      - name-entry-2526
+      - name-entry-2862
+      - name-entry-3198
+      - pause-1500-pause0
+      - pause-1500-pause1
+      - pause-1500-pause2
+    test: tests/check_defold_house.py
+    other: >-
+      วาดตราตำรวจ ลูกโป่งแดงและน้ำเงิน ปราสาท และโน้ตดนตรีลงแอตลาสตอนบิลด์
+      ลูกโป่งแดงแทนหนึ่งรอบใช้ช่อง ui/round_rose ขนาด 8×16 อีกสี่ภาพมีขนาด 16×16
+      ใช้ตราตำรวจเดียวกันแสดงชีวิตสำรองและชี้ตัวเลือกในเมนูพัก

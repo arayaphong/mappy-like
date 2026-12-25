@@ -52,6 +52,9 @@ SAMPLE_SET = [
     # D038: item pairs at x2, x3 and x4, then a complete Power Door score with Goro.
     ("item-score", None, [2618, 2825, 3015], None),
     ("wave-score", None, [4485], None),
+    # D039: the bonus hint and a two-digit round with a castle and two balloons.
+    ("bonus-hint", "bonus-r3", [1432], None),
+    ("round-icons", "round12", [1695], None),
     ("name-entry", "name-entry-tail", None, None),
     ("pause", "replay-wander", [1500], 0),
     ("pause", "replay-wander", [1500], 1),

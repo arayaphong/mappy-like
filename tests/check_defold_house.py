@@ -26,6 +26,25 @@ def render_svg(path):
     return Image.open(io.BytesIO(png)).convert("RGBA")
 
 
+def check_static_sheet(sheets, layout, atlas, key, expected):
+    rendered = io.BytesIO(base64.b64decode(sheets.pop(key)))
+    assert Image.open(rendered).convert("RGBA") == expected, key
+    entry = re.search(r'\["' + key + r'"\] = \{ x = (\d+), y = (\d+), w = (\d+), h = (\d+)', layout)
+    assert entry, key
+    x, y, w, h = map(int, entry.groups())
+    assert (w, h) == expected.size and atlas.crop((x, y, x+w, y+h)) == expected, key
+
+
+def check_hud(sheets, layout, atlas):
+    # The one-round icon keeps its legacy key and its half-width slot.
+    keys = ("life_badge", "round_rose", "round_five", "round_ten", "music_note")
+    for number, name in enumerate(keys, start=26):
+        expected = render_svg(ROOT / "tools/house-svg/hud" / f"SVG{number:03}-B.svg")
+        assert expected.size == (8 if name == "round_rose" else 16, 16) and expected.getbbox(), name
+        check_static_sheet(sheets, layout, atlas, "ui/" + name, expected)
+    print("ok: all five approved SVG026–030 B icons match the HUD, pause and bonus artwork")
+
+
 def check_scores(sheets, layout, atlas):
     # Verify the approved files independently, including colours absent from the stills.
     for number, name, count in ((23, "item_scores", 5), (24, "multipliers", 15), (25, "wave_scores", 36)):
@@ -33,12 +52,7 @@ def check_scores(sheets, layout, atlas):
         path = ROOT / "tools/house-svg/scores" / f"SVG{number:03}-{name}.svg"
         expected = render_svg(path)
         assert expected.size == (count * 16, 16)
-        rendered = io.BytesIO(base64.b64decode(sheets.pop(key)))
-        assert Image.open(rendered).convert("RGBA") == expected, key
-        entry = re.search(r'\["' + key + r'"\] = \{ x = (\d+), y = (\d+), w = (\d+), h = (\d+)', layout)
-        assert entry, key
-        x, y, w, h = map(int, entry.groups())
-        assert (w, h) == expected.size and atlas.crop((x, y, x+w, y+h)) == expected, key
+        check_static_sheet(sheets, layout, atlas, key, expected)
         frames = [expected.crop((i*16, 0, (i+1)*16, 16)) for i in range(count)]
         assert all(frame.getbbox() for frame in frames), key
         assert len({frame.tobytes() for frame in frames}) == count, key
@@ -107,6 +121,7 @@ def main():
     assert "house/trap_floor" not in layout
     atlas = Image.open(GENERATED / "atlas.png").convert("RGBA")
     check_scores(sheets, layout, atlas)
+    check_hud(sheets, layout, atlas)
     assert len(sheets) == 23 and set(sheets) == sources.keys() - ORIGINALS
     check_motion(layout, atlas)
     entry = re.search(r'\["ui/neon"\] = \{ x = (\d+), y = (\d+), w = 224, h = 72', layout)

@@ -1,4 +1,4 @@
-// SVG001–007, SVG012–018 and SVG023–025. All coordinates are in the original sheet's logical units.
+// SVG001–007, SVG012–018 and SVG023–030. All coordinates are in the original sheet's logical units.
 // Write SVGs for the gallery, or render those same shapes for the Defold atlas.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -209,13 +209,18 @@ save('bonus_stage',480,256,bonusStage());
 
 if (atlas) {
   const { Resvg } = await import('@resvg/resvg-js');
-  // The score sheets already contain every colour in the order selected by Lua.
-  for (const [name, file] of Object.entries({
-    item_scores: 'SVG023-item_scores.svg',
-    multipliers: 'SVG024-multipliers.svg',
-    wave_scores: 'SVG025-wave_scores.svg',
+  // Keep the original atlas keys so Lua can use the same layouts and colour indices.
+  for (const [key, file] of Object.entries({
+    'sprites/item_scores': 'scores/SVG023-item_scores.svg',
+    'sprites/multipliers': 'scores/SVG024-multipliers.svg',
+    'sprites/wave_scores': 'scores/SVG025-wave_scores.svg',
+    'ui/life_badge': 'hud/SVG026-B.svg',
+    'ui/round_rose': 'hud/SVG027-B.svg', // Small red balloon, one round.
+    'ui/round_five': 'hud/SVG028-B.svg',
+    'ui/round_ten': 'hud/SVG029-B.svg',
+    'ui/music_note': 'hud/SVG030-B.svg',
   })) {
-    sheets['sprites/' + name] = readFileSync(new URL('scores/' + file, import.meta.url));
+    sheets[key] = readFileSync(new URL(file, import.meta.url));
   }
   for (const [name, svg] of Object.entries(sheets)) {
     const image = new Resvg(svg, {font: {loadSystemFonts:false}}).render();

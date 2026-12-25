@@ -473,15 +473,38 @@ divergences:
     title: ป้าย MAPPY สามมิติเลื่อนผ่านด้านหลังข้อความหน้าไตเติล
     why: ใช้โมเดลตามแบบที่อนุมัติ วางไฟที่ X 65 Y 150 ให้เงาเปลี่ยนตามตำแหน่งและเลื่อนลงพ้นขอบหลังหยุดพัก
     files: [defold/title, defold/mappy/scenes/title_scene.lua, defold/main/drawlist_renderer.lua, defold/render/mappy.render_script]
-    intent:
-      - case: idle
-        from_step: 423
-      - case: ten-credits
-        from_step: 1095
-      - case: top5-big
-        from_step: 5110
     still: [title-sign-454, title-starring-600, title-sign-658, title-sign-686]
+    other: D033 ยกเลิกจังหวะขาเข้าและขาออกที่เพิ่มเอง คงโมเดลและตำแหน่งไฟไว้
+
+  - id: D033
+    date: 2026-12-25
+    title: ใช้จังหวะและตำแหน่งโลโก้ตามต้นฉบับตั้งแต่ไตเติลจนถึงฉากสอนเล่น
+    why: ให้ป้ายเดิมอยู่กับที่จนเริ่มแนะนำตัวละคร แล้วเลื่อนและหยุดตามคำสั่งของฉาก
+    files: [defold/main/drawlist_renderer.lua, defold/render/mappy.render_script, defold/mappy/scenes/title_scene.lua]
+    still:
+      - title-sign-454
+      - title-starring-600
+      - title-sign-658
+      - title-sign-686
+      - title-sign-793
+      - title-sign-865
+      - title-sign-972
+      - title-sign-1125
+      - title-starring-1100
+      - title-sign-1210
+      - title-sign-1269
+      - title-sign-1340
+      - title-sign-1520
+      - howto-1600
+      - howto-1739
+      - howto-1745
+      - howto-1981
+      - howto-2197
+      - howto-2500
+      - howto-2800
+      - howto-3100
+      - door-opening-1980
+      - door-opening-2196
     other: >-
-      เพิ่ม 90 จังหวะสำหรับขาออก ฉากถัดไปเลื่อนเวลาออกเท่ากัน
-      ตรวจฉากอื่นเทียบกับต้นฉบับใน tests/check_attract_replay.py
-      อัปเดตผล title-first, push-start-idle, push-start-idle-moved และ scores-stay
+      ใช้รูปแบบ 3D เฉพาะตอนวาด ใช้คำสั่ง ui/mappy_logo พร้อมตำแหน่งเดิม
+      ยกเลิกการชดเชย 90 จังหวะในชุดทดสอบและเทียบ idle ครบทั้งรอบ

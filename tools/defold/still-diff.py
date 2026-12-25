@@ -32,7 +32,7 @@ W, H = 224, 288
 SAMPLE_SET = [
     ("boot", None, [40, 300], None),
     ("title-starring", None, [600, 1100], None),
-    ("title-sign", None, [454, 658, 686], None),
+    ("title-sign", None, [454, 658, 686, 793, 865, 972, 1125, 1210, 1269, 1340, 1520], None),
     # how-to: trampoline dipping down (1739) and up (1745), doors at keyframes of both kinds
     # (normal opening right 1981, power opening left 2197)
     ("howto", None, [1600, 1739, 1745, 1981, 2197, 2500, 2800, 3100], None),
@@ -157,11 +157,7 @@ def run_group(case, steps, pause, out_dir, tmp, meant_labels, still_locks, new_l
     ok = 0
     for step in steps:
         label = picture_label(prefix or run.name, step, pause)
-        # D032 adds 90 steps before starring. Keep the existing sample names and
-        # compare the exact same non-title moments. Explicit --steps stays absolute.
-        after_title = prefix in {"title-starring", "howto", "demo", "door-opening", "top5"} and step > 605
-        capture_step = step + 90 if after_title and case is None else step
-        picture = defold_picture(run, capture_step, pause, tmp)
+        picture = defold_picture(run, step, pause, tmp)
         picture.save(out_dir / f"defold-{label}.png")
         digest = picture_digest(picture)
         if prefix is None:

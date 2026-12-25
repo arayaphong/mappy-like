@@ -1,4 +1,4 @@
-// Title text and the NAMCO mark on black. Keep one black pixel around each glyph.
+// Foreground lettering on black. Keep one black pixel around each glyph.
 varying mediump vec2 var_texcoord0;
 uniform lowp sampler2D texture0;
 void main() {

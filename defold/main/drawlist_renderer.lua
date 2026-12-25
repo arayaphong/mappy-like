@@ -162,16 +162,15 @@ local function trap_panel(self, cmd)
 	trap_band(self, x, y + 4, w, 1, rim)
 end
 
-function Renderer:images(cmds, fraction)
-	for _, cmd in ipairs(cmds) do
+function Renderer:images(cmds)
+	for i, cmd in ipairs(cmds) do
 		local img = atlas.images[cmd.image]
-		if cmd.image == "title/sign" then
-			local y = cmd.rel_y * REF_H
-			if cmd.previous_y then
-				self.interpolating = true
-				y = cmd.previous_y + (y - cmd.previous_y) * (fraction or 1)
-			end
-			Renderer.shown.sign_x, Renderer.shown.sign_y = cmd.rel_x * REF_W, y
+		if cmd.image == "ui/mappy_logo" then
+			-- The model's centre is (84, 27) relative to the original sprite's anchor.
+			-- The cast stands behind it in STARRING, the how-to actors in front.
+			Renderer.shown.sign_x = lround(cmd.rel_x * REF_W) + 84
+			Renderer.shown.sign_y = lround(cmd.rel_y * REF_H) + 27
+			Renderer.shown.sign_last = i == #cmds
 		elseif cmd.image == "house/trap_floor" then
 			trap_panel(self, cmd)
 		elseif not img then
@@ -413,7 +412,7 @@ function Renderer:frame(draw, fraction)
 	self.cur = self.batches.actors
 	self:images(draw.hud_images or {})
 	Renderer.shown.sign_y = nil
-	self:images(draw.sprites or {}, fraction)
+	self:images(draw.sprites or {})
 	self:images(draw.fg_images or {})
 	self:texts("fg_text", draw.fg_texts or {})
 	self:rects(draw.overlay_rects or {})

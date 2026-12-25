@@ -355,47 +355,49 @@ local function check_trap()
 end
 check_trap()
 
--- The title sign is drawn once behind the HUD. It must leave immediately on
--- Start/Door even during interpolation, without replacing the cast's flat logo.
+-- Original no-input cue points, relative to the start of the title. The model
+-- stays at the same anchor across the horizontal scroll into STARRING.
 local function check_title()
 	local dt = require("mappy.core.constants").kSimStepSec
 	local ev = require("mappy.core.control_events").step_events()
 	local list, r, mesh = dc.reusable_draw_list(), Renderer.new(URLS), {}
-	local function picture(session, fraction)
+	local function picture(session)
 		dc.clear(list)
 		session:collect_draw_commands(list)
-		draw(r, mesh, list, fraction)
+		draw(r, mesh, list, 1)
 		return Renderer.shown.sign_y
 	end
-	for _, skip in ipairs({62, 260, 0}) do
+	-- Last step of each hold and the sprite's top edge in the original picture.
+	local holds = {
+		{401, 64}, {489, 120}, {558, 138}, {641, 184}, {710, 202},
+		{794, 250}, {870, 282}, {1116, 32}, {1349, 80},
+	}
+	for _, skip in ipairs({62, 409, 0}) do
 		local ctx = assert(headless_runner.open_session({assets = root .. "/assets"}, 1))
 		assert(headless_runner.start_session(ctx))
-		local session = ctx.session
-		for step = 1, 305 do
+		local session, anchor, hold = ctx.session, 64, 1
+		for step = 1, 1349 do
 			session:step(dt, ev)
-			local y = picture(session, 1)
-			if step < 32 or step == 305 then
+			local y = picture(session)
+			if step < 32 then
 				assert(not y)
-			elseif step >= 92 and step < 215 then
-				assert(math.abs(y - 91) < 1e-6 and not r.interpolating)
-			elseif step == 62 or step == 260 then
-				assert(r.interpolating and Renderer.shown.sign_x == 109)
-				local prev, mid = picture(session, 0), picture(session, 0.5)
-				assert(prev < mid and mid < y)
-				assert(math.abs(y - (step == 62 and 35 or 91+221*0.375)) < 1e-6)
-			elseif step == 304 then
-				assert(y > 308)
+			else
+				if step > holds[hold][1] then hold = hold + 1 end
+				if step == 871 then anchor = -36
+				else anchor = math.min(anchor + 2, holds[hold][2]) end
+				assert(Renderer.shown.sign_x == 109 and y == anchor + 27, "logo at step " .. step)
+				if step == 650 then assert(Renderer.shown.sign_last) end
+				if step == 1349 then assert(not Renderer.shown.sign_last) end
 			end
 			if step == skip then
 				local key = step == 62 and "start1_pressed" or "p1_door_pressed"
 				ev[key] = true
 				session:step(dt, ev)
 				ev[key] = false
-				assert(not session:in_attract_mode() and not picture(session, 1))
+				assert(not session:in_attract_mode() and not picture(session))
 				break
 			end
 		end
-		if skip == 0 then assert(list.sprites[#list.sprites].image == "ui/mappy_logo") end
 	end
 end
 check_title()

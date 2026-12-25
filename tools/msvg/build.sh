@@ -13,3 +13,5 @@ cp faces/{index.html,A.svg,B.svg,C.svg,D.svg} "$dest/faces"
 zip -qj -FS "$dest/faces/Goro-faces.zip" faces/{A,B,C,D}.svg
 cp faces/A{1,2,3}.svg "$dest/faces"
 zip -qj -FS "$dest/faces/Goro-eyes.zip" faces/A{1,2,3}.svg
+cp faces/A{4,5,6}.svg "$dest/faces"
+zip -qj -FS "$dest/faces/Goro-gaze.zip" faces/A{4,5,6}.svg

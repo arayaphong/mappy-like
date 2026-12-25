@@ -101,14 +101,18 @@ footer button { min-height: 44px; padding: 0 14px }
   </footer>
 </dialog>
 <script>
-if (new URLSearchParams(location.search).get('eyes') === '1') {
-  document.title = 'ตายิ้มของโกโร่ · A1–A3'
+const eyes = new URLSearchParams(location.search).get('eyes')
+if (eyes === '1' || eyes === '2') {
+  const gaze = eyes === '2'
+  const labels = gaze ? ['A4','A5','A6'] : ['A1','A2','A3']
+  const title = gaze ? 'โกโร่ตาทะเล้น' : 'ตายิ้มของโกโร่'
+  document.title = title + ' · ' + labels.join(' / ')
   document.querySelector('main').classList.add('eyes')
-  document.querySelector('h1').textContent = 'ตายิ้มของโกโร่'
-  document.querySelector('header a').href = './Goro-eyes.zip'
+  document.querySelector('h1').textContent = title
+  document.querySelector('header a').href = gaze ? './Goro-gaze.zip' : './Goro-eyes.zip'
   const grid = document.querySelector('.grid')
   const template = grid.firstElementChild
-  grid.replaceChildren(...['A1', 'A2', 'A3'].map(label => {
+  grid.replaceChildren(...labels.map(label => {
     const button = template.cloneNode(true)
     button.setAttribute('aria-label', 'ขยายแบบ ' + label)
     button.querySelector('span').textContent = label

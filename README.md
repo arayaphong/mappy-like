@@ -54,4 +54,5 @@ tools/defold/bundle.sh wasm-web
 - [คลังความรู้](knowledge/README.md)
 - [คฤหาสน์ ของสะสม ป้ายคะแนน ไอคอนแถบสถานะ และป้าย GAME OVER กับ HURRY แบบ SVG](tools/house-svg/README.md)
 - [ลูกโป่ง ระฆัง ป้ายคะแนน และคลื่น Power Door ใน Defold](tools/msvg/README.md)
+- [เว็บทดสอบท่าตัวละคร Mappy Act Lab](tools/acts/README.md)
 - [กติกาการทำงาน](AGENTS.md) และ [บันทึกส่งต่องาน](handoff.md)

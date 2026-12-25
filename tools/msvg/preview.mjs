@@ -5,7 +5,12 @@ const pieces=[
   ['microwave','คลื่น Power Door',16,32],
 ]
 const $=s=>document.querySelector(s)
-const captions=['เชือกพลิ้วตามการลอย','ใบหน้าเอียงตามลูกโป่ง','ลูกกระทบแกว่งตามแรงเหวี่ยง','วงคลื่นขยายพร้อมไล่สี']
+const captions=[
+  'เชือกพลิ้วตามการลอย',
+  '<a class="face" href="faces/A5b.svg"><img src="faces/A5b.svg" alt="" width="26" height="22">ดูหน้า A5b</a>',
+  'ลูกกระทบแกว่งตามแรงเหวี่ยง',
+  'วงคลื่นขยายพร้อมไล่สี',
+]
 const periods=[1.32,1.32,1.98,.198]
 const images=await Promise.all(pieces.map(async ([name])=>{
   const img=new Image()

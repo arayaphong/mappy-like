@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-<title>ลูกโป่งโกโร่</title>
+<title>ลูกโป่งโกโร่ · A5b</title>
 <defs><radialGradient id="sky" cx=".33" cy=".23" r=".8">
     <stop stop-color="#67eaff"/><stop offset=".5" stop-color="#207aff"/><stop offset="1" stop-color="#1138c2"/>
   </radialGradient></defs>
@@ -16,20 +16,51 @@
       <path stroke="white" stroke-width="1.65" fill="none" stroke-linecap="round" d="M-7 -3 Q-6.2 -6.2 -3.6 -7.1"/>
       <circle cx="-1.2" cy="-7.8" r=".85" fill="white"/>
       <path fill="none" stroke="#67eaff" stroke-width=".85" stroke-linecap="round" d="M7.9 1.5Q7 5 3.5 7.6"/>
-      <g id="face" transform="translate(.1 .48)">
+      <g id="face" transform="translate(0 .45)">
         <g>
           <animateTransform attributeName="transform" type="rotate" dur="1.32s" repeatCount="indefinite"
             values="0;-43;0;37;0" keyTimes="0;.25;.5;.75;1" calcMode="spline"
             keySplines=".32 .62 .61 1;.39 0 .68 .38;.32 .62 .61 1;.39 0 .68 .38"/>
-          <path fill="#e60008" d="M-5.9 .7Q-6 -3.1 -3.9 -4.2L-3.1 -6.65Q-3 -6.98 -2.8 -6.7L-1.14 -4.78Q0 -4.96 1.14 -4.78L2.8 -6.7Q3 -6.98 3.1 -6.65L3.9 -4.2Q6 -3.1 5.9 .7Z"/>
-          <path fill="#ff97ae" d="M-7.1 1.35Q-5.98 -.75 -3.6 -.75Q-1.3 -.75 0 -.14Q1.4 -.75 3.6 -.75Q5.98 -.75 7.1 1.35Q6.2 3.36 4.1 4.28Q0 5.97 -4.1 4.28Q-6.2 3.36 -7.1 1.35Z"/>
-          <path fill="#dedeff" d="M-4.48 -2.79Q-2.86 -3.25 -.76 -2.85L-.76 -1.53Q-2.79 -1.21 -4.48 -1.55ZM.76 -2.85Q2.86 -3.25 4.48 -2.79L4.48 -1.55Q2.79 -1.21 .76 -1.53Z"/>
-          <path fill="#090518" d="M-4.48 -2.79L-3.32 -3.01V-1.39L-4.48 -1.55ZM.76 -2.85L1.92 -3V-1.4L.76 -1.53Z"/>
-          <rect x="-.94" y="-.83" width="1.88" height="1.2" rx=".39" fill="#090518"/>
-          <g transform="translate(1.74 3.4) rotate(-32)">
-            <ellipse rx="1.06" ry=".82" fill="#090518">
-              <animate attributeName="ry" dur="1.32s" repeatCount="indefinite" values=".82;1.06;.82;.58;.82"/>
-            </ellipse>
+          <g id="goro-A5b" transform="scale(.061) translate(-120 -112)">
+            <defs>
+              <linearGradient id="red" x2="0" y2="1">
+                <stop stop-color="#ff4030"/>
+                <stop offset=".48" stop-color="#ef1b1c"/>
+                <stop offset="1" stop-color="#c20725"/>
+              </linearGradient>
+              <clipPath id="eye">
+                <path d="M45 93C49 50 104 50 108 93C108 97 105 99 102 96C86 80 67 80 51 96C48 99 45 97 45 93Z"/>
+              </clipPath>
+            </defs>
+            <path fill="url(#red)" d="M29 124C29 95 39 79 55 62C57 45 62 24 70 14Q72 11 76 13C87 19 97 30 104 40Q120 37 136 40C144 29 155 19 165 13Q169 11 171 15C179 27 183 45 185 62C202 78 212 99 211 124C209 173 31 174 29 124Z"/>
+            <path fill="#ff928a" d="M66 53Q68 34 74 24Q84 31 91 43Q78 46 66 53ZM149 43Q157 31 167 24Q173 38 174 53Q162 46 149 43Z"/>
+            <path fill="#a00e28" d="M66 53Q68 34 74 24Q70 37 72 50ZM149 43Q157 31 167 24Q160 31 154 44Z"/>
+            <path fill="#ff6950" d="M84 53Q102 40 131 44Q106 45 84 53Z"/>
+            <g id="gaze" clip-path="url(#eye)">
+              <path fill="#efefff" d="M44 55H110V100H44Z"/>
+              <ellipse fill="#160f20" cx="54.5" cy="88" rx="10.4" ry="12.2"/>
+            </g>
+            <use href="#gaze" x="87"/>
+            <path fill="#f96b85" d="M9 139C9 104 65 89 120 115C175 89 231 104 231 139C231 169 201 181 170 183C138 198 102 198 70 183C39 181 9 169 9 139Z"/>
+            <path fill="#ffabb7" d="M9 137C10 108 53 87 119 113C184 87 229 107 231 137C228 165 198 177 168 175C142 190 98 190 72 175C42 177 12 165 9 137Z"/>
+            <path fill="#ffdad0" d="M22 129C28 115 50 107 67 109C49 111 36 119 28 130C25 134 20 133 22 129Z"/>
+            <g id="blush">
+              <ellipse cx="50" cy="142" rx="22" ry="10" fill="#ff8296"/>
+              <path stroke="#ffbbba" stroke-width="3" stroke-linecap="round" d="M41 144l3 -5M50 145l3 -6M59 144l2 -4"/>
+            </g>
+            <use href="#blush" transform="translate(240 0) scale(-1 1)"/>
+            <path fill="#1e0e22" d="M104 109C104 100 135 100 135 109C135 115 125 121 119.5 121C114 121 104 115 104 109Z"/>
+            <ellipse cx="114" cy="107" rx="5.3" ry="1.9" fill="#765061"/>
+            <g transform="translate(147 154)">
+              <g>
+                <animateTransform attributeName="transform" type="scale" dur="1.32s" repeatCount="indefinite"
+                  values="1 1;1 1.29;1 1;1 .71;1 1"/>
+                <g transform="translate(-147 -154)">
+                  <ellipse cx="147" cy="154" rx="14.2" ry="15.5" transform="rotate(18 147 154)" fill="#2b1022"/>
+                  <path fill="#f45370" d="M135 160Q142 153 154 164Q143 173 135 160Z"/>
+                </g>
+              </g>
+            </g>
           </g>
         </g>
       </g>

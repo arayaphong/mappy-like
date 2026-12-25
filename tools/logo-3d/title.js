@@ -4,7 +4,22 @@ const $=id=>document.getElementById(id)
 const title=new Image()
 title.src='./title.png'
 await title.decode()
-const back=$('back').getContext('2d')
+// Keep the title lettering above the moving sign and its shadow.
+const hud=$('hud').getContext('2d')
+hud.drawImage(title,0,0)
+hud.clearRect(25,64,176,48)
+const lettering=hud.getImageData(0,0,title.width,title.height)
+const {data,width,height}=lettering
+// Key out black except for a one-pixel outline around each glyph.
+const ink=i=>data[i] || data[i+1] || data[i+2]
+for(let y=0;y<height;y++){
+  for(let x=0;x<width;x++){
+    const i=(y*width+x)*4
+    if(!ink(i) && !(x>0 && ink(i-4)) && !(x+1<width && ink(i+4))
+       && !ink(i-4*width) && !ink(i+4*width)) data[i+3]=0
+  }
+}
+let creditsVisible
 const step=16.5, enter=32*step, settle=enter+60*step
 const depart=settle+123*step, end=depart+90*step
 const scale=3.2
@@ -33,10 +48,11 @@ faces.forEach((face,i)=>{
 })
 let lastY, speed=1, elapsed=0, previous=0, playing=false, frame=0
 function draw(){
-  back.drawImage(title,0,0)
-  back.fillStyle='black'
-  back.fillRect(25,64,176,48)
-  if(elapsed<settle) back.fillRect(0,184,224,72)
+  if(creditsVisible!==(elapsed>=settle)){
+    creditsVisible=elapsed>=settle
+    hud.putImageData(lettering,0,0)
+    if(!creditsVisible) hud.clearRect(0,184,224,72)
+  }
   const t=Math.max(0,Math.min(1,(elapsed-enter)/(settle-enter)))
   // Ease into motion again, then cross the lower edge at full speed.
   const u=Math.max(0,(elapsed-depart)/(end-depart))

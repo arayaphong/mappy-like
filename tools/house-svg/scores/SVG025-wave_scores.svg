@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="16" viewBox="0 0 5760 160" fill-rule="evenodd">
+  <title>ชิ้นส่วนคะแนน Power Door</title>
+  <defs>
+    <path id="d0" d="M30 0C52 0 60 16 60 45S52 90 30 90S0 74 0 45S8 0 30 0ZM30 17C21 17 19 26 19 45S21 73 30 73S41 64 41 45S39 17 30 17Z"/>
+    <path id="d2" d="M1 23C3 8 16 0 31 0C49 0 60 10 60 27C60 44 48 52 35 60Q24 67 22 72H51Q60 72 60 81Q60 90 51 90H10Q0 90 0 80C0 64 12 53 25 44C36 37 41 34 41 27C41 20 37 17 30 17Q21 17 18 27C14 37 -1 34 1 23Z"/>
+    <path id="d4" d="M35 3C42 -5 55 1 55 11V51Q60 52 60 60Q60 67 55 68V81C55 93 36 93 36 81V68H9C1 68 -2 60 2 52L35 3ZM36 29L21 51H36Z"/>
+    <path id="d8" d="M30 0C57 0 67 27 50 43C69 57 60 90 30 90S-9 57 10 43C-7 27 3 0 30 0ZM30 16C17 16 17 36 30 36S43 16 30 16ZM30 52C15 52 15 74 30 74S45 52 30 52Z"/>
+    <path id="d1" d="M8 16L27 3Q42 -5 43 9V73H52Q60 73 60 81Q60 90 51 90H10Q1 90 1 81Q1 73 10 73H23V27L16 32C5 39 -4 23 8 16Z"/>
+    <path id="d6" d="M55 10C61 20 48 29 41 21Q36 16 30 17Q19 18 18 38C36 26 60 36 60 60C60 79 48 90 30 90C9 90 0 75 0 48C0 17 10 0 31 0Q48 0 55 10ZM30 50C15 50 16 74 30 74S44 50 30 50Z"/>
+    <path id="d3" d="M4 8Q4 0 13 0H48C58 0 62 9 56 17L38 36C52 38 60 46 60 61C60 80 46 90 29 90C16 90 6 85 1 76C-4 66 9 58 16 66Q22 73 30 73C37 73 41 68 41 61C41 54 36 50 24 51C13 52 10 41 17 34L33 17H13Q4 17 4 8Z"/>
+    <path id="d5" d="M7 10Q8 0 17 0H50C62 0 62 17 50 17H23L22 33C41 26 60 36 60 59C60 78 48 90 29 90Q10 90 2 77C-4 67 9 58 16 66Q22 73 30 73C37 73 41 67 41 60C41 48 31 44 19 51C10 56 3 51 4 42Z"/>
+    <path id="dx" d="M4 15C-4 6 6 -4 15 4L30 19L45 4C54 -4 64 6 56 15L41 30L56 45C64 54 54 64 45 56L30 41L15 56C6 64 -4 54 4 45L19 30Z"/>
+    <linearGradient id="ink0" x2="0" y2="1">
+      <stop stop-color="#fff9ae"/><stop offset=".28" stop-color="#ffec25"/><stop offset="1" stop-color="#ffb215"/>
+    </linearGradient>
+    <linearGradient id="ink1" x2="0" y2="1">
+      <stop stop-color="#ffed9c"/><stop offset=".28" stop-color="#ffab19"/><stop offset="1" stop-color="#ff690d"/>
+    </linearGradient>
+    <linearGradient id="ink2" x2="0" y2="1">
+      <stop stop-color="#adffcb"/><stop offset=".28" stop-color="#26e779"/><stop offset="1" stop-color="#00ad62"/>
+    </linearGradient>
+    <g id="n00">
+      <use href="#d0" transform="translate(5 30) scale(1.04 1.04)"/>
+      <use href="#d0" transform="translate(84 30) scale(1.04 1.04)"/>
+    </g>
+    <g id="n2">
+      <use href="#d2" transform="translate(84 30) scale(1.04 1.04)"/>
+    </g>
+    <g id="n4">
+      <use href="#d4" transform="translate(84 30) scale(1.04 1.04)"/>
+    </g>
+    <g id="n8">
+      <use href="#d8" transform="translate(84 30) scale(1.04 1.04)"/>
+    </g>
+    <g id="n12">
+      <use href="#d1" transform="translate(5 30) scale(1.04 1.04)"/>
+      <use href="#d2" transform="translate(84 30) scale(1.04 1.04)"/>
+    </g>
+    <g id="n16">
+      <use href="#d1" transform="translate(5 30) scale(1.04 1.04)"/>
+      <use href="#d6" transform="translate(84 30) scale(1.04 1.04)"/>
+    </g>
+    <g id="n20">
+      <use href="#d2" transform="translate(5 30) scale(1.04 1.04)"/>
+      <use href="#d0" transform="translate(84 30) scale(1.04 1.04)"/>
+    </g>
+    <g id="n30">
+      <use href="#d3" transform="translate(5 30) scale(1.04 1.04)"/>
+      <use href="#d0" transform="translate(84 30) scale(1.04 1.04)"/>
+    </g>
+    <g id="n40">
+      <use href="#d4" transform="translate(5 30) scale(1.04 1.04)"/>
+      <use href="#d0" transform="translate(84 30) scale(1.04 1.04)"/>
+    </g>
+    <g id="n50">
+      <use href="#d5" transform="translate(5 30) scale(1.04 1.04)"/>
+      <use href="#d0" transform="translate(84 30) scale(1.04 1.04)"/>
+    </g>
+    <g id="n60">
+      <use href="#d6" transform="translate(5 30) scale(1.04 1.04)"/>
+      <use href="#d0" transform="translate(84 30) scale(1.04 1.04)"/>
+    </g>
+    <g id="nx2">
+      <use href="#dx" transform="translate(5 57) scale(1.04 1.04)"/>
+      <use href="#d2" transform="translate(84 30) scale(1.04 1.04)"/>
+    </g>
+  </defs>
+  <use href="#n00" x="10" y="12" fill="#2959ff" stroke="#2959ff" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n00" x="0" fill="url(#ink0)"/>
+  <use href="#n00" x="170" y="12" fill="#00a961" stroke="#00a961" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n00" x="160" fill="url(#ink1)"/>
+  <use href="#n00" x="330" y="12" fill="#ee2856" stroke="#ee2856" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n00" x="320" fill="url(#ink2)"/>
+  <use href="#n2" x="490" y="12" fill="#2959ff" stroke="#2959ff" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n2" x="480" fill="url(#ink0)"/>
+  <use href="#n2" x="650" y="12" fill="#00a961" stroke="#00a961" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n2" x="640" fill="url(#ink1)"/>
+  <use href="#n2" x="810" y="12" fill="#ee2856" stroke="#ee2856" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n2" x="800" fill="url(#ink2)"/>
+  <use href="#n4" x="970" y="12" fill="#2959ff" stroke="#2959ff" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n4" x="960" fill="url(#ink0)"/>
+  <use href="#n4" x="1130" y="12" fill="#00a961" stroke="#00a961" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n4" x="1120" fill="url(#ink1)"/>
+  <use href="#n4" x="1290" y="12" fill="#ee2856" stroke="#ee2856" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n4" x="1280" fill="url(#ink2)"/>
+  <use href="#n8" x="1450" y="12" fill="#2959ff" stroke="#2959ff" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n8" x="1440" fill="url(#ink0)"/>
+  <use href="#n8" x="1610" y="12" fill="#00a961" stroke="#00a961" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n8" x="1600" fill="url(#ink1)"/>
+  <use href="#n8" x="1770" y="12" fill="#ee2856" stroke="#ee2856" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n8" x="1760" fill="url(#ink2)"/>
+  <use href="#n12" x="1930" y="12" fill="#2959ff" stroke="#2959ff" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n12" x="1920" fill="url(#ink0)"/>
+  <use href="#n12" x="2090" y="12" fill="#00a961" stroke="#00a961" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n12" x="2080" fill="url(#ink1)"/>
+  <use href="#n12" x="2250" y="12" fill="#ee2856" stroke="#ee2856" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n12" x="2240" fill="url(#ink2)"/>
+  <use href="#n16" x="2410" y="12" fill="#2959ff" stroke="#2959ff" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n16" x="2400" fill="url(#ink0)"/>
+  <use href="#n16" x="2570" y="12" fill="#00a961" stroke="#00a961" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n16" x="2560" fill="url(#ink1)"/>
+  <use href="#n16" x="2730" y="12" fill="#ee2856" stroke="#ee2856" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n16" x="2720" fill="url(#ink2)"/>
+  <use href="#n20" x="2890" y="12" fill="#2959ff" stroke="#2959ff" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n20" x="2880" fill="url(#ink0)"/>
+  <use href="#n20" x="3050" y="12" fill="#00a961" stroke="#00a961" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n20" x="3040" fill="url(#ink1)"/>
+  <use href="#n20" x="3210" y="12" fill="#ee2856" stroke="#ee2856" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n20" x="3200" fill="url(#ink2)"/>
+  <use href="#n30" x="3370" y="12" fill="#2959ff" stroke="#2959ff" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n30" x="3360" fill="url(#ink0)"/>
+  <use href="#n30" x="3530" y="12" fill="#00a961" stroke="#00a961" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n30" x="3520" fill="url(#ink1)"/>
+  <use href="#n30" x="3690" y="12" fill="#ee2856" stroke="#ee2856" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n30" x="3680" fill="url(#ink2)"/>
+  <use href="#n40" x="3850" y="12" fill="#2959ff" stroke="#2959ff" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n40" x="3840" fill="url(#ink0)"/>
+  <use href="#n40" x="4010" y="12" fill="#00a961" stroke="#00a961" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n40" x="4000" fill="url(#ink1)"/>
+  <use href="#n40" x="4170" y="12" fill="#ee2856" stroke="#ee2856" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n40" x="4160" fill="url(#ink2)"/>
+  <use href="#n50" x="4330" y="12" fill="#2959ff" stroke="#2959ff" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n50" x="4320" fill="url(#ink0)"/>
+  <use href="#n50" x="4490" y="12" fill="#00a961" stroke="#00a961" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n50" x="4480" fill="url(#ink1)"/>
+  <use href="#n50" x="4650" y="12" fill="#ee2856" stroke="#ee2856" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n50" x="4640" fill="url(#ink2)"/>
+  <use href="#n60" x="4810" y="12" fill="#2959ff" stroke="#2959ff" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n60" x="4800" fill="url(#ink0)"/>
+  <use href="#n60" x="4970" y="12" fill="#00a961" stroke="#00a961" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n60" x="4960" fill="url(#ink1)"/>
+  <use href="#n60" x="5130" y="12" fill="#ee2856" stroke="#ee2856" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#n60" x="5120" fill="url(#ink2)"/>
+  <use href="#nx2" x="5290" y="12" fill="#2959ff" stroke="#2959ff" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#nx2" x="5280" fill="url(#ink0)"/>
+  <use href="#nx2" x="5450" y="12" fill="#00a961" stroke="#00a961" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#nx2" x="5440" fill="url(#ink1)"/>
+  <use href="#nx2" x="5610" y="12" fill="#ee2856" stroke="#ee2856" stroke-width="3" stroke-linejoin="round"/>
+  <use href="#nx2" x="5600" fill="url(#ink2)"/>
+</svg>

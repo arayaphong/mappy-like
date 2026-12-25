@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAPPY · SVG023–025 · ป้ายคะแนนและตัวคูณ</title>
+<style>
+* {box-sizing:border-box}
+:root {color-scheme:dark;--mint:#6af1cd;--muted:#afbed7;--panel:#101a2b;--edge:#253550}
+body {margin:0;font:15px "Noto Sans Thai",system-ui,sans-serif;color:#edf4ff;background:#080c15}
+main {max-width:1040px;margin:auto;padding:24px;--unit:80px}
+header,nav,h2,.group,.line,.settings,.output,label {display:flex;align-items:center;gap:10px}
+header,nav,h2 {justify-content:space-between}
+h1,h2,p {margin:0}
+h1 {font-size:27px;line-height:1.4}
+h2 {font-size:18px;padding:11px 18px;line-height:1.5}
+code,b {font:600 14px ui-monospace,monospace}
+code {color:#ffd07e}
+b {color:var(--mint);letter-spacing:1.5px;font-size:12px}
+button,a,select {background:#192741;border:1px solid #33496a;border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit;font-size:14px;color:inherit;white-space:nowrap;text-decoration:none}
+button:hover,a:hover,select:hover {border-color:var(--mint)}
+button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible {outline:2px solid var(--mint);outline-offset:2px}
+header a {color:#13231a;background:#c9ff76;font-weight:700}
+nav,article {border:1px solid var(--edge);border-radius:14px;background:var(--panel);margin-top:14px;overflow:hidden}
+nav {padding:12px;flex-wrap:wrap;position:sticky;top:5px;z-index:2;box-shadow:0 6px 14px #0004}
+button[aria-pressed=true] {background:var(--mint);border-color:transparent;color:#071a19;font-weight:700}
+.colors {gap:6px}
+.dot {width:34px;height:34px;border-radius:50%;padding:6px;border:2px solid transparent;background:none}
+.dot:before {display:block;content:"";background:var(--ink);height:100%;border-radius:50%}
+.dot[aria-pressed=true] {border-color:var(--ink);background:none}
+#play {min-width:113px}
+h2 a {font-size:13px;padding:4px 10px;font-weight:400;color:#c9d8ee}
+.pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#010306}
+figure {margin:0;text-align:center;padding:10px 4px 4px;min-width:0}
+figure+figure {border-left:1px solid var(--edge)}
+figcaption,small,p {font-size:13px;color:var(--muted)}
+figure+figure figcaption,output {color:var(--mint)}
+.line {justify-content:space-around;gap:0;margin:0 auto}
+.sprite {display:block;width:var(--unit);height:var(--unit);flex:none;background-repeat:no-repeat;background-position:calc(-1 * var(--f) * var(--unit)) 0;image-rendering:pixelated}
+.new .sprite {image-rendering:auto}
+[data-mode="raster"] .new .sprite {image-rendering:pixelated}
+.join {justify-content:center}
+.join .sprite {--unit:112px}
+.settings {padding:10px 18px;flex-wrap:wrap;gap:14px}
+label {gap:6px;font-size:14px}
+input {width:17px;height:17px;accent-color:var(--mint);margin:0}
+select {padding:4px 8px}
+output {font-weight:700;margin-left:auto}
+details {border-top:1px solid var(--edge)}
+summary {padding:10px 18px;color:#b3c8e5;cursor:pointer;font-size:14px}
+.parts {display:grid;grid-template-columns:repeat(6,1fr);justify-items:center;--unit:48px;padding-bottom:8px;row-gap:6px}
+.parts i:nth-child(11) {outline:1px dashed #bb9151;border-radius:5px}
+p {padding:9px 18px}
+.note {text-align:center}
+@media(max-width:900px) {
+ main {--unit:64px;padding:14px}
+ .join .sprite {--unit:96px}
+}
+@media(max-width:720px){
+ main {--unit:48px;padding:12px}
+ .group {gap:5px}
+ .parts {--unit:32px}
+ nav {justify-content:center;gap:8px;padding:9px}
+ button,select,header a {font-size:13px;padding:7px 9px}
+ h1 {font-size:21px} h2 {font-size:16px;padding:10px 12px} code {font-size:13px}
+ .join .sprite {--unit:80px}
+}
+@media(max-width:555px){
+ main {--unit:64px;max-width:460px}
+ .pair {grid-template-columns:1fr}
+ figure+figure {border:0;border-top:1px solid #152135}
+ figure {padding:7px 4px 0}
+ nav {position:static}
+ .join .sprite {--unit:80px}
+ .parts {--unit:48px}
+ .settings {padding:10px;gap:10px}
+ .settings label {font-size:13px}
+ b {font-size:11px;letter-spacing:.7px}
+ header a {padding:6px 8px}
+ .btns {width:100%}.btns button {flex:1}
+ .colors {gap:10px}
+}
+@media(max-width:375px){
+ main {padding:8px;--unit:48px}
+ h1 {font-size:18px}
+ h2 {font-size:15px;padding:10px}
+ .settings {gap:7px}
+ output {font-size:13px}
+ .parts {--unit:32px}
+}
+[data-mode=real] .sprite {--unit:16px}
+[data-mode=real] .line {padding-block:14px}
+[data-mode=real] .parts {row-gap:12px}
+</style>
+<main data-mode="vector">
+<header><div><b>MAPPY &nbsp; / &nbsp; SVG 023–025</b><h1>ป้ายคะแนนและตัวคูณ</h1></div>
+<a href="SVG023-025.zip" download>โหลด SVG ทั้งชุด ↓</a></header>
+<nav aria-label="ปรับการเปรียบเทียบ">
+<div class="group btns">
+<button data-view="vector" aria-pressed="true">ขยาย SVG</button>
+<button data-view="raster" aria-pressed="false">ขยายพิกเซล</button>
+<button data-view="real" aria-pressed="false">ขนาดจริง</button>
+</div>
+<div class="group colors">
+<button class="dot" style="--ink:#ffe42f" aria-label="สีเหลือง" aria-pressed="true"></button>
+<button class="dot" style="--ink:#ff941a" aria-label="สีส้ม" aria-pressed="false"></button>
+<button class="dot" style="--ink:#18db83" aria-label="สีเขียว" aria-pressed="false"></button>
+<button id="play" aria-pressed="false">▶ สลับสีในเกม</button>
+</div>
+</nav>
+<article><h2><span class="group"><code>SVG023</code>คะแนนของสะสม</span></h2><div id="items"></div></article>
+<article><h2><span class="group"><code>SVG024</code>ตัวคูณเมื่อเก็บครบคู่</span></h2><div id="pairs"></div></article>
+<article><h2><span class="group"><code>SVG025</code>คะแนน Power Door</span></h2>
+<div id="wave"></div>
+<div class="settings">
+<label>จับแมว <select id="cats"></select></label>
+<label><input type="checkbox" checked id="goro">รวมโกโร่</label>
+<output aria-live="polite"></output>
+</div>
+<details open><summary>ชิ้นส่วนป้ายคะแนนทั้ง 12 แบบ</summary>
+<div id="parts"></div>
+<p>เลข 60 ในกรอบเส้นประมีอยู่ในต้นฉบับ เกมใช้คะแนนฐานสูงสุด 5,000 จากเลข 50 ต่อด้วย 00</p>
+</details>
+</article>
+<p class="note">ช่องละ 16 × 16 พิกเซล · ตัวคูณและคะแนน Power Door เปลี่ยนสีทุก 66 มิลลิวินาที</p>
+</main>
+<script>
+const data = /* DATA */
+const $ = s => document.querySelector(s)
+const views = [...document.querySelectorAll('[data-view]')]
+const dots = [...document.querySelectorAll('.dot')]
+const sheets = ['คะแนนของสะสม','ตัวคูณ','คะแนน Power Door']
+const sizes = [5,15,36]
+const mode = () => $('main').dataset.mode
+document.querySelectorAll('h2').forEach((h,i) => {
+  const link = document.createElement('a')
+  link.textContent = 'SVG ↓'
+  link.download = link.href = data.files[i]
+  link.setAttribute('aria-label','ดาวน์โหลด '+sheets[i])
+  h.append(link)
+})
+let tick = 0, anim = 0
+function pair(id,sheet,indices,type='') {
+  const box = $(id)
+  box.className = 'pair'
+  box.replaceChildren()
+  for (const side of ['old','new']) {
+    const figure = document.createElement('figure')
+    figure.className = side
+    figure.innerHTML = '<figcaption></figcaption><div class="line '+type+'"></div>'
+    const line = figure.lastElementChild
+    for (const i of indices) {
+      const el = document.createElement('i')
+      el.className = 'sprite'
+      el.dataset.index = i
+      el.dataset.sheet = sheet
+      el.style.backgroundSize = sizes[sheet]*100+'% 100%'
+      line.append(el)
+    }
+    box.append(figure)
+  }
+}
+function recolor(t) {
+  tick = t
+  const shades = [0,data.badges[t],data.waves[t]]
+  dots.forEach((b,i) => b.setAttribute('aria-pressed', i===shades[1]))
+  for(const el of document.querySelectorAll('.sprite')) {
+    const {sheet,index} = el.dataset
+    el.style.setProperty('--f',sheet==='0'?index:3*index+shades[sheet])
+  }
+}
+function show(view) {
+  $('main').dataset.mode = view
+  views.forEach(b => b.setAttribute('aria-pressed',b.dataset.view===view))
+  for (const fig of document.querySelectorAll('figure')) {
+    const old = fig.className==='old'
+    fig.firstElementChild.textContent = old?'ต้นฉบับ':view==='vector'?'SVG':'SVG ที่ 16 × 16 px'
+    for (const el of fig.querySelectorAll('i')) {
+      const s = el.dataset.sheet
+      const src = old?'old-'+s+'.png':view==='vector'?data.files[s]:'new-'+s+'.png'
+      el.style.backgroundImage = 'url('+src+')'
+    }
+  }
+  recolor(tick)
+}
+function compose() {
+  const count = Number($('#cats').value), doubled = $('#goro').checked
+  pair('#wave',2,doubled?[count,0,11]:[count,0],'join')
+  $('output').value = (data.points[count-1]*(doubled?2:1)).toLocaleString('en-US')+' คะแนน'
+  show(mode())
+}
+function stop() {
+  cancelAnimationFrame(anim)
+  anim = 0
+  $('#play').textContent = '▶ สลับสีในเกม'
+  $('#play').setAttribute('aria-pressed',false)
+}
+$('#play').onclick = () => {
+  if(anim) return stop()
+  const start = performance.now() - tick*data.step
+  $('#play').textContent = 'Ⅱ หยุดสลับสี'
+  $('#play').setAttribute('aria-pressed',true)
+  function play(now) {
+    const i = Math.floor(Math.max(0,now-start)/data.step) % data.badges.length
+    if (data.badges[i]!==data.badges[tick] || data.waves[i]!==data.waves[tick]) recolor(i)
+    anim = requestAnimationFrame(play)
+  }
+  anim = requestAnimationFrame(play)
+}
+views.forEach(b => b.onclick = () => show(b.dataset.view))
+dots.forEach((b,i) => b.onclick = () => { stop(); recolor(data.badges.indexOf(i)) })
+data.points.forEach((_,i) => $('#cats').add(new Option((i+1)+' ตัว',i+1)))
+$('#cats').value = 4
+$('.settings').onchange = compose
+pair('#items',0,[0,1,2,3,4])
+pair('#pairs',1,[0,1,2,3,4])
+pair('#parts',2,Array.from({length:12},(_,i)=>i),'parts')
+compose()
+</script>
+</html>

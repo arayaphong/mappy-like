@@ -55,6 +55,15 @@ img { display: block; width: 100%; aspect-ratio: 6 / 5; object-fit: contain }
   left: 5%;
   font: 750 clamp(15px, 2.5vw, 24px)/1 system-ui, sans-serif;
 }
+.eyes { width: min(1140px, 96%) }
+.eyes .grid { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+@media (max-width: 680px) {
+  .eyes { max-width: 460px }
+  .eyes .grid { grid-template-columns: 1fr }
+  .eyes .grid button { padding: 8px 0 }
+  .eyes .grid img { width: min(64%, 230px); margin: auto }
+  .eyes .grid span { top: 8% }
+}
 dialog {
   width: min(94vw, 840px);
   max-width: none;
@@ -92,6 +101,21 @@ footer button { min-height: 44px; padding: 0 14px }
   </footer>
 </dialog>
 <script>
+if (new URLSearchParams(location.search).get('eyes') === '1') {
+  document.title = 'ตายิ้มของโกโร่ · A1–A3'
+  document.querySelector('main').classList.add('eyes')
+  document.querySelector('h1').textContent = 'ตายิ้มของโกโร่'
+  document.querySelector('header a').href = './Goro-eyes.zip'
+  const grid = document.querySelector('.grid')
+  const template = grid.firstElementChild
+  grid.replaceChildren(...['A1', 'A2', 'A3'].map(label => {
+    const button = template.cloneNode(true)
+    button.setAttribute('aria-label', 'ขยายแบบ ' + label)
+    button.querySelector('span').textContent = label
+    button.querySelector('img').src = label + '.svg'
+    return button
+  }))
+}
 const dialog = document.querySelector('dialog')
 for (const button of document.querySelectorAll('.grid button')) {
   button.onclick = () => {

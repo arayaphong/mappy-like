@@ -116,13 +116,16 @@ kbd:nth-child(2){margin-left:10px}
   main{max-width:635px;padding:14px}#lab{grid-template-columns:minmax(0,1fr);gap:14px}
   #tabs{margin:14px 0 12px;gap:7px}.tab{padding:10px 4px;gap:7px}.tab strong{font-size:14px}
   #player{position:sticky;top:0;z-index:2;box-shadow:0 8px 0 #0a101b}
-  #stage{height:clamp(155px,28svh,290px)}
+  /* Keep the pose buttons in place as playback controls appear and disappear. */
+  #viewer{display:flex;flex-direction:column;height:clamp(245px,36svh,365px)}
+  #stage{flex:1;min-height:0}
+  #controls{flex:none}
   .titlebar{height:49px}
   .act{padding:10px;font-size:14px;min-height:43px}
   #play{width:39px;height:39px}
   .transport{margin-top:5px}
   #controls{padding:6px 13px 10px}
-  #note{font-size:12px;padding:9px 13px;min-height:36px}
+  #note{font-size:12px;padding:9px 13px;min-height:54px;display:flex;align-items:center}
   #native{right:9px;bottom:9px;padding:6px 7px;gap:6px}
   .tips{display:none}.original{display:none}
   .options{gap:7px}
@@ -151,3 +154,44 @@ kbd:nth-child(2){margin-left:10px}
   #library{padding:10px}.act{font-size:12px;padding:7px 5px;gap:5px}.act b{font-size:11px}
 }
 @media(max-height:570px){#player{position:static;box-shadow:none}}
+
+/* Primary poses and their original game actions. */
+.switch{display:flex;gap:4px;border:1px solid var(--line);padding:4px;border-radius:10px;background:#0b1220}
+.switch button{flex:1;font-size:14px;font-weight:600;padding:7px;color:var(--muted);border-radius:7px}
+.switch button[aria-pressed=true]{color:#062724;background:var(--mint)}
+#direction{gap:2px;padding:3px}
+#direction button{width:auto;height:28px;min-width:43px;padding:2px 7px;font-size:13px}
+#direction button[aria-pressed=true]{color:var(--mint);background:#214044}
+#modes{margin-bottom:16px}
+#poses{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.pose,.example{display:flex;align-items:center;text-align:left;background:#1b273c;border:1px solid #314058;border-radius:11px;gap:14px;padding:13px}
+.pose canvas{width:48px;height:48px}
+.pose span{display:grid;gap:2px}
+.pose b,.example b{font:700 12px/1.4 var(--mono);color:var(--gold)}
+.pose strong{font-size:15px}
+.pose small{color:var(--muted);font-size:12px}
+.pose[aria-pressed=true],.example[aria-pressed=true]{color:var(--mint);border-color:#56dbc5;background:#173a3a}
+.pose[aria-pressed=true] b{color:var(--mint)}
+@media(hover:hover){.pose:hover,.example:hover,.switch button:hover{border-color:var(--mint)}}
+.example{width:100%;font-size:14px;padding:10px;gap:9px;border-radius:8px}
+.example b{color:#a5b6d1}
+.example[aria-pressed=true] b{color:var(--mint)}
+#examples{margin-bottom:16px}
+@media(max-width:970px){
+  .pose{gap:10px;padding:10px}.pose canvas{width:40px;height:40px}
+  .pose strong,.example{font-size:13px}
+}
+@media(max-width:780px){
+  #poses{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:13px}
+  .pose{flex-direction:column;text-align:center;gap:4px;padding:9px 2px}
+  .pose span{gap:0}.pose canvas{width:32px;height:32px}
+  .pose strong{font-size:13px}.pose small{font-size:11px}
+  .switch button{font-size:13px;padding:6px}
+  #modes{margin-bottom:10px}
+  #examples{margin-bottom:12px}
+  .pose,.example{scroll-margin-block-start:calc(28svh + 220px)}
+}
+@media(max-width:374px){
+  #direction button{min-width:31px;font-size:12px;height:24px;padding:1px 5px}
+  .pose strong,.example{font-size:12px}.example{padding:9px 5px;gap:5px}
+}

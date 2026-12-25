@@ -65,6 +65,30 @@ def capture(size, case=CASE, step=STEP, pause=None):
     return np.asarray(shot, dtype=float) / 255
 
 
+def check_sign_text():
+    # During each overlap compare the entire line (including spaces, letter
+    # counters and two pixels of padding) with the same line on plain black.
+    # Each row lists the step, left and top in pixels, and width in cells.
+    samples = [
+        (801, 89, 112, 5), (820, 49, 128, 15),     # MAPPY, AS MICRO POLICE
+        (889, 97, 176, 4), (972, 33, 192, 19),     # GORO, AS BOSS THE BIG BIT
+        (1041, 89, 240, 6), (1125, 49, 256, 16),   # MEOWKY, AS NAUGHTY FOLKS
+        (1277, 81, 24, 8),                         # STARRING on the return
+    ]
+    with ThreadPoolExecutor(3) as pool:
+        clear, *overlaps = pool.map(lambda step: capture((W, H), None, step),
+                                    [1210] + [row[0] for row in samples])
+    failures = 0
+    for (step, x, y, cells), frame in zip(samples, overlaps):
+        region = np.s_[y-2:y+10, x-2:x+8*cells+2]
+        if not clear[region].any() or not np.array_equal(frame[region], clear[region]):
+            print(f"[FAIL] sign interferes with lettering at step {step}")
+            failures += 1
+    if not failures:
+        print(f"[ok] {len(samples)} cast lines match the unobscured text including padding")
+    return failures
+
+
 def main():
     with ThreadPoolExecutor(3) as pool:
         picture, *shots = pool.map(capture, [(W, H)] + [size for size, _ in WINDOWS])
@@ -95,6 +119,7 @@ def main():
     if error > TOLERANCE:
         print(f"[FAIL] pause overlay at 3x: largest error {error:.1f}")
         failures += 1
+    failures += check_sign_text()
     if failures:
         return 1
     print(f"ok: the picture is on the window as agreed in {len(WINDOWS)} window sizes")

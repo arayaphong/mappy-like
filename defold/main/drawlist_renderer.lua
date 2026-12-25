@@ -401,6 +401,26 @@ function Renderer:send_again()
 	end
 end
 
+-- Back complete lines, including spaces and counters. Positions come from
+-- the actual glyphs so adjacent text commands of different colours share a strip.
+local function back_sign_text(self, pool)
+	local i, y0 = 1, Renderer.shown.sign_y
+	while i <= pool.used do
+		local item = pool[i]
+		local x, right, y = item.x, item.x + 8, item.y
+		i = i + 1
+		while i <= pool.used and pool[i].y == y do
+			x, right = math.min(x, pool[i].x), math.max(right, pool[i].x + 8)
+			i = i + 1
+		end
+		-- Includes the shadow at the extremes of the slide.
+		if y + 10 >= y0 - 40 and y - 2 <= y0 + 40 then
+			self:quad(x - 2, y - 2, right + 2, y + 10, atlas.white.x, atlas.white.y,
+				1, 1, false, false, 0, 0, 0, 255)
+		end
+	end
+end
+
 -- The whole picture, in the layer order of SdlRenderer::render_frame.
 function Renderer:frame(draw, fraction)
 	self:begin()
@@ -417,6 +437,10 @@ function Renderer:frame(draw, fraction)
 	self:texts("fg_text", draw.fg_texts or {})
 	self:rects(draw.overlay_rects or {})
 	self.cur = self.batches.overlay
+	if Renderer.shown.sign_y then
+		back_sign_text(self, self.labels.bg_text)
+		back_sign_text(self, self.labels.fg_text)
+	end
 	self:images(draw.overlay_images or {})
 	self:texts("overlay_text", draw.overlay_texts or {})
 	for _, batch in pairs(self.batches) do

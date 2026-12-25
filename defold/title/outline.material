@@ -1,7 +1,7 @@
-name: "title_hud"
-tags: "title_hud"
+name: "title_outline"
+tags: "title_outline"
 vertex_program: "/render/upscale.vp"
-fragment_program: "/title/hud.fp"
+fragment_program: "/title/outline.fp"
 vertex_space: VERTEX_SPACE_WORLD
 samplers {
   name: "texture0"

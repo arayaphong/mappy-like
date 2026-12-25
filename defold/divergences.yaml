@@ -508,3 +508,38 @@ divergences:
     other: >-
       ใช้รูปแบบ 3D เฉพาะตอนวาด ใช้คำสั่ง ui/mappy_logo พร้อมตำแหน่งเดิม
       ยกเลิกการชดเชย 90 จังหวะในชุดทดสอบและเทียบ idle ครบทั้งรอบ
+
+  - id: D034
+    date: 2026-12-25
+    title: ขอบป้ายชัดและอ่านข้อความได้ตลอดช่วงแนะนำตัวละคร
+    why: ขอบโลหะเดิมบางกว่าพิกเซล เงากับสีป้ายลอดช่องไฟจนชื่อและบทบาทอ่านยาก
+    files: [defold/title, defold/render/mappy.render_script, defold/main/drawlist_renderer.lua]
+    still:
+      - title-sign-454
+      - title-starring-600
+      - title-sign-658
+      - title-sign-686
+      - title-sign-793
+      - title-sign-865
+      - title-sign-972
+      - title-sign-1125
+      - title-starring-1100
+      - title-sign-1269
+      - title-sign-1340
+      - title-sign-1520
+      - howto-1600
+      - howto-1739
+      - howto-1745
+      - howto-1981
+      - howto-2197
+      - howto-2500
+      - howto-2800
+      - howto-3100
+      - door-opening-1980
+      - door-opening-2196
+      - title-sign-801
+      - title-sign-820
+      - title-sign-889
+      - title-sign-1041
+      - title-sign-1277
+    other: เทียบพิกเซลข้อความพร้อมขอบดำ 2 พิกเซลกับภาพขณะป้ายลับจอใน tests/check_defold_screen.py

@@ -34,7 +34,7 @@ function init(self)
 	}
 	self.doors = render.predicate({"door"})
 	self.title_sign = render.predicate({"title_sign"})
-	self.title_hud = render.predicate({"title_hud"})
+	self.title_outline = render.predicate({"title_outline"})
 	self.shadow_pass = { constants = render.constant_buffer() }
 	self.sign_pass = { constants = render.constant_buffer() }
 	self.model_proj = vmath.matrix4_orthographic(0, REF_W, REF_H, 0, -32, 32)
@@ -42,7 +42,11 @@ function init(self)
 		[graphics.BUFFER_TYPE_COLOR0_BIT] = color_params,
 		[graphics.BUFFER_TYPE_DEPTH_BIT] = {format = graphics.TEXTURE_FORMAT_DEPTH, width = REF_W, height = REF_H},
 	})
-	self.under = render.render_target("under", { [graphics.BUFFER_TYPE_COLOR0_BIT] = color_params })
+	self.under = render.render_target("under", {
+		[graphics.BUFFER_TYPE_COLOR0_BIT] = color_params,
+		[graphics.BUFFER_TYPE_DEPTH_BIT] = {format = graphics.TEXTURE_FORMAT_DEPTH, width = REF_W, height = REF_H},
+	})
+	self.transparent = vmath.vector4(0, 0, 0, 0)
 	-- Top-left origin, y down, one unit per picture pixel.
 	self.projection = vmath.matrix4_orthographic(0, REF_W, REF_H, 0, -1, 1)
 	self.gui_pred = render.predicate({ "gui" })
@@ -58,12 +62,13 @@ local function labels(self, predicate)
 	render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
 end
 
--- Draw the sign at its original position in the sprite order. Keep the scene
--- (including the how-to doors) in the colour attachment, clear only depth.
+-- Isolate the model so its outer trim never picks up the doors or cast.
 local function sign(self, x, y)
+	render.set_render_target(self.under)
+	render.disable_state(graphics.STATE_BLEND)
 	render.set_projection(self.model_proj)
 	render.set_depth_mask(true)
-	render.clear({ [graphics.BUFFER_TYPE_DEPTH_BIT] = 1 })
+	render.clear({[graphics.BUFFER_TYPE_COLOR0_BIT] = self.transparent, [graphics.BUFFER_TYPE_DEPTH_BIT] = 1})
 	self.shadow_pass.constants.pose = vmath.vector4(x, y, 1, 3.2)
 	self.sign_pass.constants.pose = vmath.vector4(x, y, 0, 3.2)
 	render.draw(self.title_sign, self.shadow_pass)
@@ -72,18 +77,11 @@ local function sign(self, x, y)
 	render.disable_state(graphics.STATE_DEPTH_TEST)
 	render.set_depth_mask(false)
 	render.set_projection(self.projection)
-end
-
--- Keep the cast names and HUD legible when the sign's projected shadow crosses them.
-local function sign_hud(self)
-	render.set_render_target(self.under)
-	render.clear({ [graphics.BUFFER_TYPE_COLOR0_BIT] = self.black })
-	labels(self, self.bg_text)
-	labels(self, self.fg_text)
 	render.set_render_target(self.picture)
 	render.enable_texture(0, self.under, graphics.BUFFER_TYPE_COLOR0_BIT)
-	render.draw(self.title_hud)
+	render.draw(self.title_outline)
 	render.disable_texture(0)
+	render.enable_state(graphics.STATE_BLEND)
 end
 
 function update(self)
@@ -110,18 +108,20 @@ function update(self)
 	render.draw(self.doors)
 	render.disable_state(graphics.STATE_DEPTH_TEST)
 	render.set_depth_mask(false)
-	if not shown.sign_y then
+	if shown.sign_y then
+		render.set_projection(self.projection)
+		if not shown.sign_last then sign(self, shown.sign_x, shown.sign_y) end
+	else
 		labels(self, self.bg_text)
-	elseif not shown.sign_last then
-		sign(self, shown.sign_x, shown.sign_y)
 	end
 	render.draw(self.actors)
 	if shown.sign_y then
 		if shown.sign_last then sign(self, shown.sign_x, shown.sign_y) end
-		sign_hud(self)
-	else
-		labels(self, self.fg_text)
+		-- In attract mode the overlay batch contains the backing of each text line.
+		render.draw(self.overlay_pred)
+		labels(self, self.bg_text)
 	end
+	labels(self, self.fg_text)
 	render.disable_state(graphics.STATE_BLEND)
 	-- Overlay rectangles the way SDL's software renderer blends them (render/overlay_rects.fp):
 	-- copy the picture, then redraw it from the copy with the rectangles applied.
@@ -141,7 +141,7 @@ function update(self)
 	render.set_projection(self.projection)
 	render.enable_state(graphics.STATE_BLEND)
 	render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
-	render.draw(self.overlay_pred)
+	if not shown.sign_y then render.draw(self.overlay_pred) end
 	labels(self, self.overlay_text)
 	render.disable_state(graphics.STATE_BLEND)
 

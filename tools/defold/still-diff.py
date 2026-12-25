@@ -32,7 +32,7 @@ W, H = 224, 288
 SAMPLE_SET = [
     ("boot", None, [40, 300], None),
     ("title-starring", None, [600, 1100], None),
-    ("title-sign", None, [454, 658, 686, 793, 865, 972, 1125, 1210, 1269, 1340, 1520], None),
+    ("title-sign", None, [454, 658, 686, 793, 801, 820, 865, 889, 972, 1041, 1125, 1210, 1269, 1277, 1340, 1520], None),
     # how-to: trampoline dipping down (1739) and up (1745), doors at keyframes of both kinds
     # (normal opening right 1981, power opening left 2197)
     ("howto", None, [1600, 1739, 1745, 1981, 2197, 2500, 2800, 3100], None),

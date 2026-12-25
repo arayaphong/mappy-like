@@ -13,7 +13,7 @@ vec3 enamel(float index) {
 
 void main() {
     if (layer < 0.0) {
-        gl_FragColor = vec4(vec3(136.0/255.0), 1.0);
+        gl_FragColor = vec4(vec3(136.0/255.0), 0.5);
         return;
     }
     vec3 base;
@@ -47,5 +47,7 @@ void main() {
     vec3 spec = mix(f0,vec3(1.0),pow(max(0.0,1.0-h.z),5.0)) * (vis*a2/(d*d));
     vec3 diffuse = base*(1.0-metal);
     vec3 rgb = base*glow + inv_pi*(ambient*diffuse + irradiance*nl*(diffuse+spec));
-    gl_FragColor = vec4(pow(rgb,vec3(1.0/2.2)),1.0);
+    // The lens is separated from its thin bevel by the outline pass.
+    float coverage = (layer >= 3.0 && layer < 8.0) ? 1.0 : 0.5;
+    gl_FragColor = vec4(pow(rgb,vec3(1.0/2.2)),coverage);
 }

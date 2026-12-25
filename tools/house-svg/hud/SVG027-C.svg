@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="8" height="16" viewBox="0 0 80 160">
+  <title>ลูกโป่งแดงลายดาว</title>
+  <defs>
+    <linearGradient id="red" x2=".25" y2="1">
+      <stop stop-color="#ff7554"/><stop offset=".48" stop-color="#fc2237"/><stop offset="1" stop-color="#c80a4a"/>
+    </linearGradient>
+  </defs>
+  <path d="M40 111C16 128 68 125 36 151" fill="none" stroke="#2bffa9" stroke-width="8" stroke-linecap="round"/>
+  <path fill="#ff3542" d="M40 105L51 122Q53 126 48 126H32Q27 126 29 122Z"/>
+  <path fill="url(#red)" d="M40 114C21 114 5 85 5 65C5 45 19 30 40 30C61 30 75 45 75 65C75 85 59 114 40 114Z"/>
+  <path d="M17 55Q23 40 41 39" stroke="#ffe0b9" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M40 47L47 62L64 65L51 77L55 94L40 85L25 94L29 77L16 65L33 62Z" fill="#fff185" stroke="#fff185" stroke-width="2" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
+  <defs>
+    <linearGradient id="tile" x2="0" y2="1">
+      <stop stop-color="#65eaff"/><stop offset=".44" stop-color="#2785ff"/><stop offset="1" stop-color="#2640c7"/>
+    </linearGradient>
+    <linearGradient id="wall" x2="0" y2="1">
+      <stop stop-color="#fff3be"/><stop offset=".67" stop-color="#ffcf83"/><stop offset="1" stop-color="#ee7c48"/>
+    </linearGradient>
+    <linearGradient id="glass" x2="0" y2="1">
+      <stop stop-color="#36cbff"/><stop offset=".54" stop-color="#306ef2"/><stop offset=".54" stop-color="#163282"/><stop offset="1" stop-color="#14144d"/>
+    </linearGradient>
+    <g id="wing">
+      <path fill="url(#wall)" d="M10 145 V75 L40 37 70 75 V145 Z"/>
+      <path fill="#f39145" d="M10 75 L40 36 70 75 V92 Q52 78 40 57 Q28 78 10 92 Z"/>
+      <path fill="url(#tile)" d="M3 68 Q14 57 25 34 Q40 5 55 34 Q66 57 77 68 C86 78 73 90 62 80 Q47 67 40 52 Q33 67 18 80 C7 90 -6 78 3 68 Z"/>
+      <path fill="none" stroke="#c0ffff" stroke-width="6" stroke-linecap="round" d="M21 58 Q30 47 35 34"/>
+      <circle cx="40" cy="81" r="9" fill="#3450c8"/>
+      <path d="M25 130 V114 A15 15 0 0 1 55 114 V130 Z" fill="url(#glass)"/>
+      <path d="M21 131 H59" stroke="#ffe68b" stroke-width="8" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <path fill="url(#tile)" d="M38 50 H122 L135 87 H25 Z"/>
+  <path fill="#ffaf56" d="M30 80 H130 V145 H30 Z"/>
+  <use href="#wing"/>
+  <use href="#wing" x="80"/>
+  <path fill="#ffed9b" d="M54 145 V110 A26 26 0 0 1 106 110 V145 Z"/>
+  <path fill="#251951" d="M65 145 V110 A15 15 0 0 1 95 110 V145 Z"/>
+  <rect fill="#ffad3e" x="4" y="140" width="152" height="18" rx="9"/>
+  <rect fill="#fff2ae" x="4" y="140" width="152" height="10" rx="5"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="8" height="16" viewBox="0 0 80 160">
+  <title>ลูกโป่งสีแดงลูกเล็ก สายสีเขียว</title>
+  <path d="M19 116C12 134 46 160 56 134" fill="none" stroke="#26f946" stroke-width="9" stroke-linecap="round"/>
+  <path fill="#f21424" d="M19 115Q20 126 14 136Q12 139 9 137L3 133Q1 131 4 129Z"/>
+  <path fill="#ec091c" d="M21 120C5 116 -1 87 9 67C18 46 43 43 55 61C71 85 45 123 21 120Z"/>
+  <path d="M36 62Q46 62 48 75" stroke="#ffefe4" stroke-linecap="round" fill="none" stroke-width="9"/>
+</svg>

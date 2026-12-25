@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
+  <defs>
+    <linearGradient id="slate" x2=".3" y2="1">
+      <stop stop-color="#acffff"/><stop offset=".38" stop-color="#1de3fc"/><stop offset="1" stop-color="#1574ef"/>
+    </linearGradient>
+    <linearGradient id="stone" x2="1" y2="0">
+      <stop stop-color="#ffbd69"/><stop offset=".32" stop-color="#fff9d0"/><stop offset=".7" stop-color="#ffdc84"/><stop offset="1" stop-color="#ff8446"/>
+    </linearGradient>
+    <g id="spire">
+      <path fill="url(#stone)" d="M10 85 H50 V148 H10 Z"/>
+      <path fill="#cf5838" d="M10 85 H50 V104 L10 96 Z"/>
+      <path d="M2 82 Q18 64 28 37 Q30 31 32 37 Q42 64 58 82 Z" fill="url(#slate)"/>
+      <path d="M30 35 Q34 64 25 82 H58 Q42 64 30 35" fill="#2563ec"/>
+      <path d="M6 85 H54" stroke="#6cf9ff" stroke-linecap="round" stroke-width="10"/>
+      <rect x="23" y="105" width="14" height="23" rx="7" fill="#272058"/>
+    </g>
+  </defs>
+  <path fill="#ff6551" d="M78 2 Q91 -1 113 12 Q107 22 78 20 Z"/>
+  <path d="M80 6 V34" stroke="#ffdf62" stroke-width="6" stroke-linecap="round"/>
+  <path d="M53 68 H107 V107 H53 Z" fill="url(#stone)"/>
+  <path d="M42 70 Q64 54 80 22 Q96 54 118 70 Z" fill="url(#slate)"/>
+  <path d="M80 22 Q86 51 72 70 H118 Q96 54 80 22" fill="#1c61ec"/>
+  <path d="M48 70 H112" stroke="#66f9ff" stroke-linecap="round" stroke-width="9"/>
+  <path fill="#f28a47" d="M38 90 H61 V100 H73 V90 H87 V100 H99 V90 H122 V150 H38 Z"/>
+  <use href="#spire"/>
+  <use href="#spire" x="100"/>
+  <path fill="#ffec91" d="M53 150 V130 A27 27 0 0 1 107 130 V150 Z"/>
+  <path fill="#211642" d="M64 150 V130 A16 16 0 0 1 96 130 V150 Z"/>
+  <path d="M8 150 H152" stroke="#ffbe46" stroke-width="15" stroke-linecap="round"/>
+</svg>

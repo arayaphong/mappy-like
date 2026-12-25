@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
+  <title>โน้ตคู่สีลูกกวาด</title>
+  <defs>
+    <linearGradient id="chord" x2="0" y2="1">
+      <stop stop-color="#fff79a"/><stop offset=".4" stop-color="#ffdb2b"/><stop offset="1" stop-color="#ff8533"/>
+    </linearGradient>
+    <linearGradient id="pink" x2="0" y2="1">
+      <stop stop-color="#ff9ecb"/><stop offset=".57" stop-color="#ff3c99"/><stop offset="1" stop-color="#d30e68"/>
+    </linearGradient>
+    <linearGradient id="blue" x2="0" y2="1">
+      <stop stop-color="#a2ffff"/><stop offset=".52" stop-color="#20ddff"/><stop offset="1" stop-color="#3272ff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#chord)" d="M40 123L55 28Q56 18 67 20Q104 33 146 19Q157 15 156 26L142 113L125 110L135 51Q104 59 70 52L58 127Z"/>
+  <path fill="url(#pink)" d="M56 103C67 111 59 136 40 144C22 152 5 144 6 129C7 108 39 92 56 103Z"/>
+  <path fill="url(#blue)" d="M139 94C150 103 142 128 123 136C105 144 88 136 89 121C90 100 122 83 139 94Z"/>
+  <path d="M18 124Q23 114 36 112M101 115Q106 105 119 103" stroke="#fff9ea" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <path fill="#fff89a" d="M24 29Q26 50 43 53Q26 55 23 76Q20 56 4 53Q21 50 24 29Z"/>
+</svg>

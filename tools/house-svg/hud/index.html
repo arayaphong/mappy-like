@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAPPY · SVG026–030 · เลือกไอคอน</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#68f3cc;--muted:#acbdd4;--border:#253450;--panel:#101b2e;--gold:#ffd271}
+body{margin:0;background:#080d17;color:#f3f7ff;font:15px/1.5 "Noto Sans Thai",system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:24px}
+header,.line,.group,.controls,label,.readout,.context{display:flex;align-items:center;gap:10px}
+header,.line,.controls{justify-content:space-between;flex-wrap:wrap}
+h1,h2,p{margin:0}
+h1{font-size:28px;letter-spacing:-.4px}
+h2{font-size:18px}
+p,small{font-size:13px;color:var(--muted)}
+code,.eyebrow,output{font:700 14px/1.45 ui-monospace,monospace;color:var(--mint)}
+.eyebrow{letter-spacing:1.3px;font-size:12px}
+code{color:var(--gold)}
+button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none;border:1px solid #344863;background:#1b2942;padding:7px 13px;border-radius:9px;font-size:14px}
+button:hover,a:hover{border-color:var(--mint)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.download{background:#c6ff79;color:#12200b;font-weight:700;padding:9px 15px}
+#views{gap:3px;background:#090f1b;border:1px solid var(--border);border-radius:10px;padding:3px}
+#views button{border:0;padding:6px 12px;background:transparent;color:#c1cfe6;border-radius:7px}
+#views [aria-pressed=true]{background:var(--mint);font-weight:700;color:#081519}
+#views button:hover{box-shadow:inset 0 0 0 1px #68f3cc99}
+.toolbar{margin:17px 0 12px}
+.sheet,.panel{border:1px solid var(--border);border-radius:16px;background:var(--panel)}
+.grid{display:grid;grid-template-columns:1.18fr repeat(4,minmax(0,1fr));gap:8px;padding:0 12px;align-items:center}
+.head{padding-block:10px;background:#142138;border-radius:16px 16px 0 0;position:sticky;top:0;z-index:1;text-align:center}
+.head button{font-weight:600;padding:6px 2px;display:flex;align-items:center;justify-content:center;gap:8px}
+.head button[aria-pressed=true]{border-color:var(--mint);background:#153a38}
+.head strong{font:bold 16px monospace;color:var(--mint)}
+.head p{text-align:left;padding-left:8px}
+.entry{padding-block:7px;border-top:1px solid var(--border)}
+.info{display:grid;gap:2px;padding-left:8px}
+.info b{font-size:16px}
+.info small{font-size:12px}
+.info .group{gap:8px}
+.frame{border:1px solid #21304a;background:#010305;display:grid;place-items:center;padding:5px 0;position:relative;border-radius:9px;min-height:92px}
+.pick[aria-pressed=true]{border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint)}
+.pick[aria-pressed=true]::after{content:'✓';position:absolute;right:6px;top:6px;font:bold 13px/18px system-ui;width:18px;height:18px;background:var(--mint);border-radius:50%;color:#06161a}
+.frame img{height:80px;width:auto}
+[data-mode=pixels] .frame img,[data-mode=native] .frame img,.old img,.sample img,#hud img{image-rendering:pixelated}
+[data-mode=native] .frame img{height:16px}
+[data-mode=native] .frame{min-height:76px}
+.panel{margin-top:14px;padding:15px 18px}
+#codes{gap:4px}.readout{gap:6px;flex-wrap:wrap}
+.readout a{font:700 14px/1.45 monospace;color:var(--mint);padding:4px 8px}
+#copy{font-size:13px;padding:4px 10px}
+#sum{color:var(--gold);font-size:14px}
+.stage{padding:10px 0;margin:11px 0;background:#000;border-radius:8px}
+#hud{position:relative;max-width:896px;aspect-ratio:14;margin:auto}
+[data-mode=native] #hud{width:224px}
+[data-mode=native] .sample img{height:16px}
+[data-mode=native] .sample .group{gap:4px}
+#hud img{position:absolute;top:0;height:100%;width:auto}
+.controls{gap:10px 26px}
+label{font-size:14px;flex:1 0 225px}
+input{accent-color:var(--mint);min-width:0;cursor:pointer;flex:1}
+output{min-width:2ch;text-align:right;font-size:16px}
+.context{margin-top:14px;gap:12px}
+.sample{background:#000;border-radius:10px;flex:1;padding:10px 5px}
+.sample .group{justify-content:center;gap:8px;height:50px;color:#ffe11a}
+.sample img{height:32px}
+.sample:last-child .group{color:#ffa2bf}
+.sample p{text-align:center;font-size:12px}
+#warning{color:var(--gold)}
+footer{padding-top:12px;text-align:center}
+@media(max-width:850px){
+  main{padding:14px}
+  .grid{grid-template-columns:1.35fr repeat(4,minmax(0,1fr));padding-inline:7px;gap:5px}
+  .info{padding-left:2px}
+  .info b{font-size:14px}
+  .frame img{height:64px}
+  .frame{min-height:82px}
+  .head button{font-size:13px;gap:4px}
+  .pick[aria-pressed=true]::after{width:15px;font-size:11px;line-height:15px;right:4px;top:4px}
+}
+@media(max-width:690px){
+  main{padding:12px}
+  h1{font-size:21px}
+  .download{font-size:12px;padding:7px}
+  .eyebrow{font-size:10px}
+  .toolbar{margin-top:10px;gap:8px}
+  #views{flex:1 0 100%}
+  #views button{flex:1;padding:6px 0;font-size:13px}
+  .head p{display:none}
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .head button{display:grid;font-size:12px;gap:1px;line-height:1.3}
+  .head strong{font-size:14px}
+  .head{padding-block:6px}
+  .info{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .info code{font-size:12px}
+  .info p{margin-left:auto;font-size:11px}
+  .info small{display:none}
+  .entry{padding-block:8px}
+  .frame img{height:48px}
+  .frame,[data-mode=native] .frame{min-height:70px}
+  .pick[aria-pressed=true]::after{width:13px;line-height:13px;font-size:10px;top:3px;right:3px}
+  .panel{padding:12px}
+  .readout{gap:5px}
+  .readout a{font-size:12px;padding:4px}
+  #copy{padding:4px;font-size:12px}
+  .context{flex-direction:column}
+  .sample{width:100%}
+  .sample .group{gap:5px}
+}
+@media(max-width:365px){
+  main{padding:8px}
+  .info p{display:none}
+  .head button{font-size:11px}
+  h1{font-size:19px}
+  .download{font-size:11px}
+}
+</style>
+</head>
+<body>
+<main data-mode="svg">
+<header>
+<div><div class="eyebrow">MAPPY　/　SVG 026–030</div><h1>เลือกไอคอนแถบสถานะและด่านโบนัส</h1></div>
+<a class="download" download href="SVG026-030.zip">โหลด SVG ทั้ง 15 แบบ ↓</a>
+</header>
+<div class="line toolbar">
+  <p>แตะรูปเพื่อเลือกทีละชิ้น หรือแตะหัวคอลัมน์เพื่อเลือกทั้งชุด</p>
+  <div id="views" class="group" role="group" aria-label="ขนาดภาพ">
+    <button data-view="svg" aria-pressed="true">ขยาย SVG</button>
+    <button data-view="pixels" aria-pressed="false">ขยายพิกเซล</button>
+    <button data-view="native" aria-pressed="false">ขนาดจริง</button>
+  </div>
+</div>
+<section class="sheet" aria-label="เทียบกับภาพต้นฉบับ">
+  <div class="grid head">
+    <p>ไอคอน</p><small>ต้นฉบับ</small>
+    <button data-all="A"><strong>A</strong> คลาสสิก</button>
+    <button data-all="B"><strong>B</strong> มันวาว</button>
+    <button data-all="C"><strong>C</strong> แฟนซี</button>
+  </div>
+</section>
+<section class="panel">
+  <div class="line"><h2>ชุดที่เลือก</h2>
+    <div class="readout"><span class="group" id="codes" aria-live="polite"></span><button id="copy">คัดลอกรหัส</button></div>
+  </div>
+  <div class="stage"><div id="hud" role="img"></div></div>
+  <div class="controls">
+    <label>ชีวิตสำรอง <input type="range" min="0" max="5" value="2" id="life"><output for="life">2</output></label>
+    <label>รอบ <input type="range" min="1" max="99" value="18" id="round"><output for="round">18</output></label>
+    <span id="sum"></span>
+  </div>
+  <p id="warning" hidden>ที่ค่านี้ตำแหน่งไอคอนรอบในเกมซ้อนกับชีวิตสำรอง</p>
+  <div class="context">
+    <div class="sample"><div class="group"><img id="cursor" alt="ตราตำรวจ"><img src="RESUME.png" alt="RESUME"></div><p>ตัวชี้ในเมนูพัก</p></div>
+    <div class="sample"><div class="group"><img src="BEFORE.png" alt="BEFORE"><img id="music" alt="โน้ตดนตรี"><img src="ENDS.png" alt="ENDS"></div><p>คำใบ้ก่อนเริ่มด่านโบนัส</p></div>
+  </div>
+  <footer><p>แถบสถานะและคำใบ้ใช้ภาพที่ย่อเป็นพิกเซลแล้ว · แตะรหัสเพื่อดาวน์โหลด SVG แต่ละไฟล์</p></footer>
+</section>
+</main>
+<script>
+const {icons, styles, rounds, lives} = /* DATA */
+const $ = s => document.querySelector(s)
+const main = $('main'), life = $('#life'), round = $('#round'), hud = $('#hud')
+const byKey = new Map(icons.map((icon,i) => [icon.key,i]))
+const rows = icons.map(({id, name, note, width}, i) => {
+  const row = document.createElement('div')
+  row.className = 'grid entry'
+  row.innerHTML = '<div class="info"><div class="group"><code>'+id+'</code><small>'+width+' × 16</small></div><b>'+name+'</b><p>'+note+'</p></div>'
+    + '<div class="frame old"><img src="'+id+'.png" alt="'+name+' ต้นฉบับ"></div>'
+  for (const style of styles) {
+    const button = document.createElement('button')
+    button.className = 'frame pick'
+    button.dataset.style = style
+    button.setAttribute('aria-label', id+' '+name+' แบบ '+style)
+    button.innerHTML = '<img alt="">'
+    button.onclick = () => { chosen[i] = style; select() }
+    row.append(button)
+  }
+  $('.sheet').append(row)
+  return row
+})
+const chosen = Array(icons.length).fill('B')
+const file = (i,ext) => icons[i].id+'-'+chosen[i]+'.'+ext
+function view(mode) {
+  main.dataset.mode=mode
+  for(const b of document.querySelectorAll('[data-view]'))
+    b.setAttribute('aria-pressed', b.dataset.view === mode)
+  rows.forEach((row,i) => {
+    for(const b of row.querySelectorAll('.pick'))
+      b.firstChild.src=icons[i].id+'-'+b.dataset.style+(mode==='svg'?'.svg':'.png')
+  })
+}
+function redraw() {
+  const r=+round.value, l=+life.value
+  round.nextElementSibling.value=r
+  life.nextElementSibling.value=l
+  hud.replaceChildren()
+  hud.setAttribute('aria-label','รอบ '+r+' ชีวิตสำรอง '+l)
+  for(const [key,x] of [...lives[l], ...rounds[r-1]]) {
+    const img = new Image()
+    img.src=file(byKey.get(key),'png')
+    img.alt=''
+    img.style.left=x/224*100+'%'
+    hud.append(img)
+  }
+  const counts = [1,5,10].map((value,i) => {
+    const n=rounds[r-1].filter(([key]) => key===icons[i+1].key).length
+    return n>1?n+'×'+value:n?String(value):''
+  }).filter(Boolean)
+  $('#sum').textContent = 'รอบ '+r+(counts.length===1 && counts[0]===String(r)?'':' = '+counts.join(' + '))
+  $('#warning').hidden = rounds[r-1].at(-1)[1] >= l*16
+}
+function select() {
+  for(const b of document.querySelectorAll('[data-all]'))
+    b.setAttribute('aria-pressed',chosen.every(v => v===b.dataset.all))
+  $('#codes').replaceChildren()
+  rows.forEach((row,i) => {
+    for(const b of row.querySelectorAll('.pick')) b.setAttribute('aria-pressed',b.dataset.style===chosen[i])
+    const link=document.createElement('a')
+    link.href=link.download=file(i,'svg')
+    link.textContent=icons[i].id.slice(3)+chosen[i]
+    link.setAttribute('aria-label','ดาวน์โหลด '+link.textContent)
+    $('#codes').append(link)
+  })
+  $('#cursor').src=file(0,'png')
+  $('#music').src=file(4,'png')
+  $('#copy').textContent='คัดลอกรหัส'
+  redraw()
+  if (location.hash !== '#'+chosen.join('')) history.replaceState(null,'','#'+chosen.join(''))
+}
+function restore() {
+  const hash = location.hash.slice(1).toUpperCase()
+  chosen.splice(0,chosen.length,...(/^[ABC]{5}$/.test(hash)?hash:'BBBBB'))
+  select()
+}
+for(const b of document.querySelectorAll('[data-view]')) b.onclick=()=>view(b.dataset.view)
+for(const b of document.querySelectorAll('[data-all]')) b.onclick=()=>{chosen.fill(b.dataset.all);select()}
+life.oninput=round.oninput=redraw
+$('#copy').onclick=async () => {
+  const value = [...$('#codes').children].map(a=>a.textContent).join(' ')
+  try {
+    await navigator.clipboard.writeText(value)
+    $('#copy').textContent='คัดลอกแล้ว'
+  } catch { window.prompt('คัดลอกรหัสชุดที่เลือก',value) }
+}
+window.addEventListener('hashchange',restore)
+view('svg')
+restore()
+</script>
+</body>
+</html>

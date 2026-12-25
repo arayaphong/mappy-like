@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
+  <title>โน้ตคู่สีทอง</title>
+  <defs>
+    <linearGradient id="beam" x2=".22" y2="1">
+      <stop stop-color="#ffffa5"/><stop offset=".32" stop-color="#ffed20"/><stop offset="1" stop-color="#ff9d04"/>
+    </linearGradient>
+    <radialGradient id="gold" cx=".32" cy=".2" r=".84">
+      <stop stop-color="#fffdbc"/><stop offset=".46" stop-color="#ffeb15"/><stop offset=".81" stop-color="#ffc700"/><stop offset="1" stop-color="#ed7500"/>
+    </radialGradient>
+  </defs>
+  <path fill="#db6701" d="M47 133V52Q47 41 58 39L130 20Q145 17 145 30V111L130 113V55L64 73V133Z"/>
+  <path fill="url(#beam)" d="M46 129V45Q46 36 56 33L128 14Q144 10 144 23V108L126 111V48L64 64V127Z"/>
+  <path d="M56 45L129 25" stroke="#ffffca" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <g fill="url(#gold)">
+    <ellipse cx="36" cy="126" rx="29" ry="21" transform="rotate(-22 36 126)"/>
+    <ellipse cx="116" cy="107" rx="29" ry="21" transform="rotate(-22 116 107)"/>
+  </g>
+  <path d="M19 125Q24 115 36 114M99 106Q104 96 116 95" fill="none" stroke="#fffee9" stroke-width="6" stroke-linecap="round"/>
+</svg>

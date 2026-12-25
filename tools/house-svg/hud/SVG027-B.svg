@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="8" height="16" viewBox="0 0 80 160">
+  <title>ลูกโป่งแดงมันวาวกับริบบิ้นสีเขียว</title>
+  <defs>
+    <radialGradient id="red" cx=".34" cy=".26" r=".77">
+      <stop stop-color="#ffad81"/><stop offset=".27" stop-color="#ff4c4d"/>
+      <stop offset=".6" stop-color="#ff102e"/><stop offset=".89" stop-color="#c50132"/><stop offset="1" stop-color="#ff3852"/>
+    </radialGradient>
+  </defs>
+  <path d="M33 111C27 127 65 125 51 139Q44 146 28 149" fill="none" stroke="#48f98a" stroke-width="9" stroke-linecap="round"/>
+  <path fill="#ff2440" d="M33 109L41 124Q42 129 37 128L18 126Q14 125 17 121Z"/>
+  <path fill="url(#red)" d="M33 115C16 115 4 89 6 67C8 46 24 32 44 34C64 36 76 51 73 73C70 95 48 116 33 115Z"/>
+  <path fill="#fff8ec" d="M19 58C21 50 31 42 40 44C47 45 45 51 40 53Q32 56 27 62C22 67 17 65 19 58Z"/>
+  <circle cx="19" cy="74" r="4.5" fill="#ffdfd2"/>
+  <path d="M44 103Q60 93 66 79Q63 97 48 105Z" fill="#ff8f91"/>
+</svg>

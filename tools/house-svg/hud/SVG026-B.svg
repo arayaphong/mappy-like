@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
+  <defs>
+    <linearGradient id="rim" x2=".35" y2="1">
+      <stop stop-color="#ffb420"/><stop offset=".28" stop-color="#fffa96"/>
+      <stop offset=".55" stop-color="#ffbd11"/><stop offset=".76" stop-color="#fff563"/>
+      <stop offset="1" stop-color="#ff9b09"/>
+    </linearGradient>
+    <radialGradient id="enamel" cx=".33" cy=".17" r=".84">
+      <stop stop-color="#27caff"/><stop offset=".48" stop-color="#1876ff"/><stop offset="1" stop-color="#1739cb"/>
+    </radialGradient>
+    <path id="mp" d="M34 88V56Q34 50 40 54L55 69L69 54Q75 49 75 57V116M95 112V55H109C137 55 132 90 104 90H95"/>
+  </defs>
+  <path fill="#da7314" d="M6 36Q6 15 25 20Q53 29 69 12Q80 2 91 12Q107 29 135 20Q154 15 154 36L152 74Q151 127 89 157Q80 161 71 157Q9 127 8 74Z"/>
+  <path fill="url(#rim)" d="M6 30Q6 9 25 14Q53 23 69 6Q80 -4 91 6Q107 23 135 14Q154 9 154 30L152 68Q151 121 89 151Q80 155 71 151Q9 121 8 68Z"/>
+  <path fill="#be651b" d="M19 27Q52 39 80 14Q108 39 141 27L139 68Q137 117 80 140Q23 117 21 68Z"/>
+  <path fill="url(#enamel)" d="M19 32Q52 44 80 19Q108 44 141 32L139 69Q137 114 80 140Q23 114 21 69Z"/>
+  <path fill="#8feaff" opacity=".55" d="M20 32Q52 44 80 19Q108 44 141 32Q117 57 21 73Z"/>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <use href="#mp" stroke="#102d9e" stroke-width="16" transform="translate(0 5)"/>
+    <use href="#mp" stroke="#fffef7" stroke-width="14"/>
+    <path stroke="#fff" stroke-width="5" d="M13 37Q10 17 20 20Q42 26 55 21M67 15Q79 3 85 9"/>
+    <path stroke="#fffaaf" stroke-width="4" d="M146 79Q141 106 115 126"/>
+  </g>
+  <path fill="#fff" d="M134 7L138 20L151 24L138 28L134 41L130 28L117 24L130 20Z"/>
+</svg>

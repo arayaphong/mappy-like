@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
+  <title>ลูกโป่งสีน้ำเงินลายดาว</title>
+  <defs>
+    <linearGradient id="blue" x2=".25" y2="1">
+      <stop stop-color="#31e1ff"/><stop offset=".47" stop-color="#0878ff"/><stop offset="1" stop-color="#4526ba"/>
+    </linearGradient>
+  </defs>
+  <path d="M80 111C47 131 114 129 76 152" fill="none" stroke="#ffda24" stroke-width="9" stroke-linecap="round"/>
+  <path fill="#3e81fc" d="M80 104L95 124Q98 129 93 129H67Q62 129 65 124Z"/>
+  <path fill="url(#blue)" d="M80 115C54 115 29 76 29 49C29 23 51 4 80 4C109 4 131 23 131 49C131 76 106 115 80 115Z"/>
+  <path d="M44 40Q54 16 81 15" stroke="#ceffff" stroke-width="8" stroke-linecap="round" fill="none"/>
+  <path d="M80 24L91 46L116 50L98 68L102 91L80 80L58 91L62 68L44 50L69 46Z" fill="#fff185" stroke="#fff185" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M80 54L98 68L102 91L80 80L58 91L62 68Z" fill="#ffbf28"/>
+</svg>

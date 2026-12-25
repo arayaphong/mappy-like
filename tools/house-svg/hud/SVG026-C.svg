@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
+  <defs>
+    <linearGradient id="blue" x2="0" y2="1">
+      <stop stop-color="#28cfff"/><stop offset=".56" stop-color="#0472fb"/><stop offset="1" stop-color="#1a37c8"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".2" y2="1">
+      <stop stop-color="#fffdae"/><stop offset=".55" stop-color="#ffe020"/><stop offset="1" stop-color="#ff9e06"/>
+    </linearGradient>
+    <path id="star" d="M74 32Q80 18 86 32L97 55L123 58Q139 60 127 71L108 89L113 115Q115 128 103 121L80 108L57 121Q45 128 47 115L52 89L33 71Q21 60 37 58L63 55Z"/>
+  </defs>
+  <path fill="#e1faff" d="M73 4Q80 0 87 4L145 25Q155 29 154 40L150 77Q146 131 87 156Q80 159 73 156Q14 131 10 77L6 40Q5 29 15 25Z"/>
+  <path fill="url(#blue)" d="M80 11L144 35L141 72Q136 127 80 147Q24 127 19 72L16 35Z"/>
+  <path fill="#78faff" d="M80 19Q110 29 137 40Q74 47 23 78L22 40Z" opacity=".34"/>
+  <g transform="translate(5 5) scale(.9375)">
+  <use href="#star" fill="#143594" stroke="#143594" stroke-width="6" transform="translate(0 5)"/>
+  <use href="#star" fill="url(#gold)"/>
+  <path fill="#fff9a3" d="M80 27V77L63 55L74 32Q76 27 80 27M30 64L80 77L52 89L33 71Q29 67 30 64"/>
+  <path fill="#ffad11" d="M80 77L97 55L126 59ZM80 77L108 89L113 115Q114 120 112 121Z"/>
+  <path fill="#ffcf08" d="M80 77V108L57 121Q50 125 48 121Z"/>
+  </g>
+</svg>

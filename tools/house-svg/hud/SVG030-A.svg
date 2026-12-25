@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
+  <title>โน้ตคู่สีเหลือง</title>
+  <path fill="#ffeb12" d="M50 116V35Q50 30 55 30H145Q150 30 150 35V122H137V72H117Q111 72 111 66Q111 60 117 60H137V50H63V122H50Z"/>
+  <g fill="#ffeb12">
+    <ellipse cx="41.5" cy="125" rx="22.6" ry="14.6" transform="rotate(-22 41.5 125)"/>
+    <ellipse cx="128.5" cy="125" rx="22.6" ry="14.6" transform="rotate(-22 128.5 125)"/>
+  </g>
+</svg>

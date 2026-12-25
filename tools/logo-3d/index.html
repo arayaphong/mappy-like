@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAPPY • ป้ายไฟ 3 มิติ</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090b13;color:#f6f6ff;font:16px/1.45 system-ui,sans-serif}
+main{width:min(94%,1140px);margin:auto;padding:clamp(18px,4vh,54px) 0}
+header,footer,.row,nav,label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:20px}
+small,output{font:600 13px monospace;letter-spacing:1px;color:#71f5d9}
+h1{margin:3px 0;font-size:clamp(20px,3vw,32px)}
+button{color:#e3e5ff;background:#1b2132;border:1px solid #323951;border-radius:8px;padding:9px 15px;font:inherit;cursor:pointer}
+button[aria-pressed=true],#save{background:#89f7d8;color:#041917;border-color:transparent}
+button:hover{filter:brightness(1.25)}
+#stage{position:relative;aspect-ratio:2.65;background:#0f1224;border-radius:16px;overflow:hidden;touch-action:none;cursor:crosshair}
+canvas{width:100%;height:100%;display:block}
+#halo{position:absolute;inset:0;filter:blur(13px);mix-blend-mode:screen;pointer-events:none}
+.row{padding:18px 0;border-bottom:1px solid #262936;flex-wrap:wrap}
+p,footer{font-size:14px;color:#aeb6ce;margin:0}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:4%;margin:22px 0}
+input{margin:14px 0;width:100%;accent-color:#83f3dc;cursor:pointer}
+footer{border-top:1px solid #262936;padding-top:15px}
+@media(max-width:680px){section{grid-template-columns:1fr;gap:6px}#stage{aspect-ratio:1.75}button{font-size:14px;padding:8px 10px}main{width:93%}footer{align-items:start}.row{padding:12px 0}section{margin:14px 0}}
+</style>
+<main>
+<header><div><small>018 / MAPPY</small><h1>ป้ายไฟ 3 มิติ</h1></div><button id="save">ดาวน์โหลด GLB ↓</button></header>
+<div id="stage"><canvas id="view"></canvas><canvas id="halo"></canvas></div>
+<div class="row"><p>ลากบนป้ายเพื่อย้ายไฟและดูเงาบนผนัง</p><nav>
+<button id="auto" aria-pressed="false">กวาดแสง</button><button id="shine" aria-pressed="true">เปิดไฟป้าย</button><button id="reset">คืนค่า</button>
+</nav></div>
+<section>
+<div><label for="light">ทิศทางไฟ <output></output></label><input id="light" type="range" min="-75" max="75" value="-35"></div>
+<div><label for="power">ความสว่างป้าย <output></output></label><input id="power" type="range" min="0" max="100" value="58"></div>
+<div><label for="angle">มุมมอง <output></output></label><input id="angle" type="range" min="-55" max="55" value="8"></div>
+</section>
+<footer>ตัวอย่างโมเดลก่อนนำเข้า Defold <span>WEBGL · 3D</span></footer>
+</main>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<script type="module" src="./sign.js"></script>
+</html>

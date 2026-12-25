@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090f19">
+<title>Gosenzo · Mappy Model Lab</title>
+<style>/* STYLE */</style>
+<main>
+  <header>
+    <a class="brand" href="../acts/#gosenzo-gs01" title="กลับไปที่ Act Lab"><i></i><b>MAPPY</b> MODEL LAB</a>
+    <a class="file" href="gosenzo.glb" download="Gosenzo.glb">
+      <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg>
+      ดาวน์โหลด GLB
+    </a>
+  </header>
+  <section class="top">
+    <h1>GOSENZO</h1>
+    <div id="acts" role="group" aria-label="เลือกท่า">
+      <button data-id="0" aria-pressed="true"><b>GS01</b>หมุนตามพื้น</button>
+      <button data-id="1" aria-pressed="false"><b>GS02</b>พลิกกลางอากาศ</button>
+      <button data-id="2" aria-pressed="false"><b>GS03</b>กระโดดออกข้าง</button>
+    </div>
+  </section>
+  <section class="studio" aria-label="เปรียบเทียบโมเดลกับสไปรต์">
+    <div class="pair">
+      <article class="modern">
+        <h2><span></span>โมเดล 3D</h2>
+        <canvas id="coin" width="512" height="512" aria-label="ลากเพื่อหมุนเหรียญสามมิติ"></canvas>
+        <p id="error" role="alert" hidden>แสดงโมเดลไม่ได้ ลองเปิดในเบราว์เซอร์ที่รองรับ WebGL</p>
+        <div class="hint"><svg viewBox="0 0 24 24"><path d="M4 13c-5-4 0-8 8-8s13 4 8 8M8 17H3v-5m13 5h5v-5M3 17l5-4m13 4-5-4"/></svg>ลากเหรียญเพื่อหมุนดู</div>
+      </article>
+      <article class="classic">
+        <h2><span></span>สไปรต์เดิม</h2>
+        <canvas id="original" width="16" height="16" aria-label="สไปรต์ต้นฉบับ"></canvas>
+        <div class="hint">16 × 16 PX</div>
+      </article>
+    </div>
+    <div class="settings">
+      <div class="toggle" id="quality" role="group" aria-label="ความละเอียดโมเดล">
+        <button aria-pressed="true">คมชัด</button>
+        <button aria-pressed="false">16 × 16</button>
+      </div>
+      <button id="reset"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>คืนมุมเดิม</button>
+      <div class="toggle" id="direction" role="group" aria-label="ทิศทาง">
+        <button aria-pressed="true">ซ้าย</button>
+        <button aria-pressed="false">ขวา</button>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="play"><svg viewBox="0 0 24 24"><path d="M6 3l15 9-15 9Z"/></svg><span>เล่น</span></button>
+      <input type="range" min="0" max="1000" step="1" value="0" id="seek" aria-label="เลื่อนเวลา">
+      <output id="time" for="seek"></output>
+      <div class="toggle" id="speed" role="group" aria-label="ความเร็ว">
+        <button aria-pressed="false">0.25×</button>
+        <button aria-pressed="false">0.5×</button>
+        <button aria-pressed="true">1×</button>
+      </div>
+    </div>
+  </section>
+  <footer>
+    <p id="note"></p>
+    <a href="../acts/#gosenzo-gs01" id="lab">เปิด Act Lab <svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+  </footer>
+</main>
+<script>
+'use strict'
+const source=/* DATA */
+/* RENDERER */
+/* PREVIEW */
+</script>
+</html>

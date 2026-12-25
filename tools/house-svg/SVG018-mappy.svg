@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="176" height="48" viewBox="0 0 176 48">
+  <title>MAPPY</title>
+  <defs>
+    <path id="m" d="M3 44 10.4 18 21 31.5 30.4 18 38 44H27.6L23 29.4 16.3 43.7 9.5 30 5 44Z"/>
+    <path id="a" fill-rule="evenodd" d="M41 44 57.8 19 73 44H60.7L58.8 41H46.3L44.3 44ZM47.5 39H58L52.5 30.6Z"/>
+    <path id="p" fill-rule="evenodd" d="M0 44V17H15.3C22 17 26 21.9 26 28S21.5 39 15 39H11V44ZM11 19V37H15C20.1 37 24 33.4 24 28S20.1 19 15 19Z"/>
+    <path id="y" d="M132 17H145L151.4 27.3 159.6 17H162.4L142 45H139L145.3 36.3Z"/>
+    <g id="letters">
+      <use xlink:href="#m" fill="#de0000"/>
+      <use xlink:href="#a" fill="#de9700"/>
+      <use xlink:href="#p" x="76" fill="#dede00"/>
+      <use xlink:href="#p" x="105" fill="#00b851"/>
+      <use xlink:href="#y" fill="#2168ff"/>
+    </g>
+  </defs>
+  <path d="M0 0H176V32H160V48H0Z"/>
+  <g fill="#9797ae">
+    <path d="M14 31 20.5 8 31 21.5 42.7 8 52 38 40 42 33 29 27 38Z"/>
+    <path d="M51 30 68.5 8 86 36 74 42 60 34 52 40ZM50 38L52.5 33L55 38Z"/>
+    <path d="M85 10H102Q114 12 114 22T101 33L103 40H85ZM114 10H131Q143 12 143 22T130 33L132 40H114Z"/>
+    <path d="M138 10H154L162 20 169 10H175V12L152 41H145L156 26Z"/>
+  </g>
+  <use xlink:href="#letters" stroke="#0000ae" stroke-width="4" stroke-linejoin="round"/>
+  <use xlink:href="#letters"/>
+</svg>

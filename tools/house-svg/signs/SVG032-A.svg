@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16" viewBox="0 0 320 160">
+  <title>GAME OVER · คลาสสิก</title>
+  <defs>
+    <path id="E" d="M0 0H70V14H20V28H60V42H20V56H70V70H0Z"/>
+  </defs>
+  <g fill="#f2171b" fill-rule="evenodd">
+    <path d="M70 0V14H32L20 26V44L32 56H50V43H37V30H70V70H23L0 47V23L23 0Z"/>
+    <path transform="translate(80)" d="M0 70V23L23 0H47L70 23V70H51V52H19V70ZM19 38H51V27L40 15H30L19 27Z"/>
+    <path transform="translate(160)" d="M0 70V0H16L35 22L54 0H70V70H52V30L35 51L18 30V70Z"/>
+    <use href="#E" x="240"/>
+    <g transform="translate(0 90)">
+      <path d="M0 14L14 0H56L70 14V56L56 70H14L0 56ZM20 20V50L26 56H44L50 50V20L44 14H26Z"/>
+      <path transform="translate(80)" d="M0 0H20V33L35 50L50 33V0H70V38L40 70H30L0 38Z"/>
+      <use href="#E" x="160"/>
+      <path transform="translate(240)" d="M0 70V0H57L70 13V34L54 47L72 70H48L31 48H20V70ZM20 14V34H45L50 29V19L45 14Z"/>
+    </g>
+  </g>
+</svg>

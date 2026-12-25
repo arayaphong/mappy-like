@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16" viewBox="0 0 320 160">
+  <defs>
+    <linearGradient id="scarlet" x2="0" y2="1">
+      <stop stop-color="#ff8669"/>
+      <stop offset=".44" stop-color="#ff4233"/>
+      <stop offset=".45" stop-color="#ff1c25"/>
+      <stop offset="1" stop-color="#f7132e"/>
+    </linearGradient>
+    <path id="e" d="M0 0H69L63 16H20V27H59L54 41H20V53H69L63 69H0Z"/>
+    <g id="game" transform="translate(16 2) skewX(-12)">
+      <path d="M16 0H69L63 16H26L20 22V53H50V42H34L39 28H69V69H12L0 57V16Z"/>
+      <path fill-rule="evenodd" d="M78 69V18L96 0H147V69H127V50H98V69ZM98 34H127V16H105L98 23Z"/>
+      <path d="M156 69V0H176L191 24L206 0H225V69H206V31L191 54L175 31V69Z"/>
+      <use href="#e" x="234"/>
+    </g>
+    <g id="over" transform="translate(16 84) skewX(-12)">
+      <path fill-rule="evenodd" d="M16 0H57L69 12V53L53 69H12L0 57V16ZM20 53H43L49 47V16H26L20 22Z"/>
+      <path d="M75 0H97L111 46L128 0H150L122 69H99Z"/>
+      <use href="#e" x="156"/>
+      <path fill-rule="evenodd" d="M234 69V0H292L303 11V35L289 46L304 69H281L268 48H254V69ZM254 33H278L283 28V16H254Z"/>
+    </g>
+  </defs>
+  <g fill="#a90028" transform="translate(0 5)">
+    <use href="#game"/>
+    <use href="#over"/>
+  </g>
+  <g fill="url(#scarlet)">
+    <use href="#game"/>
+    <use href="#over"/>
+  </g>
+</svg>

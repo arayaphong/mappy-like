@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="16" viewBox="0 0 960 160">
+  <title>HURRY · คลาสสิก</title>
+  <defs>
+    <path id="R" fill-rule="evenodd" d="M0 60V0H40L50 10V29L39 39L52 60H33L21 41H16V60ZM16 12V29H30L35 25V16L30 12Z"/>
+    <g id="word">
+      <path d="M0 20H22V55H50V20H70V110H50V72H22V110H0Z"/>
+      <path d="M80 50H96V92L102 98H109L115 92V50H130V97L117 110H93L80 97Z"/>
+      <use href="#R" x="140" y="50"/>
+      <use href="#R" x="200" y="50"/>
+      <path d="M258 50H275L286 73L297 50H314L294 88V110H278V88Z"/>
+    </g>
+  </defs>
+  <use href="#word" fill="#ffe521"/>
+  <use href="#word" x="320" fill="#ff9814"/>
+  <use href="#word" x="640" fill="#13d467"/>
+</svg>

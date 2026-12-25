@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="16" viewBox="0 0 960 160">
+  <defs>
+    <linearGradient id="yellow" x2="0" y2="1">
+      <stop stop-color="#fffda8"/><stop offset=".48" stop-color="#fff443"/>
+      <stop offset=".49" stop-color="#ffde00"/><stop offset="1" stop-color="#ffbc09"/>
+    </linearGradient>
+    <linearGradient id="orange" x2="0" y2="1">
+      <stop stop-color="#ffcf73"/><stop offset=".48" stop-color="#ff9d21"/>
+      <stop offset=".49" stop-color="#ff7213"/><stop offset="1" stop-color="#ff5015"/>
+    </linearGradient>
+    <linearGradient id="green" x2="0" y2="1">
+      <stop stop-color="#b6ff96"/><stop offset=".48" stop-color="#5aff7f"/>
+      <stop offset=".49" stop-color="#18e97a"/><stop offset="1" stop-color="#00ae69"/>
+    </linearGradient>
+    <path id="r" fill-rule="evenodd" d="M0 0H44L54 11V39L43 49L55 76H35L25 52H18V76H0ZM18 36H32L36 32V17H18Z"/>
+    <g id="word" transform="translate(22 18) skewX(-12)">
+      <path d="M0 95V0H20V42H36V0H56V95H36V60H20V95Z"/>
+      <path d="M64 19H82V78H93L98 73V19H116V80L101 95H76L64 83Z"/>
+      <use href="#r" x="124" y="19"/>
+      <use href="#r" x="186" y="19"/>
+      <path d="M246 19H265L274 45L284 19H301L283 65V95H264V65Z"/>
+    </g>
+    <g id="sign">
+      <use href="#word" fill="#180727" opacity=".83" y="6"/>
+      <use href="#word"/>
+      <path d="M3 128L66 122H112L103 135ZM111 135L120 122H141L133 134ZM142 134L151 122H266L258 128Z"/>
+    </g>
+  </defs>
+  <use href="#sign" fill="url(#yellow)"/>
+  <use href="#sign" x="320" fill="url(#orange)"/>
+  <use href="#sign" x="640" fill="url(#green)"/>
+</svg>

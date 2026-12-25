@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAPPY · เลือกป้าย SVG032–033</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#6af1cd;--dim:#b3c4db;--edge:#273955;--panel:#101b2e}
+body{margin:0;background:#080e19;color:#eff5ff;font:15px/1.5 "Noto Sans Thai",system-ui,sans-serif}
+main{max-width:1020px;margin:auto;padding:24px;--unit:6px}
+header,.line,.group,.controls,.label,.selection{display:flex;align-items:center;gap:10px}
+header,.line,.controls,.selection{justify-content:space-between;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:27px}h2{font-size:18px}p,small{font-size:13px;color:var(--dim)}
+code,.tag{font:700 14px/1.5 ui-monospace,monospace;color:#ffd06e}
+.tag{color:var(--mint);letter-spacing:1.5px;font-size:12px}
+button,a{cursor:pointer;font:inherit;font-size:14px;line-height:1.5;border:1px solid #344965;border-radius:9px;background:#1b2a43;color:inherit;padding:7px 12px;text-decoration:none}
+button:hover,a:hover{border-color:var(--mint)}
+button:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:2px}
+button[aria-pressed=true]{background:var(--mint);color:#06161b;font-weight:bold}
+header a{background:#c8ff79;color:#0b1a09;font-weight:700}
+.controls{margin:16px 0 12px;gap:10px}
+#zoom{padding:3px;border-radius:10px;border:1px solid var(--edge);background:#0a1322;gap:2px}
+#zoom button{background:transparent;border:none;color:var(--dim)}
+#zoom button[aria-pressed=true]{background:var(--mint);color:#06161b}
+#zoom button:hover{box-shadow:inset 0 0 0 1px var(--mint)}
+#palette{gap:7px}
+.dot{background:none!important;border-radius:50%;border:2px solid transparent;padding:5px}
+.dot:before{display:block;content:'';height:19px;width:19px;border-radius:50%;background:var(--ink)}
+.dot[aria-pressed=true]{border-color:var(--ink)}
+.play{min-width:123px}
+figure .play{display:none}
+section{background:var(--panel);border:1px solid var(--edge);border-radius:15px;overflow:hidden}
+.grid{display:grid;grid-template-columns:148px repeat(2,minmax(0,1fr));align-items:center;padding:7px 13px;gap:12px}
+.head{background:#14223a;text-align:center;padding-block:11px}
+.head p{text-align:left;padding-left:10px}
+.head b{font-size:16px;margin-left:7px}
+.row{border-top:1px solid var(--edge)}
+.label{padding-left:10px;font-weight:bold;font-size:16px}
+.label span{color:var(--mint);font:bold 18px/1.5 monospace}
+.label small{font-size:14px}
+.art{position:relative;display:grid;place-items:center;padding:6px 0;border-radius:10px;border:1px solid #24344c;background:#000}
+.art[aria-pressed=true]{border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint);background:#000}
+.art[aria-pressed=true]:after{content:'✓';position:absolute;top:7px;right:7px;font:700 14px/19px system-ui;width:19px;border-radius:50%;background:var(--mint);color:#06161b}
+.crop{display:block;width:calc(32 * var(--unit));height:calc(16 * var(--unit));overflow:hidden}
+img{display:block;height:100%;width:auto;max-width:none}
+[data-banner] img{transform:translateX(calc(-100% / 3 * var(--frame,0)))}
+.original img,main:not([data-mode=svg]) img,canvas{image-rendering:pixelated}
+main[data-mode=real]{--unit:1px}
+[data-mode=real] .art{min-height:58px}
+.caption{border-top:1px solid var(--edge);text-align:center;padding:10px}
+.samples{margin-top:14px;padding:14px}
+.selection{margin-bottom:12px}
+.selection a{color:var(--mint);font:bold 14px monospace}
+.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+figure{margin:0;overflow:hidden;border-radius:9px;background:#000}
+canvas{display:block;width:100%;max-width:448px;margin:auto}
+figcaption{padding:8px;background:#0b1423;text-align:center;font-size:13px;color:var(--dim)}
+footer{margin:10px auto;text-align:center}
+@media(max-width:850px){
+ main{padding:14px;--unit:5px}.grid{grid-template-columns:102px repeat(2,minmax(0,1fr));padding:7px;gap:7px}
+ .label,.head p{padding-left:4px}.label{font-size:14px;gap:5px}
+ .art[aria-pressed=true]:after{font-size:11px;line-height:15px;width:15px;top:4px;right:4px}
+}
+@media(max-width:650px){
+ main{padding:10px;--unit:4px}h1{font-size:22px}header a{font-size:12px;padding:7px 9px}
+ .controls{margin-top:11px;justify-content:center}#zoom{width:100%}#zoom button{flex:1;padding:6px 0}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .head p{display:none}.head b{display:block;margin-left:0;font-size:14px}
+ .head code{font-size:12px}.label{grid-column:1/-1;gap:8px}.label span{font-size:15px}
+ .row .art{padding-block:12px}.caption{text-align:left;font-size:12px}
+ figure .play{display:block;margin:7px auto 0;font-size:13px;padding:5px 10px}
+ .views{grid-template-columns:1fr}.samples{padding:10px}.selection{gap:7px}
+ .selection a{font-size:12px;padding:6px}.selection button{font-size:12px;padding:5px 8px}
+}
+@media(max-width:380px){main{--unit:3px}.tag{font-size:10px}.caption{padding:7px}}
+</style>
+</head>
+<body>
+<main data-mode="svg">
+<header><div><div class="tag">MAPPY　/　SVG 032–033</div><h1>ป้ายจบเกมและป้ายเร่งเวลา</h1></div>
+<a download href="SVG032-033.zip">โหลด SVG ทั้ง 6 แบบ ↓</a></header>
+<div class="controls">
+  <div class="group" id="zoom" role="group" aria-label="ขนาดป้าย">
+    <button data-view="svg" aria-pressed="true">ขยาย SVG</button>
+    <button data-view="pixels" aria-pressed="false">ขยายพิกเซล</button>
+    <button data-view="real" aria-pressed="false">ขนาดจริง</button>
+  </div>
+  <div class="group" id="palette" role="group" aria-label="สีของ HURRY">
+    <button class="dot" aria-label="เหลือง" style="--ink:#ffdf23"></button>
+    <button class="dot" aria-label="ส้ม" style="--ink:#ff9214"></button>
+    <button class="dot" aria-label="เขียว" style="--ink:#23dd83"></button>
+    <button id="play" class="play" aria-pressed="false">▶ เล่น HURRY</button>
+  </div>
+</div>
+<section>
+  <div class="grid head">
+    <p>32 × 16 พิกเซล</p>
+    <div><code>SVG032</code><b>GAME OVER</b></div>
+    <div><code>SVG033</code><b>HURRY</b></div>
+  </div>
+  <div id="rows"></div>
+  <p class="caption">แตะเลือกป้ายแยกกันได้ · HURRY เปลี่ยนสีทุก 66 มิลลิวินาที กดเล่นเพื่อดูป้ายวิ่งในฉากด้านล่าง</p>
+</section>
+<section class="samples">
+  <div class="selection"><h2>ลองวางบนภาพจากเกม</h2>
+    <div class="group"><a id="left" download></a><a id="right" download></a>
+    <button id="expand" aria-pressed="false">ดูเต็มฉาก</button></div>
+  </div>
+  <div class="views">
+    <figure><canvas width="224" height="64" aria-label="ป้ายแดงในฉากเดโม"></canvas><figcaption>ฉากเดโม · GAME OVER สีแดงสองบรรทัด</figcaption></figure>
+    <figure><canvas width="224" height="64" aria-label="ป้ายเตือนในฉากเล่น"></canvas><figcaption>ฉากเล่น · HURRY เลื่อนจากขวาไปซ้าย<button class="play" aria-pressed="false">▶ เล่น HURRY</button></figcaption></figure>
+  </div>
+</section>
+<footer><p>แตะรหัสเพื่อดาวน์โหลดป้ายที่เลือก · ข้อความ GAME OVER สีเขียวตอนผู้เล่นแพ้ยังใช้ฟอนต์เดิม</p></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s)
+const $$=s=>Array.from(document.querySelectorAll(s))
+const ids=['SVG032','SVG033'], names=['GAME OVER','HURRY']
+const styles=['','A','B','C'], labels=['ต้นฉบับ','คลาสสิก','โค้งมน','ตัวเอียง']
+const buttons=$$('.dot'), stages=$$('canvas')
+const cache=new Map()
+const chosen=['B','B']
+let frame=0, x=96, request=0, expanded=false, ready=false
+function load(src) {
+  if(!cache.has(src)){
+    const image=new Image()
+    image.src=src
+    cache.set(src,image)
+  }
+  return cache.get(src)
+}
+const backgrounds=['reset.png','hurry.png'].map(load)
+function base(i,style) {return ids[i]+(style?'-'+style:'')}
+function render(i) {
+  if(!ready)return
+  const ctx=stages[i].getContext('2d')
+  const crop=expanded?0:(i?206:147)
+  ctx.drawImage(backgrounds[i],0,-crop)
+  // The entire 32x16 area behind the red demo caption is black.
+  if(i===0)ctx.fillRect(97,171-crop,32,16)
+  ctx.drawImage(load(base(i,chosen[i])+'.png'),i?32*frame:0,0,32,16,i?x:97,(i?230:171)-crop,32,16)
+}
+function choose(){
+  for(const btn of $$('.row button')) btn.setAttribute('aria-pressed',btn.dataset.style===chosen[btn.dataset.id])
+  ;[$('#left'),$('#right')].forEach((a,i)=>{
+    a.href=a.download=base(i,chosen[i])+'.svg'
+    a.textContent=ids[i].slice(3)+chosen[i]+' ↓'
+    a.setAttribute('aria-label','โหลด '+base(i,chosen[i]))
+    render(i)
+  })
+  const hash='#'+chosen.join('')
+  if(location.hash!==hash)history.replaceState(null,'',hash)
+}
+function view(mode) {
+  $('main').dataset.mode=mode
+  for (const btn of $$('[data-view]'))btn.setAttribute('aria-pressed',btn.dataset.view===mode)
+  for (const art of $$('.art')) {
+    const file=base(art.dataset.id,art.dataset.style)
+    art.querySelector('img').src=file+((art.dataset.style&&mode==='svg')?'.svg':'.png')
+  }
+}
+styles.forEach((style,n)=>{
+  const row=document.createElement('div')
+  row.className='row grid'+(style?'':' original')
+  row.innerHTML='<div class="label"><span>'+style+'</span>'+labels[n]+'</div>'
+  ids.forEach((id,i)=>{
+    load(base(i,style)+'.png')
+    const art=document.createElement(style?'button':'div')
+    art.className='art'
+    art.dataset.id=i
+    art.dataset.style=style
+    if(i===1)art.dataset.banner=''
+    art.innerHTML='<span class="crop"><img alt="'+names[i]+' '+style+' '+labels[n]+'"></span>'
+    if(style)art.onclick=()=>{chosen[i]=style;choose()}
+    row.append(art)
+  })
+  $('#rows').append(row)
+})
+function tint(n){
+  frame=n
+  $('#rows').style.setProperty('--frame',n)
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===n))
+}
+function playing(active){
+  for(const btn of $$('.play')){
+    btn.setAttribute('aria-pressed',active)
+    btn.textContent=active?'Ⅱ หยุด HURRY':'▶ เล่น HURRY'
+  }
+}
+function stop(){
+  cancelAnimationFrame(request)
+  request=0
+  playing(false)
+  x=96
+  render(1)
+}
+for(const btn of $$('.play'))btn.onclick=()=>{
+  if(request)return stop()
+  playing(true)
+  const start=performance.now()
+  function play(now){
+    const tick=Math.floor(Math.max(0,now-start)/16.5)%126
+    const colour=Math.floor(tick/4)%3
+    if(colour!==frame)tint(colour)
+    x=218-tick*2
+    render(1)
+    request=requestAnimationFrame(play)
+  }
+  request=requestAnimationFrame(play)
+}
+buttons.forEach((b,i)=>b.onclick=()=>{tint(i);stop()})
+for(const b of $$('[data-view]')) b.onclick=()=>view(b.dataset.view)
+$('#expand').onclick=e=>{
+  expanded=!expanded
+  e.currentTarget.textContent=expanded?'ดูเฉพาะป้าย':'ดูเต็มฉาก'
+  e.currentTarget.setAttribute('aria-pressed',expanded)
+  stages.forEach((stage,i)=>{stage.height=expanded?288:64;render(i)})
+}
+function restore(){
+  const pair=location.hash.slice(1).toUpperCase()
+  chosen.splice(0,2,...(/^[ABC]{2}$/.test(pair)?pair:'BB'))
+  choose()
+}
+window.addEventListener('hashchange',restore)
+view('svg');tint(0);restore()
+Promise.all([...cache.values()].map(i=>i.decode())).then(()=>{ready=true;render(0);render(1)})
+</script>
+</body>
+</html>

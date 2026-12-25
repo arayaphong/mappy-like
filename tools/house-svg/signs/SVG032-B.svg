@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16" viewBox="0 0 320 160">
+  <title>GAME OVER · อาร์เคดมันวาว</title>
+  <defs>
+    <linearGradient id="candy" x2="0" y2="1">
+      <stop stop-color="#ffa37d"/><stop offset=".16" stop-color="#ff614b"/>
+      <stop offset=".47" stop-color="#ff362b"/><stop offset=".53" stop-color="#fc1e23"/>
+      <stop offset="1" stop-color="#f4062b"/>
+    </linearGradient>
+    <path id="E" d="M21 0H58C72 0 73 17 59 17H23V26H50C63 26 63 42 50 42H23V52H59C74 52 74 69 59 69H20C5 69 1 65 1 51V19Q1 0 21 0Z"/>
+    <g id="words" fill-rule="evenodd">
+      <path d="M55 2C73 7 66 24 54 20C38 14 22 19 22 35C22 48 34 55 49 51V43H42C31 43 30 28 43 28H61Q70 28 70 37V56Q70 65 58 68C30 75 1 64 1 36C1 10 22 -5 55 2Z"/>
+      <path transform="translate(80)" d="M1 57L13 18Q18 0 35 0Q52 0 58 18L70 57C74 73 53 76 50 63L48 56H23L21 63C17 76 -3 72 1 57ZM27 40H44L38 19Q35 13 33 19Z"/>
+      <path transform="translate(160)" d="M0 59L2 13Q2 0 15 0Q23 0 27 9L36 28L45 9Q49 0 57 0Q70 0 70 13L72 59C73 72 53 74 53 60L52 33L45 49C41 58 31 58 27 49L20 33L19 60C19 74 -1 72 0 59Z"/>
+      <use href="#E" x="240"/>
+      <g transform="translate(0 82)">
+        <path d="M0 35C0 11 15 0 36 0S72 11 72 35S57 70 36 70S0 59 0 35ZM22 35C22 59 50 59 50 35S22 11 22 35Z"/>
+        <path transform="translate(80)" d="M1 14C-3 0 17 -6 22 7L36 49L50 7C55 -6 75 0 71 14L55 57C48 75 24 75 17 57Z"/>
+        <use href="#E" x="160"/>
+        <path transform="translate(240)" d="M1 59V13Q1 0 17 0H40C58 0 69 8 69 23Q69 39 54 44L67 55C79 66 61 76 51 68L31 49H23V59C23 74 1 74 1 59ZM23 17V33H38C51 33 51 17 38 17Z"/>
+      </g>
+    </g>
+  </defs>
+  <use href="#words" x="5" y="8" fill="#9c0730"/>
+  <use href="#words" x="4" fill="url(#candy)"/>
+</svg>

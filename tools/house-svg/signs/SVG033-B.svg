@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="16" viewBox="0 0 960 160">
+  <title>HURRY · อาร์เคดมันวาว</title>
+  <defs>
+    <linearGradient id="lemon" x2="0" y2="1">
+      <stop stop-color="#fffec4"/><stop offset=".28" stop-color="#fff438"/><stop offset=".66" stop-color="#ffe30e"/><stop offset="1" stop-color="#ffb100"/>
+    </linearGradient>
+    <linearGradient id="orange" x2="0" y2="1">
+      <stop stop-color="#ffde88"/><stop offset=".28" stop-color="#ffac20"/><stop offset=".66" stop-color="#ff890a"/><stop offset="1" stop-color="#ff5100"/>
+    </linearGradient>
+    <linearGradient id="lime" x2="0" y2="1">
+      <stop stop-color="#cdffad"/><stop offset=".28" stop-color="#4df98e"/><stop offset=".66" stop-color="#0adb75"/><stop offset="1" stop-color="#0db27a"/>
+    </linearGradient>
+    <path id="R" fill-rule="evenodd" d="M0 60V13Q0 0 13 0H32C47 0 54 10 54 22Q54 36 42 43L53 56C61 67 47 76 39 67L23 47H18V60C18 73 0 73 0 60ZM18 16V32H27C40 32 40 16 27 16Z"/>
+    <g id="word">
+      <path d="M2 32C2 16 23 16 23 32V55H49V32C49 16 70 16 70 32V100C70 115 49 115 49 100V73H23V100C23 115 2 115 2 100Z"/>
+      <path d="M79 50C79 37 98 37 98 50V82C98 98 117 98 117 82V50C117 37 135 37 135 50V82C135 121 79 121 79 82Z"/>
+      <use href="#R" x="143" y="41"/>
+      <use href="#R" x="205" y="41"/>
+      <path d="M261 55Q256 46 265 42Q273 38 277 46L288 68L299 46Q303 38 311 42Q320 46 315 55L298 86V100C298 115 278 115 278 100V86Z"/>
+    </g>
+  </defs>
+  <use href="#word" y="9" fill="#a85a00"/><use href="#word" fill="url(#lemon)"/>
+  <use href="#word" x="320" y="9" fill="#a32d09"/><use href="#word" x="320" fill="url(#orange)"/>
+  <use href="#word" x="640" y="9" fill="#00634c"/><use href="#word" x="640" fill="url(#lime)"/>
+</svg>

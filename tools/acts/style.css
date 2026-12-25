@@ -59,7 +59,6 @@ h2{font-size:19px;line-height:1.3}
 #player.playing #status:before{background:var(--mint);box-shadow:0 0 10px #5bedd080}
 #scale{right:16px;top:15px}
 #native{bottom:13px;right:13px;border:1px solid var(--line);background:#060a12;border-radius:8px;padding:7px 10px;display:flex;align-items:center;gap:9px}
-#native canvas{width:16px;height:16px}
 #controls{flex:none;padding:14px 20px 17px}
 .timeline{gap:13px;color:var(--muted);font:500 12px/1.5 var(--mono)}
 #now{color:var(--mint)}

@@ -7,12 +7,26 @@ import assert from 'node:assert/strict'
 process.chdir(fileURLToPath(new URL('../..', import.meta.url)))
 const read = file => readFileSync('tools/acts/' + file, 'utf8')
 const clips = JSON.parse(execFileSync('luajit', ['tools/acts/sample.lua'], {encoding: 'utf8'}))
-assert(clips.stepMs > 0 && clips.poses.length === 6)
-for (const [i, samples] of clips.poses.entries()) {
-  assert(samples.length > 0, 'Empty pose ' + (i + 1))
-  for (const pose of samples) {
-    assert(Number.isInteger(pose) && pose >= 0 && pose < 20)
-  }
+assert(clips.stepMs > 0)
+assert.deepEqual(clips.goroSign, {frame:11, dx:-8, dy:-8})
+
+const library = {
+  mappy: [
+    ['ยืนเฉย', 1, 'กดซ้ายหรือขวาเพื่อดูท่ายืนทั้งสองด้าน'],
+    ['เดิน', 0, 'ลดความเร็วเพื่อดูจังหวะก้าวเท้า'],
+    ['ลอยตัว', 4, 'ใช้ท่านี้ทั้งตอนร่วงลงและเด้งขึ้นจากแทรมโปลีน'],
+    ['กระโดดออกข้าง', 7, 'ตัวละครค้างท่านี้ระหว่างกระโดดออกข้าง'],
+    ['ถูกกระแทก', 6, 'ท่าขณะกระเด็นหลังถูกประตูกระแทก'],
+    ['ตกใจจนตาย', 14, 'ต้นฉบับชะงัก หมุนตัว แล้วหยุดนิ่ง']
+  ],
+  goro: [
+    ['นั่งพัก', 8, 'โกโร่นั่งท่านี้ตอนซ่อนหลังของสะสมและตอนรอในด่านโบนัส'],
+    ['เดิน', 0, 'โกโร่ใช้ท่าเดินเดียวกันทั้งสองทิศ'],
+    ['ลอยตัว', 4, 'ใช้ทั้งตอนตกลงปล่องและตอนพุ่งขึ้นไปเก็บลูกโป่ง'],
+    ['กระโดดออกข้าง', 7, 'ใช้ท่านี้ตอนกระโดดเข้าและออกจากปล่อง รวมถึงฉากแนะนำตัว'],
+    ['โดนประตูชน', 6, 'โกโร่มึนอยู่ประมาณ 3 วินาที แล้วกะพริบก่อนฟื้น'],
+    ['ตกใจชูป้าย', 10, 'เมื่อ Mappy เก็บของที่โกโร่ซ่อนอยู่ โกโร่จะชูป้าย 1,000 คะแนน', clips.goroSign]
+  ]
 }
 
 const characters = [
@@ -21,12 +35,21 @@ const characters = [
   const key = name.toLowerCase()
   const png = readFileSync('assets/sprites/' + key + '.png')
   assert(png.readUInt32BE(16) === count * 16 && png.readUInt32BE(20) === 16, 'Check ' + key)
-  return {name, key, portrait, url:'data:image/png;base64,' + png.toString('base64')}
+  const entries = library[key] || []
+  assert.equal(entries.length, clips[key]?.length || 0)
+  const poses = entries.map(([label, thumbnail, note, sign], i) => {
+    const samples = clips[key][i]
+    const code = name[0] + String(i+1).padStart(2,'0')
+    assert(samples.length && samples.includes(thumbnail), 'Check thumbnail for '+code)
+    for (const frame of samples) assert(Number.isInteger(frame) && frame >= 0 && frame < count)
+    return {name:label, code, thumbnail, note, samples, sign}
+  })
+  return {name, key, portrait, poses, url:'data:image/png;base64,' + png.toString('base64')}
 })
 
 const html = read('index.html')
   .replace('/* STYLE */', () => read('style.css'))
-  .replace('/* DATA */', () => JSON.stringify({characters, ...clips}))
+  .replace('/* DATA */', () => JSON.stringify({characters, stepMs:clips.stepMs}))
   .replace('/* PLAYER */', () => read('player.js'))
 const out = 'build/web-preview/acts'
 mkdirSync(out, {recursive:true})

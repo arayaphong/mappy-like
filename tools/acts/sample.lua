@@ -1,12 +1,13 @@
--- Capture the six centered poses using round-one gameplay and its simulation step.
+-- Capture centered poses using round-one gameplay and its simulation step.
 package.path = "defold/?.lua;" .. package.path
 local Play = require "mappy.scenes.play_scene"
 local Camera = require "mappy.world.camera"
 local draw = require "mappy.core.draw_commands"
-local dt = require("mappy.core.constants").kSimStepSec
+local constants = require "mappy.core.constants"
+local dt = constants.kSimStepSec
 local cam, list = Camera.new(), draw.reusable_draw_list()
 local scene, world, player, tape, ticks
-local poses = {}
+local mappy, goro = {}, {}
 
 local function start(x, y)
 	scene = Play.new()
@@ -37,7 +38,7 @@ local function reach(state, direction)
 	return #tape
 end
 
-local function clip(id, first, last)
+local function clip(poses, id, first, last)
 	first, last = first or 1, last or #tape
 	assert(not poses[id] and first >= 1 and last <= #tape and first <= last, "Invalid pose " .. id)
 	poses[id] = "[" .. table.concat(tape, ",", first, last) .. "]"
@@ -46,26 +47,26 @@ end
 -- M02 walk, then M01 stand. The viewer mirrors the samples to face right.
 start(55, 208)
 for _ = 1, 24 do step(-1) end
-clip(2)
+clip(mappy, 2)
 local stop = #tape + 1
 for _ = 1, 32 do step() end
-clip(1, stop)
+clip(mappy, 1, stop)
 
 -- M04 jump off the ledge, then M03 float during the trampoline rise.
 start(163, 208)
 reach("hop_off_ledge", -1)
 local fall = reach("shaft_fall")
-clip(4, 1, fall - 1)
+clip(mappy, 4, 1, fall - 1)
 local rise = reach("trampoline_rise")
 for _ = 1, 15 do step() end
-clip(3, rise)
+clip(mappy, 3, rise)
 
 -- M05 ends just before the first standing pose after knockback.
 start(84, 80)
 step(0, true)
 assert(player:state() == "door_knockback")
 local landed = reach("on_floor")
-clip(5, 1, landed - 1)
+clip(mappy, 5, 1, landed - 1)
 
 -- M06 includes the initial shock, spin and final hold.
 start(55, 208)
@@ -73,6 +74,64 @@ world:spawn_live_cat("meowky", "chaser", 56, 208, 1, 1)
 repeat step() until scene:phase_name() == "caught_and_death"
 local caught = #tape + 1
 repeat step() until scene:phase_name() ~= "caught_and_death"
-clip(6, caught, #tape - 1)
+clip(mappy, 6, caught, #tape - 1)
 
-print(string.format('{"stepMs":%g,"poses":[%s]}', dt * 1000, table.concat(poses, ",", 1, 6)))
+-- Step one live Goro against the round-one layout. Keep his body separate
+-- from the score placard, which emit_draw submits first when he holds it.
+local cat, ctx
+local function start_goro(x, y)
+	start(55, 208)
+	local slot = world:spawn_live_cat("goro", "patrol", x, y, -1, 1)
+	cat = world:cats()[slot + 1]
+	ctx = world:make_cat_ctx(dt, 0, 0, player:wx())
+end
+
+local function capture_goro()
+	cam:lock_unclamped(math.floor(cat:wx()) - 100)
+	draw.clear(list)
+	cat:emit_draw(list, cam)
+	local body = assert(list.sprites[#list.sprites])
+	tape[#tape + 1] = body.frame_index
+end
+
+local function step_goro()
+	ticks = ticks + 1
+	assert(ticks < 600, "Unreachable Goro action in round one")
+	cat:update_live(dt, ctx)
+	capture_goro()
+end
+
+-- G02 walk, G04 hop, and G03 two cycles of the vertical motion.
+start_goro(188, 208)
+capture_goro()
+repeat step_goro() until cat:state() == "hop_off_ledge"
+local hop = #tape
+clip(goro, 2, 1, hop - 1)
+repeat step_goro() until cat:state() == "shaft_fall"
+local drop = #tape
+clip(goro, 4, hop, drop - 1)
+for _ = 1, 15 do step_goro() end
+clip(goro, 3, drop)
+
+-- G05 includes the door hit, stun and blinking, ending on the visible recovery.
+start_goro(55, 208)
+cat:hit_by_door(1, true)
+capture_goro()
+repeat step_goro() until cat:state() == "walk"
+clip(goro, 5)
+
+-- G01 sitting behind an item and G06 raising the sign when Mappy finds him.
+start_goro(75, 80)
+repeat step_goro() until cat:is_hiding()
+assert(cat:is_sitting() and not cat:is_surprised())
+clip(goro, 1, #tape)
+ctx.mappy_wx, ctx.mappy_uy = cat:wx(), cat:uy()
+step_goro()
+assert(cat:is_surprised() and #list.sprites == 2)
+clip(goro, 6, #tape)
+local sign, body = list.sprites[1], list.sprites[2]
+local dx = math.floor((sign.rel_x - body.rel_x) * constants.kRefW + 0.5)
+local dy = math.floor((sign.rel_y - body.rel_y) * constants.kRefH + 0.5)
+
+print(string.format('{"stepMs":%g,"mappy":[%s],"goro":[%s],"goroSign":{"frame":%d,"dx":%d,"dy":%d}}',
+	dt * 1000, table.concat(mappy, ",", 1, 6), table.concat(goro, ",", 1, 6), sign.frame_index, dx, dy))

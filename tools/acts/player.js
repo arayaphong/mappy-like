@@ -1,21 +1,9 @@
 const $ = id => document.getElementById(id)
-const pad = n => String(n).padStart(2,'0')
 const pressed = button => button.getAttribute('aria-pressed') === 'true'
 const press = (button, state) => button.setAttribute('aria-pressed',state)
 const characters = source.characters
-const poses = [
-  ['ยืนเฉย', 1, 'กดซ้ายหรือขวาเพื่อดูท่ายืนทั้งสองด้าน'],
-  ['เดิน', 0, 'ลดความเร็วเพื่อดูจังหวะก้าวเท้า'],
-  ['ลอยตัว', 4, 'ใช้ท่านี้ทั้งตอนร่วงลงและเด้งขึ้นจากแทรมโปลีน'],
-  ['กระโดดออกข้าง', 7, 'ตัวละครค้างท่านี้ระหว่างกระโดดออกข้าง'],
-  ['ถูกกระแทก', 6, 'ท่าขณะกระเด็นหลังถูกประตูกระแทก'],
-  ['ตกใจจนตาย', 14, 'ต้นฉบับชะงัก หมุนตัว แล้วหยุดนิ่ง']
-].map(([name, thumbnail, note], i) => {
-  const samples = source.poses[i]
-  return {name, thumbnail, note, code:'M'+pad(i+1), samples,
-          still:samples.every(id => id === samples[0]), duration:samples.length * source.stepMs}
-})
-const tabs = [], buttons = []
+const tabs = []
+let buttons = []
 let right = false
 const player = $('player'), actor = $('actor')
 const actual = document.querySelector('#native canvas')
@@ -34,19 +22,31 @@ function sprite(canvas, image, pose, flip, x, y, scale) {
   ctx.restore()
 }
 
+// The score sign includes the raised paw. Keep its lettering upright and
+// composite it behind Goro in the same order as the game.
+function paint(canvas, image, frame, sign, flip, x, y, scale) {
+  if (sign) {
+    sprite(canvas, image, sign.frame, false, x, y, scale)
+    x -= sign.dx * scale
+    y -= sign.dy * scale
+  }
+  sprite(canvas, image, frame, flip, x, y, scale)
+}
+
 function draw() {
   const w = actor.width, h = actor.height
   actor.getContext('2d').clearRect(0,0,w,h)
-  actual.getContext('2d').clearRect(0,0,16,16)
+  actual.getContext('2d').clearRect(0,0,actual.width,actual.height)
   if (!character) return
-  const scale = Math.max(1, Math.min(14, Math.floor(Math.min(w-42, h-56)/16)))
+  const size = actual.width
+  const scale = Math.max(1, Math.min(14, Math.floor(Math.min(w-42, h-56)/size)))
   const tick = Math.floor(time/source.stepMs)
   const pose = current ? current.samples[Math.min(tick, current.samples.length-1)] : character.portrait
-  const flip = !!current && right
-  const left = Math.round(w/2 - 8*scale)
-  const top = Math.round(h/2 - 8*scale)
-  sprite(actor, character.image, pose, flip, left, top, scale)
-  sprite(actual, character.image, pose, flip, 0, 0, 1)
+  const flip = !!current && !current.sign && right
+  const left = Math.round((w - size*scale)/2)
+  const top = Math.round((h - size*scale)/2)
+  paint(actor, character.image, pose, current?.sign, flip, left, top, scale)
+  paint(actual, character.image, pose, current?.sign, flip, 0, 0, 1)
   $('scale').textContent = scale+'×'
 }
 
@@ -97,31 +97,37 @@ function play(restart = false) {
   if (!animation) animation = requestAnimationFrame(frame)
 }
 
-function buildPoses() {
-  poses.forEach((pose, i) => {
+function buildPoses(c, tab) {
+  c.selected = 0
+  c.buttons = c.poses.map((pose, i) => {
+    pose.duration = pose.samples.length * source.stepMs
+    pose.still = pose.samples.every(id => id === pose.samples[0])
+    pose.size = pose.sign ? 24 : 16
     const b = document.createElement('button')
     b.className = 'pose'
     b.dataset.pose = pose.code
-    b.innerHTML = '<canvas width="16" height="16"></canvas><span><b>'+pose.code+'</b>'+
+    b.innerHTML = '<canvas></canvas><span><b>'+pose.code+'</b>'+
       '<strong>'+pose.name+'</strong><small>'+(pose.still?'ภาพนิ่ง':'เคลื่อนไหว')+'</small></span>'
-    sprite(b.firstChild, characters[0].image, pose.thumbnail, 0, 0, 0, 1)
-    b.onclick = () => select(0, i)
-    $('poses').append(b)
-    buttons.push(b)
+    const canvas = b.firstChild
+    canvas.width = canvas.height = pose.size
+    paint(canvas, c.image, pose.thumbnail, pose.sign, false, 0, 0, 1)
+    b.onclick = () => select(tab, i)
+    return b
   })
-  for (const button of $('direction').children) button.onclick = () => {
-    right = button.id === 'right'
-    press($('left'), !right)
-    press($('right'), right)
-    draw()
-  }
 }
 
-function select(tab, i = index) {
+function select(tab, i = characters[tab].selected) {
   pause()
-  character = characters[tab]
-  index = i
-  current = tab === 0 ? poses[index] : null
+  if (character !== characters[tab]) {
+    character = characters[tab]
+    buttons = character.buttons
+    $('poses').replaceChildren(...buttons)
+    $('heading').textContent = buttons.length+' ท่าหลัก'
+  }
+  character.selected = index = i
+  current = character.poses[index]
+  actual.width = actual.height = current?.size || 16
+  $('size').textContent = actual.width+' × '+actual.height+' PX'
   time = 0
   document.title = character.name + (current ? ' · '+current.name : '') + ' | Act Lab'
   const hash = '#' + character.key + (current ? '-'+current.code.toLowerCase() : '')
@@ -135,13 +141,14 @@ function select(tab, i = index) {
     button.tabIndex = tab === j ? 0 : -1
   })
   $('lab').setAttribute('aria-labelledby',tabs[tab].id)
-  $('heading').hidden = $('poses').hidden = $('direction').hidden = !current
+  $('heading').hidden = $('poses').hidden = !current
+  $('direction').hidden = !current || !!current.sign
   $('waiting').hidden = !!current
   $('waiting').textContent = 'ยังไม่ได้กำหนดท่าของ '+character.name
   buttons.forEach((b,j) => press(b,j === index))
   $('number').textContent = current?.code || 'SPRITE'
   $('name').textContent = current?.name || character.name
-  $('note').textContent = current?.note || 'ภาพต้นฉบับของ '+character.name+' · เลือกแท็บ Mappy เพื่อทดสอบท่า'
+  $('note').textContent = current?.note || 'ภาพต้นฉบับของ '+character.name+' · เลือกแท็บ Mappy หรือ Goro เพื่อทดสอบท่า'
   $('actor').setAttribute('aria-label', $('name').textContent+' · '+$('note').textContent)
   $('controls').hidden = !playable()
   if (playable()) $('duration').textContent = (current.duration/1000).toFixed(2)+' s'
@@ -152,10 +159,9 @@ function select(tab, i = index) {
 
 function restore() {
   const [key,id] = location.hash.slice(1).toLowerCase().split('-')
-  const tab = characters.findIndex(c => c.key === key)
-  if (tab > 0) return select(tab)
-  const i = poses.findIndex(p => p.code.toLowerCase() === id)
-  select(0, tab === 0 && i >= 0 ? i : 0)
+  const tab = Math.max(0, characters.findIndex(c => c.key === key))
+  const i = characters[tab].poses.findIndex(p => p.code.toLowerCase() === id)
+  select(tab, Math.max(0, i))
 }
 
 async function init() {
@@ -180,8 +186,14 @@ async function init() {
     button.onclick = () => select(i)
     $('tabs').append(button)
     tabs.push(button)
+    buildPoses(c,i)
   })
-  buildPoses()
+  for (const button of $('direction').children) button.onclick = () => {
+    right = button.id === 'right'
+    press($('left'), !right)
+    press($('right'), right)
+    draw()
+  }
   new ResizeObserver(() => {
     actor.width = actor.clientWidth
     actor.height = actor.clientHeight

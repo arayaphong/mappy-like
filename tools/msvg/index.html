@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAPPY · MSVG 019–022</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b13;color:#f2f6ff;font:16px 'Noto Sans Thai',system-ui,sans-serif}
+main{width:min(1040px,100%);padding:22px;margin:auto;--size:154px}
+header,.bar,h2,footer,.pair,.labels{display:flex;align-items:center;gap:14px}
+header,.bar,h2,footer{justify-content:space-between}
+header{margin-bottom:16px}
+h1,h2,p,figure{margin:0}
+h1{font-size:27px}h2{font-size:19px;padding:12px 18px}
+b,code,output{font:600 14px ui-monospace,monospace}b{color:#69e7cf;letter-spacing:1px}
+code{color:#fcca71;margin-right:12px}small,figcaption,p{font-size:14px;color:#b6c2d9}
+button,a{cursor:pointer;text-decoration:none;color:inherit;background:#1a263c;border:1px solid #334664;border-radius:9px;font:inherit;font-size:15px;padding:8px 14px;white-space:nowrap}
+button:hover,a:hover{border-color:#83dfcf}button[aria-pressed=true],#play{background:#69e7cf;color:#081920;border-color:transparent;font-weight:bold}
+#play{width:105px}.bar{background:#101929;padding:11px 14px;border:1px solid #273751;border-radius:14px;position:sticky;top:6px;z-index:2;box-shadow:0 4px 12px #0005}
+input{flex:1;min-width:36px;accent-color:#69e7cf;cursor:pointer}output{min-width:56px;color:#cde2ff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+article,.score{border:1px solid #24344b;border-radius:14px;overflow:hidden;background:#101928}
+.pair{background:#020306;gap:0}figure{width:50%;text-align:center;padding:9px 0 12px}
+figure+figure{border-left:1px solid #131d2d}
+figure+figure figcaption{color:#79ecd5}
+.stage{display:grid;place-items:center;height:calc(var(--size) + 12px)}
+.stage>*{height:var(--size);width:auto}
+canvas{image-rendering:pixelated}
+svg{display:block;max-width:100%}
+footer{padding:9px 18px;color:#a7bbdb;font-size:14px}footer span{color:#d1e3fb}
+.score{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 18px}
+.score h2{padding:0;font-size:18px}.score .pair{border-radius:9px;width:41%}.score .stage{height:76px}
+.score .stage>*{height:90px}.score figure{padding:0 0 8px}
+.real .stage>*{height:var(--actual);width:auto}
+.note{padding:13px 0;text-align:center;font-size:13px}
+@media(max-width:850px){main{--size:125px;padding:12px}.grid{gap:10px}h2{font-size:17px;padding:11px}footer{padding:8px 11px;font-size:13px}code{margin-right:8px;font-size:13px}.score{gap:10px;padding:10px}small{font-size:12px}}
+@media(max-width:735px){main{max-width:510px;--size:134px}.grid{grid-template-columns:1fr}h1{font-size:21px}.score{display:grid;grid-template-columns:auto auto}.score .pair{width:100%;grid-column:1/-1;grid-row:2}a{justify-self:end}.bar{gap:7px;flex-wrap:wrap;padding:8px}input{order:4;flex-basis:75%}output{order:5}button,a{font-size:14px;padding:7px 9px}.score h2{font-size:16px}.score p{font-size:12px}#play{width:88px}header{margin:5px 0 12px}b{font-size:12px}.bar button{flex:1}footer{font-size:13px}.note{font-size:12px}}
+@media(max-width:365px){main{--size:111px}h2{font-size:15px}h1{font-size:19px}code{font-size:12px}button,a{font-size:13px;padding:7px}small{font-size:11px}}
+footer a{font-size:13px;padding:4px 9px}header nav{display:flex;gap:8px}header a{background:#c9ff70;color:#142411;font-weight:700}
+@media(max-width:735px){header{flex-wrap:wrap}header nav{width:100%}header nav>*{text-align:center;flex:1}footer a{padding:4px 7px}}
+</style>
+<main>
+<header><div><b>MAPPY &nbsp; / &nbsp; MSVG &nbsp; 019–022</b><h1>ทดลองการเคลื่อนไหว</h1></div><nav><button id="scale" aria-pressed="false">ดูขนาดจริง</button><a href="Mappy-Motion.zip" download>โหลดทั้งชุด ↓</a></nav></header>
+<div class="bar">
+<button id="play">หยุด</button>
+<input id="time" type="range" min="0" max="3960" step="1" value="0" aria-label="เวลาในรอบ หน่วยมิลลิวินาที">
+<output for="time">0.00 s</output>
+<button id="slow" aria-pressed="false">ช้า ¼×</button>
+<button id="flip" aria-pressed="false">กลับทิศคลื่น</button>
+</div>
+<div class="grid"></div>
+<div class="score"><div><h2>ป้าย 1,000 คะแนน</h2><p>SVG ภาพนิ่ง · 16 × 16 px</p></div><a href="SVG021-score-1000.svg" download>โหลด SVG ↓</a></div>
+<p class="note">ขนาดจริงแสดงตามจำนวนพิกเซลของเกมในเบราว์เซอร์ · ยังไม่ได้ใส่สแกนไลน์</p>
+</main>
+<script type="module" src="preview.mjs"></script>
+</html>

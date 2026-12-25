@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="32" viewBox="0 0 16 32">
+<title>คลื่น Power Door</title>
+<g fill="none" stroke-linecap="round">
+  <g stroke="#3990ff">
+    <animate attributeName="opacity" dur="1.386s" begin="-0.000s" repeatCount="indefinite" values="0;1;1;0" keyTimes="0;.11;.89;1"/>
+    <animate attributeName="stroke" dur="1.386s" begin="-0.000s" repeatCount="indefinite" values="#3990ff;#00f2a5;#ff3b5c;#3990ff;#00f2a5;#ff3b5c;#3990ff;#00f2a5" calcMode="spline" keyTimes="0;.142857;.285714;.428571;.571429;.714286;.857143;1" keySplines=".66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1"/>
+    <path stroke-width="2.55" opacity=".22" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.000s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+    <path stroke-width="1.18" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.000s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+    <path stroke="white" stroke-width=".32" opacity=".85" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.000s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+  </g>
+  <g stroke="#00f2a5">
+    <animate attributeName="opacity" dur="1.386s" begin="-0.198s" repeatCount="indefinite" values="0;1;1;0" keyTimes="0;.11;.89;1"/>
+    <animate attributeName="stroke" dur="1.386s" begin="-0.198s" repeatCount="indefinite" values="#3990ff;#00f2a5;#ff3b5c;#3990ff;#00f2a5;#ff3b5c;#3990ff;#00f2a5" calcMode="spline" keyTimes="0;.142857;.285714;.428571;.571429;.714286;.857143;1" keySplines=".66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1"/>
+    <path stroke-width="2.55" opacity=".22" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.198s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+    <path stroke-width="1.18" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.198s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+    <path stroke="white" stroke-width=".32" opacity=".85" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.198s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+  </g>
+  <g stroke="#ff3b5c">
+    <animate attributeName="opacity" dur="1.386s" begin="-0.396s" repeatCount="indefinite" values="0;1;1;0" keyTimes="0;.11;.89;1"/>
+    <animate attributeName="stroke" dur="1.386s" begin="-0.396s" repeatCount="indefinite" values="#3990ff;#00f2a5;#ff3b5c;#3990ff;#00f2a5;#ff3b5c;#3990ff;#00f2a5" calcMode="spline" keyTimes="0;.142857;.285714;.428571;.571429;.714286;.857143;1" keySplines=".66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1"/>
+    <path stroke-width="2.55" opacity=".22" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.396s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+    <path stroke-width="1.18" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.396s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+    <path stroke="white" stroke-width=".32" opacity=".85" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.396s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+  </g>
+  <g stroke="#3990ff">
+    <animate attributeName="opacity" dur="1.386s" begin="-0.594s" repeatCount="indefinite" values="0;1;1;0" keyTimes="0;.11;.89;1"/>
+    <animate attributeName="stroke" dur="1.386s" begin="-0.594s" repeatCount="indefinite" values="#3990ff;#00f2a5;#ff3b5c;#3990ff;#00f2a5;#ff3b5c;#3990ff;#00f2a5" calcMode="spline" keyTimes="0;.142857;.285714;.428571;.571429;.714286;.857143;1" keySplines=".66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1"/>
+    <path stroke-width="2.55" opacity=".22" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.594s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+    <path stroke-width="1.18" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.594s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+    <path stroke="white" stroke-width=".32" opacity=".85" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.594s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+  </g>
+  <g stroke="#00f2a5">
+    <animate attributeName="opacity" dur="1.386s" begin="-0.792s" repeatCount="indefinite" values="0;1;1;0" keyTimes="0;.11;.89;1"/>
+    <animate attributeName="stroke" dur="1.386s" begin="-0.792s" repeatCount="indefinite" values="#3990ff;#00f2a5;#ff3b5c;#3990ff;#00f2a5;#ff3b5c;#3990ff;#00f2a5" calcMode="spline" keyTimes="0;.142857;.285714;.428571;.571429;.714286;.857143;1" keySplines=".66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1"/>
+    <path stroke-width="2.55" opacity=".22" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.792s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+    <path stroke-width="1.18" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.792s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+    <path stroke="white" stroke-width=".32" opacity=".85" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.792s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+  </g>
+  <g stroke="#ff3b5c">
+    <animate attributeName="opacity" dur="1.386s" begin="-0.990s" repeatCount="indefinite" values="0;1;1;0" keyTimes="0;.11;.89;1"/>
+    <animate attributeName="stroke" dur="1.386s" begin="-0.990s" repeatCount="indefinite" values="#3990ff;#00f2a5;#ff3b5c;#3990ff;#00f2a5;#ff3b5c;#3990ff;#00f2a5" calcMode="spline" keyTimes="0;.142857;.285714;.428571;.571429;.714286;.857143;1" keySplines=".66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1"/>
+    <path stroke-width="2.55" opacity=".22" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.990s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+    <path stroke-width="1.18" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.990s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+    <path stroke="white" stroke-width=".32" opacity=".85" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-0.990s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+  </g>
+  <g stroke="#3990ff">
+    <animate attributeName="opacity" dur="1.386s" begin="-1.188s" repeatCount="indefinite" values="0;1;1;0" keyTimes="0;.11;.89;1"/>
+    <animate attributeName="stroke" dur="1.386s" begin="-1.188s" repeatCount="indefinite" values="#3990ff;#00f2a5;#ff3b5c;#3990ff;#00f2a5;#ff3b5c;#3990ff;#00f2a5" calcMode="spline" keyTimes="0;.142857;.285714;.428571;.571429;.714286;.857143;1" keySplines=".66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1;.66 0 .34 1"/>
+    <path stroke-width="2.55" opacity=".22" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-1.188s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+    <path stroke-width="1.18" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-1.188s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+    <path stroke="white" stroke-width=".32" opacity=".85" d="M15.24 14C14 15 14 17 15.24 18">
+      <animate attributeName="d" dur="1.386s" begin="-1.188s" repeatCount="indefinite" from="M15.24 14C14 15 14 17 15.24 18" to="M8.05 1C-1.25 8.5 -1.25 23.5 8.05 31"/>
+    </path>
+  </g>
+</g>
+</svg>

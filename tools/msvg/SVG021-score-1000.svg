@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
+  <title>1,000 คะแนน</title>
+  <defs>
+    <linearGradient id="ink" x2="0" y2="1">
+      <stop stop-color="#ffceff"/>
+      <stop offset=".27" stop-color="#f994ff"/>
+      <stop offset="1" stop-color="#dd55ff"/>
+    </linearGradient>
+    <path id="zero" fill-rule="evenodd" d="M45 40Q60 40 60 57V93Q60 110 45 110T30 93V57Q30 40 45 40ZM45 50Q40 50 40 57V93Q40 100 45 100T50 93V57Q50 50 45 50Z"/>
+  </defs>
+  <g fill="url(#ink)">
+    <path d="M1 51L12 40H20V110H10V55L5 60Z"/>
+    <use href="#zero"/>
+    <use href="#zero" x="40"/>
+    <use href="#zero" x="80"/>
+  </g>
+</svg>

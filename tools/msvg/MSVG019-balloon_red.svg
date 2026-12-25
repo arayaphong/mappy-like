@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+<title>ลูกโป่งแดง</title>
+<defs><radialGradient id="cherry" cx=".33" cy=".23" r=".8">
+    <stop stop-color="#ff9275"/><stop offset=".5" stop-color="#ff2738"/><stop offset="1" stop-color="#ad0032"/>
+  </radialGradient></defs>
+  <g transform="scale(0.5)">
+    <path id="thread" stroke="#90a9ff" fill="none" stroke-width="1.2" stroke-linecap="round" d="M13 23.78 C16.73 31 26.14 35 26.14 25.07">
+      <animate attributeName="d" dur="1.32s" repeatCount="indefinite" values="M13 23.78 C16.73 31 26.14 35 26.14 25.07;M12.92 23.72 C15.81 31 26.56 34.92 26.56 25.28;M12.86 23.55 C14.47 31 27.19 34.71 27.19 25.6;M12.82 23.3 C12.9 31 27.96 34.38 27.96 25.98;M12.8 23 C11.35 31 28.72 34 28.72 26.36;M12.82 22.7 C10.05 31 29.38 33.62 29.38 26.69;M12.86 22.45 C9.2 31 29.83 33.29 29.83 26.92;M12.92 22.28 C8.92 31 30 33.08 30 27;M13 22.22 C9.27 31 29.86 33 29.86 26.93;M13.08 22.28 C10.19 31 29.44 33.08 29.44 26.72;M13.14 22.45 C11.53 31 28.81 33.29 28.81 26.4;M13.18 22.7 C13.1 31 28.04 33.62 28.04 26.02;M13.2 23 C14.65 31 27.28 34 27.28 25.64;M13.18 23.3 C15.95 31 26.62 34.38 26.62 25.31;M13.14 23.55 C16.8 31 26.17 34.71 26.17 25.08;M13.08 23.72 C17.08 31 26 34.92 26 25;M13 23.78 C16.73 31 26.14 35 26.14 25.07"/>
+    </path>
+    <g transform="translate(13 12.78)">
+      <animateTransform attributeName="transform" type="translate" dur="1.32s" repeatCount="indefinite" values="13 12.78;13.31 12.72;13.57 12.55;13.74 12.3;13.8 12;13.74 11.7;13.57 11.45;13.31 11.28;13 11.22;12.69 11.28;12.43 11.45;12.26 11.7;12.2 12;12.26 12.3;12.43 12.55;12.69 12.72;13 12.78"/>
+      <g id="shell">
+      <animateTransform attributeName="transform" type="rotate" dur="1.32s" repeatCount="indefinite" values="0;1.91;3.54;4.62;5;4.62;3.54;1.91;0;-1.91;-3.54;-4.62;-5;-4.62;-3.54;-1.91;0"/>
+      <path fill="#ff2738" d="M0 10l-1.9 2.6q1.9 .8 3.8 0Z"/>
+      <path fill="url(#cherry)" stroke="#ff4c57" stroke-width=".5" d="M0 11 C-3.6 11 -10 5 -10 -1 Q-10 -10.5 0 -10.5 Q10 -10.5 10 -1 C10 5 3.6 11 0 11Z"/>
+      <path stroke="white" stroke-width="1.65" fill="none" stroke-linecap="round" d="M-7 -3 Q-6.2 -6.2 -3.6 -7.1"/>
+      <circle cx="-1.2" cy="-7.8" r=".85" fill="white"/>
+      <path fill="none" stroke="#ff9275" stroke-width=".85" stroke-linecap="round" d="M7.9 1.5Q7 5 3.5 7.6"/>
+    </g>
+    </g>
+  </g>
+</svg>

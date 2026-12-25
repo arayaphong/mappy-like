@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+<title>ระฆัง</title>
+<defs>
+  <linearGradient id="gold"><stop stop-color="#c3610b"/><stop offset=".22" stop-color="#ffd32d"/><stop offset=".38" stop-color="#fff897"/><stop offset=".67" stop-color="#ffbf0e"/><stop offset="1" stop-color="#ab410d"/></linearGradient>
+</defs>
+<g id="swing">
+  <animateTransform attributeName="transform" type="rotate" values="-15.5 8 1.65;15.5 8 1.65;-15.5 8 1.65" dur="1.98s" begin="0s" repeatCount="indefinite"
+      calcMode="spline" keyTimes="0;.5;1" keySplines=".36 0 .64 1;.36 0 .64 1"/>
+  <g transform="translate(8 1.65) scale(.89 1) translate(-8 -1.65)">
+  <circle cx="8" cy="1.65" r="1.05" fill="none" stroke="#ffdb52" stroke-width=".92"/>
+  <path fill="#641a43" d="M2.25 11.9 Q8 10 13.75 11.9 Q12 13.75 8 13.45 Q4 13.75 2.25 11.9"/>
+  <g id="clapper">
+    <animateTransform attributeName="transform" type="rotate" values="23 8 8;-23 8 8;23 8 8" dur="1.98s" begin="-1.735s" repeatCount="indefinite"
+      calcMode="spline" keyTimes="0;.5;1" keySplines=".36 0 .64 1;.36 0 .64 1"/>
+    <path d="M8 8v5.6" stroke="#da6612" stroke-width="1.1"/>
+    <circle cx="8" cy="13.33" r="1.52" fill="#ff7957"/><circle cx="7.6" cy="12.9" r=".44" fill="#ffeb98"/>
+  </g>
+  <path fill="url(#gold)" stroke="#ffd840" stroke-width=".38" d="M2.25 11.9 Q2 11.35 3.15 10.4 Q4 9.55 4 7.2 C4 1 12 1 12 7.2 Q12 9.55 12.85 10.4 Q14 11.35 13.75 11.9 Q8 10.9 2.25 11.9Z"/>
+  <path stroke="#b74c0a" stroke-width=".52" fill="none" d="M3.5 10 Q8 9.3 12.5 10"/>
+  <path stroke="#fff9b5" stroke-linecap="round" stroke-width=".78" fill="none" d="M5.2 7Q5.15 5 6.5 4.3 M3 11.4L6 11.1"/>
+</g>
+</g>
+</svg>

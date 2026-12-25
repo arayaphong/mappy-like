@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="200" viewBox="0 0 240 200">
+  <title>โกโร่ C · ตาโตตกใจ</title>
+  <defs>
+    <radialGradient id="coat" cx=".4" cy=".24" r=".75">
+      <stop stop-color="#ff643d"/><stop offset=".56" stop-color="#fa2326"/><stop offset="1" stop-color="#bd0736"/>
+    </radialGradient>
+    <linearGradient id="muzzle" x2=".15" y2="1">
+      <stop stop-color="#ffd1c7"/><stop offset=".66" stop-color="#ffabbb"/><stop offset="1" stop-color="#ff8da9"/>
+    </linearGradient>
+    <linearGradient id="iris" x2="0" y2="1">
+      <stop stop-color="#1b112b"/><stop offset=".75" stop-color="#36172c"/><stop offset="1" stop-color="#6f2943"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#coat)" d="M26 120Q26 84 47 62C43 42 44 14 54 13C64 12 87 26 98 36Q120 31 142 36C153 26 176 12 186 13C196 14 197 42 193 62Q214 83 214 120C214 204 26 204 26 120Z"/>
+  <path fill="#c31535" d="M55 54Q48 21 57 23Q73 27 86 40Q66 46 55 54ZM154 40Q167 27 183 23Q192 21 185 54Q174 46 154 40Z"/>
+  <path fill="#ff9c99" d="M56 55Q54 39 58 30Q71 32 84 42Q68 47 56 55ZM156 42Q169 32 182 30Q186 39 184 55Q171 47 156 42Z"/>
+  <path fill="#ff9165" d="M82 47C91 40 107 37 113 40Q117 44 109 45Q87 48 82 47Z"/>
+  <path fill="#a90132" d="M48 114C42 64 99 50 110 85Q114 96 113 113L125 113C120 54 187 47 187 106L182 132L57 129Z"/>
+  <g fill="#fffaf3">
+    <ellipse cx="83" cy="93" rx="29" ry="32" transform="rotate(14 83 93)"/>
+    <ellipse cx="155" cy="88" rx="30" ry="34" transform="rotate(-12 155 88)"/>
+  </g>
+  <g fill="url(#iris)">
+    <ellipse cx="76" cy="92" rx="16.5" ry="22" transform="rotate(12 76 92)"/>
+    <ellipse cx="144" cy="88" rx="16.5" ry="22" transform="rotate(7 144 88)"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="71" cy="81" r="5.4"/><circle cx="83" cy="98" r="2.6"/>
+    <circle cx="139" cy="77" r="5.4"/><circle cx="151" cy="94" r="2.6"/>
+  </g>
+  <path fill="#8a0e29" d="M60 64Q69 46 91 54Q73 55 60 64ZM131 48Q147 36 163 50Q148 44 131 48Z"/>
+  <path fill="#ed5b7c" d="M13 132C18 107 68 95 117 114Q207 90 227 132C229 153 207 168 183 173Q120 202 57 173C33 168 11 153 13 132Z"/>
+  <path fill="url(#muzzle)" d="M13 132C16 104 61 92 117 112C177 91 223 104 227 132C227 150 209 163 182 168C151 187 89 187 58 168Q14 158 13 132Z"/>
+  <path fill="#fff0d9" d="M26 127C30 116 45 109 58 110C44 114 37 118 31 127Q26 132 26 127Z"/>
+  <path fill="#f77d8a" d="M100 114Q119 102 135 114Q119 144 100 114Z"/>
+  <path fill="#2a132a" d="M99 110C99 98 134 97 134 110C134 118 122 125 116 125C109 125 99 117 99 110Z"/>
+  <ellipse cx="111" cy="106.8" rx="5.7" ry="2.7" fill="#bd7788" transform="rotate(-9 111 107)"/>
+  <g fill="#fb8396">
+    <ellipse cx="60" cy="139" rx="17" ry="7"/><ellipse cx="184" cy="137" rx="17" ry="7"/>
+  </g>
+  <g transform="rotate(13 143 153)">
+    <ellipse cx="143" cy="153" rx="14.5" ry="17" fill="#35132a"/>
+    <path fill="#f9627e" d="M132 159Q139 151 154 161Q144 175 132 159Z"/>
+  </g>
+</svg>

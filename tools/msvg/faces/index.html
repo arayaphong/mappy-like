@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ใบหน้าโกโร่ · A–D</title>
+<style>
+* { box-sizing: border-box }
+:root {
+  --ink: #372435;
+  --paper: #fffaed;
+  --rule: #dfd4c2;
+  color: var(--ink);
+  background: #f3ebdc;
+  font: 16px/1.45 "Noto Sans Thai", system-ui, sans-serif;
+}
+body, h1, p { margin: 0 }
+main { width: min(920px, 96%); margin: 0 auto; padding: clamp(18px, 3vw, 32px) 0 }
+header, footer { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+header { margin: 0 1% clamp(14px, 2vw, 22px) }
+h1 { font-size: clamp(22px, 3.4vw, 32px); font-weight: 750 }
+p { font-size: clamp(12px, 2vw, 15px); color: #705e62 }
+a, button { font: inherit; cursor: pointer; color: inherit }
+a {
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: clamp(13px, 2vw, 15px);
+  white-space: nowrap;
+  border-radius: 100px;
+  padding: 11px clamp(13px, 2.2vw, 22px);
+}
+a:hover { background: #55374e }
+button { border: 0; background: transparent; padding: 0 }
+:focus-visible { outline: 3px solid #29719c; outline-offset: 2px }
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+}
+.grid button {
+  position: relative;
+  background: var(--paper);
+  padding: 5% 6%;
+  cursor: zoom-in;
+}
+.grid button:focus-visible { outline-offset: -4px }
+img { display: block; width: 100%; aspect-ratio: 6 / 5; object-fit: contain }
+.grid span {
+  position: absolute;
+  top: 5%;
+  left: 5%;
+  font: 750 clamp(15px, 2.5vw, 24px)/1 system-ui, sans-serif;
+}
+dialog {
+  width: min(94vw, 840px);
+  max-width: none;
+  border: 0;
+  padding: clamp(12px, 3vw, 30px);
+  border-radius: 16px;
+  background: var(--paper);
+  color: inherit;
+}
+dialog::backdrop { background: rgb(35 22 33 / .75) }
+dialog img { max-height: 70dvh }
+footer { border-top: 1px solid var(--rule); padding-top: 14px; margin-top: 10px }
+footer button { min-height: 44px; padding: 0 14px }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>ใบหน้าโกโร่</h1><p>แตะภาพเพื่อขยายและโหลด SVG</p></div>
+    <a href="./Goro-faces.zip" download>โหลดทั้งชุด ↓</a>
+  </header>
+  <div class="grid">
+    <button aria-label="ขยายแบบ A"><span>A</span><img src="A.svg" alt=""></button>
+    <button aria-label="ขยายแบบ B"><span>B</span><img src="B.svg" alt=""></button>
+    <button aria-label="ขยายแบบ C"><span>C</span><img src="C.svg" alt=""></button>
+    <button aria-label="ขยายแบบ D"><span>D</span><img src="D.svg" alt=""></button>
+  </div>
+</main>
+<dialog aria-labelledby="selection">
+  <img alt="ใบหน้าโกโร่">
+  <footer>
+    <strong id="selection"></strong>
+    <a download>โหลด SVG ↓</a>
+    <button autofocus>ปิด</button>
+  </footer>
+</dialog>
+<script>
+const dialog = document.querySelector('dialog')
+for (const button of document.querySelectorAll('.grid button')) {
+  button.onclick = () => {
+    const label = button.querySelector('span').textContent
+    const src = button.querySelector('img').src
+    dialog.querySelector('strong').textContent = 'แบบ ' + label
+    dialog.querySelector('img').src = src
+    dialog.querySelector('a').href = src
+    dialog.showModal()
+  }
+}
+dialog.querySelector('button').onclick = () => dialog.close()
+dialog.onclick = event => {
+  if (event.target !== dialog) return
+  const box = dialog.getBoundingClientRect()
+  if (event.clientX < box.left || event.clientX > box.right ||
+      event.clientY < box.top || event.clientY > box.bottom) dialog.close()
+}
+</script>
+</body>
+</html>

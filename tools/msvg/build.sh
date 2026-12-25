@@ -6,3 +6,8 @@ mkdir -p "$dest"
 cp ../../assets/sprites/{balloon_red,balloon_goro,bell,microwave}.png "$dest"
 cp index.html preview.mjs *.svg "$dest"
 zip -qj -FS "$dest/Mappy-Motion.zip" *.svg
+
+# Keep the alternate face designs separate from the animated collection.
+mkdir -p "$dest/faces"
+cp faces/{index.html,A.svg,B.svg,C.svg,D.svg} "$dest/faces"
+zip -qj -FS "$dest/faces/Goro-faces.zip" faces/{A,B,C,D}.svg

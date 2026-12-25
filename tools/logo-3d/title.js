@@ -29,14 +29,14 @@ scene.background=null
 Object.assign(camera,{left:-109/scale,right:115/scale,top:91/scale,bottom:-197/scale,near:1,far:150})
 camera.position.z=80
 camera.updateProjectionMatrix()
-// The sign comes to rest at the origin. A single fixed source just below
-// and left of it projects a longer upward shadow while the sign is high.
+// The light stays at a fixed depth in world space while the sign moves.
 const lamp=new PointLight(0xfff4e5, 5100)
-lamp.position.set(-9,-5,46)
+const defaultLight={x:-9,y:-5}
+lamp.position.z=46
 lamp.castShadow=true
 lamp.shadow.mapSize.set(512,512)
 lamp.shadow.camera.near=2
-lamp.shadow.camera.far=100
+lamp.shadow.camera.far=150
 lamp.shadow.camera.updateProjectionMatrix()
 lamp.shadow.normalBias=.035
 lamp.shadow.bias=-.00025
@@ -91,11 +91,50 @@ $('seek').oninput=()=>{
   elapsed=Number($('seek').value)*end/1000
   stop();draw()
 }
-$('again').onclick=$('screen').onclick=()=>play(0)
+const screen=$('screen'), marker=$('marker')
+function showMarker(visible){
+  marker.toggleAttribute('hidden',!visible)
+  $('toggle').textContent=visible?'ซ่อนจุดไฟ':'แสดงจุดไฟ'
+}
+function placeLight(x,y){
+  lamp.position.set(x,y,lamp.position.z)
+  const u=(x-camera.left)/(camera.right-camera.left)
+  const v=(camera.top-y)/(camera.top-camera.bottom)
+  marker.style.left=u*100+'%'
+  marker.style.top=v*100+'%'
+  $('coords').value='X '+Math.min(width-1,Math.floor(u*width))+'   Y '+Math.min(height-1,Math.floor(v*height))
+  showMarker(true)
+  // Restore the resting pose for editing when the sign has left the screen.
+  if(elapsed>=end){
+    elapsed=settle
+    speed=1
+    stop()
+  }
+  lastY=undefined
+  draw()
+}
+function positionFromPointer(e){
+  const rect=screen.getBoundingClientRect()
+  const u=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width))
+  const v=Math.max(0,Math.min(1,(e.clientY-rect.top)/rect.height))
+  placeLight(camera.left+u*(camera.right-camera.left),camera.top-v*(camera.top-camera.bottom))
+}
+screen.onpointerdown=e=>{
+  if(!e.isPrimary || e.button!==0) return
+  screen.setPointerCapture(e.pointerId)
+  positionFromPointer(e)
+}
+screen.onpointermove=e=>{
+  if(screen.hasPointerCapture(e.pointerId)) positionFromPointer(e)
+}
+$('toggle').onclick=()=>showMarker(marker.hasAttribute('hidden'))
+$('reset').onclick=()=>placeLight(defaultLight.x,defaultLight.y)
+$('again').onclick=()=>play(0)
 $('pause').onclick=()=>{
   if(playing) stop()
   else if(elapsed>=end) play(enter,.25)
   else play(elapsed,speed)
 }
 document.addEventListener('visibilitychange',()=>{previous=0})
+placeLight(defaultLight.x,defaultLight.y)
 play(0)

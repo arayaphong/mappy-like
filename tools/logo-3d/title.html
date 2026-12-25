@@ -6,13 +6,19 @@
 <style>
 *{box-sizing:border-box}body{background:#0a0d15;color:#f7f7ff;font:16px/1.55 system-ui,sans-serif;margin:0}
 main{min-height:100svh;display:flex;align-items:center;justify-content:center;gap:clamp(28px,5vw,86px);padding:20px}
-#screen{width:min(54vw,70vh,616px);aspect-ratio:224/288;background:black;position:relative;box-shadow:0 0 0 1px #262a39;cursor:pointer}
+#screen{width:min(54vw,70vh,616px);aspect-ratio:224/288;background:black;position:relative;box-shadow:0 0 0 1px #262a39;cursor:crosshair;touch-action:none;user-select:none}
 canvas{width:100%;height:100%;position:absolute;inset:0;image-rendering:pixelated}
-section{width:min(34vw,340px)}
+#marker{position:absolute;width:21px;height:21px;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 0 1px #000);color:#ffe566}
+#marker[hidden]{display:none}
+section{width:min(35vw,350px)}
+#coords{color:#ffe566}
+#lightTools{margin:12px 0 18px;display:flex;gap:10px}
+#lightTools button{background:#151c2a;color:#e2e7fa;font-weight:400;font-size:14px;padding:8px 4px}
+#lightTools button:hover,button:hover{filter:brightness(1.25)}
 small,output{color:#94f1d6;font:bold 13px monospace;letter-spacing:1px}
 h1{margin:6px 0;font-size:30px}p{margin:0 0 26px;color:#aab0c4}
 button{background:#1e2638;border:0;border-radius:9px;color:white;font:inherit;cursor:pointer;padding:10px 14px;flex:1}
-button:first-child{background:#93f5d7;color:#0a1a20;font-weight:bold}
+#again{background:#93f5d7;color:#0a1a20;font-weight:bold}
 nav,label{display:flex;gap:10px;align-items:center;justify-content:space-between}
 input{width:100%;margin:12px 0 22px;accent-color:#93f5d7}
 label{border-top:1px solid #30374a;padding-top:18px}
@@ -21,17 +27,30 @@ main{flex-direction:column;padding:12px;gap:14px}
 #screen{width:min(94vw,48svh)}
 section{width:min(94vw,420px)}
 h1{font-size:20px;display:inline;margin-left:12px}p{margin:4px 0 10px;font-size:14px}
-label{padding-top:8px}input{margin:8px 0 10px}
+#lightTools{margin:6px 0 10px}label{padding-top:8px}input{margin:8px 0 10px}
 }
 </style>
 <main>
-<div id="screen"><canvas id="view"></canvas><canvas width="224" height="288" id="hud"></canvas></div>
+<div id="screen"><canvas id="view"></canvas><canvas width="224" height="288" id="hud"></canvas>
+<svg id="marker" hidden aria-hidden="true" viewBox="0 0 24 24">
+  <g fill="none" stroke="#101019" stroke-width="4">
+    <circle cx="12" cy="12" r="7"/>
+    <path d="M12 1V6M12 18V23M1 12H6M18 12H23"/>
+  </g>
+  <g fill="none" stroke="currentColor" stroke-width="1.8">
+    <circle cx="12" cy="12" r="7"/>
+    <path d="M12 1V6M12 18V23M1 12H6M18 12H23"/>
+  </g>
+  <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="#101019"/>
+</svg></div>
 <section><small>018 / MAPPY</small><h1>หน้าไตเติล</h1>
-<p>โลโก้หยุดพักแล้วเลื่อนลงจนพ้นขอบล่าง<br>แตะภาพเพื่อเล่นซ้ำ</p>
+<p>แตะหรือลากบนภาพเพื่อย้ายจุดไฟ</p>
+<label>ตำแหน่งไฟ <output id="coords"></output></label>
+<div id="lightTools"><button id="toggle" aria-controls="marker">ซ่อนจุดไฟ</button><button id="reset">คืนตำแหน่งเดิม</button></div>
 <label for="seek">ตำแหน่งเวลา <output id="time"></output></label>
 <input type="range" id="seek" min="0" max="1000" value="0">
 <nav><button id="again">↻ เล่นซ้ำ</button><button id="pause">หยุดชั่วคราว</button></nav>
 </section></main>
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
-<script type="module" src="title.js?v=6"></script>
+<script type="module" src="title.js?v=7"></script>
 </html>

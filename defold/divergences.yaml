@@ -634,3 +634,27 @@ divergences:
     other: >-
       สร้างภาพย่อยทุก 8.25 มิลลิวินาทีจากแอนิเมชัน SVG ตอนบิลด์ เลือกภาพตามเวลาที่วาด
       คงท่าระฆังเมื่อหล่นและแยกป้ายคะแนนเป็นภาพนิ่ง วาดลงภาพ 224×288 ก่อนใส่สแกนไลน์
+
+  - id: D038
+    date: 2026-12-25
+    title: ใช้ SVG023–025 สำหรับคะแนนของสะสม ตัวคูณ และคะแนน Power Door
+    why: เปลี่ยนป้ายคะแนนเป็นตัวเลขโค้งมนตามแบบที่เลือก โดยรักษาตำแหน่ง การต่อเลข และจังหวะสีเดิม
+    files:
+      - tools/house-svg/scores/
+      - tools/house-svg/build.mjs
+      - tools/defold/sync-assets.py
+    still:
+      - howto-2800
+      - howto-3100
+      - demo-3526
+      - door-opening-3528
+      - door-closing-1407
+      - bell-drop-1660
+      - item-score-2618
+      - item-score-2825
+      - item-score-3015
+      - wave-score-4485
+    test: tests/check_defold_house.py
+    other: >-
+      วาด SVG ภาพนิ่งลงแอตลาส 56 ช่อง ขนาดช่องละ 16×16 พิกเซลตอนบิลด์
+      Lua เลือกช่องสีของตัวคูณและคะแนน Power Door ทุก 4 ขั้นจำลองตามเดิม

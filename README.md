@@ -52,6 +52,6 @@ tools/defold/bundle.sh wasm-web
 - [เป้าหมายและลำดับงาน](docs/roadmap.md)
 - [การทดสอบและบันทึกการเปลี่ยนพฤติกรรม](docs/defold-divergences.md)
 - [คลังความรู้](knowledge/README.md)
-- [ต้นแบบภาพ SVG](tools/house-svg/README.md)
+- [คฤหาสน์ ของสะสม และป้ายคะแนน SVG](tools/house-svg/README.md)
 - [ลูกโป่ง ระฆัง ป้ายคะแนน และคลื่น Power Door ใน Defold](tools/msvg/README.md)
 - [กติกาการทำงาน](AGENTS.md) และ [บันทึกส่งต่องาน](handoff.md)

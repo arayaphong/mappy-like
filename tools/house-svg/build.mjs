@@ -1,4 +1,4 @@
-// SVG001–007 and SVG012–017. All coordinates are in the original sheet's logical units.
+// SVG001–007, SVG012–018 and SVG023–025. All coordinates are in the original sheet's logical units.
 // Write SVGs for the gallery, or render those same shapes for the Defold atlas.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -209,6 +209,14 @@ save('bonus_stage',480,256,bonusStage());
 
 if (atlas) {
   const { Resvg } = await import('@resvg/resvg-js');
+  // The score sheets already contain every colour in the order selected by Lua.
+  for (const [name, file] of Object.entries({
+    item_scores: 'SVG023-item_scores.svg',
+    multipliers: 'SVG024-multipliers.svg',
+    wave_scores: 'SVG025-wave_scores.svg',
+  })) {
+    sheets['sprites/' + name] = readFileSync(new URL('scores/' + file, import.meta.url));
+  }
   for (const [name, svg] of Object.entries(sheets)) {
     const image = new Resvg(svg, {font: {loadSystemFonts:false}}).render();
     sheets[name] = image.asPng().toString('base64');

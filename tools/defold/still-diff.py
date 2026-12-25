@@ -49,6 +49,9 @@ SAMPLE_SET = [
     ("balloon-goro", "replay-pilot-s5-bonus-goro", [2400], None),
     ("bell-drop", "replay-pilot-s5-bell", [1660], None),
     ("power-wave", None, [2253, 4260], None),
+    # D038: item pairs at x2, x3 and x4, then a complete Power Door score with Goro.
+    ("item-score", None, [2618, 2825, 3015], None),
+    ("wave-score", None, [4485], None),
     ("name-entry", "name-entry-tail", None, None),
     ("pause", "replay-wander", [1500], 0),
     ("pause", "replay-wander", [1500], 1),

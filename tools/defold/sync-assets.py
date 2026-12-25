@@ -122,10 +122,11 @@ def apply_svg_art(images):
 
     original = {"door_normal", "door_power", "door_power_open"}
     required = {key.split("/")[1] for key in images if key.startswith("house/")} - original
+    required.update(("sprites/item_scores", "sprites/multipliers", "sprites/wave_scores"))
     if set(sheets) != required:
         raise SyncError(f"Unexpected or missing SVG sheets: {sorted(set(sheets) ^ required)}")
     for name, data in sheets.items():
-        key = "house/" + name
+        key = name if name.startswith("sprites/") else "house/" + name
         sheet = Image.open(io.BytesIO(base64.b64decode(data, validate=True))).convert("RGBA")
         if sheet.size != images[key].size or not sheet.getbbox():
             raise SyncError(f"Invalid or empty SVG sheet: {key}, expected {images[key].size}")

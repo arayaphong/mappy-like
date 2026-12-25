@@ -17,6 +17,39 @@ sys.path.insert(0, str(ROOT / "tools/defold"))
 import motion_svg  # noqa: E402
 
 
+def render_svg(path):
+    png = subprocess.check_output([
+        "node", "-e", "const {Resvg} = require('@resvg/resvg-js');"
+        "process.stdout.write(new Resvg(require('fs').readFileSync(process.argv[1])).render().asPng())",
+        path,
+    ], cwd=path.parent)
+    return Image.open(io.BytesIO(png)).convert("RGBA")
+
+
+def check_scores(sheets, layout, atlas):
+    # Verify the approved files independently, including colours absent from the stills.
+    for number, name, count in ((23, "item_scores", 5), (24, "multipliers", 15), (25, "wave_scores", 36)):
+        key = "sprites/" + name
+        path = ROOT / "tools/house-svg/scores" / f"SVG{number:03}-{name}.svg"
+        expected = render_svg(path)
+        assert expected.size == (count * 16, 16)
+        rendered = io.BytesIO(base64.b64decode(sheets.pop(key)))
+        assert Image.open(rendered).convert("RGBA") == expected, key
+        entry = re.search(r'\["' + key + r'"\] = \{ x = (\d+), y = (\d+), w = (\d+), h = (\d+)', layout)
+        assert entry, key
+        x, y, w, h = map(int, entry.groups())
+        assert (w, h) == expected.size and atlas.crop((x, y, x+w, y+h)) == expected, key
+        frames = [expected.crop((i*16, 0, (i+1)*16, 16)) for i in range(count)]
+        assert all(frame.getbbox() for frame in frames), key
+        assert len({frame.tobytes() for frame in frames}) == count, key
+    # Sample one complete colour cycle from the actual Lua draw commands.
+    cycle = json.loads(subprocess.check_output(
+        ["luajit", "tools/house-svg/scores/sample.lua"], cwd=ROOT))
+    assert cycle["step"] == 16.5
+    assert cycle["badges"] == cycle["waves"] == [0] * 4 + [1] * 4 + [2] * 4
+    print("ok: SVG023–025 in the atlas, 56 distinct nonempty score frames, 66 ms per colour")
+
+
 def check_motion(layout, atlas):
     # Check the entire packed sheet, including the partial last row of the wave.
     assert atlas.size == (1024, 1024)
@@ -70,10 +103,11 @@ def main():
     neon = Image.open(io.BytesIO(base64.b64decode(sheets.pop("ui/neon")))).convert("RGBA")
     sources = {p.stem: p for p in (ROOT / "assets/house").glob("*.png")}
     sources.pop("trap_floor")
-    assert len(sheets) == 23 and set(sheets) == sources.keys() - ORIGINALS
     layout = (GENERATED / "atlas_map.lua").read_text()
     assert "house/trap_floor" not in layout
     atlas = Image.open(GENERATED / "atlas.png").convert("RGBA")
+    check_scores(sheets, layout, atlas)
+    assert len(sheets) == 23 and set(sheets) == sources.keys() - ORIGINALS
     check_motion(layout, atlas)
     entry = re.search(r'\["ui/neon"\] = \{ x = (\d+), y = (\d+), w = 224, h = 72', layout)
     assert entry and neon.size == (1344, 432)
@@ -95,12 +129,7 @@ def main():
     # Render the approved files in score order independently of the packing code.
     for i, name in enumerate(("radio", "tv", "computer", "painting", "safe")):
         path = ROOT / "tools/house-svg/items" / f"SVG{13+i:03}-{name}.svg"
-        png = subprocess.check_output([
-            "node", "-e", "const {Resvg} = require('@resvg/resvg-js');"
-            "process.stdout.write(new Resvg(require('fs').readFileSync(process.argv[1])).render().asPng())",
-            path,
-        ], cwd=path.parent)
-        expected = Image.open(io.BytesIO(png)).convert("RGBA")
+        expected = render_svg(path)
         left = x + i * 16
         assert atlas.crop((left, y, left+16, y+16)) == expected, name
     print("ok: SVG013–017 in score order, 16x16 each")

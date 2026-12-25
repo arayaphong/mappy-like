@@ -16,7 +16,7 @@ const Y = [[0,10],[3.3,10],[5,6.5],[6.7,10],[10,10],[6.5,3.8],[6.5,0],[3.5,0],[3
 const triangle = [[4,4.1],[5.1,8],[6.1,4.1]]
 const slot = [[3,5.3],[5,5.3],[5.6,5.9],[5.6,7],[5,7.6],[3,7.6]]
 const colors = [0xff234d,0xff850d,0xffdc1a,0x0bf2a0,0x2686ff]
-const faces=[], rims=[], lamps=[]
+const faces=[], rims=[]
 const metal = (color,metalness,roughness) => new T.MeshStandardMaterial({color,metalness,roughness})
 const casing=metal(0x414765,.65,.29), silver=metal(0xbecdea,.65,.22), trim=metal(0x10142b,.42,.29)
 const points = list => list.map(([x,y])=>new T.Vector2(x+.14*(y-5),y-5))
@@ -44,13 +44,10 @@ const points = list => list.map(([x,y])=>new T.Vector2(x+.14*(y-5),y-5))
   plate('Chrome',.12,.24,.34,silver)
   plate('Gasket',.54,.17,.20,trim)
   plate('Lens',.99,.25,.14,face)
-  // Local light on the wall behind each glowing letter.
-  const lamp=new T.PointLight(colors[i],0,11,2)
-  lamp.position.set(letter.position.x+4.5,0,-2.1)
-  lamps.push(lamp);scene.add(lamp)
 })
-const wall=new T.Mesh(new T.PlaneGeometry(250,140),metal(0x212846,.08,.8))
-wall.position.z=-4.4;wall.receiveShadow=true;scene.add(wall)
+scene.background=new T.Color(0x000000)
+const wall=new T.Mesh(new T.PlaneGeometry(250,140),new T.ShadowMaterial({color:0x888888}))
+wall.position.z=-3.25;wall.receiveShadow=true;scene.add(wall)
 scene.add(new T.HemisphereLight(0xddeaff,0x9676ff,.63))
 const key=new T.DirectionalLight(0xfff4dd,2.45)
 key.castShadow=true
@@ -65,8 +62,7 @@ scene.add(glint)
 const fill=new T.DirectionalLight(0x7495ff,1.1)
 fill.position.set(2,-3,-1);scene.add(fill)
 const inputs=Array.from(document.querySelectorAll('input'))
-const halo=$('halo'), ctx=halo.getContext('2d')
-let height=29, running=false, lit=true, pending=false, start=0
+let height=20, running=false, lit=true, pending=false, start=0
 function render(time){
   pending=false
   if(running) $('light').value=Math.round(60*Math.sin((time-start)*.0009))
@@ -81,11 +77,8 @@ function render(time){
   faces.forEach((face,i)=>{
     face.emissiveIntensity=glow*.85
     rims[i].emissiveIntensity=glow*2.3
-    lamps[i].intensity=glow*165
   })
   renderer.render(scene,camera)
-  halo.style.opacity=glow*.78
-  if(glow) ctx.drawImage(renderer.domElement,0,0,halo.width,halo.height)
   if(running) schedule()
 }
 function schedule(){if(!pending){pending=true;requestAnimationFrame(render)}}
@@ -93,8 +86,7 @@ new ResizeObserver(()=>{
   const w=$('stage').clientWidth,h=$('stage').clientHeight
   renderer.setPixelRatio(Math.min(2,devicePixelRatio))
   renderer.setSize(w,h,false)
-  halo.width=Math.round(w/2);halo.height=Math.round(h/2)
-  const half=29.8
+  const half=30.6
   Object.assign(camera,{left:-half,right:half,top:half*h/w,bottom:-half*h/w,near:1,far:200})
   camera.updateProjectionMatrix()
   schedule()
@@ -115,7 +107,7 @@ switchOn(true)
 $('shine').onclick=()=>switchOn(!lit)
 $('auto').onclick=()=>sweep(!running)
 $('reset').onclick=()=>{
-  height=29
+  height=20
   inputs.forEach(input=>input.value=input.defaultValue)
   sweep(false);switchOn(true)
 }

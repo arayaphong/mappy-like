@@ -14,9 +14,8 @@ h1{margin:3px 0;font-size:clamp(20px,3vw,32px)}
 button{color:#e3e5ff;background:#1b2132;border:1px solid #323951;border-radius:8px;padding:9px 15px;font:inherit;cursor:pointer}
 button[aria-pressed=true],#save{background:#89f7d8;color:#041917;border-color:transparent}
 button:hover{filter:brightness(1.25)}
-#stage{position:relative;aspect-ratio:2.65;background:#0f1224;border-radius:16px;overflow:hidden;touch-action:none;cursor:crosshair}
+#stage{position:relative;aspect-ratio:2.65;background:#000;border-radius:16px;overflow:hidden;touch-action:none;cursor:crosshair}
 canvas{width:100%;height:100%;display:block}
-#halo{position:absolute;inset:0;filter:blur(13px);mix-blend-mode:screen;pointer-events:none}
 .row{padding:18px 0;border-bottom:1px solid #262936;flex-wrap:wrap}
 p,footer{font-size:14px;color:#aeb6ce;margin:0}
 section{display:grid;grid-template-columns:repeat(3,1fr);gap:4%;margin:22px 0}
@@ -26,8 +25,8 @@ footer{border-top:1px solid #262936;padding-top:15px}
 </style>
 <main>
 <header><div><small>018 / MAPPY</small><h1>ป้ายไฟ 3 มิติ</h1></div><button id="save">ดาวน์โหลด GLB ↓</button></header>
-<div id="stage"><canvas id="view"></canvas><canvas id="halo"></canvas></div>
-<div class="row"><p>ลากบนป้ายเพื่อย้ายไฟและดูเงาบนผนัง</p><nav>
+<div id="stage"><canvas id="view"></canvas></div>
+<div class="row"><p>ลากบนป้ายเพื่อย้ายไฟและดูเงาบนพื้นดำ</p><nav>
 <button id="auto" aria-pressed="false">กวาดแสง</button><button id="shine" aria-pressed="true">เปิดไฟป้าย</button><button id="reset">คืนค่า</button>
 </nav></div>
 <section>
@@ -38,5 +37,5 @@ footer{border-top:1px solid #262936;padding-top:15px}
 <footer>ตัวอย่างโมเดลก่อนนำเข้า Defold <span>WEBGL · 3D</span></footer>
 </main>
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
-<script type="module" src="./sign.js"></script>
+<script type="module" src="./sign.js?v=2"></script>
 </html>

@@ -22,7 +22,7 @@ end
 -- Keep private storage out of serialized commands. Each window list owns its pool.
 local pools = setmetatable({}, { __mode = "k" })
 
-function M.image_cmd(list)
+local function borrow(list)
 	local pool = pools[list]
 	local cmd
 	if pool then
@@ -35,10 +35,17 @@ function M.image_cmd(list)
 	else
 		cmd = {}
 	end
+	return cmd
+end
+
+function M.image_cmd(list)
+	local cmd = borrow(list)
 	cmd.image = ""
 	cmd.frame_index, cmd.frame_w, cmd.src_h, cmd.src_y = 0, 0, 0, 0
 	cmd.rel_x, cmd.rel_y, cmd.rel_w, cmd.rel_h = 0, 0, 0, 0
 	cmd.flip_h, cmd.flip_v = false, false
+	-- Only the renderer samples animation time. Replays keep their original poses.
+	cmd.motion_sec, cmd.motion_held = nil, nil
 	return cmd
 end
 
@@ -48,8 +55,10 @@ function M.rect_cmd()
 end
 
 -- TextDrawCmd: UTF-8 text in the game font, left/top edge as fractions of the picture.
-function M.text_cmd(text, rel_x, rel_y, color)
-	return { text = text or "", rel_x = rel_x or 0.0, rel_y = rel_y or 0.0, color = color or M.rgb() }
+function M.text_cmd(text, rel_x, rel_y, color, layer)
+	local cmd = borrow(layer)
+	cmd.text, cmd.rel_x, cmd.rel_y, cmd.color = text or "", rel_x or 0.0, rel_y or 0.0, color or M.rgb()
+	return cmd
 end
 
 -- TrampolineDrawCmd: dip in [-1, +1] (0 flat, +1 deepest, -2/3 rebound).
@@ -90,12 +99,16 @@ end
 function M.reusable_draw_list()
 	local list = M.frame_draw_list()
 	pools[list] = { used = 0 }
+	pools[list.fg_texts] = { used = 0 }
 	return list
 end
 
 function M.clear(list)
 	local pool = pools[list]
-	if pool then pool.used = 0 end
+	if pool then
+		pool.used = 0
+		pools[list.fg_texts].used = 0
+	end
 	for _, name in ipairs(M.LAYERS) do
 		if pool then
 			local layer = list[name]

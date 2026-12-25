@@ -276,6 +276,60 @@ local function check_refresh()
 end
 check_refresh()
 
+-- D037: render the half-step between two poses and wrap across rows and cycles.
+local function check_motion_art()
+	local atlas = require "generated.atlas_map"
+	local dt = require("mappy.core.constants").kSimStepSec
+	local r, mesh, list = Renderer.new(URLS), {}, dc.reusable_draw_list()
+	local function cell(name, w, h, i, fraction, moving)
+		local cmd = list.sprites[1]
+		local sheet = atlas.images[name]
+		local cols = sheet.w / w
+		local x = sheet.x + i % cols * w
+		local y = sheet.y + math.floor(i / cols) * h
+		draw(r, mesh, list, fraction)
+		local uv = mesh.actors.texcoord0
+		assert(uv[1] * atlas.width == x + (cmd.flip_h and w or 0), name .. " left")
+		assert(uv[3] * atlas.width == x + (cmd.flip_h and 0 or w), name .. " right")
+		assert((1 - uv[2]) * atlas.height == y and (1 - uv[6]) * atlas.height == y + h, name .. " row")
+		assert(r.batches.actors.count == 6 and r.interpolating == moving, name .. " refresh")
+	end
+	local function loop(name, w, h, count, flip)
+		local cmd = dc.image_cmd(list)
+		list.sprites[1] = cmd
+		cmd.image, cmd.frame_w, cmd.flip_h = name, w, flip
+		local sheet = atlas.images[name]
+		assert(sheet.frames == count and math.abs(sheet.period - count * dt / 2) < 1e-9)
+		cmd.motion_sec = 8 * dt
+		cell(name, w, h, 15, 0.5, true)
+		cell(name, w, h, 16, 1, true)
+		cmd.motion_sec = sheet.period
+		cell(name, w, h, count - 1, 0.5, true)
+		cell(name, w, h, 0, 1, true)
+		dc.clear(list)
+	end
+	loop("sprites/balloon_red", 16, 16, 160, false)
+	loop("sprites/balloon_goro", 32, 32, 160, false)
+	loop("sprites/microwave", 16, 32, 168, true)
+	loop("sprites/bell", 16, 16, 240, false)
+
+	local bell = require("mappy.world.bell").new({ wx = 96, uy = 32 })
+	for _ = 1, 11 do bell:step(10, 200) end
+	bell:step(94, 44)
+	bell:step(94, 44)
+	bell:emit_draw(list, require("mappy.world.camera").new())
+	assert(bell:state() == "falling")
+	cell("sprites/bell", 16, 16, 20, 0, false)
+	cell("sprites/bell", 16, 16, 20, 1, false)
+	dc.clear(list)
+	local score = dc.image_cmd(list)
+	score.image, score.frame_index, score.frame_w = "sprites/bell", 2, 16
+	assert(not score.motion_sec and not score.motion_held)
+	list.sprites[1] = score
+	cell("sprites/score_1000", 16, 16, 0, 0.5, false)
+end
+check_motion_art()
+
 -- D014: a reused slot must forget crop/flip information, while other pictures
 -- and standalone commands stay independent. Clearing twice is common in scenes.
 local function check_storage()
@@ -295,6 +349,17 @@ local function check_storage()
 	local reused = dc.image_cmd(a)
 	assert(reused == slot and other.image == "other")
 	for key, value in pairs(dc.image_cmd()) do assert(reused[key] == value, key) end
+	local hud = require "mappy.core.hud"
+	local color = dc.rgb(14, 28, 42)
+	hud.put_grid_text(a.fg_texts, 3, 4, color, "ABC")
+	local label = a.fg_texts[1]
+	local snapshot = dc.frame_draw_list()
+	hud.put_grid_text(snapshot.fg_texts, 3, 4, color, "ABC")
+	dc.clear(a)
+	hud.put_stage_text(a.fg_texts, 4, 5, color, "∞")
+	assert(a.fg_texts[1] == label and label.text == "∞" and label ~= reused)
+	assert(snapshot.fg_texts[1].text == "ABC", "repaint must not mutate the captured HUD")
+	dc.clear(a)
 	local r, mesh = Renderer.new(URLS), {}
 	a.fg_texts[1] = dc.text_cmd("LONG TEXT")
 	draw(r, mesh, a, 1)

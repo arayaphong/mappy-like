@@ -137,7 +137,8 @@ local function warn_once(self, key)
 end
 
 -- Keep the original per-panel draw commands for replays. No trap texture is packed.
-local colors = require("mappy.core.constants").colors
+local constants = require "mappy.core.constants"
+local colors = constants.colors
 local trap_fill = {
 	colors.kGreen, colors.kBlue, colors.kYellow, colors.kRed,
 	colors.kBlue, colors.kRed, colors.kGreen, colors.kIceWhite,
@@ -185,6 +186,19 @@ local function neon_sign(self, cmd, mask)
 	end
 end
 
+-- Sample the same simulation interval as doors, including intermediate refreshes.
+-- Keep the draw command untouched so seeking and pausing use the same pose.
+local function motion_cell(self, img, cmd)
+	local t = cmd.motion_sec
+	if not cmd.motion_held then
+		self.interpolating = true
+		t = t + self.motion_offset
+	end
+	local index = math.floor(t * img.frames / img.period + 0.5) % img.frames
+	local cols = img.w / cmd.frame_w
+	return index % cols * cmd.frame_w, math.floor(index / cols) * img.frame_h
+end
+
 function Renderer:images(cmds)
 	for _, cmd in ipairs(cmds) do
 		local img = atlas.images[cmd.image]
@@ -203,6 +217,16 @@ function Renderer:images(cmds)
 			local src_w = (frame_w > 0) and frame_w or img.w
 			local src_h = ((cmd.src_h or 0) > 0) and cmd.src_h or (img.h - src_y)
 			local src_x = (frame_w > 0) and ((cmd.frame_index or 0) * frame_w) or 0
+			if img.frames then
+				if cmd.image == "sprites/bell" and cmd.frame_index == 2 then
+					-- The score used to share the bell strip. It never swings.
+					img = atlas.images["sprites/score_1000"]
+					src_x, src_h = 0, img.h
+				else
+					src_x, src_y = motion_cell(self, img, cmd)
+					src_h = img.frame_h
+				end
+			end
 			local rel_w = ((cmd.rel_w or 0) > 0) and cmd.rel_w or (src_w / REF_W)
 			local rel_h = ((cmd.rel_h or 0) > 0) and cmd.rel_h or (src_h / REF_H)
 			local x0 = lround(cmd.rel_x * REF_W)
@@ -240,13 +264,20 @@ local function put_label(pool, layer, ch, x, y, c)
 	end
 end
 
+-- Motion can redraw the same labels between simulation steps. Share the iterator
+-- instead of allocating a new gmatch closure for each string on every refresh.
+local function next_glyph(text, pos)
+	local first, last = text:find("[^\128-\191][\128-\191]*", pos + 1)
+	if first then return last, text:sub(first, last) end
+end
+
 function Renderer:texts(layer, cmds)
 	local pool = self.labels[layer]
 	local previous = pool.used or 0
 	pool.used = 0
 	for _, cmd in ipairs(cmds) do
 		local x, y = lround(cmd.rel_x * REF_W), lround(cmd.rel_y * REF_H)
-		for ch in cmd.text:gmatch("[^\128-\191][\128-\191]*") do
+		for _, ch in next_glyph, cmd.text, 0 do
 			if ch == "─" then
 				-- Keep adjacent header rules continuous across label cells.
 				local c, w = cmd.color, atlas.white
@@ -427,8 +458,9 @@ end
 function Renderer:frame(draw, fraction)
 	self:begin()
 	Renderer.shown.neon = nil
-	self:images(draw.bg_images or {})
 	self.interpolating = false
+	self.motion_offset = ((fraction or 1) - 1) * constants.kSimStepSec
+	self:images(draw.bg_images or {})
 	self:doors(draw.bg_doors or {}, fraction or 1)
 	self:trampolines(draw.bg_trampolines or {}, fraction or 1)
 	self:texts("bg_text", draw.bg_texts or {})

@@ -71,7 +71,7 @@ function Bell:wx() return self.wx_ end
 function Bell:uy() return self.uy_ end
 function Bell:picture() return self.picture_ end
 
-function Bell:emit_draw(out, cam)
+function Bell:emit_draw(out, cam, paused)
 	if self.state_ == "gone" then
 		return
 	end
@@ -82,6 +82,8 @@ function Bell:emit_draw(out, cam)
 	local cmd = draw_commands.image_cmd(out)
 	cmd.image = "sprites/bell"
 	cmd.frame_index = self.picture_
+	cmd.motion_sec = (self.picture_ * kSwingSteps + math.max(0, self.swing_steps_)) * constants.kSimStepSec
+	cmd.motion_held = paused or self.state_ ~= "hanging" or self.swing_steps_ < 0
 	cmd.frame_w = 16
 	cmd.rel_x = sx / kRefW
 	cmd.rel_y = cam.to_rel_y(self.uy_)

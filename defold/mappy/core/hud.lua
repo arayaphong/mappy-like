@@ -87,11 +87,11 @@ function M.bonus_life_line(index)
 end
 
 function M.put_grid_text(dst, col, row, color, text)
-	dst[#dst + 1] = dc.text_cmd(text, col / kGridCols, row / kGridRows, color)
+	dst[#dst + 1] = dc.text_cmd(text, col / kGridCols, row / kGridRows, color, dst)
 end
 
 function M.put_stage_text(dst, col, row, color, text)
-	dst[#dst + 1] = dc.text_cmd(text, (col + constants.kStageTextOffsetCells) / kGridCols, row / kGridRows, color)
+	dst[#dst + 1] = dc.text_cmd(text, (col + constants.kStageTextOffsetCells) / kGridCols, row / kGridRows, color, dst)
 end
 
 local function hud_image(out, image, x)

@@ -279,8 +279,8 @@ function M.update(self, dt)
 	end
 	if self.gamepad then self.gamepad:update() end
 	local keys = game_frame(self, dt)
-	-- Reuse the draw list between simulation steps. A door or trampoline can still
-	-- change on each display refresh. Pause keeps the same fraction of a step.
+	-- Reuse the draw list between simulation steps. Doors, trampolines and animated art
+	-- can still change on each display refresh. Pause keeps the same fraction of a step.
 	local menu = self.pause_menu:is_open() and self.pause_menu:selected() or nil
 	local changed = self.redraw or menu ~= self.drawn_menu
 	if changed then

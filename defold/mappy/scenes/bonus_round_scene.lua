@@ -863,9 +863,10 @@ function BonusRoundScene:advance_phase(remaining)
 	return remaining
 end
 
-local function sprite(out, image, frame_index, frame_w, x, y)
+local function sprite(out, image, frame_index, frame_w, x, y, motion_sec)
 	local cmd = dc.image_cmd(out)
 	cmd.image = image
+	cmd.motion_sec = motion_sec
 	cmd.frame_index = frame_index
 	cmd.frame_w = frame_w
 	cmd.rel_x = x / kRefW
@@ -885,8 +886,8 @@ function BonusRoundScene:emit_tally(out)
 		return
 	end
 	if t == kTallyClearStep then
-		sprite(out, "sprites/balloon_red", 0, 16, 43.0, 82.0)
-		sprite(out, "sprites/balloon_goro", 0, 32, 31.0, 112.0)
+		sprite(out, "sprites/balloon_red", 0, 16, 43.0, 82.0, self.phase_sec_)
+		sprite(out, "sprites/balloon_goro", 0, 32, 31.0, 112.0, self.phase_sec_)
 		return
 	end
 	local red, goro_count, total = self.red_popped_, self.goro_count_, self.total_bonus_pts_
@@ -894,7 +895,7 @@ function BonusRoundScene:emit_tally(out)
 		put_stage_text(f, 10, 6, c.kPink, "EARNINGS")
 	end
 	if t >= kTallyRedIconStep then
-		sprite(out, "sprites/balloon_red", 0, 16, 43.0, 82.0)
+		sprite(out, "sprites/balloon_red", 0, 16, 43.0, 82.0, self.phase_sec_)
 		put_stage_text(f, 7, 11, c.kIceWhite, " 200 " .. times)
 	end
 	if t >= kTallyRedCountStep then
@@ -912,7 +913,7 @@ function BonusRoundScene:emit_tally(out)
 		put_stage_text(f, 20, 11, c.kRed, digit(hundreds % 10) .. "00")
 	end
 	if t >= kTallyGoroIconStep then
-		sprite(out, "sprites/balloon_goro", 0, 32, 31.0, 112.0)
+		sprite(out, "sprites/balloon_goro", 0, 32, 31.0, 112.0, self.phase_sec_)
 	end
 	if t >= kTallyGoroLineStep then
 		put_stage_text(f, 7, 16, c.kIceWhite, " 2000 " .. times)
@@ -1022,7 +1023,7 @@ function BonusRoundScene:collect_draw_commands(out)
 			put_stage_text(f, 10, 16, c.kIceWhite, "STING")
 		end
 		if t + kTimeEpsilon >= kIntroStingIconSec then
-			sprite(out, "sprites/balloon_red", 0, 16, 126.0, 124.0)
+			sprite(out, "sprites/balloon_red", 0, 16, 126.0, 124.0, t - kIntroStingIconSec)
 		end
 		if text_on and t + kTimeEpsilon >= kIntroStingTailSec then
 			put_stage_text(f, 18, 16, c.kIceWhite, "S")
@@ -1103,6 +1104,8 @@ function BonusRoundScene:collect_draw_commands(out)
 		end
 	end
 
+	-- A continuous clock through the countdown, play and Goro's reveal.
+	local motion_sec = self.scene_sec_ - kIntroTotalSec - kPreStartSec
 	local bob_sec = max(0.0, self.play_elapsed_sec_ - kSimStepSec)
 	local bob = band(floor(bob_sec / kBalloonBobIntervalSec + 1e-6), 1)
 	for _, b in ipairs(self.balloons_) do
@@ -1113,6 +1116,7 @@ function BonusRoundScene:collect_draw_commands(out)
 				local cmd = dc.image_cmd(out)
 				cmd.image = b.is_goro and "sprites/balloon_goro" or "sprites/balloon_red"
 				cmd.frame_index = b.is_goro and bob or bxor(bob, b.first_frame)
+				cmd.motion_sec = motion_sec + b.first_frame * kBalloonBobIntervalSec
 				cmd.frame_w = b.is_goro and 32 or 16
 				cmd.rel_x = sx / kRefW
 				cmd.rel_y = Camera.to_rel_y(b.uy)

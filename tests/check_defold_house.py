@@ -1,10 +1,11 @@
-"""Verify house sheets and collectible frames in the built atlas, including frames outside still captures."""
+"""Verify artwork in the built atlas, including frames outside still captures."""
 import base64
 import io
 import json
 import re
 import struct
 import subprocess
+import sys
 from pathlib import Path
 
 from PIL import Image
@@ -12,6 +13,28 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 GENERATED = ROOT / "defold/generated"
 ORIGINALS = {"door_normal", "door_power", "door_power_open"}
+sys.path.insert(0, str(ROOT / "tools/defold"))
+import motion_svg  # noqa: E402
+
+
+def check_motion(layout, atlas):
+    # Check the entire packed sheet, including the partial last row of the wave.
+    assert atlas.size == (1024, 1024)
+    for name, (sheet, count, period) in motion_svg.render().items():
+        entry = re.search(r'\["' + re.escape(name) +
+                          r'"\] = \{ x = (\d+), y = (\d+), w = (\d+), h = (\d+)', layout)
+        assert entry, name
+        x, y, w, h = map(int, entry.groups())
+        assert atlas.crop((x, y, x+w, y+h)) == sheet, name
+        if name == "sprites/score_1000":
+            assert count == 1 and period == 0 and (w, h) == (16, 16)
+        else:
+            assert abs(period / count - .00825) < 1e-9
+            cols = motion_svg.COLUMNS
+            cw, ch = w // cols, h // ((count + cols - 1) // cols)
+            x0, y0 = (count // 4 % cols) * cw, (count // 4 // cols) * ch
+            assert sheet.crop((0, 0, cw, ch)) != sheet.crop((x0, y0, x0+cw, y0+ch)), name
+    print("ok: animated SVG019–022 and static score in the 1024x1024 atlas")
 
 
 def check_knob(model):
@@ -51,6 +74,7 @@ def main():
     layout = (GENERATED / "atlas_map.lua").read_text()
     assert "house/trap_floor" not in layout
     atlas = Image.open(GENERATED / "atlas.png").convert("RGBA")
+    check_motion(layout, atlas)
     entry = re.search(r'\["ui/neon"\] = \{ x = (\d+), y = (\d+), w = 224, h = 72', layout)
     assert entry and neon.size == (1344, 432)
     x, y = map(int, entry.groups())

@@ -204,7 +204,7 @@ function MicrowaveBeam:start_score_popup(swept_count, goro_included, scroll_px)
 	return pts
 end
 
-function MicrowaveBeam:emit_draw(out, cam)
+function MicrowaveBeam:emit_draw(out, cam, paused)
 	if self.active_ then
 		local sx = cam:sprite_to_screen_x(self.wx_)
 		if sx + 16.0 > 0.0 and sx < kRefW then
@@ -212,6 +212,8 @@ function MicrowaveBeam:emit_draw(out, cam)
 			local cmd = draw_commands.image_cmd(out)
 			cmd.image = "sprites/microwave"
 			cmd.frame_index = imod(idiv(age_steps, 4), 3)
+			cmd.motion_sec = self.age_sec_
+			cmd.motion_held = paused or age_steps == 0
 			cmd.frame_w = 16
 			cmd.rel_x = floor(sx + 1e-6) / kRefW
 			cmd.rel_y = cam.to_rel_y(self.uy_)

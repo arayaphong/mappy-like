@@ -4,7 +4,7 @@
 Defold can only use files inside its project folder, and the game's assets stay in assets/ (the
 local source directory), so this tool makes the derived files the Defold project reads:
 
-    defold/generated/atlas.png       sprite, house and UI sheets, including SVG001–007 and SVG012–017
+    defold/generated/atlas.png       sprite, house and UI sheets, including SVG art and sampled animation
     defold/generated/atlas_map.lua   positions of the images
     defold/generated/mappy.ttf   unmodified source for Defold's Font resource
     defold/generated/audio/*.wav     copies of assets/audio/*.wav
@@ -55,22 +55,30 @@ class SyncError(Exception):
 
 
 def pack(pieces):
-    """Shelf packing, tallest first then by name. pieces: name -> (w, h). Returns name -> (x, y), height."""
-    order = sorted(pieces, key=lambda n: (-pieces[n][1], n))
-    x = y = shelf_h = 0
+    """Pack the longest sides first. Reuse gaps below tall sheets before adding rows."""
+    order = sorted(pieces, key=lambda n: (-max(pieces[n]), -pieces[n][0], n))
     placed = {}
+    occupied = []  # padded bounds, sorted by left edge
+    bottoms = {0}
     for name in order:
-        w, h = pieces[name]
-        if w + 2 * PAD > ATLAS_W:
+        w, h = (size + 2 * PAD for size in pieces[name])
+        if w > ATLAS_W:
             raise SyncError(f"{name} is wider than the atlas")
-        if x + w + 2 * PAD > ATLAS_W:
-            y += shelf_h
-            x = shelf_h = 0
-        placed[name] = (x + PAD, y + PAD)
-        x += w + 2 * PAD
-        shelf_h = max(shelf_h, h + 2 * PAD)
+        for y in sorted(bottoms):
+            x = 0
+            for left, top, right, bottom in occupied:
+                if left >= x + w:
+                    break
+                if top < y + h and y < bottom:
+                    x = max(x, right)
+            if x + w <= ATLAS_W:
+                placed[name] = (x + PAD, y + PAD)
+                occupied.append((x, y, x + w, y + h))
+                occupied.sort()
+                bottoms.add(y + h)
+                break
     height = 1
-    while height < y + shelf_h:
+    while height < max(bottoms):
         height *= 2
     return placed, height
 
@@ -139,6 +147,13 @@ def build():
               for p in image_paths if p != ASSETS / "house/trap_floor.png"}
 
     apply_svg_art(images)
+    import motion_svg
+    try:
+        motion = motion_svg.render()
+    except (OSError, subprocess.CalledProcessError, ValueError) as exc:
+        raise SyncError(f"Could not render SVG019–022: {exc}") from exc
+    for name, (sheet, _, _) in motion.items():
+        images[name] = sheet
     pieces = {name: img.size for name, img in images.items()}
     pieces["@white"] = (4, 4)
     placed, height = pack(pieces)
@@ -163,7 +178,13 @@ def build():
     for name in sorted(images):
         x, y = placed[name]
         w, h = images[name].size
-        lines.append(f"\t\t[{lua_string(name)}] = {{ x = {x}, y = {y}, w = {w}, h = {h} }},")
+        extra = ""
+        if name in motion:
+            _, count, period = motion[name]
+            if count > 1:
+                rows = (count + motion_svg.COLUMNS - 1) // motion_svg.COLUMNS
+                extra = f", frames = {count}, period = {period}, frame_h = {h // rows}"
+        lines.append(f"\t\t[{lua_string(name)}] = {{ x = {x}, y = {y}, w = {w}, h = {h}{extra} }},")
     lines.append("\t},")
     lines.append("}")
 

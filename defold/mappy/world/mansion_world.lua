@@ -1095,11 +1095,11 @@ function MansionWorld:emit_draw(out, include_hud)
 				cat:emit_draw(out, cam)
 			end
 		end
-		self.microwave_:emit_draw(out, cam)
+		self.microwave_:emit_draw(out, cam, self:is_catch_settled())
 		self.gosenzo_:emit_draw(out, cam)
 		for _, bell in ipairs(self.bells_) do
 			if self.items_shown_ then
-				bell:emit_draw(out, cam)
+				bell:emit_draw(out, cam, self:is_catch_settled())
 			end
 		end
 		for _, sign in ipairs(self.stun_signs_) do

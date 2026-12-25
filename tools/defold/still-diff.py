@@ -45,6 +45,10 @@ SAMPLE_SET = [
     ("door-opening", None, [1980, 2196, 3528, 4203], None),
     ("door-closing", "replay-search-name-entry-2500-r1", [1407], None),
     ("bonus", "bonus-r3", None, None),
+    # D037: the leftmost bonus shaft, a falling bell and the two wave directions.
+    ("balloon-goro", "replay-pilot-s5-bonus-goro", [2400], None),
+    ("bell-drop", "replay-pilot-s5-bell", [1660], None),
+    ("power-wave", None, [2253, 4260], None),
     ("name-entry", "name-entry-tail", None, None),
     ("pause", "replay-wander", [1500], 0),
     ("pause", "replay-wander", [1500], 1),

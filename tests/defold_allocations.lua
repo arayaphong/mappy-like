@@ -12,8 +12,9 @@ local function noop() end
 local function identity(x) return x end
 hash = identity
 msg = { post = noop, url = identity }
-go = { get = identity, set = noop }
-vmath = { vector4 = noop }
+factory = { create = identity }
+go = { get = identity, set = noop, set_position = noop }
+vmath = { vector3 = noop, vector4 = noop }
 buffer = { VALUE_TYPE_FLOAT32 = 1, create = function() return {} end, get_stream = function() return {} end }
 resource = { set_buffer = noop }
 sound = { play = noop, stop = noop, pause = noop }

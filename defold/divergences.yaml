@@ -601,3 +601,36 @@ divergences:
     other: >-
       รวมแสงฟุ้งไว้ในแอตลาส วาดตามจังหวะเดิมก่อนขยายภาพและใส่สแกนไลน์
       ตรวจแสงและแนวม่านใน tests/check_defold_screen.py เมื่อป้ายกลับขึ้นบนให้แสงแสดงได้ถึง Y 89 ก่อนถึงตัวละคร
+
+  - id: D037
+    date: 2026-12-25
+    title: ใช้ SVG019–022 ในเกม พร้อมหน้าโกโร่ A5b และป้าย 1,000 คะแนน
+    why: ใช้ลูกโป่ง ระฆัง และคลื่น Power Door ตามแบบเคลื่อนไหวที่เลือกในแกลเลอรี โดยคงจังหวะการเล่นและการชน
+    files:
+      - tools/msvg/
+      - tools/defold/motion_svg.py
+      - tools/house-svg/render-motion.mjs
+      - tools/defold/sync-assets.py
+      - defold/main/drawlist_renderer.lua
+      - defold/mappy/core/draw_commands.lua
+      - defold/mappy/core/hud.lua
+      - defold/mappy/scenes/bonus_round_scene.lua
+      - defold/mappy/world/bell.lua
+      - defold/mappy/world/mansion_world.lua
+      - defold/mappy/world/microwave.lua
+    still:
+      - play-1695
+      - play-2360
+      - play-3025
+      - torn-trampoline-2001
+      - bonus-1695
+      - bonus-2360
+      - bonus-3025
+      - balloon-goro-2400
+      - bell-drop-1660
+      - power-wave-2253
+      - power-wave-4260
+    test: tests/defold_drawlist_check.lua
+    other: >-
+      สร้างภาพย่อยทุก 8.25 มิลลิวินาทีจากแอนิเมชัน SVG ตอนบิลด์ เลือกภาพตามเวลาที่วาด
+      คงท่าระฆังเมื่อหล่นและแยกป้ายคะแนนเป็นภาพนิ่ง วาดลงภาพ 224×288 ก่อนใส่สแกนไลน์

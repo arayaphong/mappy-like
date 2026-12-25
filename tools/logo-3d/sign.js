@@ -1,7 +1,19 @@
 import * as T from 'three'
 import { GLTFExporter } from './exporters/GLTFExporter.js'
 const $ = id => document.getElementById(id)
-import { renderer, scene, camera, sign, key, glint, faces, rims } from './scene.js'
+import { renderer, scene, camera, sign, faces, rims } from './scene.js?v=4'
+const key=new T.DirectionalLight(0xfff4dd,2.45)
+key.castShadow=true
+key.shadow.mapSize.set(2048,2048)
+Object.assign(key.shadow.camera,{left:-34,right:34,bottom:-24,top:24,near:1,far:160})
+key.shadow.camera.updateProjectionMatrix()
+key.shadow.normalBias=.028
+key.shadow.bias=-.00018
+scene.add(key)
+const glint=new T.PointLight(0xfff9df,300,55,2)
+scene.add(glint)
+const fill=new T.DirectionalLight(0x7495ff,1.1)
+fill.position.set(2,-3,-1);scene.add(fill)
 const inputs=Array.from(document.querySelectorAll('input'))
 let height=20, running=false, lit=true, pending=false, start=0
 function render(time){

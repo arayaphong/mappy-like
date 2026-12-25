@@ -47,16 +47,4 @@ scene.background=new T.Color(0x000000)
 const wall=new T.Mesh(new T.PlaneGeometry(250,140),new T.ShadowMaterial({color:0x888888}))
 wall.position.z=-3.25;wall.receiveShadow=true;scene.add(wall)
 scene.add(new T.HemisphereLight(0xddeaff,0x9676ff,.63))
-const key=new T.DirectionalLight(0xfff4dd,2.45)
-key.castShadow=true
-key.shadow.mapSize.set(2048,2048)
-Object.assign(key.shadow.camera,{left:-34,right:34,bottom:-24,top:24,near:1,far:160})
-key.shadow.camera.updateProjectionMatrix()
-key.shadow.normalBias=.028
-key.shadow.bias=-.00018
-scene.add(key)
-const glint=new T.PointLight(0xfff9df,300,55,2)
-scene.add(glint)
-const fill=new T.DirectionalLight(0x7495ff,1.1)
-fill.position.set(2,-3,-1);scene.add(fill)
-export { renderer, scene, camera, sign, key, glint, faces, rims }
+export { renderer, scene, camera, sign, faces, rims }

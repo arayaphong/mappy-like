@@ -7,13 +7,12 @@ const {PI,sin,cos,max}=Math, tau=2*PI
 const names=['M01 Stand','M02 Walk','M03 Float','M04 Leap','M05 Door hit','M06 Caught']
 const ease=t=>t*t*(3-2*t)
 
-function reach(b,s,arm,x,y,z){
+function reach(b,s,arm,x,y,z,span=arm?2.91:1.94){
   const start=b[(arm?'Arm':'Leg')+s]
   const end=b[(arm?'Hand':'Boot')+s]
   end.position.set(x,y-8,z)
   const delta=end.position.clone().sub(start.position)
-  if(arm) start.scale.x=delta.length()/2.91
-  else start.scale.y=delta.length()/1.94
+  start.scale[arm?'x':'y']=delta.length()/span
   start.quaternion.setFromUnitVectors(arm?vec(s,0,0):vec(0,-1,0),delta.normalize())
   return end
 }
@@ -57,6 +56,16 @@ function floor(b,t,idle){
   }
 }
 
+// Leg and boot are siblings. Carry the shin's tilt into the cuff, then
+// turn the toe around that axis without inheriting the leg's stretch.
+function airborneBoot(b,s,x,y,z,twist){
+  // The hip-to-hem span in model.mjs is 3.05 - (2.15 - 1.62).
+  // Place the hem at the ankle to keep the leg inside the boot at full reach.
+  const boot=reach(b,s,false,x,y,z,2.52)
+  boot.quaternion.copy(b['Leg'+s].quaternion)
+  boot.rotateY(twist)
+}
+
 function airborne(b,id,t,n){
   const u=t/n, wave=cos(tau*t/8), arc=sin(PI*u)
   const back=id===4
@@ -67,7 +76,7 @@ function airborne(b,id,t,n){
     b.Mouth.scale.y=1.1+.16*wave
     for(const s of [-1,1]){
       reach(b,s,true,s*(5.76-.17*wave),5.02+1.19*wave,.34).rotation.z=-s*.27*wave
-      reach(b,s,false,s*(3.13+.34*wave),2.12+.27*wave,.89).rotation.set(-.32,s*.42,s*.29)
+      airborneBoot(b,s,s*(3.13+.34*wave),2.12+.27*wave,.89,s*.42)
       b['Ear'+s].rotation.z=s*.072*wave
     }
   }else if(back){
@@ -77,7 +86,7 @@ function airborne(b,id,t,n){
     b.Mouth.scale.y=1.06
     for(const s of [-1,1]){
       reach(b,s,true,5.65*s,5.65+1.07*arc,-.71)
-      reach(b,s,false,s*(2.81+.45*arc),2.08+.54*arc,.24).rotation.set(.29,PI-s*.27,s*.36)
+      airborneBoot(b,s,s*(2.81+.45*arc),2.08+.54*arc,.24,PI-s*.27)
       b['Ear'+s].rotation.z=s*.08*arc
     }
   }else{
@@ -86,8 +95,8 @@ function airborne(b,id,t,n){
     b.Mouth.scale.y=1.2+.2*arc
     reach(b,-1,true,-5.65,6.09+arc,-.62).rotation.z=.42+.11*arc
     reach(b,1,true,5.02+.26*arc,5.16+1.04*arc,1.75)
-    reach(b,-1,false,-3.31-.96*arc,2.16+.51*arc,-.79).rotation.set(-.29,-1.17,-.31)
-    reach(b,1,false,4.02+.91*arc,2.34+.43*arc,1.05).rotation.set(.6,-1.22,.39)
+    airborneBoot(b,-1,-3.31-.96*arc,2.16+.51*arc,-.79,-1.17)
+    airborneBoot(b,1,4.02+.91*arc,2.34+.43*arc,1.05,-1.22)
     b.Cap.rotation.z=.07*arc
   }
 }

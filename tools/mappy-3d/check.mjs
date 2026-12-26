@@ -19,6 +19,19 @@ assert(mesh.isSkinnedMesh)
 assert.equal(animations.length,6)
 assert.equal(get('Baton').parent,get('Hand-1'))
 
+// The lowest vertex of each trouser leg in the bind pose should reach
+// the ankle pivot in flight, even when the leg stretches to a full split.
+const tips=new Map()
+const {position,skinIndex}=mesh.geometry.attributes
+for(const s of [-1,1]){
+  const bone=mesh.skeleton.bones.indexOf(get('Leg'+s))
+  for(let j=0;j<position.count;j++){
+    if(skinIndex.getX(j)!==bone) continue
+    if(!tips.has(s) || position.getY(j)<position.getY(tips.get(s))) tips.set(s,j)
+  }
+  assert(tips.has(s))
+}
+
 for(const [id,clip] of animations.entries()){
   const code='M0'+(id+1)
   assert(clip.name.startsWith(code) && clip.validate())
@@ -46,7 +59,17 @@ for(const [id,clip] of animations.entries()){
       for(const name of knockoutOnly) assert(get(name).scale.x<eps,at+' leaked '+name)
     }
     if(id<=1) close(floor,0,at+' ground')
-    if(id>=2 && id<=4) assert(floor>eps,at+' lift')
+    if(id>=2 && id<=4){
+      assert(floor>eps,at+' lift')
+      for(const s of [-1,1]){
+        const boot=get('Boot'+s), leg=get('Leg'+s)
+        const cuff=point.set(0,1,0).applyQuaternion(boot.quaternion)
+        const shin=leg.position.clone().sub(boot.position).normalize()
+        assert(cuff.angleTo(shin)<.005,at+' boot '+s+' cuff alignment')
+        const tip=mesh.getVertexPosition(tips.get(s),point).applyMatrix4(mesh.matrixWorld)
+        assert(tip.distanceTo(boot.getWorldPosition(vec()))<.01,at+' boot '+s+' leg depth')
+      }
+    }
     const facing=head.getWorldDirection(point)
     if(id===0 || id===1 || id===3) assert(facing.x<-.4,at+' left')
     if(id===2) assert(facing.z>.98,at+' front')

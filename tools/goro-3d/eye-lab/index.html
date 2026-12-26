@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a101b">
+<title>โกโร่ · เปรียบเทียบดวงตา | Act Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0a101b;--panel:#131c2c;--line:#29374f;--mint:#5bedd0;--soft:#aabbd3}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:#f5f7ff;font:15px/1.5 "Noto Sans Thai",system-ui,sans-serif}
+main{max-width:1216px;margin:auto;padding:22px 30px}
+header,.intro,.row,.tools,.identity,#sizes,#poses button,.ref,.label,.controls{display:flex;align-items:center;gap:12px}
+header,.intro,.row,.label,.controls{justify-content:space-between}
+header{padding-bottom:19px;border-bottom:1px solid var(--line)}
+.identity{letter-spacing:.7px;font:800 16px system-ui;gap:10px}
+.identity span{color:var(--mint)}
+.logo{display:block;width:16px;height:14px;margin:4px 7px;position:relative;background:var(--mint);box-shadow:-5px 0 var(--mint),5px 0 var(--mint),0 4px var(--mint),0 -4px var(--mint)}
+.logo:before,.logo:after{content:"";position:absolute;top:4px;width:3px;height:6px;background:var(--bg)}
+.logo:before{left:2px}.logo:after{right:2px}
+a{color:var(--soft);text-decoration:none;font-size:14px}
+button{background:transparent;border:1px solid transparent;color:inherit;cursor:pointer;font:inherit;border-radius:10px;padding:0;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:2px}
+button:hover{border-color:var(--mint)!important}
+h1,p{margin:0}
+h1{font-size:clamp(24px,3.2vw,33px);letter-spacing:-.5px}
+p{color:var(--soft)}
+.intro{margin:26px 0 16px}
+#sizes{background:#101928;border:1px solid var(--line);border-radius:12px;padding:4px;gap:2px}
+#sizes button{padding:6px 14px;font-weight:600;font-size:14px;color:var(--soft);white-space:nowrap;border-radius:8px}
+#sizes button[aria-pressed=true]{color:#0b1d20;background:var(--mint)}
+#poses,#cards{display:grid;gap:13px}
+#poses{grid-template-columns:repeat(5,minmax(0,1fr))}
+#poses button{background:var(--panel);border-color:var(--line);padding:12px 5px;justify-content:center;border-radius:12px;color:var(--soft);font-weight:650}
+#poses button[aria-pressed=true]{background:#123537;border-color:#4cd2b9;color:var(--mint)}
+#poses canvas{width:36px;height:36px}
+#poses canvas,#reference,.pixels canvas{image-rendering:pixelated}
+.row{margin:18px 0}
+.ref{font-size:14px;line-height:1.55}
+.ref strong{color:#ffd078;font-weight:650}
+#reference{width:78px;height:78px;flex:none;background:#060a12;padding:7px;border-radius:11px}
+#facing{border-color:var(--line);padding:7px 13px;white-space:nowrap;font-size:13px}
+#cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{display:flex;flex-flow:column;background:var(--panel);border:1px solid var(--line);border-radius:17px;text-align:left;overflow:hidden}
+.art{width:100%;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 55%,#33253a 0%,#191b2c 63%,#111728 95%);padding:10px 4px}
+.art canvas{width:100%;height:auto;display:block}
+.label{padding:14px 16px;width:100%;border-top:1px solid var(--line);font-size:17px;font-weight:650}
+.label b{font:800 16px ui-monospace,monospace;display:grid;place-items:center;border-radius:8px;background:#224448;color:var(--mint);width:32px;height:32px}
+.label span{flex:1}
+.label svg{width:17px;height:17px;stroke:var(--soft);stroke-width:2;fill:none}
+footer{margin-top:18px;text-align:center;color:var(--soft);font-size:13px}
+dialog{border:1px solid #3b4d68;border-radius:18px;padding:0;width:min(520px,94vw);background:var(--panel);color:white}
+dialog::backdrop{background:#030812dc}
+.controls{padding:12px 15px}
+.controls button{padding:6px 14px;background:#1c2b42}
+.controls b{font-size:17px}
+#caption{color:var(--mint)}
+@media(max-width:860px){
+ main{padding:16px}header{padding-bottom:14px}.intro{margin:17px 0 13px}
+ #cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #poses button{flex-direction:column;gap:5px;font-size:13px;padding:8px 0}
+ #sizes button{padding:6px 9px}
+ #cards,#poses{gap:9px}
+}
+@media(max-width:650px){
+ .intro{align-items:stretch;flex-direction:column;gap:10px}
+ main{padding:12px}.identity{font-size:14px}a{font-size:12px}
+ #sizes button{flex:1;font-size:13px;padding:5px 4px}
+ .label{gap:8px;padding:10px;font-size:14px}
+ .label b{width:25px;height:25px;font-size:14px}
+ .label svg{width:14px;height:14px}
+ .art{padding:6px 1px}
+ #poses{gap:5px}#poses button{font-size:12px}#poses canvas{width:28px;height:28px}
+ .row{margin:12px 0}.ref{font-size:12px;gap:10px}
+ #reference{width:60px;height:60px;padding:6px}
+ #facing{padding:5px 7px}
+ footer{font-size:12px;margin-top:13px}
+}
+@media(max-width:360px){.label{font-size:13px;padding:8px}.label svg{display:none}#poses button{font-size:11px}.row{gap:5px}#facing{font-size:11px}}
+</style>
+<main>
+  <header>
+    <div class="identity"><i class="logo"></i><div><span>MAPPY</span> ACT LAB</div></div>
+    <a href="../acts/?view=glb#goro-g01">ดูโมเดลปัจจุบัน →</a>
+  </header>
+  <section class="intro">
+    <h1>เลือกแบบตาโกโร่</h1>
+    <div id="sizes" role="group" aria-label="ขนาดภาพ">
+      <button value="0">ใบหน้า</button><button value="1">เต็มตัว</button>
+      <button value="2">33 × 32</button><button value="3">16 × 16</button>
+    </div>
+  </section>
+  <nav id="poses" aria-label="ท่าที่เห็นใบหน้า">
+    <button value="0"><canvas></canvas>นั่งพัก</button>
+    <button value="1"><canvas></canvas>เดิน</button>
+    <button value="2"><canvas></canvas>ลอยตัว</button>
+    <button value="3"><canvas></canvas>กระโดด</button>
+    <button value="5"><canvas></canvas>ชูป้าย</button>
+  </nav>
+  <div class="row">
+    <div class="ref"><canvas id="reference" aria-label="ภาพอ้างอิง"></canvas><div>
+      <strong>สไปรต์ต้นฉบับ</strong>
+      <p id="description"></p>
+    </div></div>
+    <button id="facing" hidden></button>
+  </div>
+  <p id="loading">กำลังเตรียมตัวอย่าง…</p>
+  <div id="cards" hidden>
+    <button class="card"><span class="art"><canvas></canvas></span><span class="label"><b>A</b> <span>เรียวมน</span><svg viewBox="0 0 20 20"><path d="M3 10V3h7m7 7v7h-7"/></svg></span></button>
+    <button class="card"><span class="art"><canvas></canvas></span><span class="label"><b>B</b> <span>วงรี</span><svg viewBox="0 0 20 20"><path d="M3 10V3h7m7 7v7h-7"/></svg></span></button>
+    <button class="card"><span class="art"><canvas></canvas></span><span class="label"><b>C</b> <span>หรี่ตาเฉียง</span><svg viewBox="0 0 20 20"><path d="M3 10V3h7m7 7v7h-7"/></svg></span></button>
+    <button class="card"><span class="art"><canvas></canvas></span><span class="label"><b>D</b> <span>กลมโต</span><svg viewBox="0 0 20 20"><path d="M3 10V3h7m7 7v7h-7"/></svg></span></button>
+  </div>
+  <footer>แตะภาพเพื่อขยาย · เลือกท่าเดินเพื่อเทียบทิศที่มอง</footer>
+</main>
+<dialog id="inspect" aria-labelledby="caption">
+  <div>
+    <div class="controls"><b id="caption"></b><button id="close">ปิด</button></div>
+    <div class="art"><canvas id="detail"></canvas></div>
+    <div class="controls"><button id="back">← ก่อนหน้า</button><button id="next">ถัดไป →</button></div>
+  </div>
+</dialog>
+<script type="application/json" id="source">/* DATA */</script>
+<script>/* VIEWER */</script>
+</html>

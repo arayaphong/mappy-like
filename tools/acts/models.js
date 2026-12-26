@@ -1,0 +1,49 @@
+// Both standalone viewers and Act Lab use the same lights, shaders and motion.
+import {createMeowky} from '../meowky-3d/renderer.js'
+import {createGosenzo} from '../gosenzo-3d/renderer.js'
+
+const factories = {meowky:createMeowky, gosenzo:createGosenzo}
+
+export function create(character, redraw) {
+  const canvas = document.getElementById('model-'+character.key)
+  let yaw = 0, pitch = 0, drag
+  let loading, render, lastExtent, lastResolution
+  // Each model owns one context. Only initialise it on the first request.
+  function load() {
+    if (!loading) {
+      loading = factories[character.key](canvas, character.glb).then(draw => {
+        render = draw
+      })
+    }
+    return loading
+  }
+  function reset() {
+    yaw = pitch = 0
+    drag = null
+  }
+  canvas.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0) return
+    canvas.setPointerCapture(e.pointerId)
+    drag = {x:e.clientX, y:e.clientY, yaw, pitch}
+  }
+  canvas.onpointermove = e => {
+    if (!drag || !canvas.hasPointerCapture(e.pointerId)) return
+    const {width,height} = canvas.getBoundingClientRect()
+    yaw = drag.yaw + (e.clientX-drag.x)*2*Math.PI/width
+    pitch = Math.max(-Math.PI/2, Math.min(Math.PI/2, drag.pitch + (e.clientY-drag.y)*Math.PI/height))
+    redraw()
+  }
+  canvas.onlostpointercapture = () => { drag = null }
+  function draw(frame, extent, resolution) {
+    if (extent !== lastExtent || resolution !== lastResolution) {
+      const aspect = resolution ? resolution[0]/resolution[1] : 1
+      canvas.style.width = extent*aspect+'px'
+      canvas.style.height = extent+'px'
+      canvas.classList.toggle('pixel', !!resolution)
+      lastExtent = extent
+      lastResolution = resolution
+    }
+    render({...frame, yaw, pitch, resolution})
+  }
+  return {canvas, load, reset, draw, get ready(){ return !!render }}
+}

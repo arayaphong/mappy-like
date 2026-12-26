@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {GLTFLoader} from './loaders/GLTFLoader.js'
+import {createMeowky} from './renderer.js'
 
 const $=id=>document.getElementById(id)
 const source=JSON.parse($('data').textContent)
@@ -11,28 +11,7 @@ const notes=[
   'สไปรต์เดิมค้างท่าเดียว โมเดลทดลองขยับหูและหางเล็กน้อยระหว่างกระโดด',
   'นอนหงายหลังโดนประตูชน กระดิกเท้าและขยับหางแนบพื้น'
 ]
-const scene=new T.Scene(),pivot=new T.Group()
-const camera=new T.OrthographicCamera(-8,8,8,-8,.1,100)
-camera.position.set(0,0,32)
-scene.add(pivot)
-scene.add(new T.HemisphereLight(0xfff8fd,0xffdeee,1.36))
-function light(x,y,z,color,intensity){
-  const l=new T.DirectionalLight(color,intensity)
-  l.position.set(x,y,z)
-  scene.add(l)
-  return l
-}
-const key=light(-15,25,19,0xfff5e7,2.04)
-key.castShadow=true
-Object.assign(key.shadow.camera,{left:-10,right:10,bottom:-10,top:10,near:10,far:60})
-key.shadow.camera.updateProjectionMatrix()
-key.shadow.mapSize.set(1024,1024)
-key.shadow.normalBias=.051
-key.shadow.bias=-.00024
-key.shadow.radius=3
-light(2,4,-4,0xc9dcff,3.1)
-light(6,1,2,0xffd8ed,.52)
-let renderer, character, mixer, actions, active=0
+let drawModel, active=0
 let elapsed=0, speed=.25, playing=false, request=0, last=0
 let yaw=0, pitch=0, right=false, resolution, drag
 const duration=()=>source.stepMs*source.meowky[active].length
@@ -46,21 +25,7 @@ function draw(){
   if(right){ref.translate(16,0);ref.scale(-1,1)}
   ref.drawImage(sheet,cell*16,0,16,16,0,0,16,16)
   ref.restore()
-  const width=resolution?.[0] ?? Math.round(canvas.clientWidth*Math.min(devicePixelRatio,2))
-  const height=resolution?.[1] ?? width
-  if(canvas.width!==width || canvas.height!==height) renderer.setSize(width,height,false)
-  pivot.rotation.set(pitch,yaw,0,'XYZ')
-  character.scale.x=right?-1:1
-  // Preserve the game scale at rest. Leave extra room when orbiting the rig.
-  const span=active===3
-    ? 8+3.25*Math.abs(Math.sin(yaw))+5.8*Math.abs(Math.sin(pitch))
-    : 8+1.9*Math.abs(Math.sin(pitch))
-  camera.zoom=8/span
-  camera.updateProjectionMatrix()
-  const action=actions[active]
-  action.time=part*action.getClip().duration
-  mixer.update(0)
-  renderer.render(scene,camera)
+  drawModel({index:active,time:elapsed,duration:duration(),right,yaw,pitch,resolution})
   slider.value=Math.round(1000*part)
   slider.style.setProperty('--at',part*100+'%')
   const time=(elapsed/1000).toFixed(2)+' / '+(duration()/1000).toFixed(2)+' s'
@@ -89,8 +54,6 @@ function setQuality(value){
   // The lab uses square canvases. Expand both the view and its display
   // horizontally to keep square pixels and the same sprite height at 33×32.
   const aspect=resolution ? resolution[0]/resolution[1] : 1
-  camera.left=-8*aspect
-  camera.right=8*aspect
   canvas.style.setProperty('--pixel-aspect',aspect)
   canvas.classList.toggle('pixel',!!resolution)
 }
@@ -98,9 +61,6 @@ function select(i){
   pressed('acts',i)
   active=i
   elapsed=yaw=pitch=0
-  mixer.stopAllAction()
-  actions[i].reset().play()
-  actions[i].paused=true
   $('note').textContent=notes[i]
   $('lab').href='../acts/#meowky-mk0'+(i+1)
   history.replaceState(null,'','#mk0'+(i+1))
@@ -112,21 +72,8 @@ function restore(){
   select(match?Number(match[1])-1:0)
 }
 async function init(){
-  renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true})
-  renderer.shadowMap.enabled=true
-  renderer.shadowMap.type=T.PCFShadowMap
-  const [glb]=await Promise.all([new GLTFLoader().loadAsync('meowky.glb'),sheet.decode()])
-  character=glb.scene
-  character.traverse(n=>{if(n.isMesh)n.castShadow=n.receiveShadow=true})
-  character.position.y=-8
-  pivot.add(character)
-  mixer=new T.AnimationMixer(character)
-  actions=glb.animations.map(clip=>{
-    const action=mixer.clipAction(clip)
-    action.setLoop(T.LoopOnce,1)
-    action.clampWhenFinished=true
-    return action
-  })
+  const [model]=await Promise.all([createMeowky(canvas,'meowky.glb'),sheet.decode()])
+  drawModel=model
   buttons('acts').forEach((b,i)=>b.onclick=()=>select(i))
   const size=new URLSearchParams(location.search).get('size')
   const quality=buttons('quality').findIndex(b=>b.value===size)

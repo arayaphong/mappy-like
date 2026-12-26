@@ -15,7 +15,7 @@
         <h1><b>MAPPY</b> <span>ACT LAB</span></h1>
       </div>
       <div class="utilities">
-        <span class="original">สไปรต์ต้นฉบับ</span>
+        <span class="original">สไปรต์และโมเดล 3D</span>
         <a id="save" href="index.html" download="Mappy-Act-Lab.html" title="ดาวน์โหลดเว็บไว้เปิดออฟไลน์" aria-label="ดาวน์โหลดเว็บไว้เปิดออฟไลน์">
           <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
           <span>ดาวน์โหลด</span>
@@ -40,9 +40,28 @@
             </div>
           </div>
         </div>
+        <div id="modelBar" hidden>
+          <label class="model-toggle">
+            <input type="checkbox" id="glb"> โมเดล 3D <span>GLB</span>
+          </label>
+          <span id="modelHint" role="status">สไปรต์ต้นฉบับ</span>
+          <div id="modelTools" hidden>
+            <select id="quality" aria-label="ความละเอียดโมเดล">
+              <option value="">คมชัด</option>
+              <option value="16x16">16 × 16</option>
+              <option value="33x32">33 × 32</option>
+            </select>
+            <button id="resetView" aria-label="คืนมุมเดิม" title="คืนมุมเดิม">
+              <svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2.2 8"/></svg>
+              <span>คืนมุม</span>
+            </button>
+          </div>
+        </div>
         <div id="viewer">
           <div id="stage" class="grid">
             <canvas id="actor" aria-label="สไปรต์ตัวละคร"></canvas>
+            <canvas class="model" id="model-meowky" aria-label="โมเดลเหมียวกี้ ลากเพื่อหมุน" hidden></canvas>
+            <canvas class="model" id="model-gosenzo" aria-label="โมเดลโกเซ็นโซ่ ลากเพื่อหมุน" hidden></canvas>
             <span id="status"></span>
             <span id="scale"></span>
             <div id="native"><canvas width="16" height="16" aria-label="ภาพขนาดจริง"></canvas><span>1×</span></div>
@@ -81,12 +100,13 @@
         <div id="poses"></div>
       </section>
     </div>
-    <footer><span>DEFOLD <i>·</i> SPRITE <i>·</i> <span id="size"></span></span>
+    <footer><span>DEFOLD <i>·</i> <span id="format">SPRITE</span> <i>·</i> <span id="size"></span></span>
       <span class="tips"><kbd>Space</kbd> เล่น / หยุด <kbd>←</kbd> <kbd>→</kbd> เปลี่ยนท่า</span>
     </footer>
   </main>
   <script>
     'use strict'
+    /* MODELS */
     const source = /* DATA */
     /* PLAYER */
   </script>

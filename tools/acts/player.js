@@ -10,7 +10,73 @@ const actual = document.querySelector('#native canvas')
 const speeds = Array.from($('speeds').children)
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 let character, current, index = 0, time = 0, speed = 1, lastTime = 0, animation = 0
-const playable = () => !!current && !current.still
+const glb = $('glb'), quality = $('quality')
+const params = new URLSearchParams(location.search)
+let preferModel = params.get('view') === 'glb'
+let resolution = null, wantsPlayback = false
+const showingModel = () => !!character?.model && glb.checked && character.model.ready
+// MK03 is one sprite but the rig has a complete leap clip.
+const playable = () => !!current && (!current.still || (showingModel() && current.code === 'MK03'))
+
+function updateLink() {
+  const hash = '#' + character.key + '-' + current.code.toLowerCase()
+  if (location.protocol === 'file:' || location.protocol === 'about:') {
+    // An opaque file origin only allows fragment navigation.
+    if (location.hash !== hash) location.hash = hash
+    return
+  }
+  const url = new URL(location.href)
+  url.hash = hash
+  if (glb.checked) url.searchParams.set('view','glb')
+  else url.searchParams.delete('view')
+  if (glb.checked && quality.value) url.searchParams.set('size', quality.value)
+  else url.searchParams.delete('size')
+  if (location.href !== url.href) history.replaceState(null,'',url)
+}
+
+function updateView() {
+  const model = character.model
+  const active = showingModel()
+  $('modelBar').hidden = !model
+  $('modelHint').hidden = active
+  $('modelTools').hidden = !active
+  $('modelHint').textContent = model?.failed ? 'เปิด 3D ไม่ได้ ลองเปิด WebGL' :
+    glb.checked ? 'กำลังโหลดโมเดล…' : 'สไปรต์ต้นฉบับ'
+  actor.classList.toggle('covered', active)
+  if (model) model.canvas.hidden = !active
+  $('format').textContent = active ? 'GLB' : 'SPRITE'
+  $('size').textContent = active && !resolution ? 'HD' :
+    (active ? resolution : [actual.width,actual.height]).join(' × ')+' PX'
+  $('native').lastElementChild.textContent = active ? 'สไปรต์' : '1×'
+  $('note').textContent = active ? (current.code === 'MK03'
+    ? 'ต้นฉบับเป็นภาพนิ่ง โมเดลขยับหูและหางระหว่างกระโดด'
+    : current.note+' · ลากโมเดลเพื่อหมุน') : current.note
+  const leap = $('poses').querySelector('[data-pose="MK03"] small')
+  if (leap) leap.textContent = active ? 'เคลื่อนไหว' : 'ภาพนิ่ง'
+  $('controls').hidden = !playable()
+  if (playable()) $('duration').textContent = (current.duration/1000).toFixed(2)+' s'
+  updateLink()
+}
+
+// Switching the image never seeks or restarts a running clip. A static MK03
+// sprite temporarily hides the controls and remembers the GLB play state.
+function switchView() {
+  const model = character.model
+  glb.disabled = !!model?.failed
+  glb.checked = !!model && preferModel && !glb.disabled
+  updateView()
+  syncPlayback()
+  refresh()
+  if (glb.checked && !model.ready) {
+    const selected = character
+    model.load().catch(error => {
+      console.warn('Cannot display '+selected.name, error)
+      model.failed = true
+    }).then(() => {
+      if (selected === character && glb.checked) switchView()
+    })
+  }
+}
 
 function sprite(canvas, image, pose, flip, x, y, scale) {
   const ctx = canvas.getContext('2d')
@@ -35,7 +101,6 @@ function paint(canvas, image, frame, sign, flip, x, y, scale) {
 
 function draw() {
   const w = actor.width, h = actor.height
-  actor.getContext('2d').clearRect(0,0,w,h)
   actual.getContext('2d').clearRect(0,0,actual.width,actual.height)
   if (!character) return
   const size = actual.width
@@ -45,9 +110,16 @@ function draw() {
   const flip = !current.sign && right
   const left = Math.round((w - size*scale)/2)
   const top = Math.round((h - size*scale)/2)
-  paint(actor, character.image, pose, current.sign, flip, left, top, scale)
+  if (showingModel()) {
+    character.model.draw({index, time, duration:current.duration, stepMs:source.stepMs, right},
+      size*scale, resolution)
+    $('scale').textContent = resolution ? resolution.join(' × ') : '3D'
+  } else {
+    actor.getContext('2d').clearRect(0,0,w,h)
+    paint(actor, character.image, pose, current.sign, flip, left, top, scale)
+    $('scale').textContent = scale+'×'
+  }
   paint(actual, character.image, pose, current.sign, flip, 0, 0, 1)
-  $('scale').textContent = scale+'×'
 }
 
 function refresh() {
@@ -77,24 +149,30 @@ function frame(now) {
   animation = requestAnimationFrame(frame)
 }
 
-function setPlaying(on) {
+function syncPlayback() {
+  const on = wantsPlayback && playable()
+  if (on && !animation) {
+    lastTime = performance.now()
+    animation = requestAnimationFrame(frame)
+  } else if (!on && animation) {
+    cancelAnimationFrame(animation)
+    animation = 0
+  }
   player.classList.toggle('playing', on)
-  $('status').textContent = on?'กำลังเล่น':current?.still?'ภาพนิ่ง':'หยุดอยู่'
+  $('status').textContent = on?'กำลังเล่น':playable()?'หยุดอยู่':'ภาพนิ่ง'
   $('play').title = on?'หยุดชั่วคราว':'เล่น'
   $('play').setAttribute('aria-label',$('play').title)
 }
 function pause() {
-  cancelAnimationFrame(animation)
-  animation = 0
-  setPlaying(false)
+  wantsPlayback = false
+  syncPlayback()
 }
 function play(restart = false) {
   if (!playable()) return
   if (restart || time >= current.duration) time = 0
   refresh()
-  lastTime = performance.now()
-  setPlaying(true)
-  if (!animation) animation = requestAnimationFrame(frame)
+  wantsPlayback = true
+  syncPlayback()
 }
 
 function buildPoses(c, tab) {
@@ -119,6 +197,7 @@ function buildPoses(c, tab) {
 function select(tab, i = characters[tab].selected) {
   pause()
   if (character !== characters[tab]) {
+    if (character?.model) character.model.canvas.hidden = true
     character = characters[tab]
     buttons = character.buttons
     $('poses').replaceChildren(...buttons)
@@ -127,15 +206,10 @@ function select(tab, i = characters[tab].selected) {
   character.selected = index = i
   current = character.poses[index]
   actual.width = actual.height = current.size
-  $('size').textContent = actual.width+' × '+actual.height+' PX'
+  character.model?.reset()
+  wantsPlayback = !reducedMotion.matches
   time = 0
   document.title = character.name + ' · ' + current.name + ' | Act Lab'
-  const hash = '#' + character.key + '-' + current.code.toLowerCase()
-  if (location.hash !== hash) {
-    // Downloaded copies can run in browsers with an opaque file origin.
-    if (location.protocol === 'file:') location.hash = hash
-    else history.replaceState(null,'',hash)
-  }
   tabs.forEach((button,j) => {
     button.setAttribute('aria-selected',tab === j)
     button.tabIndex = tab === j ? 0 : -1
@@ -145,12 +219,8 @@ function select(tab, i = characters[tab].selected) {
   buttons.forEach((b,j) => press(b,j === index))
   $('number').textContent = current.code
   $('name').textContent = current.name
-  $('note').textContent = current.note
-  $('actor').setAttribute('aria-label', $('name').textContent+' · '+$('note').textContent)
-  $('controls').hidden = !playable()
-  if (playable()) $('duration').textContent = (current.duration/1000).toFixed(2)+' s'
-  if (playable() && !reducedMotion.matches) play(true)
-  else {setPlaying(false);refresh()}
+  actor.setAttribute('aria-label', current.name+' · '+current.note)
+  switchView()
   if (player.getBoundingClientRect().bottom < 100) player.scrollIntoView({block:'start'})
 }
 
@@ -158,7 +228,7 @@ function restore() {
   const [key,id] = location.hash.slice(1).toLowerCase().split('-')
   const tab = Math.max(0, characters.findIndex(c => c.key === key))
   const i = characters[tab].poses.findIndex(p => p.code.toLowerCase() === id)
-  select(tab, Math.max(0, i))
+  if (character !== characters[tab] || index !== i) select(tab, Math.max(0, i))
 }
 
 async function init() {
@@ -172,6 +242,10 @@ async function init() {
     const button = document.createElement('button')
     button.id = 'tab-'+c.key
     button.className = 'tab'
+    if (c.glb) {
+      c.model = ActModels.create(c, draw)
+      button.classList.add('has-model')
+    }
     button.setAttribute('role','tab')
     button.setAttribute('aria-controls','lab')
     const icon = document.createElement('canvas')
@@ -185,6 +259,17 @@ async function init() {
     tabs.push(button)
     buildPoses(c,i)
   })
+  if (Array.from(quality.options).some(o => o.value === params.get('size'))) quality.value = params.get('size')
+  const setResolution = () => {
+    resolution = quality.value ? quality.value.split('x').map(Number) : null
+  }
+  setResolution()
+  glb.onchange = () => {
+    preferModel = glb.checked
+    switchView()
+  }
+  quality.onchange = () => {setResolution(); updateView(); draw()}
+  $('resetView').onclick = () => {character.model.reset(); draw()}
   for (const button of $('direction').children) button.onclick = () => {
     right = button.id === 'right'
     press($('left'), !right)
@@ -217,7 +302,7 @@ async function init() {
     if (e.code === 'Space' && playable() && e.target.closest('.pose')) e.preventDefault()
   })
   document.addEventListener('keydown',e => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.target === $('seek')) return
+    if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest('input, select, #modelBar')) return
     if (e.code === 'Space' && playable() && !e.target.closest('a,.tools,.transport,.tab')) {
       e.preventDefault()
       if (!e.repeat) $('play').click()

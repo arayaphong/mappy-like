@@ -4,7 +4,7 @@ const vertex = `
 attribute vec3 position, normal;
 attribute vec2 texcoord;
 uniform vec3 angles;
-uniform float zoom;
+uniform vec2 zoom;
 varying vec3 n, p, local;
 varying vec2 uv;
 mat2 spin(float a) {
@@ -68,7 +68,7 @@ void main() {
   gl_FragColor=vec4(color,1.);
 }`
 
-async function renderer(canvas, url) {
+export async function createGosenzo(canvas, url) {
   const gl=canvas.getContext('webgl',{alpha:true,antialias:true,preserveDrawingBuffer:true})
   if (!gl) throw Error('WebGL unavailable')
   const response=await fetch(url)
@@ -100,9 +100,9 @@ async function renderer(canvas, url) {
     gl.enableVertexAttribArray(loc)
     gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0)
   }
-  const index=gltf.accessors[primitive.indices]
+  const elements=gltf.accessors[primitive.indices]
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,view(index.bufferView),gl.STATIC_DRAW)
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,view(elements.bufferView),gl.STATIC_DRAW)
   const image=gltf.images[0]
   const png=new Blob([view(image.bufferView)],{type:image.mimeType})
   const img=new Image()
@@ -118,16 +118,34 @@ async function renderer(canvas, url) {
   const zoom=gl.getUniformLocation(program,'zoom')
   const bias=gl.getUniformLocation(program,'bias')
   const direction=gl.getUniformLocation(program,'direction')
-  return (yaw,roll,pitch,pixel,dir)=>{
-    const width=pixel?16:Math.min(1024,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,2)))
-    if (width!==canvas.width) canvas.width=canvas.height=width
-    gl.viewport(0,0,width,width)
+  const deg=Math.PI/180
+  return ({index,time,stepMs=16.5,right,yaw=0,pitch=0,resolution=null})=>{
+    // Both faces are upright. In eight simulation steps the opposite face
+    // arrives. Ease through the two foreshortened sprite poses at 60 and 120°.
+    const dir=right?-1:1
+    // A full spin takes 16 ticks, even when the sampled clip lasts longer.
+    const phase=Math.PI*2*time/(stepMs*16)
+    let turn=0,roll=0
+    if(index===0) turn=-dir*(phase+15*deg*Math.sin(2*phase))
+    if(index===1){
+      turn=dir*deg*(75-15*Math.cos(2*phase))
+      roll=dir*90*deg
+    }
+    if(index===2) roll=dir*45*deg
+
+    const width=resolution?.[0]??Math.max(1,Math.min(1024,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,2))))
+    const height=resolution?.[1]??width
+    if(width!==canvas.width) canvas.width=width
+    if(height!==canvas.height) canvas.height=height
+    gl.viewport(0,0,width,height)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    gl.uniform3f(angles,yaw,roll,pitch)
-    gl.uniform1f(zoom,pixel?1:.985)
+    gl.uniform3f(angles,turn+yaw,roll,pitch)
+    // Equal world-space diameter on both axes, including the 33×32 target.
+    const diameter=Math.min(width,height)*(resolution?1:.985)
+    gl.uniform2f(zoom,diameter/width,diameter/height)
     // Keep the small features readable under severe texture minification.
-    gl.uniform1f(bias,pixel?-2:0)
+    gl.uniform1f(bias,resolution?-2:0)
     gl.uniform1f(direction,dir)
-    gl.drawElements(gl.TRIANGLES,index.count,gl.UNSIGNED_SHORT,0)
+    gl.drawElements(gl.TRIANGLES,elements.count,gl.UNSIGNED_SHORT,0)
   }
 }

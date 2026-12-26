@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
+import {buildSync} from 'esbuild'
 
 process.chdir(fileURLToPath(new URL('../..', import.meta.url)))
 const read = file => readFileSync('tools/acts/' + file, 'utf8')
@@ -58,7 +59,21 @@ const characters = [
   return {name, key, portrait, poses, url:'data:image/png;base64,' + png.toString('base64')}
 })
 
+// Rebuild both standalone previews first, so the portable lab always embeds
+// the same GLBs that their download buttons offer.
+for (const c of characters) {
+  if (!['meowky','gosenzo'].includes(c.key)) continue
+  execFileSync(process.execPath, ['tools/'+c.key+'-3d/build.mjs'], {stdio:'inherit'})
+  const glb = readFileSync('build/web-preview/'+c.key+'/'+c.key+'.glb')
+  c.glb = 'data:model/gltf-binary;base64,'+glb.toString('base64')
+}
+const renderers = buildSync({
+  entryPoints:['tools/acts/models.js'], bundle:true, write:false,
+  format:'iife', globalName:'ActModels', minify:true, target:'es2020',
+  banner:{js:'/*!\n'+read('../meowky-3d/node_modules/three/LICENSE')+'*/'}
+})
 const html = read('index.html')
+  .replace('/* MODELS */', () => renderers.outputFiles[0].text)
   .replace('/* STYLE */', () => read('style.css'))
   .replace('/* DATA */', () => JSON.stringify({characters, stepMs:clips.stepMs}))
   .replace('/* PLAYER */', () => read('player.js'))

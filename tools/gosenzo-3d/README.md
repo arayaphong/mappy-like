@@ -9,12 +9,11 @@
 ```sh
 npm ci --prefix tools/house-svg
 make check-assets
-node tools/acts/preview.mjs
 node tools/gosenzo-3d/build.mjs
 python3 -m http.server 3000 --directory build/web-preview
 ```
 
-เปิด [หน้าทดลอง](http://localhost:3000/gosenzo/) ผ่าน HTTP เพื่อให้เว็บโหลด `gosenzo.glb` ได้ ปุ่มดาวน์โหลดส่งไฟล์เดียวกับที่แสดงในหน้า คำสั่งสร้าง Act Lab เตรียมปลายทางของลิงก์กลับไปดูตัวละครอื่น ส่วน HTML ของทั้งสองหน้าใช้ภาพที่ถอดจาก ROM จึงเก็บผลลัพธ์ใน `build/` นอก Git
+เปิด [หน้าทดลอง](http://localhost:3000/gosenzo/) ผ่าน HTTP เพื่อให้เว็บโหลด `gosenzo.glb` ได้ ปุ่มดาวน์โหลดส่งไฟล์เดียวกับที่แสดงในหน้า ถ้าต้องการสร้างหน้ารวมที่สลับสไปรต์กับ 3D ได้ ให้ทำตาม[วิธีสร้าง Act Lab](../acts/README.md#สร้างเว็บ) ส่วน HTML ของทั้งสองหน้าใช้ภาพที่ถอดจาก ROM จึงเก็บผลลัพธ์ใน `build/` นอก Git
 
 ## ตรวจท่า
 

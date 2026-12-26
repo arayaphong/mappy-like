@@ -9,13 +9,12 @@
 ```sh
 make check-assets
 npm ci --prefix tools/meowky-3d
-node tools/acts/preview.mjs
 node tools/meowky-3d/build.mjs
 node tools/meowky-3d/check.mjs
 python3 -m http.server 3000 --directory build/web-preview
 ```
 
-เปิด [Meowky](http://localhost:3000/meowky/) ผ่าน HTTP เว็บโหลดโมเดลและ Three.js จากเครื่องเดียวกัน คำสั่งสร้าง Act Lab เตรียมปลายทางของลิงก์กลับไปดูสไปรต์ HTML มีภาพที่ถอดจาก ROM จึงเก็บไฟล์ที่สร้างไว้ใน `build/` นอก Git
+เปิด [Meowky](http://localhost:3000/meowky/) ผ่าน HTTP เว็บโหลดโมเดลและ Three.js จากเครื่องเดียวกัน ถ้าต้องการสร้างหน้ารวมที่สลับสไปรต์กับ 3D ได้ ให้ทำตาม[วิธีสร้าง Act Lab](../acts/README.md#สร้างเว็บ) HTML มีภาพที่ถอดจาก ROM จึงเก็บไฟล์ที่สร้างไว้ใน `build/` นอก Git
 
 กดเล่นหรือเว้นวรรค เลือก ¼× เพื่อดูจังหวะก้าวหรือ 1× เพื่อดูความเร็วในเกม ลากโมเดลเพื่อหมุนได้ขณะเล่น เลื่อนแถบเวลาเพื่อหยุดดูท่า เลือกซ้ายหรือขวาเพื่อกลับภาพทั้งสองฝั่ง
 

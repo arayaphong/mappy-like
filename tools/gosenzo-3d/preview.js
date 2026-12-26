@@ -24,17 +24,8 @@ function group(id,change){
 }
 function draw(){
   if(!render) return
-  // Both faces are upright. In eight simulation steps the opposite face
-  // arrives. Ease through the two foreshortened sprite poses at 60 and 120°.
-  const phase=tau*elapsed/spinMs
-  let turn=0,roll=0
-  if(act===0) turn=-dir*(phase+15*deg*Math.sin(2*phase))
-  if(act===1){
-    turn=dir*deg*(75-15*Math.cos(2*phase))
-    roll=dir*90*deg
-  }
-  if(act===2) roll=dir*45*deg
-  render(turn+yaw,roll,pitch,pixel,dir)
+  render({index:act,time:elapsed,stepMs:source.stepMs,right:dir<0,yaw,pitch,
+    resolution:pixel?[16,16]:null})
   const sequence=source.gosenzo[act]
   const index=Math.floor((elapsed%spinMs)/source.stepMs)
   ref.clearRect(0,0,16,16)
@@ -87,7 +78,7 @@ function restore(){
   if(!match){elapsed=13;draw()}
 }
 async function init(){
-  const [paint]=await Promise.all([renderer(coin,'gosenzo.glb'),sheet.decode()])
+  const [paint]=await Promise.all([createGosenzo(coin,'gosenzo.glb'),sheet.decode()])
   render=paint
   group('acts',select)
   group('speed',i=>{speed=[.25,.5,1][i]})

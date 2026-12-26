@@ -162,3 +162,45 @@ kbd:nth-child(2){margin-left:10px}
   #direction button{min-width:31px;font-size:12px;height:24px;padding:1px 5px}
   .pose strong{font-size:12px}
 }
+
+/* Switch the main image in place, keeping the 1× reference visible. */
+.tab.has-model{position:relative}
+.tab.has-model:after,.model-toggle span{
+  content:'3D';color:var(--mint);background:#173637;border:1px solid #255555;
+  border-radius:5px;font:700 10px/1.3 var(--mono);padding:1px 4px
+}
+.tab.has-model:after{position:absolute;right:9px;top:8px}
+#modelBar,.model-toggle,#modelTools,#resetView{display:flex;align-items:center}
+#modelBar{justify-content:space-between;gap:6px;border-top:1px solid var(--line);padding:6px 19px;font-size:13px}
+.model-toggle{gap:8px;cursor:pointer;min-height:34px;font-weight:650;white-space:nowrap}
+.model-toggle input{margin:0;width:17px;height:17px;cursor:pointer;accent-color:var(--mint)}
+.model-toggle:has(:checked){color:var(--mint)}
+#modelHint{color:var(--muted);font-size:12px}
+#modelTools{gap:7px}
+#quality,#resetView{font:inherit;color:var(--ink);border:1px solid #334058;border-radius:8px;height:33px;cursor:pointer;padding:0 9px;background:#0b1220}
+#quality{min-width:95px}
+#quality:focus-visible{outline:2px solid white;outline-offset:2px}
+#resetView{gap:6px;color:#c5d2e8;background:transparent}
+#resetView svg{width:16px;height:16px}
+#actor.covered{visibility:hidden}
+.model{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none;cursor:grab;image-rendering:auto}
+.model.pixel{image-rendering:pixelated}
+.model:active{cursor:grabbing}
+@media(max-width:970px){
+  #modelBar{padding-inline:12px}
+  .tab.has-model:after{top:5px;right:5px;font-size:9px;padding:1px 3px}
+}
+@media(max-width:780px){
+  #modelBar{padding:4px 10px}
+  #quality,#resetView{height:32px}
+  .tab.has-model:after{font-size:8px;top:4px;right:3px;padding:0 2px}
+}
+@media(max-width:535px){
+  #modelBar{font-size:12px}
+  .model-toggle{gap:6px}
+  #modelHint{font-size:11px}
+}
+@media(max-width:374px){
+  #resetView span,.model-toggle span{display:none}
+  #quality{min-width:85px}
+}

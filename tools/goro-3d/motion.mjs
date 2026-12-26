@@ -141,7 +141,9 @@ function pose(b,id,t,n) {
     } else if (leap) {
       paw(6.50,7.69+.41*bounce,.77)
       step(s<0?4.92:4.44,2.15+.32*bounce,s<0?2.46:-2.02)
-      foot.rotation.set(.12,s<0?-.23:1.19,.12*s)
+      // The rear leg extends equally far sideways and back. Face its
+      // sole along that diagonal while the lead sole faces the viewer.
+      foot.rotation.set(-.12*s,s<0?-.23:3*PI/4,.12*s)
       ear.rotation.x=-.12*bounce
     } else if (hit) {
       paw(6.48,7.18+.16*sin(6*cycle),.33)

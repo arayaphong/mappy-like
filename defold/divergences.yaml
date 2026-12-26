@@ -930,3 +930,22 @@ divergences:
       - goro-door-1607
       - goro-door-3705
     test: tools/goro-3d/check.mjs
+
+  - id: D045
+    date: 2026-12-26
+    title: หันฝ่าเท้าหลังโกโร่ออกด้านนอกตอนกระโดด
+    why: ท่า G04 ขาหลังเหยียดเฉียงไปด้านหลัง ให้ฝ่าเท้าหลังหันตามแนวขาและคงมุมเท้าหน้าเดิม
+    files:
+      - tools/goro-3d/motion.mjs
+    still:
+      - title-starring-1100
+      - title-sign-972
+      - title-sign-1041
+      - title-sign-1125
+      - title-sign-1210
+      - title-sign-1269
+      - title-sign-1277
+      - title-sign-1340
+      - demo-4201
+      - door-opening-4203
+    test: tools/goro-3d/check.mjs

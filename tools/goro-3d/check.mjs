@@ -133,6 +133,12 @@ for(const [i,clip] of animations.entries()){
     if(hidden) continue
     visible++
     scene.updateMatrixWorld(true)
+    if(code==='G04'){
+      // Local +Z is the sole. The trailing foot points out and back.
+      const rear=bone('Foot1').getWorldDirection(vec())
+      assert(rear.x>.6 && rear.z<-.6,'G04 rear sole facing at '+t)
+      assert(bone('Foot-1').getWorldDirection(vec()).z>.95,'G04 lead sole facing at '+t)
+    }
     if(code==='G05'){
       assert(body.getWorldDirection(vec()).z<-.95,'G05 back facing at '+t)
       for(const side of [-1,1])

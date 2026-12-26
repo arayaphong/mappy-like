@@ -1,4 +1,4 @@
-.PHONY: defold test-attract test-intent test-defold test-defold-2x test-defold-allocations rip-assets check-assets
+.PHONY: defold test-attract test-intent test-defold test-defold-2x test-defold-4x test-defold-allocations rip-assets check-assets
 
 defold:
 	tools/defold/build.sh
@@ -16,9 +16,10 @@ test-intent: defold
 	python3 tests/check_intent_baseline.py
 	python3 tests/check_defold_divergences.py
 
-test-defold-2x:
-	tools/defold/build.sh --2x
-	python3 tests/check_defold_2x.py
+test-defold-2x test-defold-4x: test-defold-%x:
+	tools/defold/build.sh --$*x
+	python3 tests/check_defold_density.py $*
+	luajit -joff tests/defold_allocations.lua --check build/defold-$*x/project
 
 # Independent of frame timing and the Android profiling build.
 test-defold-allocations:

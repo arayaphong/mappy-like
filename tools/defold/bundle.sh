@@ -1,6 +1,6 @@
 #!/bin/bash
 # Bundle the Defold game into programs that run without the Defold tools:
-#   tools/defold/bundle.sh [--2x] [PLATFORM...]     default: x86_64-linux x86_64-win32 x86_64-macos arm64-macos
+#   tools/defold/bundle.sh [--2x|--4x] [PLATFORM...]     default: x86_64-linux x86_64-win32 x86_64-macos arm64-macos
 # wasm-web makes the web version, and also mappy.html: the whole game in one page that runs by
 # opening it (tools/defold/web-page.py).
 # arm64-android makes an APK for phones and tablets (64-bit ARM), signed with a debug key that bob
@@ -18,7 +18,7 @@ if [ -z "$DEFOLD_JAVA" ] || [ ! -f "$DEFOLD_DIR/bob.jar" ]; then
     exit 2
 fi
 prepare_defold_project "$ROOT" "${1:-}"
-if [ "${1:-}" = --2x ]; then shift; fi
+if [[ ${1:-} == --[24]x ]]; then shift; fi
 platforms=("$@")
 [ ${#platforms[@]} -gt 0 ] || platforms=(x86_64-linux x86_64-win32 x86_64-macos arm64-macos)
 cd "$DEFOLD_PROJECT"

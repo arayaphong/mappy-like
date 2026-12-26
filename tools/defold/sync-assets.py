@@ -25,7 +25,7 @@ local source directory), so this tool makes the derived files the Defold project
 The sources are checked against tests/masters/{assets,sounds}.sha256. Files are rewritten
 only when their contents change. tools/defold/build.sh runs this before every build.
 
-    python3 tools/defold/sync-assets.py [--quiet] [--render-scale {1,2}] [--output-dir PATH]
+    python3 tools/defold/sync-assets.py [--quiet] [--render-scale {1,2,4}] [--output-dir PATH]
 """
 
 import argparse
@@ -393,7 +393,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--quiet", action="store_true", help="print nothing unless something fails")
     ap.add_argument("--skip-gamepads", action="store_true", help="skip bob.jar for Lua-only tests")
-    ap.add_argument("--render-scale", type=int, choices=(1, 2), default=1,
+    ap.add_argument("--render-scale", type=int, choices=(1, 2, 4), default=1,
                     help="atlas texels per game unit (default: 1)")
     ap.add_argument("--output-dir", type=Path, default=OUT,
                     help="dedicated generated asset directory (default: defold/generated)")

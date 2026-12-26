@@ -1,7 +1,7 @@
 // The picture on the window, looking like an old game monitor (divergence D005, chosen by the owner
 // 2026-12-22): that monitor lies on its side, so its lines run from top to bottom, one for
 // each logical column, and the edges are a little soft. Below three window pixels per
-// logical column the lines would shimmer, so the 2x build uses plain linear filtering.
+// logical column the lines would shimmer, so denser builds use plain linear filtering.
 // tests/check_defold_screen.py holds the same sums: change both together.
 // scale.xy = window pixels per texel, z = wave average (zero disables lines), w = internal scale
 varying highp vec2 var_texcoord0;

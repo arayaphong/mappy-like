@@ -1,5 +1,4 @@
--- Game coordinates and the monitor grid stay at 224x288. The trial build
--- samples each unit twice per axis before fitting the picture to the window.
+-- The game and monitor grid stay at 224x288 at all render densities.
 
 local touch = require "main.touch"
 local shown = require("main.drawlist_renderer").shown
@@ -185,7 +184,7 @@ function update(self)
 	render.set_projection(vmath.matrix4())
 	render.enable_texture(0, self.picture, graphics.BUFFER_TYPE_COLOR0_BIT)
 	local wide = w / REF_W
-	if wide >= LINES_FROM or SCALE > 1 then
+	if not shown.unfiltered and (wide >= LINES_FROM or SCALE > 1) then
 		local half = math.pi / wide
 		local lines = wide >= LINES_FROM and math.sin(half) / half or 0
 		self.screen_constants.scale = vmath.vector4(w / TARGET_W, h / TARGET_H, lines, SCALE)

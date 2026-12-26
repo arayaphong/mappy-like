@@ -505,8 +505,7 @@ function Renderer:trampolines(cmds, fraction)
 	local abs = math.abs
 	for _, cmd in ipairs(cmds) do
 		local span_px = lround(cmd.rel_w * REF_W)
-		-- A flat strip has uniform colour. Keep every column while interpolating,
-		-- including the step that ends at zero dip.
+		-- Only a stationary, intact strip is guaranteed to be flat for the whole step.
 		if span_px > 0 and cmd.dip == 0 and not cmd.previous_dip and not cmd.torn then
 			local x, y = lround(cmd.rel_x * REF_W), lround(cmd.rel_y * REF_H)
 			local c = cmd.color
@@ -524,26 +523,31 @@ function Renderer:trampolines(cmds, fraction)
 			local center = 0.5 * (columns - 1)
 			local left = lround(cmd.rel_x * REF_W)
 			local c = cmd.color
-			for i = 0, columns - 1 do
-				local u = abs((i - center) / half_w)
-				local curve = 1.0 - u * u
-				local dy_px = numeric.round((y0 + d * curve) * SCALE)
-				if y1 then
-					-- Match the original pixel positions exactly at both ends of the step.
-					dy_px = dy_px + (numeric.round((y1 + d1 * curve) * SCALE) - dy_px) * fraction
-				end
-				local skip = false
-				if cmd.torn then
-					if i >= 2 * SCALE and i < columns - 2 * SCALE then
-						skip = true
+			local top = lround(cmd.rel_y * REF_H)
+			-- At 4x, merge consecutive columns that match at both ends of the
+			-- step. The same runs then work for every interpolation fraction.
+			local first, from, to = 0
+			for i = 0, columns do
+				local a, b
+				if i < columns then
+					if cmd.torn then
+						if i < 2 * SCALE or i >= columns - 2 * SCALE then a = 0 end
+					else
+						local u = abs((i - center) / half_w)
+						local curve = 1.0 - u * u
+						a = numeric.round((y0 + d * curve) * SCALE)
+						if y1 then b = numeric.round((y1 + d1 * curve) * SCALE) end
 					end
-					dy_px = 0.0
 				end
-				if not skip then
-					local x0 = left + i / SCALE
-					local py = lround(cmd.rel_y * REF_H) + dy_px / SCALE
-					self:quad(x0, py, x0 + 1 / SCALE, py + 1, white.x, white.y, white.w, white.h,
-						false, false, c.r, c.g, c.b, 255)
+				-- A gap or the end of the strip flushes the last visible run.
+				if SCALE < 4 or a ~= from or b ~= to then
+					if from then
+						local dy = to and from + (to - from) * fraction or from
+						local py = top + dy / SCALE
+						self:quad(left + first / SCALE, py, left + i / SCALE, py + 1,
+							white.x, white.y, white.w, white.h, false, false, c.r, c.g, c.b, 255)
+					end
+					first, from, to = i, a, b
 				end
 			end
 		end

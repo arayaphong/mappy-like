@@ -211,7 +211,7 @@ if (atlas) {
   const { Resvg } = await import('@resvg/resvg-js');
   const option = process.argv.indexOf('--render-scale');
   const scale = option < 0 ? 1 : Number(process.argv[option+1]);
-  if (scale !== 1 && scale !== 2) throw Error('Expected --render-scale 1 or 2');
+  if (![1, 2, 4].includes(scale)) throw Error('Expected --render-scale 1, 2 or 4');
   const options = { font: { loadSystemFonts: false }, fitTo: { mode: 'zoom', value: scale } };
   // Keep the original atlas keys so Lua can use the same layouts and colour indices.
   for (const [key, file] of Object.entries({

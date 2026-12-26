@@ -1089,7 +1089,26 @@ divergences:
       - defold/render/upscale.fp
       - defold/render/overlay_rects.fp
       - defold/render/screen.fp
-    test: tests/check_defold_2x.py
+    test: tests/check_defold_density.py
     other: >-
       สร้างแอตลาสและบิลด์ทดสอบแยกใน build/defold-2x/ ค่าเริ่มต้นยังเป็น 1×
       ตรวจรายละเอียดของตัวละครทั้งสี่และภาพ SVG รวมถึงการย่อภาพ การใส่สแกนไลน์ และเมนูพักด้วย make test-defold-2x
+
+  - id: D050
+    date: 2026-12-26
+    title: ทดลองวาดเกมที่ 896×1152 ด้วยตัวเลือก --4x
+    why: เพิ่มรายละเอียดดวงตาและหนวดของโมเดลในกรอบ 64×64 พร้อมวาดภาพเวกเตอร์ที่ความละเอียดเดียวกัน คงขนาดฉากและระยะสแกนไลน์เดิม
+    files:
+      - defold/main/drawlist_renderer.lua
+      - tools/defold/env.sh
+      - tools/defold/bundle.sh
+      - tools/defold/sync-assets.py
+      - tools/house-svg/build.mjs
+      - defold/render/mappy.render_script
+      - defold/test/window.script
+      - tools/defold/still-diff.py
+    test: tests/check_defold_density.py
+    other: >-
+      ใช้ make test-defold-4x ตรวจภาพก่อนกรองแยกจากภาพบนจอ เพราะที่ความกว้าง 896 พิกเซลมีสแกนไลน์แล้ว
+      รวมคอลัมน์ของแทรมโปลีนที่มีความสูงตรงกันทั้งต้นและท้ายสเต็ปในรุ่น 4× และตรวจงบการจัดสรรหน่วยความจำ Lua เดิม
+      เก็บผลบิลด์และแอตลาส 4096×4096 ใน build/defold-4x/ แยกจากรุ่นปกติและ D049

@@ -21,6 +21,8 @@ local function whole_int(s)
 end
 
 local function init_still(self, args)
+	-- Capture the original texels even when the 4x target is wide enough for scanlines.
+	self.renderer.shown.unfiltered = args.still_unfiltered == "1"
 	local step = whole_int(args.still_step)
 	if step == nil or step < 0 then
 		return fail("still_step needs a step number")

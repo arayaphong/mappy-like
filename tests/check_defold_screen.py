@@ -64,9 +64,9 @@ def expected(picture, w, h, lines):
     return np.minimum(color ** 2.2 * line[None, :, None] * GAIN, 1) ** (1 / 2.2)
 
 
-def capture(size, case=CASE, step=STEP, pause=None):
+def capture(size, case=CASE, step=STEP, pause=None, *, unfiltered=False):
     with tempfile.TemporaryDirectory(prefix="defold-screen-") as tmp:
-        shot = still.defold_picture(still.Run(case, Path(tmp)), step, pause, Path(tmp), size)
+        shot = still.defold_picture(still.Run(case, Path(tmp)), step, pause, Path(tmp), size, unfiltered=unfiltered)
     return np.asarray(shot, dtype=float) / 255
 
 

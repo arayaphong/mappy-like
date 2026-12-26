@@ -15,7 +15,7 @@ uniform highp vec4 count;
 void main()
 {
     highp vec2 size = vec2(224.0, 288.0);
-    // Rectangles are in logical units, while the source can be 1x or 2x.
+    // Rectangles stay in logical units at every source density.
     highp vec2 p = floor(vec2(var_texcoord0.x, 1.0 - var_texcoord0.y) * size);
     highp vec3 v = floor(texture2D(texture0, var_texcoord0).rgb * 255.0 + 0.5);
     for (int i = 0; i < 16; ++i) {

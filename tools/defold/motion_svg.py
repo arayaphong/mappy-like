@@ -129,7 +129,7 @@ def render(render_scale=1):
     for key, (w, h, period, group) in batches.items():
         count = len(group)
         cols = min(COLUMNS, count)
-        # Both atlas densities use the same 4x source, with 4 or 2 samples per output axis.
+        # The 4x source supplies 4, 2 or 1 samples per output axis.
         fw, fh = w * render_scale, h * render_scale
         sheet = Image.new("RGBA", (cols * fw, ((count + cols - 1) // cols) * fh))
         size = w * h * SCALE * SCALE * 4

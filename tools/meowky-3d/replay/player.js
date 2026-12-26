@@ -61,6 +61,10 @@ async function start() {
     return image
   }))
   const params = new URLSearchParams(location.search)
+  if (data.mappy) {
+    document.querySelector('[data-view=zoom]').textContent = 'ขยายแมปปี้'
+    document.querySelector('.meta span').textContent = 'กดชื่อจังหวะเพื่อหยุดดู · แตะภาพเพื่อเล่นต่อ'
+  }
   const views = [...document.querySelectorAll('[data-view]')]
   const chapters = [...document.querySelectorAll('[data-step]')]
   const old = document.querySelector('#old canvas')
@@ -74,7 +78,7 @@ async function start() {
   let mode = 'pair', filtered, monitor = false, loop = true
   let frame = 0, elapsed = 0, last, playing = false, request
   function render() {
-    const [x, y, act, sprite] = track[frame]
+    const [x, y, act, phase] = track[frame]
     const [before, after] = frames[frame]
     const source = monitor ? filtered : sheets
     if (mode === 'whole') {
@@ -86,8 +90,14 @@ async function start() {
       if (mode === 'pair') draw(old, source, before, left, top, 160, 96)
       draw(fixed, source, after, left, top, 160, 96)
     }
-    const down = sprite >= 9 ? 'กะพริบ' : first+frame < 1740 ? 'โดนชน' : 'นอนหงาย'
-    byId('act').textContent = 'MK0' + act + ' · ' + ['', 'เดิน', 'ลอยตัว', 'กระโดด', down][act]
+    if (data.mappy) {
+      const pose = phase < 26 ? 'ยืนช็อก' : phase < 41 ? 'ทรุดนั่ง' : phase < 167 ? 'นั่งดิ้น' :
+                   phase < 206 ? 'หมดแรง' : 'ตาขด'
+      byId('act').textContent = act === 6 ? 'M06 · ' + pose : act === 2 ? 'M02 · เดิน' : 'M01 · ยืน'
+    } else {
+      const down = phase >= 9 ? 'กะพริบ' : first+frame < 1740 ? 'โดนชน' : 'นอนหงาย'
+      byId('act').textContent = 'MK0' + act + ' · ' + ['', 'เดิน', 'ลอยตัว', 'กระโดด', down][act]
+    }
     byId('time').textContent = (frame * ms / 1000).toFixed(2)
     byId('frame').textContent = String(frame+1).padStart(3,'0') + ' / ' + count
     seek.value = frame
@@ -157,7 +167,7 @@ async function start() {
     else return
     e.preventDefault()
   })
-  const view = params.get('view')
+  const view = params.get('view') || (data.mappy ? 'zoom' : 'pair')
   if (views.some(button => button.dataset.view === view)) changeView(view)
   const step = Number(params.get('step'))
   if (Number.isInteger(step) && step >= first && step < first+count) jump(step-first)

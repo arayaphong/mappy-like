@@ -572,7 +572,7 @@ local function check_player()
 	draw(r, mesh, list, 0)
 	assert(mesh.player.name == clips[6].name and not r.interpolating)
 	assert(draw(r, mesh, list, 1) == 0, "held pose changed")
-	assert(mesh.player.placement[2] == 99, "M06 rests on the floor")
+	assert(mesh.player.placement[2] == 96, "M06 starts at walking height")
 	local cat = { image = "sprites/meowky", frame_w = 16, rel_x = 0, rel_y = 0 }
 	list.sprites = { score, actor, cat, score }
 	draw(r, mesh, list, 1)
@@ -580,6 +580,7 @@ local function check_player()
 	actor.motion_sec = (clips[6].ticks + 1) * dt
 	draw(r, mesh, list, 1)
 	assert(mesh.player.cursor > 0.9999 and mesh.player.cursor < 1, "hold the final pose without ending playback")
+	assert(mesh.player.placement[2] == 96, "M06 stays on the same floor while seated")
 	list.sprites = { score }
 	draw(r, mesh, list, 1)
 	assert(not Renderer.shown.player and r.batches.after_player.count == 0)

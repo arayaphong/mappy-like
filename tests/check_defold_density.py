@@ -25,6 +25,41 @@ def check_goro_stride(size):
         print(f"[ok] G02 planted paw in {case}, including the half-step")
 
 
+def check_mappy_seated(size):
+    # D057: replay-wander catches Mappy at 2391. At tick 206 the eyes turn
+    # to spirals. The life counter changes before the last visible tick.
+    def player(tick):
+        picture = screen.capture(size, "replay-wander", 2391 + tick, unfiltered=True)
+        floor = picture[1024, 444:508]
+        assert floor.any() and np.all(floor == picture[1024, 440]), (tick, "floor obscured")
+        return picture[960:1024, 444:508]
+
+    # On the front-facing shock pose, the two dark whiskers on each cheek
+    # should be separated by a light strip even at the in-game scale.
+    shock = player(0)
+    for x in (20, 43):
+        cheek = shock[21:30, x].max(axis=1) * 255
+        assert cheek[:4].min() < 90 and cheek[4] > 110 and cheek[5:].min() < 90, ("face A", x)
+
+    # The catcher also moves, so compare the maroon boot soles themselves.
+    def sole_height(picture, x):
+        red, green, blue = picture[41:, x-3:x+4].transpose(2, 0, 1)
+        sole = (red > 32/255) & (red > 1.2*blue) & (blue > green)
+        assert sole.sum() > 30, ("missing boot sole", x)
+        return np.nonzero(sole)[0].mean()
+
+    for tick, raised, planted in ((46, 47, 17), (52, 17, 47)):
+        kick = player(tick)
+        assert sole_height(kick, planted) - sole_height(kick, raised) > 6, ("M06 kick", tick)
+    rest = player(206)
+    assert np.array_equal(rest, player(295)), "M06 moved after the spiral eyes appeared"
+    # Both hands, both boots and the seat touch the same floor.
+    contact = rest[-1].any(axis=1)
+    for x in (10, 19, 32, 43, 53):
+        assert contact[x-1:x+2].any(), ("floating in M06", x)
+    print("[ok] face A whiskers, M06 kicks, seated contacts and final hold at 4x")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("scale", type=int, choices=(2, 4))
@@ -33,6 +68,7 @@ def main():
     size = (scale * screen.W, scale * screen.H)
     if scale == 4:
         check_goro_stride(size)
+        check_mappy_seated(size)
     assert screen.check_meowky_walk(scale) == 0, "Meowky walk"
     assert screen.check_meowky_blink(scale) == 0, "Meowky knockdown or recovery"
     chase = ("replay-pilot-s4-gosenzo-chase", 1714)

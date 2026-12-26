@@ -1,4 +1,4 @@
-"""Build an offline, frame-accurate comparison from Defold wave-clear captures."""
+"""Build an offline, frame-accurate comparison from Defold 4x captures."""
 import argparse
 import base64
 from concurrent.futures import ThreadPoolExecutor
@@ -24,9 +24,9 @@ stills = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(stills)
 
 
-def track(run, steps, cat):
+def track(run, steps, target):
     result = subprocess.check_output(["luajit", HERE / "track.lua", run.input, run.cat_choices,
-                                      run.poke, str(steps[0]), str(steps[-1]), str(cat)], cwd=ROOT, text=True)
+                                      run.poke, str(steps[0]), str(steps[-1]), str(target)], cwd=ROOT, text=True)
     interval, *rows = result.splitlines()
     positions = [list(map(int, row.split())) for row in rows]
     if len(positions) != len(steps):
@@ -97,32 +97,42 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("before", type=Path, help="earlier compiled window build directory")
     parser.add_argument("after", type=Path, help="updated compiled window build directory")
-    parser.add_argument("--walk", action="store_true", help="MK01 D052/D053 instead of MK04 D051/D052")
+    actor = parser.add_mutually_exclusive_group()
+    actor.add_argument("--walk", action="store_true", help="MK01 D052/D053 instead of MK04 D051/D052")
+    actor.add_argument("--mappy", action="store_true", help="M06 with face A and the seated D057 clip")
     parser.add_argument("--png", action="store_true", help="use existing numbered PNG directories instead")
     parser.add_argument("--jobs", default=2, type=int)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    if args.walk:
-        steps, cat, folder = WALK, 1, "meowky-walk"
+    case = "wave-clear"
+    if args.mappy:
+        case = "replay-wander"
+        steps, target, folder = range(2343, 2687), "mappy", "mappy-m06-4x"
+        labels = dict(act="M06", title="แมปปี้หน้า A · ตกใจจนตาย", before="ท่านอนเดิม", after="หน้า A · ท่านั่งใหม่",
+                      download="Mappy-M06-4x")
+        chapters = [(2343, "หน้า A"), (2391, "ยืนช็อก"), (2425, "ทรุดนั่ง"), (2437, "เตะข้างแรก"),
+                    (2443, "สลับขา"), (2571, "หมดแรง"), (2597, "ตาขด")]
+    elif args.walk:
+        steps, target, folder = WALK, 1, "meowky-walk"
         labels = dict(act="MK01", title="เท้าเหมียวกี้ตอนเดิน", before="D052", after="D053", download="Meowky-Walk")
         chapters = [(1766, "ลงพื้น"), (1862, "สองเท้า"), (1864, "ยกเท้า"), (1868, "สลับข้าง"), (1884, "กระโดด")]
     else:
-        steps, cat, folder = KNOCKDOWN, 2, "meowky-replay"
+        steps, target, folder = KNOCKDOWN, 2, "meowky-replay"
         labels = dict(act="MK04", title="เหมียวกี้โดนประตูชน", before="D051", after="D052", download="Meowky-Replay")
         chapters = [(1681, "เดิน"), (1710, "โดนชน"), (1820, "นอนหงาย"), (1905, "ก่อนกะพริบ"), (1951, "ลุกขึ้น")]
     destination = args.output or ROOT/"build/web-preview"/folder/"index.html"
     destination.parent.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("LP_NUM_THREADS", "2")
     with TemporaryDirectory(dir=ROOT/"build") as tmp:
-        run = stills.Run("wave-clear", Path(tmp))
-        interval, positions = track(run, steps, cat)
+        run = stills.Run(case, Path(tmp))
+        interval, positions = track(run, steps, target)
         folders = [args.before, args.after]
         if not args.png:
             output = [Path(tmp)/name for name in ("before", "after")]
             for project, folder in zip(folders, output):
                 capture(run, project, folder, args.jobs, steps)
             folders = output
-        data = dict(ms=interval, track=positions, first=steps[0], walk=args.walk, **encode(folders, steps))
+        data = dict(ms=interval, track=positions, first=steps[0], walk=args.walk, mappy=args.mappy, **encode(folders, steps))
     page = Template((HERE/"index.html").read_text(encoding="utf-8"))
     result = page.substitute(**labels, player=(HERE/"player.js").read_text(encoding="utf-8"),
                              recording=json.dumps(data, separators=(",", ":")),

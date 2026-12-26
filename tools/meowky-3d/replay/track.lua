@@ -1,5 +1,5 @@
--- Follow the first regular cat on foot or the second through the door hit. Use the
--- game's own draw commands so the two recordings have one shared camera.
+-- Follow Mappy, the first cat on foot or the second through the door hit.
+-- Both recordings share the camera from the game's draw commands.
 package.path = "defold/?.lua;" .. package.path
 local runner = require "mappy.app.headless_runner"
 local dc = require "mappy.core.draw_commands"
@@ -11,6 +11,8 @@ local ctx = assert(runner.open_session({
 assert(runner.start_session(ctx))
 local picture = dc.reusable_draw_list()
 local first, last, target = tonumber(arg[4]), tonumber(arg[5]), tonumber(arg[6])
+local player = arg[6] == "mappy"
+assert(player or target, "missing replay target")
 print(seconds * 1000)
 for step=0,last do
     runner.advance(ctx,step)
@@ -20,7 +22,12 @@ for step=0,last do
         ctx.session:collect_draw_commands(picture)
         local count = 0
         for _,cmd in ipairs(picture.sprites) do
-            if cmd.image == "sprites/meowky" then
+            if player and cmd.mappy_act then
+                assert((cmd.mappy_act == 6) == (step >= 2391), "unexpected M06 timing")
+                print(round(cmd.rel_x*224), round(cmd.rel_y*288), cmd.mappy_act, round(cmd.motion_sec/seconds))
+                count = 1
+                break
+            elseif not player and cmd.image == "sprites/meowky" then
                 count = count + 1
                 if count == target then
                     if target == 1 then
@@ -33,6 +40,6 @@ for step=0,last do
                 end
             end
         end
-        assert(count == target, "missing Meowky at step "..step)
+        assert(count == (player and 1 or target), "missing replay target at step "..step)
     end
 end

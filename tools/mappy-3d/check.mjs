@@ -12,7 +12,7 @@ const defold=process.argv.includes('--defold')
 const file=defold ? 'defold/generated/mappy.glb' : 'build/web-preview/mappy/mappy.glb'
 const {scene,mixer,animations}=await loadRig(readFileSync(file))
 const get=name=>scene.getObjectByName(name)
-const mesh=get('Mappy'), body=get('Body'), head=get('Head')
+const mesh=get('Mappy'), head=get('Head')
 const point=vec(), eps=.001
 const knockoutOnly=['Jolt','Flick','Tongue',
   ...['Pinpoint','Spiral','Squint','Lid','Shin'].flatMap(name=>[name+'1',name+'-1'])]
@@ -51,7 +51,7 @@ for(const [id,clip] of animations.entries()){
   let lastPose, previousKick=0
   const kicks=[]
   const planted=new Map()
-  const seated=id===5 && !defold
+  const seated=id===5
   const bottom=new Float64Array(joints.length)
   for(let i=0;i<ticks[id];i+=seated ? .25 : 1){
     const t=seated ? i : i+.5, at=code+' tick '+t
@@ -133,30 +133,6 @@ for(const [id,clip] of animations.entries()){
       }
       if(t>=still-2){
         for(const idx of [...feet,...palms])close(bottom[idx],0,at+' resting '+joints[idx].name)
-      }
-    }else if(id===5){
-      assert(floor>=3-eps,at+' below floor after placement')
-      if(i>=still) assert(floor<3.5,at+' floating at rest')
-      // Body-local +Z is height above the back. The head stays at screen right.
-      const up=point.set(0,1,0).applyQuaternion(body.quaternion)
-      assert(up.x>.8 && Math.abs(up.y)<.35,at+' head direction')
-      assert(point.set(0,0,1).applyQuaternion(body.quaternion).y>.85,at+' belly up')
-      const near=get('Boot1').position.z, far=get('Boot-1').position.z
-      assert(Math.min(near,far)<4,at+' both legs kicking')
-      const kick=near>4 ? 1 : far>4 ? -1 : 0
-      if(kick && kick!==previousKick){
-        const last=kicks.at(-1)
-        assert.equal(kick,last ? -last.side : 1,at+' alternate kicks')
-        if(last) close((t-last.time)*stepMs,99,at+' kick interval at 1x (ms)')
-        kicks.push({side:kick,time:t})
-      }
-      previousKick=kick
-      for(const s of [-1,1]){
-        if(i<32) assert(get('Pinpoint'+s).scale.x>.99,at+' startled pupil')
-        if(i>=35 && i<149) assert(get('Squint'+s).scale.x>.99,at+' squeezed eyes')
-        if(i>=38 && i<149 && (i-38)%6===0) assert(get('Shin'+s).position.z>2,at+' bent knee')
-        if(i>=170 && i<187) assert(get('Lid'+s).scale.x>.99,at+' drooping eyelid')
-        if(i>=still)assert(get('Hand'+s).position.z<-1 && get('Boot'+s).position.z<-1,at+' relaxed limbs')
       }
     }
     if(id===5 && i>=still){

@@ -79,7 +79,7 @@ def check_mappy_hold():
 
     resting = player(1880)
     if not np.array_equal(resting, player(1947)) or np.array_equal(resting, player(1948)):
-        print("[FAIL] M06 must hold the fainted pose until Mappy disappears")
+        print("[FAIL] M06 must hold the seated pose until Mappy disappears")
         return 1
     print("[ok] M06 holds through the last visible step before respawn")
     return 0

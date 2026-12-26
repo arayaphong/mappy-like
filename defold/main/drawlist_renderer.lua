@@ -250,8 +250,8 @@ end
 
 local function draw_player(self, cmd)
 	local act = cmd.mappy_act
-	-- The supine pose has three pixels of padding under its back in Act Lab.
-	pose_model(self, self.player, cmd, act, mappy_clips[act], act <= 3, cmd.flip_h, act == 6 and 3 or 0)
+	-- The seated M06 clip shares the same ground plane as the walking boots.
+	pose_model(self, self.player, cmd, act, mappy_clips[act], act <= 3, cmd.flip_h, 0)
 	Renderer.shown.player = true
 	self.cur = self.batches.after_player
 end

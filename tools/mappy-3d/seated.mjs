@@ -1,4 +1,4 @@
-// Shared by the six stills and the seated M06 preview.
+// Shared by the six stills and the seated M06 clip.
 import {expression} from './expression.mjs'
 import {vec} from '../meowky-3d/sculpture.mjs'
 

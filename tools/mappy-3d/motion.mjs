@@ -1,6 +1,6 @@
 import {vec} from '../meowky-3d/sculpture.mjs'
 import {bakeClips} from '../meowky-3d/rig.mjs'
-import {caught} from './knockout.mjs'
+import {seatedMotion} from './seated.mjs'
 import {mappySteps,deathBeats} from './timing.mjs'
 
 const {PI,sin,cos,max}=Math, tau=2*PI
@@ -101,14 +101,15 @@ function airborne(b,id,t,n){
   }
 }
 
-export function clips(mesh,sequences,stepMs,knockout=caught){
+export function clips(mesh,sequences,stepMs){
   const ticks=mappySteps(sequences)
   const beats=deathBeats(sequences[5])
+  const knockout=seatedMotion(mesh)
   const samples=[96,96,48,42,30,ticks[5]*2]
   return bakeClips(mesh,stepMs,names.map((name,i)=>({name,ticks:ticks[i],samples:samples[i]})),
     (b,id,t,n)=>{
       if(id<2) floor(b,t,id===0)
       else if(id<5) airborne(b,id,t,n)
-      else knockout(b,t,beats,reach)
+      else knockout(b,t,beats)
     },{startPosed:true})
 }

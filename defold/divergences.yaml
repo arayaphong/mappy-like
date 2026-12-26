@@ -1304,3 +1304,89 @@ divergences:
       G02 และ MK01 ใช้ระยะเดินจริงเพื่อกำหนดตำแหน่งตัวกับท่าเท้าในเฟรมเดียวกัน
       เมื่อโกโร่กลับตัวอยู่กับที่หน้าประตูจะไม่เพิ่มจังหวะก้าว ภาพอ้างอิงจึงเปลี่ยนเฉพาะท่า G02
       ตรวจตำแหน่งเท้าบนภาพ 4× ทั้งจังหวะเต็มและเฟรมแทรกในด่าน 1 และ 8
+
+  - id: D057
+    date: 2026-12-26
+    title: แมปปี้หน้า A หนวดคู่และท่า M06 นั่งดิ้นก่อนตาขด
+    why: ให้เห็นหนวดชัดเมื่อย่อภาพ และให้แมปปี้หยุดนิ่งในท่านั่งเมื่อเริ่มตาลาย
+    files:
+      - defold/main/drawlist_renderer.lua
+      - tools/mappy-3d/build.mjs
+      - tools/mappy-3d/face-lab/proposals.mjs
+      - tools/mappy-3d/motion.mjs
+      - tools/mappy-3d/seated.mjs
+      - tools/mappy-3d/timing.mjs
+      - tests/defold_drawlist_check.lua
+      - tests/check_defold_density.py
+    still:
+      - title-starring-1100
+      - title-sign-820
+      - title-sign-865
+      - title-sign-889
+      - title-sign-972
+      - title-sign-1041
+      - title-sign-1125
+      - title-sign-1210
+      - title-sign-1269
+      - title-sign-1277
+      - title-sign-1340
+      - howto-1739
+      - howto-1745
+      - howto-1981
+      - howto-2197
+      - howto-2500
+      - howto-2800
+      - howto-3100
+      - demo-3400
+      - demo-3526
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - demo-4700
+      - play-1695
+      - play-2360
+      - play-3025
+      - torn-trampoline-2001
+      - door-opening-1980
+      - door-opening-2196
+      - door-opening-3528
+      - door-opening-4203
+      - door-closing-1407
+      - bonus-1695
+      - bonus-2360
+      - balloon-goro-2400
+      - bell-drop-1660
+      - power-wave-2253
+      - power-wave-4260
+      - item-score-2618
+      - item-score-2825
+      - item-score-3015
+      - wave-score-4485
+      - round-icons-1695
+      - hurry-1093
+      - hurry-1097
+      - hurry-1101
+      - mappy-caught-1660
+      - mappy-caught-1783
+      - mappy-caught-1880
+      - goro-walk-1820
+      - goro-walk-1822
+      - goro-door-3705
+      - goro-hide-3540
+      - goro-sign-3638
+      - goro-bonus-2640
+      - gosenzo-1506
+      - gosenzo-1533
+      - gosenzo-1537
+      - gosenzo-1714
+      - gosenzo-1718
+      - gosenzo-1828
+      - pause-1500-pause0
+      - pause-1500-pause1
+      - pause-1500-pause2
+    test: tools/mappy-3d/check.mjs
+    other: >-
+      ใช้โมเดลเดียวกับ Act Lab ทั้งหกท่า M06 ยืนช็อกแล้วทรุดนั่ง เตะสลับ 20 ครั้ง
+      วางมือและเท้าลงพื้นก่อนตาขด แล้วค้างนิ่งตั้งแต่จังหวะ 206 จนลับจอ
+      ยกเลิกการเลื่อนลงสามพิกเซลของท่านอนเดิม ระยะเวลาและเงื่อนไขเสียชีวิตคงเดิม

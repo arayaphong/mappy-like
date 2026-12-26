@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e1b">
+<title>แมปปี้ · M06 — Act Lab</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#0a0e1b;--paper:#fff8eb;--blue:#96e4ff;--line:#2a3852;--gold:#ffd272;--muted:#b7c3da}
+body{margin:0;background:var(--ink);color:#f5f8ff;font:16px/1.5 "Noto Sans Thai",Tahoma,system-ui,sans-serif}
+main{width:min(1040px,94%);margin:auto;padding:24px 0}
+header,header div,footer,.row,button,nav,.time,a{display:flex;align-items:center}
+header,footer,.row,.time{justify-content:space-between;gap:10px}
+header{margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+header div{gap:12px;font:700 14px/1.2 ui-monospace,monospace;letter-spacing:.12em}
+header span,.time,footer{color:var(--muted)}
+a{color:var(--blue);font-size:14px;text-decoration:none;gap:6px}
+a:hover{text-decoration:underline}
+svg{width:20px;height:20px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+header div svg{fill:var(--gold);stroke:var(--gold);width:23px;height:23px}
+section{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(350px,1fr);gap:clamp(24px,4vw,54px);align-items:center}
+figure{margin:0;position:relative;border-radius:24px;overflow:hidden;box-shadow:0 9px 28px #0003;background:var(--paper);aspect-ratio:1}
+#actor{display:block;width:100%;height:100%;cursor:pointer}
+figcaption{position:absolute;left:5%;top:4%;font:bold 14px monospace;letter-spacing:.08em;color:#8c725d;pointer-events:none}
+figure.dark{background:black}
+.dark figcaption{color:#aaa4bd}
+button{justify-content:center;gap:6px;cursor:pointer;touch-action:manipulation;background:#182237;border:1px solid transparent;color:inherit;font:inherit;font-weight:600;border-radius:12px;padding:9px 12px;white-space:nowrap}
+button:hover{background:#263653}
+button[aria-pressed=true]{color:var(--blue);background:#17344b;border-color:#3e7793}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#bg{position:absolute;top:3%;right:3%;font-size:13px;gap:8px;padding:6px 11px;background:#fffaf0e0;color:#413548;border-color:#d8cabe}
+#bg::before{content:'';background:#10131e;border-radius:50%;width:13px;height:13px}
+#bg[aria-pressed=true]{color:#fff;background:#202334;border-color:#444}
+#bg[aria-pressed=true]::before{background:var(--paper)}
+h1{font-size:clamp(28px,3vw,38px);line-height:1.25;margin:0 0 6px;letter-spacing:-.025em}
+p{margin:0;color:var(--muted);font-size:15px}
+nav{gap:10px;margin:20px 0 26px}
+nav button{min-width:0;flex:1;flex-direction:column;padding:0 0 7px;overflow:hidden;font-size:15px;gap:7px;border:2px solid #26324a}
+nav canvas{display:block;width:100%;height:auto;aspect-ratio:1.13;object-fit:contain;background:var(--paper)}
+nav button[aria-pressed=true]{border-color:var(--blue);background:#19334a}
+.time{font:600 14px/1.4 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.time output{color:var(--gold)}
+input{margin:0;width:100%;accent-color:var(--gold);height:32px;cursor:pointer}
+.row{margin:7px 0 14px;gap:8px}
+.row button{height:46px}
+#toggle{background:var(--blue);color:#09162b;flex:1}
+#toggle:hover{background:#c3f3ff}
+#replay{flex:1}
+#rates{display:flex;gap:6px}
+#rates button{font:600 15px system-ui,sans-serif;flex:1;padding:8px 4px}
+#loop{font-size:14px;min-width:96px;flex:1.3!important}
+footer{margin-top:23px;border-top:1px solid var(--line);padding-top:14px;flex-wrap:wrap;font-size:14px}
+[hidden]{display:none}
+@media(max-width:780px){
+ main{width:min(94%,500px);padding:14px 0}
+ header{padding:0 1px 11px;margin-bottom:11px}
+ header div{font-size:12px;gap:7px}
+ section{display:flex;flex-direction:column;gap:13px}
+ figure{width:min(100%,50svh);border-radius:17px}
+ aside{width:100%;display:flex;flex-direction:column}
+ h1{font-size:24px;margin:0 0 2px}
+ p,footer{font-size:13px}
+ nav{order:5;margin:16px 0 0;gap:8px}
+ nav button{font-size:14px;gap:4px;padding-bottom:5px}
+ nav canvas{aspect-ratio:1.22}
+ .time{margin-top:10px}
+ .row{margin:2px 0 8px}
+ .row button{height:42px;padding:6px 9px}
+ footer{margin-top:14px;padding-top:10px}
+ #rates button{font-size:14px}
+ a{font-size:13px}
+}
+@media(max-width:365px){
+ .row{gap:5px}
+ .row button{font-size:14px}
+ #loop{min-width:82px}
+ header span{display:none}
+}
+</style>
+<main>
+<header>
+  <div><svg viewBox="0 0 24 24"><path d="M12 1 15 8 23 9 17 14.5 19 22 12 18 5 22 7 14.5 1 9 9 8Z"/></svg> ACT LAB <span>/</span> MAPPY</div>
+  <a href="Mappy-M06.mp4" download id="video"><svg viewBox="0 0 24 24"><path d="M12 3V16M7 11l5 5 5-5M4 17v4h16v-4"/></svg>ดาวน์โหลด MP4</a>
+</header>
+<section>
+<figure>
+  <canvas width="1080" height="1080" id="actor" aria-label="แมปปี้ยืนช็อก ทรุดนั่ง ดิ้นและตาลาย"></canvas>
+  <figcaption>M06 · 2D</figcaption>
+  <button aria-pressed="false" id="bg">พื้นดำ</button>
+</figure>
+<aside>
+  <h1>แมปปี้นั่งดิ้นตาลาย</h1>
+  <p>หน้า A · แตะภาพแต่ละท่าเพื่อหยุดดูจังหวะนั้น</p>
+  <nav aria-label="ไปยังท่าหลัก">
+    <button data-seek=".20"><canvas width="280" height="280"></canvas>ยืนช็อก</button>
+    <button data-seek=".90"><canvas width="280" height="280"></canvas>นั่งดิ้น</button>
+    <button data-seek="3.82"><canvas width="280" height="280"></canvas>ดิ้นตาลาย</button>
+  </nav>
+  <div class="time"><output id="clock">0.00 / 4.87 s</output><span id="counter"></span></div>
+  <input type="range" min="0" max="4.8675" step="any" value="0" aria-label="เวลาของท่า">
+  <div class="row">
+    <button id="prev" aria-label="ย้อน 1 เฟรม"><svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 9 12l10 7Z"/></svg></button>
+    <button id="toggle">หยุด</button>
+    <button id="replay"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M4 10a8 8 0 1 1 0 6"/></svg>Replay</button>
+    <button id="next" aria-label="เดินหน้า 1 เฟรม"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l10 7-10 7Z"/></svg></button>
+  </div>
+  <div id="rates" role="group" aria-label="ความเร็วและการเล่นวน">
+    <button data-speed=".25">0.25×</button><button data-speed=".5">0.5×</button><button data-speed="1" aria-pressed="true">1×</button>
+    <button id="loop" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 11v-2a3 3 0 0 1 3-3h12l-3 3m3-3-3-3M19 13v2a3 3 0 0 1-3 3H4l3-3m-3 3 3 3"/></svg>เล่นวน</button>
+  </div>
+</aside>
+</section>
+<footer><span>ภาพทดลอง 2D · 60 fps</span><a id="save" download="Mappy-M06.html">เก็บตัวเล่นไว้ดูออฟไลน์ ↓</a></footer>
+</main>
+<script>
+/* DRAW */
+</script>
+<script>
+const $=s=>document.querySelector(s)
+const actor=$('#actor'), play=$('#toggle'), bar=$('input')
+const lengthSec=4.8675, fps=60, frameCount=Math.round(lengthSec*fps)
+const poses=[...document.querySelectorAll('nav button')]
+let position=0,rate=1,repeat=true,dark=false,playing=false,last=0,frameId
+if(location.protocol==='file:'){
+  $('#save').hidden=true
+  $('#video').hidden=true
+}else{
+  const html='<!doctype html>\n'+document.documentElement.outerHTML
+  $('#save').href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
+}
+function frameNumber(){return Math.min(frameCount-1,Math.floor(position*fps+1e-6))}
+function display(){
+  drawPose(actor,position,dark?'clear':'paper')
+  const pose=position<.58 ? 0 : position<2.69 ? 1 : 2
+  poses.forEach((btn,i)=>btn.setAttribute('aria-pressed',pose===i))
+  bar.value=position
+  $('#clock').textContent=position.toFixed(2)+' / '+lengthSec.toFixed(2)+' s'
+  $('#counter').textContent=(frameNumber()+1)+' / '+frameCount
+}
+function setPlaying(on){
+  cancelAnimationFrame(frameId)
+  if(on && position>=lengthSec)position=0
+  playing=on
+  play.innerHTML=playing ? '<svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg>หยุด'
+    : '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4 19 12 6 20Z"/></svg>เล่น'
+  last=performance.now()
+  if(on)frameId=requestAnimationFrame(tick)
+}
+function tick(now){
+  position+=Math.max(0,now-last)*.001*rate
+  last=now
+  if(position>=lengthSec){
+    if(repeat)position%=lengthSec
+    else{position=lengthSec;setPlaying(false)}
+  }
+  display()
+  if(playing)frameId=requestAnimationFrame(tick)
+}
+function seek(t){
+  setPlaying(false)
+  position=Math.min(lengthSec,Math.max(0,t))
+  display()
+}
+for(const btn of poses){
+  drawPose(btn.querySelector('canvas'),Number(btn.dataset.seek))
+  btn.onclick=()=>seek(Number(btn.dataset.seek))
+}
+for(const btn of document.querySelectorAll('[data-speed]')){
+  btn.onclick=()=>{
+    rate=Number(btn.dataset.speed)
+    for(const b of document.querySelectorAll('[data-speed]'))b.setAttribute('aria-pressed',b===btn)
+  }
+}
+$('#bg').onclick=()=>{
+  dark=!dark
+  $('figure').classList.toggle('dark',dark)
+  $('#bg').setAttribute('aria-pressed',dark)
+  $('#bg').textContent=dark?'พื้นครีม':'พื้นดำ'
+  display()
+}
+$('#loop').onclick=()=>$('#loop').setAttribute('aria-pressed',repeat=!repeat)
+$('#prev').onclick=()=>seek((frameNumber()-1)/fps)
+$('#next').onclick=()=>seek((frameNumber()+1)/fps)
+$('#replay').onclick=()=>{seek(0);setPlaying(true)}
+play.onclick=actor.onclick=()=>setPlaying(!playing)
+bar.oninput=()=>seek(Number(bar.value))
+document.addEventListener('keydown',e=>{
+  if(e.target===bar)return
+  if(e.key==='ArrowLeft')$('#prev').click()
+  if(e.key==='ArrowRight')$('#next').click()
+  if(e.code==='Space' && e.target===document.body){e.preventDefault();play.click()}
+})
+document.addEventListener('visibilitychange',()=>{last=performance.now()})
+display()
+setPlaying(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+</script>
+</html>

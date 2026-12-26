@@ -1,4 +1,4 @@
-// The lab design reads as one expression, even at 16 px. Bind the whole
+// Keep the same expression in the game and the lab. Bind the whole
 // face to the skull so turning the head cannot separate the pupils or smile.
 import {Euler} from 'three'
 import {vec} from './sculpture.mjs'

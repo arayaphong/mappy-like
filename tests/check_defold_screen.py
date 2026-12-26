@@ -100,14 +100,19 @@ def check_goro_hold():
     return 0
 
 
-def check_meowky_blink():
-    # D047: one knocked-down cat on an otherwise clear stretch of floor.
-    # The other two cats keep moving while the middle one blinks.
+def check_meowky_blink(scale=1):
+    # The middle cat is alone on this stretch of floor. Check the raw render
+    # so the monitor's scanlines cannot hide a missed floor contact at 4x.
+    size = (W * scale, H * scale)
     for step, visible in ((1905, True), (1906, False), (1910, True)):
-        body = capture((W, H), "wave-clear", step)[144:160, 167:183]
+        picture = capture(size, "wave-clear", step, unfiltered=True)
+        body = picture[144*scale:160*scale, 167*scale:183*scale]
         if visible:
-            if not body[-1].any() or body[:6].any():
-                print(f"[FAIL] MK04 must lie flat on the floor at step {step}")
+            # D051: the tail, back and head each meet the same floor line.
+            floor = body[-1]
+            contacts = (floor[a*scale:b*scale].any() for a, b in ((0, 3), (4, 7), (10, 14)))
+            if not all(contacts) or body[:8*scale].any():
+                print(f"[FAIL] MK04 must lie flat on the floor at step {step} ({scale}x)")
                 return 1
         elif body.any():
             print(f"[FAIL] MK04 still visible during blink at step {step}")

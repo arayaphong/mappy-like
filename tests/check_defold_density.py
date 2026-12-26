@@ -14,6 +14,7 @@ def main():
     scale = parser.parse_args().scale
     screen.still.PROJECTC = screen.ROOT / f"build/defold-{scale}x/project/build/default/game.projectc"
     size = (scale * screen.W, scale * screen.H)
+    assert screen.check_meowky_blink(scale) == 0, "Meowky knockdown or recovery"
     chase = ("replay-pilot-s4-gosenzo-chase", 1714)
     picture = screen.capture(size, *chase, unfiltered=True)
     assert picture.shape[:2] == size[::-1] and picture[:16*scale].any(), "missing picture or score"

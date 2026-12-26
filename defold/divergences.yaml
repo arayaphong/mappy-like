@@ -1112,3 +1112,67 @@ divergences:
       ใช้ make test-defold-4x ตรวจภาพก่อนกรองแยกจากภาพบนจอ เพราะที่ความกว้าง 896 พิกเซลมีสแกนไลน์แล้ว
       รวมคอลัมน์ของแทรมโปลีนที่มีความสูงตรงกันทั้งต้นและท้ายสเต็ปในรุ่น 4× และตรวจงบการจัดสรรหน่วยความจำ Lua เดิม
       เก็บผลบิลด์และแอตลาส 4096×4096 ใน build/defold-4x/ แยกจากรุ่นปกติและ D049
+
+  - id: D051
+    date: 2026-12-26
+    title: ใช้เหมียวกี้แบบ A ทั้งสี่ท่าจาก Act Lab ในเกม
+    why: ลดรายละเอียดใบหน้าให้อ่านง่ายที่ขนาดตัวละครจริง ปรับท่านอนหงายให้เห็นเท้าสองข้างต่างระดับและหางวางแนบพื้น
+    files:
+      - tools/meowky-3d/model.mjs
+      - tools/meowky-3d/face-a.mjs
+      - tools/meowky-3d/motion.mjs
+      - tools/meowky-3d/check.mjs
+      - tests/check_defold_screen.py
+      - tests/check_defold_density.py
+    still:
+      - title-sign-1125
+      - title-sign-1210
+      - title-sign-1269
+      - title-sign-1277
+      - title-sign-1340
+      - howto-1981
+      - howto-2197
+      - demo-3400
+      - demo-3526
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - demo-4700
+      - play-1695
+      - play-2360
+      - play-3025
+      - door-opening-1980
+      - door-opening-2196
+      - door-opening-3528
+      - door-opening-4203
+      - door-closing-1407
+      - bell-drop-1660
+      - power-wave-2253
+      - power-wave-4260
+      - wave-score-4485
+      - hurry-1093
+      - hurry-1097
+      - hurry-1101
+      - mappy-door-hit-1514
+      - mappy-caught-1660
+      - goro-walk-1820
+      - goro-walk-1822
+      - goro-door-1603
+      - goro-door-1607
+      - goro-door-3705
+      - goro-hide-3540
+      - goro-sign-3638
+      - gosenzo-1506
+      - gosenzo-1533
+      - gosenzo-1537
+      - gosenzo-1714
+      - gosenzo-1718
+      - gosenzo-1828
+      - pause-1500-pause0
+      - pause-1500-pause1
+      - pause-1500-pause2
+    test: tools/meowky-3d/check.mjs
+    other: >-
+      ใช้รูปทรงและท่าชุดเดียวกับหน้าเทียบสไปรต์ คงจังหวะเดิน ลอยตัว กระโดด และการชนของเกม
+      Lua ควบคุมจังหวะกะพริบก่อนฟื้น ตรวจการวางหัว หลัง และหางบนพื้นทั้งใน GLB และภาพจาก Defold

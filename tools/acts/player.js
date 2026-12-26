@@ -15,8 +15,8 @@ const params = new URLSearchParams(location.search)
 let preferModel = params.get('view') === 'glb'
 let resolution = null, wantsPlayback = false
 const showingModel = () => !!character?.model && glb.checked && character.model.ready
-// MK03 is one sprite but the rig has a complete leap clip.
-const playable = () => !!current && (!current.still || (showingModel() && current.code === 'MK03'))
+const animated = pose => !pose.still || (showingModel() && !!pose.modelSteps)
+const playable = () => !!current && animated(current)
 
 function updateLink() {
   const hash = '#' + character.key + '-' + current.code.toLowerCase()
@@ -51,15 +51,16 @@ function updateView() {
   $('note').textContent = active ? (current.code === 'MK03'
     ? 'ต้นฉบับเป็นภาพนิ่ง โมเดลขยับหูและหางระหว่างกระโดด'
     : current.note+' · ลากโมเดลเพื่อหมุน') : current.note
-  const leap = $('poses').querySelector('[data-pose="MK03"] small')
-  if (leap) leap.textContent = active ? 'เคลื่อนไหว' : 'ภาพนิ่ง'
+  character.poses.forEach((pose,i) => {
+    if (pose.still && pose.modelSteps)
+      buttons[i].querySelector('small').textContent = animated(pose) ? 'เคลื่อนไหว' : 'ภาพนิ่ง'
+  })
   $('controls').hidden = !playable()
   if (playable()) $('duration').textContent = (current.duration/1000).toFixed(2)+' s'
   updateLink()
 }
 
-// Switching the image never seeks or restarts a running clip. A static MK03
-// sprite temporarily hides the controls and remembers the GLB play state.
+// Switching to a still sprite hides the controls and remembers the GLB time.
 function switchView() {
   const model = character.model
   glb.disabled = !!model?.failed
@@ -111,7 +112,7 @@ function draw() {
   const left = Math.round((w - size*scale)/2)
   const top = Math.round((h - size*scale)/2)
   if (showingModel()) {
-    character.model.draw({index, time, duration:current.duration, stepMs:source.stepMs, right},
+    character.model.draw({index, time, duration:current.duration, stepMs:source.stepMs, right:flip},
       size*scale, resolution)
     $('scale').textContent = resolution ? resolution.join(' × ') : '3D'
   } else {
@@ -178,7 +179,7 @@ function play(restart = false) {
 function buildPoses(c, tab) {
   c.selected = 0
   c.buttons = c.poses.map((pose, i) => {
-    pose.duration = pose.samples.length * source.stepMs
+    pose.duration = (pose.modelSteps ?? pose.samples.length) * source.stepMs
     pose.still = pose.samples.every(id => id === pose.samples[0])
     pose.size = pose.sign ? 24 : 16
     const b = document.createElement('button')
@@ -200,6 +201,13 @@ function select(tab, i = characters[tab].selected) {
     if (character?.model) character.model.canvas.hidden = true
     character = characters[tab]
     buttons = character.buttons
+    const link = $('saveModel')
+    if (character.glb) {
+      link.href = character.glb
+      link.download = character.key+'.glb'
+      link.title = 'ดาวน์โหลดโมเดล '+character.name+' (GLB)'
+      link.setAttribute('aria-label',link.title)
+    } else link.removeAttribute('href')
     $('poses').replaceChildren(...buttons)
     $('heading').textContent = buttons.length+' ท่าหลัก'
   }

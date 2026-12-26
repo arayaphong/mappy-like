@@ -1,17 +1,10 @@
 import {mkdirSync, readFileSync,writeFileSync,copyFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
-import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
+import {exportGLB} from './rig.mjs'
 import {model} from './model.mjs'
 import {clips} from './motion.mjs'
 
-// GLTFExporter uses FileReader for the binary blob, even without any textures.
-globalThis.FileReader=class {
-  async readAsArrayBuffer(blob) {
-    this.result=await blob.arrayBuffer()
-    this.onloadend()
-  }
-}
 const dir=fileURLToPath(new URL('./',import.meta.url))
 process.chdir(dir+'../..')
 const out='build/web-preview/meowky/'
@@ -19,7 +12,7 @@ const {stepMs,meowky}=JSON.parse(execFileSync('luajit',['tools/acts/sample.lua']
 const sprite='data:image/png;base64,'+readFileSync('assets/sprites/meowky.png').toString('base64')
 const mesh=model()
 const animations=clips(mesh,meowky,stepMs)
-const bytes=await new GLTFExporter().parseAsync(mesh,{binary:true,animations})
+const bytes=await exportGLB(mesh,animations)
 mkdirSync(out+'utils',{recursive:true})
 mkdirSync(out+'loaders',{recursive:true})
 writeFileSync(out+'meowky.glb',new Uint8Array(bytes))

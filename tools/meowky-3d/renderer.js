@@ -3,7 +3,10 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
 // The caller owns the timeline (milliseconds) and canvas display aspect.
 // Drive a paused GLB clip directly so the two labs can seek to any instant.
-export async function createMeowky(canvas,url){
+export const createMeowky=(canvas,url)=>createCat(canvas,url,false)
+export const createGoro=(canvas,url)=>createCat(canvas,url,true)
+
+async function createCat(canvas,url,goro){
   const scene=new T.Scene(),pivot=new T.Group()
   const camera=new T.OrthographicCamera(-8,8,8,-8,.1,100)
   camera.position.set(0,0,32)
@@ -18,6 +21,7 @@ export async function createMeowky(canvas,url){
   const key=light(-15,25,19,0xfff5e7,2.04)
   key.castShadow=true
   Object.assign(key.shadow.camera,{left:-10,right:10,bottom:-10,top:10,near:10,far:60})
+  if(goro) Object.assign(key.shadow.camera,{left:-17,right:17,bottom:-17,top:17})
   key.shadow.camera.updateProjectionMatrix()
   key.shadow.mapSize.set(1024,1024)
   key.shadow.normalBias=.051
@@ -31,7 +35,6 @@ export async function createMeowky(canvas,url){
   const glb=await new GLTFLoader().loadAsync(url)
   const character=glb.scene
   character.traverse(n=>{if(n.isMesh)n.castShadow=n.receiveShadow=true})
-  character.position.y=-8
   pivot.add(character)
   const mixer=new T.AnimationMixer(character)
   const actions=glb.animations.map(clip=>{
@@ -46,9 +49,15 @@ export async function createMeowky(canvas,url){
     const height=resolution?.[1] ?? width
     if(canvas.width!==width || canvas.height!==height) renderer.setSize(width,height,false)
     pivot.rotation.set(pitch,yaw,0,'XYZ')
-    character.scale.x=right?-1:1
+    // The original G06 sign reaches eight pixels above and left of Goro.
+    // The 24×24 view includes both sprites without mirroring the numbers.
+    const sign=goro && index===5
+    character.position.set(sign?4:0,sign?-12:-8,0)
+    character.scale.x=right && !sign?-1:1
     // Preserve the game scale at rest. Leave extra room when orbiting the rig.
-    const span=index===3
+    const span=goro
+      ? (sign?12:8)+3.1*Math.abs(Math.sin(yaw))+6.1*Math.abs(Math.sin(pitch))
+      : index===3
       ? 8+3.25*Math.abs(Math.sin(yaw))+5.8*Math.abs(Math.sin(pitch))
       : 8+1.9*Math.abs(Math.sin(pitch))
     // Preserve the sprite's height and keep square pixels for 33×32.

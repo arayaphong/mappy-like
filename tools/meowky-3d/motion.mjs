@@ -1,5 +1,6 @@
 // Author continuous poses on the rig. All four clips share the same bind pose.
 import * as T from 'three'
+import {bakeClips} from './rig.mjs'
 import {tailRadius} from './model.mjs'
 const {sin,cos,PI}=Math
 const turn=2*PI
@@ -97,44 +98,9 @@ function pose(b,act,t,n) {
 }
 
 export function clips(mesh,sequences,stepMs) {
-  const joints=mesh.skeleton.bones
-  const bones=Object.fromEntries(joints.map(j=>[j.name,j]))
-  const properties=['position','quaternion','scale']
-  const rest=joints.map(j=>properties.map(k=>j[k].clone()))
-  const reset=()=>joints.forEach((j,i)=>properties.forEach((k,p)=>j[k].copy(rest[i][p])))
-  const sec=t=>t*stepMs/1000
-  return sequences.map((sequence,id)=>{
-    const n=sequence.length
-    const samples=id===3?32:2*n
-    const keys=[],values=joints.map(()=>properties.map(()=>[]))
-    for(let i=0;i<=samples;i++){
-      const t=n*i/samples
-      reset()
-      pose(bones,id,t,n)
-      keys.push(sec(t))
-      joints.forEach((j,a)=>properties.forEach((k,p)=>values[a][p].push(...j[k])))
-    }
-    reset()
-    const tracks=[]
-    joints.forEach((j,a)=>properties.forEach((k,p)=>{
-      const v=values[a][p],base=rest[a][p].toArray()
-      if(v.every((x,i)=>Math.abs(x-base[i%base.length])<1e-7)) return
-      const Type=k==='quaternion'?T.QuaternionKeyframeTrack:T.VectorKeyframeTrack
-      const constant=v.every((x,i)=>Math.abs(x-v[i%base.length])<1e-7)
-      tracks.push(new Type(j.name+'.'+k,constant?[0]:keys,constant?v.slice(0,base.length):v))
-    }))
-    // Visibility has no standard glTF channel. Key the root scale as STEP
-    // at the same boundaries as the transparent sprite in the recovery.
-    if(id===3) {
-      const times=[],scales=[]
-      sequence.forEach((cell,t)=>{
-        if(t && cell===sequence[t-1]) return
-        const scale=(cell===9 || cell===10) ? .00001 : 1
-        times.push(sec(t))
-        scales.push(scale,scale,scale)
-      })
-      tracks.push(new T.VectorKeyframeTrack('Body.scale',times,scales,T.InterpolateDiscrete))
-    }
-    return new T.AnimationClip(['MK01 Walk','MK02 Float','MK03 Leap','MK04 Knockdown'][id],sec(n),tracks)
-  })
+  const names=['MK01 Walk','MK02 Float','MK03 Leap','MK04 Knockdown']
+  return bakeClips(mesh,stepMs,sequences.map((cells,id)=>({
+    name:names[id], ticks:cells.length, samples:id===3?32:2*cells.length,
+    recovery:id===3 ? cells : null
+  })),pose)
 }

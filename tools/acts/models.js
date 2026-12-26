@@ -1,8 +1,8 @@
 // Both standalone viewers and Act Lab use the same lights, shaders and motion.
-import {createMeowky} from '../meowky-3d/renderer.js'
+import {createGoro,createMeowky} from '../meowky-3d/renderer.js'
 import {createGosenzo} from '../gosenzo-3d/renderer.js'
 
-const factories = {meowky:createMeowky, gosenzo:createGosenzo}
+const factories = {goro:createGoro, meowky:createMeowky, gosenzo:createGosenzo}
 
 export function create(character, redraw) {
   const canvas = document.getElementById('model-'+character.key)

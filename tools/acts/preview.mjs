@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import {buildSync} from 'esbuild'
+import {goroSteps} from '../goro-3d/timing.mjs'
 
 process.chdir(fileURLToPath(new URL('../..', import.meta.url)))
 const read = file => readFileSync('tools/acts/' + file, 'utf8')
@@ -41,6 +42,12 @@ const library = {
   ]
 }
 
+// A single still sprite may have an entire animation in the rig. Keep the
+// recorded samples intact so switching back always shows the original pose.
+const animationSteps = {
+  goro:goroSteps(clips.goro),
+  meowky:clips.meowky.map(samples => samples.length)
+}
 const characters = [
   ['Mappy', 20, 7, 'M'], ['Goro', 13, 8, 'G'], ['Meowky', 11, 7, 'MK'], ['Gosenzo', 8, 0, 'GS']
 ].map(([name, count, portrait, prefix]) => {
@@ -54,15 +61,15 @@ const characters = [
     const code = prefix + String(i+1).padStart(2,'0')
     assert(samples.length && samples.includes(thumbnail), 'Check thumbnail for '+code)
     for (const frame of samples) assert(Number.isInteger(frame) && frame >= 0 && frame < count)
-    return {name:label, code, thumbnail, note, samples, sign}
+    const modelSteps = animationSteps[key]?.[i]
+    return {name:label, code, thumbnail, note, samples, sign, modelSteps}
   })
   return {name, key, portrait, poses, url:'data:image/png;base64,' + png.toString('base64')}
 })
 
-// Rebuild both standalone previews first, so the portable lab always embeds
-// the same GLBs that their download buttons offer.
+// Embed the exact GLB used by each renderer, also available for download.
 for (const c of characters) {
-  if (!['meowky','gosenzo'].includes(c.key)) continue
+  if (!['goro','meowky','gosenzo'].includes(c.key)) continue
   execFileSync(process.execPath, ['tools/'+c.key+'-3d/build.mjs'], {stdio:'inherit'})
   const glb = readFileSync('build/web-preview/'+c.key+'/'+c.key+'.glb')
   c.glb = 'data:model/gltf-binary;base64,'+glb.toString('base64')

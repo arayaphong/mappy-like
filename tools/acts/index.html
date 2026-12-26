@@ -16,9 +16,9 @@
       </div>
       <div class="utilities">
         <span class="original">สไปรต์และโมเดล 3D</span>
-        <a id="save" href="index.html" download="Mappy-Act-Lab.html" title="ดาวน์โหลดเว็บไว้เปิดออฟไลน์" aria-label="ดาวน์โหลดเว็บไว้เปิดออฟไลน์">
+        <a id="save" href="index.html" download="Mappy-Act-Lab.html" title="ดาวน์โหลดเว็บ HTML ไว้เปิดออฟไลน์" aria-label="ดาวน์โหลดเว็บ HTML ไว้เปิดออฟไลน์">
           <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
-          <span>ดาวน์โหลด</span>
+          <span><span>ดาวน์โหลด </span>HTML</span>
         </a>
       </div>
     </header>
@@ -42,7 +42,7 @@
         </div>
         <div id="modelBar" hidden>
           <label class="model-toggle">
-            <input type="checkbox" id="glb"> โมเดล 3D <span>GLB</span>
+            <input type="checkbox" id="glb"> โมเดล 3D
           </label>
           <span id="modelHint" role="status">สไปรต์ต้นฉบับ</span>
           <div id="modelTools" hidden>
@@ -55,11 +55,16 @@
               <svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2.2 8"/></svg>
               <span>คืนมุม</span>
             </button>
+            <a id="saveModel" download>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+              GLB
+            </a>
           </div>
         </div>
         <div id="viewer">
           <div id="stage" class="grid">
             <canvas id="actor" aria-label="สไปรต์ตัวละคร"></canvas>
+            <canvas class="model" id="model-goro" aria-label="โมเดลโกโร่ ลากเพื่อหมุน" hidden></canvas>
             <canvas class="model" id="model-meowky" aria-label="โมเดลเหมียวกี้ ลากเพื่อหมุน" hidden></canvas>
             <canvas class="model" id="model-gosenzo" aria-label="โมเดลโกเซ็นโซ่ ลากเพื่อหมุน" hidden></canvas>
             <span id="status"></span>

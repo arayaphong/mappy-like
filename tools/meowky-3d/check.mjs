@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
-import {AnimationMixer,Vector3} from 'three'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {Vector3} from 'three'
+import {loadRig} from './rig.mjs'
 import {tailRadius} from './model.mjs'
 
 const bytes=readFileSync('build/web-preview/meowky/meowky.glb')
-const {scene,animations}=await new GLTFLoader().parseAsync(new Uint8Array(bytes).buffer,'')
+const {scene,animations,mixer}=await loadRig(bytes)
 const {meowky,stepMs}=JSON.parse(execFileSync('luajit',['tools/acts/sample.lua']))
 const mesh=scene.getObjectByName('Meowky')
 const {position,skinIndex,skinWeight}=mesh.geometry.attributes
@@ -17,7 +17,6 @@ const names=Array.from({length:position.count},(_,i)=>{
   return joints[joint].name
 })
 const body=scene.getObjectByName('Body')
-const mixer=new AnimationMixer(scene)
 const clip=animations.find(a=>a.name==='MK04 Knockdown')
 const action=mixer.clipAction(clip).play()
 action.paused=true

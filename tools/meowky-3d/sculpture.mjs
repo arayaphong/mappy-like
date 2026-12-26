@@ -78,7 +78,7 @@ export function sculpture() {
       return [typeof bind==='function'?bind(v):bind,pt,typeof paint==='function'?paint(v):paint]
     })
   }
-  function finish() {
+  function finish(name='Meowky') {
     const g=new T.BufferGeometry()
     g.setIndex(indices)
     g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
@@ -87,9 +87,9 @@ export function sculpture() {
     g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4))
     g.computeVertexNormals()
     const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.64})
-    mat.name='MeowkyFur'
+    mat.name=name+'Fur'
     const mesh=new T.SkinnedMesh(g,mat)
-    mesh.name='Meowky'
+    mesh.name=name
     mesh.add(joints[0])
     mesh.updateMatrixWorld(true)
     mesh.bind(new T.Skeleton(joints))

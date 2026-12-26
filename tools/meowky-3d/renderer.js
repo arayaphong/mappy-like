@@ -3,10 +3,11 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
 // The caller owns the timeline (milliseconds) and canvas display aspect.
 // Drive a paused GLB clip directly so the two labs can seek to any instant.
-export const createMeowky=(canvas,url)=>createCat(canvas,url,false)
-export const createGoro=(canvas,url)=>createCat(canvas,url,true)
+export const createMeowky=(canvas,url)=>createActor(canvas,url,'meowky')
+export const createGoro=(canvas,url)=>createActor(canvas,url,'goro')
+export const createMappy=(canvas,url)=>createActor(canvas,url,'mappy')
 
-async function createCat(canvas,url,goro){
+async function createActor(canvas,url,kind){
   const scene=new T.Scene(),pivot=new T.Group()
   const camera=new T.OrthographicCamera(-8,8,8,-8,.1,100)
   camera.position.set(0,0,32)
@@ -21,7 +22,7 @@ async function createCat(canvas,url,goro){
   const key=light(-15,25,19,0xfff5e7,2.04)
   key.castShadow=true
   Object.assign(key.shadow.camera,{left:-10,right:10,bottom:-10,top:10,near:10,far:60})
-  if(goro) Object.assign(key.shadow.camera,{left:-17,right:17,bottom:-17,top:17})
+  if(kind!=='meowky') Object.assign(key.shadow.camera,{left:-17,right:17,bottom:-17,top:17})
   key.shadow.camera.updateProjectionMatrix()
   key.shadow.mapSize.set(1024,1024)
   key.shadow.normalBias=.051
@@ -51,11 +52,11 @@ async function createCat(canvas,url,goro){
     pivot.rotation.set(pitch,yaw,0,'XYZ')
     // The original G06 sign reaches eight pixels above and left of Goro.
     // The 24×24 view includes both sprites without mirroring the numbers.
-    const sign=goro && index===5
+    const sign=kind==='goro' && index===5
     character.position.set(sign?4:0,sign?-12:-8,0)
     character.scale.x=right && !sign?-1:1
     // Preserve the game scale at rest. Leave extra room when orbiting the rig.
-    const span=goro
+    const span=kind!=='meowky'
       ? (sign?12:8)+3.1*Math.abs(Math.sin(yaw))+6.1*Math.abs(Math.sin(pitch))
       : index===3
       ? 8+3.25*Math.abs(Math.sin(yaw))+5.8*Math.abs(Math.sin(pitch))

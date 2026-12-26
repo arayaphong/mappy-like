@@ -68,8 +68,8 @@ function switchView() {
   glb.disabled = !!model?.failed
   glb.checked = !!model && preferModel && !glb.disabled
   updateView()
-  syncPlayback()
   refresh()
+  syncPlayback()
   if (glb.checked && !model.ready) {
     const selected = character
     model.load().catch(error => {
@@ -153,7 +153,9 @@ function frame(now) {
 }
 
 function syncPlayback() {
-  const on = wantsPlayback && playable()
+  // Preserve the requested time through the first GLB load and draw.
+  const loading = glb.checked && !showingModel()
+  const on = wantsPlayback && playable() && !loading
   if (on && !animation) {
     lastTime = performance.now()
     animation = requestAnimationFrame(frame)
@@ -162,7 +164,7 @@ function syncPlayback() {
     animation = 0
   }
   player.classList.toggle('playing', on)
-  $('status').textContent = on?'กำลังเล่น':playable()?'หยุดอยู่':'ภาพนิ่ง'
+  $('status').textContent = loading?'กำลังโหลด':on?'กำลังเล่น':playable()?'หยุดอยู่':'ภาพนิ่ง'
   $('play').title = on?'หยุดชั่วคราว':'เล่น'
   $('play').setAttribute('aria-label',$('play').title)
 }

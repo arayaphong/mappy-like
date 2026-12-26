@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import {buildSync} from 'esbuild'
+import {mappySteps} from '../mappy-3d/timing.mjs'
 import {goroSteps} from '../goro-3d/timing.mjs'
 
 process.chdir(fileURLToPath(new URL('../..', import.meta.url)))
@@ -17,7 +18,7 @@ const library = {
     ['ยืนเฉย', 1, 'กดซ้ายหรือขวาเพื่อดูท่ายืนทั้งสองด้าน'],
     ['เดิน', 0, 'ลดความเร็วเพื่อดูจังหวะก้าวเท้า'],
     ['ลอยตัว', 4, 'ใช้ท่านี้ทั้งตอนร่วงลงและเด้งขึ้นจากแทรมโปลีน'],
-    ['กระโดดออกข้าง', 7, 'ตัวละครค้างท่านี้ระหว่างกระโดดออกข้าง'],
+    ['กระโดดออกข้าง', 7, 'สไปรต์ต้นฉบับค้างท่านี้ระหว่างกระโดดออกข้าง'],
     ['ถูกกระแทก', 6, 'ท่าขณะกระเด็นหลังถูกประตูกระแทก'],
     ['ตกใจจนตาย', 14, 'ต้นฉบับชะงัก หมุนตัว แล้วหยุดนิ่ง']
   ],
@@ -45,6 +46,7 @@ const library = {
 // A single still sprite may have an entire animation in the rig. Keep the
 // recorded samples intact so switching back always shows the original pose.
 const animationSteps = {
+  mappy:mappySteps(clips.mappy),
   goro:goroSteps(clips.goro),
   meowky:clips.meowky.map(samples => samples.length)
 }
@@ -69,7 +71,6 @@ const characters = [
 
 // Embed the exact GLB used by each renderer, also available for download.
 for (const c of characters) {
-  if (!['goro','meowky','gosenzo'].includes(c.key)) continue
   execFileSync(process.execPath, ['tools/'+c.key+'-3d/build.mjs'], {stdio:'inherit'})
   const glb = readFileSync('build/web-preview/'+c.key+'/'+c.key+'.glb')
   c.glb = 'data:model/gltf-binary;base64,'+glb.toString('base64')

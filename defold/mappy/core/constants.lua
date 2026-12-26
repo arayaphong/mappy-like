@@ -14,7 +14,8 @@ M.kGridRows = 36.0
 -- Fixed simulation step (~60.606 Hz) and time comparison epsilon.
 M.kSimStepSec = 0.0165
 M.kTimeEpsilon = 1e-9
--- Distance covered per second at the authored rates of MK01 and G02.
+-- Distance covered per second at the authored rates of M02, MK01 and G02.
+M.kMappyWalkSpeedPxPerSec = 1.0 / M.kSimStepSec
 M.kMeowkyWalkSpeedPxPerSec = 0.875 / M.kSimStepSec
 M.kGoroWalkSpeedPxPerSec = 1.0 / M.kSimStepSec
 

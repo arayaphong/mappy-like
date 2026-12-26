@@ -47,9 +47,12 @@ def record(folder, projects, jobs, scenes, samples):
     for name, scene in scenes.items():
         meta = scene.copy()
         frames = meta.pop("frames")
+        prepare = meta.pop("prepare", None)
         folders = [folder/name/take for take in ("before", "after")]
         if projects:
             run = stills.Run(scene["case"], folder)
+            if prepare:
+                prepare(run)
             if name == "hurry":
                 run.poke = ";".join(filter(None, (run.poke, "1862:hurry=1,0,0")))
             for project, output in zip(projects, folders):

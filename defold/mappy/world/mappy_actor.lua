@@ -83,7 +83,7 @@ local kWallReboundArc = pts({
 	{ 4.0, -2.0 }, { 3.0, -2.0 }, { 2.0, -1.0 }, { 1.0, 0.0 },
 })
 
-local kWalkSpeedPxPerSec = 1.0 / kSimStepSec
+local kWalkSpeedPxPerSec = constants.kMappyWalkSpeedPxPerSec
 local kShaftSpeedPxPerSec = 2.0 / kSimStepSec
 local kHopDurationSec = #kHopArc * kSimStepSec
 local kBounceDurationSec = #kBounceArc * kSimStepSec
@@ -196,9 +196,7 @@ function MappyActor:reset()
 	self.knock_hop_ = false
 	self.opening_knock_dir_ = 0
 	self.floor_index_ = 0
-	self.walk_steps_ = 0
-	self.walk_pose_ = 0
-	self.walk_step_accum_sec_ = 0.0
+	self:set_walk_anim(0, 0)
 	self.state_sec_ = 0.0
 	self.idle_sec_, self.float_sec_ = 0.0, 0.0
 	self.moving_visual_ = false
@@ -279,10 +277,32 @@ end
 function MappyActor:set_pose_override(sp) self.pose_override_ = sp end
 function MappyActor:clear_pose_override() self.pose_override_ = -1 end
 
+local function reset_stride(self, sec)
+	self.walk_sec_ = sec
+	self.previous_walk_sec_ = self.walk_sec_
+	self.walk_from_wx_, self.previous_walk_x_ = nil, nil
+end
+
 function MappyActor:set_walk_anim(step_count, pose)
 	self.walk_steps_ = max(0, step_count)
 	self.walk_pose_ = pose
 	self.walk_step_accum_sec_ = 0.0
+	-- Scripted entrances can start partway through the M02 clip.
+	reset_stride(self, max(0, self.walk_steps_ - 1) * kSimStepSec)
+end
+
+-- Finish the step after a door press can release a blocked move, but before
+-- the camera follows. World travel sets the stride even when the camera
+-- keeps the player in the same screen column.
+function MappyActor:finish_walk_step(cam)
+	local from = self.walk_from_wx_
+	self.walk_from_wx_ = nil
+	self.previous_walk_sec_ = self.walk_sec_
+	self.previous_walk_x_ = nil
+	if from and self:is_on_floor() and self.wx_ ~= from then
+		self.walk_sec_ = self.walk_sec_ + abs(self.wx_ - from) / kWalkSpeedPxPerSec
+		self.previous_walk_x_ = cam:player_to_screen_x(self.entry_ledge_enabled_ and from + 2 or from)
+	end
 end
 
 function MappyActor:set_moving_visual(moving) self.moving_visual_ = moving end
@@ -447,6 +467,8 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 		end
 		self.facing_right_ = (input.move_x > 0)
 		self.moving_visual_ = true
+		-- A fresh spawn establishes the first planted pose at clip time zero.
+		self.walk_from_wx_ = self.walk_steps_ > 0 and self.wx_ or nil
 		self.walk_step_accum_sec_ = self.walk_step_accum_sec_ + dt_sec
 		while self.walk_step_accum_sec_ + kTimeEpsilon >= kSimStepSec do
 			self.walk_step_accum_sec_ = self.walk_step_accum_sec_ - kSimStepSec
@@ -719,6 +741,7 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 			self.moving_visual_ = false
 			self.walk_pose_ = kStandPose
 			self.walk_steps_ = 1
+			reset_stride(self, 0.0)
 			self:update(dt_sec, input, layout, doors, mansion_trampolines, sfx_out)
 			return
 		end
@@ -851,9 +874,7 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 			end
 			self.facing_right_ = (self.arc_dir_ > 0)
 			self.moving_visual_ = true
-			self.walk_pose_ = 0
-			self.walk_steps_ = 1
-			self.walk_step_accum_sec_ = 0.0
+			self:set_walk_anim(1, 0)
 			self.state_sec_ = 0.0
 			return
 		end
@@ -1112,8 +1133,7 @@ function MappyActor:motion(sp, held, caught_sec)
 		return 5, self.state_sec_, held
 	elseif state == "on_floor" then
 		if self.moving_visual_ then
-			local walked = (self.walk_steps_ - 1) * kSimStepSec + self.walk_step_accum_sec_
-			return 2, max(0.0, walked), held
+			return 2, self.walk_sec_, held
 		elseif self.pose_override_ == 0 then
 			return 2, 0.0, true
 		end
@@ -1148,7 +1168,8 @@ function MappyActor:emit_draw(out, cam, held, caught_sec)
 			flip = false
 		end
 	end
-	local sx = floor(cam:player_to_screen_x(wx) + 1e-6)
+	local screen_x = cam:player_to_screen_x(wx)
+	local sx = floor(screen_x + 1e-6)
 	if sx + 16.0 <= 0.0 or sx >= kRefW then
 		return
 	end
@@ -1160,6 +1181,12 @@ function MappyActor:emit_draw(out, cam, held, caught_sec)
 	cmd.rel_y = cam.to_rel_y(floor(uy + 1e-6))
 	cmd.flip_h = flip
 	cmd.mappy_act, cmd.motion_sec, cmd.motion_held = self:motion(sp, held or false, caught_sec)
+	if cmd.mappy_act == 2 and self.moving_visual_ then
+		-- Keep the recorded sprite grid separate from model placement.
+		cmd.walk_x = screen_x
+		cmd.walk_prev_x = self.previous_walk_x_ or screen_x
+		cmd.walk_prev_sec = self.previous_walk_sec_
+	end
 	out.sprites[#out.sprites + 1] = cmd
 end
 

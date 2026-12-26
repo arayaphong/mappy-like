@@ -25,6 +25,23 @@ def check_goro_stride(size):
         print(f"[ok] G02 planted paw in {case}, including the half-step")
 
 
+def check_mappy_stride(size):
+    # D056: follow one planted sole with a stationary camera, including a
+    # frame between simulation ticks. The upper body should keep moving.
+    for case, step, x in (("wave-clear", 1001, 704), ("replay-pilot-r8-tramps", 1517, 559)):
+        centers, poses = [], []
+        for tick, fraction in ((step, 1), (step + 1, .5), (step + 1, 1)):
+            picture = screen.capture(size, case, tick, unfiltered=True, fraction=fraction)
+            contact = np.flatnonzero(picture[1023, x-9:x+10].any(axis=1)) + x - 9
+            assert 12 <= len(contact) <= 14 and np.all(np.diff(contact) == 1), (case, tick, contact)
+            assert np.all(picture[1024, contact].any(axis=1)), (case, "missing floor")
+            centers.append(contact.mean())
+            poses.append(picture[960:1024, x-32:x+32].copy())
+        assert np.ptp(centers) <= .5, (case, "M02 boot slid", centers)
+        assert all(not np.array_equal(poses[1], poses[i]) for i in (0, 2)), (case, "missing half-step")
+        print(f"[ok] M02 planted boot in {case}, including the half-step")
+
+
 def check_mappy_seated(size):
     # D057: replay-wander catches Mappy at 2391. At tick 206 the eyes turn
     # to spirals. The life counter changes before the last visible tick.
@@ -68,6 +85,7 @@ def main():
     size = (scale * screen.W, scale * screen.H)
     if scale == 4:
         check_goro_stride(size)
+        check_mappy_stride(size)
         check_mappy_seated(size)
     assert screen.check_meowky_walk(scale) == 0, "Meowky walk"
     assert screen.check_meowky_blink(scale) == 0, "Meowky knockdown or recovery"

@@ -1305,6 +1305,28 @@ divergences:
       เมื่อโกโร่กลับตัวอยู่กับที่หน้าประตูจะไม่เพิ่มจังหวะก้าว ภาพอ้างอิงจึงเปลี่ยนเฉพาะท่า G02
       ตรวจตำแหน่งเท้าบนภาพ 4× ทั้งจังหวะเต็มและเฟรมแทรกในด่าน 1 และ 8
 
+  - id: D056
+    date: 2026-12-26
+    title: ให้แมปปี้ก้าวตามระยะเดินจริงและหยุดเท้าเมื่อชนประตูในท่า M02
+    why: เดิมขาเดินตามเวลาแม้ทางถูกปิด และเท้าไถลเมื่อความเร็วเพิ่มในด่านหลังหรือเมื่อแสดงเฟรมแทรก
+    files:
+      - defold/main/drawlist_renderer.lua
+      - defold/mappy/core/constants.lua
+      - defold/mappy/core/draw_commands.lua
+      - defold/mappy/scenes/story_intro_scene.lua
+      - defold/mappy/world/mansion_world.lua
+      - defold/mappy/world/mappy_actor.lua
+      - tests/check_defold_density.py
+      - tests/defold_drawlist_check.lua
+      - tests/defold_mappy_check.lua
+      - tools/mappy-3d/replay.py
+      - tools/meowky-3d/replay/stride.py
+    test: tests/defold_mappy_check.lua
+    other: >-
+      ใช้ระยะเดินหลังตรวจประตูและขอบพื้น หนึ่งก้าวต่อสี่พิกเซลในฉาก
+      ตำแหน่งตัวบนจอและท่าเท้าใช้เวลาเดียวกันแม้กล้องเลื่อนตาม
+      คงความเร็วและการชนเดิม ตรวจจุดที่รองเท้าแตะพื้นบนภาพ 4× ทั้งจังหวะเต็มและเฟรมแทรก
+
   - id: D057
     date: 2026-12-26
     title: แมปปี้หน้า A หนวดคู่และท่า M06 นั่งดิ้นก่อนตาขด

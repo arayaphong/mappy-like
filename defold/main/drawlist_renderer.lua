@@ -212,10 +212,12 @@ end
 -- rate keeps the exact pose on pause, seeks and repeated display refreshes.
 local function pose_model(self, rig, cmd, act, clip, loop, flip, floor_offset)
 	local t = cmd.motion_sec
+	local walk_offset = 0
 	if not cmd.motion_held then
 		self.interpolating = true
 		if cmd.walk_prev_sec then
-			t = t + (t - cmd.walk_prev_sec) * (self.motion_offset / constants.kSimStepSec)
+			walk_offset = self.motion_offset / constants.kSimStepSec
+			t = t + (t - cmd.walk_prev_sec) * walk_offset
 		else
 			t = t + self.motion_offset * (cmd.motion_rate or 1)
 		end
@@ -235,10 +237,14 @@ local function pose_model(self, rig, cmd, act, clip, loop, flip, floor_offset)
 	local x = lround(cmd.rel_x * REF_W) + 8
 	local y = lround(cmd.rel_y * REF_H) + 16 + floor_offset
 	local dir = flip and -1 or 1
-	if cmd.meowky_act == 1 or cmd.goro_act == 2 then
-		-- Sample the body and planted paw at the very same point in the
-		-- stride. The authored direction is left, mirrored for right.
-		local speed = cmd.goro_act and constants.kGoroWalkSpeedPxPerSec or constants.kMeowkyWalkSpeedPxPerSec
+	if cmd.walk_prev_x then
+		-- M02 can walk across the floor while the camera tracks it.
+		x = cmd.walk_x + 8 + (cmd.walk_x - cmd.walk_prev_x) * walk_offset
+	elseif cmd.meowky_act == 1 or cmd.goro_act == 2 or cmd.mappy_act == 2 then
+		-- Cats and the scripted intro walk in screen space. The authored
+		-- direction is left, mirrored for right.
+		local speed = cmd.mappy_act and constants.kMappyWalkSpeedPxPerSec
+			or cmd.goro_act and constants.kGoroWalkSpeedPxPerSec or constants.kMeowkyWalkSpeedPxPerSec
 		local travel = (math.max(0, t) - cmd.motion_sec) * speed
 		x = (cmd.walk_x or cmd.rel_x * REF_W) + 8 - dir * travel
 	end

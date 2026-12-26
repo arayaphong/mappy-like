@@ -564,10 +564,15 @@ local function check_player()
 	assert(Renderer.shown.player and r.batches.actors.count == 6 and r.batches.after_player.count == 6)
 	assert(mesh.player.name == clips[2].name and math.abs(mesh.player.cursor - 0.5 / clips[2].ticks) < 1e-8)
 	local pos = mesh.player.placement
-	assert(pos[1] == 50 and pos[2] == 96 and pos[3] == 1 and r.interpolating)
+	assert(pos[1] == 50.5 and pos[2] == 96 and pos[3] == 1 and r.interpolating)
 	actor.motion_sec, actor.flip_h = (clips[2].ticks + 1) * dt, true
 	draw(r, mesh, list, 1)
 	assert(mesh.player.placement[3] == -1 and math.abs(mesh.player.cursor - 1 / clips[2].ticks) < 1e-8)
+	-- During camera follow the player stays centered while the feet move.
+	actor.walk_prev_x, actor.walk_x, actor.walk_prev_sec = 104, 104, clips[2].ticks * dt
+	draw(r, mesh, list, .5)
+	assert(mesh.player.placement[1] == 112 and math.abs(mesh.player.cursor - .5 / clips[2].ticks) < 1e-8)
+	actor.walk_prev_x, actor.walk_x, actor.walk_prev_sec = nil, nil, nil
 	actor.mappy_act, actor.motion_sec, actor.motion_held = 6, 10 * dt, true
 	draw(r, mesh, list, 0)
 	assert(mesh.player.name == clips[6].name and not r.interpolating)
@@ -682,8 +687,7 @@ local function check_meowkies()
 end
 check_meowkies()
 
--- D054/D055: substep refreshes must advance the placement and clip together.
--- Both clips cross a loop boundary in the faster examples.
+-- D054–D056: sample placement and clip together, including loop boundaries.
 local function check_planted_walk(kind, act, pace, distances)
 	local dt = require("mappy.core.constants").kSimStepSec
 	local ticks = require("generated." .. kind .. "_clips")[act].ticks
@@ -696,13 +700,18 @@ local function check_planted_walk(kind, act, pace, distances)
 			local x0 = 185.375
 			local x1 = x0 + dir * distance
 			cmd.rel_x = math.floor(x1)/224
-			cmd.walk_x, cmd[kind .. "_right"] = x1, dir == 1
+			cmd.walk_x = x1
+			if kind == "mappy" then
+				cmd.flip_h, cmd.walk_prev_x = dir == 1, x0
+			else
+				cmd[kind .. "_right"] = dir == 1
+			end
 			cmd.walk_prev_sec, cmd.motion_sec = 95*dt, (95 + distance/pace)*dt
 			for _, held in ipairs({false, true}) do
 				cmd.motion_held = held
 				for _, fraction in ipairs({0, .25, .5, .75, 1}) do
 					draw(r, mesh, list, fraction)
-					local actor = kind == "goro" and mesh.goro or r.meowkies[1].url
+					local actor = kind == "mappy" and mesh.player or kind == "goro" and mesh.goro or r.meowkies[1].url
 					local travel = (held and 1 or fraction) * distance
 					assert(math.abs(actor.placement[1] - (x0 + 8 + dir*travel)) < 1e-8)
 					local cursor = ((95 + travel/pace) / ticks) % 1
@@ -714,6 +723,7 @@ local function check_planted_walk(kind, act, pace, distances)
 end
 check_planted_walk("meowky", 1, .875, {0, .875, 1.0625, 1.375})
 check_planted_walk("goro", 2, 1, {0, 1, 1.3125, 1.5})
+check_planted_walk("mappy", 2, 1, {0, .375, 1, 1.125, 1.1875, 1.375})
 
 -- D048: Act Lab key angles and intermediate poses at the same picture position.
 local function check_gosenzo()

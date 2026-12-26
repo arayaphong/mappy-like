@@ -30,9 +30,9 @@ local function expect(scene, act, ticks, held)
 	return cmd
 end
 
-local function start(x, y)
+local function start(x, y, round)
 	local scene = Play.new()
-	scene:start_new_game(20000, 1)
+	scene:start_new_game(20000, round or 1)
 	scene:enter_active_play()
 	local w = scene:world()
 	w:camera():set_scroll(0)
@@ -65,6 +65,75 @@ advance(s)
 expect(s, 1, 0)
 advance(s, 1)
 assert(expect(s, 2, 2).flip_h)
+
+-- D056: M02 covers one logical pixel per clip tick, regardless of round.
+-- The actor travels in world space but its endpoints are in screen space.
+local function stride(scene, ticks, previous, x0, x1)
+	local cmd = expect(scene, 2, ticks)
+	assert(math.abs(cmd.walk_prev_sec / dt - previous) < 1e-8)
+	assert(cmd.walk_prev_x == x0 and cmd.walk_x == x1)
+	assert(math.abs(cmd.rel_x * 224 - math.floor(x1)) < 1e-8)
+end
+
+for round, pace in pairs({[1]=1, [4]=1.0625, [8]=1.125, [12]=1.1875}) do
+	for _, dir in ipairs({-1, 1}) do
+		s, w = start(55, 208, round)
+		w:camera():lock_unclamped(0)
+		w:mappy():set_walk_anim(1, 0)
+		for i = 1, 5 do
+			advance(s, dir)
+			local x = 55 + dir * i * pace
+			assert(w:mappy():wx() == x)
+			stride(s, i * pace, (i - 1) * pace, x - dir * pace, x)
+		end
+		advance(s)
+		expect(s, 1, 0)
+		advance(s, -dir)
+		stride(s, 6 * pace, 5 * pace, 55 + dir * 5 * pace, 55 + dir * 4 * pace)
+	end
+end
+
+-- A wall can shorten the final stride, then stop the walk altogether.
+s, w = start(6.375, 144, 12)
+w:camera():lock_unclamped(0)
+w:mappy():set_walk_anim(1, 0)
+advance(s, -1)
+stride(s, .375, 0, 6.375, 6)
+advance(s, -1)
+stride(s, .375, .375, 6, 6)
+
+-- A moving door can release a blocked step after the floor update.
+for dir, x in pairs({[-1]=381.875, [1]=62}) do
+	s, w = start(x, 240, 8)
+	local m = w:mappy()
+	m:set_facing_right(dir > 0)
+	m:set_walk_anim(1, 0)
+	w:camera():follow(x)
+	local sx = w:camera():player_to_screen_x(x)
+	for _ = 1, 4 do
+		advance(s, dir)
+		assert(m:wx() == x)
+		stride(s, 0, 0, sx, sx)
+	end
+	advance(s, dir, true)
+	assert(m:wx() == x + dir * 1.125)
+	stride(s, 1.125, 0, sx, sx + dir * 1.125)
+end
+
+-- No body jitter in the follow column, or replay of the last step after HURRY.
+s, w = start(180, 240, 12)
+w:camera():follow(180)
+w:mappy():set_walk_anim(1, 0)
+advance(s, -1)
+stride(s, 1.1875, 0, 104, 104)
+w:set_frozen(true)
+advance(s, -1)
+expect(s, 2, 1.1875, true)
+w:unfreeze_before_mappy_step()
+advance(s, -1)
+stride(s, 1.1875, 1.1875, 104, 104)
+advance(s, -1)
+stride(s, 2.375, 1.1875, 104, 104)
 
 -- M04 leaves the floor then transitions to a continuous M03 through the dip.
 s = start(163, 208)
@@ -168,6 +237,8 @@ expect(cast, 4, 10, true)
 dc.clear(out)
 local cmd = dc.image_cmd(out)
 cmd.mappy_act, cmd.motion_sec, cmd.motion_held = 3, 2.0, true
+cmd.walk_x, cmd.walk_prev_x, cmd.walk_prev_sec = 2, 1, 0
 dc.clear(out)
 assert(dc.image_cmd(out) == cmd and not cmd.mappy_act and not cmd.motion_sec and not cmd.motion_held)
+assert(not cmd.walk_x and not cmd.walk_prev_x and not cmd.walk_prev_sec)
 print("ok: Mappy M01-M06 clocks, holds, respawn, entry, demo, bonus, cast and command reuse")

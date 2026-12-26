@@ -851,6 +851,7 @@ function MansionWorld:scroll_after_mappy_px()
 end
 
 function MansionWorld:follow_mappy()
+	self.mappy_:finish_walk_step(self.camera_)
 	if self.mappy_:is_visible() then
 		self.camera_:follow(self.mappy_:wx())
 	else

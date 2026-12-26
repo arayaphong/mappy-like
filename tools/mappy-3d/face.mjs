@@ -79,13 +79,14 @@ export function sculptFace(tools,body) {
   const mouth=joint('Mouth',head,0,8.38,3.02)
   oval(mouth,0x591934,[0,8.28,3.03],[.78,.57,.32],{cols:20,rows:14})
   oval(mouth,0xff6182,[.05,8.04,3.27],[.43,.22,.097],small)
+  const teeth=joint('Teeth',head,0,8.39,3.08)
   for(const s of [-1,1]){
     sculptEar(tools,head,s)
     sculptEye(tools,head,s)
     oval(head,0xe48caa,[s*2.72,9.40,2.46],[.62,.28,.14],{turn:[0,s*.53,0]})
     oval(head,ivory,[s*.86,9.07,3.15],[1.38,.72,1.04],
       {power:.92,turn:[0,s*.2,0],cols:24,rows:14})
-    oval(head,0xffffff,[s*.23,8.39,3.61],[.219,.32,.16],{power:.45,...small})
+    oval(teeth,0xffffff,[s*.23,8.39,3.61],[.219,.32,.16],{power:.45,...small})
     for(const [height,tilt] of [[.11,.33],[-.13,-.28]]){
       tube(head,ink,[[1.64*s,9.16+height,3.72],[2.41*s,9.14+height+tilt*.48,3.51],
         [3.40*s,9.14+height+tilt,3.20]],v=>.051*pow(sin(PI*v),.32),12,6)
@@ -94,4 +95,5 @@ export function sculptFace(tools,body) {
   oval(head,0xde6819,[0,9.49,4.10],[.69,.43,.48],{cols:22,rows:14,shade:.34})
   oval(head,0xffc471,[-.17,9.68,4.50],[.18,.079,.042],small)
   policeCap(tools,head)
+  return head
 }

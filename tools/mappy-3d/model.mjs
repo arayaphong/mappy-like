@@ -1,4 +1,5 @@
 import {sculpture} from '../meowky-3d/sculpture.mjs'
+import {addExpressions} from './expression.mjs'
 import {sculptFace} from './face.mjs'
 
 const royal=0x1753eb, navy=0x122961, gold=0xffcf27, grey=0xb6b9d0
@@ -56,6 +57,21 @@ export function model(){
   const body=tools.joint('Body',root,0,8,0)
   uniform(tools,body)
   for(const s of side) limbs(tools,body,s)
-  sculptFace(tools,body)
-  return tools.finish('Mappy')
+  const head=sculptFace(tools,body)
+  const extras=addExpressions(tools,head)
+  // Extra shin segments let the knees fold without stretching the boot cuffs.
+  for(const s of side){
+    const shin=tools.joint('Shin'+s,body,s*1.36,3.05,0)
+    tools.oval(shin,0x1245c7,[s*1.36,2.05,0],[.91,1.33,.92],{power:.81})
+    extras.push(shin)
+  }
+  for(const [name,paint] of [['Jolt',gold],['Flick',0x65d4ff]]){
+    const mark=tools.joint(name,body,0,8,0)
+    for(const s of side) tools.oval(mark,paint,[s*.33,8,0],[.106,.51,.10],
+      {turn:[0,0,-s*.34],power:.75,...detail})
+    extras.push(mark)
+  }
+  const mesh=tools.finish('Mappy')
+  for(const bone of extras) bone.scale.setScalar(.00001)
+  return mesh
 }

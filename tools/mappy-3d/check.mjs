@@ -7,11 +7,13 @@ import {vec} from '../meowky-3d/sculpture.mjs'
 import {mappySteps,deathBeats} from './timing.mjs'
 
 const {mappy,stepMs}=JSON.parse(execFileSync('luajit',['tools/acts/sample.lua']))
-const ticks=mappySteps(mappy), {spin,land,still}=deathBeats(mappy[5])
+const ticks=mappySteps(mappy), {still}=deathBeats(mappy[5])
 const {scene,mixer,animations}=await loadRig(readFileSync('build/web-preview/mappy/mappy.glb'))
 const get=name=>scene.getObjectByName(name)
 const mesh=get('Mappy'), body=get('Body'), head=get('Head')
 const point=vec(), eps=.001
+const knockoutOnly=['Jolt','Flick','Tongue',
+  ...['Pinpoint','Spiral','Squint','Lid','Shin'].flatMap(name=>[name+'1',name+'-1'])]
 const close=(a,b,msg)=>assert(Math.abs(a-b)<eps,msg)
 assert(mesh.isSkinnedMesh)
 assert.equal(animations.length,6)
@@ -23,7 +25,8 @@ for(const [id,clip] of animations.entries()){
   close(clip.duration*1000,ticks[id]*stepMs,code+' timing')
   const action=mixer.clipAction(clip).play()
   action.paused=true
-  let lastPose
+  let lastPose, previousKick=0
+  const kicks=[]
   const planted=new Map()
   for(let i=0;i<ticks[id];i++){
     const t=i+.5, at=code+' tick '+i
@@ -38,7 +41,10 @@ for(const [id,clip] of animations.entries()){
       top=Math.max(top,point.y)
     }
     assert(floor>=-eps && top<=16+eps && top-floor>8,at+' bounds')
-    assert.equal(get('Baton').scale.x<eps,id===2 || id===4,at+' baton')
+    assert.equal(get('Baton').scale.x<eps,id===2 || id===4 || id===5,at+' baton')
+    if(id<5){
+      for(const name of knockoutOnly) assert(get(name).scale.x<eps,at+' leaked '+name)
+    }
     if(id<=1) close(floor,0,at+' ground')
     if(id>=2 && id<=4) assert(floor>eps,at+' lift')
     const facing=head.getWorldDirection(point)
@@ -56,22 +62,34 @@ for(const [id,clip] of animations.entries()){
       }
     }
     if(id===5){
-      // Check the direction and speed against each 45-degree sprite pose.
+      // Body-local +Z is height above the back. The head stays at screen right.
       const up=point.set(0,1,0).applyQuaternion(body.quaternion)
-      if(i<spin-6) close(up.x,1,at+' shock')
-      if(i>=spin && i<land){
-        const angle=(mappy[id][i]-12)*Math.PI/4
-        assert(up.x*Math.sin(angle)+up.y*Math.cos(angle)>.97,at+' spin')
+      assert(up.x>.8 && Math.abs(up.y)<.35,at+' head direction')
+      assert(point.set(0,0,1).applyQuaternion(body.quaternion).y>.85,at+' belly up')
+      const near=get('Boot1').position.z, far=get('Boot-1').position.z
+      assert(Math.min(near,far)<4,at+' both legs kicking')
+      const kick=near>4 ? 1 : far>4 ? -1 : 0
+      if(kick && kick!==previousKick) kicks.push(kick)
+      previousKick=kick
+      for(const s of [-1,1]){
+        if(i<32) assert(get('Pinpoint'+s).scale.x>.99,at+' startled pupil')
+        if(i>=43 && i<148) assert(get('Squint'+s).scale.x>.99,at+' squeezed eyes')
+        if([54,96,138].includes(i)) assert(get('Shin'+s).position.z>2,at+' bent knee')
+        if(i>=170 && i<187) assert(get('Lid'+s).scale.x>.99,at+' drooping eyelid')
+        if(i>=still){
+          assert(get('Spiral'+s).scale.x>.99 && get('Eye'+s).scale.x>.99,at+' spiral eyes')
+          assert(get('Hand'+s).position.z<-1 && get('Boot'+s).position.z<-1,at+' relaxed limbs')
+        }
       }
-      if(i>=land) close(up.y,-1,at+' upside down')
       if(i>=still){
-        close(floor,0,at+' landing')
+        assert(get('Tongue').scale.x>.99,at+' tongue out')
         const pose=mesh.skeleton.bones.flatMap(j=>j.matrixWorld.toArray())
         lastPose??=pose
         pose.forEach((v,k)=>close(v,lastPose[k],at+' final hold'))
       }
     }
   }
+  if(id===5) assert.deepEqual(kicks,[1,-1,1,-1,1,-1],'three pairs of alternating kicks')
   action.stop()
   console.log(clip.name,ticks[id],'ticks OK')
 }

@@ -1,10 +1,11 @@
 import {vec} from '../meowky-3d/sculpture.mjs'
 import {bakeClips} from '../meowky-3d/rig.mjs'
+import {caught} from './knockout.mjs'
 import {mappySteps,deathBeats} from './timing.mjs'
 
-const {PI,sin,cos,min,max}=Math, tau=2*PI
+const {PI,sin,cos,max}=Math, tau=2*PI
 const names=['M01 Stand','M02 Walk','M03 Float','M04 Leap','M05 Door hit','M06 Caught']
-const ease=t=>t<=0 ? 0 : t>=1 ? 1 : t*t*(3-2*t)
+const ease=t=>t*t*(3-2*t)
 
 function reach(b,s,arm,x,y,z){
   const start=b[(arm?'Arm':'Leg')+s]
@@ -91,35 +92,6 @@ function airborne(b,id,t,n){
   }
 }
 
-function caught(b,t,{spin,land,still}){
-  const wind=ease((t-spin+6)/6)
-  const impact=ease((t-land+2)/6)
-  const jitter=sin(tau*t/6)*(1-wind)
-  // The source begins sideways, spins clockwise in the screen plane,
-  // then lands on the cap and alternates two poses before freezing.
-  const turns=min(land-spin-1,max(0,t-spin))/16
-  const settle=ease((t-still+2)/2)
-  const kick=t<land ? 0 : (1-settle)*sin(PI*(t-land)/2)-settle
-  const roll=-PI/2*(1-wind)-tau*turns
-  b.Body.rotation.z=roll
-  b.Body.scale.setScalar(.84+.12*impact)
-  // At rest the ear rims (15.12 units high) touch the floor upside down.
-  const landingY=.96*(15.12-8)
-  b.Body.position.y-=(8-landingY)*impact
-  look(b,(-.27-.17*cos(tau*turns))*(1-impact),.035*jitter)
-  b.Mouth.scale.set(1.22,1.29+.08*jitter,1)
-  b.Cap.rotation.z=.075*jitter
-  for(const s of [-1,1]){
-    b['Iris'+s].rotation.x=.16*impact+.08*jitter
-    b['Eye'+s].scale.y=1.06
-    b['Ear'+s].rotation.z=.035*s*jitter
-    const hand=reach(b,s,true,s*(5.23+.12*jitter),5.91-s*.69*(1-impact)+s*kick*.78,.72)
-    if(s<0) hand.rotation.z=.38+.09*jitter+.17*kick
-    const foot=reach(b,s,false,s*(2.85+.34*kick),1.93+.35*s*kick+.11*jitter,.35)
-    foot.rotation.z=.27*s+.38*kick
-  }
-}
-
 export function clips(mesh,sequences,stepMs){
   const ticks=mappySteps(sequences)
   const beats=deathBeats(sequences[5])
@@ -128,6 +100,6 @@ export function clips(mesh,sequences,stepMs){
     (b,id,t,n)=>{
       if(id<2) floor(b,t,id===0)
       else if(id<5) airborne(b,id,t,n)
-      else caught(b,t,beats)
+      else caught(b,t,beats,reach)
     },{startPosed:true})
 }

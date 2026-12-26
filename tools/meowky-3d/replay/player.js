@@ -67,6 +67,7 @@ async function start() {
   const fixed = document.querySelector('#new canvas')
   const seek = byId('seek')
   const duration = ms * count
+  if (data.walk) byId('speed').value = '.5'
   seek.max = count-1
   byId('end').textContent = (duration/1000).toFixed(2) + ' s'
   byId('save').href = location.href.split('?')[0].split('#')[0]

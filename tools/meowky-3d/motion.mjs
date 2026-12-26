@@ -1,9 +1,31 @@
 // Author continuous poses on the rig. All four clips share the same bind pose.
 import * as T from 'three'
 import {bakeClips} from './rig.mjs'
-import {tailRadius} from './model.mjs'
+import {ankleHeight,tailRadius} from './model.mjs'
 const {sin,cos,PI}=Math
 const turn=2*PI
+// Resolve the curved ankle path between keys to within .001 game pixel.
+export const walkSamples=8
+
+function walkFoot(body,leg,foot,side,t) {
+  // Alternate four ticks of support with four ticks of swing. The camera
+  // follows the cat, so the ground moves right by 7/8 pixel per tick.
+  const phase=(t+(side<0 ? 0 : 4))%8
+  const u=Math.max(0,phase/4-1)
+  const lift=sin(PI*u)
+  const x=.875*(phase-2-8*u*u*(3-2*u))
+  const ankle=new T.Vector3(x+.08+side*.2,ankleHeight+.68*lift,side*1.12)
+  const inverse=body.quaternion.clone().invert()
+  ankle.sub(body.position).applyQuaternion(inverse)
+
+  // Aim the shin from the hip and seat its ankle exactly at the target.
+  // Keep the paw level through stance, independent of the torso's roll.
+  const direction=ankle.clone().sub(leg.position).normalize()
+  leg.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),direction)
+  leg.position.copy(ankle).sub(foot.position.clone().applyQuaternion(leg.quaternion))
+  foot.quaternion.setFromEuler(new T.Euler(.22*sin(turn*u),-1.39,0,'YXZ'))
+  foot.quaternion.premultiply(inverse).premultiply(leg.quaternion.clone().invert())
+}
 
 function lieDown(b,rock) {
   // The head is wider than the torso. Tilt the spine so the two lowest
@@ -63,9 +85,7 @@ function pose(b,act,t,n) {
     const arm=b['Arm'+s],hand=b['Hand'+s],leg=b['Leg'+s],foot=b['Foot'+s]
     const ear=b['Ear'+s]
     if(walk) {
-      leg.rotation.x=-s*.88*stride
-      leg.position.y+=Math.max(0,-s*swing)*.48
-      foot.rotation.set(-leg.rotation.x*.61+.09,0,s*.025)
+      walkFoot(body,leg,foot,s,t)
       arm.rotation.set(-.08+s*1.33*stride,0,s*.34)
       hand.rotation.set(-.41+.18*s*swing,0,-s*.10)
       ear.rotation.x=-.07+.10*pulse
@@ -97,7 +117,7 @@ function pose(b,act,t,n) {
 export function clips(mesh,sequences,stepMs) {
   const names=['MK01 Walk','MK02 Float','MK03 Leap','MK04 Knockdown']
   return bakeClips(mesh,stepMs,sequences.map((cells,id)=>({
-    name:names[id], ticks:cells.length, samples:id===3?32:2*cells.length,
+    name:names[id], ticks:cells.length, samples:id===3 ? 32 : (id===0 ? walkSamples : 2)*cells.length,
     recovery:id===3 ? cells : null
   })),pose)
 }

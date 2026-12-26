@@ -100,6 +100,24 @@ def check_goro_hold():
     return 0
 
 
+def check_meowky_walk(scale=1):
+    # D053: two cats walk in opposite directions, one tick out of phase.
+    # These four pairs span all eight phases, including both handovers.
+    size = (W * scale, H * scale)
+    y = 192 * scale
+    for step in (1862, 1864, 1866, 1868):
+        picture = capture(size, "wave-clear", step, unfiltered=True)
+        for x in (136, 190):
+            span = slice(x * scale, (x + 14) * scale)
+            sole = picture[y-1, span]
+            floor = picture[y, span]
+            if not sole.any() or not floor[0].any() or not np.all(floor == floor[0]):
+                print(f"[FAIL] MK01 floor contact at step {step}, x={x} ({scale}x)")
+                return 1
+    print("[ok] MK01 paws meet the floor through a full stride in both directions")
+    return 0
+
+
 def check_meowky_blink(scale=1):
     # The middle cat is alone on this stretch of floor. Check the raw render
     # so the monitor's scanlines cannot hide a missed floor contact at 4x.
@@ -207,6 +225,7 @@ def main():
         failures += 1
     failures += check_mappy_hold()
     failures += check_goro_hold()
+    failures += check_meowky_walk()
     failures += check_meowky_blink()
     failures += check_neon()
     failures += check_sign_curtain()

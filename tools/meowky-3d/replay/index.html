@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090e17">
-<title>เหมียวกี้โดนประตูชน · Mappy Replay</title>
+<title>$title · Mappy Replay</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
@@ -101,10 +101,10 @@ select{font:bold 14px monospace;padding:0 9px}
 <main>
 <header>
  <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" stroke="none" d="M3 9h4V5h5V2h8v3h5v4h4v18H3z"/><path fill="#0a111e" stroke="none" d="M13 10v12l10-6zM0 12h3v12H0zm29 0h3v12h-3z"/></svg>MAPPY <b>REPLAY</b></div>
- <a class="link" id="save" href="index.html" download="Meowky-Replay.html"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>เก็บไว้ดูออฟไลน์</a>
+ <a class="link" id="save" href="index.html" download="$download.html"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>เก็บไว้ดูออฟไลน์</a>
 </header>
 <div class="top">
- <h1><span>MK04</span>เหมียวกี้โดนประตูชน</h1>
+ <h1><span>$act</span>$title</h1>
  <div class="group tabs" role="group" aria-label="มุมมอง">
   <button data-view="pair" aria-pressed="true">เทียบคู่</button>
   <button data-view="zoom" aria-pressed="false">หลังแก้</button>
@@ -113,15 +113,15 @@ select{font:bold 14px monospace;padding:0 9px}
 </div>
 <section id="studio" class="studio" data-mode="pair" aria-label="ภาพบันทึกจากเกม Defold">
  <div class="screens">
-  <figure id="old"><figcaption class="label"><span>ก่อนแก้</span><code>D051</code></figcaption><canvas aria-label="ภาพขยายก่อนแก้"></canvas></figure>
-  <figure id="new"><figcaption class="label"><span>หลังแก้</span><code>D052</code></figcaption><canvas aria-label="ภาพบันทึกหลังแก้"></canvas></figure>
+  <figure id="old"><figcaption class="label"><span>ก่อนแก้</span><code>$before</code></figcaption><canvas aria-label="ภาพขยายก่อนแก้"></canvas></figure>
+  <figure id="new"><figcaption class="label"><span>หลังแก้</span><code>$after</code></figcaption><canvas aria-label="ภาพบันทึกหลังแก้"></canvas></figure>
  </div>
  <div class="panel">
   <div class="row">
    <span id="act">กำลังโหลด</span><code id="frame"></code>
-   <div class="clock"><strong id="time">0.00</strong> / <span id="end">5.94 s</span></div>
+   <div class="clock"><strong id="time">0.00</strong> / <span id="end"></span></div>
   </div>
-  <input type="range" min="0" max="359" value="0" id="seek" aria-label="เลื่อนดูเฟรม">
+  <input type="range" min="0" value="0" id="seek" aria-label="เลื่อนดูเฟรม">
   <div class="controls">
    <div class="group">
     <button id="restart"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/></svg>Replay</button>
@@ -138,13 +138,13 @@ select{font:bold 14px monospace;padding:0 9px}
  </div>
 </section>
 <nav class="chapters" aria-label="หยุดดูจังหวะสำคัญ">
- <button data-step="1681">เดิน</button><button data-step="1710">โดนชน</button><button data-step="1820">นอนหงาย</button><button data-step="1905">ก่อนกะพริบ</button><button data-step="1951">ลุกขึ้น</button>
+ $chapters
 </nav>
 <div class="meta"><span>กดชื่อจังหวะเพื่อหยุดดู · ภาพขยายทั้งคู่ใช้กำลังขยายเท่ากัน</span>DEFOLD 4× &nbsp; 896 × 1152</div>
 </main>
 <div id="status" role="status">กำลังโหลดภาพจากเกม…</div>
-<script id="frames" type="application/json">/* RECORDING */</script>
+<script id="frames" type="application/json">$recording</script>
 <script>
-/* PLAYER */
+$player
 </script>
 </html>

@@ -1206,3 +1206,38 @@ divergences:
     other: >-
       ตรวจขนาดกระดูกของท่าทั้งสี่ ยกเว้นเฉพาะช่วงซ่อนตัวใน Act Lab
       ตรวจความสูงของหู แนวพื้น และการกะพริบในภาพเกม คงจังหวะการชนและการฟื้นตาม D051
+
+  - id: D053
+    date: 2026-12-26
+    title: ให้เท้าเหมียวกี้แตะพื้นตลอดท่าเดิน MK01
+    why: ขณะเดินมีช่องว่างใต้เท้าทั้งสองข้าง 1–3 พิกเซลที่ 4× จึงจัดข้อเท้าให้เท้าข้างที่รับน้ำหนักวางราบและอีกข้างยกก้าวได้
+    files:
+      - tools/meowky-3d/model.mjs
+      - tools/meowky-3d/motion.mjs
+      - tools/meowky-3d/build.mjs
+      - tools/meowky-3d/check.mjs
+      - tests/check_defold_screen.py
+      - tests/check_defold_density.py
+    still:
+      - demo-4015
+      - demo-4022
+      - demo-4700
+      - door-opening-4203
+      - power-wave-4260
+      - play-1695
+      - play-2360
+      - play-3025
+      - mappy-caught-1660
+      - mappy-door-hit-1514
+      - goro-walk-1820
+      - goro-walk-1822
+      - goro-door-1603
+      - goro-door-1607
+      - gosenzo-1506
+      - gosenzo-1533
+      - gosenzo-1537
+      - gosenzo-1828
+    test: tools/meowky-3d/check.mjs
+    other: >-
+      ตรวจทั้งสองเท้าที่คีย์และระหว่างคีย์ ตรวจการถ่ายน้ำหนักและการไถล
+      ตรวจภาพจากเกมทั้งสองทิศที่ 1×, 2× และ 4× คงเวลาใน Lua และท่า MK02–MK04 ตาม D052

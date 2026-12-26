@@ -5,6 +5,12 @@ import {model} from './model.mjs'
 import {clips} from './motion.mjs'
 
 function prepareDefold(animations){
+  // Align MK01 to Bob's 30 Hz import samples. The game still uses its
+  // original 24-tick duration to drive the normalized cursor.
+  const walk=animations[0]
+  for(const track of walk.tracks)
+    for(let i=0;i<track.times.length;i++) track.times[i]=i/30
+  walk.resetDuration()
   // The game's stun clock controls blinking. Keep Bob from interpolating
   // between the hidden and visible scales of the Act Lab STEP track.
   const knockdown=animations[3]

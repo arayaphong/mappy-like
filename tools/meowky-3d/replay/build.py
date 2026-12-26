@@ -7,6 +7,7 @@ import io
 import json
 import os
 from pathlib import Path
+from string import Template
 import subprocess
 from tempfile import TemporaryDirectory
 
@@ -15,25 +16,25 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-FIRST, LAST = 1644, 2003
-STEPS = range(FIRST, LAST + 1)
+KNOCKDOWN = range(1644, 2004)
+WALK = range(1758, 1886)
 WIDTH, HEIGHT, BLOCK, COLUMNS = 896, 1152, 32, 64
 spec = importlib.util.spec_from_file_location("stills", ROOT / "tools/defold/still-diff.py")
 stills = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(stills)
 
 
-def track(run):
+def track(run, steps, cat):
     result = subprocess.check_output(["luajit", HERE / "track.lua", run.input, run.cat_choices,
-                                      run.poke, str(FIRST), str(LAST)], cwd=ROOT, text=True)
+                                      run.poke, str(steps[0]), str(steps[-1]), str(cat)], cwd=ROOT, text=True)
     interval, *rows = result.splitlines()
     positions = [list(map(int, row.split())) for row in rows]
-    if len(positions) != len(STEPS):
+    if len(positions) != len(steps):
         raise ValueError("Expected one position per simulation step")
     return float(interval), positions
 
 
-def capture(run, project, folder, workers):
+def capture(run, project, folder, workers, steps):
     stills.PROJECTC = project.resolve() / "game.projectc"
     if not stills.PROJECTC.is_file():
         raise FileNotFoundError(stills.PROJECTC)
@@ -45,16 +46,16 @@ def capture(run, project, folder, workers):
             image.save(folder / f"{step}.png", compress_level=2)
 
     with ThreadPoolExecutor(workers) as pool:
-        list(pool.map(shot, STEPS))
+        list(pool.map(shot, steps))
 
 
-def encode(folders):
+def encode(folders, steps):
     # Identical blocks share one entry across both takes. Store changed cells
     # per tick, then expand the small index tables in the player for seeking.
     tiles = {}
     previous = [None] * ((WIDTH // BLOCK) * (HEIGHT // BLOCK))
     changes = []
-    for step in STEPS:
+    for step in steps:
         pair = []
         for folder in folders:
             with Image.open(folder / f"{step}.png") as picture:
@@ -91,29 +92,40 @@ def encode(folders):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("before", type=Path, help="D051 compiled window build directory")
-    parser.add_argument("after", type=Path, help="D052 compiled window build directory")
+    parser.add_argument("before", type=Path, help="earlier compiled window build directory")
+    parser.add_argument("after", type=Path, help="updated compiled window build directory")
+    parser.add_argument("--walk", action="store_true", help="MK01 D052/D053 instead of MK04 D051/D052")
     parser.add_argument("--png", action="store_true", help="use existing numbered PNG directories instead")
     parser.add_argument("--jobs", default=2, type=int)
-    parser.add_argument("--output", type=Path, default=ROOT/"build/web-preview/meowky-replay/index.html")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    args.output.parent.mkdir(parents=True, exist_ok=True)
+    if args.walk:
+        steps, cat, folder = WALK, 1, "meowky-walk"
+        labels = dict(act="MK01", title="เท้าเหมียวกี้ตอนเดิน", before="D052", after="D053", download="Meowky-Walk")
+        chapters = [(1766, "ลงพื้น"), (1862, "สองเท้า"), (1864, "ยกเท้า"), (1868, "สลับข้าง"), (1884, "กระโดด")]
+    else:
+        steps, cat, folder = KNOCKDOWN, 2, "meowky-replay"
+        labels = dict(act="MK04", title="เหมียวกี้โดนประตูชน", before="D051", after="D052", download="Meowky-Replay")
+        chapters = [(1681, "เดิน"), (1710, "โดนชน"), (1820, "นอนหงาย"), (1905, "ก่อนกะพริบ"), (1951, "ลุกขึ้น")]
+    destination = args.output or ROOT/"build/web-preview"/folder/"index.html"
+    destination.parent.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("LP_NUM_THREADS", "2")
     with TemporaryDirectory(dir=ROOT/"build") as tmp:
         run = stills.Run("wave-clear", Path(tmp))
-        interval, positions = track(run)
+        interval, positions = track(run, steps, cat)
         folders = [args.before, args.after]
         if not args.png:
             output = [Path(tmp)/name for name in ("before", "after")]
             for project, folder in zip(folders, output):
-                capture(run, project, folder, args.jobs)
+                capture(run, project, folder, args.jobs, steps)
             folders = output
-        data = dict(ms=interval, track=positions, first=FIRST, **encode(folders))
-    page = (HERE/"index.html").read_text(encoding="utf-8")
-    page = page.replace("/* PLAYER */", (HERE/"player.js").read_text(encoding="utf-8"))
-    result = page.replace("/* RECORDING */", json.dumps(data, separators=(",", ":")))
-    args.output.write_text(result, encoding="utf-8")
-    print(args.output, args.output.stat().st_size, "bytes")
+        data = dict(ms=interval, track=positions, first=steps[0], walk=args.walk, **encode(folders, steps))
+    page = Template((HERE/"index.html").read_text(encoding="utf-8"))
+    result = page.substitute(**labels, player=(HERE/"player.js").read_text(encoding="utf-8"),
+                             recording=json.dumps(data, separators=(",", ":")),
+                             chapters="".join(f'<button data-step="{n}">{label}</button>' for n, label in chapters))
+    destination.write_text(result, encoding="utf-8")
+    print(destination, destination.stat().st_size, "bytes")
 
 
 if __name__ == "__main__":

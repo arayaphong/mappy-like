@@ -79,6 +79,22 @@ def check_mappy_hold():
     return 0
 
 
+def check_goro_hold():
+    # D046: G03 starts at 1780 and freezes exactly eight cycles later.
+    # Include the space above Goro where the bind pose exposed the placard.
+    def goro(step, y):
+        return capture((W, H), "game-over", step)[y-8:y+16, 190:213]
+
+    floating = goro(1780, 82)
+    assert floating[8:].any() and not floating[:8].any()
+    for step in (1908, 2010):
+        if not np.array_equal(floating, goro(step, 142)):
+            print(f"[FAIL] Goro must hold G03 without a sign during M06 at step {step}")
+            return 1
+    print("[ok] G03 holds without a sign from capture until Goro disappears")
+    return 0
+
+
 def check_neon():
     title = capture((W, H), None, 600)
     # A blue falloff above and below the yellow P. The outer samples catch
@@ -163,6 +179,7 @@ def main():
         print(f"[FAIL] pause overlay at 3x: largest error {error:.1f}")
         failures += 1
     failures += check_mappy_hold()
+    failures += check_goro_hold()
     failures += check_neon()
     failures += check_sign_curtain()
     if failures:

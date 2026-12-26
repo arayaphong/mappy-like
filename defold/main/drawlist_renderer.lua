@@ -212,9 +212,10 @@ local function pose_model(self, rig, cmd, act, clip, loop, flip, floor_offset)
 		t = t + self.motion_offset * (cmd.motion_rate or 1)
 	end
 	local cursor = math.max(0, t) / (clip.ticks * constants.kSimStepSec)
-	-- At exactly 1 Defold ends a one-shot and restores the bind pose.
-	-- Stay just inside the clip until the simulation changes actions.
-	if loop then cursor = cursor % 1 else cursor = math.min(cursor, 0.99999) end
+	-- Even after modulo, a value just below 1 can round to 1 in Defold
+	-- and end playback, exposing the bind pose. Wrap loops, hold one-shots.
+	if loop then cursor = cursor % 1 end
+	if cursor >= 0.99999 then cursor = loop and 0 or 0.99999 end
 	if rig.act ~= act then
 		model.play_anim(rig.url, clip.name, go.PLAYBACK_ONCE_FORWARD, { playback_rate = 0, offset = cursor })
 		rig.act, rig.cursor = act, cursor

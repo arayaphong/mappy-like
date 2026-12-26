@@ -577,6 +577,19 @@ local function check_goro()
 	goro.frame_index, player.mappy_act = 6, 6
 	draw(r, mesh, list, 1)
 	assert(Renderer.shown.goro_first and mesh.goro.name == clips[5].name and r.batches.after_player.count == 12)
+	-- D046: a held G03 at the end of its eighth loop must wrap both on
+	-- a direct seek (play_anim offset) and when updating a running clip.
+	local boundary = 8 * clips[3].ticks * dt - 1e-14
+	goro.goro_act, goro.frame_index, goro.goro_right = 3, 5, false
+	goro.motion_sec = boundary
+	draw(r, mesh, list, 1)
+	assert(mesh.goro.name == clips[3].name and mesh.goro.cursor == 0, "G03 seek at loop boundary")
+	goro.motion_sec = boundary - dt
+	draw(r, mesh, list, 1)
+	assert(math.abs(mesh.goro.cursor - (1 - 1 / clips[3].ticks)) < 1e-8)
+	goro.motion_sec = boundary
+	draw(r, mesh, list, 0.5)
+	assert(mesh.goro.cursor == 0, "G03 wrap during capture")
 	local sign = {image = "sprites/goro", goro_sign = true, frame_index = 11, frame_w = 16, rel_x = 0, rel_y = 0}
 	list.sprites = { sign, goro }
 	goro.goro_act, goro.goro_right, goro.motion_sec = 6, false, (clips[6].ticks + 2) * dt

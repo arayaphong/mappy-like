@@ -949,3 +949,15 @@ divergences:
       - demo-4201
       - door-opening-4203
     test: tools/goro-3d/check.mjs
+
+  - id: D046
+    date: 2026-12-26
+    title: คงท่าลอยตัวของโกโร่เมื่อแมปปี้ถูกจับตรงจังหวะวนท่า
+    why: ป้องกัน Defold ปัดเวลาเป็นจุดจบคลิปจนโมเดลกลับท่าตั้งต้นและมีป้าย 1,000 โผล่ขึ้นมา
+    files:
+      - defold/main/drawlist_renderer.lua
+    test: tests/check_defold_screen.py
+    other: >-
+      เทียบภาพ G03 ใน game-over จังหวะ 1780 กับ 1908 และ 2010
+      ตรวจทั้งการเริ่มและเลื่อนคลิปใน tests/defold_drawlist_check.lua
+      คงท่าชูป้าย G06 เมื่อได้คะแนนจริงและคงท่าสุดท้ายของคลิปที่เล่นครั้งเดียว

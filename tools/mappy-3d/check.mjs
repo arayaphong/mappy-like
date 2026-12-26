@@ -69,12 +69,17 @@ for(const [id,clip] of animations.entries()){
       const near=get('Boot1').position.z, far=get('Boot-1').position.z
       assert(Math.min(near,far)<4,at+' both legs kicking')
       const kick=near>4 ? 1 : far>4 ? -1 : 0
-      if(kick && kick!==previousKick) kicks.push(kick)
+      if(kick && kick!==previousKick){
+        const last=kicks.at(-1)
+        assert.equal(kick,last ? -last.side : 1,at+' alternate kicks')
+        if(last) close((t-last.time)*stepMs,99,at+' kick interval at 1x (ms)')
+        kicks.push({side:kick,time:t})
+      }
       previousKick=kick
       for(const s of [-1,1]){
         if(i<32) assert(get('Pinpoint'+s).scale.x>.99,at+' startled pupil')
-        if(i>=43 && i<148) assert(get('Squint'+s).scale.x>.99,at+' squeezed eyes')
-        if([54,96,138].includes(i)) assert(get('Shin'+s).position.z>2,at+' bent knee')
+        if(i>=35 && i<149) assert(get('Squint'+s).scale.x>.99,at+' squeezed eyes')
+        if(i>=38 && i<149 && (i-38)%6===0) assert(get('Shin'+s).position.z>2,at+' bent knee')
         if(i>=170 && i<187) assert(get('Lid'+s).scale.x>.99,at+' drooping eyelid')
         if(i>=still){
           assert(get('Spiral'+s).scale.x>.99 && get('Eye'+s).scale.x>.99,at+' spiral eyes')
@@ -89,7 +94,7 @@ for(const [id,clip] of animations.entries()){
       }
     }
   }
-  if(id===5) assert.deepEqual(kicks,[1,-1,1,-1,1,-1],'three pairs of alternating kicks')
+  if(id===5) assert.equal(kicks.length,20,'ten pairs of alternating kicks')
   action.stop()
   console.log(clip.name,ticks[id],'ticks OK')
 }

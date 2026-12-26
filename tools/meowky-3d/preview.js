@@ -9,7 +9,7 @@ const notes=[
   'เดินสลับขาแล้วแกว่งแขนกับหางตามจังหวะก้าว ลองที่ 1× เพื่อดูความเร็วในเกม',
   'หันหน้าตรง กางแขนขาตามจังหวะลอยขึ้นและตกลงในปล่อง',
   'สไปรต์เดิมค้างท่าเดียว โมเดลทดลองขยับหูและหางเล็กน้อยระหว่างกระโดด',
-  'นอนหงายหลังกระแทกประตู กระดิกเท้าแล้วกะพริบก่อนฟื้น'
+  'นอนหงายหลังโดนประตูชน กระดิกเท้าและขยับหางแนบพื้น'
 ]
 const scene=new T.Scene(),pivot=new T.Group()
 const camera=new T.OrthographicCamera(-8,8,8,-8,.1,100)
@@ -34,7 +34,7 @@ light(2,4,-4,0xc9dcff,3.1)
 light(6,1,2,0xffd8ed,.52)
 let renderer, character, mixer, actions, active=0
 let elapsed=0, speed=.25, playing=false, request=0, last=0
-let yaw=0, pitch=0, right=false, pixel=false, drag
+let yaw=0, pitch=0, right=false, resolution, drag
 const duration=()=>source.stepMs*source.meowky[active].length
 const slider=$('seek')
 function draw(){
@@ -46,13 +46,14 @@ function draw(){
   if(right){ref.translate(16,0);ref.scale(-1,1)}
   ref.drawImage(sheet,cell*16,0,16,16,0,0,16,16)
   ref.restore()
-  const size=pixel?16:Math.round(canvas.clientWidth*Math.min(devicePixelRatio,2))
-  if(canvas.width!==size) renderer.setSize(size,size,false)
+  const width=resolution?.[0] ?? Math.round(canvas.clientWidth*Math.min(devicePixelRatio,2))
+  const height=resolution?.[1] ?? width
+  if(canvas.width!==width || canvas.height!==height) renderer.setSize(width,height,false)
   pivot.rotation.set(pitch,yaw,0,'XYZ')
   character.scale.x=right?-1:1
   // Preserve the game scale at rest. Leave extra room when orbiting the rig.
   const span=active===3
-    ? 8+3.25*Math.abs(Math.sin(yaw))+4*Math.abs(Math.sin(pitch))
+    ? 8+3.25*Math.abs(Math.sin(yaw))+5.8*Math.abs(Math.sin(pitch))
     : 8+1.9*Math.abs(Math.sin(pitch))
   camera.zoom=8/span
   camera.updateProjectionMatrix()
@@ -82,6 +83,16 @@ function run(on){
 function buttons(id){return [...$(id).querySelectorAll('button')]}
 function pressed(id,i){
   buttons(id).forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+}
+function setQuality(value){
+  resolution=value ? value.split('x').map(Number) : null
+  // The lab uses square canvases. Expand both the view and its display
+  // horizontally to keep square pixels and the same sprite height at 33×32.
+  const aspect=resolution ? resolution[0]/resolution[1] : 1
+  camera.left=-8*aspect
+  camera.right=8*aspect
+  canvas.style.setProperty('--pixel-aspect',aspect)
+  canvas.classList.toggle('pixel',!!resolution)
 }
 function select(i){
   pressed('acts',i)
@@ -117,12 +128,24 @@ async function init(){
     return action
   })
   buttons('acts').forEach((b,i)=>b.onclick=()=>select(i))
+  const size=new URLSearchParams(location.search).get('size')
+  const quality=buttons('quality').findIndex(b=>b.value===size)
+  if(quality>0){
+    pressed('quality',quality)
+    setQuality(size)
+  }
   for(const id of ['speed','direction','quality']){
     buttons(id).forEach((b,i)=>b.onclick=()=>{
       pressed(id,i)
       if(id==='speed')speed=[.25,.5,1][i]
       if(id==='direction')right=!!i
-      if(id==='quality'){pixel=!!i;canvas.classList.toggle('pixel',pixel)}
+      if(id==='quality'){
+        setQuality(b.value)
+        const url=new URL(location.href)
+        if(b.value)url.searchParams.set('size',b.value)
+        else url.searchParams.delete('size')
+        history.replaceState(null,'',url)
+      }
       draw()
     })
   }
@@ -136,9 +159,9 @@ async function init(){
   }
   canvas.onpointermove=e=>{
     if(!drag||!canvas.hasPointerCapture(e.pointerId))return
-    const k=2*Math.PI/canvas.clientWidth
-    yaw=drag.yaw+(e.clientX-drag.x)*k
-    pitch=T.MathUtils.clamp(drag.pitch+(e.clientY-drag.y)*k*.5,-Math.PI/2,Math.PI/2)
+    const {width,height}=canvas.getBoundingClientRect()
+    yaw=drag.yaw+(e.clientX-drag.x)*2*Math.PI/width
+    pitch=T.MathUtils.clamp(drag.pitch+(e.clientY-drag.y)*Math.PI/height,-Math.PI/2,Math.PI/2)
     draw()
   }
   canvas.onlostpointercapture=()=>{drag=null}

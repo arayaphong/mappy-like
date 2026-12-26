@@ -1,7 +1,27 @@
 // Author continuous poses on the rig. All four clips share the same bind pose.
 import * as T from 'three'
+import {tailRadius} from './model.mjs'
 const {sin,cos,PI}=Math
 const turn=2*PI
+
+function lieDown(b,rock) {
+  // The head is wider than the torso. Tilt the spine so the two lowest
+  // points of the head and back both rest on Y=0 while the paws move.
+  const body=b.Body
+  body.position.set(-2.9,1.8886,0)
+  body.rotation.set(-1.30658,-1.29,.14,'YXZ')
+  b.Head.rotation.set(.30,.20,-.33)
+
+  // The tail curve lies in the local YZ plane. Map its normal to world
+  // up and offset its centre line one radius above the floor.
+  const inverse=body.quaternion.clone().invert()
+  const up=new T.Vector3(0,1,0).applyQuaternion(inverse)
+  const base=b.Tail.position
+  base.addScaledVector(up,tailRadius-body.position.y-base.dot(up))
+  b.Tail.rotation.set(0,2.02,PI/2,'YXZ')
+  b.Tail.quaternion.premultiply(inverse)
+  b.Tip.rotation.x=.10*rock
+}
 
 function pose(b,act,t,n) {
   const walk=act===0, air=act===1, leap=act===2, down=act===3
@@ -32,12 +52,7 @@ function pose(b,act,t,n) {
     b.Curl.rotation.x=-.17+.18*arc
     b.Tip.rotation.x=.20*arc
   } else if(down) {
-    body.position.set(-3.02,4.04+.075*rock,0)
-    body.rotation.set(-1.57,-1.29,.14,'YXZ')
-    b.Head.rotation.set(.38+.015*rock,.20,-.33)
-    b.Tail.rotation.set(-.695,-.328,-.828)
-    b.Curl.rotation.set(-.75,-.217,-.991)
-    b.Tip.rotation.set(-.18+.10*rock,.259,-.406)
+    lieDown(b,rock)
   }
   if(!air) b.Mouth.scale.set(.76,.13,.4)
   for(const s of [-1,1]){

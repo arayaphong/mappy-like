@@ -6,6 +6,7 @@ const pink=0xe16bff, lilac=0xf182ff, violet=0xbb3fde
 const paw=0xffdf3f, cream=0xffea65, orange=0xff952f, plum=0x371635
 const ink=0x271431, white=0xfffcff
 const sides=[-1,1]
+export const tailRadius=.478
 const detail={cols:12,rows:8}
 const cap=v=>pow(sin(PI*v),.46)
 const sq=(x,n)=>Math.sign(x)*pow(abs(x),n)
@@ -125,6 +126,6 @@ export function model() {
     [0,4.30,-5.73],[0,5.62,-5.79],[0,6.56,-5.29]]
   const bind=v=>v<.5?[base,mid,Math.min(1,2*v)]:[mid,tip,Math.min(1,2.85*(v-.5))]
   const colour=v=>v<.08?violet:v<.14?pink:v<.28?paw:v<.47?pink:v<.61?orange:v<.79?lilac:v<.9?orange:pink
-  tube(bind,colour,path,v=>.478*Math.min(1,sqrt(Math.max(0,v*15)),sqrt(Math.max(0,1-(Math.max(0,v-.921)/.079)**2))),56,12)
+  tube(bind,colour,path,v=>tailRadius*Math.min(1,sqrt(Math.max(0,v*15)),sqrt(Math.max(0,1-(Math.max(0,v-.921)/.079)**2))),56,12)
   return finish()
 }

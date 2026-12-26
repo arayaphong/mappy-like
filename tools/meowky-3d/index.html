@@ -10,10 +10,17 @@
 .modern{background:radial-gradient(ellipse at center,#2e203c,#1a162a 63%,#0b111c)}
 #model{cursor:grab;touch-action:none}
 #model:active{cursor:grabbing}
-#model.pixel{image-rendering:pixelated}
+#model.pixel{image-rendering:pixelated;transform:scaleX(var(--pixel-aspect))}
 #acts button{padding-inline:12px}
 @media (max-width:850px){#acts button{padding-inline:1px;flex-direction:column;gap:3px}}
 @media (max-width:480px){#acts{display:grid;grid-template-columns:1fr 1fr}#acts button{flex-direction:row;gap:7px}}
+@media (max-width:440px){
+  .settings{display:grid;grid-template-columns:1fr 1fr;row-gap:8px}
+  #quality{grid-column:1/-1}
+  #quality button{flex:1;white-space:nowrap}
+  #reset{justify-self:start;padding-inline:8px}
+  #direction{justify-self:end}
+}
 </style>
 <main>
   <header>
@@ -49,7 +56,8 @@
     <div class="settings">
       <div class="toggle" id="quality" role="group" aria-label="ความละเอียดโมเดล">
         <button aria-pressed="true">คมชัด</button>
-        <button aria-pressed="false">16 × 16</button>
+        <button aria-pressed="false" value="16x16">16 × 16</button>
+        <button aria-pressed="false" value="33x32">33 × 32</button>
       </div>
       <button id="reset"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>คืนมุมเดิม</button>
       <div class="toggle" id="direction" role="group" aria-label="ทิศทาง">

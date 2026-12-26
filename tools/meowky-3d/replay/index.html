@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090e17">
+<title>เหมียวกี้โดนประตูชน · Mappy Replay</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#090e17;--panel:#111b2b;--edge:#28374e;--cyan:#5eead5;--gray:#a9bad0;--gold:#ffcf75}
+body{margin:0;background:var(--bg);color:#eff5fc;font:16px/1.45 "Noto Sans Thai",Tahoma,system-ui,sans-serif}
+main{width:min(1040px,96%);margin:auto;padding:18px 0 25px}
+header,.row,.group,.top,.chapters,.controls,.label,.brand,.link,button,.clock{display:flex;align-items:center}
+header,.top,.label,.controls,.row{justify-content:space-between}
+header{border-bottom:1px solid var(--edge);padding-bottom:15px}
+.brand{font:bold 19px Arial,sans-serif;letter-spacing:1px;gap:7px}
+.brand b,svg.logo{color:var(--cyan)}
+.logo{width:30px;height:30px;margin-right:4px}
+svg{height:19px;width:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.link{color:#c1d0e3;text-decoration:none;gap:8px;font-size:14px;padding:7px 11px;background:#141f30;border:1px solid var(--edge);border-radius:9px}
+button,select{font:inherit;font-weight:600;font-size:15px;cursor:pointer;background:#1d2b40;color:inherit;border:1px solid transparent;border-radius:9px;padding:8px 13px;gap:7px;justify-content:center;min-height:40px;touch-action:manipulation}
+button:hover,.link:hover,select:hover{border-color:var(--cyan)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{margin:24px 0 16px;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.3;letter-spacing:-.025em}
+h1 span{font:bold .73em monospace;color:var(--gold);vertical-align:.07em;letter-spacing:.03em;margin-right:12px}
+.group{gap:7px}
+.tabs{background:#101a2a;border:1px solid var(--edge);border-radius:11px;gap:2px;padding:4px}
+.tabs button{padding:6px 14px;min-height:34px;font-size:14px;color:var(--gray);background:transparent;border-radius:7px}
+[aria-pressed=true],.tabs [aria-pressed=true]{background:#143638;color:var(--cyan)}
+.studio{border:1px solid var(--edge);border-radius:17px;overflow:hidden;background:var(--panel)}
+.screens{display:flex;gap:1px;background:var(--edge)}
+figure{margin:0;flex:1;min-width:0;background:black;position:relative}
+.label{background:#152134;padding:10px 18px;font-size:15px;color:#c8d4e3;font-weight:600}
+.label span{display:flex;align-items:center;gap:9px}
+.label span:before{content:"";width:8px;height:8px;border-radius:50%;background:#8494ab}
+#new .label{background:#10282f;color:var(--cyan)}
+#new .label span:before{background:currentColor}
+code,.clock,.meta{font:600 13px/1.25 "DejaVu Sans Mono",monospace;letter-spacing:.02em}
+code{opacity:.77;font-size:12px}
+canvas{display:block;width:100%;image-rendering:pixelated;cursor:pointer}
+[data-mode=zoom] canvas{width:min(100%,76dvh);margin:auto}
+[data-mode=whole] canvas{width:min(100%,44dvh);margin:auto;image-rendering:auto}
+[data-mode=whole] #old,[data-mode=zoom] #old{display:none}
+.panel{padding:15px 20px 19px}
+.clock{font-size:14px;gap:8px;color:var(--gray);font-variant-numeric:tabular-nums}
+.clock strong{color:var(--cyan)}
+#act{font-weight:600;color:#d5e0ef;font-size:14px}
+#frame{color:var(--gray);margin-left:auto;margin-right:20px}
+input{display:block;margin:4px 0 10px;width:100%;height:29px;appearance:none;background:transparent;cursor:pointer;accent-color:var(--cyan)}
+input::-webkit-slider-runnable-track{height:6px;border-radius:4px;background:linear-gradient(to right,var(--cyan) var(--pct),#364960 var(--pct))}
+input::-webkit-slider-thumb{appearance:none;background:var(--cyan);border:2px solid white;width:16px;height:16px;border-radius:50%;margin-top:-5px}
+input::-moz-range-track{background:#364960;border-radius:4px;height:6px}
+input::-moz-range-progress{background:var(--cyan);height:6px}
+input::-moz-range-thumb{background:var(--cyan);border:2px solid white;width:13px;height:13px;border-radius:50%}
+.controls{gap:10px;flex-wrap:wrap}
+#restart{color:#07251f;background:var(--cyan);font:bold 16px Arial;padding-inline:18px;min-height:44px}
+#restart:hover{background:#9fffee}
+#play{min-width:90px}
+.arrow{padding:8px 11px}
+.controls .group:last-child{margin-left:auto}
+select{font:bold 14px monospace;padding:0 9px}
+#loop[aria-pressed=true]{border-color:#28625f}
+#monitor[aria-pressed=true]{border-color:#28625f}
+.chapters{margin:16px 0 0;gap:8px;flex-wrap:wrap}
+.chapters button{background:#101a29;border:1px solid var(--edge);color:#d2dbea;font-size:14px;font-weight:500;flex:1;min-height:41px;white-space:nowrap;padding:7px}
+.chapters button:hover,.chapters button[aria-current=true]{border-color:#4b8b88;color:var(--cyan);background:#102628}
+.chapters span{color:#8ea6c1;font:12px monospace}
+.meta{font-size:12px;color:#8da0b8;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap}
+.meta span{font:14px/1.4 "Noto Sans Thai",Tahoma,system-ui,sans-serif}
+#status{position:fixed;inset:0;display:grid;place-items:center;font-size:17px;color:var(--cyan);background:#090e17f5;z-index:1;padding:20px}
+#status[hidden]{display:none}
+@media(max-width:780px){
+ main{width:calc(100% - 24px);padding-top:12px}
+ .top{margin:17px 0 12px}
+ .tabs{width:100%}.tabs button{flex:1;padding:6px 5px}
+ .controls .group{gap:5px}.controls button{padding:8px 10px}
+ .panel{padding:12px}.chapters span{display:none}
+}
+@media(max-width:620px){
+ header{padding-bottom:11px}.brand{font-size:16px;gap:5px}.logo{width:25px;height:25px}
+ .link{padding:6px 8px;font-size:12px;gap:5px}
+ .link svg{width:15px}
+ .screens{display:block}.label{padding:6px 12px;font-size:13px}
+ [data-mode=pair] canvas{width:min(100%,39dvh);margin:auto}
+ [data-mode=pair] #new{border-top:1px solid var(--edge)}
+ .controls{gap:8px}.controls .group{width:100%}
+ .controls .group>*{flex:1;min-height:40px}
+ .controls button{font-size:14px;gap:5px;padding:5px}
+ .controls #restart{padding-inline:9px;flex:1.8;font-size:15px}
+ #play{min-width:76px}
+ .controls select{font-size:13px}
+ .clock{font-size:12px;gap:4px}#frame{margin-right:10px;font-size:11px}
+ #act{font-size:13px}input{margin:2px 0 5px}
+ .chapters{gap:4px;margin-top:11px}
+ .chapters button{padding:5px 3px;font-size:13px}
+ .meta{margin-top:12px;font-size:11px}.meta span{font-size:13px}
+}
+@media(max-width:359px){.tabs button{font-size:13px}#frame{display:none}.chapters button{font-size:12px}.controls button svg{width:15px}.link svg{display:none}}
+</style>
+<main>
+<header>
+ <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" stroke="none" d="M3 9h4V5h5V2h8v3h5v4h4v18H3z"/><path fill="#0a111e" stroke="none" d="M13 10v12l10-6zM0 12h3v12H0zm29 0h3v12h-3z"/></svg>MAPPY <b>REPLAY</b></div>
+ <a class="link" id="save" href="index.html" download="Meowky-Replay.html"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>เก็บไว้ดูออฟไลน์</a>
+</header>
+<div class="top">
+ <h1><span>MK04</span>เหมียวกี้โดนประตูชน</h1>
+ <div class="group tabs" role="group" aria-label="มุมมอง">
+  <button data-view="pair" aria-pressed="true">เทียบคู่</button>
+  <button data-view="zoom" aria-pressed="false">หลังแก้</button>
+  <button data-view="whole" aria-pressed="false">เต็มฉาก</button>
+ </div>
+</div>
+<section id="studio" class="studio" data-mode="pair" aria-label="ภาพบันทึกจากเกม Defold">
+ <div class="screens">
+  <figure id="old"><figcaption class="label"><span>ก่อนแก้</span><code>D051</code></figcaption><canvas aria-label="ภาพขยายก่อนแก้"></canvas></figure>
+  <figure id="new"><figcaption class="label"><span>หลังแก้</span><code>D052</code></figcaption><canvas aria-label="ภาพบันทึกหลังแก้"></canvas></figure>
+ </div>
+ <div class="panel">
+  <div class="row">
+   <span id="act">กำลังโหลด</span><code id="frame"></code>
+   <div class="clock"><strong id="time">0.00</strong> / <span id="end">5.94 s</span></div>
+  </div>
+  <input type="range" min="0" max="359" value="0" id="seek" aria-label="เลื่อนดูเฟรม">
+  <div class="controls">
+   <div class="group">
+    <button id="restart"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/></svg>Replay</button>
+    <button id="play" aria-label="เล่นหรือหยุด"><svg viewBox="0 0 24 24"><path id="icon" fill="currentColor" stroke="none"/></svg><span>เล่น</span></button>
+    <button class="arrow" id="prev" title="เฟรมก่อนหน้า (←)" aria-label="เฟรมก่อนหน้า"><svg viewBox="0 0 24 24"><path d="M6 5v14m12-14L9 12l9 7z"/></svg></button>
+    <button class="arrow" id="next" title="เฟรมถัดไป (→)" aria-label="เฟรมถัดไป"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7z"/></svg></button>
+   </div>
+   <div class="group">
+    <button id="monitor" aria-pressed="false">สแกนไลน์</button>
+    <button id="loop" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m16 2 4 4-4 4M4 12v-2q0-4 4-4h12M8 22l-4-4 4-4m12-2v2q0 4-4 4H4"/></svg>วนซ้ำ</button>
+    <select id="speed" aria-label="ความเร็ว"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option></select>
+   </div>
+  </div>
+ </div>
+</section>
+<nav class="chapters" aria-label="หยุดดูจังหวะสำคัญ">
+ <button data-step="1681">เดิน</button><button data-step="1710">โดนชน</button><button data-step="1820">นอนหงาย</button><button data-step="1905">ก่อนกะพริบ</button><button data-step="1951">ลุกขึ้น</button>
+</nav>
+<div class="meta"><span>กดชื่อจังหวะเพื่อหยุดดู · ภาพขยายทั้งคู่ใช้กำลังขยายเท่ากัน</span>DEFOLD 4× &nbsp; 896 × 1152</div>
+</main>
+<div id="status" role="status">กำลังโหลดภาพจากเกม…</div>
+<script id="frames" type="application/json">/* RECORDING */</script>
+<script>
+/* PLAYER */
+</script>
+</html>

@@ -9,25 +9,24 @@ function lieDown(b,rock) {
   // The head is wider than the torso. Tilt the spine so the two lowest
   // points of the head and back both rest on Y=0 while the paws move.
   const body=b.Body
-  body.position.set(-1.60,2.04727,0)
+  body.position.set(-2.15,2.04727,0)
   body.rotation.set(-1.22,-1.56,.16,'YXZ')
   body.rotateOnWorldAxis(new T.Vector3(1,0,0),.44)
   const look=new T.Quaternion().setFromEuler(new T.Euler(-.58,-.45,-.665,'YXZ'))
-  b.Head.scale.setScalar(.865)
   b.Head.quaternion.copy(body.quaternion).invert().multiply(look)
 
-  // The tail curve lies in the local YZ plane. Map its normal to world
-  // up and offset its centre line one radius above the floor.
+  // Seat the full-size head on the floor. Turn the tail into depth to fit
+  // the same silhouette box without shortening it or scaling any joint.
   const inverse=body.quaternion.clone().invert()
+  b.Head.position.add(new T.Vector3(.02,-.85314,0).applyQuaternion(inverse))
+  // Map the tail's local YZ plane onto the floor, one radius above it.
   const up=new T.Vector3(0,1,0).applyQuaternion(inverse)
   const base=b.Tail.position
-  b.Head.position.add(new T.Vector3(.49,-1.15149,0).applyQuaternion(inverse))
   base.addScaledVector(up,tailRadius-body.position.y-base.dot(up))
-  b.Tail.scale.set(1,.725,.725)
-  b.Tail.rotation.set(0,1.42,PI/2,'YXZ')
+  b.Tail.rotation.set(0,.49,PI/2,'YXZ')
   b.Tail.quaternion.premultiply(inverse)
-  b.Curl.rotation.x=-.79
-  b.Tip.rotation.x=-.71+.10*rock
+  b.Curl.rotation.x=-.5
+  b.Tip.rotation.x=-.33+.10*rock
 }
 
 function pose(b,act,t,n) {
@@ -85,12 +84,10 @@ function pose(b,act,t,n) {
     } else {
       // Stagger the raised paws in the side view, including the two kick extremes.
       leg.rotation.set(-1.43+s*.315+.06*rock,0,s*.23)
-      leg.position.z+=.38-s*.285
+      leg.position.z+=.51-s*.46
       leg.position.y+=.18-s*.08
-      foot.scale.setScalar(.84)
       foot.rotation.x=.67+s*.05
-      arm.rotation.set(-1.70-s*.05,0,s*.14)
-      hand.scale.setScalar(.84)
+      arm.rotation.set(-1.70-s*.17,0,s*.14)
       hand.rotation.x=.15+.12*rock
       ear.rotation.z=s*.08
     }

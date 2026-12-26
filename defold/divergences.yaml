@@ -1176,3 +1176,33 @@ divergences:
     other: >-
       ใช้รูปทรงและท่าชุดเดียวกับหน้าเทียบสไปรต์ คงจังหวะเดิน ลอยตัว กระโดด และการชนของเกม
       Lua ควบคุมจังหวะกะพริบก่อนฟื้น ตรวจการวางหัว หลัง และหางบนพื้นทั้งใน GLB และภาพจาก Defold
+
+  - id: D052
+    date: 2026-12-26
+    title: รักษาขนาดเหมียวกี้แบบ A ตลอดท่านอนหงาย MK04
+    why: คงขนาดหัว มือ เท้า และความยาวหางเท่าท่าปกติ ปรับมุมข้อต่อให้วางราบในกรอบเดิมโดยไม่ย่อโมเดล
+    files:
+      - tools/meowky-3d/motion.mjs
+      - tools/meowky-3d/check.mjs
+      - tests/check_defold_screen.py
+    still:
+      - howto-1981
+      - howto-2197
+      - demo-3526
+      - demo-4700
+      - door-opening-1980
+      - door-opening-2196
+      - door-opening-3528
+      - door-closing-1407
+      - power-wave-2253
+      - goro-walk-1820
+      - goro-walk-1822
+      - goro-door-1607
+      - goro-sign-3638
+      - pause-1500-pause0
+      - pause-1500-pause1
+      - pause-1500-pause2
+    test: tools/meowky-3d/check.mjs
+    other: >-
+      ตรวจขนาดกระดูกของท่าทั้งสี่ ยกเว้นเฉพาะช่วงซ่อนตัวใน Act Lab
+      ตรวจความสูงของหู แนวพื้น และการกะพริบในภาพเกม คงจังหวะการชนและการฟื้นตาม D051

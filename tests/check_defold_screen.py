@@ -111,7 +111,8 @@ def check_meowky_blink(scale=1):
             # D051: the tail, back and head each meet the same floor line.
             floor = body[-1]
             contacts = (floor[a*scale:b*scale].any() for a, b in ((0, 3), (4, 7), (10, 14)))
-            if not all(contacts) or body[:8*scale].any():
+            # At full scale the top ear reaches the ninth row from the floor.
+            if not all(contacts) or body[:7*scale].any() or not body[7*scale:8*scale].any():
                 print(f"[FAIL] MK04 must lie flat on the floor at step {step} ({scale}x)")
                 return 1
         elif body.any():

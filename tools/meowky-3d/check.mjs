@@ -14,6 +14,7 @@ const mesh=scene.getObjectByName('Meowky')
 assert(mesh.isSkinnedMesh && mesh.material.name==='MeowkyFur')
 const {position,skinIndex,skinWeight}=mesh.geometry.attributes
 const joints=mesh.skeleton.bones
+for(const joint of joints) assert.deepEqual(joint.scale.toArray(),[1,1,1],joint.name+' bind scale')
 assert.equal(mesh.userData.design,'A','Wrong Meowky model for target')
 for(const name of ['Eye-1','Eye1','Gaze-1','Gaze1','Mouth']){
   assert.equal(joints.some(j=>j.name===name),false,'Unexpected face rig for '+name)
@@ -31,7 +32,10 @@ assert.deepEqual(animations.map(a=>a.name),['MK01 Walk','MK02 Float','MK03 Leap'
 for(const [id,clip] of animations.entries()){
   const cells=meowky[id],down=id===3
   assert(clip.validate() && Math.abs(clip.duration-cells.length*secondsPerTick)<1e-6,clip.name+' timing')
-  assert.equal(clip.tracks.some(t=>t.name==='Body.scale'),down && !defold,clip.name+' visibility track')
+  // Only the lab's discrete blink may hide the entire model. The visible
+  // character must keep its bind scale all the way through the impact.
+  assert.deepEqual(clip.tracks.filter(t=>t.name.endsWith('.scale')).map(t=>t.name),
+    down && !defold ? ['Body.scale'] : [],clip.name+' unexpected scaling')
   const action=mixer.clipAction(clip).play()
   action.paused=true
   let visible=0
@@ -41,6 +45,7 @@ for(const [id,clip] of animations.entries()){
     const hidden=body.scale.x<epsilon
     assert.equal(hidden,!defold && (cell===9 || cell===10),clip.name+' visibility at tick '+tick)
     if(hidden) continue
+    assert.deepEqual(body.scale.toArray(),[1,1,1],clip.name+' visible scale at tick '+tick)
     visible++
     scene.updateMatrixWorld(true)
     const contact=down && new Set(['Body','Head',...tail])

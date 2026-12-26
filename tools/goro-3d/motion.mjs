@@ -43,12 +43,16 @@ function sidestep(b,t,n) {
     const advance=v*v*(3-2*v)
     const lift=sin(PI*(u+.27*skew))**2
     const reachX=1.56+s*(stride*(phase-advance)-body.position.x)
+    // Roll the sole towards the viewer while the foot is out at the side.
+    // Reverse this timing on the lead foot so neither sole opens under the belly.
+    const swing=s<0 ? 1-u : u
+    const edge=Math.max(0,Math.min(1,swing/.19,(.85-swing)/.28))
+    const open=edge*edge*(3-2*edge)
     const foot=b['Foot'+s]
-    reach(b['Leg'+s],foot,s,reachX,1.09+1.50*lift-rise,2,2.23)
-    // Open the pads and angle the toes out while the ankle stays in plane.
-    foot.rotation.z=-s*.36*lift
-    foot.rotateX(PI/2-1.12*lift)
-    foot.rotateY(s*.08*lift)
+    const height=1.09+.85*lift+.90*open
+    reach(b['Leg'+s],foot,s,reachX,height-rise,2,2.23)
+    foot.rotation.z=-s*.36*open
+    foot.rotateX(PI/2*(1-open))
     const hand=b['Hand'+s]
     reach(b['Arm'+s],hand,s,4.02+1.68*lift,4.40+2.06*lift,1.92-.60*lift,2.9)
     hand.rotation.z=s*(.23+.24*lift)

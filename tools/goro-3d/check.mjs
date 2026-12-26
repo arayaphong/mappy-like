@@ -21,7 +21,8 @@ const bone=name=>scene.getObjectByName(name)
 function checkSidestep(action, ticks){
   const pos=name=>bone(name).getWorldPosition(vec())
   const planted=new Map()
-  const cycles=5, samples=48
+  const cycles=5, samples=192
+  const openSince=new Map()
   for(let i=0;i<=cycles*samples;i++){
     const t=ticks*i/(cycles*samples)
     const beat=6*(i%samples)/samples
@@ -38,6 +39,15 @@ function checkSidestep(action, ticks){
     for(const [side,foot] of [[-1,left],[1,right]]){
       const raised=side<0 ? beat>0 && beat<2.5 : beat>3 && beat<5.75
       const sole=bone('Foot'+side).getWorldDirection(vec())
+      // The pad normal is local +Z. Require an uninterrupted front view
+      // for at least one 60 Hz display interval, not just at the peak.
+      if(sole.z>=.9){
+        if(!openSince.has(side)) openSince.set(side,t)
+      } else if(openSince.has(side)){
+        const last=t-ticks/(cycles*samples)
+        assert((last-openSince.get(side))*stepMs>=1000/60,'G02 brief sole exposure at '+t)
+        openSince.delete(side)
+      }
       assert(Math.abs(foot.z-2)<eps,'G02 stepped in depth at '+t)
       assert.equal(foot.y>1.09+eps,raised,'G02 foot lift at '+t)
       if(raised){
@@ -45,7 +55,7 @@ function checkSidestep(action, ticks){
         assert(side*body.position.x<0,'G02 weight transfer at '+t)
         if(beat===1.5 || beat===4){
           assert(side*(foot.x-body.position.x)>4.35,'G02 foot beside belly at '+t)
-          assert(sole.z>.8,'G02 pads hidden at '+t)
+          assert(sole.z>1-eps,'G02 pads not facing viewer at '+t)
         }
         if(beat===5) assert(width<5.5 && sole.z>.2 && sole.z<.65,'G02 draw in at '+t)
         planted.delete(side)

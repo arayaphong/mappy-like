@@ -24,5 +24,6 @@ export async function exportActor(name,model,clips,steps,prepareDefold){
     writeFileSync(out+name+'.glb',new Uint8Array(bytes))
     console.log(out+name+'.glb',bytes.byteLength,'bytes',mesh.geometry.index.count/3,'triangles')
     console.log(animations.map(a=>[a.name,a.duration,a.tracks.length]))
+    return {out,stepMs,sequence}
   }
 }

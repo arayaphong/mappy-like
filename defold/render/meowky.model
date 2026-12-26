@@ -1,0 +1,8 @@
+mesh: "/generated/meowky.glb"
+skeleton: "/generated/meowky.glb"
+animations: "/generated/meowky.glb"
+materials {
+  name: "MeowkyFur"
+  material: "/render/meowky.material"
+}
+create_go_bones: false

@@ -961,3 +961,75 @@ divergences:
       เทียบภาพ G03 ใน game-over จังหวะ 1780 กับ 1908 และ 2010
       ตรวจทั้งการเริ่มและเลื่อนคลิปใน tests/defold_drawlist_check.lua
       คงท่าชูป้าย G06 เมื่อได้คะแนนจริงและคงท่าสุดท้ายของคลิปที่เล่นครั้งเดียว
+
+  - id: D047
+    date: 2026-12-26
+    title: นำโมเดลเหมียวกี้ MK01–MK04 จาก Act Lab มาใช้ในเกม
+    why: ใช้ท่าเดิน ลอยตัว กระโดดออกข้าง และโดนกระแทกชุดที่เจ้าของเลือก คงจังหวะการเล่นและการชนเดิม
+    files:
+      - tools/meowky-3d/build.mjs
+      - tools/meowky-3d/export.mjs
+      - tools/defold/sync-assets.py
+      - defold/mappy/core/draw_commands.lua
+      - defold/mappy/scenes/starring_scene.lua
+      - defold/mappy/scenes/story_intro_scene.lua
+      - defold/mappy/world/cat_actor.lua
+      - defold/mappy/world/mansion_world.lua
+      - defold/main/main.collection
+      - defold/main/drawlist_renderer.lua
+      - defold/main/game_loop.lua
+      - defold/render/meowky.factory
+      - defold/render/meowky.go
+      - defold/render/meowky.model
+      - defold/render/meowky.material
+      - defold/render/after_meowky.mesh
+      - defold/render/after_meowky.material
+      - defold/render/after_meowky.buffer
+      - defold/render/mappy.render_script
+    still:
+      - title-sign-1125
+      - title-sign-1210
+      - title-sign-1269
+      - title-sign-1277
+      - title-sign-1340
+      - howto-1981
+      - howto-2197
+      - demo-3400
+      - demo-3526
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - demo-4700
+      - door-opening-1980
+      - door-opening-2196
+      - door-opening-3528
+      - door-opening-4203
+      - power-wave-2253
+      - power-wave-4260
+      - wave-score-4485
+      - play-1695
+      - play-2360
+      - play-3025
+      - mappy-caught-1660
+      - door-closing-1407
+      - bell-drop-1660
+      - hurry-1093
+      - hurry-1097
+      - hurry-1101
+      - mappy-door-hit-1514
+      - goro-walk-1820
+      - goro-walk-1822
+      - goro-door-1603
+      - goro-door-1607
+      - goro-door-3705
+      - goro-hide-3540
+      - goro-sign-3638
+      - pause-1500-pause0
+      - pause-1500-pause1
+      - pause-1500-pause2
+    test: tests/defold_meowky_check.lua
+    other: >-
+      วาดเหมียวกี้ได้พร้อมกันเก้าตัว แต่ละตัวขยับและกะพริบตามสถานะของตัวเอง
+      ท่า MK04 วางหัว หลัง และหางราบกับพื้น เมื่อแมปปี้ถูกจับให้เห็นท่า M06 อยู่ด้านหน้า
+      ตรวจจังหวะกะพริบจากภาพจริงและทดสอบการนำโมเดลกลับมาใช้เมื่อจำนวนตัวบนจอเปลี่ยน

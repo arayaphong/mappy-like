@@ -11,6 +11,8 @@ TEST_MODULES = {
     "/mappy/support/json_out.luac", "/mappy/world/cat_side_script.luac",
 }
 REQUIRED = {
+    "/render/meowky.modelc", "/render/meowky.materialc", "/render/after_meowky.meshc",
+    "/generated/meowky_generated_0.animationsetc", "/generated/meowky.skeletonc", "/generated/meowky_clips.luac",
     "/render/goro.modelc", "/render/goro.materialc", "/render/after_goro.meshc",
     "/generated/goro_generated_0.animationsetc", "/generated/goro.skeletonc", "/generated/goro_clips.luac",
     "/render/player.modelc", "/render/player.materialc", "/render/after_player.meshc",

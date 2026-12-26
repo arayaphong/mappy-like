@@ -4,6 +4,7 @@ local numeric = require "mappy.support.numeric"
 local atlas = require "generated.atlas_map"
 local mappy_clips = require "generated.mappy_clips"
 local goro_clips = require "generated.goro_clips"
+local meowky_clips = require "generated.meowky_clips"
 
 local lround = numeric.lround
 local REF_W, REF_H = 224, 288
@@ -76,14 +77,16 @@ function Batch:upload()
 	end
 end
 
--- Split the actor mesh around the two models so each scene keeps its sprite order.
+-- Split the actor mesh around model layers so each scene keeps its sprite order.
 function Renderer.new(urls)
 	local self = setmetatable({}, Renderer)
 	self.batches = { main = Batch.new(urls.main), actors = Batch.new(urls.actors),
 		neon = Batch.new(urls.neon), overlay = Batch.new(urls.overlay),
-		after_player = Batch.new(urls.after_player), after_goro = Batch.new(urls.after_goro) }
+		after_player = Batch.new(urls.after_player), after_goro = Batch.new(urls.after_goro),
+		after_meowky = Batch.new(urls.after_meowky) }
 	self.player = { url = urls.player }
 	self.goro = { url = urls.goro }
+	self.meowkies = { used = 0 }
 	self.door_pools = { b = {}, d = {} }
 	self.rects_url = urls.rects
 	self.rect_count = -1
@@ -253,6 +256,30 @@ local function draw_goro(self, cmd)
 	if not caught then self.cur = self.batches.after_goro end
 end
 
+-- All visible Meowkies form one run after the items and Goro. Each has
+-- its own animation cursor and depth range, even when two cats overlap.
+local function draw_meowky(self, cmd)
+	if cmd.frame_index == 9 or cmd.frame_index == 10 then return end
+	local pool = self.meowkies
+	local i = pool.used + 1
+	pool.used = i
+	local rig = pool[i]
+	if not rig then
+		local id = factory.create("#meowky", vmath.vector3(0, 0, (i - 1) * 20))
+		rig = { url = msg.url(nil, id, "cat") }
+		pool[i] = rig
+	elseif rig.disabled then
+		msg.post(rig.url, "enable")
+		rig.disabled = false
+	end
+	local act = cmd.meowky_act
+	pose_model(self, rig, cmd, act, meowky_clips[act], act <= 2, cmd.meowky_right, cmd.meowky_floor_offset or 0)
+	local shown = Renderer.shown
+	shown.meowky = true
+	shown.meowky_first = shown.player and self.player.act == 6
+	if not shown.meowky_first then self.cur = self.batches.after_meowky end
+end
+
 -- The catcher stops on top of Mappy for the first part of M06. Keep the
 -- reaction visible without changing the simulation or the order of signs.
 local catchers = { ["sprites/goro"] = true, ["sprites/meowky"] = true, ["sprites/gosenzo"] = true }
@@ -264,6 +291,8 @@ function Renderer:images(cmds)
 			draw_player(self, cmd)
 		elseif cmd.goro_act then
 			draw_goro(self, cmd)
+		elseif cmd.meowky_act then
+			draw_meowky(self, cmd)
 		elseif cmd.goro_sign then
 			-- G06 already carries this placard. Keep the raw command for replays.
 		elseif cmd.image == "ui/mappy_logo" then
@@ -299,7 +328,8 @@ function Renderer:images(cmds)
 			local y1 = lround((cmd.rel_y + rel_h) * REF_H)
 			local layer = self.cur
 			if layer == self.batches.after_player and self.player.act == 6 and catchers[cmd.image] then
-				self.cur = Renderer.shown.goro and self.batches.after_goro or self.batches.actors
+				self.cur = Renderer.shown.meowky and self.batches.after_meowky
+					or Renderer.shown.goro and self.batches.after_goro or self.batches.actors
 			end
 			self:quad(x0, y0, x1, y1, img.x + src_x, img.y + src_y, src_w, src_h,
 				cmd.flip_h, cmd.flip_v, 255, 255, 255, 255)
@@ -529,6 +559,10 @@ function Renderer:frame(draw, fraction)
 	Renderer.shown.neon = nil
 	Renderer.shown.player = false
 	Renderer.shown.goro, Renderer.shown.goro_first = false, false
+	Renderer.shown.meowky, Renderer.shown.meowky_first = false, false
+	local pool = self.meowkies
+	local previous = pool.used
+	pool.used = 0
 	self.interpolating = false
 	self.motion_offset = ((fraction or 1) - 1) * constants.kSimStepSec
 	self:images(draw.bg_images or {})
@@ -544,6 +578,10 @@ function Renderer:frame(draw, fraction)
 	self.cur = self.batches.overlay
 	self:images(draw.overlay_images or {})
 	self:texts("overlay_text", draw.overlay_texts or {})
+	for i = pool.used + 1, previous do
+		msg.post(pool[i].url, "disable")
+		pool[i].disabled = true
+	end
 	for _, batch in pairs(self.batches) do
 		batch:upload()
 	end

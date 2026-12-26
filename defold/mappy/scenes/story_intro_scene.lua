@@ -95,11 +95,13 @@ function StoryIntroScene:collect_draw_commands(out)
 			cmd.frame_w = 16
 			cmd.rel_x = ux / kRefW
 			cmd.rel_y = 240.0 / kRefH
+			cmd.motion_sec, cmd.motion_held = max(0, walk_sec), false
 			if sheet == "sprites/mappy" then
-				cmd.mappy_act, cmd.motion_sec, cmd.motion_held = 2, max(0, walk_sec), false
+				cmd.mappy_act = 2
 			elseif sheet == "sprites/goro" then
 				cmd.goro_act, cmd.goro_right = 2, false
-				cmd.motion_sec, cmd.motion_held = max(0, walk_sec), false
+			elseif sheet == "sprites/meowky" then
+				cmd.meowky_act, cmd.meowky_right = 1, false
 			end
 			out.sprites[#out.sprites + 1] = cmd
 		end

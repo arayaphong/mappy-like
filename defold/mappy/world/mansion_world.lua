@@ -644,7 +644,7 @@ end
 function MansionWorld:emit_cats(out, view)
 	for _, cat in ipairs(self.cats_) do
 		if not cat:is_goro() then
-			cat:emit_draw(out, view)
+			cat:emit_draw(out, view, false, true)
 		end
 	end
 end

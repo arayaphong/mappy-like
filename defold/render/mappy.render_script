@@ -19,6 +19,8 @@ function init(self)
 	self.after_player = render.predicate({ "after_player" })
 	self.goro = render.predicate({ "goro" })
 	self.after_goro = render.predicate({ "after_goro" })
+	self.meowky = render.predicate({ "meowky" })
+	self.after_meowky = render.predicate({ "after_meowky" })
 	self.neon = render.predicate({ "neon" })
 	self.fg_text = render.predicate({ "fg_text" })
 	self.overlay_text = render.predicate({ "overlay_text" })
@@ -39,6 +41,9 @@ function init(self)
 	}
 	self.doors = render.predicate({"door"})
 	self.model_proj = vmath.matrix4_orthographic(0, REF_W, REF_H, 0, -32, 32)
+	-- Up to seven cats and two HURRY reinforcements, spaced 20 apart
+	-- along Z in draw order. Keep the other model passes unchanged.
+	self.meowky_proj = vmath.matrix4_orthographic(0, REF_W, REF_H, 0, -192, 32)
 	self.picture = render.render_target("picture", {
 		[graphics.BUFFER_TYPE_COLOR0_BIT] = color_params,
 		[graphics.BUFFER_TYPE_DEPTH_BIT] = {format = graphics.TEXTURE_FORMAT_DEPTH, width = REF_W, height = REF_H},
@@ -70,8 +75,8 @@ end
 
 -- Each model layer has independent depth. A door behind the player
 -- must never hide part of the player, even when it swings towards us.
-local function models(self, predicate)
-	render.set_projection(self.model_proj)
+local function models(self, predicate, projection)
+	render.set_projection(projection or self.model_proj)
 	render.set_depth_mask(true)
 	render.clear({[graphics.BUFFER_TYPE_DEPTH_BIT] = 1})
 	render.enable_state(graphics.STATE_DEPTH_TEST)
@@ -108,6 +113,10 @@ function update(self)
 		models(self, self.goro)
 		render.draw(self.after_goro)
 	end
+	if shown.meowky_first then
+		models(self, self.meowky, self.meowky_proj)
+		render.draw(self.after_meowky)
+	end
 	if shown.player then
 		models(self, self.player)
 		render.draw(self.after_player)
@@ -115,6 +124,10 @@ function update(self)
 	if shown.goro and not shown.goro_first then
 		models(self, self.goro)
 		render.draw(self.after_goro)
+	end
+	if shown.meowky and not shown.meowky_first then
+		models(self, self.meowky, self.meowky_proj)
+		render.draw(self.after_meowky)
 	end
 	if shown.neon == "front" then neon(self) end
 	labels(self, self.fg_text)

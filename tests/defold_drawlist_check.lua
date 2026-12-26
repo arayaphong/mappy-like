@@ -10,13 +10,25 @@ local meshes, writes, sends -- what the renderer now drawing works on
 function hash(s) return s end
 vmath = { vector4 = function(...) return { ... } end }
 vmath.vector3 = vmath.vector4
-factory = { create = function(layer) return { layer = layer } end }
-msg = { url = function(_, id) return id end }
+factory = { create = function(layer, pos) return { layer = layer, pos = pos } end }
+msg = {
+	url = function(_, id) return id end,
+	post = function(id, message)
+		assert(id.layer == "#meowky" and (message == "enable" or message == "disable"))
+		id.disabled = message == "disable"
+		writes = writes + 1
+	end,
+}
 model = {
 	play_anim = function(url, name, mode, opt)
-		assert((url == "player" or url == "goro") and mode == go.PLAYBACK_ONCE_FORWARD and opt.playback_rate == 0)
-		meshes[url] = meshes[url] or {}
-		meshes[url].name, meshes[url].cursor = name, opt.offset
+		assert(mode == go.PLAYBACK_ONCE_FORWARD and opt.playback_rate == 0)
+		if url == "player" or url == "goro" then
+			meshes[url] = meshes[url] or {}
+			url = meshes[url]
+		else
+			assert(url.layer == "#meowky")
+		end
+		url.name, url.cursor = name, opt.offset
 		writes = writes + 1
 	end,
 }
@@ -63,7 +75,8 @@ local Renderer = require "main.drawlist_renderer"
 local dc = require "mappy.core.draw_commands"
 local headless_runner = require "mappy.app.headless_runner"
 local URLS = { main = "main", actors = "actors", player = "player",
-	after_player = "after_player", goro = "goro", after_goro = "after_goro", neon = "neon", overlay = "overlay", rects = "rects" }
+	after_player = "after_player", goro = "goro", after_goro = "after_goro", after_meowky = "after_meowky",
+	neon = "neon", overlay = "overlay", rects = "rects" }
 
 local function draw(renderer, into, list, fraction)
 	meshes, writes, sends = into, 0, 0
@@ -85,10 +98,23 @@ local function check(renderer, kept, list, what)
 	all_writes = all_writes + draw(renderer, kept, list)
 	local player_visible = Renderer.shown.player
 	local goro_visible, goro_first = Renderer.shown.goro, Renderer.shown.goro_first
+	local cats_visible, cats_first = Renderer.shown.meowky, Renderer.shown.meowky_first
 	local fresh, own = Renderer.new(URLS), {}
 	new_writes = new_writes + draw(fresh, own, list)
 	assert(player_visible == Renderer.shown.player, what .. ": player visibility")
 	assert(goro_visible == Renderer.shown.goro and goro_first == Renderer.shown.goro_first, what .. ": Goro order")
+	assert(cats_visible == Renderer.shown.meowky and cats_first == Renderer.shown.meowky_first, what .. ": Meowky order")
+	assert(renderer.meowkies.used == fresh.meowkies.used)
+	for i, rig in ipairs(renderer.meowkies) do
+		local a = rig.url
+		if i > renderer.meowkies.used then
+			assert(a.disabled, what .. ": stale Meowky")
+		else
+			local b = fresh.meowkies[i].url
+			assert(not a.disabled and a.name == b.name and a.cursor == b.cursor, what .. ": Meowky pose")
+			assert(table.concat(a.placement, " ") == table.concat(b.placement, " "), what .. ": Meowky placement")
+		end
+	end
 	for _, id in ipairs({ "player", "goro" }) do
 		if Renderer.shown[id] then
 			local a, b = kept[id], own[id]
@@ -600,6 +626,49 @@ local function check_goro()
 end
 check_goro()
 
+-- D047: all seven regular cats plus two HURRY arrivals can share a
+-- screen. Stacking them must preserve independent poses and draw order.
+local function check_meowkies()
+	local clips = require "generated.meowky_clips"
+	local dt = require("mappy.core.constants").kSimStepSec
+	local r, mesh, list = Renderer.new(URLS), {}, dc.frame_draw_list()
+	local player = { image = "sprites/mappy", mappy_act = 1, motion_sec = 0, rel_x = 0, rel_y = 0 }
+	local score = { image = "sprites/score_1000", rel_x = 0, rel_y = 0 }
+	list.sprites[1] = player
+	for i = 1, 9 do
+		list.sprites[i+1] = { image = "sprites/meowky", meowky_act = (i-1)%4 + 1,
+			rel_x = 40/224, rel_y = 32/288, motion_sec = i*dt, meowky_right = i%2 == 0 }
+	end
+	list.sprites[11] = score
+	draw(r, mesh, list, 0.5)
+	local pool = r.meowkies
+	assert(pool.used == 9 and not Renderer.shown.meowky_first and r.batches.after_meowky.count == 6)
+	for i, rig in ipairs(pool) do
+		local actor, cmd = rig.url, list.sprites[i+1]
+		local clip = clips[cmd.meowky_act]
+		assert(actor.name == clip.name and math.abs(actor.cursor - (i-0.5)/clip.ticks) < 1e-8)
+		assert(actor.placement[3] == (cmd.meowky_right and -1 or 1))
+		if i > 1 then assert(actor.pos[3] > pool[i-1].url.pos[3]) end
+	end
+	local hit = list.sprites[5]
+	hit.meowky_floor_offset, hit.motion_held = -1, true
+	player.mappy_act = 6
+	list.sprites = { player, hit, score }
+	check(r, mesh, list, "Meowky behind M06")
+	assert(Renderer.shown.meowky_first and pool.used == 1 and pool[1].url.placement[2] == 47)
+	assert(r.batches.after_player.count == 6 and r.batches.after_meowky.count == 0)
+	for _, dark in ipairs({9, 10}) do
+		hit.frame_index = dark
+		check(r, mesh, list, "Meowky blink")
+		assert(not Renderer.shown.meowky and pool.used == 0)
+	end
+	hit.frame_index = 6
+	list.sprites = { hit }
+	check(r, mesh, list, "Meowky returns")
+	assert(#pool == 9 and pool.used == 1 and not pool[1].url.disabled and not r.interpolating)
+end
+check_meowkies()
+
 local PauseMenu = require("mappy.app.pause_menu").PauseMenu
 local renderer, kept = Renderer.new(URLS), {}
 local list = dc.reusable_draw_list()
@@ -626,7 +695,9 @@ for _, run in ipairs({ { round = 1, last = 5900 }, { round = 1, scene = "play", 
 end
 renderer:send_again()
 local _, sent = draw(renderer, kept, dc.frame_draw_list())
-assert(sent == 6, "send_again sends all meshes")
+local batches = 0
+for _ in pairs(renderer.batches) do batches = batches + 1 end
+assert(sent == batches, "send_again sends all meshes")
 assert(all_writes < new_writes / 3, "far fewer values are written than drawing everything anew")
 print(string.format("ok: %d pictures reach the engine as if drawn anew, with %.0f%% of the writes", pictures,
 	100 * all_writes / new_writes))

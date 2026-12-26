@@ -95,6 +95,22 @@ def check_goro_hold():
     return 0
 
 
+def check_meowky_blink():
+    # D047: one knocked-down cat on an otherwise clear stretch of floor.
+    # The other two cats keep moving while the middle one blinks.
+    for step, visible in ((1905, True), (1906, False), (1910, True)):
+        body = capture((W, H), "wave-clear", step)[144:160, 167:183]
+        if visible:
+            if not body[-1].any() or body[:6].any():
+                print(f"[FAIL] MK04 must lie flat on the floor at step {step}")
+                return 1
+        elif body.any():
+            print(f"[FAIL] MK04 still visible during blink at step {step}")
+            return 1
+    print("[ok] MK04 rests on the floor, blinks and returns")
+    return 0
+
+
 def check_neon():
     title = capture((W, H), None, 600)
     # A blue falloff above and below the yellow P. The outer samples catch
@@ -180,6 +196,7 @@ def main():
         failures += 1
     failures += check_mappy_hold()
     failures += check_goro_hold()
+    failures += check_meowky_blink()
     failures += check_neon()
     failures += check_sign_curtain()
     if failures:

@@ -133,6 +133,11 @@ for(const [i,clip] of animations.entries()){
     if(hidden) continue
     visible++
     scene.updateMatrixWorld(true)
+    if(code==='G05'){
+      assert(body.getWorldDirection(vec()).z<-.95,'G05 back facing at '+t)
+      for(const side of [-1,1])
+        assert(bone('Hand'+side).getWorldDirection(vec()).z>.95,'G05 back of hand '+side+' at '+t)
+    }
     assert.equal(bone('PupilWalk').scale.x>eps,code==='G02',code+' side gaze at '+t)
     assert.equal(bone('Pupil-1').scale.x>eps,code!=='G02',code+' inward gaze at '+t)
     assert(bone('Pupil1').scale.x>eps,code+' right pupil at '+t)

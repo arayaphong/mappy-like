@@ -145,6 +145,8 @@ function pose(b,id,t,n) {
       ear.rotation.x=-.12*bounce
     } else if (hit) {
       paw(6.48,7.18+.16*sin(6*cycle),.33)
+      // The pads face forward with the chest, away from the viewer.
+      hand.rotation.y=PI
       step(5.67,1.68,.42)
       foot.rotation.y=s*1.31
       ear.rotation.z=.11*s*sin(5*cycle)

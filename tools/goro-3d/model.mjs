@@ -92,6 +92,37 @@ function kerchief({joint,oval,surface},body) {
   }
 }
 
+function frontPaw({joint,oval},body,s) {
+  const x=6.25*s, y=5.66, z=.54
+  const hand=joint('Hand'+s,body,x,y,z)
+  oval(hand,pink,[x,y,z],[.88,1.04,.91],{power:.83,cols:20,rows:12})
+  oval(hand,0xffbcc7,[x-.62*s,y,z+.51],[.46,.56,.50],tiny)
+  // The pad side turns out for balance. The opposite side keeps the
+  // curled thumb visible when resting or gripping the sign.
+  oval(hand,0xe62b43,[x,y-.19,z-.86],[.47,.39,.13],{power:.87})
+  for(const i of [-1,0,1])
+    oval(hand,0xe43852,[x+i*.43,y+.49-.13*abs(i),z-.77+.03*abs(i)],[.173,.18,.13],tiny)
+}
+
+function tail({joint,surface},body) {
+  // A single swept plume. The straight root blends into a quarter turn
+  // and a hemispherical end, with no seam where the cap starts.
+  const z=-2.12, y=1.91, bend=4.23, radius=1.81, width=1.49
+  const base=joint('Tail',body,0,y,z)
+  const mid=joint('Curl',base,bend,y,z)
+  const tip=joint('Tip',mid,bend+radius,y+radius,z)
+  surface(28,48,(u,v)=>{
+    const t=Math.min(1,v*3), a=Math.max(0,Math.min(1,v*3-1))
+    const angle=a*PI/2, capAngle=Math.max(0,v*3-2)*PI/2
+    const r=width*sqrt(t*(2-t))*cos(capAngle)
+    const offset=r*sin(turn*u)
+    const x=bend*t+(radius+offset)*sin(angle)
+    const h=y+radius-(radius+offset)*cos(angle)+width*sin(capAngle)
+    const skin=t<1 ? [base,mid,t] : [mid,tip,a]
+    return [skin,vec(x,h,z+r*cos(turn*u)),red,.76+.24*v]
+  })
+}
+
 // Only the viewer-left pupil changes position between the two gazes.
 const hidden=.00001
 export function setGaze(b,walk) {
@@ -101,7 +132,7 @@ export function setGaze(b,walk) {
 
 export function model({defold=false}={}){
   const tools=sculpture()
-  const {joint,oval,tube,finish}=tools
+  const {joint,oval,finish}=tools
   const root=joint('Base',null,0,0,0)
   const body=joint('Body',root,0,4.06,0)
   oval(body,red,[0,4.06,0],[4.35,3.84,3.19],{cols:40,rows:26,shade:.35})
@@ -112,9 +143,7 @@ export function model({defold=false}={}){
     // sleeves stay anchored at the shoulder and hip throughout the motion.
     const arm=joint('Arm'+s,body,3.35*s,5.66,.54)
     oval(arm,red,[s*4.74,5.66,.54],[1.95,.88,.96],{shade:.26,cols:20,rows:12})
-    const hand=joint('Hand'+s,body,6.25*s,5.66,.54)
-    oval(hand,pink,[6.25*s,5.66,.54],[.88,1.04,.91],{power:.83,cols:20,rows:12})
-    oval(hand,0xffbcc7,[5.63*s,5.66,1.05],[.46,.56,.50],tiny)
+    frontPaw(tools,body,s)
     const leg=joint('Leg'+s,body,2.41*s,2.58,0)
     oval(leg,red,[s*3.44,2.58,0],[1.87,1.14,1.31],{shade:.30})
     const foot=joint('Foot'+s,body,s*4.64,2.58,0)
@@ -123,14 +152,7 @@ export function model({defold=false}={}){
     for(const i of [-1,0,1])
       oval(foot,0xe43852,[s*4.64+i*.55,3.30-.12*abs(i),.91-.016*abs(i)],[.208,.212,.119],tiny)
   }
-  const base=joint('Tail',body,0,2.05,-2.12)
-  const mid=joint('Curl',base,4.71,1.62,-2.47)
-  const tip=joint('Tip',mid,6.70,3.49,-1.88)
-  const path=[[0,2.05,-2.12],[2.87,1.58,-2.78],[4.71,1.62,-2.47],
-    [6.37,2.35,-2.09],[6.70,3.49,-1.88],[6.53,4.81,-1.76],[6.70,6.14,-1.65]]
-  const bind=v=>v<.5?[base,mid,2*v]:[mid,tip,Math.min(1,3.1*(v-.5))]
-  const stripe=v=>v<.355 || (v>.495 && v<.62) || (v>.74 && v<.87) ? red : 0xffcf15
-  tube(bind,stripe,path,v=>.555*sqrt(Math.min(1,15*v,Math.max(0,1-(Math.max(0,v-.936)/.064)**2))),72,12)
+  tail(tools,body)
   sculptSign(tools,root,defold)
   const mesh=finish('Goro')
   mesh.getObjectByName('PupilWalk').scale.setScalar(hidden)

@@ -13,10 +13,27 @@ const {goro,stepMs}=JSON.parse(execFileSync('luajit',['tools/acts/sample.lua']))
 const ticks=goroSteps(goro)
 const mesh=scene.getObjectByName('Goro')
 const body=scene.getObjectByName('Body'), sign=scene.getObjectByName('Sign')
-const {position,skinIndex}=mesh.geometry.attributes
+const {position,skinIndex,skinWeight,color}=mesh.geometry.attributes
 const signJoint=mesh.skeleton.bones.indexOf(sign)
 const point=vec(), eps=.001
 const bone=name=>scene.getObjectByName(name)
+
+// Use the heavier influence at the blended rings. The final cap has
+// all its weight in the second slot of the skin.
+const tail=[],rightPaw=[]
+for(let j=0;j<position.count;j++){
+  const index=skinWeight.getX(j)>=.5 ? skinIndex.getX(j) : skinIndex.getY(j)
+  const name=mesh.skeleton.bones[index].name
+  if(name==='Hand1') rightPaw.push(j)
+  if(name==='Tail' || name==='Curl' || name==='Tip'){
+    assert(color.getX(j)>.5 && color.getY(j)<.04 && color.getZ(j)<.04,'Goro red tail')
+    tail.push(j)
+  }
+}
+// The end must stay broad just below its highest point in the bind pose.
+const tipY=Math.max(...tail.map(j=>position.getY(j)))
+const cap=tail.filter(j=>position.getY(j)>tipY-.2).map(j=>position.getX(j))
+assert(Math.max(...cap)-Math.min(...cap)>1.2,'Goro rounded tail tip')
 
 // The GLB takes five quick shuffles while the reference sprite takes three.
 // Sample each cycle independently of the sprite cells, including the wrap.
@@ -33,12 +50,27 @@ function checkSidestep(action, ticks){
     scene.updateMatrixWorld(true)
     const left=pos('Foot-1'), right=pos('Foot1')
     const width=right.x-left.x
+    const delta=pos('Hand1').y-pos('Hand-1').y
+    assert(Math.abs(delta)<1.6,'G02 balance too wide at '+t)
+    if(beat===0 || beat===2.75 || beat===5.75)
+      assert(Math.abs(delta)<eps,'G02 level paws at '+t)
+    if(beat===1.5 || beat===4)
+      assert(Math.abs(delta)>1,'G02 missing balance at '+t)
+    if(i<samples && i%4===0){
+      const worldY=j=>mesh.getVertexPosition(j,point).applyMatrix4(mesh.matrixWorld).y
+      assert(Math.min(...rightPaw.map(worldY))>Math.max(...tail.map(worldY))+.1,
+        'G02 paw touches tail at '+t)
+    }
     assert(width>3 && width<8,'G02 stride width at '+t)
     for(const name of ['Body','Head'])
       assert(bone(name).getWorldDirection(vec()).z>1-eps,'G02 facing at '+t)
     if(beat===0 || beat===5.75) assert(width<3.5,'G02 closed stance at '+t)
     if(beat===2.75) assert(width>7,'G02 open stance at '+t)
     for(const [side,foot] of [[-1,left],[1,right]]){
+      const hand=bone('Hand'+side)
+      const spread=side*(hand.getWorldPosition(vec()).x-body.position.x)
+      assert(spread>5.8 && spread<6.6,'G02 arm reach at '+t)
+      assert(hand.getWorldDirection(vec()).z<-.95,'G02 palm facing at '+t)
       const raised=side<0 ? beat>0 && beat<2.5 : beat>3 && beat<5.75
       const sole=bone('Foot'+side).getWorldDirection(vec())
       // The pad normal is local +Z. Require an uninterrupted front view

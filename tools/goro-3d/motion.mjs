@@ -30,10 +30,12 @@ function sidestep(b,t,n) {
   body.position.y+=rise
   b.Head.rotation.z=-.017*weight
   b.Scarf.rotation.z=-.042*weight
-  b.Tail.rotation.y=.39+.06*weight
-  b.Curl.rotation.z=.09*sin(turn*phase-.5)
+  // Let the rounded tip follow the dipping paw without touching it.
+  b.Tail.rotation.y=.31+.075*weight
+  b.Curl.rotation.z=-.14-.14*weight
   b.Mouth.scale.set(.69,.87,1)
 
+  let balance=0
   for(const s of [-1,1]){
     // Leave a moment with both soles flat at the open and closed stances.
     const u=Math.min(1,max(0,s<0 ? beat/2.5 : (beat-3)/2.75))
@@ -53,10 +55,18 @@ function sidestep(b,t,n) {
     reach(b['Leg'+s],foot,s,reachX,height-rise,2,2.23)
     foot.rotation.z=-s*.36*open
     foot.rotateX(PI/2*(1-open))
-    const hand=b['Hand'+s]
-    reach(b['Arm'+s],hand,s,4.02+1.68*lift,4.40+2.06*lift,1.92-.60*lift,2.9)
-    hand.rotation.z=s*(.23+.24*lift)
+    balance+=s*lift
     b['Ear'+s].rotation.z=-.030*weight
+  }
+
+  // Both arms stay out. Lift the paw above the stepping foot and dip
+  // the opposite one, returning to level whenever both feet are down.
+  for(const s of [-1,1]){
+    const hand=b['Hand'+s]
+    const tilt=.29+.24*s*balance
+    reach(b['Arm'+s],hand,s,3.35+3.04*cos(tilt),5.66+3.04*sin(tilt),1.65,2.9)
+    hand.rotation.set(0,PI+s*.16,s*(tilt-1.25),'ZYX')
+    hand.scale.set(.90,1.16,1)
   }
 }
 
@@ -93,7 +103,7 @@ function pose(b,id,t,n) {
     body.position.y=4.21+.10*bounce
     b.Head.rotation.set(-.015-.02*bounce,-.12,.055*breath)
     b.Tail.rotation.y=1.12+.26*breath
-    b.Curl.rotation.z=-.2*bounce
+    b.Curl.rotation.z=-.06*bounce
     b.Mouth.position.x-=.94
     b.Mouth.scale.set(2.62+.23*bounce,.70,1)
   } else {
@@ -102,9 +112,9 @@ function pose(b,id,t,n) {
     body.position.y=3.84
     body.rotation.y=PI
     b.Head.rotation.set(.105+.025*sin(4*cycle),.046*sin(3*cycle),.072*sin(2*cycle))
-    b.Tail.position.y-=.89
+    b.Tail.position.y-=.64
     b.Tail.rotation.set(PI/2,1.74,0,'YXZ')
-    b.Tail.scale.set(.69,.70,.78)
+    b.Tail.scale.set(.69,.70,.57)
     b.Tip.rotation.z=.11*sin(3*cycle)
   }
   for (const s of [-1,1]) {

@@ -83,10 +83,11 @@ function Renderer.new(urls)
 	self.batches = { main = Batch.new(urls.main), actors = Batch.new(urls.actors),
 		neon = Batch.new(urls.neon), overlay = Batch.new(urls.overlay),
 		after_player = Batch.new(urls.after_player), after_goro = Batch.new(urls.after_goro),
-		after_meowky = Batch.new(urls.after_meowky) }
+		after_meowky = Batch.new(urls.after_meowky), after_gosenzo = Batch.new(urls.after_gosenzo) }
 	self.player = { url = urls.player }
 	self.goro = { url = urls.goro }
 	self.meowkies = { used = 0 }
+	self.gosenzo = { url = urls.gosenzo }
 	self.door_pools = { b = {}, d = {} }
 	self.rects_url = urls.rects
 	self.rect_count = -1
@@ -280,6 +281,43 @@ local function draw_meowky(self, cmd)
 	if not shown.meowky_first then self.cur = self.batches.after_meowky end
 end
 
+-- Act Lab: a full spin takes 16 steps, with the two faces upright. The
+-- airborne coin turns on its side and rocks between 60 and 90 degrees.
+local function draw_gosenzo(self, cmd)
+	local coin, act = self.gosenzo, cmd.gosenzo_act
+	local dir = cmd.gosenzo_right and -1 or 1
+	local x, y = lround(cmd.rel_x * REF_W) + 8, lround(cmd.rel_y * REF_H) + 8
+	if coin.x ~= x or coin.y ~= y or coin.dir ~= dir then
+		go.set(coin.url, "placement", vmath.vector4(x, y, dir, 0))
+		coin.x, coin.y, coin.dir = x, y, dir
+	end
+	local turn, roll = 0, 0
+	if act == 3 then
+		roll = dir * math.pi / 4
+	else
+		local t = cmd.motion_sec
+		if not cmd.motion_held then
+			self.interpolating = true
+			t = t + self.motion_offset
+		end
+		local phase = math.max(0, t) * math.pi / (8 * constants.kSimStepSec)
+		if act == 1 then
+			turn = -dir * (phase + math.pi / 12 * math.sin(2 * phase))
+		else
+			turn = dir * math.pi / 12 * (5 - math.cos(2 * phase))
+			roll = dir * math.pi / 2
+		end
+	end
+	if coin.turn ~= turn or coin.roll ~= roll then
+		go.set(coin.url, "rotation_cs", vmath.vector4(math.cos(turn), math.sin(turn), math.cos(roll), math.sin(roll)))
+		coin.turn, coin.roll = turn, roll
+	end
+	local shown = Renderer.shown
+	shown.gosenzo = true
+	shown.gosenzo_first = shown.player and self.player.act == 6
+	if not shown.gosenzo_first then self.cur = self.batches.after_gosenzo end
+end
+
 -- The catcher stops on top of Mappy for the first part of M06. Keep the
 -- reaction visible without changing the simulation or the order of signs.
 local catchers = { ["sprites/goro"] = true, ["sprites/meowky"] = true, ["sprites/gosenzo"] = true }
@@ -293,6 +331,8 @@ function Renderer:images(cmds)
 			draw_goro(self, cmd)
 		elseif cmd.meowky_act then
 			draw_meowky(self, cmd)
+		elseif cmd.gosenzo_act then
+			draw_gosenzo(self, cmd)
 		elseif cmd.goro_sign then
 			-- G06 already carries this placard. Keep the raw command for replays.
 		elseif cmd.image == "ui/mappy_logo" then
@@ -560,6 +600,7 @@ function Renderer:frame(draw, fraction)
 	Renderer.shown.player = false
 	Renderer.shown.goro, Renderer.shown.goro_first = false, false
 	Renderer.shown.meowky, Renderer.shown.meowky_first = false, false
+	Renderer.shown.gosenzo, Renderer.shown.gosenzo_first = false, false
 	local pool = self.meowkies
 	local previous = pool.used
 	pool.used = 0

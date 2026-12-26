@@ -55,17 +55,22 @@ header.write('glTF')
 header.writeUInt32LE(2,4)
 header.writeUInt32LE(12+json.length+bin.length,8)
 const model=Buffer.concat([header,json,bin])
-process.chdir(fileURLToPath(new URL('../..',import.meta.url)))
-const out='build/web-preview/gosenzo/'
-mkdirSync(out,{recursive:true})
-writeFileSync(out+'gosenzo.glb',model)
-const {stepMs,gosenzo}=JSON.parse(execFileSync('luajit',['tools/acts/sample.lua'],{encoding:'utf8'}))
-const sprite=readFileSync('assets/sprites/gosenzo.png').toString('base64')
-const data={stepMs,gosenzo,sprite:'data:image/png;base64,'+sprite}
-const read=name=>readFileSync('tools/gosenzo-3d/'+name,'utf8')
-const html=read('index.html').replace('/* STYLE */',()=>read('style.css'))
-  .replace('/* DATA */',()=>JSON.stringify(data))
-  .replace('/* RENDERER */',()=>read('renderer.js'))
-  .replace('/* PREVIEW */',()=>read('preview.js'))
-writeFileSync(out+'index.html',html)
-console.log(out,'triangles',indices.length/3,'GLB bytes',model.length)
+if(process.argv.includes('--defold')){
+  // The Defold material binds the same enamel as a separate texture.
+  process.stdout.write(JSON.stringify({glb:model.toString('base64'),png:texture.toString('base64')}))
+}else{
+  process.chdir(fileURLToPath(new URL('../..',import.meta.url)))
+  const out='build/web-preview/gosenzo/'
+  mkdirSync(out,{recursive:true})
+  writeFileSync(out+'gosenzo.glb',model)
+  const {stepMs,gosenzo}=JSON.parse(execFileSync('luajit',['tools/acts/sample.lua'],{encoding:'utf8'}))
+  const sprite=readFileSync('assets/sprites/gosenzo.png').toString('base64')
+  const data={stepMs,gosenzo,sprite:'data:image/png;base64,'+sprite}
+  const read=name=>readFileSync('tools/gosenzo-3d/'+name,'utf8')
+  const html=read('index.html').replace('/* STYLE */',()=>read('style.css'))
+    .replace('/* DATA */',()=>JSON.stringify(data))
+    .replace('/* RENDERER */',()=>read('renderer.js'))
+    .replace('/* PREVIEW */',()=>read('preview.js'))
+  writeFileSync(out+'index.html',html)
+  console.log(out,'triangles',indices.length/3,'GLB bytes',model.length)
+}

@@ -46,6 +46,17 @@ def check_signs(sheets, layout, atlas):
     check_atlas_image(layout, atlas, "ui/namco_logo", logo)
 
     signs = ROOT / "tools/house-svg/signs"
+    placards = render_svg(signs / "goro-score.svg")
+    assert Image.open(io.BytesIO(base64.b64decode(sheets.pop("sprites/goro_signs")))).convert("RGBA") == placards
+    goro = Image.open(ROOT / "assets/sprites/goro.png").convert("RGBA")
+    goro.paste(placards, (11*16, 0))
+    check_atlas_image(layout, atlas, "sprites/goro", goro)
+    # Only the offscreen grip has a paw. The loose placard keeps its bare staff.
+    assert placards.crop((0, 0, 16, 8)) == placards.crop((16, 0, 32, 8))
+    assert placards.getpixel((7, 14))[3] and not placards.getpixel((23, 14))[3]
+    assert placards.getpixel((7, 11))[3] and placards.getpixel((23, 11))[3]
+    for x in (5, 9, 13):
+        assert placards.getpixel((x, 3))[0] > 200 and placards.getpixel((x-1, 3))[0] < 60
     demo = render_svg(signs / "SVG032-A.svg")
     hurry = render_svg(signs / "SVG033-B.svg")
     assert demo.size == (32, 16) and demo.getbbox()
@@ -56,7 +67,7 @@ def check_signs(sheets, layout, atlas):
     frames = [hurry.crop((x, 0, x+32, 16)) for x in (0, 32, 64)]
     assert len({frame.tobytes() for frame in frames}) == 3
     assert len({frame.getchannel("A").tobytes() for frame in frames}) == 1
-    print("ok: original namco logo, SVG032 A demo sign and all three SVG033 B colours")
+    print("ok: original namco logo, two detached Goro placards, SVG032 A and three SVG033 B colours")
 
 
 def check_hud(sheets, layout, atlas):

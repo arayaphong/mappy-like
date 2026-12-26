@@ -6,6 +6,7 @@ local source directory), so this tool makes the derived files the Defold project
 
     defold/generated/{mappy,goro,meowky}.glb        skinned actors with their Act Lab clips
     defold/generated/{mappy,goro,meowky}_clips.lua  clip names and durations in simulation steps
+    defold/generated/gosenzo.{glb,png}             coin mesh and enamel for shader-driven motion
     defold/generated/atlas.png       sprite, house and UI sheets, including SVG art and sampled animation
     defold/generated/atlas_map.lua   positions of the images
     defold/generated/mappy.ttf   unmodified source for Defold's Font resource
@@ -122,6 +123,12 @@ def apply_svg_art(images):
         items.paste(frame, (index * 16, 0))
     images["sprites/items"] = items
 
+    # G06 carries a 3D placard. Only the two detached signs still use this strip.
+    signs = Image.open(io.BytesIO(base64.b64decode(sheets.pop("sprites/goro_signs"), validate=True))).convert("RGBA")
+    if signs.size != (32, 16) or images["sprites/goro"].size != (208, 16):
+        raise SyncError("Expected two 16x16 signs at the end of Goro's strip")
+    images["sprites/goro"].paste(signs, (11 * 16, 0))
+
     original = {"door_normal", "door_power", "door_power_open"}
     required = {key.split("/")[1] for key in images if key.startswith("house/")} - original
     required.update(("sprites/item_scores", "sprites/multipliers", "sprites/wave_scores"))
@@ -152,6 +159,16 @@ def build_actor(name, prefix, count):
     lines.append("}")
     changed = write_if_changed(OUT / f"{name}.glb", base64.b64decode(data["glb"], validate=True))
     changed |= write_if_changed(OUT / f"{name}_clips.lua", ("\n".join(lines) + "\n").encode())
+    return changed
+
+
+def build_gosenzo():
+    try:
+        data = json.loads(subprocess.check_output(["node", str(ROOT / "tools/gosenzo-3d/build.mjs"), "--defold"]))
+    except (FileNotFoundError, subprocess.CalledProcessError) as exc:
+        raise SyncError("Check Node.js and run npm ci --prefix tools/house-svg") from exc
+    changed = write_if_changed(OUT / "gosenzo.glb", base64.b64decode(data["glb"], validate=True))
+    changed |= write_if_changed(OUT / "gosenzo.png", base64.b64decode(data["png"], validate=True))
     return changed
 
 
@@ -217,6 +234,7 @@ def build():
     changed |= build_actor("mappy", "M", 6)
     changed |= build_actor("goro", "G", 6)
     changed |= build_actor("meowky", "MK", 4)
+    changed |= build_gosenzo()
     n_sounds, sounds_changed = build_audio()
     data_changed = build_data()
     data_changed |= build_icons()

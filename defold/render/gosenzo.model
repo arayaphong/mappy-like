@@ -1,0 +1,6 @@
+mesh: "/generated/gosenzo.glb"
+materials {
+  name: "Gold and jade enamel"
+  material: "/render/gosenzo.material"
+  textures { sampler: "enamel" texture: "/generated/gosenzo.png" }
+}

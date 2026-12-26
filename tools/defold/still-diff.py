@@ -66,6 +66,8 @@ SAMPLE_SET = [
     ("goro-hide", "wave-clear", [3540], None),
     ("goro-sign", "wave-clear", [3638], None),
     ("goro-bonus", "replay-pilot-s5-bonus-goro", [2640], None),
+    # D048: tilted leap, flight, tumbling edge, ground face and edge, and capture behind M06.
+    ("gosenzo", "replay-pilot-s4-gosenzo-chase", [1506, 1533, 1537, 1714, 1718, 1828], None),
     ("name-entry", "name-entry-tail", None, None),
     ("pause", "replay-wander", [1500], 0),
     ("pause", "replay-wander", [1500], 1),

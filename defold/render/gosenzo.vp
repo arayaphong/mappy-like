@@ -1,0 +1,25 @@
+// Same turn and roll as Act Lab. One unit is the radius of the coin.
+attribute highp vec4 position;
+attribute highp vec2 texcoord0;
+attribute mediump vec3 normal;
+uniform highp mat4 mvp;
+uniform highp vec4 placement;
+uniform highp vec4 rotation_cs;
+varying mediump vec2 uv;
+varying mediump vec3 n, p, local_pos;
+
+vec3 turn(vec3 v) {
+    vec4 cs = rotation_cs;
+    v.xz = mat2(cs.x, -cs.y, cs.y, cs.x) * v.xz;
+    v.xy = mat2(cs.z, cs.w, -cs.w, cs.z) * v.xy;
+    return v;
+}
+void main() {
+    local_pos = position.xyz;
+    p = turn(position.xyz);
+    n = turn(normal);
+    // Mirror the gaze, leaving the two metal swatches at the left edge.
+    uv = texcoord0;
+    if (placement.z < 0.0 && uv.x > 0.05) uv.x = 1.0 - uv.x;
+    gl_Position = mvp * vec4(placement.xy + vec2(8.0, -8.0) * p.xy, 8.0 * p.z, 1.0);
+}

@@ -37,6 +37,7 @@ test-defold: defold
 	node tools/goro-3d/check.mjs --defold
 	luajit tests/defold_meowky_check.lua
 	node tools/meowky-3d/check.mjs --defold
+	luajit tests/defold_gosenzo_check.lua
 	luajit tests/defold_bonus_check.lua
 	luajit tests/defold_last_item_check.lua
 	python3 tests/check_defold_clean_source.py

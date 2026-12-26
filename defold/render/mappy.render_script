@@ -21,6 +21,8 @@ function init(self)
 	self.after_goro = render.predicate({ "after_goro" })
 	self.meowky = render.predicate({ "meowky" })
 	self.after_meowky = render.predicate({ "after_meowky" })
+	self.gosenzo = render.predicate({ "gosenzo" })
+	self.after_gosenzo = render.predicate({ "after_gosenzo" })
 	self.neon = render.predicate({ "neon" })
 	self.fg_text = render.predicate({ "fg_text" })
 	self.overlay_text = render.predicate({ "overlay_text" })
@@ -117,6 +119,9 @@ function update(self)
 		models(self, self.meowky, self.meowky_proj)
 		render.draw(self.after_meowky)
 	end
+	if shown.gosenzo_first then
+		models(self, self.gosenzo)
+	end
 	if shown.player then
 		models(self, self.player)
 		render.draw(self.after_player)
@@ -128,6 +133,10 @@ function update(self)
 	if shown.meowky and not shown.meowky_first then
 		models(self, self.meowky, self.meowky_proj)
 		render.draw(self.after_meowky)
+	end
+	if shown.gosenzo and not shown.gosenzo_first then
+		models(self, self.gosenzo)
+		render.draw(self.after_gosenzo)
 	end
 	if shown.neon == "front" then neon(self) end
 	labels(self, self.fg_text)

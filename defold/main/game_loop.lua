@@ -82,6 +82,7 @@ function M.setup(self)
 	msg.post(".", "acquire_input_focus")
 	self.renderer = Renderer.new({ main = "#drawlist", actors = "#actors", after_player = "#after_player",
 		player = "#player", goro = "#goro", after_goro = "#after_goro", after_meowky = "#after_meowky",
+		gosenzo = "#gosenzo", after_gosenzo = "#after_gosenzo",
 		neon = "#neon", overlay = "#drawlist_overlay", rects = "#overlay_rects" })
 	self.draw_list = dc.reusable_draw_list()
 	self.pause_menu = pause_lib.PauseMenu.new()

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16" viewBox="0 0 32 16">
+  <title>ป้าย 1,000 เมื่อโกโร่อยู่นอกจอหรือถูกพัดไป</title>
+  <!-- The two lacquered panels and the digits follow the G06 prop in goro-3d/sign.mjs. -->
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#ffdc87"/>
+      <stop offset=".25" stop-color="#ffb34e"/>
+      <stop offset="1" stop-color="#ed9139"/>
+    </linearGradient>
+    <path id="zero" fill-rule="evenodd" d="M-1.5-1.9Q-1.5-2.5-.9-2.5H.9Q1.5-2.5 1.5-1.9V1.9Q1.5 2.5 .9 2.5H-.9Q-1.5 2.5-1.5 1.9ZM-.5-1.5V1.5H.5V-1.5Z"/>
+    <g id="panel">
+      <rect x=".65" y="1.35" width="15.3" height="6.65" rx=".6" fill="#2162ee"/>
+      <rect x=".1" y=".8" width="15.3" height="6.4" rx=".6" fill="url(#gold)"/>
+      <g fill="#27162b" transform="translate(0 4)">
+        <path d="M1-1.55L2.1-2.5H3V2.5H2V-1.2L1-.7Z"/>
+        <use href="#zero" x="5.5"/>
+        <use href="#zero" x="9.5"/>
+        <use href="#zero" x="13.5"/>
+      </g>
+    </g>
+  </defs>
+  <path d="M7 7H8V15H7ZM23 7H24V12.5Q23.5 13.3 23 12.5Z" fill="#c87824"/>
+  <ellipse cx="7.55" cy="14.6" rx="1.24" ry="1.36" fill="#ffadbe"/>
+  <ellipse cx="6.6" cy="14.2" rx=".55" ry=".65" fill="#ffbcc7"/>
+  <use href="#panel"/>
+  <use href="#panel" x="16"/>
+</svg>

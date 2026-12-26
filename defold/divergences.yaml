@@ -1033,3 +1033,39 @@ divergences:
       วาดเหมียวกี้ได้พร้อมกันเก้าตัว แต่ละตัวขยับและกะพริบตามสถานะของตัวเอง
       ท่า MK04 วางหัว หลัง และหางราบกับพื้น เมื่อแมปปี้ถูกจับให้เห็นท่า M06 อยู่ด้านหน้า
       ตรวจจังหวะกะพริบจากภาพจริงและทดสอบการนำโมเดลกลับมาใช้เมื่อจำนวนตัวบนจอเปลี่ยน
+
+  - id: D048
+    date: 2026-12-26
+    title: ใช้เหรียญโกเซ็นโซ่ GS01–GS03 จาก Act Lab และเก็บงานป้ายคะแนนที่แยกจากโกโร่
+    why: ใช้โมเดลหน้าโกโร่ A5b ที่อนุมัติไว้ หมุนตามพื้น พลิกกลางอากาศ และเอียงขณะกระโดดออกข้าง คงความละเอียดและกติกาเดิม
+    files:
+      - tools/gosenzo-3d/build.mjs
+      - tools/house-svg/build.mjs
+      - tools/house-svg/signs/goro-score.svg
+      - tools/defold/sync-assets.py
+      - defold/mappy/core/draw_commands.lua
+      - defold/mappy/world/gosenzo_actor.lua
+      - defold/mappy/world/mansion_world.lua
+      - defold/main/main.collection
+      - defold/main/game_loop.lua
+      - defold/main/drawlist_renderer.lua
+      - defold/render/gosenzo.model
+      - defold/render/gosenzo.material
+      - defold/render/gosenzo.vp
+      - defold/render/gosenzo.fp
+      - defold/render/after_gosenzo.buffer
+      - defold/render/after_gosenzo.mesh
+      - defold/render/after_gosenzo.material
+      - defold/render/mappy.render_script
+    still:
+      - gosenzo-1506
+      - gosenzo-1533
+      - gosenzo-1537
+      - gosenzo-1714
+      - gosenzo-1718
+      - gosenzo-1828
+    test: tests/defold_gosenzo_check.lua
+    other: >-
+      ตรวจทั้งหน้าและสันเหรียญ ลำดับการซ้อนเมื่อจับแมปปี้ และการคงมุมเมื่อหยุดเวลา
+      เพิ่มภาพจากรีเพลย์ไล่จับเพราะภาพก่อน D048 ยังไม่มีโกเซ็นโซ่
+      ใช้ SVG ตามแบบ G06 เฉพาะป้าย 1,000 ที่ต้องวาดแยกจากโมเดล ตรวจทั้งสองช่องใน tests/check_defold_house.py

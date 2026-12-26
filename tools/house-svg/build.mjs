@@ -214,6 +214,7 @@ if (atlas) {
     'sprites/item_scores': 'scores/SVG023-item_scores.svg',
     'sprites/multipliers': 'scores/SVG024-multipliers.svg',
     'sprites/wave_scores': 'scores/SVG025-wave_scores.svg',
+    'sprites/goro_signs': 'signs/goro-score.svg',
     'ui/life_badge': 'hud/SVG026-B.svg',
     'ui/round_rose': 'hud/SVG027-B.svg', // Small red balloon, one round.
     'ui/round_five': 'hud/SVG028-B.svg',

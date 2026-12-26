@@ -37,6 +37,10 @@ go = {
 	get = function(url) return url end,
 	set = function(url, property, value)
 		if url == "player" or url == "goro" then url = assert(meshes[url]) end
+		if url == "gosenzo" then
+			meshes[url] = meshes[url] or {}
+			url = meshes[url]
+		end
 		if type(url) == "table" then
 			url[property] = value
 			writes = writes + 1
@@ -76,6 +80,7 @@ local dc = require "mappy.core.draw_commands"
 local headless_runner = require "mappy.app.headless_runner"
 local URLS = { main = "main", actors = "actors", player = "player",
 	after_player = "after_player", goro = "goro", after_goro = "after_goro", after_meowky = "after_meowky",
+	gosenzo = "gosenzo", after_gosenzo = "after_gosenzo",
 	neon = "neon", overlay = "overlay", rects = "rects" }
 
 local function draw(renderer, into, list, fraction)
@@ -99,11 +104,18 @@ local function check(renderer, kept, list, what)
 	local player_visible = Renderer.shown.player
 	local goro_visible, goro_first = Renderer.shown.goro, Renderer.shown.goro_first
 	local cats_visible, cats_first = Renderer.shown.meowky, Renderer.shown.meowky_first
+	local coin_visible, coin_first = Renderer.shown.gosenzo, Renderer.shown.gosenzo_first
 	local fresh, own = Renderer.new(URLS), {}
 	new_writes = new_writes + draw(fresh, own, list)
 	assert(player_visible == Renderer.shown.player, what .. ": player visibility")
 	assert(goro_visible == Renderer.shown.goro and goro_first == Renderer.shown.goro_first, what .. ": Goro order")
 	assert(cats_visible == Renderer.shown.meowky and cats_first == Renderer.shown.meowky_first, what .. ": Meowky order")
+	assert(coin_visible == Renderer.shown.gosenzo and coin_first == Renderer.shown.gosenzo_first, what .. ": Gosenzo order")
+	if coin_visible then
+		for _, key in ipairs({ "placement", "rotation_cs" }) do
+			assert(table.concat(kept.gosenzo[key], " ") == table.concat(own.gosenzo[key], " "), what .. ": coin " .. key)
+		end
+	end
 	assert(renderer.meowkies.used == fresh.meowkies.used)
 	for i, rig in ipairs(renderer.meowkies) do
 		local a = rig.url
@@ -668,6 +680,51 @@ local function check_meowkies()
 	assert(#pool == 9 and pool.used == 1 and not pool[1].url.disabled and not r.interpolating)
 end
 check_meowkies()
+
+-- D048: Act Lab key angles and intermediate poses at the same picture position.
+local function check_gosenzo()
+	local dt = require("mappy.core.constants").kSimStepSec
+	local r, mesh, list = Renderer.new(URLS), {}, dc.frame_draw_list()
+	local score = { image = "sprites/score_1000", rel_x = 0, rel_y = 0 }
+	local coin = { image = "sprites/gosenzo", gosenzo_act = 1, rel_x = 36/224, rel_y = 80/288 }
+	list.sprites = { score, coin, score }
+	local function angle(tick, fraction, turn, roll)
+		coin.motion_sec = tick * dt
+		draw(r, mesh, list, fraction)
+		local cs = mesh.gosenzo.rotation_cs
+		local a, b = math.rad(turn), math.rad(roll)
+		for i, want in ipairs({ math.cos(a), math.sin(a), math.cos(b), math.sin(b) }) do
+			assert(math.abs(cs[i] - want) < 1e-7, "Gosenzo rotation " .. i)
+		end
+	end
+	for i, degrees in ipairs({0, 60, 90, 120, 180, 240, 270, 300, 360}) do
+		angle((i-1)*2, 1, -degrees, 0)
+	end
+	local p = mesh.gosenzo.placement
+	assert(p[1] == 44 and p[2] == 88 and p[3] == 1 and r.interpolating)
+	assert(r.batches.actors.count == 6 and r.batches.after_gosenzo.count == 6)
+	coin.gosenzo_right = true
+	angle(2, 0.5, 33.75 + 15 * math.sin(math.rad(67.5)), 0)
+	assert(mesh.gosenzo.placement[3] == -1)
+	coin.gosenzo_act = 2
+	angle(0, 1, -60, -90)
+	angle(4, 1, -90, -90)
+	coin.motion_held = true
+	angle(4, 0.25, -90, -90)
+	assert(not r.interpolating and draw(r, mesh, list) == 0)
+	coin.gosenzo_act = 3
+	angle(0, 1, 0, -45)
+	coin.gosenzo_right = false
+	angle(0, 1, 0, 45)
+	local player = { image = "sprites/mappy", mappy_act = 6, motion_sec = 0, rel_x = 0, rel_y = 0 }
+	list.sprites = { player, coin, score }
+	check(r, mesh, list, "Gosenzo behind M06")
+	assert(Renderer.shown.gosenzo_first and r.batches.after_player.count == 6 and r.batches.after_gosenzo.count == 0)
+	list.sprites = {}
+	check(r, mesh, list, "No coin")
+	assert(not Renderer.shown.gosenzo)
+end
+check_gosenzo()
 
 local PauseMenu = require("mappy.app.pause_menu").PauseMenu
 local renderer, kept = Renderer.new(URLS), {}

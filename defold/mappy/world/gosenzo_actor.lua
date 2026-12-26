@@ -67,6 +67,7 @@ function GosenzoActor:reset()
 	self.ceil_base_uy_ = 76.0
 	self.wait_steps_ = 0
 	self.anim_steps_ = 0
+	self.previous_anim_steps_ = 0
 	self.anim_pose_ = 4
 	self.anim_flip_ = false
 	self.rise_aim_dir_ = 0
@@ -151,6 +152,7 @@ function GosenzoActor:update(dt_sec, layout, doors, trampolines, mappy_wx, mappy
 	if self.state_ == "inactive" or dt_sec <= 0.0 then
 		return mappy_caught_out
 	end
+	self.previous_anim_steps_ = self.anim_steps_
 	if self.state_ ~= "stand" then
 		local dy_tol = (self.state_ == "walk") and kFloorCatchDy or kShaftCatchDy
 		local dy = floor(mappy_uy + 1e-6) - floor(self.uy_ + 1e-6)
@@ -400,7 +402,7 @@ function GosenzoActor:step_dip(trampolines)
 	end
 end
 
-function GosenzoActor:emit_draw(out, cam)
+function GosenzoActor:emit_draw(out, cam, held)
 	local st = self.state_
 	if st == "inactive" then
 		return
@@ -435,6 +437,23 @@ function GosenzoActor:emit_draw(out, cam)
 	cmd.rel_x = sx / kRefW
 	cmd.rel_y = cam.to_rel_y(floor(self.uy_ + 1e-6))
 	cmd.flip_h = flip_h
+	if sp == 7 then
+		-- GS03 holds a 45-degree tilt from aiming through the whole arc.
+		cmd.gosenzo_act, cmd.gosenzo_right = 3, flip_h
+		cmd.motion_sec, cmd.motion_held = 0, true
+	else
+		-- The first walking steps can still show the chimney landing.
+		-- Keep the direction of a jump throughout the following flight.
+		local rolling = sp < 4
+		local in_shaft = not self.chimney_drop_ and st ~= "stand" and st ~= "walk"
+		cmd.gosenzo_act = rolling and 1 or 2
+		cmd.gosenzo_right = self.facing_right_ and (rolling or in_shaft)
+		local steps = (st == "walk" and not rolling) and self.previous_anim_steps_ or self.anim_steps_
+		cmd.motion_sec = steps * kSimStepSec
+		-- The clock pauses during a dip, a ceiling bounce or a trap fall.
+		-- Replaying the last interval on every refresh would shake the coin.
+		cmd.motion_held = held or steps <= self.previous_anim_steps_
+	end
 	out.sprites[#out.sprites + 1] = cmd
 end
 

@@ -17,7 +17,7 @@ local kTotalSec = 259.0 * kSimStepSec
 local kMusicTriggerSec = 1.0 * kSimStepSec
 local kWalkStartSec = 3.0 * kSimStepSec
 local kFastSpeedPxPerSec = 1.0 / kSimStepSec
-local kSlowSpeedPxPerSec = 0.875 / kSimStepSec
+local kSlowSpeedPxPerSec = constants.kMeowkyWalkSpeedPxPerSec
 local kWalkCycle = { [0] = 0, 0, 0, 2, 3, 3, 3, 1, 2, 2, 2, 0, 1, 1, 1, 3 }
 
 local StoryIntroScene = {}

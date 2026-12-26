@@ -1241,3 +1241,39 @@ divergences:
     other: >-
       ตรวจทั้งสองเท้าที่คีย์และระหว่างคีย์ ตรวจการถ่ายน้ำหนักและการไถล
       ตรวจภาพจากเกมทั้งสองทิศที่ 1×, 2× และ 4× คงเวลาใน Lua และท่า MK02–MK04 ตาม D052
+
+  - id: D054
+    date: 2026-12-26
+    title: ให้เท้าเหมียวกี้อยู่กับที่ขณะรับน้ำหนักและก้าวต่อเนื่องหลัง HURRY
+    why: การปัดตำแหน่งเป็นพิกเซลเต็มทำให้เท้าไถล และการคูณเวลาที่เดินมาแล้วด้วยความเร็วใหม่ทำให้ขาสลับจังหวะ
+    files:
+      - defold/main/drawlist_renderer.lua
+      - defold/mappy/core/constants.lua
+      - defold/mappy/core/draw_commands.lua
+      - defold/mappy/scenes/story_intro_scene.lua
+      - defold/mappy/world/cat_actor.lua
+      - tests/check_defold_screen.py
+      - tests/defold_drawlist_check.lua
+      - tests/defold_meowky_check.lua
+    still:
+      - demo-4022
+      - demo-4700
+      - play-1695
+      - play-2360
+      - play-3025
+      - door-opening-4203
+      - power-wave-4260
+      - wave-score-4485
+      - mappy-caught-1660
+      - goro-walk-1820
+      - goro-walk-1822
+      - goro-door-1603
+      - goro-door-1607
+      - gosenzo-1506
+      - gosenzo-1533
+      - gosenzo-1537
+      - gosenzo-1828
+    test: tests/defold_meowky_check.lua
+    other: >-
+      วาดท่า MK01 ระหว่างเล่นด้วยพิกัดทศนิยมและเดินตามระยะจริงทั้งสองทิศ
+      ตรวจจังหวะก้าวก่อนและหลัง HURRY รวมทั้งภาพระหว่างจังหวะจำลอง โดยคงพิกัดชนและความเร็วเดิม

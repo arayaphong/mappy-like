@@ -214,7 +214,11 @@ local function pose_model(self, rig, cmd, act, clip, loop, flip, floor_offset)
 	local t = cmd.motion_sec
 	if not cmd.motion_held then
 		self.interpolating = true
-		t = t + self.motion_offset * (cmd.motion_rate or 1)
+		if cmd.meowky_prev_sec then
+			t = t + (t - cmd.meowky_prev_sec) * (self.motion_offset / constants.kSimStepSec)
+		else
+			t = t + self.motion_offset * (cmd.motion_rate or 1)
+		end
 	end
 	local cursor = math.max(0, t) / (clip.ticks * constants.kSimStepSec)
 	-- Even after modulo, a value just below 1 can round to 1 in Defold
@@ -231,6 +235,12 @@ local function pose_model(self, rig, cmd, act, clip, loop, flip, floor_offset)
 	local x = lround(cmd.rel_x * REF_W) + 8
 	local y = lround(cmd.rel_y * REF_H) + 16 + floor_offset
 	local dir = flip and -1 or 1
+	if cmd.meowky_act == 1 then
+		-- Sample the body and planted paw at the very same point in the
+		-- stride. The authored direction is left, mirrored for right.
+		local travel = (math.max(0, t) - cmd.motion_sec) * constants.kMeowkyWalkSpeedPxPerSec
+		x = (cmd.meowky_walk_x or cmd.rel_x * REF_W) + 8 - dir * travel
+	end
 	if rig.x ~= x or rig.y ~= y or rig.dir ~= dir then
 		go.set(rig.url, "placement", vmath.vector4(x, y, dir, 0))
 		rig.x, rig.y, rig.dir = x, y, dir

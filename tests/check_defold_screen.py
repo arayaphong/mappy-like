@@ -105,6 +105,7 @@ def check_meowky_walk(scale=1):
     # These four pairs span all eight phases, including both handovers.
     size = (W * scale, H * scale)
     y = 192 * scale
+    planted = {}
     for step in (1862, 1864, 1866, 1868):
         picture = capture(size, "wave-clear", step, unfiltered=True)
         for x in (136, 190):
@@ -114,6 +115,17 @@ def check_meowky_walk(scale=1):
             if not sole.any() or not floor[0].any() or not np.all(floor == floor[0]):
                 print(f"[FAIL] MK01 floor contact at step {step}, x={x} ({scale}x)")
                 return 1
+            if scale == 4:
+                # D054: the camera stays still. Compare the same paw at
+                # touchdown and mid-stance. The rightward cat puts both paws
+                # down on the first frame of each pair, leading with the rightmost.
+                pixels = np.flatnonzero(sole.any(axis=1))
+                contact = np.split(pixels, np.flatnonzero(np.diff(pixels) > 1) + 1)[-1]
+                if step in (1862, 1866):
+                    planted[x] = contact.mean()
+                elif abs(contact.mean() - planted[x]) > 0.5:
+                    print(f"[FAIL] MK01 planted paw slid at step {step}, x={x} ({scale}x)")
+                    return 1
     print("[ok] MK01 paws meet the floor through a full stride in both directions")
     return 0
 

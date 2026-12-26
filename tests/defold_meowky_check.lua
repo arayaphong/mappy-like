@@ -44,6 +44,37 @@ local function expect(cmd, act, ticks, held)
 	return cmd
 end
 
+-- D054: changing speed cannot replay earlier travel at the new rate.
+-- The recorded positions stay on the original grid, even when the model
+-- sits between pixels. Exercise both directions and two speed tiers.
+for _, round in ipairs({1, 8}) do
+	for _, dir in ipairs({-1, 1}) do
+		local origin = dir == 1 and 168.25 or 202.75
+		start(origin, 176, dir, round)
+		local speed = round == 1 and .875 or 1.1875
+		local distance = 0
+		for i = 1, 28 do
+			if i == 15 then
+				world:set_frozen(true)
+				expect(picture(scene), 1, distance / .875, true)
+				world:spawn_hurry_reinforcements()
+				expect(picture(scene), 1, distance / .875, true)
+				world:set_frozen(false)
+				speed = speed + .1875
+			end
+			cat:update_live(dt, ctx)
+			local cmd = expect(picture(), 1, (distance + speed) / .875)
+			assert(math.abs(cmd.meowky_prev_sec / dt - distance / .875) < 1e-8)
+			distance = distance + speed
+			local x = origin + dir * distance
+			assert(cat:wx() == x and cmd.meowky_walk_x == x)
+			assert(math.abs(cmd.rel_x * 224 - math.floor(x)) < 1e-8)
+			dc.clear(out)
+			assert(dc.image_cmd(out) == cmd and not cmd.meowky_walk_x and not cmd.meowky_prev_sec)
+		end
+	end
+end
+
 -- Act Lab's course, continuing into a dip and rise without restarting MK02.
 start(185.5, 208)
 for i = 0, 23 do

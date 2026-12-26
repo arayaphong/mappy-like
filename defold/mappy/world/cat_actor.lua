@@ -36,7 +36,7 @@ local kWallReboundPath = motion.points({
 })
 
 local kScriptedWalkSpeedPxPerSec = 1.0 / kSimStepSec
-local kMeowkyWalkSpeedPxPerSec = 0.875 / kSimStepSec
+local kMeowkyWalkSpeedPxPerSec = constants.kMeowkyWalkSpeedPxPerSec
 local kGameOverWalkSpeedPxPerSec = 1.5 / kSimStepSec
 local kMeowkyShaftSpeedPxPerSec = 1.875 / kSimStepSec
 local kGoroWalkSpeedPxPerSec = 1.0 / kSimStepSec
@@ -166,6 +166,7 @@ function CatActor:reset()
 	self.move_dir_ = -1
 	self.state_sec_ = 0.0
 	self.anim_sec_ = 0.0
+	self.walk_sec_, self.previous_walk_sec_ = 0.0, 0.0
 	self.sweep_start_wx_ = 0.0
 
 	self.ai_goal_ = "chase_mappy"
@@ -379,9 +380,10 @@ local function cat_motion(self, frame, held, game_over)
 	if goro and st == "idle" and self.surprise_sec_ > kSimStepSec + 1e-9 then
 		return 6, kGoroSurpriseSec - self.surprise_sec_, false, held
 	elseif st == "walk" and not hit then
-		-- Match the length of the stride on faster floors and after HURRY.
 		local rate = (game_over and kGameOverWalkSpeedPxPerSec or self.walk_speed_px_per_sec_) / clips.speed
-		return clips.walk, self.anim_sec_ * rate, self.move_dir_ > 0, held, not held and rate ~= 1 and rate or nil
+		-- A speed change must not retime steps Meowky has already taken.
+		local sec = not goro and self.control_mode_ == "live" and self.walk_sec_ or self.anim_sec_ * rate
+		return clips.walk, sec, self.move_dir_ > 0, held, not held and rate ~= 1 and rate or nil
 	elseif st == "hop_off_ledge" or frame == 7 then
 		return clips.leap, self.state_sec_, self.arc_dir_ > 0, held or st == "aimed_rise"
 	elseif goro and (frame == 8 or frame == kGoroSurpriseFrame) then
@@ -848,6 +850,7 @@ function CatActor:land_on_floor_from_fall()
 		self.facing_right_ = false
 		self.chimney_rest_sec_ = kGoroChimneyRestSec
 	else
+		self.walk_sec_, self.previous_walk_sec_ = 0.0, 0.0
 		self.state_ = "idle"
 		self.move_dir_ = 0
 		self.ai_goal_ = "chase_mappy"
@@ -1000,6 +1003,7 @@ function CatActor:step_live_physics(dt_sec, ctx)
 		self.state_sec_ = self.state_sec_ + dt_sec
 		if self.state_sec_ + 1e-9 >= kTrapStunSec then
 			self.uy_ = self.trap_land_uy_
+			self.walk_sec_, self.previous_walk_sec_ = 0.0, 0.0
 			self.state_ = "idle"
 			self.state_sec_ = 0.0
 			self.ai_goal_ = "chase_mappy"
@@ -1279,6 +1283,7 @@ function CatActor:step_bounce_to_floor(dt_sec, ctx)
 		self.state_ = "idle"
 		self.state_sec_ = 0.0
 		self.anim_sec_ = 0.0
+		self.walk_sec_, self.previous_walk_sec_ = 0.0, 0.0
 		self.anim_count_ = 1
 		self.anim_pose_ = 0
 		self.anim_tick_sec_ = 0.0
@@ -1503,7 +1508,14 @@ function CatActor:update_live(dt_sec, ctx)
 			self:update_meowky_ai(ctx)
 		end
 	end
+	-- Only actual travel along a floor advances MK01. A blocked turn, a
+	-- knockback or landing from a shaft must not count as a walking step.
+	self.previous_walk_sec_ = self.walk_sec_
+	local walking = self.kind_ == "meowky" and self.state_ == "walk"
 	self:step_live_physics(dt_sec, ctx)
+	if walking and self.state_ == "walk" then
+		self.walk_sec_ = self.walk_sec_ + abs(self.wx_ - self.step_start_wx_) / kMeowkyWalkSpeedPxPerSec
+	end
 end
 
 function CatActor:update_game_over(dt_sec, ctx)
@@ -1511,8 +1523,10 @@ function CatActor:update_game_over(dt_sec, ctx)
 		return
 	end
 	local st = self.state_
+	self.previous_walk_sec_ = self.walk_sec_
 	if st == "walk" then
 		self.wx_ = self.wx_ + self.move_dir_ * kGameOverWalkSpeedPxPerSec * dt_sec
+		self.walk_sec_ = self.walk_sec_ + kGameOverWalkSpeedPxPerSec * dt_sec / kMeowkyWalkSpeedPxPerSec
 		self.anim_sec_ = self.anim_sec_ + dt_sec
 		self:advance_walk_anim(dt_sec)
 	elseif st == "stunned" then
@@ -1666,6 +1680,12 @@ function CatActor:emit_draw(out, cam, held, game_over)
 		if sign and cmd.goro_act == 6 then sign.goro_sign = true end
 	else
 		cmd.meowky_act, cmd.meowky_right = act, right
+		if live and act == meowky_clips.walk then
+			-- The recorded sprite keeps its original integer X.
+			-- Give the model the fractional position in the same camera view.
+			cmd.meowky_walk_x = sx + (self.wx_ - draw_wx)
+			cmd.meowky_prev_sec = self.previous_walk_sec_
+		end
 		if st == "trap_stunned" then
 			-- Falling can advance slightly beyond the floor. Seat the model
 			-- on it without changing the position used by physics and replays.

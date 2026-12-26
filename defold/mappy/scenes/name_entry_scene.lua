@@ -113,6 +113,7 @@ function NameEntryScene:reset()
 	self.goro_y_ = kGoroRoofY
 	self.goro_dir_ = -1
 	self.goro_walk_steps_ = 0
+	self.goro_stand_step_ = 0
 	self.goro_pose_ = kGoroStandFrame
 	self.goro_flip_ = false
 	self.goro_mode_steps_ = 0
@@ -249,6 +250,7 @@ function NameEntryScene:step_goro()
 	elseif mode == "settle" then
 		if abs(self.goro_x_ - kGoroHomeX) < 0.5 then
 			self.goro_mode_ = "stand"
+			self.goro_stand_step_ = self.step_
 			self.goro_pose_ = kGoroStandFrame
 			self.goro_flip_ = false
 		else
@@ -301,6 +303,19 @@ function NameEntryScene:board_dx()
 	return max(0.0, kBoardStartDx - kScrollInPxPerStep * (self.step_ - kScrollInStartStep + 1))
 end
 
+function NameEntryScene:goro_motion()
+	local mode = self.goro_mode_
+	if mode == "stand" then
+		return 1, (self.step_ - self.goro_stand_step_) * kSimStepSec, false
+	elseif mode == "hop" then
+		return 4, self.goro_mode_steps_ * kSimStepSec, false
+	elseif mode == "fall" then
+		return 3, (self.goro_mode_steps_ - 1) * kSimStepSec, false
+	end
+	-- Direction changes one tick before the old strip updates its flip.
+	return 2, self.goro_walk_steps_ * kSimStepSec, self.goro_dir_ > 0
+end
+
 function NameEntryScene:collect_draw_commands(out)
 	dc.clear(out)
 	local board_gone = self.entry_done_step_ >= 0 and self.step_ - self.entry_done_step_ >= kBoardGoneStep
@@ -338,6 +353,8 @@ function NameEntryScene:collect_draw_commands(out)
 			cmd.rel_x = sx / kRefW
 			cmd.rel_y = (floor(self.goro_y_ + 1e-6) + 16.0) / kRefH
 			cmd.flip_h = self.goro_flip_
+			cmd.goro_act, cmd.motion_sec, cmd.goro_right = self:goro_motion()
+			cmd.motion_held = false
 			push(out.sprites, cmd)
 		end
 	end

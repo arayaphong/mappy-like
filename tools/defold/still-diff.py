@@ -60,6 +60,12 @@ SAMPLE_SET = [
     # D041: M05 with the door open, then the M06 shock, kick and final hold.
     ("mappy-door-hit", "replay-pilot-r8-knock-hop", [1514], None),
     ("mappy-caught", "round8", [1660, 1783, 1880], None),
+    # D042: side step, door impact and blink, hiding, the raised sign and bonus release.
+    ("goro-walk", "wave-clear", [1820, 1822], None),
+    ("goro-door", "wave-clear", [1603, 1607, 3705], None),
+    ("goro-hide", "wave-clear", [3540], None),
+    ("goro-sign", "wave-clear", [3638], None),
+    ("goro-bonus", "replay-pilot-s5-bonus-goro", [2640], None),
     ("name-entry", "name-entry-tail", None, None),
     ("pause", "replay-wander", [1500], 0),
     ("pause", "replay-wander", [1500], 1),

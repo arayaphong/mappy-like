@@ -99,7 +99,7 @@ export function setGaze(b,walk) {
   b.PupilWalk.scale.setScalar(walk ? 1 : hidden)
 }
 
-export function model(){
+export function model({defold=false}={}){
   const tools=sculpture()
   const {joint,oval,tube,finish}=tools
   const root=joint('Base',null,0,0,0)
@@ -131,7 +131,7 @@ export function model(){
   const bind=v=>v<.5?[base,mid,2*v]:[mid,tip,Math.min(1,3.1*(v-.5))]
   const stripe=v=>v<.355 || (v>.495 && v<.62) || (v>.74 && v<.87) ? red : 0xffcf15
   tube(bind,stripe,path,v=>.555*sqrt(Math.min(1,15*v,Math.max(0,1-(Math.max(0,v-.936)/.064)**2))),72,12)
-  sculptSign(tools,root)
+  sculptSign(tools,root,defold)
   const mesh=finish('Goro')
   mesh.getObjectByName('PupilWalk').scale.setScalar(hidden)
   return mesh

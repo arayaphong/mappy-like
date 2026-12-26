@@ -1105,6 +1105,14 @@ function BonusRoundScene:collect_draw_commands(out)
 		if gsx + 16.0 > 0.0 and gsx < kRefW then
 			local cmd = dc.image_cmd(out)
 			cmd.image = "sprites/goro"
+			-- The seated body stays behind the animated face balloon, including
+			-- a timeout with the balloon intact. The original cells stay below.
+			local seated = not self.goro_popped_ or self.goro_step_ < 2
+			cmd.goro_act = seated and 1 or 3
+			cmd.goro_right = false
+			cmd.motion_held = p ~= "bonus_playing" and p ~= "bonus_goro_reveal"
+			local step = self.goro_popped_ and self.goro_step_ or 0
+			cmd.motion_sec = seated and self.play_elapsed_sec_ + step * kSimStepSec or (step - 2) * kSimStepSec
 			if p == "bonus_playing" or (p == "bonus_goro_reveal" and self.goro_step_ < 2) then
 				cmd.frame_index = 8
 			else

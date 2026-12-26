@@ -1,17 +1,18 @@
-import {mkdirSync, writeFileSync} from 'node:fs'
-import {execFileSync} from 'node:child_process'
-import {fileURLToPath} from 'node:url'
-import {exportGLB} from '../meowky-3d/rig.mjs'
+import {exportActor} from '../meowky-3d/export.mjs'
 import {model} from './model.mjs'
 import {clips} from './motion.mjs'
+import {goroSteps} from './timing.mjs'
 
-process.chdir(fileURLToPath(new URL('../..',import.meta.url)))
-const {stepMs,goro}=JSON.parse(execFileSync('luajit',['tools/acts/sample.lua']))
-const mesh=model()
-const animations=clips(mesh,goro,stepMs)
-const bytes=await exportGLB(mesh,animations)
-const out='build/web-preview/goro/'
-mkdirSync(out,{recursive:true})
-writeFileSync(out+'goro.glb',new Uint8Array(bytes))
-console.log(out+'goro.glb',bytes.byteLength,'bytes',mesh.geometry.index.count/3,'triangles')
-console.log(animations.map(a=>[a.name,a.duration,a.tracks.length]))
+function prepareDefold(animations){
+  const [,walk,,,recovery]=animations
+  // G02 has ten samples per tick. Put every key on Bob's 30 Hz grid
+  // so the rapid paw rotations survive resampling at full resolution.
+  for(const track of walk.tracks)
+    for(let i=0;i<track.times.length;i++) track.times[i]=i/30
+  walk.resetDuration()
+  // G05 visibility follows the live sprite's transparent slot. Resampling
+  // the preview's STEP track could shrink the cat between visible ticks.
+  recovery.tracks=recovery.tracks.filter(track=>track.name!=='Body.scale')
+}
+
+await exportActor('goro',model,clips,goroSteps,prepareDefold)

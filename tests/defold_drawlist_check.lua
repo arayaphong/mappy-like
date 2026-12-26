@@ -14,9 +14,9 @@ factory = { create = function(layer) return { layer = layer } end }
 msg = { url = function(_, id) return id end }
 model = {
 	play_anim = function(url, name, mode, opt)
-		assert(url == "player" and mode == go.PLAYBACK_ONCE_FORWARD and opt.playback_rate == 0)
-		meshes.player = meshes.player or {}
-		meshes.player.name, meshes.player.cursor = name, opt.offset
+		assert((url == "player" or url == "goro") and mode == go.PLAYBACK_ONCE_FORWARD and opt.playback_rate == 0)
+		meshes[url] = meshes[url] or {}
+		meshes[url].name, meshes[url].cursor = name, opt.offset
 		writes = writes + 1
 	end,
 }
@@ -24,7 +24,7 @@ go = {
 	PLAYBACK_ONCE_FORWARD = 1,
 	get = function(url) return url end,
 	set = function(url, property, value)
-		if url == "player" then url = assert(meshes.player) end
+		if url == "player" or url == "goro" then url = assert(meshes[url]) end
 		if type(url) == "table" then
 			url[property] = value
 			writes = writes + 1
@@ -63,7 +63,7 @@ local Renderer = require "main.drawlist_renderer"
 local dc = require "mappy.core.draw_commands"
 local headless_runner = require "mappy.app.headless_runner"
 local URLS = { main = "main", actors = "actors", player = "player",
-	after_player = "after_player", neon = "neon", overlay = "overlay", rects = "rects" }
+	after_player = "after_player", goro = "goro", after_goro = "after_goro", neon = "neon", overlay = "overlay", rects = "rects" }
 
 local function draw(renderer, into, list, fraction)
 	meshes, writes, sends = into, 0, 0
@@ -84,12 +84,17 @@ local pictures, all_writes, new_writes = 0, 0, 0
 local function check(renderer, kept, list, what)
 	all_writes = all_writes + draw(renderer, kept, list)
 	local player_visible = Renderer.shown.player
+	local goro_visible, goro_first = Renderer.shown.goro, Renderer.shown.goro_first
 	local fresh, own = Renderer.new(URLS), {}
 	new_writes = new_writes + draw(fresh, own, list)
 	assert(player_visible == Renderer.shown.player, what .. ": player visibility")
-	if player_visible then
-		assert(kept.player.name == own.player.name and kept.player.cursor == own.player.cursor, what .. ": player pose")
-		assert(table.concat(kept.player.placement, " ") == table.concat(own.player.placement, " "), what .. ": player placement")
+	assert(goro_visible == Renderer.shown.goro and goro_first == Renderer.shown.goro_first, what .. ": Goro order")
+	for _, id in ipairs({ "player", "goro" }) do
+		if Renderer.shown[id] then
+			local a, b = kept[id], own[id]
+			assert(a.name == b.name and a.cursor == b.cursor, what .. ": " .. id .. " pose")
+			assert(table.concat(a.placement, " ") == table.concat(b.placement, " "), what .. ": " .. id .. " placement")
+		end
 	end
 	for name, batch in pairs(renderer.batches) do
 		assert(batch.count == fresh.batches[name].count, what .. ": number of quads")
@@ -543,6 +548,45 @@ local function check_player()
 end
 check_player()
 
+-- D042: Goro can be under an item, ahead of the player or behind M06.
+-- Keep both rig cursors independent and draw the surprise sign only once.
+local function check_goro()
+	local clips = require "generated.goro_clips"
+	local dt = require("mappy.core.constants").kSimStepSec
+	local r, mesh, list = Renderer.new(URLS), {}, dc.frame_draw_list()
+	local item = { image = "sprites/score_1000", rel_x = 0, rel_y = 0 }
+	local player = { image = "sprites/mappy", mappy_act = 1, motion_sec = 0, rel_x = 0, rel_y = 0 }
+	local goro = { image = "sprites/goro", goro_act = 1, motion_sec = dt, rel_x = 40/224, rel_y = 32/288 }
+	list.sprites = { goro, item, player }
+	draw(r, mesh, list, 1)
+	assert(Renderer.shown.goro_first and r.batches.after_goro.count == 6 and r.batches.actors.count == 0)
+	assert(mesh.goro.name == clips[1].name and mesh.goro.placement[2] == 48)
+	list.sprites = { player, item, goro, item }
+	goro.goro_act, goro.goro_right = 2, true
+	draw(r, mesh, list, 0.5)
+	assert(not Renderer.shown.goro_first and r.batches.after_player.count == 6 and r.batches.after_goro.count == 6)
+	assert(mesh.goro.placement[3] == -1 and math.abs(mesh.goro.cursor - 0.5 / clips[2].ticks) < 1e-8)
+	assert(mesh.player.cursor == 0)
+	goro.motion_rate = 1.5
+	draw(r, mesh, list, 0.5)
+	assert(math.abs(mesh.goro.cursor - 0.25 / clips[2].ticks) < 1e-8)
+	goro.motion_rate = nil
+	goro.goro_act, goro.frame_index, goro.motion_held = 5, 9, true
+	draw(r, mesh, list, 1)
+	assert(not Renderer.shown.goro and r.batches.after_player.count == 12 and r.batches.after_goro.count == 0)
+	goro.frame_index, player.mappy_act = 6, 6
+	draw(r, mesh, list, 1)
+	assert(Renderer.shown.goro_first and mesh.goro.name == clips[5].name and r.batches.after_player.count == 12)
+	local sign = {image = "sprites/goro", goro_sign = true, frame_index = 11, frame_w = 16, rel_x = 0, rel_y = 0}
+	list.sprites = { sign, goro }
+	goro.goro_act, goro.goro_right, goro.motion_sec = 6, false, (clips[6].ticks + 2) * dt
+	draw(r, mesh, list, 0)
+	assert(Renderer.shown.goro and not Renderer.shown.player and not r.interpolating)
+	assert(mesh.goro.placement[3] == 1 and math.abs(mesh.goro.cursor - 2 / clips[6].ticks) < 1e-8)
+	assert(r.batches.actors.count == 0 and r.batches.after_goro.count == 0, "duplicate G06 sign")
+end
+check_goro()
+
 local PauseMenu = require("mappy.app.pause_menu").PauseMenu
 local renderer, kept = Renderer.new(URLS), {}
 local list = dc.reusable_draw_list()
@@ -569,7 +613,7 @@ for _, run in ipairs({ { round = 1, last = 5900 }, { round = 1, scene = "play", 
 end
 renderer:send_again()
 local _, sent = draw(renderer, kept, dc.frame_draw_list())
-assert(sent == 5, "send_again sends all meshes")
+assert(sent == 6, "send_again sends all meshes")
 assert(all_writes < new_writes / 3, "far fewer values are written than drawing everything anew")
 print(string.format("ok: %d pictures reach the engine as if drawn anew, with %.0f%% of the writes", pictures,
 	100 * all_writes / new_writes))

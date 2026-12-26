@@ -17,6 +17,8 @@ function init(self)
 	self.actors = render.predicate({ "actors" })
 	self.player = render.predicate({ "player" })
 	self.after_player = render.predicate({ "after_player" })
+	self.goro = render.predicate({ "goro" })
+	self.after_goro = render.predicate({ "after_goro" })
 	self.neon = render.predicate({ "neon" })
 	self.fg_text = render.predicate({ "fg_text" })
 	self.overlay_text = render.predicate({ "overlay_text" })
@@ -101,9 +103,18 @@ function update(self)
 	labels(self, self.bg_text)
 	if shown.neon == "back" then neon(self) end
 	render.draw(self.actors)
+	-- Each model splits the sprite list at its position in this scene.
+	if shown.goro and shown.goro_first then
+		models(self, self.goro)
+		render.draw(self.after_goro)
+	end
 	if shown.player then
 		models(self, self.player)
 		render.draw(self.after_player)
+	end
+	if shown.goro and not shown.goro_first then
+		models(self, self.goro)
+		render.draw(self.after_goro)
 	end
 	if shown.neon == "front" then neon(self) end
 	labels(self, self.fg_text)

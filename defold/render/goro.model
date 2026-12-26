@@ -1,0 +1,8 @@
+mesh: "/generated/goro.glb"
+skeleton: "/generated/goro.glb"
+animations: "/generated/goro.glb"
+materials {
+  name: "GoroFur"
+  material: "/render/goro.material"
+}
+create_go_bones: false

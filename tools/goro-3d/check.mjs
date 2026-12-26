@@ -6,7 +6,9 @@ import {loadRig} from '../meowky-3d/rig.mjs'
 import {vec} from '../meowky-3d/sculpture.mjs'
 import {goroSteps} from './timing.mjs'
 
-const {scene,animations,mixer}=await loadRig(readFileSync('build/web-preview/goro/goro.glb'))
+const defold=process.argv.includes('--defold')
+const file=defold ? 'defold/generated/goro.glb' : 'build/web-preview/goro/goro.glb'
+const {scene,animations,mixer}=await loadRig(readFileSync(file))
 const {goro,stepMs}=JSON.parse(execFileSync('luajit',['tools/acts/sample.lua']))
 const ticks=goroSteps(goro)
 const mesh=scene.getObjectByName('Goro')
@@ -26,7 +28,7 @@ function checkSidestep(action, ticks){
   for(let i=0;i<=cycles*samples;i++){
     const t=ticks*i/(cycles*samples)
     const beat=6*(i%samples)/samples
-    action.time=t*stepMs/1000
+    action.time=action.getClip().duration*t/ticks
     mixer.update(0)
     scene.updateMatrixWorld(true)
     const left=pos('Foot-1'), right=pos('Foot1')
@@ -76,16 +78,25 @@ for(const [i,clip] of animations.entries()){
   const code='G0'+(i+1)
   const board=code==='G06'
   assert(clip.name.startsWith(code) && clip.validate())
-  assert(Math.abs(clip.duration-ticks[i]*stepMs/1000)<1e-6)
+  const secondsPerTick=defold ? (code==='G02'?10:2)/30 : stepMs/1000
+  assert(Math.abs(clip.duration-ticks[i]*secondsPerTick)<1e-6,code+' timing')
+  if(defold && code==='G02'){
+    for(const track of clip.tracks){
+      if(track.times.length===1) continue
+      assert.equal(track.times.length,10*ticks[i]+1,track.name+' sample count')
+      track.times.forEach((time,k)=>assert(Math.abs(time-k/30)<1e-6,track.name+' import grid'))
+    }
+  }
+  if(code==='G05') assert.equal(clip.tracks.some(t=>t.name==='Body.scale'),!defold,'G05 visibility')
   const action=mixer.clipAction(clip).play()
   action.paused=true
   if(code==='G02') checkSidestep(action,ticks[i])
   let visible=0
   for(let t=0;t<ticks[i];t++){
-    action.time=(t+.5)*stepMs/1000
+    action.time=clip.duration*(t+.5)/ticks[i]
     mixer.update(0)
     const hidden=body.scale.x<eps
-    assert.equal(hidden,code==='G05' && goro[i][t]===9,code+' blink at '+t)
+    assert.equal(hidden,!defold && code==='G05' && goro[i][t]===9,code+' blink at '+t)
     assert.equal(sign.scale.x>eps,board,code+' sign at '+t)
     if(hidden) continue
     visible++
@@ -93,10 +104,14 @@ for(const [i,clip] of animations.entries()){
     assert.equal(bone('PupilWalk').scale.x>eps,code==='G02',code+' side gaze at '+t)
     assert.equal(bone('Pupil-1').scale.x>eps,code!=='G02',code+' inward gaze at '+t)
     assert(bone('Pupil1').scale.x>eps,code+' right pupil at '+t)
+    const signCenter=sign.getWorldPosition(vec())
     let bottom=Infinity,top=-Infinity
     for(let j=0;j<position.count;j++){
-      if(!board && skinIndex.getX(j)===signJoint) continue
       mesh.getVertexPosition(j,point).applyMatrix4(mesh.matrixWorld)
+      if(!board && skinIndex.getX(j)===signJoint){
+        assert(point.distanceTo(signCenter)<eps,code+' leaked sign at '+t)
+        continue
+      }
       assert(point.x>=(board?-16:-8)-eps && point.x<=8+eps,code+' width at '+t)
       bottom=Math.min(bottom,point.y)
       top=Math.max(top,point.y)

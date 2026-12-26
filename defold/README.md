@@ -15,7 +15,7 @@ python3 tools/defold/progress.py      # สเต็ปที่ตรงแล�
 MAPPY_DEFOLD_LUAJIT=1 python3 tools/intent-check.py verify idle --program tools/defold/mappy-headless  # รันใน luajit ไม่ต้อง build
 python3 tests/check_defold_pause.py   # ตรวจลำดับคำสั่งของเมนูพัก
 python3 tests/check_defold_touch.py   # ปุ่มบนจอสัมผัสในหน้าต่างเกมจริง (ต้องมี xvfb-run)
-python3 tools/defold/still-diff.py --set  # ตรวจภาพนิ่ง 72 ภาพกับ SHA-256
+python3 tools/defold/still-diff.py --set  # ตรวจภาพนิ่ง 80 ภาพกับ SHA-256
 "$DEFOLD_DIR/dmengine" defold/build/default/game.projectc   # เล่นในหน้าต่าง
 make test-defold-allocations         # D018 ตรวจการจัดสรร 3 ฉากและตำแหน่งปุ่ม พร้อมทดสอบตัวตรวจ
 luajit -joff tests/defold_allocations.lua # วัดการจัดสรรหน่วยความจำ Lua ในลูปเกมที่จำลอง 120 Hz

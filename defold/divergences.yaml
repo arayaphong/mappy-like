@@ -821,3 +821,74 @@ divergences:
       เลือกท่าจากสถานะและเลื่อนเวลาในคลิปด้วยเวลาของเกม วาดก่อนขยายภาพและใส่เส้นสแกน
       วางท่า M06 ให้หลังแตะพื้นและวาดเหนือศัตรูที่ชนเพื่อเห็นจังหวะช็อก
       หน้าตรวจสไปรต์ตอนเปิดเกมและข้อมูลรีเพลย์ยังใช้ภาพอ้างอิงเดิม
+
+  - id: D042
+    date: 2026-12-26
+    title: ใช้โมเดลโกโร่ G01–G06 จาก Act Lab ในเกม
+    why: ให้โกโร่เดินด้านข้างสับเท้าสั้นและเปิดอุ้งเท้าแบบที่เจ้าของเลือก คงการชนและเวลาของเกม
+    files:
+      - tools/goro-3d/build.mjs
+      - tools/goro-3d/model.mjs
+      - tools/goro-3d/sign.mjs
+      - tools/meowky-3d/export.mjs
+      - tools/defold/sync-assets.py
+      - defold/mappy/core/draw_commands.lua
+      - defold/mappy/world/cat_actor.lua
+      - defold/mappy/world/mansion_world.lua
+      - defold/mappy/scenes/starring_scene.lua
+      - defold/mappy/scenes/story_intro_scene.lua
+      - defold/mappy/scenes/bonus_round_scene.lua
+      - defold/mappy/scenes/name_entry_scene.lua
+      - defold/main/main.collection
+      - defold/main/game_loop.lua
+      - defold/main/drawlist_renderer.lua
+      - defold/render/goro.model
+      - defold/render/goro.material
+      - defold/render/after_goro.mesh
+      - defold/render/after_goro.material
+      - defold/render/after_goro.buffer
+      - defold/render/mappy.render_script
+    still:
+      - title-starring-1100
+      - title-sign-972
+      - title-sign-1041
+      - title-sign-1125
+      - title-sign-1210
+      - title-sign-1269
+      - title-sign-1277
+      - title-sign-1340
+      - demo-3400
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - demo-4700
+      - play-1695
+      - play-2360
+      - play-3025
+      - door-opening-4203
+      - door-closing-1407
+      - balloon-goro-2400
+      - bell-drop-1660
+      - power-wave-4260
+      - wave-score-4485
+      - hurry-1093
+      - hurry-1097
+      - hurry-1101
+      - mappy-door-hit-1514
+      - mappy-caught-1660
+      - name-entry-2862
+      - name-entry-3198
+      - goro-walk-1820
+      - goro-walk-1822
+      - goro-door-1603
+      - goro-door-1607
+      - goro-door-3705
+      - goro-hide-3540
+      - goro-sign-3638
+      - goro-bonus-2640
+    test: tests/defold_goro_check.lua
+    other: >-
+      แยกลำดับวาดตามตำแหน่งโกโร่ในฉาก ให้ซ่อนหลังของสะสมและอยู่หลังแมปปี้ในท่า M06
+      โกโร่หันหน้าเข้าจอขณะเดิน ระยะก้าวอิงความเร็วของด่าน กะพริบตามเวลาเดิมเมื่อฟื้นจากประตู
+      ป้าย 1,000 อยู่บนโมเดลเฉพาะตอนถือป้าย ส่วนลูกโป่งใหญ่ในด่านโบนัสยังใช้หน้า A5b

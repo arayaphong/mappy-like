@@ -1077,9 +1077,10 @@ function MansionWorld:emit_draw(out, include_hud, caught_sec)
 	if self.mappy_only_sprites_ then
 		self.mappy_:emit_draw(out, cam, held, caught_sec)
 	else
+		local cats_held = self.frozen_ or self:is_catch_settled() or caught_sec ~= nil
 		for _, cat in ipairs(self.cats_) do
 			if cat:draws_behind_items() then
-				cat:emit_draw(out, cam)
+				cat:emit_draw(out, cam, cats_held)
 			end
 		end
 		if self.items_shown_ then
@@ -1087,13 +1088,13 @@ function MansionWorld:emit_draw(out, include_hud, caught_sec)
 		end
 		for _, cat in ipairs(self.cats_) do
 			if not cat:draws_behind_items() and cat:is_surprised() then
-				cat:emit_draw(out, cam)
+				cat:emit_draw(out, cam, cats_held)
 			end
 		end
 		self.mappy_:emit_draw(out, cam, held, caught_sec)
 		for _, cat in ipairs(self.cats_) do
 			if not cat:draws_behind_items() and not cat:is_surprised() then
-				cat:emit_draw(out, cam)
+				cat:emit_draw(out, cam, cats_held)
 			end
 		end
 		self.microwave_:emit_draw(out, cam, self:is_catch_settled())

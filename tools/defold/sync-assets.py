@@ -4,8 +4,8 @@
 Defold can only use files inside its project folder, and the game's assets stay in assets/ (the
 local source directory), so this tool makes the derived files the Defold project reads:
 
-    defold/generated/mappy.glb      skinned player model with the six Act Lab clips
-    defold/generated/mappy_clips.lua  clip names and durations in simulation steps
+    defold/generated/{mappy,goro}.glb        skinned actors with six Act Lab clips each
+    defold/generated/{mappy,goro}_clips.lua  clip names and durations in simulation steps
     defold/generated/atlas.png       sprite, house and UI sheets, including SVG art and sampled animation
     defold/generated/atlas_map.lua   positions of the images
     defold/generated/mappy.ttf   unmodified source for Defold's Font resource
@@ -137,21 +137,21 @@ def apply_svg_art(images):
         images[key] = sheet
 
 
-def build_mappy():
+def build_actor(name, prefix):
     try:
-        data = json.loads(subprocess.check_output(["node", str(ROOT / "tools/mappy-3d/build.mjs"), "--defold"]))
+        data = json.loads(subprocess.check_output(["node", str(ROOT / f"tools/{name}-3d/build.mjs"), "--defold"]))
     except (FileNotFoundError, subprocess.CalledProcessError) as exc:
         raise SyncError("Check Node.js, LuaJIT and npm ci --prefix tools/meowky-3d") from exc
     clips = data["actions"]
-    if len(clips) != 6 or any(not c["name"].startswith(f"M{i:02} ") or c["ticks"] <= 0
+    if len(clips) != 6 or any(not c["name"].startswith(f"{prefix}{i:02} ") or c["ticks"] <= 0
                                for i, c in enumerate(clips, 1)):
-        raise SyncError("Expected Mappy clips M01–M06 in order")
-    lines = ["-- Generated with mappy.glb by sync-assets.py.", "return {"]
+        raise SyncError(f"Expected {name} clips {prefix}01–{prefix}06 in order")
+    lines = [f"-- Generated with {name}.glb by sync-assets.py.", "return {"]
     for clip in clips:
         lines.append(f'    {{ name = {lua_string(clip["name"])}, ticks = {clip["ticks"]} }},')
     lines.append("}")
-    changed = write_if_changed(OUT / "mappy.glb", base64.b64decode(data["glb"], validate=True))
-    changed |= write_if_changed(OUT / "mappy_clips.lua", ("\n".join(lines) + "\n").encode())
+    changed = write_if_changed(OUT / f"{name}.glb", base64.b64decode(data["glb"], validate=True))
+    changed |= write_if_changed(OUT / f"{name}_clips.lua", ("\n".join(lines) + "\n").encode())
     return changed
 
 
@@ -214,7 +214,8 @@ def build():
     changed = write_if_changed(OUT / "atlas.png", png.getvalue())
     changed |= write_if_changed(OUT / "atlas_map.lua", ("\n".join(lines) + "\n").encode())
     changed |= write_if_changed(OUT / FONT.name, FONT.read_bytes())
-    changed |= build_mappy()
+    changed |= build_actor("mappy", "M")
+    changed |= build_actor("goro", "G")
     n_sounds, sounds_changed = build_audio()
     data_changed = build_data()
     data_changed |= build_icons()

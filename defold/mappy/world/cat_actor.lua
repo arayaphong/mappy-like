@@ -157,6 +157,8 @@ function CatActor:reset()
 	self.shaft_speed_px_per_sec_ = kMeowkyShaftSpeedPxPerSec
 	self.stun_duration_sec_ = kStunDurationSec
 	self.goro_hide_duration_sec_ = kGoroItemHideSec
+	self.goro_float_sec_ = 0.0
+	self.frozen_goro_act_, self.frozen_goro_sec_, self.frozen_goro_right_ = nil, nil, nil
 	self.surprise_sec_ = 0.0
 	self.sign_wx_ = 0.0
 	self.sign_uy_ = 0.0
@@ -354,6 +356,65 @@ function CatActor:knock_by_shut_press(d)
 	return 1
 end
 
+local function goro_floating(st)
+	return st == "shaft_fall" or st == "trap_fall" or st == "trampoline_dip"
+		or st == "trampoline_rise" or st == "ceiling_bounce"
+end
+
+-- Action, clip time, mirror, hold, optional interpolation rate. Some transitions keep their old pose
+-- for one more tick, including G05's first visible sample after blinking.
+local function goro_motion(self, frame, held)
+	local st = self.state_
+	if (self:is_swept() or st == "bell_stunned") and self.frozen_goro_act_ then
+		return self.frozen_goro_act_, self.frozen_goro_sec_, self.frozen_goro_right_, true
+	end
+	if st == "idle" and self.surprise_sec_ > kSimStepSec + 1e-9 then
+		return 6, kGoroSurpriseSec - self.surprise_sec_, false, held
+	elseif st == "walk" and frame ~= 6 then
+		-- One G02 stride covers 4.8 pixels, including on faster floors.
+		-- Take direction from the actor as the strip flips every other tick.
+		local rate = self.walk_speed_px_per_sec_ / kGoroWalkSpeedPxPerSec
+		return 2, self.anim_sec_ * rate, self.move_dir_ > 0, held, not held and rate ~= 1 and rate or nil
+	elseif st == "hop_off_ledge" or frame == 7 then
+		return 4, self.state_sec_, self.arc_dir_ > 0, held or st == "aimed_rise"
+	elseif frame == 8 or frame == kGoroSurpriseFrame then
+		if self.chimney_rest_sec_ > 0 then
+			return 1, kGoroChimneyRestSec - self.chimney_rest_sec_, false, held
+		elseif self.ai_goal_ == "hiding_behind_item" then
+			return 1, self.goro_hide_duration_sec_ - self.hide_timer_sec_, false, held
+		end
+		return 1, 0, false, true
+	elseif frame == 4 or frame == 5 then
+		return 3, self.goro_float_sec_, false, held or not goro_floating(st)
+	elseif frame == 6 or frame == 9 then
+		-- Later rounds shorten only the middle stun phase. Keep the same
+		-- impact and recovery beats, including the original dark cells.
+		local t = max(0, self.state_sec_)
+		local rate, right = nil, self.facing_right_
+		if st == "stunned" then
+			local speed = kStunDurationSec / self.stun_duration_sec_
+			t = kKnockbackDurationSec + t * speed
+			if not held and speed ~= 1 then rate = speed end
+		elseif st == "blinking" then
+			t = kKnockbackDurationSec + kStunDurationSec + t
+		elseif st ~= "door_knockback" then
+			t = kKnockbackDurationSec + kStunDurationSec + kBlinkDurationSec
+			right = self.anim_flip_
+			held = true
+		end
+		return 5, t, right, held, rate
+	end
+	return 2, 0, self.move_dir_ > 0, true
+end
+
+local function freeze_goro_pose(self)
+	if self.kind_ ~= "goro" then return end
+	local act, sec, right = goro_motion(self, self.frozen_frame_, true)
+	-- A loose score sign stays where it was awarded as the body moves on.
+	if act == 6 then act, sec = 1, 0 end
+	self.frozen_goro_act_, self.frozen_goro_sec_, self.frozen_goro_right_ = act, sec, right
+end
+
 function CatActor:sweep_by_microwave(dir)
 	local st = self.state_
 	if st == "inactive" or self:is_swept() or st == "bell_stunned" or st == "trap_stunned" then
@@ -365,6 +426,7 @@ function CatActor:sweep_by_microwave(dir)
 		self.frozen_frame_ = self:select_sprite_frame()
 	end
 	self.frozen_flip_ = self.facing_right_
+	freeze_goro_pose(self)
 	self.move_dir_ = (dir >= 0) and 1 or -1
 	self.state_sec_ = 0.0
 	self.behind_items_ = false
@@ -412,6 +474,7 @@ function CatActor:hit_by_bell()
 		return false
 	end
 	self.frozen_frame_ = self:select_sprite_frame()
+	freeze_goro_pose(self)
 	self.state_ = "bell_stunned"
 	self.state_sec_ = 0.0
 	self.waiting_door_idx_ = -1
@@ -1422,6 +1485,10 @@ function CatActor:update_live(dt_sec, ctx)
 	self.step_start_walking_ = self.state_ == "walk"
 
 	local st = self.state_
+	if self.kind_ == "goro" and st ~= "idle" then
+		-- Keep the float loop running through a dip and the following rise.
+		self.goro_float_sec_ = goro_floating(st) and self.goro_float_sec_ + dt_sec or 0.0
+	end
 	if not self:is_swept() and st ~= "bell_stunned" and st ~= "trap_fall" and st ~= "trap_stunned" then
 		if self.kind_ == "goro" then
 			self:update_goro_ai(dt_sec, ctx)
@@ -1536,16 +1603,17 @@ function CatActor:select_sprite_frame()
 	return 0
 end
 
-function CatActor:emit_draw(out, cam)
+function CatActor:emit_draw(out, cam, held)
 	local st = self.state_
 	if st == "inactive" then
 		return
 	end
 	local live = self.control_mode_ == "live"
+	local sign
 	if self.surprise_sec_ > kSimStepSec + 1e-9 and self.surprise_sec_ <= kGoroSurpriseSec + 1e-9 then
 		local sign_sx = cam:sprite_to_screen_x(self.sign_wx_)
 		if sign_sx + 16.0 > 0.0 and sign_sx < kRefW then
-			local sign = draw_commands.image_cmd(out)
+			sign = draw_commands.image_cmd(out)
 			sign.image = "sprites/goro"
 			sign.frame_index = (st == "idle") and kGoroSignFrame or kGoroSignWalkFrame
 			sign.frame_w = 16
@@ -1581,6 +1649,13 @@ function CatActor:emit_draw(out, cam)
 	cmd.rel_x = sx / kRefW
 	cmd.rel_y = cam.to_rel_y(draw_uy)
 	cmd.flip_h = flip
+	if self.kind_ == "goro" then
+		cmd.goro_act, cmd.motion_sec, cmd.goro_right, cmd.motion_held, cmd.motion_rate =
+			goro_motion(self, frame, held or false)
+		-- Only suppress a paired sign. The actor may have been culled even
+		-- though its placard at x - 8 is still visible.
+		if sign and cmd.goro_act == 6 then sign.goro_sign = true end
+	end
 	out.sprites[#out.sprites + 1] = cmd
 end
 

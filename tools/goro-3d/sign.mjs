@@ -1,7 +1,10 @@
-// The paw is the pivot of the whole prop. All dimensions are in sprite units.
-export function sculptSign({joint,surface}, root) {
-  const x=-6.9, y=19.45, z=1.5
-  const sign=joint('Sign',root,x,9,z)
+// The prop rotates as a unit. All dimensions are in sprite units.
+export function sculptSign({joint,surface}, root,small) {
+  // In the 224x288 picture a zero is only three pixels wide. Centre its
+  // opening on a pixel, leave a full column between digits and limit lateral
+  // drift during the wobble by pivoting slightly higher along the staff.
+  const x=-6.9, y=small?19.5:19.45, z=1.5
+  const sign=joint('Sign',root,x,small?13:9,z)
   const {cos,sin,PI}=Math
   const ink=0x27162b
 
@@ -27,7 +30,7 @@ export function sculptSign({joint,surface}, root) {
   // The original blue offset is the edge of a second lacquered panel.
   function panel(dx,dy,back,front,color) {
     plate(28,(i,d)=>{
-      const [a,b]=roundRect(i,7.25-d,3.2-d,.61-d)
+      const [a,b]=roundRect(i,(small?7.65:7.25)-d,3.2-d,.61-d)
       return [dx+a,dy+b]
     },[dx,dy],back,front,.12,color)
   }
@@ -38,15 +41,17 @@ export function sculptSign({joint,surface}, root) {
   // turns from the outside of the stroke across its face and into the hole.
   const stroke=[[0,.37],[0,.485],[.025,.544],[.085,.57],
     [.84,.57],[.90,.544],[.925,.485],[.925,.37],[0,.37]]
-  for(const cx of [-2.18,1.40,4.98]) {
+  const zeros=small?[-2.60,1.40,5.40]:[-2.18,1.40,4.98]
+  for(const cx of zeros) {
     surface(28,stroke.length-1,(u,v)=>{
       const [d,depth]=stroke[Math.round(v*(stroke.length-1))]
-      const [a,b]=roundRect(Math.round(u*28),1.49-d,2.32-d,1.29-d)
+      const [a,b]=roundRect(Math.round(u*28),1.49-d,(small?2.49:2.32)-d,
+        small?Math.max(.04,.58-d):1.29-d)
       return [sign,[x+cx+a,y+b,z+depth],ink]
     },true,false)
   }
   // The one has a short slanted flag. Its cap fans meet inside the flag.
-  const one=-5.04
+  const one=small?-5.60:-5.04
   const flag=(i,d)=>[
     [.49-d,2.14-d],[.43-d,2.27-d],[.30-d,2.32-d],
     [-.30+d*.5,2.32-d],[-1.29+d,1.56-d*.44],[-1.34+d,1.43-d*.44],

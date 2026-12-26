@@ -57,6 +57,9 @@ SAMPLE_SET = [
     ("round-icons", "round12", [1695], None),
     # D040: the demo already covers GAME OVER. Sample all three HURRY colours in motion.
     ("hurry", "hurry", [1093, 1097, 1101], None),
+    # D041: M05 with the door open, then the M06 shock, kick and final hold.
+    ("mappy-door-hit", "replay-pilot-r8-knock-hop", [1514], None),
+    ("mappy-caught", "round8", [1660, 1783, 1880], None),
     ("name-entry", "name-entry-tail", None, None),
     ("pause", "replay-wander", [1500], 0),
     ("pause", "replay-wander", [1500], 1),

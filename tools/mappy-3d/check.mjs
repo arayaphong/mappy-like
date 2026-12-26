@@ -8,7 +8,9 @@ import {mappySteps,deathBeats} from './timing.mjs'
 
 const {mappy,stepMs}=JSON.parse(execFileSync('luajit',['tools/acts/sample.lua']))
 const ticks=mappySteps(mappy), {still}=deathBeats(mappy[5])
-const {scene,mixer,animations}=await loadRig(readFileSync('build/web-preview/mappy/mappy.glb'))
+const defold=process.argv.includes('--defold')
+const file=defold ? 'defold/generated/mappy.glb' : 'build/web-preview/mappy/mappy.glb'
+const {scene,mixer,animations}=await loadRig(readFileSync(file))
 const get=name=>scene.getObjectByName(name)
 const mesh=get('Mappy'), body=get('Body'), head=get('Head')
 const point=vec(), eps=.001
@@ -35,7 +37,10 @@ for(const s of [-1,1]){
 for(const [id,clip] of animations.entries()){
   const code='M0'+(id+1)
   assert(clip.name.startsWith(code) && clip.validate())
-  close(clip.duration*1000,ticks[id]*stepMs,code+' timing')
+  // Bob sees two 30 Hz samples per game step. Sample by normalised time
+  // like the renderer, then check the actual kick cadence in game time.
+  const timePerTick=defold ? 2000/30 : stepMs
+  close(clip.duration*1000,ticks[id]*timePerTick,code+' timing')
   const action=mixer.clipAction(clip).play()
   action.paused=true
   let lastPose, previousKick=0
@@ -43,7 +48,7 @@ for(const [id,clip] of animations.entries()){
   const planted=new Map()
   for(let i=0;i<ticks[id];i++){
     const t=i+.5, at=code+' tick '+i
-    action.time=t*stepMs/1000
+    action.time=clip.duration*(t/ticks[id])
     mixer.update(0)
     scene.updateMatrixWorld(true)
     let floor=Infinity,top=-Infinity
@@ -85,6 +90,10 @@ for(const [id,clip] of animations.entries()){
       }
     }
     if(id===5){
+      if(defold){
+        assert(floor>=3-eps,at+' below floor after placement')
+        if(i>=still) assert(floor<3.5,at+' floating at rest')
+      }
       // Body-local +Z is height above the back. The head stays at screen right.
       const up=point.set(0,1,0).applyQuaternion(body.quaternion)
       assert(up.x>.8 && Math.abs(up.y)<.35,at+' head direction')

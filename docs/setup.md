@@ -92,11 +92,12 @@ unzip -l mappy.zip   # ต้องเห็น 11 ไฟล์: mp1-3.3m mp1-5.
 
 ```bash
 npm ci --prefix tools/house-svg
+npm ci --prefix tools/meowky-3d
 make rip-assets
 make check-assets
 ```
 
-คำสั่ง npm ติดตั้ง resvg สำหรับสร้างภาพคฤหาสน์ ของสะสม [ป้ายคะแนนและไอคอน SVG023–030](../tools/house-svg/README.md) [ป้าย GAME OVER และ HURRY](../tools/house-svg/README.md#ป้าย-svg032033) ป้ายนีออน และ[แอนิเมชัน SVG019–022](../tools/msvg/README.md) ตอนบิลด์ ส่วน `make rip-assets` เรียกเครื่องมือเดิมทั้งสองตัวในพื้นที่ชั่วคราว ตรวจผลกับ `tests/masters/assets.sha256` และ `tests/masters/sounds.sha256` แล้วนำเฉพาะภาพ PNG และเสียง WAV มาใช้ ฟอนต์และ TSV เดิมจะไม่ถูกเขียนทับ ใช้ `make check-assets` ตรวจซ้ำได้โดยไม่ต้องเรียก MAME
+คำสั่ง npm ใน `tools/meowky-3d` ติดตั้ง Three.js เพื่อสร้าง[โมเดลแมปปี้](../tools/mappy-3d/README.md) ที่เกมใช้ ส่วนคำสั่งใน `tools/house-svg` ติดตั้ง resvg สำหรับสร้างภาพคฤหาสน์ ของสะสม [ป้ายคะแนนและไอคอน SVG023–030](../tools/house-svg/README.md) [ป้าย GAME OVER และ HURRY](../tools/house-svg/README.md#ป้าย-svg032033) ป้ายนีออน และ[แอนิเมชัน SVG019–022](../tools/msvg/README.md) ตอนบิลด์ ส่วน `make rip-assets` เรียกเครื่องมือเดิมทั้งสองตัวในพื้นที่ชั่วคราว ตรวจผลกับ `tests/masters/assets.sha256` และ `tests/masters/sounds.sha256` แล้วนำเฉพาะภาพ PNG และเสียง WAV มาใช้ ฟอนต์และ TSV เดิมจะไม่ถูกเขียนทับ ใช้ `make check-assets` ตรวจซ้ำได้โดยไม่ต้องเรียก MAME
 
 ถ้าไฟล์ขาดหรือไม่ตรงกับรายการอ้างอิง ให้แก้ต้นเหตุแล้วเตรียม assets อีกครั้ง สคริปต์บิลด์จะหยุดก่อนสร้างผลลัพธ์ใหม่ ไม่ดาวน์โหลดข้อมูลเกมเอง สำหรับ Defold ไปข้อ 8 ต่อได้เลย ข้อ 5 เป็นการสร้างภาพอ้างอิงสำหรับทดสอบ
 

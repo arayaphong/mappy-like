@@ -45,7 +45,7 @@ function M.image_cmd(list)
 	cmd.rel_x, cmd.rel_y, cmd.rel_w, cmd.rel_h = 0, 0, 0, 0
 	cmd.flip_h, cmd.flip_v = false, false
 	-- Only the renderer samples animation time. Replays keep their original poses.
-	cmd.motion_sec, cmd.motion_held = nil, nil
+	cmd.motion_sec, cmd.motion_held, cmd.mappy_act = nil, nil, nil
 	return cmd
 end
 

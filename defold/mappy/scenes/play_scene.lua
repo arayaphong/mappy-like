@@ -1119,6 +1119,7 @@ function PlayScene:collect_draw_commands(out)
 			local mappy = dc.image_cmd(out)
 			mappy.image = "sprites/mappy"
 			mappy.frame_index = 3
+			mappy.mappy_act, mappy.motion_sec, mappy.motion_held = 2, 6 * kSimStepSec, true
 			mappy.frame_w = 16
 			mappy.rel_x = 104.0 / kRefW
 			mappy.rel_y = 208.0 / kRefH
@@ -1175,7 +1176,7 @@ function PlayScene:collect_draw_commands(out)
 		local g = steps_of(self.phase_sec_)
 		hud_lib.emit_hud(out, w:hud())
 		if g <= 0 then
-			w:mappy():emit_draw(out, w:camera())
+			w:mappy():emit_draw(out, w:camera(), true, kDeathGameOverSec)
 			return
 		end
 		if g >= kGameOverClearStep then
@@ -1193,15 +1194,18 @@ function PlayScene:collect_draw_commands(out)
 		return
 	end
 
+	-- The actor is parked during capture. The phase clock also stops while
+	-- waiting for a power-door wave and keeps running through the final hold.
+	local caught_sec = p == "caught_and_death" and self.phase_sec_ or nil
 	if self.demo_ and p == "caught_and_death" and self:caught_step() >= kDemoClearStep then
 		local last = dc.frame_draw_list()
-		w:emit_draw(last, true)
+		w:emit_draw(last, true, caught_sec)
 		out.sprites = last.sprites
 		hud_lib.emit_hud(out, w:hud())
 		return
 	end
 
-	w:emit_draw(out, true)
+	w:emit_draw(out, true, caught_sec)
 	if self.demo_ and self.demo_game_over_shown_ then
 		local spinning = p == "caught_and_death" and steps_of(self.phase_sec_) >= self.death_shock_step_
 		if not spinning then

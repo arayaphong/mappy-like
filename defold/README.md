@@ -4,7 +4,7 @@
 
 โปรเจกต์หลักอยู่ใน `defold/` บนสาขา `main` ดู [โครงสร้างระบบ](../docs/defold-port-plan.md)
 
-**ก่อนบิลด์ครั้งแรกหลัง checkout** ทำตาม[ขั้นตอนตั้งค่า](../docs/setup.md) วางไฟล์ `mappy.zip` ที่คุณมีสิทธิ์ใช้ที่ราก repository แล้วรัน `npm ci --prefix tools/house-svg` และ `make rip-assets` จากราก repository ก่อนใช้คำสั่งด้านล่าง รวมถึงก่อนสร้างไฟล์สำหรับ Editor ภาพและเสียงใน `assets/` อยู่เฉพาะในเครื่อง
+**ก่อนบิลด์ครั้งแรกหลัง checkout** ทำตาม[ขั้นตอนตั้งค่า](../docs/setup.md) วางไฟล์ `mappy.zip` ที่คุณมีสิทธิ์ใช้ที่ราก repository แล้วรัน `npm ci --prefix tools/house-svg` ตามด้วย `npm ci --prefix tools/meowky-3d` และ `make rip-assets` จากราก repository ก่อนใช้คำสั่งด้านล่าง รวมถึงก่อนสร้างไฟล์สำหรับ Editor ภาพและเสียงใน `assets/` อยู่เฉพาะในเครื่อง
 
 ```bash
 tools/defold/build.sh                 # sync assets แล้ว build ทั้งเกมและตัวรันทดสอบ
@@ -15,7 +15,7 @@ python3 tools/defold/progress.py      # สเต็ปที่ตรงแล�
 MAPPY_DEFOLD_LUAJIT=1 python3 tools/intent-check.py verify idle --program tools/defold/mappy-headless  # รันใน luajit ไม่ต้อง build
 python3 tests/check_defold_pause.py   # ตรวจลำดับคำสั่งของเมนูพัก
 python3 tests/check_defold_touch.py   # ปุ่มบนจอสัมผัสในหน้าต่างเกมจริง (ต้องมี xvfb-run)
-python3 tools/defold/still-diff.py --set  # ตรวจภาพนิ่ง 39 ภาพกับ SHA-256
+python3 tools/defold/still-diff.py --set  # ตรวจภาพนิ่ง 72 ภาพกับ SHA-256
 "$DEFOLD_DIR/dmengine" defold/build/default/game.projectc   # เล่นในหน้าต่าง
 make test-defold-allocations         # D018 ตรวจการจัดสรร 3 ฉากและตำแหน่งปุ่ม พร้อมทดสอบตัวตรวจ
 luajit -joff tests/defold_allocations.lua # วัดการจัดสรรหน่วยความจำ Lua ในลูปเกมที่จำลอง 120 Hz

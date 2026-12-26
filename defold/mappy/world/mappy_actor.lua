@@ -200,6 +200,7 @@ function MappyActor:reset()
 	self.walk_pose_ = 0
 	self.walk_step_accum_sec_ = 0.0
 	self.state_sec_ = 0.0
+	self.idle_sec_, self.float_sec_ = 0.0, 0.0
 	self.moving_visual_ = false
 	self.pose_override_ = -1
 	self.shaft_idx_ = 0
@@ -403,6 +404,11 @@ function MappyActor:land_in_dip(layout, trampolines, i, next_uy)
 	end
 end
 
+local function floating(state)
+	return state == "shaft_fall" or state == "trampoline_dip" or state == "trampoline_rise"
+		or state == "ceiling_bounce" or state == "fall_through" or state == "trap_fall"
+end
+
 function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sfx_out)
 	local trampolines = self.entry_jump_ and self.entry_trampolines_ or mansion_trampolines
 	self.walk_dir_ = 0
@@ -416,6 +422,12 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 	self.rise_aim_taken_now_ = false
 	local state = self.state_
 	local shaft_speed = self.shaft_speed_px_per_sec_
+
+	-- The float loop continues across dips, rises and ceiling bounces. Only
+	-- advance these visual clocks when the world actually steps the actor.
+	self.float_sec_ = floating(state) and self.float_sec_ + dt_sec or 0.0
+	self.idle_sec_ = state == "on_floor" and not self.moving_visual_ and input.move_x == 0
+		and self.idle_sec_ + dt_sec or 0.0
 
 	if state == "on_floor" then
 		if self.opening_knock_dir_ ~= 0 then
@@ -1089,7 +1101,34 @@ function MappyActor:pose_index()
 	return sp
 end
 
-function MappyActor:emit_draw(out, cam)
+-- Use the action, not just the sprite. A planted walking boot shares the
+-- idle cell, and the entrance jump shares a cell with the caught sequence.
+function MappyActor:motion(sp, held, caught_sec)
+	if caught_sec then
+		return 6, caught_sec, held or caught_sec == 0
+	end
+	local state = self.state_
+	if state == "door_knockback" then
+		return 5, self.state_sec_, held
+	elseif state == "on_floor" then
+		if self.moving_visual_ then
+			local walked = (self.walk_steps_ - 1) * kSimStepSec + self.walk_step_accum_sec_
+			return 2, max(0.0, walked), held
+		elseif self.pose_override_ == 0 then
+			return 2, 0.0, true
+		end
+		return 1, self.idle_sec_, held
+	elseif floating(state) then
+		if sp == 7 then
+			-- Aiming at the exit still precedes the actual jump.
+			return 4, 0.0, true
+		end
+		return 3, self.float_sec_, held
+	end
+	return 4, self.state_sec_, held
+end
+
+function MappyActor:emit_draw(out, cam, held, caught_sec)
 	local state = self.state_
 	if state == "hidden" then
 		return
@@ -1120,6 +1159,7 @@ function MappyActor:emit_draw(out, cam)
 	cmd.rel_x = sx / kRefW
 	cmd.rel_y = cam.to_rel_y(floor(uy + 1e-6))
 	cmd.flip_h = flip
+	cmd.mappy_act, cmd.motion_sec, cmd.motion_held = self:motion(sp, held or false, caught_sec)
 	out.sprites[#out.sprites + 1] = cmd
 end
 

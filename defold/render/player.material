@@ -1,0 +1,7 @@
+name: "player"
+tags: "player"
+vertex_program: "/render/player.vp"
+fragment_program: "/render/player.fp"
+vertex_space: VERTEX_SPACE_LOCAL
+vertex_constants { name: "mvp" type: CONSTANT_TYPE_WORLDVIEWPROJ }
+vertex_constants { name: "placement" type: CONSTANT_TYPE_USER value { x: 0 y: 0 z: 1 w: 0 } }

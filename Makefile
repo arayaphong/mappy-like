@@ -31,6 +31,8 @@ test-defold: defold
 	python3 tests/check_defold_drawlist.py
 	luajit tests/defold_input_check.lua
 	luajit tests/defold_motion_check.lua
+	luajit tests/defold_mappy_check.lua
+	node tools/mappy-3d/check.mjs --defold
 	luajit tests/defold_bonus_check.lua
 	luajit tests/defold_last_item_check.lua
 	python3 tests/check_defold_clean_source.py

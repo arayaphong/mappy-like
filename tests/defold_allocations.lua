@@ -13,6 +13,7 @@ local function identity(x) return x end
 hash = identity
 msg = { post = noop, url = identity }
 factory = { create = identity }
+model = { play_anim = noop }
 go = { get = identity, set = noop, set_position = noop }
 vmath = { vector3 = noop, vector4 = noop }
 buffer = { VALUE_TYPE_FLOAT32 = 1, create = function() return {} end, get_stream = function() return {} end }

@@ -734,3 +734,90 @@ divergences:
       ใช้ป้ายแดงขนาด 32×16 เฉพาะเดโม คงข้อความ GAME OVER สีเขียวตอนผู้เล่นแพ้
       ป้าย HURRY มีสามช่องขนาด 32×16 ให้ Lua สลับสีทุก 4 ขั้นจำลอง
       โลโก้ namco ใช้ภาพที่ดึงจาก ROM ตามเดิม
+
+  - id: D041
+    date: 2026-12-26
+    title: ใช้โมเดลแมปปี้ GLB ทั้งหกท่าจาก Act Lab ในเกม
+    why: ให้การเดิน กระโดด ลอย โดนประตู และการดิ้นก่อนสลบใช้โมเดลที่เจ้าของเลือก โดยคงการชนและจังหวะจำลองเดิม
+    files:
+      - tools/mappy-3d/build.mjs
+      - tools/defold/sync-assets.py
+      - defold/mappy/core/draw_commands.lua
+      - defold/mappy/world/mappy_actor.lua
+      - defold/mappy/world/mansion_world.lua
+      - defold/mappy/scenes/play_scene.lua
+      - defold/mappy/scenes/bonus_round_scene.lua
+      - defold/mappy/scenes/story_intro_scene.lua
+      - defold/mappy/scenes/starring_scene.lua
+      - defold/main/game_loop.lua
+      - defold/main/main.collection
+      - defold/main/drawlist_renderer.lua
+      - defold/render/player.model
+      - defold/render/player.material
+      - defold/render/player.vp
+      - defold/render/player.fp
+      - defold/render/after_player.mesh
+      - defold/render/after_player.material
+      - defold/render/after_player.buffer
+      - defold/render/mappy.render_script
+    still:
+      - title-starring-1100
+      - title-sign-820
+      - title-sign-865
+      - title-sign-889
+      - title-sign-972
+      - title-sign-1041
+      - title-sign-1125
+      - title-sign-1210
+      - title-sign-1269
+      - title-sign-1277
+      - title-sign-1340
+      - howto-1739
+      - howto-1745
+      - howto-1981
+      - howto-2197
+      - howto-2500
+      - howto-2800
+      - howto-3100
+      - demo-3400
+      - demo-3526
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - demo-4700
+      - play-1695
+      - play-2360
+      - play-3025
+      - torn-trampoline-2001
+      - door-opening-1980
+      - door-opening-2196
+      - door-opening-3528
+      - door-opening-4203
+      - door-closing-1407
+      - bonus-1695
+      - bonus-2360
+      - balloon-goro-2400
+      - bell-drop-1660
+      - power-wave-2253
+      - power-wave-4260
+      - item-score-2618
+      - item-score-2825
+      - item-score-3015
+      - wave-score-4485
+      - round-icons-1695
+      - hurry-1093
+      - hurry-1097
+      - hurry-1101
+      - pause-1500-pause0
+      - pause-1500-pause1
+      - pause-1500-pause2
+      - mappy-door-hit-1514
+      - mappy-caught-1660
+      - mappy-caught-1783
+      - mappy-caught-1880
+    test: tests/defold_mappy_check.lua
+    other: >-
+      เลือกท่าจากสถานะและเลื่อนเวลาในคลิปด้วยเวลาของเกม วาดก่อนขยายภาพและใส่เส้นสแกน
+      วางท่า M06 ให้หลังแตะพื้นและวาดเหนือศัตรูที่ชนเพื่อเห็นจังหวะช็อก
+      หน้าตรวจสไปรต์ตอนเปิดเกมและข้อมูลรีเพลย์ยังใช้ภาพอ้างอิงเดิม

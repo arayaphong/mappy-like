@@ -4,6 +4,8 @@
 Defold can only use files inside its project folder, and the game's assets stay in assets/ (the
 local source directory), so this tool makes the derived files the Defold project reads:
 
+    defold/generated/mappy.glb      skinned player model with the six Act Lab clips
+    defold/generated/mappy_clips.lua  clip names and durations in simulation steps
     defold/generated/atlas.png       sprite, house and UI sheets, including SVG art and sampled animation
     defold/generated/atlas_map.lua   positions of the images
     defold/generated/mappy.ttf   unmodified source for Defold's Font resource
@@ -135,6 +137,24 @@ def apply_svg_art(images):
         images[key] = sheet
 
 
+def build_mappy():
+    try:
+        data = json.loads(subprocess.check_output(["node", str(ROOT / "tools/mappy-3d/build.mjs"), "--defold"]))
+    except (FileNotFoundError, subprocess.CalledProcessError) as exc:
+        raise SyncError("Check Node.js, LuaJIT and npm ci --prefix tools/meowky-3d") from exc
+    clips = data["actions"]
+    if len(clips) != 6 or any(not c["name"].startswith(f"M{i:02} ") or c["ticks"] <= 0
+                               for i, c in enumerate(clips, 1)):
+        raise SyncError("Expected Mappy clips M01–M06 in order")
+    lines = ["-- Generated with mappy.glb by sync-assets.py.", "return {"]
+    for clip in clips:
+        lines.append(f'    {{ name = {lua_string(clip["name"])}, ticks = {clip["ticks"]} }},')
+    lines.append("}")
+    changed = write_if_changed(OUT / "mappy.glb", base64.b64decode(data["glb"], validate=True))
+    changed |= write_if_changed(OUT / "mappy_clips.lua", ("\n".join(lines) + "\n").encode())
+    return changed
+
+
 def build():
     image_paths = sorted(p for d in IMAGE_DIRS for p in (ASSETS / d).glob("*.png"))
     try:
@@ -194,6 +214,7 @@ def build():
     changed = write_if_changed(OUT / "atlas.png", png.getvalue())
     changed |= write_if_changed(OUT / "atlas_map.lua", ("\n".join(lines) + "\n").encode())
     changed |= write_if_changed(OUT / FONT.name, FONT.read_bytes())
+    changed |= build_mappy()
     n_sounds, sounds_changed = build_audio()
     data_changed = build_data()
     data_changed |= build_icons()

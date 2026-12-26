@@ -1,0 +1,29 @@
+#version 140
+in highp vec4 position;
+in mediump vec3 normal;
+in mediump vec4 color;
+in mediump vec4 bone_weights;
+in mediump vec4 bone_indices;
+out mediump vec3 lit;
+uniform vs_uniforms {
+    highp mat4 mvp;
+    highp vec4 placement;
+    highp vec4 animation_data;
+};
+#include "/builtins/materials/skinning.glsl"
+
+void main() {
+    mat4 skin = get_skin_matrix();
+    vec3 p = (skin * vec4(position.xyz, 1.0)).xyz;
+    gl_Position = mvp * vec4(placement.x + p.x * placement.z, placement.y - p.y, p.z, 1.0);
+
+    // Compensate for the non-uniform stretch of the limbs.
+    mat3 basis = mat3(skin);
+    mat3 cofactors = mat3(cross(basis[1], basis[2]), cross(basis[2], basis[0]), cross(basis[0], basis[1]));
+    vec3 n = normalize(cofactors * normal);
+    vec3 light = mix(vec3(0.35, 0.29, 0.35), vec3(0.46, 0.43, 0.43), 0.5 + n.y * 0.5);
+    light += vec3(0.65, 0.62, 0.57) * max(0.0, dot(n, normalize(vec3(-15, 25, 19))));
+    light += vec3(0.58, 0.66, 0.98) * max(0.0, dot(n, normalize(vec3(2, 4, -4))));
+    light += vec3(0.16, 0.12, 0.12) * max(0.0, dot(n, normalize(vec3(6, 1, 2))));
+    lit = color.rgb * light;
+}

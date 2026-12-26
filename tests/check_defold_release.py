@@ -11,6 +11,8 @@ TEST_MODULES = {
     "/mappy/support/json_out.luac", "/mappy/world/cat_side_script.luac",
 }
 REQUIRED = {
+    "/render/player.modelc", "/render/player.materialc", "/render/after_player.meshc",
+    "/generated/mappy_generated_0.animationsetc", "/generated/mappy.skeletonc", "/generated/mappy_clips.luac",
     "/render/neon.meshc", "/render/neon.materialc", "/generated/atlas.texturec",
     "/render/mappy.fontc", "/render/bg_text.goc", "/render/fg_text.goc", "/render/overlay_text.goc",
     "/main/main.collectionc", "/main/game.scriptc", "/main/game_loop.luac",

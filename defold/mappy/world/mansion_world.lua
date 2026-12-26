@@ -927,7 +927,7 @@ local kWallFoundationSrcY = 192
 local kWallFoundationH = 16
 local kWallTopH = 8
 
-function MansionWorld:emit_draw(out, include_hud)
+function MansionWorld:emit_draw(out, include_hud, caught_sec)
 	if include_hud == nil then
 		include_hud = true
 	end
@@ -1073,8 +1073,9 @@ function MansionWorld:emit_draw(out, include_hud)
 		tramp:emit_draw(out, cam, self.trampoline_task_on_ and not self:is_catch_settled())
 	end
 
+	local held = self.frozen_ or self.mappy_holds_one_step_
 	if self.mappy_only_sprites_ then
-		self.mappy_:emit_draw(out, cam)
+		self.mappy_:emit_draw(out, cam, held, caught_sec)
 	else
 		for _, cat in ipairs(self.cats_) do
 			if cat:draws_behind_items() then
@@ -1089,7 +1090,7 @@ function MansionWorld:emit_draw(out, include_hud)
 				cat:emit_draw(out, cam)
 			end
 		end
-		self.mappy_:emit_draw(out, cam)
+		self.mappy_:emit_draw(out, cam, held, caught_sec)
 		for _, cat in ipairs(self.cats_) do
 			if not cat:draws_behind_items() and not cat:is_surprised() then
 				cat:emit_draw(out, cam)

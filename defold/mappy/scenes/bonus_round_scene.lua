@@ -967,6 +967,18 @@ function BonusRoundScene:select_mappy_sprite()
 	return self.mappy_pose_
 end
 
+function BonusRoundScene:mappy_motion()
+	local held = self.phase_ ~= "bonus_playing" and self.phase_ ~= "bonus_goro_reveal"
+	if self.mappy_state_ == "on_floor" then
+		return 1, (self.goro_step_ - kLandingSteps) * kSimStepSec, held
+	elseif self.mappy_state_ == "leap_arc" or self.mappy_state_ == "wall_rebound" then
+		-- The leap onto the ledge runs on Goro's clock after the last balloon pops.
+		local step = self.goro_popped_ and self.goro_step_ or self.arc_step_
+		return 4, step * kSimStepSec, held
+	end
+	return 3, self.play_elapsed_sec_, held
+end
+
 function BonusRoundScene:drain_sfx(out)
 	event_queue.drain(self.pending_sfx_, out)
 end
@@ -1084,6 +1096,7 @@ function BonusRoundScene:collect_draw_commands(out)
 		cmd.rel_x = msx / kRefW
 		cmd.rel_y = Camera.to_rel_y(self.mappy_uy_)
 		cmd.flip_h = self.mappy_facing_right_
+		cmd.mappy_act, cmd.motion_sec, cmd.motion_held = self:mappy_motion()
 		push(out.sprites, cmd)
 	end
 

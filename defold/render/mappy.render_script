@@ -15,6 +15,8 @@ function init(self)
 	self.label_projection = vmath.matrix4_orthographic(0, REF_W, 0, REF_H, -1, 1)
 	self.bg_text = render.predicate({ "bg_text" })
 	self.actors = render.predicate({ "actors" })
+	self.player = render.predicate({ "player" })
+	self.after_player = render.predicate({ "after_player" })
 	self.neon = render.predicate({ "neon" })
 	self.fg_text = render.predicate({ "fg_text" })
 	self.overlay_text = render.predicate({ "overlay_text" })
@@ -64,6 +66,19 @@ local function neon(self)
 	render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
 end
 
+-- Each model layer has independent depth. A door behind the player
+-- must never hide part of the player, even when it swings towards us.
+local function models(self, predicate)
+	render.set_projection(self.model_proj)
+	render.set_depth_mask(true)
+	render.clear({[graphics.BUFFER_TYPE_DEPTH_BIT] = 1})
+	render.enable_state(graphics.STATE_DEPTH_TEST)
+	render.draw(predicate)
+	render.disable_state(graphics.STATE_DEPTH_TEST)
+	render.set_depth_mask(false)
+	render.set_projection(self.projection)
+end
+
 function update(self)
 	render.set_depth_mask(false)
 	render.disable_state(graphics.STATE_DEPTH_TEST)
@@ -80,19 +95,16 @@ function update(self)
 	render.enable_state(graphics.STATE_BLEND)
 	render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
 	render.draw(self.drawlist_pred)
-	-- Only the models use depth. Actors and labels retain their draw-list order.
-	render.set_projection(self.model_proj)
-	render.set_depth_mask(true)
-	render.clear({[graphics.BUFFER_TYPE_DEPTH_BIT] = 1})
-	render.enable_state(graphics.STATE_DEPTH_TEST)
-	render.draw(self.doors)
-	render.disable_state(graphics.STATE_DEPTH_TEST)
-	render.set_depth_mask(false)
+	models(self, self.doors)
 	-- The cast and their names are behind the curtain. The heading and
 	-- score stay in the foreground even when the sign wraps from the top.
 	labels(self, self.bg_text)
 	if shown.neon == "back" then neon(self) end
 	render.draw(self.actors)
+	if shown.player then
+		models(self, self.player)
+		render.draw(self.after_player)
+	end
 	if shown.neon == "front" then neon(self) end
 	labels(self, self.fg_text)
 	render.disable_state(graphics.STATE_BLEND)

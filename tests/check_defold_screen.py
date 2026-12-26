@@ -65,6 +65,20 @@ def capture(size, case=CASE, step=STEP, pause=None):
     return np.asarray(shot, dtype=float) / 255
 
 
+def check_mappy_hold():
+    # D041: on the last step of M06, a cursor of exactly 1 used to restore
+    # the bind pose. Compare just the player, as the lives counter changes.
+    def player(step):
+        return capture((W, H), "round8", step)[240:256, 151:167]
+
+    resting = player(1880)
+    if not np.array_equal(resting, player(1947)) or np.array_equal(resting, player(1948)):
+        print("[FAIL] M06 must hold the fainted pose until Mappy disappears")
+        return 1
+    print("[ok] M06 holds through the last visible step before respawn")
+    return 0
+
+
 def check_neon():
     title = capture((W, H), None, 600)
     # A blue falloff above and below the yellow P. The outer samples catch
@@ -148,6 +162,7 @@ def main():
     if error > TOLERANCE:
         print(f"[FAIL] pause overlay at 3x: largest error {error:.1f}")
         failures += 1
+    failures += check_mappy_hold()
     failures += check_neon()
     failures += check_sign_curtain()
     if failures:

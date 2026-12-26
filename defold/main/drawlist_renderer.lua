@@ -2,6 +2,7 @@
 -- Both use the same 224x288 picture before the final monitor pass.
 local numeric = require "mappy.support.numeric"
 local atlas = require "generated.atlas_map"
+local clips = require "generated.mappy_clips"
 
 local lround = numeric.lround
 local REF_W, REF_H = 224, 288
@@ -74,12 +75,13 @@ function Batch:upload()
 	end
 end
 
--- urls: the mesh components main, actors, neon and overlay, and rects, the full-picture pass of the overlay
--- rectangles (render/overlay_rects.material).
+-- Split the actor mesh around the player so each scene keeps its sprite order.
 function Renderer.new(urls)
 	local self = setmetatable({}, Renderer)
 	self.batches = { main = Batch.new(urls.main), actors = Batch.new(urls.actors),
-		neon = Batch.new(urls.neon), overlay = Batch.new(urls.overlay) }
+		neon = Batch.new(urls.neon), overlay = Batch.new(urls.overlay),
+		after_player = Batch.new(urls.after_player) }
+	self.player = { url = urls.player }
 	self.door_pools = { b = {}, d = {} }
 	self.rects_url = urls.rects
 	self.rect_count = -1
@@ -199,10 +201,49 @@ local function motion_cell(self, img, cmd)
 	return index % cols * cmd.frame_w, math.floor(index / cols) * img.frame_h
 end
 
+-- Drive the model with the same clock as the simulation. A zero playback
+-- rate keeps the exact pose on pause, seeks and repeated display refreshes.
+local function draw_player(self, cmd)
+	local player, act = self.player, cmd.mappy_act
+	local clip = clips[act]
+	local t = cmd.motion_sec
+	if not cmd.motion_held then
+		self.interpolating = true
+		t = t + self.motion_offset
+	end
+	local cursor = math.max(0, t) / (clip.ticks * constants.kSimStepSec)
+	-- At exactly 1 Defold ends a one-shot and restores the bind pose.
+	-- Stay just inside the clip until the simulation changes actions.
+	if act <= 3 then cursor = cursor % 1 else cursor = math.min(cursor, 0.99999) end
+	if player.act ~= act then
+		model.play_anim(player.url, clip.name, go.PLAYBACK_ONCE_FORWARD, { playback_rate = 0, offset = cursor })
+		player.act, player.cursor = act, cursor
+	elseif player.cursor ~= cursor then
+		go.set(player.url, "cursor", cursor)
+		player.cursor = cursor
+	end
+	local x, y = lround(cmd.rel_x * REF_W) + 8, lround(cmd.rel_y * REF_H) + 16
+	-- The supine pose has three pixels of padding under its back in Act Lab.
+	if act == 6 then y = y + 3 end
+	local dir = cmd.flip_h and -1 or 1
+	if player.x ~= x or player.y ~= y or player.dir ~= dir then
+		go.set(player.url, "placement", vmath.vector4(x, y, dir, 0))
+		player.x, player.y, player.dir = x, y, dir
+	end
+	Renderer.shown.player = true
+	self.cur = self.batches.after_player
+end
+
+-- The catcher stops on top of Mappy for the first part of M06. Keep the
+-- reaction visible without changing the simulation or the order of signs.
+local catchers = { ["sprites/goro"] = true, ["sprites/meowky"] = true, ["sprites/gosenzo"] = true }
+
 function Renderer:images(cmds)
 	for _, cmd in ipairs(cmds) do
 		local img = atlas.images[cmd.image]
-		if cmd.image == "ui/mappy_logo" then
+		if cmd.mappy_act then
+			draw_player(self, cmd)
+		elseif cmd.image == "ui/mappy_logo" then
 			local previous = self.cur
 			self.cur = self.batches.neon
 			neon_sign(self, cmd, img)
@@ -233,8 +274,13 @@ function Renderer:images(cmds)
 			local y0 = lround(cmd.rel_y * REF_H)
 			local x1 = lround((cmd.rel_x + rel_w) * REF_W)
 			local y1 = lround((cmd.rel_y + rel_h) * REF_H)
+			local layer = self.cur
+			if layer == self.batches.after_player and self.player.act == 6 and catchers[cmd.image] then
+				self.cur = self.batches.actors
+			end
 			self:quad(x0, y0, x1, y1, img.x + src_x, img.y + src_y, src_w, src_h,
 				cmd.flip_h, cmd.flip_v, 255, 255, 255, 255)
+			self.cur = layer
 		end
 	end
 end
@@ -458,6 +504,7 @@ end
 function Renderer:frame(draw, fraction)
 	self:begin()
 	Renderer.shown.neon = nil
+	Renderer.shown.player = false
 	self.interpolating = false
 	self.motion_offset = ((fraction or 1) - 1) * constants.kSimStepSec
 	self:images(draw.bg_images or {})

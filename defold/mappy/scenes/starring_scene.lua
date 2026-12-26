@@ -193,6 +193,10 @@ local function put_cast_sprite(out, image, frame_idx, ux_px, uy_px)
 	cmd.frame_w = 16
 	cmd.rel_x = ux_px / kRefW
 	cmd.rel_y = uy_px / kRefH
+	if image == "sprites/mappy" then
+		-- The cast portrait holds the high point of the sideways jump.
+		cmd.mappy_act, cmd.motion_sec, cmd.motion_held = 4, 10 * kSimStepSec, true
+	end
 	out.sprites[#out.sprites + 1] = cmd
 end
 

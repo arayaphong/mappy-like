@@ -12,9 +12,19 @@ vmath = { vector4 = function(...) return { ... } end }
 vmath.vector3 = vmath.vector4
 factory = { create = function(layer) return { layer = layer } end }
 msg = { url = function(_, id) return id end }
+model = {
+	play_anim = function(url, name, mode, opt)
+		assert(url == "player" and mode == go.PLAYBACK_ONCE_FORWARD and opt.playback_rate == 0)
+		meshes.player = meshes.player or {}
+		meshes.player.name, meshes.player.cursor = name, opt.offset
+		writes = writes + 1
+	end,
+}
 go = {
+	PLAYBACK_ONCE_FORWARD = 1,
 	get = function(url) return url end,
 	set = function(url, property, value)
+		if url == "player" then url = assert(meshes.player) end
 		if type(url) == "table" then
 			url[property] = value
 			writes = writes + 1
@@ -52,7 +62,8 @@ end }
 local Renderer = require "main.drawlist_renderer"
 local dc = require "mappy.core.draw_commands"
 local headless_runner = require "mappy.app.headless_runner"
-local URLS = { main = "main", actors = "actors", neon = "neon", overlay = "overlay", rects = "rects" }
+local URLS = { main = "main", actors = "actors", player = "player",
+	after_player = "after_player", neon = "neon", overlay = "overlay", rects = "rects" }
 
 local function draw(renderer, into, list, fraction)
 	meshes, writes, sends = into, 0, 0
@@ -72,8 +83,14 @@ end
 local pictures, all_writes, new_writes = 0, 0, 0
 local function check(renderer, kept, list, what)
 	all_writes = all_writes + draw(renderer, kept, list)
+	local player_visible = Renderer.shown.player
 	local fresh, own = Renderer.new(URLS), {}
 	new_writes = new_writes + draw(fresh, own, list)
+	assert(player_visible == Renderer.shown.player, what .. ": player visibility")
+	if player_visible then
+		assert(kept.player.name == own.player.name and kept.player.cursor == own.player.cursor, what .. ": player pose")
+		assert(table.concat(kept.player.placement, " ") == table.concat(own.player.placement, " "), what .. ": player placement")
+	end
 	for name, batch in pairs(renderer.batches) do
 		assert(batch.count == fresh.batches[name].count, what .. ": number of quads")
 		assert(visible(kept[name], batch.count) == visible(own[name], batch.count), what .. ": mesh " .. name)
@@ -491,6 +508,41 @@ local function check_title()
 end
 check_title()
 
+-- D041: preserve layer order, feet and facing while sampling the rig between game steps.
+local function check_player()
+	local clips = require "generated.mappy_clips"
+	local dt = require("mappy.core.constants").kSimStepSec
+	local r, mesh = Renderer.new(URLS), {}
+	local list = dc.frame_draw_list()
+	local score = { image = "sprites/score_1000", rel_x = 0, rel_y = 0 }
+	local actor = { image = "sprites/mappy", mappy_act = 2, motion_sec = dt, rel_x = 42 / 224, rel_y = 80 / 288 }
+	list.sprites = { score, actor, score }
+	draw(r, mesh, list, 0.5)
+	assert(Renderer.shown.player and r.batches.actors.count == 6 and r.batches.after_player.count == 6)
+	assert(mesh.player.name == clips[2].name and math.abs(mesh.player.cursor - 0.5 / clips[2].ticks) < 1e-8)
+	local pos = mesh.player.placement
+	assert(pos[1] == 50 and pos[2] == 96 and pos[3] == 1 and r.interpolating)
+	actor.motion_sec, actor.flip_h = (clips[2].ticks + 1) * dt, true
+	draw(r, mesh, list, 1)
+	assert(mesh.player.placement[3] == -1 and math.abs(mesh.player.cursor - 1 / clips[2].ticks) < 1e-8)
+	actor.mappy_act, actor.motion_sec, actor.motion_held = 6, 10 * dt, true
+	draw(r, mesh, list, 0)
+	assert(mesh.player.name == clips[6].name and not r.interpolating)
+	assert(draw(r, mesh, list, 1) == 0, "held pose changed")
+	assert(mesh.player.placement[2] == 99, "M06 rests on the floor")
+	local cat = { image = "sprites/meowky", frame_w = 16, rel_x = 0, rel_y = 0 }
+	list.sprites = { score, actor, cat, score }
+	draw(r, mesh, list, 1)
+	assert(r.batches.actors.count == 12 and r.batches.after_player.count == 6, "catcher obscures M06")
+	actor.motion_sec = (clips[6].ticks + 1) * dt
+	draw(r, mesh, list, 1)
+	assert(mesh.player.cursor > 0.9999 and mesh.player.cursor < 1, "hold the final pose without ending playback")
+	list.sprites = { score }
+	draw(r, mesh, list, 1)
+	assert(not Renderer.shown.player and r.batches.after_player.count == 0)
+end
+check_player()
+
 local PauseMenu = require("mappy.app.pause_menu").PauseMenu
 local renderer, kept = Renderer.new(URLS), {}
 local list = dc.reusable_draw_list()
@@ -517,7 +569,7 @@ for _, run in ipairs({ { round = 1, last = 5900 }, { round = 1, scene = "play", 
 end
 renderer:send_again()
 local _, sent = draw(renderer, kept, dc.frame_draw_list())
-assert(sent == 4, "send_again sends all meshes")
+assert(sent == 5, "send_again sends all meshes")
 assert(all_writes < new_writes / 3, "far fewer values are written than drawing everything anew")
 print(string.format("ok: %d pictures reach the engine as if drawn anew, with %.0f%% of the writes", pictures,
 	100 * all_writes / new_writes))

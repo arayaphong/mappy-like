@@ -95,6 +95,9 @@ function StoryIntroScene:collect_draw_commands(out)
 			cmd.frame_w = 16
 			cmd.rel_x = ux / kRefW
 			cmd.rel_y = 240.0 / kRefH
+			if sheet == "sprites/mappy" then
+				cmd.mappy_act, cmd.motion_sec, cmd.motion_held = 2, max(0, walk_sec), false
+			end
 			out.sprites[#out.sprites + 1] = cmd
 		end
 		emit_walker("sprites/mappy", 201.0 - walk_sec * kFastSpeedPxPerSec)

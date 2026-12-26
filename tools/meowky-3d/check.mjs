@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 import {Vector3} from 'three'
 import {loadRig} from './rig.mjs'
-import {tailRadius} from './model.mjs'
+import {tailRadius,labTailRadius} from './model.mjs'
 
 const defold=process.argv.includes('--defold')
 const file=defold ? 'defold/generated/meowky.glb' : 'build/web-preview/meowky/meowky.glb'
@@ -14,6 +14,10 @@ const mesh=scene.getObjectByName('Meowky')
 assert(mesh.isSkinnedMesh && mesh.material.name==='MeowkyFur')
 const {position,skinIndex,skinWeight}=mesh.geometry.attributes
 const joints=mesh.skeleton.bones
+assert.equal(mesh.userData.design,defold ? undefined : 'A','Wrong Meowky model for target')
+for(const name of ['Eye-1','Eye1','Gaze-1','Gaze1','Mouth']){
+  assert.equal(joints.some(j=>j.name===name),defold,'Unexpected face rig for '+name)
+}
 const names=Array.from({length:position.count},(_,i)=>{
   const joint=skinWeight.getX(i)>=.5 ? skinIndex.getX(i) : skinIndex.getY(i)
   return joints[joint].name
@@ -21,6 +25,7 @@ const names=Array.from({length:position.count},(_,i)=>{
 const body=scene.getObjectByName('Body')
 const point=new Vector3(),epsilon=.001
 const tail=new Set(['Tail','Curl','Tip'])
+const tailHeight=2*(defold ? tailRadius : labTailRadius)
 const secondsPerTick=defold ? 2/30 : stepMs/1000
 assert.deepEqual(animations.map(a=>a.name),['MK01 Walk','MK02 Float','MK03 Leap','MK04 Knockdown'])
 for(const [id,clip] of animations.entries()){
@@ -39,15 +44,24 @@ for(const [id,clip] of animations.entries()){
     visible++
     scene.updateMatrixWorld(true)
     const contact=down && new Set(['Body','Head',...tail])
+    let farFootBottom=Infinity,nearFootTop=-Infinity
     for(let i=0;i<names.length;i++){
       mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld)
       assert(Math.abs(point.x)<=8+epsilon && point.y>=-epsilon && point.y<=16+epsilon,
         clip.name+' outside 16x16 at tick '+tick+' on '+names[i])
       if(!down) continue
       if(point.y<=epsilon) contact.delete(names[i])
-      if(tail.has(names[i])) assert(point.y<=2*tailRadius+epsilon,'Tail lifted at tick '+tick)
+      if(tail.has(names[i])) assert(point.y<=tailHeight+epsilon,'Tail lifted at tick '+tick)
+      if(!defold){
+        if(names[i]==='Foot-1') farFootBottom=Math.min(farFootBottom,point.y)
+        if(names[i]==='Foot1') nearFootTop=Math.max(nearFootTop,point.y)
+      }
     }
     if(down) assert.equal(contact.size,0,'Missing floor contact at tick '+tick+' on '+[...contact])
+    if(down && !defold){
+      assert(nearFootTop>0 && farFootBottom<16 && farFootBottom>nearFootTop,
+        'MK04 feet should be visible at different heights at tick '+tick)
+    }
   }
   action.stop()
   assert(visible>0)

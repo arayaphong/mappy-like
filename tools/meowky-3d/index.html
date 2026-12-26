@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090f19">
-<title>Meowky · Mappy Model Lab</title>
+<title>Meowky แบบ A · Mappy Model Lab</title>
 <link rel="stylesheet" href="lab.css">
 <link rel="icon" href="data:,">
 <style>
@@ -14,7 +14,7 @@
 #acts button{padding-inline:12px}
 @media (max-width:850px){#acts button{padding-inline:1px;flex-direction:column;gap:3px}}
 @media (max-width:480px){#acts{display:grid;grid-template-columns:1fr 1fr}#acts button{flex-direction:row;gap:7px}}
-@media (max-width:440px){
+@media (max-width:540px){
   .settings{display:grid;grid-template-columns:1fr 1fr;row-gap:8px}
   #quality{grid-column:1/-1}
   #quality button{flex:1;white-space:nowrap}
@@ -25,7 +25,7 @@
 <main>
   <header>
     <a class="brand" href="../acts/#meowky-mk01" title="กลับไปที่ Act Lab"><i></i><b>MAPPY</b> MODEL LAB</a>
-    <a class="file" href="meowky.glb" download="Meowky.glb">
+    <a class="file" id="saveModel" href="meowky.glb?v=face-a" download="meowky.glb">
       <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg>
       ดาวน์โหลด GLB
     </a>
@@ -42,7 +42,7 @@
   <section class="studio" aria-label="เปรียบเทียบโมเดลกับสไปรต์">
     <div class="pair">
       <article class="modern">
-        <h2><span></span>โมเดล 3D</h2>
+        <h2><span></span>โมเดล 3D · แบบ A</h2>
         <canvas id="model" width="512" height="512" aria-label="ลากเพื่อหมุนเหมียวกี้สามมิติ"></canvas>
         <p id="error" role="alert" hidden>แสดงโมเดลไม่ได้ ลองเปิดในเบราว์เซอร์ที่รองรับ WebGL</p>
         <div class="hint"><svg viewBox="0 0 24 24"><path d="M4 13c-5-4 0-8 8-8s13 4 8 8M8 17H3v-5m13 5h5v-5M3 17l5-4m13 4-5-4"/></svg>ลากเหมียวกี้เพื่อหมุนดู</div>
@@ -58,6 +58,7 @@
         <button aria-pressed="true">คมชัด</button>
         <button aria-pressed="false" value="16x16">16 × 16</button>
         <button aria-pressed="false" value="33x32">33 × 32</button>
+        <button aria-pressed="false" value="64x64">64 × 64</button>
       </div>
       <button id="reset"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>คืนมุมเดิม</button>
       <div class="toggle" id="direction" role="group" aria-label="ทิศทาง">
@@ -83,5 +84,5 @@
 </main>
 <script id="data" type="application/json">/* DATA */</script>
 <script type="importmap">{"imports":{"three":"./three.module.min.js","three/addons/":"./"}}</script>
-<script type="module" src="preview.js"></script>
+<script type="module" src="preview.js?v=face-a"></script>
 </html>

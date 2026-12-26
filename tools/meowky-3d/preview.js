@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {createMeowky} from './renderer.js'
+import {createMeowky} from './renderer.js?v=face-a'
 
 const $=id=>document.getElementById(id)
 const source=JSON.parse($('data').textContent)
@@ -57,12 +57,16 @@ function setQuality(value){
   canvas.style.setProperty('--pixel-aspect',aspect)
   canvas.classList.toggle('pixel',!!resolution)
 }
+function updateLabLink(){
+  const size=resolution ? '&size='+resolution.join('x') : ''
+  $('lab').href='../acts/?view=glb'+size+'#meowky-mk0'+(active+1)
+}
 function select(i){
   pressed('acts',i)
   active=i
   elapsed=yaw=pitch=0
   $('note').textContent=notes[i]
-  $('lab').href='../acts/#meowky-mk0'+(i+1)
+  updateLabLink()
   history.replaceState(null,'','#mk0'+(i+1))
   last=performance.now()
   draw()
@@ -72,7 +76,7 @@ function restore(){
   select(match?Number(match[1])-1:0)
 }
 async function init(){
-  const [model]=await Promise.all([createMeowky(canvas,'meowky.glb'),sheet.decode()])
+  const [model]=await Promise.all([createMeowky(canvas,$('saveModel').href),sheet.decode()])
   drawModel=model
   buttons('acts').forEach((b,i)=>b.onclick=()=>select(i))
   const size=new URLSearchParams(location.search).get('size')
@@ -88,6 +92,7 @@ async function init(){
       if(id==='direction')right=!!i
       if(id==='quality'){
         setQuality(b.value)
+        updateLabLink()
         const url=new URL(location.href)
         if(b.value)url.searchParams.set('size',b.value)
         else url.searchParams.delete('size')

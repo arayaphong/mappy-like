@@ -25,7 +25,7 @@ local source directory), so this tool makes the derived files the Defold project
 The sources are checked against tests/masters/{assets,sounds}.sha256. Files are rewritten
 only when their contents change. tools/defold/build.sh runs this before every build.
 
-    python3 tools/defold/sync-assets.py [--quiet]
+    python3 tools/defold/sync-assets.py [--quiet] [--render-scale {1,2}] [--output-dir PATH]
 """
 
 import argparse
@@ -98,36 +98,38 @@ def write_if_changed(path, data):
     return True
 
 
-def apply_svg_art(images):
+def apply_svg_art(images, scale):
     # Render from the generator directly, never from stale local gallery files.
     try:
-        result = subprocess.run(["node", str(ROOT / "tools/house-svg/build.mjs"), "--atlas"],
+        result = subprocess.run(["node", str(ROOT / "tools/house-svg/build.mjs"), "--atlas",
+                                 "--render-scale", str(scale)],
                                 check=True, stdout=subprocess.PIPE)
     except (FileNotFoundError, subprocess.CalledProcessError) as exc:
         raise SyncError("Check Node.js and run npm ci --prefix tools/house-svg") from exc
     sheets = json.loads(result.stdout)
-    # Average the six samples per axis in premultiplied RGBA to preserve the halo.
+    # Average the 6x source in premultiplied RGBA to preserve the halo.
     sign = Image.open(io.BytesIO(base64.b64decode(sheets.pop("ui/neon", ""), validate=True))).convert("RGBA")
     if sign.size != (1344, 432) or not sign.getbbox():
         raise SyncError("Invalid or empty neon artwork")
-    images["ui/neon"] = sign.resize((224, 72), Image.Resampling.BOX)
+    images["ui/neon"] = sign.resize((224 * scale, 72 * scale), Image.Resampling.BOX)
 
     frames = sheets.pop("sprites/items", [])
-    items = Image.new("RGBA", (80, 16))
+    cell = 16 * scale
+    items = Image.new("RGBA", (5 * cell, cell))
     if len(frames) != 5 or items.size != images["sprites/items"].size:
         raise SyncError("Expected five 16x16 pickup frames")
     for index, data in enumerate(frames):
         frame = Image.open(io.BytesIO(base64.b64decode(data, validate=True))).convert("RGBA")
-        if frame.size != (16, 16) or not frame.getbbox():
+        if frame.size != (cell, cell) or not frame.getbbox():
             raise SyncError(f"Invalid or empty pickup SVG frame {index}")
-        items.paste(frame, (index * 16, 0))
+        items.paste(frame, (index * cell, 0))
     images["sprites/items"] = items
 
     # G06 carries a 3D placard. Only the two detached signs still use this strip.
     signs = Image.open(io.BytesIO(base64.b64decode(sheets.pop("sprites/goro_signs"), validate=True))).convert("RGBA")
-    if signs.size != (32, 16) or images["sprites/goro"].size != (208, 16):
+    if signs.size != (2 * cell, cell) or images["sprites/goro"].size != (13 * cell, cell):
         raise SyncError("Expected two 16x16 signs at the end of Goro's strip")
-    images["sprites/goro"].paste(signs, (11 * 16, 0))
+    images["sprites/goro"].paste(signs, (11 * cell, 0))
 
     original = {"door_normal", "door_power", "door_power_open"}
     required = {key.split("/")[1] for key in images if key.startswith("house/")} - original
@@ -172,7 +174,7 @@ def build_gosenzo():
     return changed
 
 
-def build():
+def build(render_scale=1):
     image_paths = sorted(p for d in IMAGE_DIRS for p in (ASSETS / d).glob("*.png"))
     try:
         media = runtime_assets.check()
@@ -186,23 +188,32 @@ def build():
     images = {p.relative_to(ASSETS).with_suffix("").as_posix(): Image.open(p).convert("RGBA")
               for p in image_paths if p != ASSETS / "house/trap_floor.png"}
 
-    apply_svg_art(images)
+    # Keep the original artwork (notably the boot test and namco logo) pixel-exact.
+    # Vector sheets replace their placeholders at the target resolution below.
+    def scaled(pair):
+        return pair[0] * render_scale, pair[1] * render_scale
+
+    if render_scale != 1:
+        images = {name: img.resize(scaled(img.size), Image.Resampling.NEAREST) for name, img in images.items()}
+    apply_svg_art(images, render_scale)
     import motion_svg
     try:
-        motion = motion_svg.render()
+        motion = motion_svg.render(render_scale)
     except (OSError, subprocess.CalledProcessError, ValueError) as exc:
         raise SyncError(f"Could not render SVG019–022: {exc}") from exc
     for name, (sheet, _, _) in motion.items():
         images[name] = sheet
-    pieces = {name: img.size for name, img in images.items()}
+    # Pack in game units. UV coordinates are normalized, so the same Lua map
+    # addresses both densities, including the animation strips and white texels.
+    pieces = {name: (img.width // render_scale, img.height // render_scale) for name, img in images.items()}
     pieces["@white"] = (4, 4)
     placed, height = pack(pieces)
 
-    atlas = Image.new("RGBA", (ATLAS_W, height), (0, 0, 0, 0))
+    atlas = Image.new("RGBA", scaled((ATLAS_W, height)), (0, 0, 0, 0))
     for name, img in images.items():
-        atlas.paste(img, placed[name])
+        atlas.paste(img, scaled(placed[name]))
     wx, wy = placed["@white"]
-    atlas.paste(Image.new("RGBA", (4, 4), (255, 255, 255, 255)), (wx, wy))
+    atlas.paste(Image.new("RGBA", scaled(pieces["@white"]), (255, 255, 255, 255)), scaled((wx, wy)))
     png = io.BytesIO()
     atlas.save(png, format="PNG", optimize=False, compress_level=9)
 
@@ -217,7 +228,7 @@ def build():
     ]
     for name in sorted(images):
         x, y = placed[name]
-        w, h = images[name].size
+        w, h = pieces[name]
         extra = ""
         if name in motion:
             _, count, period = motion[name]
@@ -226,6 +237,8 @@ def build():
                 extra = f", frames = {count}, period = {period}, frame_h = {h // rows}"
         lines.append(f"\t\t[{lua_string(name)}] = {{ x = {x}, y = {y}, w = {w}, h = {h}{extra} }},")
     lines.append("\t},")
+    if render_scale != 1:
+        lines.append(f"\trender_scale = {render_scale},")
     lines.append("}")
 
     changed = write_if_changed(OUT / "atlas.png", png.getvalue())
@@ -238,7 +251,7 @@ def build():
     n_sounds, sounds_changed = build_audio()
     data_changed = build_data()
     data_changed |= build_icons()
-    return len(images), n_sounds, (ATLAS_W, height), changed or sounds_changed or data_changed
+    return len(images), n_sounds, atlas.size, changed or sounds_changed or data_changed
 
 
 def build_gamepads():
@@ -376,12 +389,23 @@ def go_string(s):
 
 
 def main():
+    global OUT
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--quiet", action="store_true", help="print nothing unless something fails")
     ap.add_argument("--skip-gamepads", action="store_true", help="skip bob.jar for Lua-only tests")
+    ap.add_argument("--render-scale", type=int, choices=(1, 2), default=1,
+                    help="atlas texels per game unit (default: 1)")
+    ap.add_argument("--output-dir", type=Path, default=OUT,
+                    help="dedicated generated asset directory (default: defold/generated)")
     args = ap.parse_args()
+    # build_audio and build_data remove stale outputs. Never point that cleanup
+    # at the source assets or an unrelated audio/data collection by accident.
+    if args.output_dir != OUT and not (args.output_dir / "atlas_map.lua").is_file():
+        if any((args.output_dir / subdir).exists() for subdir in ("audio", "data")):
+            ap.error("--output-dir already contains audio or data outside a generated atlas")
+    OUT = args.output_dir
     try:
-        n_images, n_sounds, size, changed = build()
+        n_images, n_sounds, size, changed = build(args.render_scale)
         if not args.skip_gamepads:
             changed |= build_gamepads()
     except SyncError as exc:

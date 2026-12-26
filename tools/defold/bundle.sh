@@ -1,6 +1,6 @@
 #!/bin/bash
 # Bundle the Defold game into programs that run without the Defold tools:
-#   tools/defold/bundle.sh [PLATFORM...]     default: x86_64-linux x86_64-win32 x86_64-macos arm64-macos
+#   tools/defold/bundle.sh [--2x] [PLATFORM...]     default: x86_64-linux x86_64-win32 x86_64-macos arm64-macos
 # wasm-web makes the web version, and also mappy.html: the whole game in one page that runs by
 # opening it (tools/defold/web-page.py).
 # arm64-android makes an APK for phones and tablets (64-bit ARM), signed with a debug key that bob
@@ -17,14 +17,18 @@ if [ -z "$DEFOLD_JAVA" ] || [ ! -f "$DEFOLD_DIR/bob.jar" ]; then
     echo "Defold toolchain missing: run bash tools/defold/setup-defold.sh" >&2
     exit 2
 fi
-python3 "$ROOT/tools/defold/sync-assets.py" --quiet
+prepare_defold_project "$ROOT" "${1:-}"
+if [ "${1:-}" = --2x ]; then shift; fi
 platforms=("$@")
 [ ${#platforms[@]} -gt 0 ] || platforms=(x86_64-linux x86_64-win32 x86_64-macos arm64-macos)
-cd "$ROOT/defold"
+cd "$DEFOLD_PROJECT"
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 for platform in "${platforms[@]}"; do
-    out="$ROOT/build/defold-bundle/$platform"
+    case "$platform" in
+        ''|*/*|.|..|project) echo "Invalid bundle platform: $platform" >&2; exit 2 ;;
+    esac
+    out="$DEFOLD_BUNDLES/$platform"
     rm -rf "$out"
     mkdir -p "$out"
     # Bob names every Android build by the platform armv7-android; the architecture says which one.
@@ -45,5 +49,5 @@ for platform in "${platforms[@]}"; do
     fi
     python3 "$ROOT/tests/check_defold_release.py" "build/bundle-$platform/game.graph.json"
     echo "bundle: $platform -> ${out#"$ROOT"/}"
-    if [ "$platform" = wasm-web ]; then python3 "$ROOT/tools/defold/web-page.py"; fi
+    if [ "$platform" = wasm-web ]; then python3 "$ROOT/tools/defold/web-page.py" "$out/Mappy" "$out/mappy.html"; fi
 done

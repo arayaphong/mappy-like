@@ -116,7 +116,7 @@ def _frames(filename, count):
     return int(root.attrib["width"]), int(root.attrib["height"]), period, frames
 
 
-def render():
+def render(render_scale=1):
     """Return sprite name -> (RGBA sheet, frame count, period in seconds)."""
     batches = {key: _frames(*spec) for key, spec in SOURCES.items()}
     frames = [frame for _, _, _, group in batches.values() for frame in group]
@@ -129,17 +129,19 @@ def render():
     for key, (w, h, period, group) in batches.items():
         count = len(group)
         cols = min(COLUMNS, count)
-        sheet = Image.new("RGBA", (cols * w, ((count + cols - 1) // cols) * h))
+        # Both atlas densities use the same 4x source, with 4 or 2 samples per output axis.
+        fw, fh = w * render_scale, h * render_scale
+        sheet = Image.new("RGBA", (cols * fw, ((count + cols - 1) // cols) * fh))
         size = w * h * SCALE * SCALE * 4
         for i in range(count):
             # resvg returns premultiplied RGBA. Average before unpremultiplying to
             # retain the colour of fine strings and translucent wave edges.
             image = Image.frombytes("RGBa", (w * SCALE, h * SCALE), output[offset:offset + size])
             offset += size
-            image = image.resize((w, h), Image.Resampling.BOX).convert("RGBA")
+            image = image.resize((fw, fh), Image.Resampling.BOX).convert("RGBA")
             if not image.getbbox():
                 raise ValueError(f"{key}: empty frame {i}")
-            sheet.paste(image, (i % cols * w, i // cols * h))
+            sheet.paste(image, (i % cols * fw, i // cols * fh))
         results[key] = sheet, count, period
     if offset != len(output):
         raise ValueError("Unexpected size of resvg frame data")

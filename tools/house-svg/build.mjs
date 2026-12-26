@@ -209,6 +209,10 @@ save('bonus_stage',480,256,bonusStage());
 
 if (atlas) {
   const { Resvg } = await import('@resvg/resvg-js');
+  const option = process.argv.indexOf('--render-scale');
+  const scale = option < 0 ? 1 : Number(process.argv[option+1]);
+  if (scale !== 1 && scale !== 2) throw Error('Expected --render-scale 1 or 2');
+  const options = { font: { loadSystemFonts: false }, fitTo: { mode: 'zoom', value: scale } };
   // Keep the original atlas keys so Lua can use the same layouts and colour indices.
   for (const [key, file] of Object.entries({
     'sprites/item_scores': 'scores/SVG023-item_scores.svg',
@@ -226,16 +230,16 @@ if (atlas) {
     sheets[key] = readFileSync(new URL(file, import.meta.url));
   }
   for (const [name, svg] of Object.entries(sheets)) {
-    const image = new Resvg(svg, {font: {loadSystemFonts:false}}).render();
+    const image = new Resvg(svg, options).render();
     sheets[name] = image.asPng().toString('base64');
   }
   // Keep local SVG IDs isolated by rendering each pickup in its own document.
   const items = ['SVG013-radio', 'SVG014-tv', 'SVG015-computer', 'SVG016-painting', 'SVG017-safe'];
   sheets['sprites/items'] = items.map(name => {
     const source = readFileSync(new URL(`items/${name}.svg`, import.meta.url));
-    return new Resvg(source).render().asPng().toString('base64');
+    return new Resvg(source, options).render().asPng().toString('base64');
   });
-  // Rasterise the same lit artwork as the neon gallery, including both blurs.
+  // This SVG is already 6x. sync-assets averages it down to the target density.
   const { artwork } = await import('../logo-neon/art.mjs');
   sheets['ui/neon'] = new Resvg(artwork('a', true)).render().asPng().toString('base64');
   process.stdout.write(JSON.stringify(sheets));

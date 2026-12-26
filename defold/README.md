@@ -15,13 +15,15 @@ python3 tools/defold/progress.py      # สเต็ปที่ตรงแล�
 MAPPY_DEFOLD_LUAJIT=1 python3 tools/intent-check.py verify idle --program tools/defold/mappy-headless  # รันใน luajit ไม่ต้อง build
 python3 tests/check_defold_pause.py   # ตรวจลำดับคำสั่งของเมนูพัก
 python3 tests/check_defold_touch.py   # ปุ่มบนจอสัมผัสในหน้าต่างเกมจริง (ต้องมี xvfb-run)
-python3 tools/defold/still-diff.py --set  # ตรวจภาพนิ่ง 80 ภาพกับ SHA-256
+python3 tools/defold/still-diff.py --set  # ตรวจภาพนิ่ง 86 ภาพกับ SHA-256
 "$DEFOLD_DIR/dmengine" defold/build/default/game.projectc   # เล่นในหน้าต่าง
 make test-defold-allocations         # D018 ตรวจการจัดสรร 3 ฉากและตำแหน่งปุ่ม พร้อมทดสอบตัวตรวจ
 luajit -joff tests/defold_allocations.lua # วัดการจัดสรรหน่วยความจำ Lua ในลูปเกมที่จำลอง 120 Hz
 make test-defold                      # ด่านตรวจทั้งหมด (ราว 2–3 นาที)
+make test-defold-2x                   # บิลด์และตรวจรุ่นทดลอง 448×576 ด้วย xvfb-run และ ImageMagick
 tools/defold/bundle.sh                # เกมแบบรันเดี่ยวของ Linux, Windows, macOS ลง build/defold-bundle/
 tools/defold/bundle.sh wasm-web       # เกมบนเว็บ: เปิด build/defold-bundle/wasm-web/mappy.html ในเบราว์เซอร์ได้เลย
+tools/defold/bundle.sh --2x wasm-web  # รุ่นทดลองอยู่ที่ build/defold-2x/wasm-web/mappy.html
 tools/defold/bundle.sh arm64-android  # APK ของ Android: build/defold-bundle/arm64-android/Mappy/Mappy.apk
 ```
 
@@ -30,7 +32,8 @@ tools/defold/bundle.sh arm64-android  # APK ของ Android: build/defold-bund
 - `mappy/` ลอจิกของเกมเป็น Lua ล้วน แยกเป็น `core/`, `app/`, `scenes/`, `world/` และ `support/` ห้ามเรียก API ของเอนจินในส่วนนี้
 - `main/game.script` เป็นทางเข้าเกมสำหรับ editor และ Release ใช้ `main/game_loop.lua` ร่วมกับตัวทดสอบในหน้าต่าง เมื่อบิลด์ด้วย `tools/defold/bundle.sh` จะตรวจรายการทรัพยากรของ Bob ด้วย `tests/check_defold_release.py` ทุกแพลตฟอร์ม โดยเก็บฉากเปิดเครื่องและเดโมของเกมไว้
 - `tools/defold/build.sh` สร้าง collection กับ GUI สำหรับทดสอบใน `generated/` จากไฟล์จริงของเกม และเลือก `test/window.script` ผ่าน `window-test.settings` เฉพาะบิลด์ `build/default/` ตัวนี้รับ `mappy.args_file` สำหรับภาพนิ่งกับการจำลองสัมผัส ส่วน `main/headless.script` ใช้ `headless.settings` สำหรับ `build/headless/` ทั้งสองเรียกตัวรันรีเพลย์ได้ และใช้ `test/fixtures.lua` เมื่อต้องจัดสถานะเกมตามเคส
-- `render/` render script วาด draw list ลง render target 224×288 แล้วขยายแบบ letterbox สี่เหลี่ยมของ overlay ผสมสีด้วย shader (`overlay_rects.fp`) ให้ตรงกับ SDL
+- `render/` วาดเกมทั้งฉากรวมข้อความลงภาพ 224×288 แล้วขยายแบบ letterbox สี่เหลี่ยมของเมนูพักผสมสีด้วย shader (`overlay_rects.fp`)
+- รุ่นทดลอง D049 ใช้ `--2x` เพื่อวาดลงภาพ 448×576 และสร้างแอตลาสจาก SVG ที่ความละเอียดสองเท่าใน `build/defold-2x/project/` แยกจากรุ่นปกติกับ Editor พิกัดเกมและตำแหน่งปุ่มคงเดิม ทั้งสองรุ่นใส่สแกนไลน์ในขั้นสุดท้ายเมื่อพื้นที่ภาพกว้างตั้งแต่ 672 พิกเซล รุ่น 2× ใช้การกรองแบบเชิงเส้นเมื่อแสดงในพื้นที่แคบกว่านั้น
 - ข้อมูลเกม (`assets/data/*.tsv`) ถูกคัดลอกลง `generated/data/` และรวมลงผล build ด้วย `custom_resources` ลอจิกเปิดไฟล์ผ่าน `mappy/support/files.lua` (เกมอ่านด้วย `sys.load_resource` ตัวรันทดสอบอ่านจากดิสก์)
 - ปุ่มตายตัวอยู่ในตาราง `BINDINGS` ของ `main/controls.lua` (จอย: D-pad/ก้านซ้าย เดินและเลื่อนเมนู, A ประตู, Start) ไม่อ่าน `joystick.ini` อนาคตจะมีเมนู option ตั้งปุ่มในเกม
 - จอยบน Linux ที่รองรับการสั่นจะสั่น 115 ms เมื่อผู้เล่นเด้งแทรมโปลีน แทรมโปลีนขาด หรือโดนประตูฟาด ไม่สั่นตอนเดโม และหยุดเมื่อเปิด Pause หรือสลับไปหน้าต่างอื่น [gamepad_rumble.lua](main/gamepad_rumble.lua) ใช้ SDL2 ≥ 2.0.18 เฉพาะมอเตอร์ ถ้าไม่มีไลบรารีก็ยังใช้ปุ่มผ่าน Defold ได้ตามเดิม

@@ -1069,3 +1069,27 @@ divergences:
       ตรวจทั้งหน้าและสันเหรียญ ลำดับการซ้อนเมื่อจับแมปปี้ และการคงมุมเมื่อหยุดเวลา
       เพิ่มภาพจากรีเพลย์ไล่จับเพราะภาพก่อน D048 ยังไม่มีโกเซ็นโซ่
       ใช้ SVG ตามแบบ G06 เฉพาะป้าย 1,000 ที่ต้องวาดแยกจากโมเดล ตรวจทั้งสองช่องใน tests/check_defold_house.py
+
+  - id: D049
+    date: 2026-12-26
+    title: ทดลองวาดเกมที่ 448×576 ด้วยตัวเลือก --2x
+    why: เพิ่มรายละเอียดของตัวละครสามมิติและภาพเวกเตอร์ในพื้นที่เท่าเดิม โดยคงพิกัดเกม 224×288 และระยะสแกนไลน์
+    files:
+      - tools/defold/build.sh
+      - tools/defold/bundle.sh
+      - tools/defold/env.sh
+      - tools/defold/sync-assets.py
+      - tools/defold/motion_svg.py
+      - tools/house-svg/build.mjs
+      - defold/main/drawlist_renderer.lua
+      - defold/render/mappy.render_script
+      - defold/render/drawlist.vp
+      - defold/render/drawlist.fp
+      - defold/render/upscale.vp
+      - defold/render/upscale.fp
+      - defold/render/overlay_rects.fp
+      - defold/render/screen.fp
+    test: tests/check_defold_2x.py
+    other: >-
+      สร้างแอตลาสและบิลด์ทดสอบแยกใน build/defold-2x/ ค่าเริ่มต้นยังเป็น 1×
+      ตรวจรายละเอียดของตัวละครทั้งสี่และภาพ SVG รวมถึงการย่อภาพ การใส่สแกนไลน์ และเมนูพักด้วย make test-defold-2x

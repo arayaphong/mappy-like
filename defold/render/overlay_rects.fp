@@ -5,7 +5,7 @@
 // rectangles (up to 16, in draw order) come as constants from main/drawlist_renderer.lua.
 //   rects[i]  = x0, y0, x1, y1 in picture pixels (top-left origin, x1/y1 excluded)
 //   colors[i] = r, g, b, a (0..255);  count.x = number of rectangles
-varying mediump vec2 var_texcoord0;
+varying highp vec2 var_texcoord0;
 
 uniform highp sampler2D texture0;
 uniform highp vec4 rects[16];
@@ -15,8 +15,9 @@ uniform highp vec4 count;
 void main()
 {
     highp vec2 size = vec2(224.0, 288.0);
-    highp vec2 p = vec2(floor(gl_FragCoord.x), size.y - 1.0 - floor(gl_FragCoord.y));
-    highp vec3 v = floor(texture2D(texture0, gl_FragCoord.xy / size).rgb * 255.0 + 0.5);
+    // Rectangles are in logical units, while the source can be 1x or 2x.
+    highp vec2 p = floor(vec2(var_texcoord0.x, 1.0 - var_texcoord0.y) * size);
+    highp vec3 v = floor(texture2D(texture0, var_texcoord0).rgb * 255.0 + 0.5);
     for (int i = 0; i < 16; ++i) {
         if (float(i) < count.x) {
             highp vec4 r = rects[i];

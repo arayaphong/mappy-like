@@ -34,27 +34,32 @@ DEPTH, GAIN = 0.75, 1.4
 
 def at(picture, x, y):
     """The picture between its pixels, x and y counted from the centre of pixel 0."""
-    x, y = np.clip(x, 0, W - 1), np.clip(y, 0, H - 1)
+    ph, pw = picture.shape[:2]
+    x, y = np.clip(x, 0, pw - 1), np.clip(y, 0, ph - 1)
     x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
     fx, fy = (x - x0)[None, :, None], (y - y0)[:, None, None]
-    x1, y1 = np.minimum(x0 + 1, W - 1), np.minimum(y0 + 1, H - 1)
+    x1, y1 = np.minimum(x0 + 1, pw - 1), np.minimum(y0 + 1, ph - 1)
     top = picture[y0][:, x0] * (1 - fx) + picture[y0][:, x1] * fx
     low = picture[y1][:, x0] * (1 - fx) + picture[y1][:, x1] * fx
     return top * (1 - fy) + low * fy
 
 
 def expected(picture, w, h, lines):
-    x, y = (np.arange(w) + 0.5) * W / w, (np.arange(h) + 0.5) * H / h
+    ph, pw = picture.shape[:2]
+    x, y = (np.arange(w) + 0.5) * pw / w, (np.arange(h) + 0.5) * ph / h
     if not lines:
+        if pw > W:
+            return at(picture, x - 0.5, y - 0.5)
         return picture[np.floor(y).astype(int)][:, np.floor(x).astype(int)]
     sharp, soft = [], []
-    for place, scale in ((x, w / W), (y, h / H)):
+    for place, scale in ((x, w / pw), (y, h / ph)):
         left = np.floor(place - 0.5)
         part = place - 0.5 - left
         sharp.append(left + np.clip((part - 0.5) * scale + 0.5, 0, 1))
         soft.append(left + part * part * (3 - 2 * part))
     color = (at(picture, *sharp) + at(picture, *soft)) / 2
-    wave = np.sinc(W / w) * np.cos(2 * np.pi * x)
+    # The monitor keeps one period per logical column at either render density.
+    wave = np.sinc(W / w) * np.cos(2 * np.pi * x * (W / pw))
     line = 1 - DEPTH * (0.5 + 0.5 * wave)
     return np.minimum(color ** 2.2 * line[None, :, None] * GAIN, 1) ** (1 / 2.2)
 

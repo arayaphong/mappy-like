@@ -1,14 +1,14 @@
--- Draws the game's 224x288 picture into a render target of that size (nearest filtering, so every
--- pixel matches the reference picture), then scales it into the window, letterboxed
--- to preserve its aspect ratio. With the on-screen controls on, the picture
--- makes room for them (mappy/support/touch_layout.lua) and they are drawn beside it.
+-- Game coordinates and the monitor grid stay at 224x288. The trial build
+-- samples each unit twice per axis before fitting the picture to the window.
 
 local touch = require "main.touch"
 local shown = require("main.drawlist_renderer").shown
 
 local REF_W = 224
 local REF_H = 288
--- Window pixels per picture pixel from which the monitor lines are drawn (screen.fp).
+local SCALE = require("generated.atlas_map").render_scale or 1
+local TARGET_W, TARGET_H = REF_W * SCALE, REF_H * SCALE
+-- Window pixels per logical column needed to show the monitor lines.
 local LINES_FROM = 3
 
 function init(self)
@@ -34,8 +34,8 @@ function init(self)
 	self.screen_constants = render.constant_buffer()
 	local color_params = {
 		format = graphics.TEXTURE_FORMAT_RGBA,
-		width = REF_W,
-		height = REF_H,
+		width = TARGET_W,
+		height = TARGET_H,
 		min_filter = graphics.TEXTURE_FILTER_NEAREST,
 		mag_filter = graphics.TEXTURE_FILTER_NEAREST,
 		u_wrap = graphics.TEXTURE_WRAP_CLAMP_TO_EDGE,
@@ -48,12 +48,12 @@ function init(self)
 	self.meowky_proj = vmath.matrix4_orthographic(0, REF_W, REF_H, 0, -192, 32)
 	self.picture = render.render_target("picture", {
 		[graphics.BUFFER_TYPE_COLOR0_BIT] = color_params,
-		[graphics.BUFFER_TYPE_DEPTH_BIT] = {format = graphics.TEXTURE_FORMAT_DEPTH, width = REF_W, height = REF_H},
+		[graphics.BUFFER_TYPE_DEPTH_BIT] = {format = graphics.TEXTURE_FORMAT_DEPTH, width = TARGET_W, height = TARGET_H},
 	})
 	self.under = render.render_target("under", {
 		[graphics.BUFFER_TYPE_COLOR0_BIT] = color_params,
 	})
-	-- Top-left origin, y down, one unit per picture pixel.
+	-- Top-left origin, y down, in game coordinates.
 	self.projection = vmath.matrix4_orthographic(0, REF_W, REF_H, 0, -1, 1)
 	self.gui_pred = render.predicate({ "gui" })
 	self.black = vmath.vector4(0, 0, 0, 1)
@@ -97,7 +97,7 @@ function update(self)
 	-- 1. The picture, layer order = order of the quads in each draw-list mesh
 	-- (main/drawlist_renderer.lua says what goes on which mesh).
 	render.set_render_target(self.picture)
-	render.set_viewport(0, 0, REF_W, REF_H)
+	render.set_viewport(0, 0, TARGET_W, TARGET_H)
 	render.clear({ [graphics.BUFFER_TYPE_COLOR0_BIT] = self.black })
 	render.set_view(vmath.matrix4())
 	render.set_projection(self.projection)
@@ -177,17 +177,18 @@ function update(self)
 		render.disable_state(graphics.STATE_BLEND)
 	end
 
-	-- 3. The picture scaled into the window, with the monitor lines when there is room for
-	-- them (divergence D005), else with plain pixels.
+	-- 3. Keep the original scanline spacing. Use linear filtering to fit the
+	-- denser picture to narrow phones without losing entire rows or columns.
 	local x, y, w, h = touch.picture_rect(win_w, win_h)
 	render.set_viewport(x, win_h - y - h, w, h)
 	render.set_view(vmath.matrix4())
 	render.set_projection(vmath.matrix4())
 	render.enable_texture(0, self.picture, graphics.BUFFER_TYPE_COLOR0_BIT)
 	local wide = w / REF_W
-	if wide >= LINES_FROM then
+	if wide >= LINES_FROM or SCALE > 1 then
 		local half = math.pi / wide
-		self.screen_constants.scale = vmath.vector4(wide, h / REF_H, math.sin(half) / half, 0)
+		local lines = wide >= LINES_FROM and math.sin(half) / half or 0
+		self.screen_constants.scale = vmath.vector4(w / TARGET_W, h / TARGET_H, lines, SCALE)
 		render.draw(self.screen_pred, { constants = self.screen_constants })
 	else
 		render.draw(self.upscale_pred)

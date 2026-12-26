@@ -10,8 +10,8 @@ if [ -z "$DEFOLD_JAVA" ] || [ ! -f "$DEFOLD_DIR/bob.jar" ]; then
     echo "Defold toolchain missing: run bash tools/defold/setup.sh" >&2
     exit 2
 fi
-python3 "$ROOT/tools/defold/sync-assets.py" --quiet
-cd "$ROOT/defold"
+prepare_defold_project "$ROOT" "${1:-}"
+cd "$DEFOLD_PROJECT"
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 run_bob() {

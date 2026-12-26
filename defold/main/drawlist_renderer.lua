@@ -1,5 +1,5 @@
 -- Images use batched meshes. Defold labels sit between them in draw-list order.
--- Both use the same 224x288 picture before the final monitor pass.
+-- Both use the same 224x288 coordinates before the final monitor pass.
 local numeric = require "mappy.support.numeric"
 local atlas = require "generated.atlas_map"
 local mappy_clips = require "generated.mappy_clips"
@@ -9,6 +9,7 @@ local meowky_clips = require "generated.meowky_clips"
 local lround = numeric.lround
 local REF_W, REF_H = 224, 288
 local AW, AH = atlas.width, atlas.height
+local SCALE = atlas.render_scale or 1
 
 -- shown.rects: whether the last picture has overlay rectangles; mappy.render_script leaves out
 -- their passes otherwise.
@@ -477,7 +478,7 @@ function Renderer:doors(cmds, fraction)
 	end
 end
 
--- Trampolines: a 1 px column per x on a parabola (SdlRenderer::draw_trampolines).
+-- Trampolines use one column per target pixel, at the original thickness.
 local function eval_parabola(abs_dip)
 	local k1, k2 = 1.0 / 3.0, 2.0 / 3.0
 	if abs_dip <= 1e-6 then
@@ -501,7 +502,7 @@ end
 
 function Renderer:trampolines(cmds, fraction)
 	local white = atlas.white
-	local abs, max = math.abs, math.max
+	local abs = math.abs
 	for _, cmd in ipairs(cmds) do
 		local span_px = lround(cmd.rel_w * REF_W)
 		-- A flat strip has uniform colour. Keep every column while interpolating,
@@ -518,30 +519,30 @@ function Renderer:trampolines(cmds, fraction)
 				self.interpolating = true
 				y1, d1 = parabola(cmd.dip)
 			end
-			local half_w = 0.5 * span_px
-			local center = 0.5 * (span_px - 1)
+			local columns = span_px * SCALE
+			local half_w = 0.5 * columns
+			local center = 0.5 * (columns - 1)
+			local left = lround(cmd.rel_x * REF_W)
 			local c = cmd.color
-			for i = 0, span_px - 1 do
+			for i = 0, columns - 1 do
 				local u = abs((i - center) / half_w)
 				local curve = 1.0 - u * u
-				local dy_px = numeric.round(y0 + d * curve)
+				local dy_px = numeric.round((y0 + d * curve) * SCALE)
 				if y1 then
 					-- Match the original pixel positions exactly at both ends of the step.
-					dy_px = dy_px + (numeric.round(y1 + d1 * curve) - dy_px) * fraction
+					dy_px = dy_px + (numeric.round((y1 + d1 * curve) * SCALE) - dy_px) * fraction
 				end
 				local skip = false
 				if cmd.torn then
-					if i >= 2 and i < span_px - 2 then
+					if i >= 2 * SCALE and i < columns - 2 * SCALE then
 						skip = true
 					end
 					dy_px = 0.0
 				end
 				if not skip then
-					local x0 = lround((cmd.rel_x + i / REF_W) * REF_W)
-					local x1 = lround((cmd.rel_x + (i + 1) / REF_W) * REF_W)
-					-- Keep fractional motion in the geometry and use the full colour on one row.
-					local py = lround(cmd.rel_y * REF_H) + dy_px
-					self:quad(x0, py, max(x0 + 1, x1), py + 1, white.x, white.y, white.w, white.h,
+					local x0 = left + i / SCALE
+					local py = lround(cmd.rel_y * REF_H) + dy_px / SCALE
+					self:quad(x0, py, x0 + 1 / SCALE, py + 1, white.x, white.y, white.w, white.h,
 						false, false, c.r, c.g, c.b, 255)
 				end
 			end

@@ -68,20 +68,27 @@ function sculptEye({joint,oval,surface},head,s) {
   spot(.19,-.40,.078,.089,.085,0xb4eaff)
 }
 
-export function sculptFace(tools,body) {
-  const {joint,oval,tube,surface}=tools
+export function sculptFace(tools,body,features=originalFeatures) {
+  const {joint,surface}=tools
   const head=joint('Head',body,0,7.52,0)
   surface(44,28,(u,v)=>{
     const a=u*turn, y=sin(PI*(v-.5)), r=sqrt(Math.max(0,1-y*y))
     const p=vec(4.10*r*sin(a)*(1-.15*y),10.18+3.25*y,3.31*r*cos(a))
     return [head,p,grey,.72+.28*sin(PI*v*.74)]
   })
+  features(tools,head,s=>sculptEar(tools,head,s))
+  policeCap(tools,head)
+  return head
+}
+
+function originalFeatures(tools,head,ear) {
+  const {joint,oval,tube}=tools
   const mouth=joint('Mouth',head,0,8.38,3.02)
   oval(mouth,0x591934,[0,8.28,3.03],[.78,.57,.32],{cols:20,rows:14})
   oval(mouth,0xff6182,[.05,8.04,3.27],[.43,.22,.097],small)
   const teeth=joint('Teeth',head,0,8.39,3.08)
   for(const s of [-1,1]){
-    sculptEar(tools,head,s)
+    ear(s)
     sculptEye(tools,head,s)
     oval(head,0xe48caa,[s*2.72,9.40,2.46],[.62,.28,.14],{turn:[0,s*.53,0]})
     oval(head,ivory,[s*.86,9.07,3.15],[1.38,.72,1.04],
@@ -94,6 +101,4 @@ export function sculptFace(tools,body) {
   }
   oval(head,0xde6819,[0,9.49,4.10],[.69,.43,.48],{cols:22,rows:14,shade:.34})
   oval(head,0xffc471,[-.17,9.68,4.50],[.18,.079,.042],small)
-  policeCap(tools,head)
-  return head
 }

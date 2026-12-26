@@ -51,13 +51,13 @@ function limbs({joint,oval},body,s){
   oval(foot,0x612839,[s*1.36,.33,.47],[1.27,.33,1.71],{power:.58,cols:24,rows:12})
 }
 
-export function model(){
+export function model({features}={}){
   const tools=sculpture()
   const root=tools.joint('Base',null,0,0,0)
   const body=tools.joint('Body',root,0,8,0)
   uniform(tools,body)
   for(const s of side) limbs(tools,body,s)
-  const head=sculptFace(tools,body)
+  const head=sculptFace(tools,body,features)
   const extras=addExpressions(tools,head)
   // Extra shin segments let the knees fold without stretching the boot cuffs.
   for(const s of side){

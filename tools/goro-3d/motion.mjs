@@ -5,6 +5,7 @@ import {setGaze} from './model.mjs'
 
 const {PI,sin,cos,max}=Math, turn=2*PI
 const names=['G01 Sit','G02 Walk','G03 Float','G04 Leap','G05 Door hit','G06 Surprise']
+const walkCycles=5
 
 // Solve in body space. The foot and mitten keep their shape as a limb
 // reaches towards its target. A paw holding the sign shares its pivot.
@@ -15,37 +16,43 @@ function reach(start,end,side,x,y,z,length) {
   start.quaternion.setFromUnitVectors(vec(side,0,0),delta.normalize())
 }
 
-// The source faces the viewer and travels left. The lab mirrors the
-// whole rig for rightward travel. Keep the stance foot fixed in world
-// space by undoing round one's one-pixel-per-tick scroll in this loop.
-function sidestep(b,t) {
-  const period=8, travel=8
-  const weight=cos(turn*(t-1)/period)
+// The six beats are close, reach, plant, lift, draw in and settle.
+// Each foot lands one stride further left in world space. In the centered
+// preview the ground moves right one pixel per tick, even during a plant.
+function sidestep(b,t,n) {
+  const stride=n/walkCycles
+  const phase=(t/n*walkCycles)%1
+  const beat=phase*6
+  const weight=sin(turn*phase)
   const body=b.Body
-  body.position.x=.49*weight
-  b.Head.rotation.z=-.021*weight
-  b.Scarf.rotation.z=-.046*weight
-  b.Tail.rotation.y=.59+.09*weight
-  b.Curl.rotation.z=.095*sin(turn*t/period)
+  body.position.x=.27*weight
+  const rise=.12+.07*weight**2
+  body.position.y+=rise
+  b.Head.rotation.z=-.017*weight
+  b.Scarf.rotation.z=-.042*weight
+  b.Tail.rotation.y=.39+.06*weight
+  b.Curl.rotation.z=.09*sin(turn*phase-.5)
   b.Mouth.scale.set(.69,.87,1)
 
   for(const s of [-1,1]){
-    // Frame 0 lifts the leading foot, frame 2 brings the other foot in.
-    // The two short intervals of double support transfer the weight.
-    const peak=s<0 ? 1 : 5
-    const phase=(t-peak+1.5+period)%period
-    const u=Math.min(1,phase/3)
-    const lift=sin(PI*u)
-    const advance=u*u*(3-2*u)
-    const x=s*3.72+travel*((phase-1.5)/period+.5-advance)
+    // Leave a moment with both soles flat at the open and closed stances.
+    const u=Math.min(1,max(0,s<0 ? beat/2.5 : (beat-3)/2.75))
+    // Reach out early, then linger on the other side before drawing in.
+    const skew=s*u*(1-u)
+    const v=u-.75*skew
+    const advance=v*v*(3-2*v)
+    const lift=sin(PI*(u+.27*skew))**2
+    const reachX=1.56+s*(stride*(phase-advance)-body.position.x)
     const foot=b['Foot'+s]
-    reach(b['Leg'+s],foot,s,s*(x-body.position.x),1.09+1.85*lift,2.00,2.23)
-    // Roll the sole into view without advancing the ankle towards the camera.
-    foot.rotation.x=PI/2-.91*lift
+    reach(b['Leg'+s],foot,s,reachX,1.09+1.50*lift-rise,2,2.23)
+    // Open the pads and angle the toes out while the ankle stays in plane.
+    foot.rotation.z=-s*.36*lift
+    foot.rotateX(PI/2-1.12*lift)
+    foot.rotateY(s*.08*lift)
     const hand=b['Hand'+s]
-    reach(b['Arm'+s],hand,s,5.53+.50*lift,5.53-s*1.38*weight,1.02,2.9)
-    hand.rotation.z=s*(.25+.25*lift)
-    b['Ear'+s].rotation.z=-.035*weight
+    reach(b['Arm'+s],hand,s,4.02+1.68*lift,4.40+2.06*lift,1.92-.60*lift,2.9)
+    hand.rotation.z=s*(.23+.24*lift)
+    b['Ear'+s].rotation.z=-.030*weight
   }
 }
 
@@ -57,7 +64,7 @@ function pose(b,id,t,n) {
   const body=b.Body
   setGaze(b,walk)
   if (!sign) b.Sign.scale.setScalar(.00001)
-  if (walk) return sidestep(b,t)
+  if (walk) return sidestep(b,t,n)
   if (sit || sign) {
     body.position.y=3.84
     b.Head.position.y+=.095*breath
@@ -133,7 +140,7 @@ function pose(b,id,t,n) {
 
 export function clips(mesh,sequences,stepMs) {
   const ticks=goroSteps(sequences)
-  const samples=[48,96,32,42,80,40]
+  const samples=[48,48*walkCycles,32,42,80,40]
   return bakeClips(mesh,stepMs,names.map((name,i)=>({
     name,ticks:ticks[i],samples:samples[i],recovery:i===4?sequences[i]:null
   })),pose,{startPosed:true})

@@ -101,7 +101,7 @@ function airborne(b,id,t,n){
   }
 }
 
-export function clips(mesh,sequences,stepMs){
+export function clips(mesh,sequences,stepMs,knockout=caught){
   const ticks=mappySteps(sequences)
   const beats=deathBeats(sequences[5])
   const samples=[96,96,48,42,30,ticks[5]*2]
@@ -109,6 +109,6 @@ export function clips(mesh,sequences,stepMs){
     (b,id,t,n)=>{
       if(id<2) floor(b,t,id===0)
       else if(id<5) airborne(b,id,t,n)
-      else caught(b,t,beats,reach)
+      else knockout(b,t,beats,reach)
     },{startPosed:true})
 }

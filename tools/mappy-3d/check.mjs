@@ -25,6 +25,11 @@ assert.equal(get('Baton').parent,get('Hand-1'))
 // the ankle pivot in flight, even when the leg stretches to a full split.
 const tips=new Map()
 const {position,skinIndex}=mesh.geometry.attributes
+const joints=mesh.skeleton.bones
+const jointIndex=name=>joints.indexOf(get(name))
+const hips=jointIndex('Coat')
+const feet=[-1,1].map(s=>jointIndex('Boot'+s))
+const palms=[-1,1].map(s=>jointIndex('Hand'+s))
 for(const s of [-1,1]){
   const bone=mesh.skeleton.bones.indexOf(get('Leg'+s))
   for(let j=0;j<position.count;j++){
@@ -46,15 +51,22 @@ for(const [id,clip] of animations.entries()){
   let lastPose, previousKick=0
   const kicks=[]
   const planted=new Map()
-  for(let i=0;i<ticks[id];i++){
-    const t=i+.5, at=code+' tick '+i
+  const seated=id===5 && !defold
+  const bottom=new Float64Array(joints.length)
+  for(let i=0;i<ticks[id];i+=seated ? .25 : 1){
+    const t=seated ? i : i+.5, at=code+' tick '+t
     action.time=clip.duration*(t/ticks[id])
     mixer.update(0)
     scene.updateMatrixWorld(true)
+    if(seated)bottom.fill(Infinity)
     let floor=Infinity,top=-Infinity
     for(let j=0;j<mesh.geometry.attributes.position.count;j++){
       mesh.getVertexPosition(j,point).applyMatrix4(mesh.matrixWorld)
       assert(Math.abs(point.x)<=8+eps,at+' width')
+      if(seated){
+        const bone=skinIndex.getX(j)
+        bottom[bone]=Math.min(bottom[bone],point.y)
+      }
       floor=Math.min(floor,point.y)
       top=Math.max(top,point.y)
     }
@@ -89,11 +101,42 @@ for(const [id,clip] of animations.entries()){
         else planted.set(s,foot.x-t)
       }
     }
-    if(id===5){
-      if(defold){
-        assert(floor>=3-eps,at+' below floor after placement')
-        if(i>=still) assert(floor<3.5,at+' floating at rest')
+    if(seated){
+      assert(facing.z>.93,at+' facing front')
+      if(t<=25)for(const foot of feet)close(bottom[foot],0,at+' standing')
+      if(t>=41){
+        // A different vertex of the rounded seat can touch down between two
+        // rotation keys. Allow 0.01 of a 4x pixel between keys during kicks.
+        const interpolated=t%0.5!==0 && t<still-2
+        assert(Math.abs(bottom[hips])<(interpolated ? .01/4 : eps),at+' seated')
       }
+      if(t>=41 && t<=160){
+        const [left,right]=feet.map(idx=>bottom[idx])
+        close(Math.min(left,right),0,at+' supporting boot')
+        const kick=left>1.5 ? -1 : right>1.5 ? 1 : 0
+        // The first kick rises from the landing at a different rate.
+        // Measure the actual peak rather than the threshold crossing.
+        if(kick && kick!==previousKick){
+          const last=kicks.at(-1)
+          assert.equal(kick,last ? -last.side : -1,at+' alternate kicks')
+          kicks.push({side:kick,time:t,height:Math.max(left,right)})
+        }else if(kick && Math.max(left,right)>kicks.at(-1).height){
+          Object.assign(kicks.at(-1),{time:t,height:Math.max(left,right)})
+        }
+        previousKick=kick
+      }
+      for(const s of [-1,1]){
+        if(t<37)assert(get('Pinpoint'+s).scale.x>.99,at+' startled pupil')
+        if(t>=41 && t<167)assert(get('Squint'+s).scale.x>.99,at+' squeezed eyes')
+        if(t>=176 && t<still-1)assert(get('Lid'+s).scale.x>.99,at+' drooping eyelid')
+        if(get('Spiral'+s).scale.x>eps)assert(t>still-.5,at+' spirals before rest')
+      }
+      if(t>=still-2){
+        for(const idx of [...feet,...palms])close(bottom[idx],0,at+' resting '+joints[idx].name)
+      }
+    }else if(id===5){
+      assert(floor>=3-eps,at+' below floor after placement')
+      if(i>=still) assert(floor<3.5,at+' floating at rest')
       // Body-local +Z is height above the back. The head stays at screen right.
       const up=point.set(0,1,0).applyQuaternion(body.quaternion)
       assert(up.x>.8 && Math.abs(up.y)<.35,at+' head direction')
@@ -113,20 +156,21 @@ for(const [id,clip] of animations.entries()){
         if(i>=35 && i<149) assert(get('Squint'+s).scale.x>.99,at+' squeezed eyes')
         if(i>=38 && i<149 && (i-38)%6===0) assert(get('Shin'+s).position.z>2,at+' bent knee')
         if(i>=170 && i<187) assert(get('Lid'+s).scale.x>.99,at+' drooping eyelid')
-        if(i>=still){
-          assert(get('Spiral'+s).scale.x>.99 && get('Eye'+s).scale.x>.99,at+' spiral eyes')
-          assert(get('Hand'+s).position.z<-1 && get('Boot'+s).position.z<-1,at+' relaxed limbs')
-        }
+        if(i>=still)assert(get('Hand'+s).position.z<-1 && get('Boot'+s).position.z<-1,at+' relaxed limbs')
       }
-      if(i>=still){
-        assert(get('Tongue').scale.x>.99,at+' tongue out')
-        const pose=mesh.skeleton.bones.flatMap(j=>j.matrixWorld.toArray())
-        lastPose??=pose
-        pose.forEach((v,k)=>close(v,lastPose[k],at+' final hold'))
-      }
+    }
+    if(id===5 && i>=still){
+      for(const s of [-1,1])assert(get('Spiral'+s).scale.x>.99 && get('Eye'+s).scale.x>.99,at+' spiral eyes')
+      assert(get('Tongue').scale.x>.99,at+' tongue out')
+      const pose=joints.flatMap(j=>j.matrixWorld.toArray())
+      lastPose??=pose
+      pose.forEach((v,k)=>close(v,lastPose[k],at+' final hold'))
     }
   }
   if(id===5) assert.equal(kicks.length,20,'ten pairs of alternating kicks')
+  if(seated){
+    for(const [i,kick] of kicks.entries())close(kick.time*stepMs,759+i*99,'kick '+i+' peak at 1x (ms)')
+  }
   action.stop()
   console.log(clip.name,ticks[id],'ticks OK')
 }

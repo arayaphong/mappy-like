@@ -45,6 +45,48 @@ local function expect(cmd, act, ticks, held)
 	return cmd
 end
 
+-- D055: the model walks at the fractional world position. The recorded sprite
+-- stays on its original grid, including across a HURRY freeze and resume.
+for _, round in ipairs({1, 8}) do
+	local d = require("mappy.world.round_difficulty").make_round_difficulty(round)
+	local speed = round == 1 and 1 or 1.3125
+	for _, dir in ipairs({-1, 1}) do
+		local origin = dir == 1 and 168.25 or 202.75
+		local scene = start(origin, 176, dir)
+		ctx.items = {} -- Keep the patrol clear of hiding spots.
+		cat:configure_tuning(d.goro_walk_speed_px_per_sec, d.goro_shaft_speed_px_per_sec, d.stun_and_hide_sec)
+		for i = 1, 16 do
+			if i == 8 then
+				world:set_frozen(true)
+				world:spawn_hurry_reinforcements()
+				local held = expect(picture(scene), 2, (i - 1) * speed, true)
+				assert(held.walk_x == origin + dir * (i - 1) * speed)
+				world:set_frozen(false)
+			end
+			cat:update_live(dt, ctx)
+			local cmd = expect(picture(), 2, i * speed)
+			local x = origin + dir * i * speed
+			assert(cat:wx() == x and cmd.walk_x == x and cmd.goro_right == (dir == 1))
+			assert(math.abs(cmd.rel_x * 224 - math.floor(x)) < 1e-8)
+			assert(math.abs(cmd.walk_prev_sec / dt - (i - 1) * speed) < 1e-8)
+			dc.clear(out)
+			assert(dc.image_cmd(out) == cmd and not cmd.walk_x and not cmd.walk_prev_sec)
+		end
+	end
+end
+
+-- The round-one patrol meets a closed power door. The turn changes the
+-- direction but covers no distance, so the feet stay on the same beat.
+start(385, 80)
+cam:lock_unclamped(232)
+for _ = 1, 9 do cat:update_live(dt, ctx) end
+assert(not expect(picture(), 2, 9).goro_right and cat:wx() == 376)
+cat:update_live(dt, ctx)
+local turn = expect(picture(), 2, 9)
+assert(turn.goro_right and turn.walk_x == 144 and turn.walk_prev_sec == turn.motion_sec)
+cat:update_live(dt, ctx)
+assert(expect(picture(), 2, 10).walk_x == 145)
+
 -- Walk, jump and float on the same course as Act Lab.
 local scene = start(188, 208)
 for i = 0, 23 do

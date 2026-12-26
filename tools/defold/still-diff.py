@@ -123,8 +123,10 @@ class Run:
         return [first + (last - first) * k // 4 for k in (1, 2, 3)]
 
 
-def defold_picture(run, step, pause, tmp, size=(W, H), *, unfiltered=False):
-    """The game's window at one step; size is the window's (tests/check_defold_screen.py)."""
+def defold_picture(run, step, pause, tmp, size=(W, H), *, unfiltered=False, fraction=1.0):
+    """Sample the window between step - 1 and step, defaulting to the full step."""
+    if not 0 <= fraction <= 1:
+        raise ValueError("fraction must be between 0 and 1")
     ready = tmp / "ready"
     out = tmp / "capture.png"
     args = tmp / "args.tsv"
@@ -142,6 +144,8 @@ def defold_picture(run, step, pause, tmp, size=(W, H), *, unfiltered=False):
         lines.append(("still_pause", pause))
     if unfiltered:
         lines.append(("still_unfiltered", 1))
+    if fraction != 1:
+        lines.append(("still_fraction", fraction))
     args.write_text("".join(f"{k}\t{v}\n" for k, v in lines))
     # xvfb-run uses ARGS and other short names itself, hence the prefix.
     env = dict(os.environ, MAPPY_STILL_ENGINE=str(ENGINE), MAPPY_STILL_ARGS=str(args),

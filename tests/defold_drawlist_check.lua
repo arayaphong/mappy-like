@@ -681,36 +681,38 @@ local function check_meowkies()
 end
 check_meowkies()
 
--- D054: substep refreshes must advance the placement and clip together.
--- The HURRY example crosses the loop seam immediately after the hold.
-local function check_planted_walk()
+-- D054/D055: substep refreshes must advance the placement and clip together.
+-- Both clips cross a loop boundary in the faster examples.
+local function check_planted_walk(kind, act, pace, distances)
 	local dt = require("mappy.core.constants").kSimStepSec
-	local ticks = require("generated.meowky_clips")[1].ticks
+	local ticks = require("generated." .. kind .. "_clips")[act].ticks
 	local r, mesh, list = Renderer.new(URLS), {}, dc.frame_draw_list()
-	local cmd = { image = "sprites/meowky", meowky_act = 1, rel_y = 176/288 }
+	local cmd = { image = "sprites/" .. kind, rel_y = 176/288 }
+	cmd[kind .. "_act"] = act
 	list.sprites[1] = cmd
 	for _, dir in ipairs({-1, 1}) do
-		for _, distance in ipairs({0, .875, 1.0625, 1.375}) do
+		for _, distance in ipairs(distances) do
 			local x0 = 185.375
 			local x1 = x0 + dir * distance
 			cmd.rel_x = math.floor(x1)/224
-			cmd.meowky_walk_x, cmd.meowky_right = x1, dir == 1
-			cmd.meowky_prev_sec, cmd.motion_sec = 95*dt, (95 + distance/.875)*dt
+			cmd.walk_x, cmd[kind .. "_right"] = x1, dir == 1
+			cmd.walk_prev_sec, cmd.motion_sec = 95*dt, (95 + distance/pace)*dt
 			for _, held in ipairs({false, true}) do
 				cmd.motion_held = held
 				for _, fraction in ipairs({0, .25, .5, .75, 1}) do
 					draw(r, mesh, list, fraction)
-					local actor = r.meowkies[1].url
+					local actor = kind == "goro" and mesh.goro or r.meowkies[1].url
 					local travel = (held and 1 or fraction) * distance
 					assert(math.abs(actor.placement[1] - (x0 + 8 + dir*travel)) < 1e-8)
-					local cursor = ((95 + travel/.875) / ticks) % 1
+					local cursor = ((95 + travel/pace) / ticks) % 1
 					assert(math.abs(actor.cursor - cursor) < 1e-8)
 				end
 			end
 		end
 	end
 end
-check_planted_walk()
+check_planted_walk("meowky", 1, .875, {0, .875, 1.0625, 1.375})
+check_planted_walk("goro", 2, 1, {0, 1, 1.3125, 1.5})
 
 -- D048: Act Lab key angles and intermediate poses at the same picture position.
 local function check_gosenzo()

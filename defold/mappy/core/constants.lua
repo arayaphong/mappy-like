@@ -14,8 +14,9 @@ M.kGridRows = 36.0
 -- Fixed simulation step (~60.606 Hz) and time comparison epsilon.
 M.kSimStepSec = 0.0165
 M.kTimeEpsilon = 1e-9
--- Distance covered per second of the MK01 walk clip at its authored rate.
+-- Distance covered per second at the authored rates of MK01 and G02.
 M.kMeowkyWalkSpeedPxPerSec = 0.875 / M.kSimStepSec
+M.kGoroWalkSpeedPxPerSec = 1.0 / M.kSimStepSec
 
 -- Horizontal alignment offset (-1 px = -1/8 cell) of stage text against the grid.
 M.kStageTextOffsetCells = -0.125

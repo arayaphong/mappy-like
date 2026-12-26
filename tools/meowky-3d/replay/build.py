@@ -34,16 +34,19 @@ def track(run, steps, cat):
     return float(interval), positions
 
 
-def capture(run, project, folder, workers, steps):
+def capture(run, project, folder, workers, steps, *, samples=1):
     stills.PROJECTC = project.resolve() / "game.projectc"
     if not stills.PROJECTC.is_file():
         raise FileNotFoundError(stills.PROJECTC)
     folder.mkdir(parents=True, exist_ok=True)
 
-    def shot(step):
+    def shot(frame):
+        # The renderer interpolates from the previous simulation tick to the requested one.
+        tick, substep = divmod(frame - 1, samples)
         with TemporaryDirectory(dir=folder) as tmp:
-            image = stills.defold_picture(run, step, None, Path(tmp), (WIDTH, HEIGHT), unfiltered=True)
-            image.save(folder / f"{step}.png", compress_level=2)
+            image = stills.defold_picture(run, tick + 1, None, Path(tmp), (WIDTH, HEIGHT),
+                                          unfiltered=True, fraction=(substep + 1) / samples)
+            image.save(folder / f"{frame}.png", compress_level=2)
 
     with ThreadPoolExecutor(workers) as pool:
         list(pool.map(shot, steps))

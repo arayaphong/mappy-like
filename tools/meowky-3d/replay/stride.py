@@ -7,38 +7,69 @@ from string import Template
 import subprocess
 from tempfile import TemporaryDirectory
 
+from PIL import Image
+
 from build import HERE, ROOT, capture, encode, stills
 
-# Keep the frames at either end of the freeze, including the resume at 1990.
+# The D053 front paw touches columns 782–787 at step 1862.
+VIEW = dict(case="wave-clear", crop=[700, 688, 192, 96], guide=784.5)
 SCENES = {
-    "walk": list(range(1854, 1878)),
-    "hurry": [*range(1854, 1866), *range(1986, 2006)],
+    "walk": dict(
+        **VIEW, title="เดินปกติ", frames=range(1854, 1878),
+        chapters=[(1862, "ลงสองเท้า"), (1864, "ยกเท้า"), (1865, "ดูระยะไถล"), (1866, "สลับข้าง")],
+        note="เส้นประตรงกับจุดลงเท้าหน้าก่อนแก้ที่เฟรม 1862 ลองเลื่อนทีละเฟรมถึง 1866 แล้วดูว่าเท้าเลื่อนจากเส้นไปแค่ไหน",
+        cues=[(1854, "เดินปกติ"), (1862, "ดูเท้าที่แตะพื้น"), (1866, "ถ่ายน้ำหนัก"), (1867, "เดินปกติ")],
+        focus=[1862, 1866],
+    ),
+    "hurry": dict(
+        **VIEW, title="เร่งหลัง HURRY", frames=[*range(1854, 1866), *range(1986, 2006)],
+        chapters=[(1861, "ก่อนหยุด"), (1989, "ก่อนออกตัว"), (1990, "เริ่มเร่ง"), (1993, "ก้าวถัดไป")],
+        note="ตั้งให้ป้าย HURRY ขึ้นขณะเดิน ข้ามช่วงหยุดนิ่ง 1866–1985 กด “ก่อนออกตัว” แล้วเลื่อนไปเฟรม 1990 เพื่อดูจังหวะเร่ง",
+        cues=[(1854, "เดินปกติ"), (1862, "ป้าย HURRY"), (1986, "ใกล้ออกตัว"),
+              (1990, "เริ่มเร่งหลัง HURRY"), (1991, "เดินเร็วขึ้น")],
+        focus=[1990, 1990],
+    ),
 }
 
 
-def record(folder, projects, jobs):
-    scenes = {}
-    for name, steps in SCENES.items():
+def check_half_steps(folder, frames):
+    # An older test collection silently renders every half-step at the next whole tick.
+    for frame in frames:
+        if frame % 2 and frame + 1 in frames:
+            with Image.open(folder/f"{frame}.png") as a, Image.open(folder/f"{frame+1}.png") as b:
+                if a.convert("RGB").tobytes() != b.convert("RGB").tobytes():
+                    return
+    raise ValueError(f"{folder}: no distinct half-steps. Both builds need D055 test/window.script.")
+
+
+def record(folder, projects, jobs, scenes, samples):
+    result = {}
+    for name, scene in scenes.items():
+        meta = scene.copy()
+        frames = meta.pop("frames")
         folders = [folder/name/take for take in ("before", "after")]
         if projects:
-            run = stills.Run("wave-clear", folder)
+            run = stills.Run(scene["case"], folder)
             if name == "hurry":
                 run.poke = ";".join(filter(None, (run.poke, "1862:hurry=1,0,0")))
             for project, output in zip(projects, folders):
-                capture(run, project, output, jobs, steps)
-        scenes[name] = dict(steps=steps, **encode(folders, steps))
-    return scenes
+                capture(run, project, output, jobs, frames, samples=samples)
+        if samples == 2:
+            for output in folders:
+                check_half_steps(output, frames)
+        result[name] = dict(**meta, steps=[f / samples for f in frames], **encode(folders, frames))
+    return result
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def build_page(description, scenes, *, source_dir, destination, samples, **labels):
+    parser = argparse.ArgumentParser(description=description)
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--input", type=Path, default=ROOT/"build/d054",
-                        help="root containing {walk,hurry}/{before,after}/STEP.png")
+    source.add_argument("--input", type=Path, default=ROOT/"build"/source_dir,
+                        help="root containing SCENE/{before,after}/FRAME.png")
     source.add_argument("--capture", type=Path, nargs=2, metavar=("BEFORE_PROJECT_DIR", "AFTER_PROJECT_DIR"),
-                        help="capture both scenes from two compiled window builds")
+                        help="capture the scenes from two compiled window builds")
     parser.add_argument("--jobs", default=2, type=int, help="parallel workers for --capture")
-    parser.add_argument("--output", type=Path, default=ROOT/"build/web-preview/meowky-stride-fix/index.html")
+    parser.add_argument("--output", type=Path, default=ROOT/"build/web-preview"/destination/"index.html")
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be positive")
@@ -49,13 +80,14 @@ def main():
         os.environ.setdefault("LP_NUM_THREADS", "2")
         (ROOT/"build").mkdir(exist_ok=True)
         with TemporaryDirectory(dir=ROOT/"build") as tmp:
-            scenes = record(Path(tmp), args.capture, args.jobs)
+            recordings = record(Path(tmp), args.capture, args.jobs, scenes, samples)
     else:
-        scenes = record(args.input, None, args.jobs)
+        recordings = record(args.input, None, args.jobs, scenes, samples)
 
     page = Template((HERE/"stride.html").read_text(encoding="utf-8"))
-    data = dict(ms=float(tick), scenes=scenes)
-    result = page.substitute(recording=json.dumps(data, separators=(",", ":")),
+    data = dict(ms=float(tick)/samples, scenes=recordings)
+    tabs = "".join(f'<button data-scene="{name}">{scene["title"]}</button>' for name, scene in scenes.items())
+    result = page.substitute(**labels, tabs=tabs, recording=json.dumps(data, separators=(",", ":")),
                              player=(HERE/"stride.js").read_text(encoding="utf-8"))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(result, encoding="utf-8")
@@ -63,4 +95,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    build_page(__doc__, SCENES, source_dir="d054", destination="meowky-stride-fix", samples=1,
+               act="MK01", title="จังหวะก้าวของเหมียวกี้", before="D053", after="D054", download="Meowky-Stride")

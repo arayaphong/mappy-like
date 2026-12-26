@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090e17">
 <link rel="icon" href="data:,">
-<title>จังหวะก้าวของเหมียวกี้ · Mappy Replay</title>
+<title>$title · Mappy Replay</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--edge:#28374e;--mint:#5eead5;--muted:#aec0d9;--gold:#ffcf75}
@@ -86,19 +86,18 @@ footer small{display:block;margin-top:6px;font:12px monospace;color:#95a9c4}
 <main>
 <header>
  <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" stroke="none" d="M3 9h4V5h5V2h8v3h5v4h4v18H3z"/><path fill="#0a111e" stroke="none" d="M13 10v12l10-6zM0 12h3v12H0zm29 0h3v12h-3z"/></svg>MAPPY <b>REPLAY</b></div>
- <a class="link" id="save" href="index.html" download="Meowky-Stride.html"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>เก็บไว้ดูออฟไลน์</a>
+ <a class="link" id="save" href="index.html" download="$download.html"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>เก็บไว้ดูออฟไลน์</a>
 </header>
 <div class="row top">
- <h1><span>MK01</span>จังหวะก้าวของเหมียวกี้</h1>
+ <h1><span>$act</span>$title</h1>
  <div class="group tabs" role="group" aria-label="เลือกฉาก">
-  <button data-scene="walk" aria-pressed="true">เดินปกติ</button>
-  <button data-scene="hurry" aria-pressed="false">เร่งหลัง HURRY</button>
+  $tabs
  </div>
 </div>
 <section id="studio" class="studio" aria-label="ภาพจากเกม Defold กล้องนิ่ง">
  <div class="screens">
-  <figure id="old"><figcaption class="label">ก่อนแก้<code>D053</code></figcaption><div class="picture"><canvas aria-label="ก่อนแก้"></canvas></div></figure>
-  <figure id="new"><figcaption class="label">หลังแก้<code>D054</code></figcaption><div class="picture"><canvas aria-label="หลังแก้"></canvas></div></figure>
+  <figure id="old"><figcaption class="label">ก่อนแก้<code>$before</code></figcaption><div class="picture"><canvas aria-label="ก่อนแก้"></canvas></div></figure>
+  <figure id="new"><figcaption class="label">หลังแก้<code>$after</code></figcaption><div class="picture"><canvas aria-label="หลังแก้"></canvas></div></figure>
  </div>
  <div class="panel">
   <div class="row">
@@ -122,7 +121,7 @@ footer small{display:block;margin-top:6px;font:12px monospace;color:#95a9c4}
  </div>
 </section>
 <nav id="chapters" aria-label="หยุดดูจังหวะสำคัญ"></nav>
-<footer><span id="note"></span><small>DEFOLD 4× &nbsp; 896 × 1152 &nbsp; · &nbsp; WAVE-CLEAR</small></footer>
+<footer><span id="note"></span><small>DEFOLD 4× &nbsp; 896 × 1152 &nbsp; · &nbsp; <span id="case"></span></small></footer>
 </main>
 <div id="status" role="status">กำลังโหลดภาพจากเกม…</div>
 <script id="frames" type="application/json">$recording</script>

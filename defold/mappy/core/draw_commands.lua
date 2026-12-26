@@ -48,7 +48,7 @@ function M.image_cmd(list)
 	cmd.motion_sec, cmd.motion_held, cmd.motion_rate, cmd.mappy_act = nil, nil, nil, nil
 	cmd.goro_act, cmd.goro_right, cmd.goro_sign = nil, nil, nil
 	cmd.meowky_act, cmd.meowky_right, cmd.meowky_floor_offset = nil, nil, nil
-	cmd.meowky_walk_x, cmd.meowky_prev_sec = nil, nil
+	cmd.walk_x, cmd.walk_prev_sec = nil, nil
 	cmd.gosenzo_act, cmd.gosenzo_right = nil, nil
 	return cmd
 end

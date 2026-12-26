@@ -64,13 +64,13 @@ for _, round in ipairs({1, 8}) do
 			end
 			cat:update_live(dt, ctx)
 			local cmd = expect(picture(), 1, (distance + speed) / .875)
-			assert(math.abs(cmd.meowky_prev_sec / dt - distance / .875) < 1e-8)
+			assert(math.abs(cmd.walk_prev_sec / dt - distance / .875) < 1e-8)
 			distance = distance + speed
 			local x = origin + dir * distance
-			assert(cat:wx() == x and cmd.meowky_walk_x == x)
+			assert(cat:wx() == x and cmd.walk_x == x)
 			assert(math.abs(cmd.rel_x * 224 - math.floor(x)) < 1e-8)
 			dc.clear(out)
-			assert(dc.image_cmd(out) == cmd and not cmd.meowky_walk_x and not cmd.meowky_prev_sec)
+			assert(dc.image_cmd(out) == cmd and not cmd.walk_x and not cmd.walk_prev_sec)
 		end
 	end
 end

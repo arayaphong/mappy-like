@@ -3,13 +3,7 @@ const $ = id => document.getElementById(id)
 const {ms, scenes} = JSON.parse($('frames').textContent)
 const shots = [...document.querySelectorAll('canvas')]
 const tabs = [...document.querySelectorAll('[data-scene]')]
-const chapters = {
-  walk: [[1862, 'ลงสองเท้า'], [1864, 'ยกเท้า'], [1865, 'ดูระยะไถล'], [1866, 'สลับข้าง']],
-  hurry: [[1861, 'ก่อนหยุด'], [1989, 'ก่อนออกตัว'], [1990, 'เริ่มเร่ง'], [1993, 'ก้าวถัดไป']]
-}
-// Same region on both sides throughout both takes. The 4× floor starts at row 768.
-const crop = [700, 688, 192, 96]
-let take, scene, index, elapsed, last, playing, request
+let take, index, elapsed, last, playing, request
 function enabled(id) {
   return $(id).getAttribute('aria-pressed') === 'true'
 }
@@ -32,7 +26,7 @@ async function decode(recording) {
 
 function draw(canvas, ids) {
   const {block, cols, width, height, images} = take
-  const [x,y,w,h] = enabled('whole') ? [0,0,width,height] : crop
+  const [x,y,w,h] = enabled('whole') ? [0,0,width,height] : take.crop
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w
     canvas.height = h
@@ -51,15 +45,10 @@ function draw(canvas, ids) {
 function render() {
   const step = take.steps[index]
   shots.forEach((canvas,i) => draw(canvas, take.frames[index][i]))
-  let label = 'เดินปกติ'
-  if (scene === 'hurry') {
-    if (step >= 1990) label = step === 1990 ? 'เริ่มเร่งหลัง HURRY' : 'เดินเร็วขึ้น'
-    else if (step >= 1862) label = step >= 1986 ? 'ใกล้ออกตัว' : 'ป้าย HURRY'
-  } else if (step >= 1862 && step <= 1866) {
-    label = step === 1866 ? 'ถ่ายน้ำหนัก' : 'ดูเท้าที่แตะพื้น'
-  }
-  $('act').textContent = label
-  $('act').classList.toggle('key', scene === 'walk' ? step >= 1862 && step <= 1866 : step === 1990)
+  const [from, to] = take.focus
+  const label = take.cues.filter(([start]) => start <= step).pop()[1]
+  $('act').textContent = Number.isInteger(step) ? label : 'เฟรมแทรก · ' + label
+  $('act').classList.toggle('key', step >= from && step <= to)
   $('frame').textContent = (index+1) + ' / ' + take.steps.length
   $('step').textContent = 'STEP ' + step
   $('seek').value = index
@@ -103,14 +92,13 @@ function toggle() {
 }
 
 function choose(name, step) {
-  scene = name
   take = scenes[name]
   $('seek').max = take.steps.length-1
-  $('note').textContent = name === 'walk'
-    ? 'เส้นประตรงกับจุดลงเท้าหน้าก่อนแก้ที่เฟรม 1862 ลองเลื่อนทีละเฟรมถึง 1866 แล้วดูว่าเท้าเลื่อนจากเส้นไปแค่ไหน'
-    : 'ตั้งให้ป้าย HURRY ขึ้นขณะเดิน ข้ามช่วงหยุดนิ่ง 1866–1985 กด “ก่อนออกตัว” แล้วเลื่อนไปเฟรม 1990 เพื่อดูจังหวะเร่ง'
+  $('note').textContent = take.note
+  $('case').textContent = take.case.toUpperCase()
+  $('studio').style.setProperty('--line', (take.guide+.5-take.crop[0])*100/take.crop[2]+'%')
   for (const tab of tabs) tab.setAttribute('aria-pressed', tab.dataset.scene === name)
-  $('chapters').replaceChildren(...chapters[name].map(([step,label]) => {
+  $('chapters').replaceChildren(...take.chapters.map(([step,label]) => {
     const button = document.createElement('button')
     button.dataset.step = step
     button.textContent = label
@@ -123,8 +111,6 @@ function choose(name, step) {
 
 async function start() {
   await Promise.all(Object.values(scenes).map(decode))
-  // In the D053 walk at 1862, the front paw touches columns 782–787.
-  $('studio').style.setProperty('--line', (785-crop[0])*100/crop[2]+'%')
   $('studio').classList.add('guide')
   for (const id of ['loop','guide','whole']) $(id).onclick = () => {
     $(id).setAttribute('aria-pressed', !enabled(id))
@@ -153,8 +139,10 @@ async function start() {
   })
   const params = new URLSearchParams(location.search)
   const step = Number(params.get('step'))
-  const hurry = params.get('scene') === 'hurry' || (step >= 1986 && scenes.hurry.steps.includes(step))
-  choose(hurry ? 'hurry' : 'walk', step)
+  const requested = params.get('scene')
+  const name = tabs.find(tab => tab.dataset.scene === requested)
+    || tabs.find(tab => scenes[tab.dataset.scene].steps.includes(step)) || tabs[0]
+  choose(name.dataset.scene, step)
   $('status').hidden = true
 }
 start().catch(error => {

@@ -50,3 +50,32 @@ node tools/goro-3d/check.mjs
 - G05 ให้เกมกำหนดจังหวะกะพริบตามเดิม ปรับความยาวช่วงมึนตามด่าน โดยคงจังหวะโดนกระแทกและฟื้นตัวไว้
 
 หลังบิลด์ ใช้ `node tools/goro-3d/check.mjs --defold` ตรวจโมเดลของเกม และ `luajit tests/defold_goro_check.lua` ตรวจท่าตามสถานะ ทั้งสองรวมอยู่ใน `make test-defold`
+
+## เทียบจังหวะเดิน G02 ก่อนและหลัง D055
+
+โกโร่ก้าวข้างสลับเท้า 10 ครั้งต่อระยะเดิน 24 พิกเซลเกม รุ่น D055 ใช้ระยะที่เดินจริงบนพื้นกำหนดเวลาในคลิป และวาดตัวกับเท้าที่ตำแหน่งทศนิยมเดียวกันในแต่ละเฟรม เมื่อกลับตัวอยู่กับที่หน้าประตูจะไม่เพิ่มจังหวะก้าว ความเร็วเดิน รูปทรงของโมเดลและพิกัดชนคงเดิม
+
+ใน [Replay ด่าน 8](http://localhost:3000/goro-stride-fix/?scene=round8&step=1501) ให้เลื่อนทีละเฟรมจาก 1501 ไป 1501.5 และ 1502 แล้วเทียบเท้าที่แตะพื้นกับเส้นประ สลับไป [ด่าน 1](http://localhost:3000/goro-stride-fix/?scene=round1&step=1861) เพื่อดูผลในเฟรมแทรก หรือ [หลัง HURRY](http://localhost:3000/goro-stride-fix/?scene=hurry&step=1989) เพื่อดูโกโร่เดินต่อด้วยความเร็วเดิม
+
+ตัวสร้าง Replay ใช้ภาพจากหน้าต่างทดสอบ Defold ที่ 4× ขนาด 896×1152 ก่อนใส่สแกนไลน์ เก็บภาพจังหวะเต็มกับกึ่งกลางจังหวะห่างกัน 8.25 มิลลิวินาที ตัวทดสอบใช้ `still_fraction` เลือกตำแหน่งระหว่างจังหวะก่อนหน้ากับจังหวะที่ระบุ โดยค่าเริ่มต้น 1 ยังคงให้ภาพจังหวะเต็ม
+
+วิธีสร้างจากรากโปรเจกต์ D055 ด้วย Bash หลัง[เตรียมเครื่อง](../../docs/setup.md) ให้ใช้ตัวทดสอบ D055 ทั้งสองชุด เพื่อให้เก็บเฟรมแทรกของรุ่นก่อนแก้ได้เช่นกัน คำสั่งนี้คัดลอกโปรเจกต์ 4× แยกต่างหากและนำเฉพาะโค้ดเกมจาก `08165df` กลับมาใช้ในสำเนา
+
+```bash
+tools/defold/build.sh --4x
+source tools/defold/env.sh
+before=$(mktemp -d "$PWD/build/goro-before.XXXXXX")
+cp -a build/defold-4x/project/. "$before/"
+git archive 08165df defold/main defold/mappy | tar -x -C "$before" --strip-components=1
+(cd "$before" && bob --platform x86_64-linux --settings window-test.settings build)
+python3 -B tools/goro-3d/replay.py --capture "$before/build/default" build/defold-4x/project/build/default
+python3 -m http.server 3000 --directory build/web-preview
+```
+
+หากมีภาพทั้งสองรุ่นแล้ว ใช้ `python3 -B tools/goro-3d/replay.py --input build/d055` โดยวาง PNG ใน `{round8,round1,hurry}/{before,after}/` ชื่อไฟล์เป็นสองเท่าของเลขจังหวะ เช่น `3003.png` คือภาพ 1501.5 หน้าเว็บที่ได้อยู่ใน `build/web-preview/goro-stride-fix/index.html` เปิดออฟไลน์ได้
+
+| ฉาก | เคสทดสอบ | ช่วงที่บันทึก |
+| --- | --- | --- |
+| ด่าน 8 | `round8` | 1495–1520 |
+| ด่าน 1 | `wave-clear` | 1854–1877 |
+| หลัง HURRY | `wave-clear` เพิ่ม `1862:hurry=1,0,0` ทั้งสองรุ่น | 1989–2005 |

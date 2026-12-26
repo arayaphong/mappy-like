@@ -27,6 +27,11 @@ local function init_still(self, args)
 	if step == nil or step < 0 then
 		return fail("still_step needs a step number")
 	end
+	-- Like game.update, sample between the preceding step and this one.
+	self.still_fraction = tonumber(args.still_fraction or "1")
+	if not self.still_fraction or self.still_fraction < 0 or self.still_fraction > 1 then
+		return fail("still_fraction must be between 0 and 1")
+	end
 	local start_round = whole_int(args.round or "1")
 	local ctx, err = headless_runner.open_session(args, start_round)
 	if not ctx then
@@ -75,7 +80,7 @@ function update(self, dt)
 	if not self.session then return end
 	if self.still then
 		game.collect_picture(self, self.draw_list)
-		self.renderer:frame(self.draw_list, 1)
+		self.renderer:frame(self.draw_list, self.still_fraction)
 		self.frames_drawn = self.frames_drawn + 1
 		-- Tell the capture harness the picture is on screen (a few frames in, after the first swaps).
 		if self.frames_drawn == 10 and self.args.still_ready then

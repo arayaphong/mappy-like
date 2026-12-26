@@ -1277,3 +1277,30 @@ divergences:
     other: >-
       วาดท่า MK01 ระหว่างเล่นด้วยพิกัดทศนิยมและเดินตามระยะจริงทั้งสองทิศ
       ตรวจจังหวะก้าวก่อนและหลัง HURRY รวมทั้งภาพระหว่างจังหวะจำลอง โดยคงพิกัดชนและความเร็วเดิม
+
+  - id: D055
+    date: 2026-12-26
+    title: ให้เท้าโกโร่อยู่กับที่ขณะรับน้ำหนักในท่าเดินข้าง G02
+    why: ตำแหน่งตัวที่ปัดเป็นพิกเซลเต็มและการขยับเฉพาะขาในเฟรมแทรกทำให้เท้าไถลแม้จังหวะก้าวเฉลี่ยจะตรงกับความเร็ว
+    files:
+      - defold/main/drawlist_renderer.lua
+      - defold/mappy/core/constants.lua
+      - defold/mappy/core/draw_commands.lua
+      - defold/mappy/world/cat_actor.lua
+      - defold/test/window.script
+      - tests/check_defold_density.py
+      - tests/check_defold_screen.py
+      - tests/defold_drawlist_check.lua
+      - tests/defold_goro_check.lua
+      - tests/defold_meowky_check.lua
+      - tools/defold/still-diff.py
+    still:
+      - demo-3400
+      - hurry-1093
+      - hurry-1097
+      - hurry-1101
+    test: tests/defold_goro_check.lua
+    other: >-
+      G02 และ MK01 ใช้ระยะเดินจริงเพื่อกำหนดตำแหน่งตัวกับท่าเท้าในเฟรมเดียวกัน
+      เมื่อโกโร่กลับตัวอยู่กับที่หน้าประตูจะไม่เพิ่มจังหวะก้าว ภาพอ้างอิงจึงเปลี่ยนเฉพาะท่า G02
+      ตรวจตำแหน่งเท้าบนภาพ 4× ทั้งจังหวะเต็มและเฟรมแทรกในด่าน 1 และ 8

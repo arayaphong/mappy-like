@@ -39,7 +39,7 @@ local kScriptedWalkSpeedPxPerSec = 1.0 / kSimStepSec
 local kMeowkyWalkSpeedPxPerSec = constants.kMeowkyWalkSpeedPxPerSec
 local kGameOverWalkSpeedPxPerSec = 1.5 / kSimStepSec
 local kMeowkyShaftSpeedPxPerSec = 1.875 / kSimStepSec
-local kGoroWalkSpeedPxPerSec = 1.0 / kSimStepSec
+local kGoroWalkSpeedPxPerSec = constants.kGoroWalkSpeedPxPerSec
 local kGoroShaftSpeedPxPerSec = 2.0 / kSimStepSec
 local kWaveCarrySpeedPxPerSec = 1.25 / kSimStepSec
 
@@ -381,8 +381,8 @@ local function cat_motion(self, frame, held, game_over)
 		return 6, kGoroSurpriseSec - self.surprise_sec_, false, held
 	elseif st == "walk" and not hit then
 		local rate = (game_over and kGameOverWalkSpeedPxPerSec or self.walk_speed_px_per_sec_) / clips.speed
-		-- A speed change must not retime steps Meowky has already taken.
-		local sec = not goro and self.control_mode_ == "live" and self.walk_sec_ or self.anim_sec_ * rate
+		-- A speed change must not retime steps already taken.
+		local sec = self.control_mode_ == "live" and self.walk_sec_ or self.anim_sec_ * rate
 		return clips.walk, sec, self.move_dir_ > 0, held, not held and rate ~= 1 and rate or nil
 	elseif st == "hop_off_ledge" or frame == 7 then
 		return clips.leap, self.state_sec_, self.arc_dir_ > 0, held or st == "aimed_rise"
@@ -845,12 +845,12 @@ local function restore_anim(self, count, pose, flip, tick)
 end
 
 function CatActor:land_on_floor_from_fall()
+	self.walk_sec_, self.previous_walk_sec_ = 0.0, 0.0
 	if self.kind_ == "goro" then
 		self.sitting_pose_ = true
 		self.facing_right_ = false
 		self.chimney_rest_sec_ = kGoroChimneyRestSec
 	else
-		self.walk_sec_, self.previous_walk_sec_ = 0.0, 0.0
 		self.state_ = "idle"
 		self.move_dir_ = 0
 		self.ai_goal_ = "chase_mappy"
@@ -1508,13 +1508,14 @@ function CatActor:update_live(dt_sec, ctx)
 			self:update_meowky_ai(ctx)
 		end
 	end
-	-- Only actual travel along a floor advances MK01. A blocked turn, a
+	-- Only actual travel along a floor advances MK01 and G02. A blocked turn, a
 	-- knockback or landing from a shaft must not count as a walking step.
 	self.previous_walk_sec_ = self.walk_sec_
-	local walking = self.kind_ == "meowky" and self.state_ == "walk"
+	local walking = self.state_ == "walk"
 	self:step_live_physics(dt_sec, ctx)
 	if walking and self.state_ == "walk" then
-		self.walk_sec_ = self.walk_sec_ + abs(self.wx_ - self.step_start_wx_) / kMeowkyWalkSpeedPxPerSec
+		local clips = self.kind_ == "goro" and goro_clips or meowky_clips
+		self.walk_sec_ = self.walk_sec_ + abs(self.wx_ - self.step_start_wx_) / clips.speed
 	end
 end
 
@@ -1673,6 +1674,13 @@ function CatActor:emit_draw(out, cam, held, game_over)
 	cmd.flip_h = flip
 	local act, sec, right, hold, rate = cat_motion(self, frame, held or false, game_over)
 	cmd.motion_sec, cmd.motion_held, cmd.motion_rate = sec, hold, rate
+	local clips = self.kind_ == "goro" and goro_clips or meowky_clips
+	if live and act == clips.walk then
+		-- Keep rel_x on the recorded sprite grid. Only the model uses the
+		-- fractional position and the start of the current step.
+		cmd.walk_x = sx + (self.wx_ - draw_wx)
+		cmd.walk_prev_sec = self.previous_walk_sec_
+	end
 	if self.kind_ == "goro" then
 		cmd.goro_act, cmd.goro_right = act, right
 		-- Only suppress a paired sign. The actor may have been culled even
@@ -1680,12 +1688,6 @@ function CatActor:emit_draw(out, cam, held, game_over)
 		if sign and cmd.goro_act == 6 then sign.goro_sign = true end
 	else
 		cmd.meowky_act, cmd.meowky_right = act, right
-		if live and act == meowky_clips.walk then
-			-- The recorded sprite keeps its original integer X.
-			-- Give the model the fractional position in the same camera view.
-			cmd.meowky_walk_x = sx + (self.wx_ - draw_wx)
-			cmd.meowky_prev_sec = self.previous_walk_sec_
-		end
 		if st == "trap_stunned" then
 			-- Falling can advance slightly beyond the floor. Seat the model
 			-- on it without changing the position used by physics and replays.

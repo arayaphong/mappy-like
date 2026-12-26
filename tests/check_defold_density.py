@@ -8,12 +8,31 @@ import numpy as np
 import check_defold_screen as screen
 
 
+def check_goro_stride(size):
+    # D055: the same paw supports Goro in all three samples. Neither camera
+    # moves. Whole steps alone miss the round-one judder at faster refreshes.
+    for case, step, x, floor in (("wave-clear", 1861, 538, 768), ("round8", 1501, 553, 384)):
+        centers, poses = [], []
+        for tick, fraction in ((step, 1), (step + 1, .5), (step + 1, 1)):
+            picture = screen.capture(size, case, tick, unfiltered=True, fraction=fraction)
+            contact = np.flatnonzero(picture[floor-1, x-10:x+10].any(axis=1)) + x - 10
+            assert 5 <= len(contact) <= 7 and np.all(np.diff(contact) == 1), (case, tick, contact)
+            assert np.all(picture[floor, contact] == picture[floor, x]), (case, "floor obscured")
+            centers.append(contact.mean())
+            poses.append(picture[floor-64:floor, x-32:x+16].copy())
+        assert np.ptp(centers) <= .5, (case, "G02 planted paw slid", centers)
+        assert all(not np.array_equal(poses[1], poses[i]) for i in (0, 2)), (case, "missing half-step")
+        print(f"[ok] G02 planted paw in {case}, including the half-step")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("scale", type=int, choices=(2, 4))
     scale = parser.parse_args().scale
     screen.still.PROJECTC = screen.ROOT / f"build/defold-{scale}x/project/build/default/game.projectc"
     size = (scale * screen.W, scale * screen.H)
+    if scale == 4:
+        check_goro_stride(size)
     assert screen.check_meowky_walk(scale) == 0, "Meowky walk"
     assert screen.check_meowky_blink(scale) == 0, "Meowky knockdown or recovery"
     chase = ("replay-pilot-s4-gosenzo-chase", 1714)

@@ -14,6 +14,35 @@ const body=scene.getObjectByName('Body'), sign=scene.getObjectByName('Sign')
 const {position,skinIndex}=mesh.geometry.attributes
 const signJoint=mesh.skeleton.bones.indexOf(sign)
 const point=vec(), eps=.001
+const bone=name=>scene.getObjectByName(name)
+const planted=new Map()
+
+function checkSidestep(t,frame){
+  const pos=name=>bone(name).getWorldPosition(vec())
+  const left=pos('Foot-1'), right=pos('Foot1')
+  const width=right.x-left.x
+  assert(width>0,'G02 crossed feet at '+t)
+  for(const name of ['Body','Head'])
+    assert(bone(name).getWorldDirection(vec()).z>1-eps,'G02 facing at '+t)
+  if(frame===1) assert(width>10,'G02 open stance at '+t)
+  if(frame===3) assert(width<4,'G02 closed stance at '+t)
+  for(const [side,foot] of [[-1,left],[1,right]]){
+    const raised=frame===(side<0?0:2)
+    assert(Math.abs(foot.z-2)<eps,'G02 stepped in depth at '+t)
+    assert.equal(foot.y>1.09+eps,raised,'G02 foot lift at '+t)
+    if(raised){
+      assert(pos('Hand'+side).y>pos('Hand'+(-side)).y,'G02 hand at '+t)
+      assert(side*body.position.x<0,'G02 weight transfer at '+t)
+      planted.delete(side)
+    } else {
+      // Round one moves the centered actor one pixel left per tick.
+      const x=foot.x-t
+      if(planted.has(side)) assert(Math.abs(planted.get(side)-x)<eps,'G02 sliding at '+t)
+      planted.set(side,x)
+    }
+  }
+}
+
 assert.equal(animations.length,6)
 assert(mesh.isSkinnedMesh && signJoint>=0 && sign.scale.x<eps)
 for(const [i,clip] of animations.entries()){
@@ -33,6 +62,10 @@ for(const [i,clip] of animations.entries()){
     if(hidden) continue
     visible++
     scene.updateMatrixWorld(true)
+    assert.equal(bone('PupilWalk').scale.x>eps,code==='G02',code+' side gaze at '+t)
+    assert.equal(bone('Pupil-1').scale.x>eps,code!=='G02',code+' inward gaze at '+t)
+    assert(bone('Pupil1').scale.x>eps,code+' right pupil at '+t)
+    if(code==='G02') checkSidestep(t,goro[i][t])
     let bottom=Infinity,top=-Infinity
     for(let j=0;j<position.count;j++){
       if(!board && skinIndex.getX(j)===signJoint) continue

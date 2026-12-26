@@ -2,10 +2,11 @@
 // so their silhouettes hold up when the viewer turns the model.
 import {sculpture,vec} from '../meowky-3d/sculpture.mjs'
 import {sculptSign} from './sign.mjs'
+import {eyeA,sculptEye} from './eyes.mjs'
 
 const {PI,sin,cos,sqrt,pow,abs}=Math, turn=2*PI
 const red=0xed1825, scarlet=0xfa2523, pink=0xffadbe, plum=0x281022
-const white=0xfff9ff, cobalt=0x1254ec, mint=0x00bf83
+const cobalt=0x1254ec, mint=0x00bf83
 const tiny={cols:12,rows:8}
 const cap=v=>pow(sin(PI*v),.34)
 const sides=[-1,1]
@@ -18,10 +19,6 @@ function headShape(tools,body) {
     const p=vec(5.25*r*(1-.14*y)*sin(u*turn),10.19+4.02*y,4.03*r*cos(u*turn))
     return [head,p,red,.58+.42*sin(v*PI*.70)]
   })
-  const front=(x,y)=>{
-    const h=(y-10.19)/4.02
-    return 4.03*sqrt(Math.max(0,1-h*h-(x/(5.25*(1-.14*h)))**2))
-  }
   for(const s of sides){
     const ear=joint('Ear'+s,head,s*2.50,12.62,0)
     const pinna=(angle,v,d=0)=>{
@@ -37,29 +34,12 @@ function headShape(tools,body) {
       },false,true)
     }
 
-    // A5b uses the *entire* white of each eye as a curved arch. The lower
-    // edge clips the pupil, leaving the dark gaze just inside the white.
-    const eye=joint('Eye'+s,head,s*2.03,11.44,3.4)
-    const low=u=>10.48+.61*(1-u*u)
-    const height=u=>.055+1.51*sqrt(Math.max(0,1-u*u))
-    const eyePoint=(u,y,depth=0)=>{
-      const x=2.03*s+1.52*u
-      const v=(y-low(u))/height(u)
-      const z=front(x,y)+.065+.29*sqrt(Math.max(0,(1-u*u)*sin(PI*v)))+depth
-      return vec(x,y,z)
-    }
-    surface(36,14,(u,v)=>{
-      const x=2*u-1
-      return [eye,eyePoint(x,low(x)+v*height(x)),white,.86+.14*v]
-    },false,false)
-    const gaze=joint('Pupil'+s,eye,s*2.03-.90,11.17,3.4)
-    surface(22,12,(u,v)=>{
-      const x=-.62+.36*(2*u-1)
-      const y=low(x)+(.018+.78*sin(u*PI)**.56)*v
-      return [gaze,eyePoint(x,y,.044),0x201326]
-    },false,false)
-    const glint=eyePoint(-.70,low(-.70)+.49,.088)
-    oval(gaze,white,glint.toArray(),[.098,.095,.065],tiny)
+    // Pivots inside the skull keep inactive geometry out of view.
+    const pivot=[s*eyeA.cx,11.52,0]
+    const eye=joint('Eye'+s,head,...pivot)
+    const pupil=sculptEye(tools,eyeA,s,eye)
+    pupil(joint('Pupil'+s,eye,...pivot),false)
+    if(s<0) pupil(joint('PupilWalk',eye,...pivot),true)
   }
 
   // A single double-lobed cheek cushion, wrapping around the red skull.
@@ -112,6 +92,13 @@ function kerchief({joint,oval,surface},body) {
   }
 }
 
+// Only the viewer-left pupil changes position between the two gazes.
+const hidden=.00001
+export function setGaze(b,walk) {
+  b['Pupil-1'].scale.setScalar(walk ? hidden : 1)
+  b.PupilWalk.scale.setScalar(walk ? 1 : hidden)
+}
+
 export function model(){
   const tools=sculpture()
   const {joint,oval,tube,finish}=tools
@@ -145,5 +132,7 @@ export function model(){
   const stripe=v=>v<.355 || (v>.495 && v<.62) || (v>.74 && v<.87) ? red : 0xffcf15
   tube(bind,stripe,path,v=>.555*sqrt(Math.min(1,15*v,Math.max(0,1-(Math.max(0,v-.936)/.064)**2))),72,12)
   sculptSign(tools,root)
-  return finish('Goro')
+  const mesh=finish('Goro')
+  mesh.getObjectByName('PupilWalk').scale.setScalar(hidden)
+  return mesh
 }

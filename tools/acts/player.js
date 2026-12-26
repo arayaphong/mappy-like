@@ -31,6 +31,8 @@ function updateLink() {
   else url.searchParams.delete('view')
   if (glb.checked && quality.value) url.searchParams.set('size', quality.value)
   else url.searchParams.delete('size')
+  if (speed !== 1) url.searchParams.set('speed',String(speed))
+  else url.searchParams.delete('speed')
   if (location.href !== url.href) history.replaceState(null,'',url)
 }
 
@@ -296,9 +298,15 @@ async function init() {
   $('play').onclick = () => animation ? pause() : play()
   $('restart').onclick = () => play(true)
   $('loop').onclick = () => press($('loop'),!pressed($('loop')))
-  for (const b of speeds) b.onclick = () => {
+  function setSpeed(b) {
     speed = Number(b.dataset.speed)
     speeds.forEach(other => press(other,other === b))
+  }
+  const initialSpeed = speeds.find(b => b.dataset.speed === params.get('speed'))
+  if (initialSpeed) setSpeed(initialSpeed)
+  for (const b of speeds) b.onclick = () => {
+    setSpeed(b)
+    updateLink()
   }
   $('seek').oninput = () => {
     pause()

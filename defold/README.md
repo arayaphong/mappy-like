@@ -90,6 +90,20 @@ tools/defold/bundle.sh arm64-android  # APK ของ Android: build/defold-bund
 
 ตรวจลำดับป้ายและการส่งต่อเวลาครึ่งสเต็ปด้วย `luajit tests/defold_play_phases_check.lua` จากรากโปรเจกต์ หรือรันพร้อมชุด `make test-defold`
 
+### การวาดด่านโบนัสและ HUD (D064)
+
+[bonus_round_scene.lua](mappy/scenes/bonus_round_scene.lua) ดูแลการเคลื่อนที่ การชน การเปลี่ยนช่วง และการให้คะแนน ส่วน `scene:collect_draw_commands(out)` อ่านสถานะเดิมซ้ำได้โดยไม่เดินเวลา เพิ่มคะแนน หรือเปลี่ยนรอบ
+
+| โมดูล | หน้าที่ |
+| --- | --- |
+| [bonus/view.lua](mappy/scenes/bonus/view.lua) | วาดฉาก แทรมโปลีน ตัวละคร และลูกโป่งตามลำดับ เปิดช่องผนังซ้ายเมื่อลูกโป่งใหญ่แตก |
+| [bonus/hud.lua](mappy/scenes/bonus/hud.lua) | วาดป้ายแนะนำ แถบคะแนน ชีวิต ธงรอบ และตาราง EARNINGS ใช้สำเนา HUD สำหรับการกะพริบของ 1UP และการแสดงธงรอบถัดไป |
+| [bonus/rules.lua](mappy/scenes/bonus/rules.lua) | เก็บจุดหยุดกล้อง เวลาที่ใช้ร่วมกัน และค่าคะแนนของลูกโป่งกับ PERFECT |
+
+นับจากสเต็ป 0 ของ `bonus_tally` ฉากหลังหายไปก่อน ตัวละครและลูกโป่งที่เหลือค้างอีกหนึ่งสเต็ป ยอดรวมปรากฏที่สเต็ป 444 เกมบวกคะแนนและตรวจชีวิตเพิ่มที่ 486 ธงรอบถัดไปขึ้นที่ 577 โดยเลขรอบที่เล่นยังคงเดิมจนจบโบนัส
+
+ตรวจการวาดซ้ำและจังหวะเปลี่ยนป้ายด้วย `luajit tests/defold_bonus_view_check.lua` จากรากโปรเจกต์ ตรวจการชน การตกปล่อง และการให้คะแนนด้วย `luajit tests/defold_bonus_check.lua` ทั้งคู่รวมอยู่ใน `make test-defold`
+
 ## ปุ่มบนจอสัมผัส
 
 L-stick, ปุ่มประตู และปุ่ม MENU (เท่ากับ Start) แสดงบน Android, iOS, หน้าเว็บ `mappy.html` และเมื่อมีการแตะจอครั้งแรกบนเครื่องอื่น

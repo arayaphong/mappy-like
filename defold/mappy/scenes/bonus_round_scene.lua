@@ -1,10 +1,9 @@
--- the bonus round
--- (rounds 3, 7, 11, 15, ...): intro card, the trampoline course with 15 red balloons and Goro's
--- balloon, Goro's run, and the EARNINGS tally. Phases are the C++ phase_name() text.
-
+-- Bonus course, movement, phase changes and scoring for rounds 3, 7, 11, 15, ...
+local rules = require "mappy.scenes.bonus.rules"
+local view = require "mappy.scenes.bonus.view"
+local bonus_hud = require "mappy.scenes.bonus.hud"
 local event_queue = require "mappy.core.event_queue"
 local constants = require "mappy.core.constants"
-local dc = require "mappy.core.draw_commands"
 local hud_lib = require "mappy.core.hud"
 local rumble = require "mappy.core.rumble_events"
 local numeric = require "mappy.support.numeric"
@@ -12,23 +11,16 @@ local Camera = require "mappy.world.camera"
 local trampoline_mod = require "mappy.world.trampoline"
 
 local kSimStepSec, kTimeEpsilon = constants.kSimStepSec, constants.kTimeEpsilon
-local kRefW, kRefH = constants.kRefW, constants.kRefH
-local c = constants.colors
 local clamp, idiv, lround = numeric.clamp, numeric.idiv, numeric.lround
 local floor, abs, min, max = math.floor, math.abs, math.min, math.max
-local band, bxor = bit.band, bit.bxor
 local Trampoline, TrampolineDipPath = trampoline_mod.Trampoline, trampoline_mod.TrampolineDipPath
-local put_stage_text = hud_lib.put_stage_text
-
-local kBonusTitleColors = { [0] = c.kGreen, c.kBlue, c.kYellow, c.kRed, c.kBlue, c.kRed, c.kGreen, c.kIceWhite }
 
 local kShaftCenterWx = { [0] = 28.0, 76.0, 124.0, 172.0, 220.0, 268.0, 316.0, 364.0, 412.0 }
 
-local kBonusCamLeftStopWx = 105.0
 local kBonusCamRightStopWx = 337.0
 local kBonusCamMaxScrollPx = 232.0
 
--- { shaft_idx, wx, uy }, 1-based list (C++ index ti is entry ti + 1).
+-- Each trampoline has a shaft index and a world position (wx, uy).
 local kBonusTrampolines = {
 	{ 8, 400.0, 245.0 }, { 7, 352.0, 245.0 }, { 6, 304.0, 245.0 }, { 5, 256.0, 245.0 },
 	{ 4, 208.0, 245.0 }, { 3, 160.0, 245.0 }, { 2, 112.0, 245.0 }, { 1, 64.0, 245.0 },
@@ -73,62 +65,22 @@ local kTrampolineLandPoints = 10
 local kTearFirstDy = 3.0
 local kTearSecondDy = 2.0
 local kShaftSpeedPxPerSec = 2.0 / kSimStepSec
-local kActorDrawDx = -1.0
-local kBalloonDrawDx = 1.0
 local kMovedBalloon3 = { 220.0, 56.0 }
 
-local kIntroTotalSec = 256.0 * kSimStepSec
-local kIntroStingTextSec = 46.0 * kSimStepSec
-local kIntroStingIconSec = 48.0 * kSimStepSec
-local kIntroStingTailSec = 48.0 * kSimStepSec
-local kIntroBeforeTextSec = 94.0 * kSimStepSec
-local kIntroBeforeIconSec = 96.0 * kSimStepSec
-local kIntroBeforeTailSec = 96.0 * kSimStepSec
-local kIntroColorStartSec = 100.0 * kSimStepSec
-local kIntroColorStepSec = 4.0 * kSimStepSec
-local kIntroColorSteps = 24
-local kIntroTextClearSec = 254.0 * kSimStepSec
-local kIntroBlankSec = 255.0 * kSimStepSec
-local kPreStartSec = 157.0 * kSimStepSec
 local kPreStartNudgeSec = 95.0 * kSimStepSec
-local kPreStartSpritesSec = 50.0 * kSimStepSec
-local kPreStartMappyShownSec = 96.0 * kSimStepSec
-
 local kGoroCallSpacingSteps = 38
 local kGoroStartWx = kShaftCenterWx[0]
 local kGoroStartUy = 208.0
 local kCeilingUnderside = 29
 local kShaftBottom = 256
 local kLedgeX, kLedgeY = 3, 224
-local kLandingSteps = 24
 local kBonusPlayMusicSec = 2216.0 * kSimStepSec
-local kBlink1UpIntervalSec = 16.0 * kSimStepSec
-local kBalloonBobIntervalSec = 40.0 * kSimStepSec
 local kEndPauseSec = 46.0 * kSimStepSec
 local kEndPauseAfterFallSec = 46.0 * kSimStepSec
 
-local kTallyTitleStep = 2
-local kTallyRedIconStep = 124
-local kTallyRedCountStep = 145
-local kTallyRedPointsStep = 166
-local kTallyGoroIconStep = 228
-local kTallyGoroLineStep = 238
-local kTallyGoroCountStep = 259
-local kTallyGoroPointsStep = 280
-local kTallyPerfectLineStep = 341
-local kTallyPerfectPointsStep = 362
-local kTallyTotalLineStep = 423
-local kTallyTotalPointsStep = 444
-local kTallyAwardStep = 486
-local kTallySecretStep = 486
 local kSecretComplete = 6
 local kSecretRound = 11
-local kTallyNextRoundStep = 577
-local kTallyClearStep = 578
 local kTallyEndStep = 580
-local kRedBalloonPoints = 200
-local kGoroBalloonPoints = 2000
-local kPerfectPoints = 5000
 
 local kBalloonHitDy = 8.0
 local kBalloonHitDxLow = -8.0
@@ -214,7 +166,14 @@ end
 local BonusRoundScene = {}
 BonusRoundScene.__index = BonusRoundScene
 
--- The C++ member defaults (the scene is not set up until start_bonus).
+-- Preserve the scene interface for the game and its replay tools.
+BonusRoundScene.collect_draw_commands = view.collect_draw_commands
+BonusRoundScene.select_mappy_sprite = view.select_mappy_sprite
+BonusRoundScene.mappy_motion = view.mappy_motion
+BonusRoundScene.tally_step = bonus_hud.tally_step
+BonusRoundScene.label_1up_visible = bonus_hud.label_1up_visible
+BonusRoundScene.emit_tally = bonus_hud.emit_tally
+
 function BonusRoundScene.new()
 	return setmetatable({
 		phase_ = "bonus_intro",
@@ -469,7 +428,7 @@ end
 function BonusRoundScene:scroll_camera_for_move(dir, dx)
 	local scroll = self.camera_:scroll_px()
 	if dir < 0 then
-		if self.mappy_wx_ <= kBonusCamLeftStopWx + 1e-6 then
+		if self.mappy_wx_ <= rules.kBonusCamLeftStopWx + 1e-6 then
 			scroll = 1.0
 		elseif self.mappy_wx_ < kBonusCamRightStopWx - 1e-6 then
 			scroll = max(1.0, scroll - dx)
@@ -477,7 +436,7 @@ function BonusRoundScene:scroll_camera_for_move(dir, dx)
 	elseif dir > 0 then
 		if self.mappy_wx_ >= kBonusCamRightStopWx - 1e-6 then
 			scroll = kBonusCamMaxScrollPx
-		elseif self.mappy_wx_ > kBonusCamLeftStopWx + 1e-6 then
+		elseif self.mappy_wx_ > rules.kBonusCamLeftStopWx + 1e-6 then
 			scroll = min(kBonusCamMaxScrollPx, scroll + dx)
 		end
 	end
@@ -667,11 +626,11 @@ end
 function BonusRoundScene:step_goro_run()
 	self.goro_step_ = self.goro_step_ + 1
 	local gs = self.goro_step_
-	if gs <= kLandingSteps then
-		local t = gs / kLandingSteps
+	if gs <= rules.kLandingSteps then
+		local t = gs / rules.kLandingSteps
 		self.mappy_wx_ = self.arc_origin_wx_ + (kLedgeX - self.arc_origin_wx_) * t
 		self.mappy_uy_ = self.arc_origin_uy_ + (kLedgeY - self.arc_origin_uy_) * t - 40 * t * (1 - t)
-		if gs == kLandingSteps then
+		if gs == rules.kLandingSteps then
 			self.mappy_state_ = "on_floor"
 			self.mappy_pose_ = 1
 			self.mappy_facing_right_ = true
@@ -718,12 +677,9 @@ function BonusRoundScene:start_tally()
 	self.tally_music_started_ = false
 	self.show_secret_text_ = (self.secret_count_ == kSecretComplete and self.course_round_ == kSecretRound)
 	self.is_perfect_ = (self.red_popped_ == 15 and self.goro_popped_)
-	self.total_bonus_pts_ = self.red_popped_ * kRedBalloonPoints + self.goro_count_ * kGoroBalloonPoints
-		+ (self.is_perfect_ and kPerfectPoints or 0)
-end
-
-function BonusRoundScene:tally_step()
-	return floor(self.phase_sec_ / kSimStepSec + 1e-6)
+	self.total_bonus_pts_ = self.red_popped_ * rules.kRedBalloonPoints
+		+ self.goro_count_ * rules.kGoroBalloonPoints
+		+ (self.is_perfect_ and rules.kPerfectPoints or 0)
 end
 
 function BonusRoundScene:advance(dt_sec)
@@ -743,29 +699,19 @@ function BonusRoundScene:advance(dt_sec)
 	return self.finished_ and max(0.0, remaining) or 0.0
 end
 
-function BonusRoundScene:label_1up_visible()
-	local steps = floor(self.scene_sec_ / kSimStepSec + 1e-6)
-	if self.phase_ == "bonus_tally" and self:tally_step() == 0 then
-		steps = steps - 1
-	end
-	local cycle = floor(2.0 * kBlink1UpIntervalSec / kSimStepSec + 0.5)
-	local pos = ((steps - 2) % cycle + cycle) % cycle
-	return pos < idiv(cycle, 2)
-end
-
 -- Returns the remaining time.
 function BonusRoundScene:advance_phase(remaining)
 	local p = self.phase_
 	if p == "bonus_intro" then
-		local step_dt = min(remaining, max(0.0, kIntroTotalSec - self.phase_sec_))
+		local step_dt = min(remaining, max(0.0, rules.kIntroTotalSec - self.phase_sec_))
 		self.phase_sec_ = self.phase_sec_ + step_dt
 		remaining = remaining - step_dt
-		if self.phase_sec_ + kTimeEpsilon >= kIntroTotalSec then
+		if self.phase_sec_ + kTimeEpsilon >= rules.kIntroTotalSec then
 			self.phase_ = "bonus_pre_start"
 			self.phase_sec_ = 0.0
 		end
 	elseif p == "bonus_pre_start" then
-		local step_dt = min(remaining, max(0.0, kPreStartSec - self.phase_sec_))
+		local step_dt = min(remaining, max(0.0, rules.kPreStartSec - self.phase_sec_))
 		if not self.prestart_nudged_ and self.phase_sec_ + kTimeEpsilon < kPreStartNudgeSec then
 			step_dt = min(step_dt, kPreStartNudgeSec - self.phase_sec_)
 		end
@@ -775,7 +721,7 @@ function BonusRoundScene:advance_phase(remaining)
 			self.prestart_nudged_ = true
 			self.mappy_uy_ = self.mappy_uy_ + kShaftSpeedPxPerSec * kSimStepSec
 		end
-		if self.phase_sec_ + kTimeEpsilon >= kPreStartSec then
+		if self.phase_sec_ + kTimeEpsilon >= rules.kPreStartSec then
 			self.camera_:unlock()
 			self:update_camera()
 			push(self.next_step_sfx_, "bgm_bonus_play")
@@ -839,8 +785,8 @@ function BonusRoundScene:advance_phase(remaining)
 	elseif p == "bonus_tally" then
 		local end_sec = kTallyEndStep * kSimStepSec
 		local step_dt = min(remaining, max(0.0, end_sec - self.phase_sec_))
-		local music_sec = kTallyTitleStep * kSimStepSec
-		local award_sec = kTallyAwardStep * kSimStepSec
+		local music_sec = rules.kTallyTitleStep * kSimStepSec
+		local award_sec = rules.kTallyAwardStep * kSimStepSec
 		if not self.tally_music_started_ and self.phase_sec_ + kTimeEpsilon < music_sec then
 			step_dt = min(step_dt, music_sec - self.phase_sec_)
 		elseif not self.tally_awarded_ and self.phase_sec_ + kTimeEpsilon < award_sec then
@@ -863,122 +809,6 @@ function BonusRoundScene:advance_phase(remaining)
 	return remaining
 end
 
-local function sprite(out, image, frame_index, frame_w, x, y, motion_sec)
-	local cmd = dc.image_cmd(out)
-	cmd.image = image
-	cmd.motion_sec = motion_sec
-	cmd.frame_index = frame_index
-	cmd.frame_w = frame_w
-	cmd.rel_x = x / kRefW
-	cmd.rel_y = y / kRefH
-	push(out.sprites, cmd)
-end
-
-local function digit(v)
-	return string.char(48 + v)
-end
-
-function BonusRoundScene:emit_tally(out)
-	local t = self:tally_step()
-	local times = "\195\151" -- the multiplication sign of the font
-	local f = out.fg_texts
-	if t > kTallyClearStep then
-		return
-	end
-	if t == kTallyClearStep then
-		sprite(out, "sprites/balloon_red", 0, 16, 43.0, 82.0, self.phase_sec_)
-		sprite(out, "sprites/balloon_goro", 0, 32, 31.0, 112.0, self.phase_sec_)
-		return
-	end
-	local red, goro_count, total = self.red_popped_, self.goro_count_, self.total_bonus_pts_
-	if t >= kTallyTitleStep then
-		put_stage_text(f, 10, 6, c.kPink, "EARNINGS")
-	end
-	if t >= kTallyRedIconStep then
-		sprite(out, "sprites/balloon_red", 0, 16, 43.0, 82.0, self.phase_sec_)
-		put_stage_text(f, 7, 11, c.kIceWhite, " 200 " .. times)
-	end
-	if t >= kTallyRedCountStep then
-		if red >= 10 then
-			put_stage_text(f, 14, 11, c.kYellow, "1")
-		end
-		put_stage_text(f, 15, 11, c.kYellow, digit(red % 10))
-		put_stage_text(f, 17, 11, c.kIceWhite, "=")
-	end
-	if t >= kTallyRedPointsStep then
-		local hundreds = red * 2
-		if hundreds >= 10 then
-			put_stage_text(f, 19, 11, c.kRed, digit(idiv(hundreds, 10)))
-		end
-		put_stage_text(f, 20, 11, c.kRed, digit(hundreds % 10) .. "00")
-	end
-	if t >= kTallyGoroIconStep then
-		sprite(out, "sprites/balloon_goro", 0, 32, 31.0, 112.0, self.phase_sec_)
-	end
-	if t >= kTallyGoroLineStep then
-		put_stage_text(f, 7, 16, c.kIceWhite, " 2000 " .. times)
-	end
-	if t >= kTallyGoroCountStep then
-		put_stage_text(f, 15, 16, c.kYellow, digit(goro_count))
-		put_stage_text(f, 17, 16, c.kIceWhite, "=")
-	end
-	if t >= kTallyGoroPointsStep then
-		if self.goro_popped_ then
-			put_stage_text(f, 19, 16, c.kBlue, "2")
-		end
-		put_stage_text(f, 20, 16, c.kBlue, "000")
-	end
-	if t >= kTallyPerfectLineStep then
-		put_stage_text(f, 4, 21, c.kIceWhite, "PERFECT GAME")
-		put_stage_text(f, 17, 21, c.kIceWhite, "=")
-	end
-	if t >= kTallyPerfectPointsStep then
-		if self.is_perfect_ then
-			put_stage_text(f, 19, 21, c.kYellow, "5")
-		end
-		put_stage_text(f, 20, 21, c.kYellow, "000")
-	end
-	if t >= kTallyTotalLineStep then
-		put_stage_text(f, 11, 27, c.kOrange, "TOTAL")
-		put_stage_text(f, 17, 27, c.kIceWhite, "=")
-	end
-	if self.show_secret_text_ and t >= kTallySecretStep then
-		put_stage_text(f, 7, 31, c.kIceWhite, "\194\169 1983 NAMCO")
-		put_stage_text(f, 4, 33, c.kIceWhite, "ALL RIGHTS RESERVED")
-	end
-	if t >= kTallyTotalPointsStep then
-		if total >= 10000 then
-			put_stage_text(f, 19, 27, c.kGreen, "10000")
-		else
-			local thousands = idiv(total, 1000) % 10
-			if thousands ~= 0 then
-				put_stage_text(f, 19, 27, c.kGreen, digit(thousands))
-			end
-			put_stage_text(f, 20, 27, c.kGreen, digit(idiv(total, 100) % 10) .. "00")
-		end
-	end
-end
-
-function BonusRoundScene:select_mappy_sprite()
-	local st = self.mappy_state_
-	if st == "leap_arc" or st == "wall_rebound" then
-		return 7
-	end
-	return self.mappy_pose_
-end
-
-function BonusRoundScene:mappy_motion()
-	local held = self.phase_ ~= "bonus_playing" and self.phase_ ~= "bonus_goro_reveal"
-	if self.mappy_state_ == "on_floor" then
-		return 1, (self.goro_step_ - kLandingSteps) * kSimStepSec, held
-	elseif self.mappy_state_ == "leap_arc" or self.mappy_state_ == "wall_rebound" then
-		-- The leap onto the ledge runs on Goro's clock after the last balloon pops.
-		local step = self.goro_popped_ and self.goro_step_ or self.arc_step_
-		return 4, step * kSimStepSec, held
-	end
-	return 3, self.play_elapsed_sec_, held
-end
-
 function BonusRoundScene:drain_sfx(out)
 	event_queue.drain(self.pending_sfx_, out)
 end
@@ -995,156 +825,6 @@ function BonusRoundScene:balloons_remaining()
 		end
 	end
 	return count
-end
-
-local function stage_piece(out, cam, frame, width, y, height)
-	local cmd = dc.image_cmd(out)
-	cmd.image = "house/bonus_stage"
-	cmd.frame_index, cmd.frame_w = frame, width
-	cmd.src_y, cmd.src_h = y, height
-	cmd.rel_x = frame * width / kRefW - cam:scroll_rel_x()
-	cmd.rel_y = (16 + y) / kRefH
-	push(out.bg_images, cmd)
-end
-
-function BonusRoundScene:collect_draw_commands(out)
-	dc.clear(out)
-	local hud = hud_lib.copy_hud_state(self.hud_)
-	hud.show_1up_label = self:label_1up_visible()
-	local p = self.phase_
-	if p == "bonus_tally" and self:tally_step() >= kTallyNextRoundStep then
-		hud.round_number = min(self.course_round_ + 1, 99)
-	end
-	hud_lib.emit_hud(out, hud)
-
-	local t = self.phase_sec_
-	if p == "bonus_intro" then
-		if t + kTimeEpsilon >= kIntroBlankSec then
-			return
-		end
-		local text_on = t + kTimeEpsilon < kIntroTextClearSec
-		local col_step = 0
-		if t + kTimeEpsilon >= kIntroColorStartSec then
-			col_step = min(kIntroColorSteps, 1 + floor((t - kIntroColorStartSec) / kIntroColorStepSec + 1e-6))
-		end
-		local f = out.fg_texts
-		if text_on then
-			put_stage_text(f, 9, 8, kBonusTitleColors[col_step % 8], "BONUS ROUND")
-		end
-		if text_on and t + kTimeEpsilon >= kIntroStingTextSec then
-			put_stage_text(f, 10, 16, c.kIceWhite, "STING")
-		end
-		if t + kTimeEpsilon >= kIntroStingIconSec then
-			sprite(out, "sprites/balloon_red", 0, 16, 126.0, 124.0, t - kIntroStingIconSec)
-		end
-		if text_on and t + kTimeEpsilon >= kIntroStingTailSec then
-			put_stage_text(f, 18, 16, c.kIceWhite, "S")
-		end
-		if text_on and t + kTimeEpsilon >= kIntroBeforeTextSec then
-			put_stage_text(f, 8, 19, c.kPink, "BEFORE")
-		end
-		if t + kTimeEpsilon >= kIntroBeforeIconSec then
-			sprite(out, "ui/music_note", 0, 16, 115.0, 145.0)
-		end
-		if text_on and t + kTimeEpsilon >= kIntroBeforeTailSec then
-			put_stage_text(f, 17, 19, c.kPink, "ENDS")
-		end
-		return
-	end
-
-	local cam = self.camera_
-	local sprites_only = (p == "bonus_tally" and self:tally_step() == 0)
-	if p == "bonus_tally" and not sprites_only then
-		self:emit_tally(out)
-		return
-	end
-	if not sprites_only then
-		if self.balloons_[1].popped then
-			-- Leave the brickwork at y=240. Omit only the left column and foot at y=200..239.
-			stage_piece(out, cam, 0, 0, 0, 184)
-			stage_piece(out, cam, 0, 0, 224, 32)
-			-- Frame 1 of each strip begins at x=width. Cover x=24..383.
-			local width = 24
-			while width < kRefW do
-				stage_piece(out, cam, 1, width, 184, 40)
-				width = width * 2
-			end
-		else
-			stage_piece(out, cam, 0, 0, 0, 0)
-		end
-		for _, tr in ipairs(self.trampolines_) do
-			tr:emit_draw(out, cam, p == "bonus_playing")
-		end
-	end
-	if p == "bonus_pre_start" and t + kTimeEpsilon < kPreStartSpritesSec then
-		return
-	end
-
-	local mappy_scroll
-	if cam:scroll_px() <= 1.0 + 1e-6 then
-		mappy_scroll = max(Camera.kPlayerMinScrollPx, self.mappy_wx_ - (kBonusCamLeftStopWx + 1.0))
-	else
-		mappy_scroll = cam:snapped_scroll_px()
-	end
-	local msx = self.mappy_wx_ + kActorDrawDx - mappy_scroll
-	local mappy_held_hidden = p == "bonus_pre_start" and t + kTimeEpsilon < kPreStartMappyShownSec
-	if not mappy_held_hidden and msx + 16.0 > 0.0 and msx < kRefW then
-		local cmd = dc.image_cmd(out)
-		cmd.image = "sprites/mappy"
-		cmd.frame_index = self:select_mappy_sprite()
-		cmd.frame_w = 16
-		cmd.rel_x = msx / kRefW
-		cmd.rel_y = Camera.to_rel_y(self.mappy_uy_)
-		cmd.flip_h = self.mappy_facing_right_
-		cmd.mappy_act, cmd.motion_sec, cmd.motion_held = self:mappy_motion()
-		push(out.sprites, cmd)
-	end
-
-	if p == "bonus_playing" or p == "bonus_goro_reveal" or p == "bonus_end_pause" or (sprites_only and self.goro_popped_) then
-		local gsx = cam:sprite_to_screen_x(self.goro_wx_ + kBalloonDrawDx)
-		if gsx + 16.0 > 0.0 and gsx < kRefW then
-			local cmd = dc.image_cmd(out)
-			cmd.image = "sprites/goro"
-			-- The seated body stays behind the animated face balloon, including
-			-- a timeout with the balloon intact. The original cells stay below.
-			local seated = not self.goro_popped_ or self.goro_step_ < 2
-			cmd.goro_act = seated and 1 or 3
-			cmd.goro_right = false
-			cmd.motion_held = p ~= "bonus_playing" and p ~= "bonus_goro_reveal"
-			local step = self.goro_popped_ and self.goro_step_ or 0
-			cmd.motion_sec = seated and self.play_elapsed_sec_ + step * kSimStepSec or (step - 2) * kSimStepSec
-			if p == "bonus_playing" or (p == "bonus_goro_reveal" and self.goro_step_ < 2) then
-				cmd.frame_index = 8
-			else
-				cmd.frame_index = 5 - band(idiv(max(0, self.goro_step_ - 2), 4), 1)
-			end
-			cmd.frame_w = 16
-			cmd.rel_x = gsx / kRefW
-			cmd.rel_y = Camera.to_rel_y(self.goro_uy_)
-			push(out.sprites, cmd)
-		end
-	end
-
-	-- A continuous clock through the countdown, play and Goro's reveal.
-	local motion_sec = self.scene_sec_ - kIntroTotalSec - kPreStartSec
-	local bob_sec = max(0.0, self.play_elapsed_sec_ - kSimStepSec)
-	local bob = band(floor(bob_sec / kBalloonBobIntervalSec + 1e-6), 1)
-	for _, b in ipairs(self.balloons_) do
-		if not b.popped then
-			local sx = cam:sprite_to_screen_x(b.wx + kBalloonDrawDx)
-			local cull_w = b.is_goro and 19.0 or 16.0
-			if not (sx + cull_w <= 0.0 or sx >= kRefW) then
-				local cmd = dc.image_cmd(out)
-				cmd.image = b.is_goro and "sprites/balloon_goro" or "sprites/balloon_red"
-				cmd.frame_index = b.is_goro and bob or bxor(bob, b.first_frame)
-				cmd.motion_sec = motion_sec + b.first_frame * kBalloonBobIntervalSec
-				cmd.frame_w = b.is_goro and 32 or 16
-				cmd.rel_x = sx / kRefW
-				cmd.rel_y = Camera.to_rel_y(b.uy)
-				push(out.sprites, cmd)
-			end
-		end
-	end
 end
 
 return BonusRoundScene

@@ -1,28 +1,20 @@
--- The actor handles ground motion, contacts and animation clocks. cat_ai
--- chooses actions, cat_shaft moves airborne cats and cat_draw reads the pose.
+-- The actor owns state, animation clocks and update order. cat_ai chooses
+-- actions, cat_ground and cat_shaft move the cat, and cat_draw reads the pose.
 
 local constants = require "mappy.core.constants"
 local ai = require "mappy.world.cat_ai"
+local ground = require "mappy.world.cat_ground"
 local shaft = require "mappy.world.cat_shaft"
 local cat_draw = require "mappy.world.cat_draw"
 local rules = require "mappy.world.cat_rules"
 local numeric = require "mappy.support.numeric"
-local motion = require "mappy.world.enemy_motion"
-local mansion_layout = require "mappy.world.mansion_layout"
+local shaft_serves_floor = require("mappy.world.mansion_layout").shaft_serves_floor
 local trampoline_mod = require "mappy.world.trampoline"
 
 local kSimStepSec, kTimeEpsilon = constants.kSimStepSec, constants.kTimeEpsilon
-local idiv, imod, clamp = numeric.idiv, numeric.imod, numeric.clamp
-local floor, abs, min, max = math.floor, math.abs, math.min, math.max
-local arshift = bit.arshift
-local shaft_serves_floor = mansion_layout.shaft_serves_floor
+local idiv, imod = numeric.idiv, numeric.imod
+local floor, abs, max = math.floor, math.abs, math.max
 local TrampolineDipPath = trampoline_mod.TrampolineDipPath
-
-local kScriptedKnockbackDx = {
-	0.0, 1.0, 8.0, 12.0, 16.0, 20.0, 24.0, 28.0,
-	30.0, 32.0, 34.0, 35.0, 36.0, 37.0, 38.0,
-}
-local kLiveKnockbackDx = kScriptedKnockbackDx
 
 local kScriptedWalkSpeedPxPerSec = 1.0 / kSimStepSec
 local kMeowkyWalkSpeedPxPerSec = constants.kMeowkyWalkSpeedPxPerSec
@@ -40,17 +32,6 @@ local kChimneyDropPoseCount = 1
 local kTopFloorUy, kBottomFloorUy = rules.kTopFloorUy, rules.kBottomFloorUy
 local kCatLayoutOffsetX = rules.kCatLayoutOffsetX
 
-local function front_on_open_leaf(d, wx, move_dir)
-	local gx = floor(wx - 1.0 + 1e-6)
-	local hinge_col = rules.door_column(d:hinge_wx())
-	if d:opens_right() then
-		local front_col = arshift(gx + 15, 3)
-		return move_dir > 0 and (front_col == hinge_col + 1 or front_col == hinge_col + 2)
-	end
-	local front_col = arshift(gx, 3)
-	return move_dir < 0 and (front_col == hinge_col - 1 or front_col == hinge_col - 2)
-end
-
 local CatActor = {}
 CatActor.__index = CatActor
 CatActor.mappy_side = ai.mappy_side
@@ -60,6 +41,9 @@ CatActor.enter_ceiling_bounce_ai = ai.enter_ceiling_bounce_ai
 CatActor.update_meowky_ai = ai.update_meowky_ai
 CatActor.update_goro_ai = ai.update_goro_ai
 CatActor.goro_surprised_tick = ai.goro_surprised_tick
+CatActor.hit_by_door = ground.hit_by_door
+CatActor.knock_by_shut_press = ground.knock_by_shut_press
+CatActor.step_walk = ground.step_walk
 CatActor.begin_hop_off_ledge = shaft.begin_hop_off_ledge
 CatActor.begin_shaft_fall = shaft.begin_shaft_fall
 CatActor.land_on_floor_from_fall = shaft.land_on_floor_from_fall
@@ -228,78 +212,6 @@ end
 function CatActor:is_sitting() return self.sitting_pose_ end
 function CatActor:is_surprised() return self.ai_goal_ == "surprised_behind_item" end
 
-function CatActor:hit_by_door(dir, walked_in)
-	if self.state_ == "inactive" or self:is_swept() then
-		return
-	end
-	self.knock_dir_ = (dir >= 0) and 1 or -1
-	self.knock_origin_wx_ = self.wx_
-	self.state_sec_ = 0.0
-	self.behind_items_ = false
-	self.sitting_pose_ = false
-
-	if self.control_mode_ == "scripted" then
-		self.move_dir_ = self.knock_dir_
-		self.state_ = "door_knockback"
-		self.wx_ = self.knock_origin_wx_ + self.knock_dir_
-		return
-	end
-
-	self.facing_right_ = (self.knock_dir_ < 0)
-	self.move_dir_ = self.knock_dir_
-	self.state_ = "door_knockback"
-	if walked_in then
-		self.state_sec_ = 0.0
-	else
-		self.wx_ = self.knock_origin_wx_ + self.knock_dir_ * 1.0
-		self.state_sec_ = kSimStepSec
-	end
-	ai.avoid_obstacle(self, self.uy_, -self.knock_dir_)
-end
-
-function CatActor:knock_by_shut_press(d)
-	if self.control_mode_ ~= "live" or self.state_ ~= "walk" or not self.step_start_walking_
-		or not self.prev_step_start_walking_ or d:is_power() or abs(d:floor_uy() - self.uy_) > 2.0 then
-		return 0
-	end
-	local shut_dir = d:opens_right() and -1 or 1
-	local hinge = d:hinge_wx()
-	if self.move_dir_ ~= shut_dir then
-		local swung = d:has_swung_shut() or (d:takes_shut_step_now() and d:took_press_beat())
-		if not swung or not front_on_open_leaf(d, self.step_start_wx_, self.move_dir_) then
-			return 0
-		end
-		self.wx_ = self.step_start_wx_
-		self:hit_by_door(shut_dir, true)
-		return 2
-	end
-	local whole_wx = floor(self.prev_step_start_wx_ + 1e-6)
-	local in_swing
-	if self.move_dir_ < 0 then
-		in_swing = whole_wx >= hinge + 1.0 and whole_wx < hinge + 25.0
-	else
-		in_swing = whole_wx >= hinge - 30.0 and whole_wx < hinge - 6.0
-	end
-	if not in_swing then
-		local next_wx = floor(self.step_start_wx_ + 1e-6)
-		local next_in_swing
-		if self.move_dir_ < 0 then
-			next_in_swing = next_wx >= hinge + 1.0 and next_wx < hinge + 25.0
-		else
-			next_in_swing = next_wx >= hinge - 30.0 and next_wx < hinge - 6.0
-		end
-		if not next_in_swing then
-			return 0
-		end
-		self.wx_ = self.step_start_wx_
-		self:hit_by_door(shut_dir, true)
-		return 2
-	end
-	self.wx_ = self.prev_step_start_wx_
-	self:hit_by_door(shut_dir, false)
-	return 1
-end
-
 local function freeze_pose(self, cause)
 	self.frozen_frame_, self.frozen_act_, self.frozen_sec_, self.frozen_right_ = cat_draw.frozen_pose(self, cause)
 end
@@ -390,20 +302,9 @@ function CatActor:update_scripted(dt_sec)
 	end
 	local st = self.state_
 	if st == "walk" then
-		self.state_sec_ = self.state_sec_ + dt_sec
-		self.anim_sec_ = self.anim_sec_ + dt_sec
-		self.wx_ = self.wx_ + self.move_dir_ * self.walk_speed_px_per_sec_ * dt_sec
+		ground.step_scripted_walk(self, dt_sec)
 	elseif st == "door_knockback" then
-		self.state_sec_ = self.state_sec_ + dt_sec
-		if self.state_sec_ + kTimeEpsilon >= rules.kKnockbackDurationSec then
-			self.wx_ = self.knock_origin_wx_ + self.knock_dir_ * kScriptedKnockbackDx[#kScriptedKnockbackDx] + self.knock_dir_
-			self.state_ = "stunned"
-			self.state_sec_ = 0.0
-		else
-			local t = self.state_sec_ / rules.kKnockbackDurationSec
-			local dx = motion.interpolate_1d(kScriptedKnockbackDx, t * (#kScriptedKnockbackDx - 1))
-			self.wx_ = self.knock_origin_wx_ + self.knock_dir_ * dx + self.knock_dir_
-		end
+		ground.step_scripted_knockback(self, dt_sec)
 	elseif st == "swept_by_wave" then
 		self.state_sec_ = self.state_sec_ + dt_sec
 		if self.state_sec_ + kTimeEpsilon >= kScriptedSweepDurationSec then
@@ -488,75 +389,9 @@ function CatActor:step_live_physics(dt_sec, ctx)
 			self.wx_ = self.wx_ + self.move_dir_ * kWaveCarrySpeedPxPerSec * dt_sec
 		end
 	elseif st == "door_knockback" then
-		self.state_sec_ = self.state_sec_ + dt_sec
-		local t = min(1.0, self.state_sec_ / rules.kKnockbackDurationSec)
-		local dx = motion.interpolate_1d(kLiveKnockbackDx, t * (#kLiveKnockbackDx - 1))
-		self.wx_ = self.knock_origin_wx_ + self.knock_dir_ * dx
-		do
-			local whole_wx = floor(self.wx_ + 1e-6)
-			local probe_wx = (self.knock_dir_ < 0) and (whole_wx - 1.0) or (whole_wx + 14.0)
-			for _, d in ipairs(ctx.doors) do
-				if not (d:is_power() or not d:is_closed() or abs(d:floor_uy() - self.uy_) > 2.0) then
-					local hinge = d:hinge_wx()
-					if probe_wx >= hinge - 0.5 and probe_wx < hinge + 7.5 then
-						d:open()
-					end
-				end
-			end
-		end
-		for _, fl in ipairs(ctx.layout.floors) do
-			if not (abs(fl.uy - self.uy_) > 2.0) then
-				local min_wx = fl.x_min + kCatLayoutOffsetX
-				local max_wx = fl.x_max + kCatLayoutOffsetX
-				local from_wx = self.knock_origin_wx_
-				if not (from_wx < min_wx - 2.0 or from_wx > max_wx + 2.0) then
-					if (self.knock_dir_ < 0 and floor(self.wx_ + 1e-6) <= min_wx) or (self.knock_dir_ > 0 and self.wx_ >= max_wx) then
-						local edge_wx = (self.knock_dir_ < 0) and min_wx or max_wx
-						local sh = mansion_layout.find_ledge_shaft(ctx.layout, edge_wx, self.uy_, self.knock_dir_, kCatLayoutOffsetX)
-						if sh ~= nil and self.knock_dir_ > 0 and abs(sh.bottom_floor_uy - self.uy_) <= 2.0 then
-							self.state_sec_ = rules.kKnockbackDurationSec
-						else
-							if sh == nil then
-								self.wx_ = edge_wx
-							end
-							if sh ~= nil then
-								self.move_dir_ = self.knock_dir_
-								self:begin_hop_off_ledge(sh, self.knock_dir_)
-								self.anim_flip_ = false
-								self.hop_from_knock_ = true
-								self.bumped_ = false
-								return
-							end
-							self.state_sec_ = rules.kKnockbackDurationSec
-						end
-					end
-					break
-				end
-			end
-		end
-		if self.state_sec_ + 1e-9 >= rules.kKnockbackDurationSec then
-			self.state_ = "stunned"
-			self.state_sec_ = 0.0
-		end
-	elseif st == "stunned" then
-		self.state_sec_ = self.state_sec_ + dt_sec
-		if self.state_sec_ + 1e-9 >= self.stun_duration_sec_ then
-			self.state_ = "blinking"
-			self.state_sec_ = 0.0
-		end
-	elseif st == "blinking" then
-		self.state_sec_ = self.state_sec_ + dt_sec
-		if self.state_sec_ + 1e-9 >= rules.kBlinkDurationSec then
-			self.state_ = "walk"
-			self.state_sec_ = 0.0
-			self.anim_count_ = 0
-			self.anim_pose_ = self.bumped_ and 8 or 6
-			self.bumped_ = false
-			self.anim_flip_ = self.facing_right_
-			self.anim_tick_sec_ = 0.0
-			self.move_dir_ = self.knock_dir_
-			self.facing_right_ = (self.move_dir_ > 0)
-		end
+		ground.step_knockback(self, dt_sec, ctx)
+	elseif st == "stunned" or st == "blinking" then
+		ground.step_recovery(self, dt_sec, false)
 	elseif st == "trap_fall" then
 		self.uy_ = self.uy_ + self.shaft_speed_px_per_sec_ * dt_sec
 		self.anim_sec_ = self.anim_sec_ + dt_sec
@@ -615,121 +450,6 @@ function CatActor:step_live_physics(dt_sec, ctx)
 	end
 end
 
-function CatActor:step_walk(dt_sec, ctx)
-	if self.move_dir_ == 0 then
-		self.state_ = "idle"
-		return
-	end
-	self.facing_right_ = (self.move_dir_ > 0)
-
-	local whole_wx = floor(self.wx_ + 1e-6)
-	local probe_wx = (self.move_dir_ < 0) and (whole_wx - 1.0) or (whole_wx + 14.0)
-	for i, d in ipairs(ctx.doors) do
-		if not (abs(d:floor_uy() - self.uy_) > 2.0) then
-			local hinge = d:hinge_wx()
-			local opened_now = false
-			if d:is_closed() then
-				local touching = probe_wx >= hinge - 0.5 and probe_wx < hinge + 7.5
-				if touching then
-					if not d:is_power() then
-						if self.waiting_door_idx_ < 0 then
-							opened_now = d:open()
-							self.waiting_door_idx_ = i - 1
-						end
-					else
-						self:advance_walk_anim(dt_sec)
-						local blocked_dir = self.move_dir_
-						self.move_dir_ = -blocked_dir
-						self.facing_right_ = (self.move_dir_ > 0)
-						ai.avoid_obstacle(self, self.uy_, blocked_dir, self.move_dir_)
-						self.anim_sec_ = self.anim_sec_ + dt_sec
-						return
-					end
-				end
-			end
-			if d:is_opening() then
-				local swings_against = (self.move_dir_ < 0 and d:opens_right()) or (self.move_dir_ > 0 and not d:opens_right())
-				local right_from
-				if d:swing_frame() >= 2 and not d:opens_right() then
-					right_from = d:wx() - 14.0
-				elseif d:swing_frame() >= 1 then
-					right_from = d:wx() - 7.0
-				else
-					right_from = hinge - 14.0
-				end
-				local left_to = (d:swing_frame() >= 2) and (hinge + 24.0) or (hinge + 13.0)
-				local in_swing
-				if self.move_dir_ < 0 then
-					in_swing = whole_wx >= hinge - 11.0 and whole_wx <= left_to
-				else
-					in_swing = whole_wx >= right_from and whole_wx <= hinge + 6.0
-				end
-				if swings_against and in_swing then
-					if d:mappy_request_pending() or (d:last_mappy_press() and not opened_now) then
-						ctx.door_knock_bonus_out = ctx.door_knock_bonus_out + 1
-					end
-					self:hit_by_door(d:opens_right() and 1 or -1, true)
-					return
-				end
-			end
-			local shut_dir = d:opens_right() and -1 or 1
-			if d:has_swung_shut() and front_on_open_leaf(d, self.wx_, self.move_dir_) then
-				if d:mappy_request_pending() then
-					ctx.door_knock_bonus_out = ctx.door_knock_bonus_out + 1
-				end
-				self:hit_by_door(shut_dir, true)
-				return
-			end
-			if d:is_closing() and (d:has_swung_shut() or self.move_dir_ == shut_dir)
-				and (self.move_dir_ ~= shut_dir or d:swing_frame() <= 4) then
-				local col_wx
-				if self.move_dir_ < 0 and not d:opens_right() then
-					col_wx = d:wx()
-				elseif self.move_dir_ > 0 then
-					col_wx = d:wx() + 16.0
-				else
-					col_wx = hinge
-				end
-				local in_swing
-				if self.move_dir_ < 0 then
-					in_swing = whole_wx >= col_wx + 1.0 and whole_wx < col_wx + 25.0
-				else
-					in_swing = whole_wx >= col_wx - 30.0 and whole_wx < col_wx - 6.0
-				end
-				if in_swing then
-					if d:mappy_request_pending() then
-						ctx.door_knock_bonus_out = ctx.door_knock_bonus_out + 1
-					end
-					self:hit_by_door(d:opens_right() and -1 or 1, true)
-					return
-				end
-			end
-		end
-	end
-
-	self.wx_ = self.wx_ + self.move_dir_ * self.walk_speed_px_per_sec_ * dt_sec
-	self.anim_sec_ = self.anim_sec_ + dt_sec
-	self:advance_walk_anim(dt_sec)
-
-	for _, fl in ipairs(ctx.layout.floors) do
-		if not (abs(fl.uy - self.uy_) > 2.0) then
-			local min_wx = fl.x_min + kCatLayoutOffsetX
-			local max_wx = fl.x_max + kCatLayoutOffsetX
-			if not (self.wx_ < min_wx - 2.0 or self.wx_ > max_wx + 2.0) then
-				if (self.move_dir_ < 0 and floor(self.wx_ + 1e-6) <= min_wx) or (self.move_dir_ > 0 and self.wx_ + 1e-6 >= max_wx) then
-					local sh = mansion_layout.find_ledge_shaft(ctx.layout, self.wx_, self.uy_, self.move_dir_, kCatLayoutOffsetX)
-					if sh ~= nil then
-						self:begin_hop_off_ledge(sh, self.move_dir_)
-						return
-					end
-					self.wx_ = clamp(self.wx_, min_wx, max_wx)
-				end
-				break
-			end
-		end
-	end
-end
-
 function CatActor:update_live(dt_sec, ctx)
 	if self.control_mode_ ~= "live" or self.state_ == "inactive" or dt_sec <= 0.0 then
 		return
@@ -763,28 +483,9 @@ function CatActor:update_game_over(dt_sec, ctx)
 	local st = self.state_
 	self.previous_walk_sec_ = self.walk_sec_
 	if st == "walk" then
-		self.wx_ = self.wx_ + self.move_dir_ * rules.kGameOverWalkSpeedPxPerSec * dt_sec
-		self.walk_sec_ = self.walk_sec_ + rules.kGameOverWalkSpeedPxPerSec * dt_sec / kMeowkyWalkSpeedPxPerSec
-		self.anim_sec_ = self.anim_sec_ + dt_sec
-		self:advance_walk_anim(dt_sec)
-	elseif st == "stunned" then
-		self.state_sec_ = self.state_sec_ + dt_sec
-		if self.state_sec_ + 1e-9 >= self.stun_duration_sec_ then
-			self.state_ = "blinking"
-			self.state_sec_ = 0.0
-		end
-	elseif st == "blinking" then
-		self.state_sec_ = self.state_sec_ + dt_sec
-		if self.state_sec_ + 1e-9 >= rules.kBlinkDurationSec then
-			self.state_ = "walk"
-			self.state_sec_ = 0.0
-			self.anim_count_ = 0
-			self.anim_pose_ = 6
-			self.anim_flip_ = self.facing_right_
-			self.anim_tick_sec_ = 0.0
-			self.move_dir_ = self.knock_dir_
-			self.facing_right_ = (self.move_dir_ > 0)
-		end
+		ground.step_game_over_walk(self, dt_sec)
+	elseif st == "stunned" or st == "blinking" then
+		ground.step_recovery(self, dt_sec, true)
 	elseif st == "shaft_fall" or st == "trampoline_dip" or st == "trampoline_rise" or st == "ceiling_bounce" then
 		self.house_cleared_ = true
 		self.float_sec_ = self.float_sec_ + dt_sec

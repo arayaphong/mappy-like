@@ -1,5 +1,6 @@
 -- Door selection, player requests and their effects on the mansion.
 local Door = require("mappy.world.door").Door
+local cat_rules = require "mappy.world.cat_rules"
 local layout = require "mappy.world.mansion_layout"
 local kRefW = require("mappy.core.constants").kRefW
 local floor, abs = math.floor, math.abs
@@ -71,9 +72,9 @@ local function knock_on_close(world, door)
 	local knocked = 0
 	for _, cat in ipairs(world.cats_) do
 		local result = cat:knock_by_shut_press(door)
-		if result == 1 then
+		if result == cat_rules.kKnockScoreNow then
 			knocked = knocked + 1
-		elseif result == 2 then
+		elseif result == cat_rules.kKnockScoreNextStep then
 			-- A cat just entering the swing scores on the next active step.
 			world.pending_cat_knock_bonus_ = world.pending_cat_knock_bonus_ + 1
 		end

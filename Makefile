@@ -38,6 +38,7 @@ test-defold: defold
 	luajit tests/defold_input_check.lua
 	luajit tests/defold_motion_check.lua
 	luajit tests/defold_cat_ai_check.lua
+	luajit tests/defold_cat_ground_check.lua
 	luajit tests/defold_cat_shaft_check.lua
 	luajit tests/defold_cat_draw_check.lua
 	luajit tests/defold_mappy_check.lua

@@ -45,6 +45,7 @@ test-defold: defold
 	luajit tests/defold_gosenzo_check.lua
 	luajit tests/defold_bonus_check.lua
 	luajit tests/defold_last_item_check.lua
+	luajit tests/defold_restart_check.lua
 	python3 tests/check_defold_clean_source.py
 	python3 tests/check_defold_schema.py --no-build
 	python3 tests/check_defold_pause.py --no-build

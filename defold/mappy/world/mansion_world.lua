@@ -139,6 +139,10 @@ function MansionWorld:load(layout)
 	self.microwave_:reset()
 	self.hud_ = hud_mod.hud_state()
 	self:clear_catch()
+	-- A fresh layout must not inherit a respawn or unpaid hits from the old one.
+	self.items_shown_ = true
+	self.pending_cat_knock_bonus_ = 0
+	self.deferred_wave_points_ = 0
 	self.mappy_only_sprites_ = false
 	self.entry_doorway_open_ = false
 	self.frozen_ = false

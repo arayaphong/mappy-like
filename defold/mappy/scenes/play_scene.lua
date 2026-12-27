@@ -195,6 +195,8 @@ function PlayScene:start_new_game(high_score, start_round)
 	start_round = start_round or 1
 	local w = self.world_
 	w:set_demo_cat_script(nil)
+	-- END GAME can leave cues scheduled for a play step that never ran.
+	self.delayed_sfx_ = {}
 	self.demo_ = false
 	self.death_shock_step_ = kDeathShockStep
 	self:set_start_round(start_round)

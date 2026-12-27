@@ -59,6 +59,14 @@ tools/defold/bundle.sh arm64-android  # APK ของ Android: build/defold-bund
 | [trampolines.lua](main/renderer/trampolines.lua) | วาดแนวแทรมโปลีนตามเวลาและความละเอียด |
 | [ui.lua](main/renderer/ui.lua) | ใช้ label ซ้ำ วาดเส้นคั่น และส่งสี่เหลี่ยมเมนูพักให้ shader |
 
+### การวาดโกโร่และเหมียวกี้ (D062)
+
+[cat_actor.lua](mappy/world/cat_actor.lua) อัปเดต AI ฟิสิกส์ และเวลาเคลื่อนไหวของแมว เมื่อถูกพัดหรือโดนระฆัง ตัวละครจะเก็บท่าก่อนเปลี่ยนสถานะไว้ แม้ในสเต็ปที่เกมข้ามการวาด
+
+[cat_draw.lua](mappy/world/cat_draw.lua) อ่านสถานะเพื่อเลือกเฟรมสไปรต์สำหรับรีเพลย์ ท่าโมเดล ทิศทาง ป้ายคะแนน และตำแหน่งตรงช่องหลังคา การเรียก `cat:emit_draw(...)` ซ้ำต้องไม่เปลี่ยนสถานะของแมว ทั้งสองส่วนใช้เวลาและพิกัดร่วมกันจาก [cat_rules.lua](mappy/world/cat_rules.lua) แล้ว [actors.lua](main/renderer/actors.lua) จึงนำคำสั่งวาดไปจัดโมเดลใน Defold
+
+ตรวจการวาดซ้ำและการหยุดท่าขณะกะพริบด้วย `luajit tests/defold_cat_draw_check.lua` จากรากโปรเจกต์ หรือรันพร้อมชุด `make test-defold`
+
 ## ปุ่มบนจอสัมผัส
 
 L-stick, ปุ่มประตู และปุ่ม MENU (เท่ากับ Start) แสดงบน Android, iOS, หน้าเว็บ `mappy.html` และเมื่อมีการแตะจอครั้งแรกบนเครื่องอื่น

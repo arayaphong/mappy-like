@@ -1,22 +1,21 @@
--- the cats (Meowky and Goro), scripted
--- for the how-to and live with the game's brain and motion.
--- Enums are the C++ names as text: kind "meowky"/"goro", control "scripted"/"live", role
--- "chaser"/"roamer"/"patrol", state = state_name() text, goal snake_case of AiGoal.
+-- Meowky and Goro, scripted for the tutorial or driven by live AI.
+-- The actor advances the simulation and its clocks. cat_draw only samples them.
 -- The live context is a table (see update_live): its out fields (mappy_caught_out,
 -- door_knock_bonus_out, goro_surprise_bonus_out, caught_by_cat, caught_cat_wx/uy) are
 -- written here and read back by the caller.
 
 local constants = require "mappy.core.constants"
-local draw_commands = require "mappy.core.draw_commands"
+local cat_draw = require "mappy.world.cat_draw"
+local rules = require "mappy.world.cat_rules"
 local numeric = require "mappy.support.numeric"
 local motion = require "mappy.world.enemy_motion"
 local mansion_layout = require "mappy.world.mansion_layout"
 local trampoline_mod = require "mappy.world.trampoline"
 
-local kSimStepSec, kTimeEpsilon, kRefW = constants.kSimStepSec, constants.kTimeEpsilon, constants.kRefW
+local kSimStepSec, kTimeEpsilon = constants.kSimStepSec, constants.kTimeEpsilon
 local idiv, imod, clamp = numeric.idiv, numeric.imod, numeric.clamp
 local floor, abs, min, max = math.floor, math.abs, math.min, math.max
-local band, arshift = bit.band, bit.arshift
+local arshift = bit.arshift
 local effective_rise_shaft = mansion_layout.effective_rise_shaft
 local shaft_serves_floor = mansion_layout.shaft_serves_floor
 local drop_landing_uy = mansion_layout.drop_landing_uy
@@ -37,31 +36,16 @@ local kWallReboundPath = motion.points({
 
 local kScriptedWalkSpeedPxPerSec = 1.0 / kSimStepSec
 local kMeowkyWalkSpeedPxPerSec = constants.kMeowkyWalkSpeedPxPerSec
-local kGameOverWalkSpeedPxPerSec = 1.5 / kSimStepSec
 local kMeowkyShaftSpeedPxPerSec = 1.875 / kSimStepSec
 local kGoroWalkSpeedPxPerSec = constants.kGoroWalkSpeedPxPerSec
 local kGoroShaftSpeedPxPerSec = 2.0 / kSimStepSec
 local kWaveCarrySpeedPxPerSec = 1.25 / kSimStepSec
 
 local kScriptedSweepDurationSec = 83.0 * kSimStepSec
-local kKnockbackDurationSec = 14.0 * kSimStepSec
-local kStunDurationSec = 180.0 * kSimStepSec
-local kBlinkDurationSec = 45.0 * kSimStepSec
 local kBellStunSec = 211.0 * kSimStepSec
-local kTrapStunSec = 210.0 * kSimStepSec
-local kTrapStunnedFrame = 8
 local kGoroItemHideSec = 120.0 * kSimStepSec
-local kGoroSurpriseSec = 90.0 * kSimStepSec
 local kGoroSignOffset = 8.0
-local kGoroSurpriseFrame = 10
-local kGoroSignFrame = 11
-local kGoroSignWalkFrame = 12
-local kGoroChimneyRestSec = 256.0 * kSimStepSec
 
-local kChimneyDropWx = 221.0
--- All four roof openings and the central trampoline share this world axis.
-local kRoofCenterWx = 228.0
-local kRoofTopUy, kRoofBottomUy = 24.0, 64.0
 local kChimneySpawnUy = 16.0
 local kFallThroughOutUy = 256.0
 local kFallThroughRespawnUy = 32.0
@@ -158,7 +142,7 @@ function CatActor:reset()
 	self.uy_ = kBottomFloorUy
 	self.walk_speed_px_per_sec_ = kScriptedWalkSpeedPxPerSec
 	self.shaft_speed_px_per_sec_ = kMeowkyShaftSpeedPxPerSec
-	self.stun_duration_sec_ = kStunDurationSec
+	self.stun_duration_sec_ = rules.kStunDurationSec
 	self.goro_hide_duration_sec_ = kGoroItemHideSec
 	self.float_sec_ = 0.0
 	self.frozen_act_, self.frozen_sec_, self.frozen_right_ = nil, nil, nil
@@ -360,71 +344,8 @@ function CatActor:knock_by_shut_press(d)
 	return 1
 end
 
-local function floating(st)
-	return st == "shaft_fall" or st == "trap_fall" or st == "trampoline_dip"
-		or st == "trampoline_rise" or st == "ceiling_bounce"
-end
-
--- The two rigs share a movement clock but have different clip orders.
-local goro_clips = { walk = 2, float = 3, leap = 4, hit = 5, speed = kGoroWalkSpeedPxPerSec }
-local meowky_clips = { walk = 1, float = 2, leap = 3, hit = 4, speed = kMeowkyWalkSpeedPxPerSec }
-
--- Action, clip time, mirror, hold, optional interpolation rate.
-local function cat_motion(self, frame, held, game_over)
-	local st = self.state_
-	if (self:is_swept() or st == "bell_stunned") and self.frozen_act_ then
-		return self.frozen_act_, self.frozen_sec_, self.frozen_right_, true
-	end
-	local goro = self.kind_ == "goro"
-	local clips = goro and goro_clips or meowky_clips
-	-- Cells 8/10 are Goro sitting or surprised, but a second pair of
-	-- knockdown/blink cells for Meowky after a bump or a trap.
-	local hit = frame == 6 or frame == 9 or (not goro and (frame == 8 or frame == 10))
-	if goro and st == "idle" and self.surprise_sec_ > kSimStepSec + 1e-9 then
-		return 6, kGoroSurpriseSec - self.surprise_sec_, false, held
-	elseif st == "walk" and not hit then
-		local rate = (game_over and kGameOverWalkSpeedPxPerSec or self.walk_speed_px_per_sec_) / clips.speed
-		-- A speed change must not retime steps already taken.
-		local sec = self.control_mode_ == "live" and self.walk_sec_ or self.anim_sec_ * rate
-		return clips.walk, sec, self.move_dir_ > 0, held, not held and rate ~= 1 and rate or nil
-	elseif st == "hop_off_ledge" or frame == 7 then
-		return clips.leap, self.state_sec_, self.arc_dir_ > 0, held or st == "aimed_rise"
-	elseif goro and (frame == 8 or frame == kGoroSurpriseFrame) then
-		if self.chimney_rest_sec_ > 0 then
-			return 1, kGoroChimneyRestSec - self.chimney_rest_sec_, false, held
-		elseif self.ai_goal_ == "hiding_behind_item" then
-			return 1, self.goro_hide_duration_sec_ - self.hide_timer_sec_, false, held
-		end
-		return 1, 0, false, true
-	elseif frame == 4 or frame == 5 then
-		return clips.float, self.float_sec_, false, held or not floating(st)
-	elseif hit then
-		-- Fit only the middle stun phase to the difficulty or trap duration.
-		-- Preserve impact, blink and the final visible pose after recovery.
-		local t = max(0, self.state_sec_)
-		local rate, right = nil, self.facing_right_
-		if st == "stunned" or st == "trap_stunned" then
-			local speed = kStunDurationSec / (st == "trap_stunned" and kTrapStunSec or self.stun_duration_sec_)
-			t = kKnockbackDurationSec + t * speed
-			if self.control_mode_ == "scripted" then held = true end
-			if not held and speed ~= 1 then rate = speed end
-		elseif st == "blinking" then
-			t = kKnockbackDurationSec + kStunDurationSec + t
-		elseif st ~= "door_knockback" then
-			t = kKnockbackDurationSec + kStunDurationSec + kBlinkDurationSec
-			right = self.anim_flip_
-			held = true
-		end
-		return clips.hit, t, right, held, rate
-	end
-	return clips.walk, 0, self.move_dir_ > 0, true
-end
-
-local function freeze_pose(self)
-	local act, sec, right = cat_motion(self, self.frozen_frame_, true)
-	-- A loose score sign stays where it was awarded as the body moves on.
-	if act == 6 then act, sec = 1, 0 end
-	self.frozen_act_, self.frozen_sec_, self.frozen_right_ = act, sec, right
+local function freeze_pose(self, cause)
+	self.frozen_frame_, self.frozen_act_, self.frozen_sec_, self.frozen_right_ = cat_draw.frozen_pose(self, cause)
 end
 
 function CatActor:sweep_by_microwave(dir)
@@ -432,13 +353,8 @@ function CatActor:sweep_by_microwave(dir)
 	if st == "inactive" or self:is_swept() or st == "bell_stunned" or st == "trap_stunned" then
 		return
 	end
-	if st == "blinking" then
-		self.frozen_frame_ = self.bumped_ and 8 or 6
-	else
-		self.frozen_frame_ = self:select_sprite_frame()
-	end
+	freeze_pose(self, "wave")
 	self.frozen_flip_ = self.facing_right_
-	freeze_pose(self)
 	self.move_dir_ = (dir >= 0) and 1 or -1
 	self.state_sec_ = 0.0
 	self.behind_items_ = false
@@ -472,7 +388,7 @@ function CatActor:enter_chimney_wait(slot_index, chimney_timer, restarts_cooldow
 		chimney_timer:restart_cooldown()
 		self.chimney_checked_step_ = self.chimney_checked_step_ + 1
 	end
-	self.wx_ = kChimneyDropWx + (self.wx_ - floor(self.wx_ + 1e-9))
+	self.wx_ = rules.kChimneyDropWx + (self.wx_ - floor(self.wx_ + 1e-9))
 	self.uy_ = kChimneySpawnUy + (self.uy_ - floor(self.uy_ + 1e-9))
 	self.move_dir_ = 0
 	self.behind_items_ = false
@@ -485,8 +401,7 @@ function CatActor:hit_by_bell()
 		or st == "trap_stunned" then
 		return false
 	end
-	self.frozen_frame_ = self:select_sprite_frame()
-	freeze_pose(self)
+	freeze_pose(self, "bell")
 	self.state_ = "bell_stunned"
 	self.state_sec_ = 0.0
 	self.waiting_door_idx_ = -1
@@ -524,12 +439,12 @@ function CatActor:update_scripted(dt_sec)
 		self.wx_ = self.wx_ + self.move_dir_ * self.walk_speed_px_per_sec_ * dt_sec
 	elseif st == "door_knockback" then
 		self.state_sec_ = self.state_sec_ + dt_sec
-		if self.state_sec_ + kTimeEpsilon >= kKnockbackDurationSec then
+		if self.state_sec_ + kTimeEpsilon >= rules.kKnockbackDurationSec then
 			self.wx_ = self.knock_origin_wx_ + self.knock_dir_ * kScriptedKnockbackDx[#kScriptedKnockbackDx] + self.knock_dir_
 			self.state_ = "stunned"
 			self.state_sec_ = 0.0
 		else
-			local t = self.state_sec_ / kKnockbackDurationSec
+			local t = self.state_sec_ / rules.kKnockbackDurationSec
 			local dx = motion.interpolate_1d(kScriptedKnockbackDx, t * (#kScriptedKnockbackDx - 1))
 			self.wx_ = self.knock_origin_wx_ + self.knock_dir_ * dx + self.knock_dir_
 		end
@@ -803,10 +718,10 @@ function CatActor:update_goro_ai(dt_sec, ctx)
 	elseif goal == "hiding_behind_item" then
 		if self:touches_mappy(ctx) then
 			ctx.goro_surprise_bonus_out = ctx.goro_surprise_bonus_out + 1
-			self.surprise_sec_ = kGoroSurpriseSec
+			self.surprise_sec_ = rules.kGoroSurpriseSec
 			self.sign_wx_ = self.wx_ - kGoroSignOffset
 			self.sign_uy_ = self.uy_ - kGoroSignOffset
-			self.hide_timer_sec_ = kGoroSurpriseSec - kSimStepSec
+			self.hide_timer_sec_ = rules.kGoroSurpriseSec - kSimStepSec
 			self.ai_goal_ = "surprised_behind_item"
 			return
 		end
@@ -819,10 +734,10 @@ function CatActor:update_goro_ai(dt_sec, ctx)
 			return
 		end
 		ctx.goro_surprise_bonus_out = ctx.goro_surprise_bonus_out + 1
-		self.surprise_sec_ = kGoroSurpriseSec
+		self.surprise_sec_ = rules.kGoroSurpriseSec
 		self.sign_wx_ = self.wx_ - kGoroSignOffset
 		self.sign_uy_ = self.uy_ - kGoroSignOffset
-		self.hide_timer_sec_ = kGoroSurpriseSec - kSimStepSec
+		self.hide_timer_sec_ = rules.kGoroSurpriseSec - kSimStepSec
 		self.ai_goal_ = "surprised_behind_item"
 		self.sitting_pose_ = true
 	elseif goal == "leave_item" then
@@ -852,7 +767,7 @@ function CatActor:land_on_floor_from_fall()
 	if self.kind_ == "goro" then
 		self.sitting_pose_ = true
 		self.facing_right_ = false
-		self.chimney_rest_sec_ = kGoroChimneyRestSec
+		self.chimney_rest_sec_ = rules.kGoroChimneyRestSec
 	else
 		self.state_ = "idle"
 		self.move_dir_ = 0
@@ -914,7 +829,7 @@ function CatActor:step_live_physics(dt_sec, ctx)
 		end
 	elseif st == "door_knockback" then
 		self.state_sec_ = self.state_sec_ + dt_sec
-		local t = min(1.0, self.state_sec_ / kKnockbackDurationSec)
+		local t = min(1.0, self.state_sec_ / rules.kKnockbackDurationSec)
 		local dx = motion.interpolate_1d(kLiveKnockbackDx, t * (#kLiveKnockbackDx - 1))
 		self.wx_ = self.knock_origin_wx_ + self.knock_dir_ * dx
 		do
@@ -939,7 +854,7 @@ function CatActor:step_live_physics(dt_sec, ctx)
 						local edge_wx = (self.knock_dir_ < 0) and min_wx or max_wx
 						local sh = mansion_layout.find_ledge_shaft(ctx.layout, edge_wx, self.uy_, self.knock_dir_, kCatLayoutOffsetX)
 						if sh ~= nil and self.knock_dir_ > 0 and abs(sh.bottom_floor_uy - self.uy_) <= 2.0 then
-							self.state_sec_ = kKnockbackDurationSec
+							self.state_sec_ = rules.kKnockbackDurationSec
 						else
 							if sh == nil then
 								self.wx_ = edge_wx
@@ -952,14 +867,14 @@ function CatActor:step_live_physics(dt_sec, ctx)
 								self.bumped_ = false
 								return
 							end
-							self.state_sec_ = kKnockbackDurationSec
+							self.state_sec_ = rules.kKnockbackDurationSec
 						end
 					end
 					break
 				end
 			end
 		end
-		if self.state_sec_ + 1e-9 >= kKnockbackDurationSec then
+		if self.state_sec_ + 1e-9 >= rules.kKnockbackDurationSec then
 			self.state_ = "stunned"
 			self.state_sec_ = 0.0
 		end
@@ -971,7 +886,7 @@ function CatActor:step_live_physics(dt_sec, ctx)
 		end
 	elseif st == "blinking" then
 		self.state_sec_ = self.state_sec_ + dt_sec
-		if self.state_sec_ + 1e-9 >= kBlinkDurationSec then
+		if self.state_sec_ + 1e-9 >= rules.kBlinkDurationSec then
 			self.state_ = "walk"
 			self.state_sec_ = 0.0
 			self.anim_count_ = 0
@@ -1004,7 +919,7 @@ function CatActor:step_live_physics(dt_sec, ctx)
 		end
 	elseif st == "trap_stunned" then
 		self.state_sec_ = self.state_sec_ + dt_sec
-		if self.state_sec_ + 1e-9 >= kTrapStunSec then
+		if self.state_sec_ + 1e-9 >= rules.kTrapStunSec then
 			self.uy_ = self.trap_land_uy_
 			self.walk_sec_, self.previous_walk_sec_ = 0.0, 0.0
 			self.state_ = "idle"
@@ -1124,7 +1039,7 @@ function CatActor:step_shaft_fall(dt_sec, ctx)
 	self:advance_fall_anim(dt_sec)
 
 	if self.uy_ + 1e-6 >= kFallThroughOutUy then
-		self:begin_shaft_fall(kChimneyDropWx, kFallThroughRespawnUy + self.shaft_speed_px_per_sec_ * kSimStepSec)
+		self:begin_shaft_fall(rules.kChimneyDropWx, kFallThroughRespawnUy + self.shaft_speed_px_per_sec_ * kSimStepSec)
 		self.chimney_drop_ = true
 		self.anim_count_ = c0
 		self.anim_flip_ = f0
@@ -1132,7 +1047,7 @@ function CatActor:step_shaft_fall(dt_sec, ctx)
 	end
 
 	local chimney_floor_uy = -1.0
-	if self.chimney_drop_ and abs(self.wx_ - kChimneyDropWx) <= 2.0 then
+	if self.chimney_drop_ and abs(self.wx_ - rules.kChimneyDropWx) <= 2.0 then
 		chimney_floor_uy, self.shaft_idx_ = drop_landing_uy(ctx.layout, self.wx_ - kCatLayoutOffsetX, kChimneySpawnUy, self.shaft_idx_)
 	end
 	if chimney_floor_uy > 0.0 and self.uy_ + 1e-6 >= chimney_floor_uy then
@@ -1502,7 +1417,7 @@ function CatActor:update_live(dt_sec, ctx)
 	local st = self.state_
 	if st ~= "idle" then
 		-- Keep the float loop running through a dip and the following rise.
-		self.float_sec_ = floating(st) and self.float_sec_ + dt_sec or 0.0
+		self.float_sec_ = rules.is_floating(st) and self.float_sec_ + dt_sec or 0.0
 	end
 	if not self:is_swept() and st ~= "bell_stunned" and st ~= "trap_fall" and st ~= "trap_stunned" then
 		if self.kind_ == "goro" then
@@ -1517,8 +1432,8 @@ function CatActor:update_live(dt_sec, ctx)
 	local walking = self.state_ == "walk"
 	self:step_live_physics(dt_sec, ctx)
 	if walking and self.state_ == "walk" then
-		local clips = self.kind_ == "goro" and goro_clips or meowky_clips
-		self.walk_sec_ = self.walk_sec_ + abs(self.wx_ - self.step_start_wx_) / clips.speed
+		local speed = self.kind_ == "goro" and kGoroWalkSpeedPxPerSec or kMeowkyWalkSpeedPxPerSec
+		self.walk_sec_ = self.walk_sec_ + abs(self.wx_ - self.step_start_wx_) / speed
 	end
 end
 
@@ -1529,8 +1444,8 @@ function CatActor:update_game_over(dt_sec, ctx)
 	local st = self.state_
 	self.previous_walk_sec_ = self.walk_sec_
 	if st == "walk" then
-		self.wx_ = self.wx_ + self.move_dir_ * kGameOverWalkSpeedPxPerSec * dt_sec
-		self.walk_sec_ = self.walk_sec_ + kGameOverWalkSpeedPxPerSec * dt_sec / kMeowkyWalkSpeedPxPerSec
+		self.wx_ = self.wx_ + self.move_dir_ * rules.kGameOverWalkSpeedPxPerSec * dt_sec
+		self.walk_sec_ = self.walk_sec_ + rules.kGameOverWalkSpeedPxPerSec * dt_sec / kMeowkyWalkSpeedPxPerSec
 		self.anim_sec_ = self.anim_sec_ + dt_sec
 		self:advance_walk_anim(dt_sec)
 	elseif st == "stunned" then
@@ -1541,7 +1456,7 @@ function CatActor:update_game_over(dt_sec, ctx)
 		end
 	elseif st == "blinking" then
 		self.state_sec_ = self.state_sec_ + dt_sec
-		if self.state_sec_ + 1e-9 >= kBlinkDurationSec then
+		if self.state_sec_ + 1e-9 >= rules.kBlinkDurationSec then
 			self.state_ = "walk"
 			self.state_sec_ = 0.0
 			self.anim_count_ = 0
@@ -1559,166 +1474,11 @@ function CatActor:update_game_over(dt_sec, ctx)
 end
 
 function CatActor:select_sprite_frame()
-	local st = self.state_
-	local live = self.control_mode_ == "live"
-	if not live then
-		if st == "door_knockback" or st == "stunned" or st == "swept_by_wave" then
-			return 6
-		end
-		local k = floor(self.state_sec_ / kSimStepSec + 1e-6)
-		if k == 2 then
-			return 1
-		end
-		if k < 3 then
-			return 0
-		end
-		return band(idiv(k - 3, 4), 1)
-	end
-
-	if st == "bell_stunned" then
-		return self.frozen_frame_
-	end
-	if st == "trap_stunned" then
-		return kTrapStunnedFrame
-	end
-	if self.surprise_sec_ > 1e-9 and st == "idle" then
-		return kGoroSurpriseFrame
-	end
-	if self.sitting_pose_ then
-		return 8
-	end
-	if st == "swept_by_wave" or st == "chimney_wait" then
-		return self.frozen_frame_
-	elseif st == "door_knockback" or st == "stunned" then
-		return self.bumped_ and 8 or 6
-	elseif st == "blinking" then
-		local blink_ticks = floor(self.state_sec_ / kSimStepSec + 1e-6)
-		local remaining = 45 - blink_ticks
-		local dark = blink_ticks > 0 and remaining > 0 and imod(idiv(remaining, 4), 2) == 0
-		if self.bumped_ then
-			return (dark and self.kind_ == "meowky") and 10 or 8
-		end
-		return dark and 9 or 6
-	elseif st == "hop_off_ledge" then
-		if self.hop_from_knock_ then
-			return self.knock_dir_ < 0 and 1 or 0
-		end
-		return 7
-	elseif st == "ceiling_bounce" then
-		if self.ceil_from_plain_rise_ and live then
-			return self.anim_pose_
-		end
-		return 7
-	elseif st == "aimed_rise" or st == "wall_rebound" or st == "bounce_to_floor" then
-		return 7
-	elseif st == "shaft_fall" or st == "trap_fall" or st == "trampoline_dip" or st == "trampoline_rise" then
-		if live and self.chimney_rest_sec_ <= 0.0 then
-			return self.anim_pose_
-		end
-		local step = floor(self.anim_sec_ / (4.0 * kSimStepSec) + 1e-6)
-		return 4 + band(step, 1)
-	elseif st == "idle" then
-		return live and self.anim_pose_ or 0
-	elseif st == "walk" then
-		if live then
-			return self.anim_pose_
-		end
-		local step = floor(self.anim_sec_ / (3.0 * kSimStepSec) + 1e-6)
-		return band(step, 3)
-	end
-	return 0
-end
-
--- Keep the original sprite command for replay and collision checks. The
--- foreground roof masks the model once it is below the ridge.
-local function align_roof_entry(self, cmd, cam, wx, uy)
-	local st = self.state_
-	if st == "chimney_wait" or (self.chimney_drop_ and st == "shaft_fall" and uy < kRoofTopUy) then
-		cmd.roof_hidden = true
-		return
-	end
-	if not self.chimney_drop_ or uy >= kRoofBottomUy + 16 then return end
-	if st ~= "shaft_fall" and st ~= "idle" and st ~= "walk" then return end
-
-	-- Restore normal placement over one body height below the arch. The
-	-- bell roof has a floor inside the window, so cats can also leave sideways.
-	local weight = 1 - max(0, (uy - kRoofBottomUy) / 16, abs(wx - kChimneyDropWx) / 8)
-	if weight > 0 then
-		local center = cam:world_to_screen_x(kRoofCenterWx)
-		cmd.roof_offset_x = (center - (cam:sprite_to_screen_x(kChimneyDropWx) + 8)) * weight
-	end
+	return cat_draw.select_sprite_frame(self)
 end
 
 function CatActor:emit_draw(out, cam, held, game_over)
-	local st = self.state_
-	if st == "inactive" then
-		return
-	end
-	local live = self.control_mode_ == "live"
-	local sign
-	if self.surprise_sec_ > kSimStepSec + 1e-9 and self.surprise_sec_ <= kGoroSurpriseSec + 1e-9 then
-		local sign_sx = cam:sprite_to_screen_x(self.sign_wx_)
-		if sign_sx + 16.0 > 0.0 and sign_sx < kRefW then
-			sign = draw_commands.image_cmd(out)
-			sign.image = "sprites/goro"
-			sign.frame_index = (st == "idle") and kGoroSignFrame or kGoroSignWalkFrame
-			sign.frame_w = 16
-			sign.rel_x = sign_sx / kRefW
-			sign.rel_y = cam.to_rel_y(self.sign_uy_)
-			out.sprites[#out.sprites + 1] = sign
-		end
-	end
-	local draw_wx = live and floor(self.wx_ + 1e-6) or self.wx_
-	local draw_uy = live and floor(self.uy_ + 1e-6) or self.uy_
-	local sx = cam:sprite_to_screen_x(draw_wx)
-	if sx + 16.0 <= 0.0 or sx >= kRefW then
-		return
-	end
-	local frame = self:select_sprite_frame()
-	if frame < 0 then
-		return
-	end
-	local counted = live and (st == "walk" or st == "hop_off_ledge" or st == "shaft_fall"
-		or st == "trap_fall" or st == "trampoline_dip" or st == "trampoline_rise")
-	local flip
-	if (st == "swept_by_wave" or st == "chimney_wait") and live then
-		flip = self.frozen_flip_
-	elseif counted then
-		flip = self.anim_flip_
-	else
-		flip = self.facing_right_
-	end
-	local cmd = draw_commands.image_cmd(out)
-	cmd.image = (self.kind_ == "goro") and "sprites/goro" or "sprites/meowky"
-	cmd.frame_index = frame
-	cmd.frame_w = 16
-	if live then align_roof_entry(self, cmd, cam, draw_wx, draw_uy) end
-	cmd.rel_x = sx / kRefW
-	cmd.rel_y = cam.to_rel_y(draw_uy)
-	cmd.flip_h = flip
-	local act, sec, right, hold, rate = cat_motion(self, frame, held or false, game_over)
-	cmd.motion_sec, cmd.motion_held, cmd.motion_rate = sec, hold, rate
-	local clips = self.kind_ == "goro" and goro_clips or meowky_clips
-	if live and act == clips.walk then
-		-- Keep rel_x on the recorded sprite grid. Only the model uses the
-		-- fractional position and the start of the current step.
-		cmd.walk_x = sx + (self.wx_ - draw_wx)
-		cmd.walk_prev_sec = self.previous_walk_sec_
-	end
-	if self.kind_ == "goro" then
-		cmd.goro_act, cmd.goro_right = act, right
-		-- Only suppress a paired sign. The actor may have been culled even
-		-- though its placard at x - 8 is still visible.
-		if sign and cmd.goro_act == 6 then sign.goro_sign = true end
-	else
-		cmd.meowky_act, cmd.meowky_right = act, right
-		if st == "trap_stunned" then
-			-- Falling can advance slightly beyond the floor. Seat the model
-			-- on it without changing the position used by physics and replays.
-			cmd.meowky_floor_offset = self.trap_land_uy_ - draw_uy
-		end
-	end
-	out.sprites[#out.sprites + 1] = cmd
+	cat_draw.emit(self, out, cam, held, game_over)
 end
 
 function CatActor:advance_walk_anim(dt_sec)

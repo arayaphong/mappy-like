@@ -39,6 +39,7 @@ test-defold: defold
 	luajit tests/defold_motion_check.lua
 	luajit tests/defold_cat_draw_check.lua
 	luajit tests/defold_mappy_check.lua
+	luajit tests/defold_mappy_draw_check.lua
 	node tools/mappy-3d/check.mjs --defold
 	luajit tests/defold_goro_check.lua
 	node tools/goro-3d/check.mjs --defold

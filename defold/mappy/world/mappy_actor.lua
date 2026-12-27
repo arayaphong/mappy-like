@@ -1,17 +1,17 @@
--- the player actor (floor walk,
--- doors, ledge hops, trampoline dips and rises, ceiling and wall rebounds, landings).
--- State is the C++ state_name text ("hidden", "on_floor", ...). shaft_idx_ is 0-based.
+-- Player movement, collisions and animation clocks. The draw module
+-- samples this state without advancing the player.
 
 local event_queue = require "mappy.core.event_queue"
 local constants = require "mappy.core.constants"
 local control_events = require "mappy.core.control_events"
-local draw_commands = require "mappy.core.draw_commands"
 local rumble = require "mappy.core.rumble_events"
 local numeric = require "mappy.support.numeric"
 local mansion_layout = require "mappy.world.mansion_layout"
+local draw = require "mappy.world.mappy_draw"
+local rules = require "mappy.world.mappy_rules"
 local trampoline_mod = require "mappy.world.trampoline"
 
-local kSimStepSec, kTimeEpsilon, kRefW = constants.kSimStepSec, constants.kTimeEpsilon, constants.kRefW
+local kSimStepSec, kTimeEpsilon = constants.kSimStepSec, constants.kTimeEpsilon
 local idiv, imod, clamp = numeric.idiv, numeric.imod, numeric.clamp
 local floor, abs, min, max = math.floor, math.abs, math.min, math.max
 local band, arshift = bit.band, bit.arshift
@@ -91,7 +91,6 @@ local kBounceResetSec = #kBounceArc * kSimStepSec
 local kCeilingBounceDurationSec = #kCeilingBounceDy * kSimStepSec
 local kWallReboundDurationSec = #kWallReboundArc * kSimStepSec
 local kRiseStallDurationSec = 2.5 * kSimStepSec
-local kStandPose = 1
 
 local kDoorKnockDx = {
 	0.0, 1.0, 8.0, 12.0, 16.0, 20.0, 24.0, 28.0,
@@ -99,7 +98,7 @@ local kDoorKnockDx = {
 }
 local kDoorKnockDxSize = #kDoorKnockDx
 
--- Arrays are 1-based here: index i0 of the C++ array is element i0 + 1.
+-- A curve starts at step zero, stored at index one.
 local function sample_curve(p, elapsed_sec)
 	local n = #p
 	local step = elapsed_sec / kSimStepSec
@@ -140,9 +139,16 @@ end
 local MappyActor = {}
 MappyActor.__index = MappyActor
 
+-- Preserve the actor interface used by the world, demo and replay tools.
+MappyActor.in_deep_dip_end = draw.in_deep_dip_end
+MappyActor.fall_through_pose_steps = draw.fall_through_pose_steps
+MappyActor.pose_index = draw.pose_index
+MappyActor.motion = draw.motion
+MappyActor.emit_draw = draw.emit_draw
+
 function MappyActor.new()
 	local m = setmetatable({
-		-- members reset() leaves alone, with their C++ defaults
+		-- Initial values for fields that reset() leaves alone.
 		dip_shift_uy_ = 0.0,
 		fall_out_uy_ = 256.0,
 		fall_pose_count_ = 0,
@@ -168,7 +174,7 @@ function MappyActor.new()
 	return m
 end
 
--- A full copy (C++ copies the actor by value).
+-- Predictions must not advance the live dip, trampolines or rumble queue.
 function MappyActor:copy()
 	local c = {}
 	for k, v in pairs(self) do
@@ -301,7 +307,7 @@ function MappyActor:finish_walk_step(cam)
 	self.previous_walk_x_ = nil
 	if from and self:is_on_floor() and self.wx_ ~= from then
 		self.walk_sec_ = self.walk_sec_ + abs(self.wx_ - from) / kWalkSpeedPxPerSec
-		self.previous_walk_x_ = cam:player_to_screen_x(self.entry_ledge_enabled_ and from + 2 or from)
+		self.previous_walk_x_ = rules.screen_x(cam, from, self.entry_ledge_enabled_)
 	end
 end
 
@@ -330,10 +336,6 @@ function MappyActor:uy() return self.uy_ end
 function MappyActor:facing_right() return self.facing_right_ end
 function MappyActor:thrown_dir() return self.state_ == "door_knockback" and self.knock_dir_ or 0 end
 function MappyActor:shaft_idx() return self.shaft_idx_ end
-
-function MappyActor:in_deep_dip_end()
-	return self.state_ == "trampoline_rise" and self.dip_from_floor0_ and self.state_sec_ < 1e-9
-end
 
 function MappyActor:find_floor_segment_at(layout, wx, uy)
 	for i, f in ipairs(layout.floors) do
@@ -424,11 +426,6 @@ function MappyActor:land_in_dip(layout, trampolines, i, next_uy)
 	end
 end
 
-local function floating(state)
-	return state == "shaft_fall" or state == "trampoline_dip" or state == "trampoline_rise"
-		or state == "ceiling_bounce" or state == "fall_through" or state == "trap_fall"
-end
-
 function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sfx_out)
 	local trampolines = self.entry_jump_ and self.entry_trampolines_ or mansion_trampolines
 	self.walk_dir_ = 0
@@ -445,7 +442,7 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 
 	-- The float loop continues across dips, rises and ceiling bounces. Only
 	-- advance these visual clocks when the world actually steps the actor.
-	self.float_sec_ = floating(state) and self.float_sec_ + dt_sec or 0.0
+	self.float_sec_ = rules.is_floating(state) and self.float_sec_ + dt_sec or 0.0
 	self.idle_sec_ = state == "on_floor" and not self.moving_visual_ and input.move_x == 0
 		and self.idle_sec_ + dt_sec or 0.0
 
@@ -462,7 +459,7 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 		end
 		if input.move_x == 0 then
 			self.moving_visual_ = false
-			self.walk_pose_ = kStandPose
+			self.walk_pose_ = rules.kStandPose
 			return
 		end
 		self.facing_right_ = (input.move_x > 0)
@@ -592,7 +589,7 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 		self.dip_shift_uy_ = sh.bottom_floor_uy - kGroundFloorUy
 		local tr = trampolines[self.shaft_idx_ + 1]
 		if next_uy + 1e-6 >= contact_uy and lands_on_broken(tr) then
-			self.fall_pose_count_ = self.fall_pose_base_ + floor((self.state_sec_ - dt_sec) / kSimStepSec + 1e-6)
+			self.fall_pose_count_ = self.fall_pose_base_ + rules.step_at(self.state_sec_ - dt_sec)
 			self.state_ = "fall_through"
 			self.landed_on_trampoline_ = not self.entry_jump_
 			if not self.entry_jump_ then
@@ -604,7 +601,7 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 			self.fall_contact_step_ = 0
 			self.uy_ = self:fall_through_uy(0)
 		elseif next_uy + 1e-6 >= contact_uy then
-			self.fall_pose_count_ = self.fall_pose_base_ + floor((self.state_sec_ - dt_sec) / kSimStepSec + 1e-6)
+			self.fall_pose_count_ = self.fall_pose_base_ + rules.step_at(self.state_sec_ - dt_sec)
 			self.state_ = "trampoline_dip"
 			self.landed_on_trampoline_ = not self.entry_jump_
 			if not self.entry_jump_ then
@@ -733,13 +730,13 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 		return
 	elseif state == "door_knockback" then
 		self.state_sec_ = self.state_sec_ + dt_sec
-		local step = floor(self.state_sec_ / kSimStepSec + 1e-6)
+		local step = rules.step_at(self.state_sec_)
 		if step >= kDoorKnockDxSize then
 			self.wx_ = self.knock_origin_wx_ + self.knock_dir_ * kDoorKnockDx[kDoorKnockDxSize]
 			self.state_ = "on_floor"
 			self.state_sec_ = 0.0
 			self.moving_visual_ = false
-			self.walk_pose_ = kStandPose
+			self.walk_pose_ = rules.kStandPose
 			self.walk_steps_ = 1
 			reset_stride(self, 0.0)
 			self:update(dt_sec, input, layout, doors, mansion_trampolines, sfx_out)
@@ -786,7 +783,7 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 		return
 	elseif state == "fall_through" then
 		self.state_sec_ = self.state_sec_ + dt_sec
-		local step = floor(self.state_sec_ / kSimStepSec + 1e-6)
+		local step = rules.step_at(self.state_sec_)
 		local own = trampolines[self.shaft_idx_ + 1]
 		if step >= self.fall_contact_step_ + 1 and own:bounce_count() == 3 and own:frame() ~= 11 then
 			own:break_under_mappy()
@@ -893,26 +890,6 @@ function MappyActor:begin_trap_fall(land_uy)
 	self.uy_ = self.uy_ + self.shaft_speed_px_per_sec_ * kSimStepSec
 end
 
-local function fall_pose(step)
-	if step <= 0 then
-		return 4
-	end
-	return imod(idiv(step, 4), 2) ~= 0 and 4 or 5
-end
-
-function MappyActor:fall_through_pose_steps()
-	local step = floor(self.state_sec_ / kSimStepSec + 1e-6)
-	local out_step = step
-	while out_step < step + 2 and self:fall_through_uy(out_step) + 1e-6 < self.fall_out_uy_ do
-		out_step = out_step + 1
-	end
-	local last = min(step, out_step - 2)
-	if self.fall_contact_step_ > 0 then
-		return max(0, last - 3)
-	end
-	return self.fall_pose_count_ + max(0, last - 1)
-end
-
 function MappyActor:shaft_lead_uy(dt_sec, layout, trampolines)
 	local state = self.state_
 	if state == "shaft_fall" or state == "fall_through" or state == "trap_fall" then
@@ -985,7 +962,7 @@ function MappyActor:thrown_lead_wx()
 	if self.state_ ~= "door_knockback" then
 		return self.wx_
 	end
-	local step = floor((self.state_sec_ + kSimStepSec) / kSimStepSec + 1e-6)
+	local step = rules.step_at(self.state_sec_ + kSimStepSec)
 	local i = min(step, kDoorKnockDxSize - 1)
 	return self.knock_origin_wx_ + self.knock_dir_ * kDoorKnockDx[i + 1]
 end
@@ -1069,125 +1046,13 @@ function MappyActor:door_knock_dir(doors, standing)
 end
 
 function MappyActor:rise_step()
-	return floor(self.state_sec_ / kSimStepSec + 1e-6)
+	return rules.step_at(self.state_sec_)
 end
 
+-- Carry the rise count through a ceiling bounce even when no frame was drawn.
 function MappyActor:rise_pose_count()
-	local step = floor(self.state_sec_ / kSimStepSec + 1e-6)
+	local step = self:rise_step()
 	return self.dip_from_floor0_ and step or self.fall_pose_count_ + step
-end
-
-function MappyActor:pose_index()
-	local sp = 1
-	local state = self.state_
-	if self.pose_override_ >= 0 then
-		sp = self.pose_override_
-	elseif self.entry_jump_ and state ~= "trampoline_dip" and not self:in_deep_dip_end() then
-		sp = (state == "hop_off_ledge") and 8 or 9
-	elseif state == "hidden" then
-		return sp
-	elseif state == "on_floor" then
-		sp = self.moving_visual_ and self.walk_pose_ or kStandPose
-	elseif state == "hop_off_ledge" then
-		if self.knock_hop_ then
-			sp = (self.arc_dir_ < 0) and kStandPose or 0
-		else
-			sp = 7
-		end
-	elseif state == "bounce_to_floor" or state == "wall_rebound" then
-		sp = 7
-	elseif state == "door_knockback" then
-		sp = 6
-	elseif state == "shaft_fall" then
-		local step = floor(self.state_sec_ / kSimStepSec + 1e-6)
-		sp = fall_pose(self.fall_pose_base_ + step)
-	elseif state == "fall_through" then
-		sp = fall_pose(self:fall_through_pose_steps())
-	elseif state == "trap_fall" then
-		local step = floor(self.state_sec_ / kSimStepSec + 1e-6)
-		sp = fall_pose(step)
-	elseif state == "trampoline_dip" then
-		sp = self.dip_from_floor0_ and 4 or fall_pose(self.fall_pose_count_)
-	elseif state == "ceiling_bounce" then
-		sp = fall_pose(self.ceiling_pose_count_ - 1)
-	elseif state == "trampoline_rise" then
-		if self:in_deep_dip_end() then
-			sp = 4
-		elseif self.rise_exit_ready_ or self.rise_aim_dir_ ~= 0 then
-			sp = 7
-		else
-			sp = fall_pose(self:rise_pose_count())
-		end
-	end
-	return sp
-end
-
--- Use the action, not just the sprite. A planted walking boot shares the
--- idle cell, and the entrance jump shares a cell with the caught sequence.
-function MappyActor:motion(sp, held, caught_sec)
-	if caught_sec then
-		return 6, caught_sec, held or caught_sec == 0
-	end
-	local state = self.state_
-	if state == "door_knockback" then
-		return 5, self.state_sec_, held
-	elseif state == "on_floor" then
-		if self.moving_visual_ then
-			return 2, self.walk_sec_, held
-		elseif self.pose_override_ == 0 then
-			return 2, 0.0, true
-		end
-		return 1, self.idle_sec_, held
-	elseif floating(state) then
-		if sp == 7 then
-			-- Aiming at the exit still precedes the actual jump.
-			return 4, 0.0, true
-		end
-		return 3, self.float_sec_, held
-	end
-	return 4, self.state_sec_, held
-end
-
-function MappyActor:emit_draw(out, cam, held, caught_sec)
-	local state = self.state_
-	if state == "hidden" then
-		return
-	end
-	local wx = self.entry_ledge_enabled_ and (self.wx_ + 2.0) or self.wx_
-	local uy = self.uy_
-	local sp = self:pose_index()
-	local flip = self.facing_right_
-	if not self.entry_ledge_enabled_ then
-		if (state == "shaft_fall" or state == "fall_through" or state == "trap_fall")
-			and self.state_sec_ + kTimeEpsilon >= kSimStepSec then
-			flip = false
-		end
-		if (sp == 4 or sp == 5)
-			and ((not self.dip_from_floor0_ and (state == "trampoline_dip" or state == "trampoline_rise"))
-				or state == "ceiling_bounce") then
-			flip = false
-		end
-	end
-	local screen_x = cam:player_to_screen_x(wx)
-	local sx = floor(screen_x + 1e-6)
-	if sx + 16.0 <= 0.0 or sx >= kRefW then
-		return
-	end
-	local cmd = draw_commands.image_cmd(out)
-	cmd.image = "sprites/mappy"
-	cmd.frame_index = sp
-	cmd.frame_w = 16
-	cmd.rel_x = sx / kRefW
-	cmd.rel_y = cam.to_rel_y(floor(uy + 1e-6))
-	cmd.flip_h = flip
-	cmd.mappy_act, cmd.motion_sec, cmd.motion_held = self:motion(sp, held or false, caught_sec)
-	if cmd.mappy_act == 2 and self.moving_visual_ then
-		-- Keep the recorded sprite grid separate from model placement.
-		cmd.walk_x = screen_x
-		cmd.walk_prev_x = self.previous_walk_x_ or screen_x
-		cmd.walk_prev_sec = self.previous_walk_sec_
-	end
-	out.sprites[#out.sprites + 1] = cmd
 end
 
 return MappyActor

@@ -67,6 +67,29 @@ tools/defold/bundle.sh arm64-android  # APK ของ Android: build/defold-bund
 
 ตรวจการวาดซ้ำและการหยุดท่าขณะกะพริบด้วย `luajit tests/defold_cat_draw_check.lua` จากรากโปรเจกต์ หรือรันพร้อมชุด `make test-defold`
 
+## ลำดับการเล่น (D063)
+
+[play_scene.lua](mappy/scenes/play_scene.lua) ดูแลสถานะของเกมและส่งเวลาที่เหลือให้ช่วงถัดไปในคำสั่ง `advance` ครั้งเดียวกัน แต่ละช่วงคืนเวลาที่ใช้ไม่หมด เมื่อต้องเปลี่ยนช่วงให้เรียก `change_phase` เพื่อเริ่มจับเวลาช่วงใหม่ที่ศูนย์
+
+| โมดูล | หน้าที่ |
+| --- | --- |
+| [entry.lua](mappy/scenes/play/entry.lua) | เริ่มเดโม เดินเข้าคฤหาสน์ ขึ้นป้าย READY และเตรียมตัวละคร |
+| [active.lua](mappy/scenes/play/active.lua) | รับการควบคุม เดินเกม ตัดสินกรณีเก็บของชิ้นสุดท้ายพร้อมโดนจับ และจัดการ HURRY |
+| [death.lua](mappy/scenes/play/death.lua) | จัดการเมื่อโดนจับ หักชีวิต และจบเกม |
+| [rounds.lua](mappy/scenes/play/rounds.lua) | ผ่านด่านปกติ เข้าและออกจากด่านโบนัส ส่งต่อคะแนนกับชีวิต |
+| [view.lua](mappy/scenes/play/view.lua) | อ่านสถานะเพื่อสร้างรายการวาดภาพและ HUD |
+| [timing.lua](mappy/scenes/play/timing.lua) | เก็บเวลาที่หลายช่วงใช้ร่วมกันและคำนวณจังหวะกะพริบ 1UP |
+
+`ready_from_` จำช่วงที่เพิ่งจบจนกว่าจะเริ่มเล่นต่อ เวลาต่อไปนี้นับเป็นสเต็ปจำลองตั้งแต่เข้า `respawn_ready` หลังป้ายจบ เกมใช้เวลาเตรียมฉากอีก 126 สเต็ปในทั้งสามกรณี
+
+| ช่วงที่จบ | เริ่มแสดง READY | เริ่มแสดง ROUND | จบช่วงป้าย |
+| --- | ---: | ---: | ---: |
+| เสียชีวิต `caught_and_death` | 2 | 63 | 124 |
+| ผ่านด่านปกติ `round_clear` | ไม่แสดง | 3 | 64 |
+| จบโบนัส `bonus_round` | ไม่แสดง | 0 | 61 |
+
+ตรวจลำดับป้ายและการส่งต่อเวลาครึ่งสเต็ปด้วย `luajit tests/defold_play_phases_check.lua` จากรากโปรเจกต์ หรือรันพร้อมชุด `make test-defold`
+
 ## ปุ่มบนจอสัมผัส
 
 L-stick, ปุ่มประตู และปุ่ม MENU (เท่ากับ Start) แสดงบน Android, iOS, หน้าเว็บ `mappy.html` และเมื่อมีการแตะจอครั้งแรกบนเครื่องอื่น

@@ -7699,7 +7699,7 @@ draw_rules:
     defold:
       object: PlayScene
       property: phase_
-      note: "Phase RespawnReady (READY, then ROUND 61 steps later; after the bonus round ROUND only, round_from_bonus_), RespawnPrePlay (house at kRespawnHouseSec, goods at kRespawnItemsSec, cats at kRespawnSpawnSec, play at kRespawnPrePlayTotalSec); after a miss the first draw keeps the previous house's left edge: the next column remains only in its two ground rows on alternating simulation steps, and no house background is emitted when that edge is offscreen; rounds of 3 digits are not reached (start_round_ up to 99)"
+      note: "Phase RespawnReady (READY, then ROUND 61 steps later; after the bonus round ROUND only, ready_from_ == 'bonus_round'), RespawnPrePlay (house at kRespawnHouseSec, goods at kRespawnItemsSec, cats at kRespawnSpawnSec, play at kRespawnPrePlayTotalSec); after a miss the first draw keeps the previous house's left edge: the next column remains only in its two ground rows on alternating simulation steps, and no house background is emitted when that edge is offscreen; rounds of 3 digits are not reached (start_round_ up to 99)"
     params:
       - {name: card_step, rom: 61, rom_unit: frame, defold: 1.0065, defold_unit: s, evidence: ["coin-start 1874 -> 1935 -> 1996"]}
       - {name: pre_play_pause, rom: 62, rom_unit: frame, defold: 1.023, defold_unit: s, evidence: ["coin-start 2059 -> 2121"]}

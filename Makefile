@@ -34,6 +34,7 @@ test-defold: defold
 	python3 tests/check_runtime_assets.py
 	python3 tests/check_defold_support.py
 	python3 tests/check_defold_drawlist.py
+	python3 tests/check_defold_profile.py
 	luajit tests/defold_input_check.lua
 	luajit tests/defold_motion_check.lua
 	luajit tests/defold_mappy_check.lua

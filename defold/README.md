@@ -2,6 +2,8 @@
 
 [แผนหลัง D014 และลำดับงาน D015–D019](../docs/defold-after-d014.md)
 
+[D060 วัดเฟรมและเวลาวาดโมเดล 3D บน Android และ Linux ที่ 1×, 2× และ 4×](../tools/defold/profile/README.md)
+
 โปรเจกต์หลักอยู่ใน `defold/` บนสาขา `main` ดู [โครงสร้างระบบ](../docs/defold-port-plan.md)
 
 **ก่อนบิลด์ครั้งแรกหลัง checkout** ทำตาม[ขั้นตอนตั้งค่า](../docs/setup.md) วางไฟล์ `mappy.zip` ที่คุณมีสิทธิ์ใช้ที่ราก repository แล้วรัน `npm ci --prefix tools/house-svg` ตามด้วย `npm ci --prefix tools/meowky-3d` และ `make rip-assets` จากราก repository ก่อนใช้คำสั่งด้านล่าง รวมถึงก่อนสร้างไฟล์สำหรับ Editor ภาพและเสียงใน `assets/` อยู่เฉพาะในเครื่อง
@@ -9,6 +11,7 @@
 ```bash
 tools/defold/build.sh                 # sync assets แล้ว build ทั้งเกมและตัวรันทดสอบ
 python3 tests/check_defold_support.py # เทสต์หน่วยของ mappy/support/
+python3 tests/check_defold_profile.py # ตรวจชุดวัด D060 ที่ 60 และ 120 Hz ด้วยนาฬิกาจำลอง
 python3 tests/check_defold_schema.py  # เทียบชนิดข้อมูลกับผลที่บันทึกจาก Defold
 python3 tools/intent-check.py verify --all --program tools/defold/mappy-headless
 python3 tools/defold/progress.py      # สเต็ปที่ตรงแล้ว เทียบกับ 149,745

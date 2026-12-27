@@ -2,6 +2,7 @@
 -- Appended to the staged game.script only. No overlay or logging during sampling.
 local normal_update = game.update
 local dc = require "mappy.core.draw_commands"
+local scale = require("generated.atlas_map").render_scale or 1
 local scenes = { { "play", 1 }, { "bonus", 3 }, { "play", 8 } }
 local results = {}
 local warmup, duration = 2, 12
@@ -26,9 +27,8 @@ local function report(self)
 		local color = highlight and dc.rgb(0, 255, 255) or dc.rgb()
 		local x = math.floor((224 - #text * 8) / 2)
 		table.insert(list.fg_texts, dc.text_cmd(text, x / 224, y / 288, color))
-		print("D017 " .. text)
 	end
-	line(12, "D017  /  12 SEC EACH", true)
+	line(12, "D060 " .. scale .. "X FRAME / 12 SEC", true)
 	line(36, "         R1    B3    R8", true)
 	local function row(y, label, key, fmt)
 		local f = "%-7s" .. fmt .. fmt .. fmt
@@ -48,6 +48,11 @@ local function report(self)
 	self.renderer:frame(list, 1)
 	self.draw_list = list
 	index = 0
+	if sys.get_config_int("mappy.profile_exit", 0) == 1 then
+		for _, cmd in ipairs(list.fg_texts) do io.write(cmd.text, "\n") end
+		io.flush()
+		sys.exit(0)
+	end
 end
 
 function update(self, dt)

@@ -8,19 +8,7 @@ assert(not arg[check and 3 or 2],
 	"usage: luajit -joff tests/defold_allocations.lua [--check] [source directory]")
 assert(io.open(source .. "/main/game_loop.lua")):close()
 package.path = source .. "/?.lua;defold/?.lua;" .. package.path
-local function noop() end
-local function identity(x) return x end
-hash = identity
-msg = { post = noop, url = identity }
-factory = { create = identity }
-model = { play_anim = noop }
-go = { get = identity, set = noop, set_position = noop }
-vmath = { vector3 = noop, vector4 = noop }
-buffer = { VALUE_TYPE_FLOAT32 = 1, create = function() return {} end, get_stream = function() return {} end }
-resource = { set_buffer = noop }
-sound = { play = noop, stop = noop, pause = noop }
-window = { set_listener = noop }
-sys = { get_sys_info = function() return { system_name = "Android" } end, get_config_int = function() return 1 end }
+dofile("tests/defold_engine_stubs.lua")
 
 local game = require "main.game_loop"
 local touch = require "main.touch"

@@ -1,30 +1,60 @@
-# D017 Android profiling
+# D060 วัดประสิทธิภาพ Defold หลังใช้โมเดล 3D
 
-Run `tools/defold/profile/build.sh android` from the repository root with the usual Defold environment.
-The script makes a temporary project in the ignored build tree. Bob builds an ARM64 release
-engine APK with a debug signature under `build/defold-profile/android`. Its package
-`com.mappylike.game.profile.d017` is separate from the normal game. No data is uploaded by the probe.
-For a desktop smoke test, use `tools/defold/profile/build.sh linux`.
+ตั้งค่าเครื่องและเตรียม assets ตาม[คู่มือ](../../../defold/README.md) แล้วรันจากราก repository เลือก `--1x` (ค่าเริ่มต้น), `--2x` หรือ `--4x` ทั้งสองโหมดใช้รายการไฟล์เกมเดียวกับบิลด์ความละเอียดสูง รวมประตู B และ D และสร้าง atlas ตามขนาดที่เลือกในสำเนาชั่วคราว ไม่แก้ renderer ของเกมจริง
 
-Launch Mappy D017, leave it in the foreground without interacting and take a screenshot of
-the final table after about 42 seconds. Note device model, Android version, refresh rate and
-power mode. Repeat with a cold device if results vary. Stop the app and reopen for a new run.
+```bash
+tools/defold/profile/build.sh --4x android frame
+tools/defold/profile/build.sh --4x android renderer
 
-Each column starts from a fixed seed with no player input. R1 is round 1, B3 is the bonus
-round 3, R8 is round 8. Each gets two seconds of warmup and twelve seconds of recording.
-The probe restarts a scene if the interval between updates exceeds one second, as can happen
-when switching apps. The sample includes the normal progression after entering each scene.
+tools/defold/profile/build.sh --4x linux frame
+"build/defold-profile/linux/Mappy D060 frame 4x/MappyD060frame4x.x86_64"
+tools/defold/profile/build.sh --4x linux renderer
+python3 tools/defold/profile/renderer_runs.py --scale 4 --runs 3 --csv build/defold-profile/renderer-4x.csv
+```
 
-- FPS and P50/P95/P99/MAX MS use wall time between Defold update calls. These intervals include
-  scheduling and waits. They do not measure GPU presentation times.
-- CPU MS uses the difference in process CPU time from os.clock divided by the number of
-  intervals. This can include multiple threads and exceed wall time.
-- LUA MB is the largest sampled Lua heap size in MiB, including measurement storage.
-- GC OBS counts observations of a cleared weak reference, checked once per update.
-  Multiple collections between checks can count as one. This does not measure pause time.
+Android ใช้เอนจิน Release ARM64 พร้อมระบบสั่นและลงนามด้วยกุญแจทดสอบ ไฟล์อยู่ใน `build/defold-profile/android/MappyD060frame4x/` และ `build/defold-profile/android/MappyD060renderer4x/` ชื่อแพ็กเกจแยกตามโหมดและขนาด เช่น `com.mappylike.game.profile.d060.renderer.x4` จึงติดตั้งคู่กับเกมหลักได้ ไม่มีการส่งผลออกจากเครื่อง
 
-The test has no per-frame logging, forced collection or diagnostic overlay during sampling.
-The frame sample array and weak reference introduce some overhead. Compare like-for-like runs.
+เปิดแอปแล้วรอหน้าสรุปโดยไม่ต้องกดปุ่ม ระหว่างวัดให้อยู่ในแอปตลอด ถ้าสลับออกให้เริ่มใหม่ เก็บภาพตารางพร้อมรุ่นเครื่อง อัตรารีเฟรชและโหมดประหยัดพลังงาน ถ้าจะเทียบขนาดให้ใช้เครื่องและการตั้งค่าเดียวกัน พักเครื่องให้เย็นระหว่างรอบ
+
+### โหมด frame
+
+วัดจังหวะที่ Defold เรียก update จริง ใช้ด่าน 1 (R1), โบนัส 3 (B3) และด่าน 8 (R8) แต่ละฉากตั้ง seed 2 อุ่นเครื่อง 2 วินาทีแล้ววัด 12 วินาที รวมประมาณ 42 วินาที ถ้าช่วงห่างของ update เกินหนึ่งวินาทีให้เริ่มฉากนั้นใหม่ ไม่มีตัวจับเวลาแทรกใน renderer
+
+- FPS และ P50/P95/P99/MAX MS ใช้ช่วงเวลาระหว่าง update รวมการรอระบบ ส่วน CPU MS ใช้เวลาประมวลผลของโปรเซสต่อเฟรมซึ่งอาจรวมหลายเธรด
+- LUA MB เป็นค่าสูงสุดที่สุ่มตรวจจาก Lua heap หน่วย MiB รวมข้อมูลของตัววัดเอง GC OBS นับครั้งที่พบว่า weak reference ถูกเก็บไปแล้ว หลายรอบอาจนับได้ครั้งเดียว
+- บน Linux เติม `--config=mappy.profile_exit=1` ท้ายคำสั่งเปิดเกมเพื่อพิมพ์ตารางแล้วปิดโปรแกรมอัตโนมัติ
+
+### โหมด renderer
+
+ใช้เวลาจำลองคงที่ 60 หรือ 120 Hz อุ่นเครื่อง 2 วินาที วัด 12 วินาทีต่อฉาก นอกจาก R1, B3, R8 มี MIX ที่เพิ่มเฉพาะคำสั่งวาดประตูแกว่ง แทรมโปลีนเด้ง และโกเซ็นโซ่หมุนใน R8 โดยคงกฎการเล่นเดิม Android จำลอง 120 Hz รวม 6,720 updates จึงใช้เวลาประมาณ 56 วินาทีที่ 120 updates ต่อวินาที หรือ 112 วินาทีที่ 60
+
+| แถว | ความหมาย |
+| --- | --- |
+| DRAW / EXTRA ด้านบน | จำนวนครั้งที่วาดทั้งหมด / วาดซ้ำด้วยรายการเดิมระหว่างสเต็ป |
+| ACTORS | เตรียมโมเดลตัวละครทั้งสี่ชนิด รวมการเลือกท่าและปรับตำแหน่ง |
+| DOORS | เตรียมและอัปเดตโมเดลประตูทั้งสองชนิด รวมการตรวจชุดประตูว่าง |
+| GEO | งานก่อนอัปโหลดที่เหลือ รวมภาพ ข้อความ และซ่อนโมเดลที่เลิกใช้ |
+| STREAM | วนทุกชุด mesh และเขียนบัฟเฟอร์ หักเวลาส่งออกแล้ว |
+| SEND | เวลาเรียก `resource.set_buffer` เมื่อส่งจริง |
+| TOTAL | เวลาครบทั้งห้าส่วนใน `Renderer:frame` |
+| EXTRA ด้านล่าง | ส่วนของ TOTAL จากการวาดแทรก นับใน TOTAL แล้ว |
+
+เวลาตั้งแต่ ACTORS ลงมาเป็นไมโครวินาทีเฉลี่ยต่อ update รวมรอบที่ไม่ได้วาด ใช้ `socket.gettime()` ฝั่ง Lua จึงรวมเวลารอระบบและค่าใช้จ่ายของตัวจับเวลา ไม่ครอบคลุมการสร้าง draw list, งานภายในเอนจินหลังส่งคำสั่ง หรือเวลา GPU จนแสดงผล ตัวเลข 120 Hz บนหัวตารางบอกจังหวะจำลองเท่านั้น
+
+บน Linux ตัวรันใช้ Xvfb 672×864 เปิดโปรเซสแยกที่ 120 และ 60 Hz สลับกัน ความถี่ละ 3 รอบตามค่าเริ่มต้น รายงานมัธยฐานแต่ละคอลัมน์ ใช้ `--runs 1` เพื่อตรวจการทำงาน และ `--csv` เพื่อบันทึกข้อมูลดิบ ตัวตรวจใน `make test-defold` ใช้นาฬิกาจำลอง ตรวจการเตรียมประตู ลำดับฉาก จำนวนครั้งและผลรวม โดยไม่มีเกณฑ์ความเร็วที่ขึ้นอยู่กับเครื่อง
+
+### ผลตรวจ D060 บน Linux วันที่ 2026-12-27
+
+ใช้ Defold 1.14.2 Release บน Linux x86_64 ผ่าน Xvfb ไม่มีอุปกรณ์เสียง [ผลดิบ 24 แถว](d060-linux.csv) มาจาก `--runs 1` ที่ 1×, 2×, 4× ระหว่างที่เครื่องรันชุดทดสอบอื่นด้วย ใช้ตรวจว่ารายงานครบและมีจำนวนวาดตรงกัน เวลาชุดนี้ยังไม่เหมาะสำหรับจัดอันดับความเร็วของแต่ละขนาดหรือทำนาย FPS บนโทรศัพท์
+
+| ฉาก | DRAW ที่ 60 Hz | EXTRA ที่ 60 Hz | DRAW ที่ 120 Hz | EXTRA ที่ 120 Hz |
+| --- | ---: | ---: | ---: | ---: |
+| R1 | 720 | 0 | 1195 | 468 |
+| B3 | 720 | 0 | 1390 | 663 |
+| R8 | 720 | 0 | 1314 | 587 |
+| MIX | 720 | 0 | 1440 | 713 |
+
+ที่ 120 Hz ทั้งสี่ฉากสร้างรายการวาดใหม่ 727 ครั้งใน 12 วินาที ส่วนต่างเกิดจากการใช้รายการเดิมปรับภาพตามเวลาระหว่างสเต็ป เช่น ปรับท่าและตำแหน่งตัวละคร จำนวน EXTRA จึงขึ้นกับระยะที่มีการเคลื่อนไหวในฉาก
 
 ## เทียบ D017 กับ D014 บน Pixel 11
 
@@ -107,18 +137,7 @@ The frame sample array and weak reference introduce some overhead. Compare like-
 
 ## D019 วัดต้นทุนวาดภาพระหว่างสเต็ป
 
-รันจากราก repository หลังตั้งค่า Defold ตาม [คู่มือ](../../../defold/README.md) ชุดนี้เพิ่มตัวจับเวลาเฉพาะในสำเนาชั่วคราว ถ้าโครงสร้าง renderer เปลี่ยนจนจุดแทรกไม่ตรง สคริปต์จะหยุดเพื่อให้ตรวจใหม่ การเรียก build.sh โดยไม่ระบุ renderer ยังสร้าง D017 เหมือนเดิม
-
-```bash
-tools/defold/profile/build.sh linux renderer
-python3 tools/defold/profile/renderer_runs.py
-tools/defold/profile/build.sh android renderer
-```
-
-- Linux ใช้ Xvfb และเปิดโปรเซสใหม่สลับ 120 กับ 60 Hz อย่างละ 3 รอบ ตรวจจำนวนครั้งและผลรวม แล้วพิมพ์ค่ามัธยฐานแต่ละคอลัมน์ พร้อมช่วงต่ำสุดถึงสูงสุดของ EXTRA ต่อ update
-- Android ใช้ APK จาก `build/defold-profile/android/MappyD019/` แพ็กเกจ `com.mappylike.game.profile.d019` ติดตั้งคู่กับ D017 ได้ เปิดค้างไว้จนขึ้นตารางแล้วเก็บภาพหน้าจอ ไม่ต้องกดปุ่ม หากสลับแอประหว่างวัดให้ปิดและเปิดใหม่
-- แต่ละฉากเริ่มด้วย seed 2 ใช้เวลาเกมคงที่ต่อ update ตาม Hz จำลอง อุ่น 2 วินาที เก็บ 12 วินาที รวม 4 ฉาก บน Android ใช้ 6,720 updates ที่ 1/120 วินาทีต่อครั้ง ถ้าได้ 120 updates ต่อวินาทีจริงจะใช้ประมาณ 56 วินาที ถ้าได้ 60 จะใช้ประมาณ 112 วินาที
-- R1, B3, R8 ใช้เกมจริงแบบไม่มีผู้เล่นกดปุ่ม MIX ใช้ R8 แล้วเพิ่มคำสั่งวาดประตูธรรมดาที่เปิดปิดวนและแทรมโปลีนกว้าง 28 พิกเซลที่เด้งต่อเนื่องเพื่อบังคับให้เกิดภาพแทรก ใช้เฉพาะวัดภาระวาด ไม่เปลี่ยนการชนหรือตำแหน่งตัวละคร
+ผลเก่าด้านล่างมาจาก D019 ก่อนเปลี่ยนเป็นโมเดล 3D ตอนนั้น MIX เพิ่มประตูกับแทรมโปลีนใน R8 และ GEO รวมงานเตรียมทุกชั้น ภาพแทรกมาจากประตูและแทรมโปลีนเท่านั้น ปัจจุบันชุดวัด D060 แยก ACTORS และ DOORS เพิ่มโกเซ็นโซ่ใน MIX และตัวละครมีภาพแทรกด้วย จึงไม่ควรเทียบเวลาแต่ละแถวโดยตรง
 
 ### อ่านผล D019
 

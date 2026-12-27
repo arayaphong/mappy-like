@@ -11,6 +11,7 @@ TEST_MODULES = {
     "/mappy/support/json_out.luac", "/mappy/world/cat_side_script.luac",
 }
 REQUIRED = {
+    "/doors/b.factoryc", "/doors/b.modelc", "/doors/d.factoryc", "/doors/d.modelc", "/doors/door.materialc",
     "/render/gosenzo.modelc", "/render/gosenzo.materialc", "/render/after_gosenzo.meshc", "/generated/gosenzo.texturec",
     "/render/meowky.modelc", "/render/meowky.materialc", "/render/after_meowky.meshc",
     "/generated/meowky_generated_0.animationsetc", "/generated/meowky.skeletonc", "/generated/meowky_clips.luac",

@@ -7,6 +7,24 @@ unset _HERE
 export DEFOLD_DIR DEFOLD_JAVA
 bob() { "$DEFOLD_JAVA" -jar "$DEFOLD_DIR/bob.jar" "$@"; }
 
+# Use one runtime file list for isolated builds and profiling. Only the
+# normal density builds also need the window and headless test entries.
+stage_defold_project() {
+    local root=$1 project=$2 scale=$3 part
+    local parts=(android doors game.project icon input main mappy render touch vendor)
+    if [[ ${4:-} == with-tests ]]; then parts+=(headless.settings test window-test.settings); fi
+    if [[ "$project" != "$root"/build/* ]]; then
+        echo "Expected an isolated project under $root/build" >&2
+        return 2
+    fi
+    mkdir -p "$project"
+    for part in "${parts[@]}"; do
+        rm -rf "$project/$part"
+        cp -R "$root/defold/$part" "$project/"
+    done
+    python3 "$root/tools/defold/sync-assets.py" --render-scale "$scale" --output-dir "$project/generated"
+}
+
 # Each render density has its own source copy, generated atlas and Bob output.
 # A regular build (including the editor and reference tests) stays at 1x.
 prepare_defold_project() {
@@ -17,13 +35,7 @@ prepare_defold_project() {
         local scale=${2:2:1}
         DEFOLD_BUNDLES="$root/build/defold-${scale}x"
         DEFOLD_PROJECT="$DEFOLD_BUNDLES/project"
-        mkdir -p "$DEFOLD_PROJECT"
-        local part
-        for part in android doors game.project headless.settings icon input main mappy render test touch vendor window-test.settings; do
-            rm -rf "$DEFOLD_PROJECT/$part"
-            cp -R "$root/defold/$part" "$DEFOLD_PROJECT/"
-        done
-        python3 "$root/tools/defold/sync-assets.py" --render-scale "$scale" --output-dir "$DEFOLD_PROJECT/generated"
+        stage_defold_project "$root" "$DEFOLD_PROJECT" "$scale" with-tests
     else
         python3 "$root/tools/defold/sync-assets.py" --quiet
     fi

@@ -833,6 +833,38 @@ local function check_gosenzo()
 end
 check_gosenzo()
 
+-- D061: the selected mesh spans adjacent image and text lists. A hidden
+-- model must not split it, and a still pass must not cancel a moving door.
+local function check_pass_order()
+	local r, mesh, list = Renderer.new(URLS), {}, dc.frame_draw_list()
+	local shown = Renderer.shown
+	local door = dc.door_cmd()
+	door.previous_swing, door.swing = 0, 1
+	local score = { image = "sprites/score_1000", rel_x = 0, rel_y = 0 }
+	local player = { image = "sprites/mappy", mappy_act = 1, motion_sec = 0, motion_held = true,
+		rel_x = 0, rel_y = 0 }
+	local hidden = { image = "sprites/goro", goro_act = 5, frame_index = 9 }
+	-- The line glyph shares the active mesh. Other glyphs use labels.
+	list.bg_doors[1], list.bg_texts[1] = door, dc.text_cmd("─")
+	list.hud_images = { score, player }
+	list.sprites = { hidden, score }
+	list.fg_images[1], list.fg_texts[1] = score, dc.text_cmd("─")
+	list.overlay_rects[1] = dc.rect_cmd()
+	list.overlay_images[1], list.overlay_texts[1] = score, dc.text_cmd("─")
+	draw(r, mesh, list, 0.5)
+	local b = r.batches
+	assert(shown.player and not shown.goro and shown.rects and r.interpolating)
+	assert(b.main.count == 6 and b.actors.count == 6 and b.after_goro.count == 0)
+	assert(b.after_player.count == 18 and b.overlay.count == 12)
+	door.previous_swing = nil
+	draw(r, mesh, list, 1)
+	assert(not r.interpolating, "hidden and held models must not request a refresh")
+	draw(r, mesh, {}, 1)
+	assert(Renderer.shown == shown and not shown.player and not shown.rects)
+	for _, batch in pairs(b) do assert(batch.count == 0) end
+end
+check_pass_order()
+
 local PauseMenu = require("mappy.app.pause_menu").PauseMenu
 local renderer, kept = Renderer.new(URLS), {}
 local list = dc.reusable_draw_list()

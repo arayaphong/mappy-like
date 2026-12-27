@@ -46,6 +46,19 @@ tools/defold/bundle.sh arm64-android  # APK ของ Android: build/defold-bund
 - ถ้า `dmengine` แจ้ง `No gamepad map found` จอยจะส่งแต่ข้อมูลดิบ ไม่ส่งปุ่มที่เกมใช้ ให้เพิ่มผัง SDL ตาม GUID และแพลตฟอร์มใน [input/gamecontrollerdb.txt](input/gamecontrollerdb.txt) แล้วบิลด์ใหม่ เช่น `Generic X-Box pad` USB `2f24:00b7` บน Linux ตัวสร้างจะรวมผังนี้กับฐานเดิมของ Defold ไม่ต้องแก้ `generated/` เอง
 - `mappy/support/` ตัวช่วยตัวเลขและตัวเขียน JSON ที่ต้องได้ผลตรงกับ C++ ทุกบิต
 
+## การวาดภาพหลัง D061
+
+[drawlist_renderer.lua](main/drawlist_renderer.lua) รับรายการวาดจาก `game_loop` กำหนดลำดับชั้นภาพ และส่งสถานะ `shown` ให้ [mappy.render_script](render/mappy.render_script) ใช้ตารางเดิมทุกครั้ง เมื่อมีภาพเคลื่อนไหว `interpolating` จะบอกให้วาดซ้ำระหว่างสเต็ปโดยใช้รายการเดิม
+
+| โมดูล | หน้าที่ |
+| --- | --- |
+| [batch.lua](main/renderer/batch.lua) | สร้าง quad เก็บบัฟเฟอร์ และส่งเฉพาะ mesh ที่เปลี่ยนหรือจำเป็นต้องส่งซ้ำ |
+| [sprites.lua](main/renderer/sprites.lua) | อ่านแอตลาส เลือกภาพตามเวลา วาดพื้นกับดักและป้ายนีออน |
+| [actors.lua](main/renderer/actors.lua) | จัดท่าและตำแหน่งตัวละครทั้งสี่ชนิด รวมถึงการใช้โมเดลเหมียวกี้ซ้ำ |
+| [doors.lua](main/renderer/doors.lua) | จัดตำแหน่งและมุมเปิดของประตู B และ D |
+| [trampolines.lua](main/renderer/trampolines.lua) | วาดแนวแทรมโปลีนตามเวลาและความละเอียด |
+| [ui.lua](main/renderer/ui.lua) | ใช้ label ซ้ำ วาดเส้นคั่น และส่งสี่เหลี่ยมเมนูพักให้ shader |
+
 ## ปุ่มบนจอสัมผัส
 
 L-stick, ปุ่มประตู และปุ่ม MENU (เท่ากับ Start) แสดงบน Android, iOS, หน้าเว็บ `mappy.html` และเมื่อมีการแตะจอครั้งแรกบนเครื่องอื่น

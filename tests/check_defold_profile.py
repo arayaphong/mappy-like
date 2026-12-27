@@ -1,4 +1,5 @@
 """D060: exercise staging, timing and reporting without a GPU or a wall-time threshold."""
+import csv
 from pathlib import Path
 import subprocess
 import sys
@@ -21,31 +22,24 @@ def main():
             for suffix in ("factory", "go", "model", "glb"):
                 assert (project / "doors" / f"{kind}.{suffix}").is_file()
         assert not (project / "test").exists()
-        renderer = project / "main/drawlist_renderer.lua"
-        instrument = [sys.executable, PROFILE / "instrument.py", renderer]
-        source = renderer.read_text()
-        assert source == (ROOT / "defold/main/drawlist_renderer.lua").read_text()
-        # Only the exact staged main/drawlist_renderer.lua is eligible.
-        other = project / "drawlist_renderer.lua"
-        other.write_text(source)
-        bad = subprocess.run([*instrument[:2], other], capture_output=True, text=True)
-        assert bad.returncode != 0 and "temporary profile project" in bad.stderr
-        assert other.read_text() == source
-        subprocess.run(instrument, check=True)
+        # Timers wrap the renderer modules in memory. The staged game code must
+        # stay byte-for-byte identical, including on a failed probe.
+        files = [Path("main/drawlist_renderer.lua")]
+        files.extend(f.relative_to(ROOT / "defold") for f in (ROOT / "defold/main/renderer").glob("*.lua"))
+        probe = ["luajit", "tests/defold_profile_check.lua", folder]
+        with (PROFILE / "d060-linux.csv").open() as f:
+            reference = {(int(r["hz"]), r["scene"]): [int(r["draws"]), int(r["extra"])]
+                         for r in csv.DictReader(f) if r["scale"] == "1"}
         for hz in (60, 120):
-            text = subprocess.check_output(["luajit", "tests/defold_profile_check.lua", folder, str(hz)],
-                                           cwd=ROOT, text=True)
+            text = subprocess.check_output([*probe, str(hz)], cwd=ROOT, text=True)
             rows = renderer_runs.parse(text, hz, 1)
-            assert all(row[3] > 0 for row in rows.values())  # timed door pass, even with no visible doors
-            # 12 s at a 16.5 ms simulation step. At 60 Hz every update collects a new list.
-            fresh = 720 if hz == 60 else 727
-            assert all(row[0] - row[1] == fresh for row in rows.values())
-        # Fail closed if a model hook disappears, without writing a half-timed renderer.
-        changed = source.replace("draw_gosenzo", "draw_coin")
-        renderer.write_text(changed)
-        bad = subprocess.run(instrument, capture_output=True, text=True)
-        assert bad.returncode != 0 and "expected one renderer anchor" in bad.stderr
-        assert renderer.read_text() == changed
+            for scene, row in rows.items():
+                assert row[:2] == reference[hz, scene], (hz, scene, row[:2])
+                assert all(v > 0 for v in row[2:7]), (hz, scene, "missing timing", row)
+        bad = subprocess.run([*probe, "120", "missing-actor"], cwd=ROOT, capture_output=True, text=True)
+        assert bad.returncode != 0 and "D060 missing renderer function: draw_gosenzo" in bad.stderr
+        for path in files:
+            assert (project / path).read_bytes() == (ROOT / "defold" / path).read_bytes(), path
     print("ok: D060 stages both doors, validates 4 scenes at 60/120 Hz and rejects missing timers")
 
 

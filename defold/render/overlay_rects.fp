@@ -2,7 +2,7 @@
 // picture matches the reference exactly (SDL_blendfillrect.c, DRAW_MUL truncates):
 //   v = floor(v * (255 - a) / 255) + floor(c * a / 255)
 // A GPU blend rounds instead, hence this pass: texture0 is a copy of the picture so far, and the
-// rectangles (up to 16, in draw order) come as constants from main/drawlist_renderer.lua.
+// rectangles (up to 16, in draw order) come as constants from main/renderer/ui.lua.
 //   rects[i]  = x0, y0, x1, y1 in picture pixels (top-left origin, x1/y1 excluded)
 //   colors[i] = r, g, b, a (0..255);  count.x = number of rectangles
 varying highp vec2 var_texcoord0;

@@ -17,6 +17,9 @@ end
 
 -- The bundle appends renderer.lua to the script that defines game.
 game = require "main.game_loop"
+if arg[3] == "missing-actor" then
+	require("main.renderer.actors").draw_gosenzo = nil
+end
 dofile("tools/defold/profile/renderer.lua")
 local state = {}
 game.setup(state)

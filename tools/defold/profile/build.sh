@@ -19,10 +19,7 @@ stage=$(mktemp -d "$out/project.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 stage_defold_project "$root" "$stage" "$scale"
 probe=probe.lua
-if [[ $mode == renderer ]]; then
-    probe=renderer.lua
-    python3 tools/defold/profile/instrument.py "$stage/main/drawlist_renderer.lua"
-fi
+if [[ $mode == renderer ]]; then probe=renderer.lua; fi
 title="Mappy D060 $mode ${scale}x"
 package="com.mappylike.game.profile.d060.$mode.x$scale"
 sed -i "s/^title = Mappy$/title = $title/;s/^package = com.mappylike.game$/package = $package/;s/^touch_controls = 0$/touch_controls = 1/" "$stage/game.project"

@@ -22,6 +22,9 @@ REQUIRED = {
     "/render/neon.meshc", "/render/neon.materialc", "/generated/atlas.texturec",
     "/render/mappy.fontc", "/render/bg_text.goc", "/render/fg_text.goc", "/render/overlay_text.goc",
     "/main/main.collectionc", "/main/game.scriptc", "/main/game_loop.luac",
+    "/main/drawlist_renderer.luac", "/main/renderer/batch.luac", "/main/renderer/actors.luac",
+    "/main/renderer/sprites.luac", "/main/renderer/doors.luac", "/main/renderer/trampolines.luac",
+    "/main/renderer/ui.luac",
     "/mappy/app/game_session.luac", "/touch/touch.gui_scriptc",
     "/mappy/scenes/boot_self_test_scene.luac", "/mappy/scenes/sprite_test_scene.luac",
 }

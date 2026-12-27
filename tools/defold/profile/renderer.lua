@@ -1,6 +1,9 @@
 
 -- D060: deterministic display cadence. Only the staged copy contains timers.
-local meter = assert(require("main.drawlist_renderer").profile)
+local Renderer = require "main.drawlist_renderer"
+local Actors = require "main.renderer.actors"
+local Batch = require "main.renderer.batch"
+local Doors = require "main.renderer.doors"
 local dc = require "mappy.core.draw_commands"
 local scale = require("generated.atlas_map").render_scale or 1
 local sim_step = require("mappy.core.constants").kSimStepSec
@@ -12,6 +15,36 @@ local times = { "actors", "doors", "geo", "stream", "send", "total" }
 local index, tick, phase, fresh, stats = 0, 0, 0, false, nil
 local results = {}
 local collect = game.collect_picture
+
+-- Install timers only in this probe's Lua state. A timed pass can return
+-- a visibility or motion flag, which must also reach the coordinator.
+local meter = {}
+local function measure(module, name, key)
+	local run = assert(module[name], "D060 missing renderer function: " .. name)
+	module[name] = function(...)
+		local before = socket.gettime()
+		local result = run(...)
+		meter[key] = meter[key] + (socket.gettime() - before)
+		return result
+	end
+end
+
+for _, name in ipairs({ "draw_player", "draw_goro", "draw_meowky", "draw_gosenzo" }) do
+	measure(Actors, name, "actors")
+end
+measure(Doors, "draw", "doors")
+measure(Batch, "submit", "send")
+measure(Batch, "upload_all", "upload")
+
+local frame = Renderer.frame
+function Renderer:frame(draw, fraction)
+	meter.actors, meter.doors, meter.send, meter.upload = 0, 0, 0, 0
+	local started = socket.gettime()
+	frame(self, draw, fraction)
+	meter.total = socket.gettime() - started
+	meter.geo = meter.total - meter.upload - meter.actors - meter.doors
+	meter.stream = meter.upload - meter.send
+end
 
 -- MIX also exercises Gosenzo without waiting for HURRY in the idle run.
 -- Leave simulation and collision state untouched.

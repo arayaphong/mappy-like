@@ -78,9 +78,10 @@ function MicrowaveBeam:fire(wx, uy, dir)
 	self.wx_ = wx
 end
 
--- Returns a fresh {beam_finished}.
-function MicrowaveBeam:update(dt_sec, scroll_px)
-	local res = { beam_finished = false }
+-- A world can reuse its own result. Other callers get an independent event.
+function MicrowaveBeam:update(dt_sec, scroll_px, events)
+	local res = events or {}
+	res.beam_finished = false
 	if dt_sec <= 0.0 then
 		return res
 	end

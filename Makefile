@@ -43,6 +43,7 @@ test-defold: defold
 	luajit tests/defold_mansion_draw_check.lua
 	luajit tests/defold_mansion_hazards_check.lua
 	luajit tests/defold_mansion_doors_check.lua
+	luajit tests/defold_mansion_wave_check.lua
 	node tools/mappy-3d/check.mjs --defold
 	luajit tests/defold_goro_check.lua
 	node tools/goro-3d/check.mjs --defold

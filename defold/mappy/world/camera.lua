@@ -79,31 +79,39 @@ function Camera:set_scroll(scroll_px)
 	self.player_column_shift_px_ = 0.0
 end
 
+-- Wave movement needs the next scroll before the camera actually follows.
+function Camera:scroll_if_following(target_wx)
+	if self.locked_ then return self.scroll_px_ end
+	local max_scroll = self.max_scroll_px_
+	local left_stop_wx = kFollowColumnPx + 1.0
+	local right_stop_wx = max_scroll + kFollowColumnPx
+	if not self.has_target_ then
+		return clamp(target_wx - kFollowColumnPx, 1.0, max_scroll)
+	elseif target_wx < self.target_wx_ then
+		if target_wx <= left_stop_wx - 1.0 + kStopEpsPx then
+			return 1.0
+		elseif target_wx < right_stop_wx - kStopEpsPx then
+			return max(1.0, self.scroll_px_ + (target_wx - self.target_wx_))
+		end
+	elseif target_wx > self.target_wx_ then
+		if target_wx + kStopEpsPx >= right_stop_wx then
+			return max_scroll
+		elseif target_wx > left_stop_wx - 1.0 + kStopEpsPx then
+			return min(max_scroll, self.scroll_px_ + (target_wx - self.target_wx_))
+		end
+	end
+	return self.scroll_px_
+end
+
 -- Follow rules (stops, the player's own column).
 function Camera:follow(target_wx)
 	if self.locked_ then
 		return
 	end
 	local max_scroll = self.max_scroll_px_
-	local left_stop_wx = kFollowColumnPx + 1.0
-	local right_stop_wx = max_scroll + kFollowColumnPx
 	local at_right_stop = self.has_target_ and self.scroll_px_ >= max_scroll
 	local was_left_stop = self.has_target_ and self.scroll_px_ <= 1.0
-	if not self.has_target_ then
-		self.scroll_px_ = clamp(target_wx - kFollowColumnPx, 1.0, max_scroll)
-	elseif target_wx < self.target_wx_ then
-		if target_wx <= left_stop_wx - 1.0 + kStopEpsPx then
-			self.scroll_px_ = 1.0
-		elseif target_wx < right_stop_wx - kStopEpsPx then
-			self.scroll_px_ = max(1.0, self.scroll_px_ + (target_wx - self.target_wx_))
-		end
-	elseif target_wx > self.target_wx_ then
-		if target_wx + kStopEpsPx >= right_stop_wx then
-			self.scroll_px_ = max_scroll
-		elseif target_wx > left_stop_wx - 1.0 + kStopEpsPx then
-			self.scroll_px_ = min(max_scroll, self.scroll_px_ + (target_wx - self.target_wx_))
-		end
-	end
+	self.scroll_px_ = self:scroll_if_following(target_wx)
 	local left_right_stop = at_right_stop and self.scroll_px_ < max_scroll
 	local player_left_wx = kFollowColumnPx + kPlayerMinScrollPx
 	local left_player_stop = self.has_target_ and self.target_wx_ < player_left_wx - kStopEpsPx

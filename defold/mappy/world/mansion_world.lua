@@ -5,6 +5,7 @@ local hud_mod = require "mappy.core.hud"
 local draw = require "mappy.world.mansion_draw"
 local doors = require "mappy.world.mansion_doors"
 local hazards = require "mappy.world.mansion_hazards"
+local wave = require "mappy.world.mansion_wave"
 local mansion_layout = require "mappy.world.mansion_layout"
 local MansionStructure = require "mappy.world.mansion_structure"
 local round_difficulty = require "mappy.world.round_difficulty"
@@ -37,6 +38,8 @@ MansionWorld.press_door = doors.press_door
 MansionWorld.door_for_press = doors.door_for_press
 MansionWorld.knock_cats_at_door = doors.knock_cats_at_door
 MansionWorld.add_door_knock_bonus = doors.add_door_knock_bonus
+MansionWorld.microwave_busy = wave.microwave_busy
+MansionWorld.resolve_microwave = wave.resolve_microwave
 MansionWorld.step_bells = hazards.step_bells
 MansionWorld.trap_hole_at = hazards.trap_hole_at
 MansionWorld.check_mappy_on_trap_floors = hazards.check_mappy_on_trap_floors
@@ -63,6 +66,7 @@ function MansionWorld.new(side_choices)
 		door_events_ = {},
 		trampolines_ = {},
 		microwave_ = MicrowaveBeam.new(),
+		wave_events_ = {},
 		items_ = ItemSystem.new(),
 		hud_ = hud_mod.hud_state(),
 		side_choices_ = side_choices,
@@ -207,9 +211,6 @@ function MansionWorld:set_entry_doorway_open(open)
 end
 function MansionWorld:set_trampoline_task(on) self.trampoline_task_on_ = on end
 function MansionWorld:trampoline_task_on() return self.trampoline_task_on_ end
-function MansionWorld:microwave_busy()
-	return self.microwave_:is_active() or self.microwave_:is_score_active()
-end
 
 function MansionWorld:reset_trampolines()
 	for _, tr in ipairs(self.trampolines_) do
@@ -336,10 +337,7 @@ function MansionWorld:step(dt_sec, input)
 	if dt_sec <= 0.0 then
 		return
 	end
-	if self.deferred_wave_points_ > 0 then
-		self:award_points(self.deferred_wave_points_)
-		self.deferred_wave_points_ = 0
-	end
+	wave.pay_pending(self)
 	for _, tr in ipairs(self.trampolines_) do
 		tr:apply_pending_claim()
 	end
@@ -401,7 +399,7 @@ function MansionWorld:step(dt_sec, input)
 	local cats_parked = self.mappy_caught_ and in_catch_grace and self:microwave_busy()
 	doors.step_flash(self, dt_sec)
 	local fell_out = mappy:fell_through()
-	local mw_res = self.microwave_:update(dt_sec, self:scroll_after_mappy_px())
+	local mw_res = wave.advance(self, dt_sec)
 
 	local catch_wx
 	if self.catch_grace_enabled_ and mappy_walked_on_floor and mappy:is_on_floor() then
@@ -475,11 +473,8 @@ function MansionWorld:step(dt_sec, input)
 end
 
 function MansionWorld:scroll_after_mappy_px()
-	local nxt = self.camera_:copy()
-	if self.mappy_:is_visible() then
-		nxt:follow(self.mappy_:wx())
-	end
-	return nxt:scroll_px()
+	if not self.mappy_:is_visible() then return self.camera_:scroll_px() end
+	return self.camera_:scroll_if_following(self.mappy_:wx())
 end
 
 function MansionWorld:follow_mappy()
@@ -491,63 +486,12 @@ function MansionWorld:follow_mappy()
 	end
 end
 
-function MansionWorld:resolve_microwave(mw_res)
-	local mw = self.microwave_
-	for _, cat in ipairs(self.cats_) do
-		if cat:is_active() and not cat:is_swept()
-			and mw:hits_cat(cat:wx(), cat:uy(), self.camera_:scroll_px(), cat:is_live_ai()) then
-			cat:sweep_by_microwave(mw:dir())
-		end
-	end
-	if mw_res.beam_finished then
-		push(self.pending_sfx_, "stop:sfx_microwave")
-		local swept_count = 0
-		local goro_swept = false
-		local slot_idx = 0
-		for _, cat in ipairs(self.cats_) do
-			if cat:is_live_ai() and not cat:is_goro() and cat:is_wave_carried() then
-				swept_count = swept_count + 1
-				cat:enter_chimney_wait(slot_idx, self.chimney_timer_)
-				slot_idx = slot_idx + 1
-			end
-		end
-		for _, cat in ipairs(self.cats_) do
-			if cat:is_live_ai() and cat:is_goro() and cat:is_wave_carried() then
-				swept_count = swept_count + 1
-				goro_swept = true
-				cat:enter_chimney_wait(slot_idx, self.chimney_timer_)
-				slot_idx = slot_idx + 1
-			end
-		end
-		if swept_count > 0 then
-			self.deferred_wave_points_ = self.deferred_wave_points_
-				+ mw:start_score_popup(swept_count, goro_swept, self.camera_:scroll_px())
-		end
-	end
-end
-
 function MansionWorld:step_microwave_only(dt_sec)
 	if dt_sec <= 0.0 then
 		return
 	end
-	if self.deferred_wave_points_ > 0 then
-		self:award_points(self.deferred_wave_points_)
-		self.deferred_wave_points_ = 0
-	end
-	local mw_res = self.microwave_:update(dt_sec, self.camera_:scroll_px())
-	local mappy = self.mappy_
-	-- The C++ context leaves mappy_catch_wx at its default of 0.
-	local ctx = self:make_cat_ctx(dt_sec, mappy:thrown_dir(), mappy:thrown_lead_wx(), 0.0)
-	ctx.chimney_timer = self.chimney_timer_
-	for _, cat in ipairs(self.cats_) do
-		if cat:is_live_ai() and (cat:is_wave_carried() or cat:is_chimney_waiting()) then
-			cat:update_live(dt_sec, ctx)
-		end
-	end
-	self.mappy_caught_ = ctx.mappy_caught_out
-	self:resolve_microwave(mw_res)
-	self.items_:step(dt_sec, mappy:wx(), mappy:uy(), false, self.hud_, self.pending_sfx_)
-	self.items_:step_badge_colour(dt_sec, self.camera_)
+	wave.step_only(self, dt_sec)
+	self:step_item_popups_only(dt_sec)
 	for _, tr in ipairs(self.trampolines_) do
 		tr:apply_pending_claim()
 		if self.trampoline_task_on_ and tr:task_step() then

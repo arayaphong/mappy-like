@@ -6,6 +6,7 @@ local draw = require "mappy.world.mansion_draw"
 local doors = require "mappy.world.mansion_doors"
 local hazards = require "mappy.world.mansion_hazards"
 local wave = require "mappy.world.mansion_wave"
+local cats = require "mappy.world.mansion_cats"
 local mansion_layout = require "mappy.world.mansion_layout"
 local MansionStructure = require "mappy.world.mansion_structure"
 local round_difficulty = require "mappy.world.round_difficulty"
@@ -18,11 +19,9 @@ local MappyActor = require "mappy.world.mappy_actor"
 local CatActor = require "mappy.world.cat_actor"
 local GosenzoActor = require "mappy.world.gosenzo_actor"
 
-local floor, abs = math.floor, math.abs
 local DoorTimer, ChimneyTimer = door_mod.DoorTimer, door_mod.ChimneyTimer
 local Trampoline = trampoline_mod.Trampoline
 
-local kGoroSurprisePoints = 1000
 local kTrampolineLandPoints = 10
 
 local function push(list, v)
@@ -40,6 +39,8 @@ MansionWorld.knock_cats_at_door = doors.knock_cats_at_door
 MansionWorld.add_door_knock_bonus = doors.add_door_knock_bonus
 MansionWorld.microwave_busy = wave.microwave_busy
 MansionWorld.resolve_microwave = wave.resolve_microwave
+MansionWorld.make_cat_ctx = cats.make_cat_ctx
+MansionWorld.step_game_over = cats.step_game_over
 MansionWorld.step_bells = hazards.step_bells
 MansionWorld.trap_hole_at = hazards.trap_hole_at
 MansionWorld.check_mappy_on_trap_floors = hazards.check_mappy_on_trap_floors
@@ -59,6 +60,7 @@ function MansionWorld.new(side_choices)
 		camera_ = Camera.new(),
 		mappy_ = MappyActor.new(),
 		cats_ = {},
+		cat_ctx_ = {},
 		gosenzo_ = GosenzoActor.new(),
 		door_timer_ = DoorTimer.new(),
 		chimney_timer_ = ChimneyTimer.new(),
@@ -97,6 +99,7 @@ function MansionWorld:load(layout)
 	self.camera_:reset(l.max_scroll_px)
 	self.mappy_:reset()
 	self.cats_ = {}
+	self.cat_ctx_ = {}
 	self.gosenzo_:reset()
 	self.trampolines_ = {}
 	self.microwave_:reset()
@@ -127,6 +130,7 @@ function MansionWorld:reset_for_respawn()
 	self.pending_cat_knock_bonus_ = 0
 	self.mappy_:reset()
 	self.cats_ = {}
+	self.cat_ctx_ = {}
 	self.gosenzo_:reset()
 	self.trampolines_ = {}
 	self.microwave_:reset()
@@ -291,48 +295,6 @@ function MansionWorld:step_item_popups_only(dt_sec)
 	self.items_:step_badge_colour(dt_sec, self.camera_)
 end
 
--- The cats' live context (CatActor::LiveUpdateContext). Out fields start at the C++ values
--- of the referenced locals; the caller reads them back.
-function MansionWorld:make_cat_ctx(dt_sec, thrown_dir, thrown_lead_wx, catch_wx)
-	local mappy = self.mappy_
-	return {
-		layout = self.layout_,
-		doors = self.doors_,
-		trampolines = self.trampolines_,
-		items = self.items_:items(),
-		mappy_wx = mappy:wx(),
-		mappy_uy = mappy:uy(),
-		mappy_in_air = mappy:in_shaft_for_cats(),
-		mappy_shaft_lead_uy = mappy:shaft_lead_uy(dt_sec, self.layout_, self.trampolines_),
-		mappy_caught_out = self.mappy_caught_,
-		door_knock_bonus_out = 0,
-		goro_surprise_bonus_out = 0,
-		mappy_thrown_dir = thrown_dir,
-		mappy_thrown_lead_wx = thrown_lead_wx,
-		mappy_catch_wx = catch_wx,
-		mappy_took_rise_aim = false,
-		caught_by_cat = false,
-		caught_cat_wx = 0.0,
-		caught_cat_uy = 0.0,
-		side_choices = self.side_choices_,
-		demo_cat_script = nil,
-		chimney_timer = nil,
-	}
-end
-
-function MansionWorld:step_game_over(dt_sec)
-	local mappy = self.mappy_
-	local ctx = self:make_cat_ctx(dt_sec, mappy:thrown_dir(), mappy:thrown_lead_wx(), mappy:wx())
-	ctx.chimney_timer = self.chimney_timer_
-	for _, tr in ipairs(self.trampolines_) do
-		tr:apply_pending_claim()
-	end
-	for _, cat in ipairs(self.cats_) do
-		cat:update_game_over(dt_sec, ctx)
-	end
-	self.mappy_caught_ = ctx.mappy_caught_out
-end
-
 function MansionWorld:step(dt_sec, input)
 	if dt_sec <= 0.0 then
 		return
@@ -342,10 +304,7 @@ function MansionWorld:step(dt_sec, input)
 		tr:apply_pending_claim()
 	end
 
-	local in_catch_grace = self.mappy_caught_ and self.catch_grace_steps_ > 0
-	if in_catch_grace then
-		self.catch_grace_steps_ = self.catch_grace_steps_ - 1
-	end
+	local in_catch_grace = cats.take_grace_step(self)
 	local halted = self.mappy_caught_ and not in_catch_grace
 	local mappy = self.mappy_
 
@@ -370,8 +329,7 @@ function MansionWorld:step(dt_sec, input)
 	end
 
 	local pressed_facing_right = mappy:facing_right()
-	local mappy_wx_before = mappy:wx()
-	local mappy_walked_on_floor = mappy:is_on_floor()
+	local floor_start_wx = mappy:is_on_floor() and mappy:wx() or nil
 	if self.mappy_holds_one_step_ then
 		self.mappy_holds_one_step_ = false
 	else
@@ -384,71 +342,15 @@ function MansionWorld:step(dt_sec, input)
 	-- Cats see the predicted throw before the actual press, including the catch grace step.
 	local pressed_thrown_dir = input.action_door and doors.predict_knock(self, pressed_facing_right) or 0
 
-	if in_catch_grace and self.catch_recheck_ then
-		self.catch_recheck_ = false
-		local stands = pressed_thrown_dir == 0
-			and floor(mappy:uy() + 1e-6) == self.catch_cat_uy_
-			and abs(self.catch_cat_wx_ - floor(mappy:wx() + 1e-6)) <= 4.0
-		if not stands then
-			self.mappy_caught_ = false
-			self.catch_grace_steps_ = 0
-			self.catch_trap_tail_pending_ = false
-		end
-	end
-	local caught_before_cats = self.mappy_caught_
+	if in_catch_grace then cats.recheck_catch(self, pressed_thrown_dir) end
 	local cats_parked = self.mappy_caught_ and in_catch_grace and self:microwave_busy()
 	doors.step_flash(self, dt_sec)
 	local fell_out = mappy:fell_through()
 	local mw_res = wave.advance(self, dt_sec)
 
-	local catch_wx
-	if self.catch_grace_enabled_ and mappy_walked_on_floor and mappy:is_on_floor() then
-		catch_wx = 2.0 * mappy:wx() - mappy_wx_before
-	else
-		catch_wx = mappy:wx()
-	end
-	local ctx = self:make_cat_ctx(dt_sec,
-		pressed_thrown_dir ~= 0 and pressed_thrown_dir or mappy:thrown_dir(),
-		pressed_thrown_dir ~= 0 and mappy:wx() or mappy:thrown_lead_wx(),
-		catch_wx)
-	ctx.mappy_took_rise_aim = mappy:took_rise_aim_now()
-	ctx.demo_cat_script = self.demo_cat_script_
-	ctx.chimney_timer = self.chimney_timer_
-	local function update_cat(cat)
-		if cat:is_live_ai() then
-			cat:update_live(dt_sec, ctx)
-		else
-			cat:update_scripted(dt_sec)
-		end
-	end
+	local ctx = cats.prepare_step(self, dt_sec, pressed_thrown_dir, floor_start_wx)
 	self:step_bells(dt_sec, false)
-	for _, cat in ipairs(self.cats_) do
-		if not cat:is_goro() and not cats_parked then
-			update_cat(cat)
-		end
-	end
-	for _, cat in ipairs(self.cats_) do
-		if cat:is_goro() and not cats_parked then
-			update_cat(cat)
-		end
-	end
-	self.mappy_caught_ = ctx.mappy_caught_out
-	self:add_door_knock_bonus(self.pending_cat_knock_bonus_)
-	self.pending_cat_knock_bonus_ = ctx.door_knock_bonus_out
-	if ctx.goro_surprise_bonus_out > 0 then
-		self:award_points(kGoroSurprisePoints * ctx.goro_surprise_bonus_out)
-	end
-	self.mappy_caught_ = self.gosenzo_:update(dt_sec, self.layout_, self.doors_, self.trampolines_,
-		mappy:wx(), mappy:uy(), not mappy:is_on_floor(), self.mappy_caught_)
-	if not caught_before_cats and self.mappy_caught_ and self.catch_grace_enabled_ and ctx.caught_by_cat then
-		self.catch_grace_steps_ = 1
-		self.catch_recheck_ = true
-		self.catch_cat_wx_ = ctx.caught_cat_wx
-		self.catch_cat_uy_ = ctx.caught_cat_uy
-	end
-	if not caught_before_cats and self.mappy_caught_ then
-		self.catch_trap_tail_pending_ = true
-	end
+	cats.step(self, dt_sec, ctx, cats_parked)
 	self:check_walkers_on_trap_floors()
 	self:step_trap_floor_timers(dt_sec)
 

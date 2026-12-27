@@ -60,7 +60,7 @@ function M.step_only(world, dt_sec)
 	M.pay_pending(world)
 	local events = M.advance(world, dt_sec, true)
 	local mappy = world.mappy_
-	local ctx = world:make_cat_ctx(dt_sec, mappy:thrown_dir(), mappy:thrown_lead_wx(), 0.0)
+	local ctx = world:make_cat_ctx(dt_sec, mappy:thrown_dir(), mappy:thrown_lead_wx(), 0.0, world.cat_ctx_)
 	ctx.chimney_timer = world.chimney_timer_
 	for _, cat in ipairs(world.cats_) do
 		if cat:is_live_ai() and (cat:is_wave_carried() or cat:is_chimney_waiting()) then

@@ -41,6 +41,10 @@ function TrapFloor:copy()
 	return setmetatable(c, TrapFloor)
 end
 
+function TrapFloor.foot_column(wx, dir, right_offset, left_offset)
+	return math.floor((wx + (dir > 0 and right_offset or left_offset)) / kPanelW)
+end
+
 function TrapFloor:panel_mask(foot_col, floor_uy)
 	if self.state_ ~= "armed" or abs(floor_uy - self.floor_uy_) > 0.5 then
 		return 0
@@ -56,6 +60,7 @@ end
 
 function TrapFloor:add_mark(b) self.marks_ = bit.bor(self.marks_, b) end
 function TrapFloor:marks() return self.marks_ end
+function TrapFloor:fully_marked() return self.marks_ == 3 end
 function TrapFloor:clear_marks() self.marks_ = 0 end
 function TrapFloor:redraw() self.blinking_ = false end
 function TrapFloor:state() return self.state_ end

@@ -38,10 +38,12 @@ function Bell:copy()
 	return setmetatable(c, Bell)
 end
 
+-- Omit the player position to advance the bell without triggering a drop.
 function Bell:step(mappy_wx, mappy_uy)
 	self.dropped_ = false
 	if self.state_ == "hanging" then
-		if mappy_uy <= kReachUy + 1e-6 and abs(mappy_wx + kMappyToCatX - self.wx_) <= kReachHalfWidth + 1e-6 then
+		if mappy_wx ~= nil and mappy_uy <= kReachUy + 1e-6
+			and abs(mappy_wx + kMappyToCatX - self.wx_) <= kReachHalfWidth + 1e-6 then
 			self.state_ = "falling"
 			return
 		end

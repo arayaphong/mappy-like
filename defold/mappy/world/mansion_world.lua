@@ -1,44 +1,28 @@
 -- Shared mansion simulation. Door and cat methods use zero-based indices.
 
 local event_queue = require "mappy.core.event_queue"
-local constants = require "mappy.core.constants"
 local hud_mod = require "mappy.core.hud"
 local draw = require "mappy.world.mansion_draw"
+local hazards = require "mappy.world.mansion_hazards"
 local mansion_layout = require "mappy.world.mansion_layout"
 local MansionStructure = require "mappy.world.mansion_structure"
 local round_difficulty = require "mappy.world.round_difficulty"
 local Camera = require "mappy.world.camera"
 local door_mod = require "mappy.world.door"
 local trampoline_mod = require "mappy.world.trampoline"
-local Bell = require "mappy.world.bell"
-local TrapFloor = require "mappy.world.trap_floor"
 local MicrowaveBeam = require "mappy.world.microwave"
 local ItemSystem = require "mappy.world.item_system"
 local MappyActor = require "mappy.world.mappy_actor"
 local CatActor = require "mappy.world.cat_actor"
 local GosenzoActor = require "mappy.world.gosenzo_actor"
 
-local kSimStepSec = constants.kSimStepSec
-local floor, abs, min = math.floor, math.abs, math.min
+local floor, abs = math.floor, math.abs
 local Door, DoorTimer, ChimneyTimer = door_mod.Door, door_mod.DoorTimer, door_mod.ChimneyTimer
 local Trampoline = trampoline_mod.Trampoline
 
 local kDoorKnockPoints = 50
 local kGoroSurprisePoints = 1000
-local kGoroBellPoints = 1000
-local kMeowkyBellPoints = 300
-local kStunSignSteps = 30
-local kStunSignOffset = 16.0
-local kStunSignSideWx = 129.0
 local kTrampolineLandPoints = 10
-local kTrapDropPx = 32.0
-
-local function foot_column(x, dir, right_foot, left_foot)
-	return floor((x + (dir > 0 and right_foot or left_foot)) / 8.0)
-end
-local kMappyFootRight, kMappyFootLeft = 4.0, 13.0
-local kCatFootRight, kCatFootLeft = 2.0, 11.0
-local kCoinFootRight, kCoinFootLeft = 3.0, 12.0
 
 local function push(list, v)
 	list[#list + 1] = v
@@ -48,6 +32,11 @@ local MansionWorld = {}
 MansionWorld.__index = MansionWorld
 MansionWorld.emit_draw = draw.emit_draw
 MansionWorld.emit_cats = draw.emit_cats
+MansionWorld.step_bells = hazards.step_bells
+MansionWorld.trap_hole_at = hazards.trap_hole_at
+MansionWorld.check_mappy_on_trap_floors = hazards.check_mappy_on_trap_floors
+MansionWorld.check_walkers_on_trap_floors = hazards.check_walkers_on_trap_floors
+MansionWorld.step_trap_floor_timers = hazards.step_trap_floor_timers
 
 function MansionWorld.new(side_choices)
 	local layout = mansion_layout.mansion_layout()
@@ -67,11 +56,6 @@ function MansionWorld.new(side_choices)
 		chimney_timer_ = ChimneyTimer.new(),
 		doors_ = {},
 		trampolines_ = {},
-		bells_ = {},
-		stun_signs_ = {},
-		bell_step_sec_ = 0.0,
-		trap_floors_ = {},
-		trap_step_sec_ = 0.0,
 		microwave_ = MicrowaveBeam.new(),
 		items_ = ItemSystem.new(),
 		hud_ = hud_mod.hud_state(),
@@ -91,6 +75,7 @@ function MansionWorld.new(side_choices)
 		pending_sfx_ = {},
 		deferred_wave_points_ = 0,
 	}, MansionWorld)
+	hazards.load(w, layout)
 	return w
 end
 
@@ -126,17 +111,7 @@ function MansionWorld:load(layout)
 		push(self.trampolines_, Trampoline.new(s.tramp_wx, s.tramp_uy, s.tramp_w))
 	end
 	self.items_:load(l.items)
-	self.bells_ = {}
-	for _, b in ipairs(l.bells) do
-		push(self.bells_, Bell.new(b))
-	end
-	self.stun_signs_ = {}
-	self.bell_step_sec_ = 0.0
-	self.trap_floors_ = {}
-	for _, d in ipairs(l.trap_floors) do
-		push(self.trap_floors_, TrapFloor.new(d))
-	end
-	self.trap_step_sec_ = 0.0
+	hazards.load(self, l)
 end
 
 function MansionWorld:reset_for_respawn()
@@ -171,10 +146,7 @@ function MansionWorld:reset_for_respawn()
 	for _, s in ipairs(l.shafts) do
 		push(self.trampolines_, Trampoline.new(s.tramp_wx, s.tramp_uy, s.tramp_w))
 	end
-	for _, tf in ipairs(self.trap_floors_) do
-		tf:redraw()
-	end
-	self.stun_signs_ = {}
+	hazards.reset_for_respawn(self)
 	self.items_:clear_popups_for_respawn()
 	self.items_:set_visible(true)
 end
@@ -417,126 +389,6 @@ function MansionWorld:award_points(points)
 	end
 end
 
-local function stun_sign_for(cat, goro)
-	local cat_px_x = floor(cat:wx() + 1e-6)
-	return {
-		goro = goro,
-		wx = cat_px_x + ((cat_px_x <= kStunSignSideWx) and kStunSignOffset or -kStunSignOffset),
-		uy = floor(cat:uy() + 1e-6),
-		age_steps = 0,
-	}
-end
-
-function MansionWorld:step_bells(dt_sec, swing_only)
-	self.bell_step_sec_ = self.bell_step_sec_ + dt_sec
-	while self.bell_step_sec_ + 1e-9 >= kSimStepSec do
-		self.bell_step_sec_ = self.bell_step_sec_ - kSimStepSec
-		for _, sign in ipairs(self.stun_signs_) do
-			sign.age_steps = sign.age_steps + 1
-			if sign.age_steps == 1 and self.hud_.score_enabled then
-				self:award_points(sign.goro and kGoroBellPoints or kMeowkyBellPoints)
-				push(self.pending_sfx_, "sfx_door")
-			end
-		end
-		local kept = {}
-		for _, s in ipairs(self.stun_signs_) do
-			if not (s.age_steps > kStunSignSteps) then
-				push(kept, s)
-			end
-		end
-		self.stun_signs_ = kept
-		for _, bell in ipairs(self.bells_) do
-			bell:step(swing_only and -1000.0 or self.mappy_:wx(), swing_only and 1000.0 or self.mappy_:uy())
-			if not (swing_only or bell:state() ~= "falling") then
-				for pass = 0, 1 do
-					for _, cat in ipairs(self.cats_) do
-						if not (cat:is_goro() ~= (pass == 0) or not bell:hits(cat:wx(), cat:uy()) or not cat:hit_by_bell()) then
-							push(self.stun_signs_, stun_sign_for(cat, cat:is_goro()))
-						end
-					end
-				end
-			end
-		end
-	end
-end
-
-function MansionWorld:trap_hole_at(foot_col, floor_uy)
-	for _, tf in ipairs(self.trap_floors_) do
-		if tf:is_hole_at(foot_col, floor_uy) then
-			return tf
-		end
-	end
-	return nil
-end
-
-function MansionWorld:check_mappy_on_trap_floors()
-	local mappy = self.mappy_
-	if #self.trap_floors_ == 0 or mappy:walk_dir() == 0 then
-		return
-	end
-	local col = foot_column(mappy:wx(), mappy:walk_dir(), kMappyFootRight, kMappyFootLeft)
-	local hole = self:trap_hole_at(col, mappy:uy())
-	if hole then
-		mappy:begin_trap_fall(min(self.layout_.bottom_floor_uy, hole:floor_uy() + kTrapDropPx))
-		return
-	end
-	for _, tf in ipairs(self.trap_floors_) do
-		local b = tf:panel_mask(col, mappy:uy())
-		if b ~= 0 then
-			tf:add_mark(b)
-			return
-		end
-	end
-	local tfs = self.trap_floors_
-	if tfs[1]:marks() == 3 then
-		tfs[1]:open()
-	elseif #tfs > 1 and tfs[2]:marks() == 3 then
-		tfs[2]:open()
-	elseif #tfs > 1 then
-		tfs[2]:clear_marks()
-	end
-end
-
-function MansionWorld:check_walkers_on_trap_floors()
-	if #self.trap_floors_ == 0 then
-		return
-	end
-	local bottom = self.layout_.bottom_floor_uy
-	for _, cat in ipairs(self.cats_) do
-		if cat:is_walking() then
-			local col = foot_column(cat:wx(), cat:move_dir(), kCatFootRight, kCatFootLeft)
-			local hole = self:trap_hole_at(col, cat:uy())
-			if hole then
-				cat:begin_trap_fall(min(bottom, hole:floor_uy() + kTrapDropPx))
-			end
-		end
-		if cat:take_trap_landing() then
-			push(self.stun_signs_, stun_sign_for(cat, false))
-		end
-	end
-	local g = self.gosenzo_
-	if g:is_walking() then
-		local col = foot_column(g:wx(), g:move_dir(), kCoinFootRight, kCoinFootLeft)
-		local hole = self:trap_hole_at(col, g:uy())
-		if hole then
-			g:begin_trap_fall(min(bottom, hole:floor_uy() + kTrapDropPx))
-		end
-	end
-end
-
-function MansionWorld:step_trap_floor_timers(dt_sec)
-	if #self.trap_floors_ == 0 then
-		return
-	end
-	self.trap_step_sec_ = self.trap_step_sec_ + dt_sec
-	while self.trap_step_sec_ + 1e-9 >= kSimStepSec do
-		self.trap_step_sec_ = self.trap_step_sec_ - kSimStepSec
-		for _, tf in ipairs(self.trap_floors_) do
-			tf:step()
-		end
-	end
-end
-
 function MansionWorld:settle_after_catch()
 	local catch_tail = self.catch_trap_tail_pending_
 	for _, tr in ipairs(self.trampolines_) do
@@ -546,9 +398,7 @@ function MansionWorld:settle_after_catch()
 	end
 	if self.catch_trap_tail_pending_ then
 		self.catch_trap_tail_pending_ = false
-		for _, tf in ipairs(self.trap_floors_) do
-			tf:step()
-		end
+		hazards.step_traps_once(self)
 	end
 end
 

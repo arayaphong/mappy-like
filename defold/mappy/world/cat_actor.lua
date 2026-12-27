@@ -59,6 +59,9 @@ local kGoroSignWalkFrame = 12
 local kGoroChimneyRestSec = 256.0 * kSimStepSec
 
 local kChimneyDropWx = 221.0
+-- All four roof openings and the central trampoline share this world axis.
+local kRoofCenterWx = 228.0
+local kRoofTopUy, kRoofBottomUy = 24.0, 64.0
 local kChimneySpawnUy = 16.0
 local kFallThroughOutUy = 256.0
 local kFallThroughRespawnUy = 32.0
@@ -1626,6 +1629,26 @@ function CatActor:select_sprite_frame()
 	return 0
 end
 
+-- Keep the original sprite command for replay and collision checks. The
+-- foreground roof masks the model once it is below the ridge.
+local function align_roof_entry(self, cmd, cam, wx, uy)
+	local st = self.state_
+	if st == "chimney_wait" or (self.chimney_drop_ and st == "shaft_fall" and uy < kRoofTopUy) then
+		cmd.roof_hidden = true
+		return
+	end
+	if not self.chimney_drop_ or uy >= kRoofBottomUy + 16 then return end
+	if st ~= "shaft_fall" and st ~= "idle" and st ~= "walk" then return end
+
+	-- Restore normal placement over one body height below the arch. The
+	-- bell roof has a floor inside the window, so cats can also leave sideways.
+	local weight = 1 - max(0, (uy - kRoofBottomUy) / 16, abs(wx - kChimneyDropWx) / 8)
+	if weight > 0 then
+		local center = cam:world_to_screen_x(kRoofCenterWx)
+		cmd.roof_offset_x = (center - (cam:sprite_to_screen_x(kChimneyDropWx) + 8)) * weight
+	end
+end
+
 function CatActor:emit_draw(out, cam, held, game_over)
 	local st = self.state_
 	if st == "inactive" then
@@ -1669,6 +1692,7 @@ function CatActor:emit_draw(out, cam, held, game_over)
 	cmd.image = (self.kind_ == "goro") and "sprites/goro" or "sprites/meowky"
 	cmd.frame_index = frame
 	cmd.frame_w = 16
+	if live then align_roof_entry(self, cmd, cam, draw_wx, draw_uy) end
 	cmd.rel_x = sx / kRefW
 	cmd.rel_y = cam.to_rel_y(draw_uy)
 	cmd.flip_h = flip

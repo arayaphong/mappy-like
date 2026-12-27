@@ -8,6 +8,22 @@ import numpy as np
 import check_defold_screen as screen
 
 
+def check_roof_entry(size):
+    # D058: empty sky while queued, then a centered Meowky after the wave.
+    for case, step in ((None, 4700), ("name-entry", 3532)):
+        image = screen.capture(size, case, step, unfiltered=True)
+        assert not image[64:96].any(), f"cat above the roof at {step}"
+    image = screen.capture(size, "name-entry", 3550, unfiltered=True)
+    # Measure the straight sides of the opening from the black gaps beside the ears.
+    gap = np.flatnonzero(~image[218, 670:770].any(axis=1)) + 670
+    assert len(gap) and gap[0] + gap[-1] + 1 == 2 * 720, "roof axis moved"
+    r, g, b = image[200:270, 688:752].transpose(2, 0, 1)
+    pink = (r > .35) & (b > .43) & (b - g > .16) & (r - g > .16)
+    xs = np.flatnonzero(pink.any(axis=0)) + 688
+    assert len(xs) > 24 and xs[0] + xs[-1] == gap[0] + gap[-1], "Meowky off center"
+    print("[ok] cats hidden above the roof and centered inside the arch")
+
+
 def check_goro_stride(size):
     # D055: the same paw supports Goro in all three samples. Neither camera
     # moves. Whole steps alone miss the round-one judder at faster refreshes.
@@ -84,6 +100,7 @@ def main():
     screen.still.PROJECTC = screen.ROOT / f"build/defold-{scale}x/project/build/default/game.projectc"
     size = (scale * screen.W, scale * screen.H)
     if scale == 4:
+        check_roof_entry(size)
         check_goro_stride(size)
         check_mappy_stride(size)
         check_mappy_seated(size)

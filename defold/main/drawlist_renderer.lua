@@ -248,6 +248,7 @@ local function pose_model(self, rig, cmd, act, clip, loop, flip, floor_offset)
 		local travel = (math.max(0, t) - cmd.motion_sec) * speed
 		x = (cmd.walk_x or cmd.rel_x * REF_W) + 8 - dir * travel
 	end
+	if cmd.roof_offset_x then x = x + cmd.roof_offset_x end
 	if rig.x ~= x or rig.y ~= y or rig.dir ~= dir then
 		go.set(rig.url, "placement", vmath.vector4(x, y, dir, 0))
 		rig.x, rig.y, rig.dir = x, y, dir
@@ -343,7 +344,9 @@ local catchers = { ["sprites/goro"] = true, ["sprites/meowky"] = true, ["sprites
 function Renderer:images(cmds)
 	for _, cmd in ipairs(cmds) do
 		local img = atlas.images[cmd.image]
-		if cmd.mappy_act then
+		if cmd.roof_hidden then
+			-- Waiting for release or still above the roof.
+		elseif cmd.mappy_act then
 			draw_player(self, cmd)
 		elseif cmd.goro_act then
 			draw_goro(self, cmd)

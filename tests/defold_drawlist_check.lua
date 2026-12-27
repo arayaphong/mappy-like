@@ -687,6 +687,69 @@ local function check_meowkies()
 end
 check_meowkies()
 
+-- D058: render both routes through each roof, including the window with a floor.
+local function check_roof_entry(round, kind, wave)
+	local scene = require("mappy.scenes.play_scene").new()
+	scene:start_new_game(20000, round)
+	scene:enter_active_play()
+	local world, dt = scene:world(), require("mappy.core.constants").kSimStepSec
+	local cam, timer = world:camera(), world:chimney_timer()
+	cam:lock_unclamped(116)
+	local idx = world:spawn_live_cat(kind, kind == "goro" and "patrol" or "chaser", 167.5, 208, 1)
+	local cat, ctx = world:cats()[idx + 1], world:make_cat_ctx(dt, 0, 0, 55)
+	ctx.chimney_timer = timer
+	local r, mesh, list = Renderer.new(URLS), {}, dc.reusable_draw_list()
+	local function picture()
+		dc.clear(list)
+		cat:emit_draw(list, cam)
+		assert(#list.sprites == 1, "missing replay sprite")
+		draw(r, mesh, list, 1)
+		if not Renderer.shown[kind] then return nil end
+		return (kind == "goro" and mesh.goro or r.meowkies[1].url).placement[1]
+	end
+	assert(picture())
+	if wave then
+		cat:sweep_by_microwave(1)
+		cat:enter_chimney_wait(0, timer)
+		assert(not picture(), "cat visible while queued")
+		for _ = 1, 150 do
+			timer:advance(dt)
+			cat:step_live_physics(dt, ctx)
+			if cat:state() ~= "chimney_wait" then break end
+		end
+		assert(cat:state() == "shaft_fall" and cat:uy() < 24)
+	else
+		cat:begin_shaft_fall(13, 255)
+		cat:step_live_physics(dt, ctx)
+		assert(cat:uy() < 36)
+	end
+	for _ = 1, 60 do
+		local x = picture()
+		if cat:uy() < 24 then
+			assert(not x, "cat above roof")
+		else
+			assert(x == cam:world_to_screen_x(228), "off center inside roof")
+		end
+		if cat:uy() >= 62 or (round == 8 and cat:uy() >= 48) then
+			cam:unlock()
+			cam:set_scroll(1)
+			assert(picture() == cam:world_to_screen_x(228), "left camera limit")
+			dc.clear(list)
+			local cmd = dc.image_cmd(list)
+			assert(not cmd.roof_hidden and not cmd.roof_offset_x, "stale roof alignment")
+			return
+		end
+		cat:step_live_physics(dt, ctx)
+	end
+	error("cat failed to enter")
+end
+for _, round in ipairs({1, 4, 8, 12}) do
+	for _, kind in ipairs({"meowky", "goro"}) do
+		check_roof_entry(round, kind, true)
+		check_roof_entry(round, kind, false)
+	end
+end
+
 -- D054–D056: sample placement and clip together, including loop boundaries.
 local function check_planted_walk(kind, act, pace, distances)
 	local dt = require("mappy.core.constants").kSimStepSec

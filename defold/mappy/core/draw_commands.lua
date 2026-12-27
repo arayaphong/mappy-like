@@ -47,6 +47,7 @@ function M.image_cmd(list)
 	-- Only the renderer samples animation time. Replays keep their original poses.
 	cmd.motion_sec, cmd.motion_held, cmd.motion_rate, cmd.mappy_act = nil, nil, nil, nil
 	cmd.goro_act, cmd.goro_right, cmd.goro_sign = nil, nil, nil
+	cmd.roof_hidden, cmd.roof_offset_x = nil, nil
 	cmd.meowky_act, cmd.meowky_right, cmd.meowky_floor_offset = nil, nil, nil
 	cmd.walk_x, cmd.walk_prev_x, cmd.walk_prev_sec = nil, nil, nil
 	cmd.gosenzo_act, cmd.gosenzo_right = nil, nil

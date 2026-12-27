@@ -1,10 +1,8 @@
--- Meowky and Goro, scripted for the tutorial or driven by live AI.
--- The actor advances the simulation and its clocks. cat_draw only samples them.
--- The live context is a table (see update_live): its out fields (mappy_caught_out,
--- door_knock_bonus_out, goro_surprise_bonus_out, caught_by_cat, caught_cat_wx/uy) are
--- written here and read back by the caller.
+-- The actor moves the cats, resolves contacts and advances animation clocks.
+-- cat_ai chooses their next action, and cat_draw reads the resulting pose.
 
 local constants = require "mappy.core.constants"
+local ai = require "mappy.world.cat_ai"
 local cat_draw = require "mappy.world.cat_draw"
 local rules = require "mappy.world.cat_rules"
 local numeric = require "mappy.support.numeric"
@@ -44,35 +42,15 @@ local kWaveCarrySpeedPxPerSec = 1.25 / kSimStepSec
 local kScriptedSweepDurationSec = 83.0 * kSimStepSec
 local kBellStunSec = 211.0 * kSimStepSec
 local kGoroItemHideSec = 120.0 * kSimStepSec
-local kGoroSignOffset = 8.0
 
 local kChimneySpawnUy = 16.0
 local kFallThroughOutUy = 256.0
 local kFallThroughRespawnUy = 32.0
 local kChimneyDropPoseCount = 1
-local kTopFloorUy = 80.0
-local kBottomFloorUy = 240.0
-local kFloorSpacing = 32.0
-local kCeilingToFloorUy = 4.0
+local kTopFloorUy, kBottomFloorUy = rules.kTopFloorUy, rules.kBottomFloorUy
+local kCatLayoutOffsetX, kFloorSpacing = rules.kCatLayoutOffsetX, rules.kFloorSpacing
 local kCeilingTriggerUy = 75.5
 local kOpenSkyCeilingUy = 40.0
-local kCatLayoutOffsetX = 2.0
-
--- Returns scan (0, 1, 2) and the item's x.
-local function scan_goro_items(wx, uy, items)
-	for _, inst in ipairs(items) do
-		if not inst.collected and not (abs(inst.def.uy - uy) > 2.0) then
-			local dx = floor(wx + 1e-6) - inst.def.wx
-			if abs(dx) <= 2.5 then
-				return 2, inst.def.wx
-			end
-			if abs(dx) <= 16.5 then
-				return 1, inst.def.wx
-			end
-		end
-	end
-	return 0, 0.0
-end
 
 local function col_of(x)
 	return floor(x / 8.0 + 1e-6)
@@ -91,6 +69,13 @@ end
 
 local CatActor = {}
 CatActor.__index = CatActor
+CatActor.mappy_side = ai.mappy_side
+CatActor.choose_side = ai.choose_side
+CatActor.ceiling_floor_uy = ai.ceiling_floor_uy
+CatActor.enter_ceiling_bounce_ai = ai.enter_ceiling_bounce_ai
+CatActor.update_meowky_ai = ai.update_meowky_ai
+CatActor.update_goro_ai = ai.update_goro_ai
+CatActor.goro_surprised_tick = ai.goro_surprised_tick
 
 function CatActor.new()
 	local c = setmetatable({
@@ -130,8 +115,7 @@ end
 function CatActor:reset()
 	self.kind_ = "meowky"
 	self.control_mode_ = "scripted"
-	self.ai_role_ = "chaser"
-	self.ai_slot_ = 0
+	ai.reset(self)
 	self.anim_count_ = 0
 	self.anim_pose_ = 0
 	self.anim_flip_ = false
@@ -156,14 +140,6 @@ function CatActor:reset()
 	self.walk_sec_, self.previous_walk_sec_ = 0.0, 0.0
 	self.sweep_start_wx_ = 0.0
 
-	self.ai_goal_ = "chase_mappy"
-	self.obstacle_floor_uy_ = kBottomFloorUy
-	self.target_floor_uy_ = kBottomFloorUy
-	self.escape_dir_ = 1
-	self.patrol_hdir_ = -1
-	self.patrol_vdir_ = 1
-	self.waiting_for_rise_ = false
-	self.waiting_for_ceil_dip_ = false
 	self.behind_items_ = false
 	self.sitting_pose_ = false
 	self.bumped_ = false
@@ -206,7 +182,6 @@ function CatActor:spawn_live(kind, role, wx, uy, initial_hdir, initial_vdir)
 	self:reset()
 	self.kind_ = kind
 	self.control_mode_ = "live"
-	self.ai_role_ = role
 	self.wx_ = wx
 	self.uy_ = uy
 	self.walk_speed_px_per_sec_ = (kind == "goro") and kGoroWalkSpeedPxPerSec or kMeowkyWalkSpeedPxPerSec
@@ -214,10 +189,7 @@ function CatActor:spawn_live(kind, role, wx, uy, initial_hdir, initial_vdir)
 	self.move_dir_ = (initial_hdir > 0) and 1 or ((initial_hdir < 0) and -1 or 0)
 	self.facing_right_ = false
 	self.state_ = (self.move_dir_ ~= 0) and "walk" or "idle"
-	self.patrol_hdir_ = (self.move_dir_ ~= 0) and self.move_dir_ or -1
-	self.patrol_vdir_ = (initial_vdir >= 0) and 1 or -1
-	self.target_floor_uy_ = uy
-	self.ai_goal_ = (kind == "goro") and "patrol" or "chase_mappy"
+	ai.start(self, role, initial_vdir)
 end
 
 function CatActor:set_ai_slot(slot) self.ai_slot_ = slot end
@@ -288,17 +260,7 @@ function CatActor:hit_by_door(dir, walked_in)
 		self.wx_ = self.knock_origin_wx_ + self.knock_dir_ * 1.0
 		self.state_sec_ = kSimStepSec
 	end
-	self.obstacle_floor_uy_ = self.uy_
-	self.escape_dir_ = -self.knock_dir_
-	if self.kind_ == "goro" then
-		self.patrol_hdir_ = -self.knock_dir_
-		self.target_floor_uy_ = self.uy_
-		self.waiting_for_rise_ = true
-		self.ai_goal_ = "patrol"
-	else
-		self.ai_goal_ = "avoid_obstacle_floor"
-		self.waiting_for_rise_ = true
-	end
+	ai.avoid_obstacle(self, self.uy_, -self.knock_dir_)
 end
 
 function CatActor:knock_by_shut_press(d)
@@ -501,11 +463,7 @@ function CatActor:begin_hop_off_ledge(sh, dir)
 	self.arc_dir_ = dir
 	self.facing_right_ = (dir > 0)
 	self.anim_flip_ = (dir > 0)
-	self.behind_items_ = false
-	self.sitting_pose_ = false
-	if self.kind_ == "goro" and not self.waiting_for_rise_ then
-		self.target_floor_uy_ = self.uy_
-	end
+	ai.leave_ledge(self)
 	self.state_ = "hop_off_ledge"
 	self.state_sec_ = 0.0
 	self.hop_from_knock_ = false
@@ -528,226 +486,13 @@ function CatActor:begin_shaft_fall(center_wx, start_uy)
 end
 
 function CatActor:begin_aimed_rise(dir, ctx)
-	if ctx.demo_cat_script ~= nil then
-		local recorded
-		if self:is_goro() then
-			recorded = ctx.demo_cat_script:goro_next_side("rise")
-		else
-			recorded = ctx.demo_cat_script:meowky_next_side(self.ai_slot_, "rise")
-		end
-		if recorded then
-			dir = recorded
-		end
-	end
+	dir = ai.rise_direction(self, dir, ctx)
 	self.arc_dir_ = (dir >= 0) and 1 or -1
 	self.facing_right_ = (self.arc_dir_ > 0)
 	self.state_ = "aimed_rise"
 	self.state_sec_ = 0.0
 	self.aim_latch_done_ = false
 	self.rise_tick_sec_ = 0.0
-end
-
-function CatActor.ceiling_floor_uy(layout, shaft_idx)
-	if shaft_idx >= #layout.shafts then
-		return kTopFloorUy
-	end
-	return layout.shafts[shaft_idx + 1].ceiling_bounce_uy + kCeilingToFloorUy
-end
-
-function CatActor:mappy_side(ctx)
-	local dx = floor(self.wx_ + 1e-6) - kCatLayoutOffsetX - floor(ctx.mappy_wx + 1e-6)
-	return (dx > 0.0) and -1 or 1
-end
-
-function CatActor:choose_side(ctx)
-	if ctx.demo_cat_script ~= nil then
-		local side = ctx.demo_cat_script:meowky_next_side(self.ai_slot_, "floor")
-		if side then
-			return side
-		end
-	end
-	if self.ai_role_ == "chaser" then
-		local held = ctx.side_choices and ctx.side_choices.at_step(self.ai_slot_)
-		if held then
-			return held
-		end
-		return self:mappy_side(ctx)
-	end
-	local side = ctx.side_choices and ctx.side_choices.pop(self.ai_slot_)
-	if not side then
-		side = math.random(2) == 1 and -1 or 1
-	end
-	return side
-end
-
-function CatActor:update_meowky_ai(ctx)
-	self:check_catch_mappy(ctx)
-	local goal = self.ai_goal_
-	if goal == "chase_mappy" then
-		if self.state_ == "idle" then
-			if self.ai_role_ == "chaser" or self.move_dir_ == 0 then
-				self.move_dir_ = self:choose_side(ctx)
-			end
-			if self.move_dir_ ~= 0 then
-				self.facing_right_ = (self.move_dir_ > 0)
-				self.state_ = "walk"
-				self.state_sec_ = 0.0
-			end
-		elseif self.state_ == "trampoline_rise" and floor(self.uy_ + 1e-6) <= floor(ctx.mappy_shaft_lead_uy + 1e-6) then
-			self:begin_aimed_rise(self:mappy_side(ctx), ctx)
-		end
-	elseif goal == "avoid_obstacle_floor" then
-		if self.state_ ~= "trampoline_rise" then
-			return
-		end
-		if self.waiting_for_rise_ then
-			self.waiting_for_rise_ = false
-			if ctx.mappy_in_air then
-				self.ai_goal_ = "chase_mappy"
-				return
-			end
-			self.target_floor_uy_ = (self.obstacle_floor_uy_ <= 160.0)
-				and (self.obstacle_floor_uy_ + kFloorSpacing)
-				or (self.obstacle_floor_uy_ - kFloorSpacing)
-			return
-		end
-		if floor(self.uy_ + 1e-6) <= self.target_floor_uy_ then
-			self:begin_aimed_rise(self.escape_dir_, ctx)
-			self.ai_goal_ = "chase_mappy"
-		end
-	elseif goal == "recover_from_ceiling" then
-		if self.state_ == "trampoline_dip" then
-			self.waiting_for_ceil_dip_ = false
-		elseif not self.waiting_for_ceil_dip_ and self.state_ == "trampoline_rise" then
-			local ceil_fl_uy
-			if self.shaft_idx_ < #ctx.layout.shafts then
-				ceil_fl_uy = effective_rise_shaft(ctx.layout, self.shaft_idx_, ctx.trampolines).ceiling_bounce_uy + kCeilingToFloorUy
-			else
-				ceil_fl_uy = CatActor.ceiling_floor_uy(ctx.layout, self.shaft_idx_)
-			end
-			if floor(self.uy_ + 1e-6) <= ceil_fl_uy then
-				self:begin_aimed_rise(self:mappy_side(ctx), ctx)
-				self.ai_goal_ = "chase_mappy"
-			end
-		end
-	else
-		self.ai_goal_ = "chase_mappy"
-	end
-end
-
-function CatActor:goro_surprised_tick(dt_sec, ctx)
-	self.hide_timer_sec_ = self.hide_timer_sec_ - dt_sec
-	if self.hide_timer_sec_ <= 1e-9 then
-		if ctx.demo_cat_script ~= nil then
-			local s = ctx.demo_cat_script:goro_next_side("resume")
-			if s then
-				self.patrol_hdir_ = s
-			end
-		end
-		self.move_dir_ = self.patrol_hdir_
-		self.facing_right_ = (self.move_dir_ > 0)
-		self.state_ = "walk"
-		self.state_sec_ = 0.0
-		self.ai_goal_ = "leave_item"
-	end
-end
-
-function CatActor:update_goro_ai(dt_sec, ctx)
-	local highest_floor_uy = ctx.layout.top_floor_uy
-	if self.surprise_sec_ > 0.0 then
-		self.surprise_sec_ = max(0.0, self.surprise_sec_ - dt_sec)
-	end
-	if self.surprise_sec_ > 0.0 and self.state_ == "idle" then
-		self.sign_wx_ = self.wx_ - kGoroSignOffset
-		self.sign_uy_ = self.uy_ - kGoroSignOffset
-	end
-	if self.uy_ < highest_floor_uy + 2.0 and self.state_ == "walk" then
-		self.patrol_vdir_ = 1
-	elseif self.uy_ > ctx.layout.bottom_floor_uy - 2.0 and self.state_ == "walk" then
-		self.patrol_vdir_ = -1
-	end
-
-	local goal = self.ai_goal_
-	if goal == "patrol" then
-		if self.state_ == "idle" or self.state_ == "walk" then
-			if not self.waiting_for_rise_ then
-				local scan = scan_goro_items(self.wx_, self.uy_, ctx.items)
-				if scan == 1 then
-					self.behind_items_ = true
-					self.ai_goal_ = "approach_item"
-					return
-				end
-			end
-			if not self.waiting_for_rise_ then
-				self:check_catch_mappy(ctx)
-			end
-			if self.state_ == "idle" then
-				self.move_dir_ = self.patrol_hdir_
-				self.facing_right_ = (self.move_dir_ > 0)
-				self.state_ = "walk"
-				self.state_sec_ = 0.0
-			end
-		elseif self.state_ == "trampoline_rise" then
-			if self.waiting_for_ceil_dip_ then
-				return
-			end
-			local goal_uy = self.target_floor_uy_
-			if self.waiting_for_rise_ then
-				goal_uy = min(self.target_floor_uy_ + self.patrol_vdir_ * kFloorSpacing, ctx.layout.bottom_floor_uy)
-			end
-			if floor(self.uy_ + 1e-6) <= goal_uy then
-				self.waiting_for_rise_ = false
-				self:begin_aimed_rise(self.patrol_hdir_, ctx)
-			end
-		elseif self.state_ == "trampoline_dip" then
-			self.waiting_for_ceil_dip_ = false
-		end
-	elseif goal == "approach_item" then
-		local scan, item_wx = scan_goro_items(self.wx_, self.uy_, ctx.items)
-		if self.waiting_for_rise_ then
-			self.ai_goal_ = "patrol"
-		elseif scan == 2 then
-			self.wx_ = item_wx + (self.wx_ - floor(self.wx_ + 1e-6))
-			self.move_dir_ = 0
-			self.state_ = "idle"
-			self.sitting_pose_ = true
-			self.facing_right_ = false
-			self.hide_timer_sec_ = self.goro_hide_duration_sec_
-			self.ai_goal_ = "hiding_behind_item"
-		end
-	elseif goal == "hiding_behind_item" then
-		if self:touches_mappy(ctx) then
-			ctx.goro_surprise_bonus_out = ctx.goro_surprise_bonus_out + 1
-			self.surprise_sec_ = rules.kGoroSurpriseSec
-			self.sign_wx_ = self.wx_ - kGoroSignOffset
-			self.sign_uy_ = self.uy_ - kGoroSignOffset
-			self.hide_timer_sec_ = rules.kGoroSurpriseSec - kSimStepSec
-			self.ai_goal_ = "surprised_behind_item"
-			return
-		end
-		self:goro_surprised_tick(dt_sec, ctx)
-	elseif goal == "surprised_behind_item" then
-		self:goro_surprised_tick(dt_sec, ctx)
-	elseif goal == "trap_landed" then
-		if self.trap_land_delay_ then
-			self.trap_land_delay_ = false
-			return
-		end
-		ctx.goro_surprise_bonus_out = ctx.goro_surprise_bonus_out + 1
-		self.surprise_sec_ = rules.kGoroSurpriseSec
-		self.sign_wx_ = self.wx_ - kGoroSignOffset
-		self.sign_uy_ = self.uy_ - kGoroSignOffset
-		self.hide_timer_sec_ = rules.kGoroSurpriseSec - kSimStepSec
-		self.ai_goal_ = "surprised_behind_item"
-		self.sitting_pose_ = true
-	elseif goal == "leave_item" then
-		if scan_goro_items(self.wx_, self.uy_, ctx.items) == 0 then
-			self.behind_items_ = false
-			self.ai_goal_ = "patrol"
-		end
-	else
-		self.ai_goal_ = "patrol"
-	end
 end
 
 -- Pose counter fields saved before a step's fall animation, put back on a landing step.
@@ -764,28 +509,7 @@ end
 
 function CatActor:land_on_floor_from_fall()
 	self.walk_sec_, self.previous_walk_sec_ = 0.0, 0.0
-	if self.kind_ == "goro" then
-		self.sitting_pose_ = true
-		self.facing_right_ = false
-		self.chimney_rest_sec_ = rules.kGoroChimneyRestSec
-	else
-		self.state_ = "idle"
-		self.move_dir_ = 0
-		self.ai_goal_ = "chase_mappy"
-	end
-end
-
-function CatActor:enter_ceiling_bounce_ai(top_uy)
-	self.waiting_for_ceil_dip_ = true
-	if self.kind_ == "goro" then
-		self.target_floor_uy_ = top_uy - self.patrol_vdir_ * kFloorSpacing
-		self.waiting_for_rise_ = true
-		self.ai_goal_ = "patrol"
-		self.behind_items_ = false
-		self.sitting_pose_ = false
-	else
-		self.ai_goal_ = "recover_from_ceiling"
-	end
+	ai.chimney_landing(self)
 end
 
 function CatActor:step_live_physics(dt_sec, ctx)
@@ -816,9 +540,7 @@ function CatActor:step_live_physics(dt_sec, ctx)
 			self.chimney_drop_ = true
 			self.anim_count_ = kChimneyDropPoseCount
 			self.anim_flip_ = self.frozen_flip_
-			self.ai_goal_ = (self.kind_ == "goro") and "patrol" or "chase_mappy"
-			self.waiting_for_rise_ = false
-			self.waiting_for_ceil_dip_ = false
+			ai.resume(self)
 			self:step_live_physics(dt_sec, ctx)
 			return
 		end
@@ -905,11 +627,7 @@ function CatActor:step_live_physics(dt_sec, ctx)
 			if self.kind_ == "goro" then
 				self.uy_ = self.trap_land_uy_
 				self.state_ = "idle"
-				self.patrol_hdir_ = self.facing_right_ and 1 or -1
-				self.ai_goal_ = "trap_landed"
-				self.trap_land_delay_ = true
-				self.waiting_for_rise_ = false
-				self.waiting_for_ceil_dip_ = false
+				ai.trap_landing(self)
 			else
 				self.state_ = "trap_stunned"
 				self.trap_landed_ = true
@@ -924,9 +642,7 @@ function CatActor:step_live_physics(dt_sec, ctx)
 			self.walk_sec_, self.previous_walk_sec_ = 0.0, 0.0
 			self.state_ = "idle"
 			self.state_sec_ = 0.0
-			self.ai_goal_ = "chase_mappy"
-			self.waiting_for_rise_ = false
-			self.waiting_for_ceil_dip_ = false
+			ai.resume(self)
 		end
 	elseif st == "bell_stunned" then
 		self.state_sec_ = self.state_sec_ + dt_sec
@@ -1017,18 +733,7 @@ end
 
 function CatActor:step_shaft_fall(dt_sec, ctx)
 	if self.chimney_rest_sec_ > 0.0 then
-		self.chimney_rest_sec_ = self.chimney_rest_sec_ - dt_sec
-		if self.chimney_rest_sec_ <= 0.0 then
-			self.chimney_rest_sec_ = 0.0
-			self.sitting_pose_ = false
-			self.move_dir_ = -1
-			self.patrol_hdir_ = -1
-			self.patrol_vdir_ = 1
-			self.facing_right_ = false
-			self.state_ = "walk"
-			self.state_sec_ = 0.0
-			self.ai_goal_ = "patrol"
-		end
+		ai.step_chimney_rest(self, dt_sec)
 		return
 	end
 
@@ -1205,19 +910,7 @@ function CatActor:step_bounce_to_floor(dt_sec, ctx)
 		self.anim_count_ = 1
 		self.anim_pose_ = 0
 		self.anim_tick_sec_ = 0.0
-		self.waiting_for_rise_ = false
-		self.waiting_for_ceil_dip_ = false
-		if self.kind_ == "goro" then
-			self.patrol_hdir_ = self.arc_dir_
-			self.ai_goal_ = "patrol"
-			if self.uy_ <= ctx.layout.top_floor_uy + 2.0 then
-				self.patrol_vdir_ = 1
-			elseif self.uy_ >= ctx.layout.bottom_floor_uy - 2.0 then
-				self.patrol_vdir_ = -1
-			end
-		else
-			self.ai_goal_ = "chase_mappy"
-		end
+		ai.finish_bounce(self, ctx.layout)
 	end
 end
 
@@ -1247,18 +940,7 @@ function CatActor:step_walk(dt_sec, ctx)
 						local blocked_dir = self.move_dir_
 						self.move_dir_ = -blocked_dir
 						self.facing_right_ = (self.move_dir_ > 0)
-						self.obstacle_floor_uy_ = self.uy_
-						self.escape_dir_ = blocked_dir
-						if self.kind_ == "goro" then
-							self.patrol_hdir_ = self.move_dir_
-							self.target_floor_uy_ = self.uy_
-							self.waiting_for_rise_ = true
-							self.ai_goal_ = "patrol"
-							self.sitting_pose_ = false
-						else
-							self.ai_goal_ = "avoid_obstacle_floor"
-							self.waiting_for_rise_ = true
-						end
+						ai.avoid_obstacle(self, self.uy_, blocked_dir, self.move_dir_)
 						self.anim_sec_ = self.anim_sec_ + dt_sec
 						return
 					end
@@ -1349,19 +1031,8 @@ end
 
 function CatActor:begin_wall_rebound()
 	self.rebound_out_steps_ = 5
-	self.obstacle_floor_uy_ = self.catch_floor_uy_
-	self.escape_dir_ = -self.arc_dir_
-	if self.kind_ == "goro" then
-		self.patrol_hdir_ = -self.arc_dir_
-		self.waiting_for_rise_ = true
-		self.target_floor_uy_ = self.catch_floor_uy_
-		self.ai_goal_ = "patrol"
-		self.behind_items_ = false
-		self.sitting_pose_ = false
-	else
-		self.ai_goal_ = "avoid_obstacle_floor"
-		self.waiting_for_rise_ = true
-	end
+	ai.avoid_obstacle(self, self.catch_floor_uy_, -self.arc_dir_)
+	if self:is_goro() then self.behind_items_ = false end
 	self.state_ = "wall_rebound"
 end
 
@@ -1419,13 +1090,7 @@ function CatActor:update_live(dt_sec, ctx)
 		-- Keep the float loop running through a dip and the following rise.
 		self.float_sec_ = rules.is_floating(st) and self.float_sec_ + dt_sec or 0.0
 	end
-	if not self:is_swept() and st ~= "bell_stunned" and st ~= "trap_fall" and st ~= "trap_stunned" then
-		if self.kind_ == "goro" then
-			self:update_goro_ai(dt_sec, ctx)
-		else
-			self:update_meowky_ai(ctx)
-		end
-	end
+	ai.step(self, dt_sec, ctx)
 	-- Only actual travel along a floor advances MK01 and G02. A blocked turn, a
 	-- knockback or landing from a shaft must not count as a walking step.
 	self.previous_walk_sec_ = self.walk_sec_

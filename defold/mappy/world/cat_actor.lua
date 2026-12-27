@@ -1,8 +1,9 @@
--- The actor moves the cats, resolves contacts and advances animation clocks.
--- cat_ai chooses their next action, and cat_draw reads the resulting pose.
+-- The actor handles ground motion, contacts and animation clocks. cat_ai
+-- chooses actions, cat_shaft moves airborne cats and cat_draw reads the pose.
 
 local constants = require "mappy.core.constants"
 local ai = require "mappy.world.cat_ai"
+local shaft = require "mappy.world.cat_shaft"
 local cat_draw = require "mappy.world.cat_draw"
 local rules = require "mappy.world.cat_rules"
 local numeric = require "mappy.support.numeric"
@@ -14,9 +15,7 @@ local kSimStepSec, kTimeEpsilon = constants.kSimStepSec, constants.kTimeEpsilon
 local idiv, imod, clamp = numeric.idiv, numeric.imod, numeric.clamp
 local floor, abs, min, max = math.floor, math.abs, math.min, math.max
 local arshift = bit.arshift
-local effective_rise_shaft = mansion_layout.effective_rise_shaft
 local shaft_serves_floor = mansion_layout.shaft_serves_floor
-local drop_landing_uy = mansion_layout.drop_landing_uy
 local TrampolineDipPath = trampoline_mod.TrampolineDipPath
 
 local kScriptedKnockbackDx = {
@@ -24,13 +23,6 @@ local kScriptedKnockbackDx = {
 	30.0, 32.0, 34.0, 35.0, 36.0, 37.0, 38.0,
 }
 local kLiveKnockbackDx = kScriptedKnockbackDx
-
-local kWallReboundPath = motion.points({
-	{ 0.0, 0.0 },
-	{ 1.0, -1.0 }, { 2.0, -2.0 }, { 3.0, -2.0 }, { 4.0, -3.0 }, { 5.0, -3.0 },
-	{ 5.0, -3.0 },
-	{ 4.0, -2.0 }, { 3.0, -2.0 }, { 2.0, -1.0 }, { 1.0, 0.0 },
-})
 
 local kScriptedWalkSpeedPxPerSec = 1.0 / kSimStepSec
 local kMeowkyWalkSpeedPxPerSec = constants.kMeowkyWalkSpeedPxPerSec
@@ -43,22 +35,14 @@ local kScriptedSweepDurationSec = 83.0 * kSimStepSec
 local kBellStunSec = 211.0 * kSimStepSec
 local kGoroItemHideSec = 120.0 * kSimStepSec
 
-local kChimneySpawnUy = 16.0
-local kFallThroughOutUy = 256.0
-local kFallThroughRespawnUy = 32.0
+local kChimneySpawnUy = rules.kChimneySpawnUy
 local kChimneyDropPoseCount = 1
 local kTopFloorUy, kBottomFloorUy = rules.kTopFloorUy, rules.kBottomFloorUy
-local kCatLayoutOffsetX, kFloorSpacing = rules.kCatLayoutOffsetX, rules.kFloorSpacing
-local kCeilingTriggerUy = 75.5
-local kOpenSkyCeilingUy = 40.0
-
-local function col_of(x)
-	return floor(x / 8.0 + 1e-6)
-end
+local kCatLayoutOffsetX = rules.kCatLayoutOffsetX
 
 local function front_on_open_leaf(d, wx, move_dir)
 	local gx = floor(wx - 1.0 + 1e-6)
-	local hinge_col = col_of(d:hinge_wx())
+	local hinge_col = rules.door_column(d:hinge_wx())
 	if d:opens_right() then
 		local front_col = arshift(gx + 15, 3)
 		return move_dir > 0 and (front_col == hinge_col + 1 or front_col == hinge_col + 2)
@@ -76,6 +60,16 @@ CatActor.enter_ceiling_bounce_ai = ai.enter_ceiling_bounce_ai
 CatActor.update_meowky_ai = ai.update_meowky_ai
 CatActor.update_goro_ai = ai.update_goro_ai
 CatActor.goro_surprised_tick = ai.goro_surprised_tick
+CatActor.begin_hop_off_ledge = shaft.begin_hop_off_ledge
+CatActor.begin_shaft_fall = shaft.begin_shaft_fall
+CatActor.land_on_floor_from_fall = shaft.land_on_floor_from_fall
+CatActor.step_shaft_fall = shaft.step_shaft_fall
+CatActor.step_dip = shaft.step_dip
+CatActor.begin_aimed_rise = shaft.begin_aimed_rise
+CatActor.step_aimed_rise = shaft.step_aimed_rise
+CatActor.step_bounce_to_floor = shaft.step_bounce_to_floor
+CatActor.begin_wall_rebound = shaft.begin_wall_rebound
+CatActor.update_live_motion_wall_rebound = shaft.update_live_motion_wall_rebound
 
 function CatActor.new()
 	local c = setmetatable({
@@ -456,62 +450,6 @@ function CatActor:check_catch_mappy(ctx)
 	end
 end
 
-function CatActor:begin_hop_off_ledge(sh, dir)
-	self.shaft_idx_ = sh.id
-	self.arc_origin_wx_ = self.wx_
-	self.arc_origin_uy_ = self.uy_
-	self.arc_dir_ = dir
-	self.facing_right_ = (dir > 0)
-	self.anim_flip_ = (dir > 0)
-	ai.leave_ledge(self)
-	self.state_ = "hop_off_ledge"
-	self.state_sec_ = 0.0
-	self.hop_from_knock_ = false
-end
-
-function CatActor:begin_shaft_fall(center_wx, start_uy)
-	self.chimney_drop_ = false
-	self.wx_ = center_wx
-	self.uy_ = start_uy
-	self.state_ = "shaft_fall"
-	self.state_sec_ = 0.0
-	self.anim_sec_ = 0.0
-	self.aim_latch_done_ = false
-	self.rise_tick_sec_ = 0.0
-	self.move_dir_ = 0
-	self.facing_right_ = false
-	self.anim_count_ = 0
-	self.anim_pose_ = 4
-	self.anim_tick_sec_ = 0.0
-end
-
-function CatActor:begin_aimed_rise(dir, ctx)
-	dir = ai.rise_direction(self, dir, ctx)
-	self.arc_dir_ = (dir >= 0) and 1 or -1
-	self.facing_right_ = (self.arc_dir_ > 0)
-	self.state_ = "aimed_rise"
-	self.state_sec_ = 0.0
-	self.aim_latch_done_ = false
-	self.rise_tick_sec_ = 0.0
-end
-
--- Pose counter fields saved before a step's fall animation, put back on a landing step.
-local function save_anim(self)
-	return self.anim_count_, self.anim_pose_, self.anim_flip_, self.anim_tick_sec_
-end
-
-local function restore_anim(self, count, pose, flip, tick)
-	self.anim_count_ = count
-	self.anim_pose_ = pose
-	self.anim_flip_ = flip
-	self.anim_tick_sec_ = tick
-end
-
-function CatActor:land_on_floor_from_fall()
-	self.walk_sec_, self.previous_walk_sec_ = 0.0, 0.0
-	ai.chimney_landing(self)
-end
-
 function CatActor:step_live_physics(dt_sec, ctx)
 	if self.waiting_door_idx_ >= 0 then
 		local idx = self.waiting_door_idx_
@@ -670,247 +608,10 @@ function CatActor:step_live_physics(dt_sec, ctx)
 		self.state_ = "walk"
 		self.state_sec_ = 0.0
 		self.move_dir_ = self.facing_right_ and 1 or -1
-	elseif st == "hop_off_ledge" then
-		self.state_sec_ = self.state_sec_ + dt_sec
-		local off = motion.hop(self.state_sec_)
-		self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * off.x
-		self.uy_ = self.arc_origin_uy_ + off.y
-		if self.state_sec_ + 1e-9 >= motion.kHopDurationSec then
-			self:begin_shaft_fall(self.wx_, self.arc_origin_uy_ + self.shaft_speed_px_per_sec_ * kSimStepSec)
-		end
-	elseif st == "shaft_fall" then
-		self:step_shaft_fall(dt_sec, ctx)
-	elseif st == "trampoline_dip" then
-		self.state_sec_ = self.state_sec_ + dt_sec
-		self:step_dip(ctx)
-	elseif st == "trampoline_rise" then
-		local known_shaft = self.shaft_idx_ < #ctx.layout.shafts
-		local merged_shaft = known_shaft and effective_rise_shaft(ctx.layout, self.shaft_idx_, ctx.trampolines)
-			or mansion_layout.shaft_def()
-		local ceiling_uy
-		if self.house_cleared_ then
-			ceiling_uy = kOpenSkyCeilingUy
-		else
-			ceiling_uy = known_shaft and merged_shaft.ceiling_bounce_uy or -1.0e9
-		end
-		local ceiling_now = (known_shaft or self.house_cleared_) and self.uy_ < ceiling_uy + 1.0 - 1e-6
-		if not ceiling_now then
-			self.uy_ = self.uy_ - self.shaft_speed_px_per_sec_ * dt_sec
-			self.anim_sec_ = self.anim_sec_ + dt_sec
-			self:advance_fall_anim(dt_sec)
-		end
-		if ceiling_now or (not known_shaft and self.uy_ <= kCeilingTriggerUy) then
-			self.ceil_base_uy_ = self.uy_
-			self.ceil_from_plain_rise_ = true
-			self.state_ = "ceiling_bounce"
-			self.state_sec_ = ceiling_now and dt_sec or 0.0
-			if ceiling_now then
-				self.uy_ = self.ceil_base_uy_ + motion.ceiling_bounce_dy(self.state_sec_)
-			end
-			local top_uy = known_shaft and merged_shaft.top_floor_uy or ctx.layout.top_floor_uy
-			self:enter_ceiling_bounce_ai(top_uy)
-		end
-	elseif st == "aimed_rise" then
-		self:step_aimed_rise(dt_sec, ctx)
-	elseif st == "ceiling_bounce" then
-		self.state_sec_ = self.state_sec_ + dt_sec
-		self.uy_ = self.ceil_base_uy_ + motion.ceiling_bounce_dy(self.state_sec_)
-		if self.state_sec_ + 1e-9 >= motion.kCeilingBounceDurationSec + kSimStepSec then
-			local count = self.anim_count_
-			self:begin_shaft_fall(self.wx_, 2.0 * floor((self.uy_ + 1e-6) / 2.0) + self.shaft_speed_px_per_sec_ * kSimStepSec)
-			if self.ceil_from_plain_rise_ then
-				self.anim_count_ = count
-			end
-		end
-	elseif st == "wall_rebound" then
-		self:update_live_motion_wall_rebound(dt_sec)
-	elseif st == "bounce_to_floor" then
-		self:step_bounce_to_floor(dt_sec, ctx)
 	elseif st == "walk" then
 		self:step_walk(dt_sec, ctx)
-	end
-end
-
-function CatActor:step_shaft_fall(dt_sec, ctx)
-	if self.chimney_rest_sec_ > 0.0 then
-		ai.step_chimney_rest(self, dt_sec)
-		return
-	end
-
-	local prev_uy = self.uy_
-	self.uy_ = self.uy_ + self.shaft_speed_px_per_sec_ * dt_sec
-	self.anim_sec_ = self.anim_sec_ + dt_sec
-	local c0, p0, f0, t0 = save_anim(self)
-	self:advance_fall_anim(dt_sec)
-
-	if self.uy_ + 1e-6 >= kFallThroughOutUy then
-		self:begin_shaft_fall(rules.kChimneyDropWx, kFallThroughRespawnUy + self.shaft_speed_px_per_sec_ * kSimStepSec)
-		self.chimney_drop_ = true
-		self.anim_count_ = c0
-		self.anim_flip_ = f0
-		return
-	end
-
-	local chimney_floor_uy = -1.0
-	if self.chimney_drop_ and abs(self.wx_ - rules.kChimneyDropWx) <= 2.0 then
-		chimney_floor_uy, self.shaft_idx_ = drop_landing_uy(ctx.layout, self.wx_ - kCatLayoutOffsetX, kChimneySpawnUy, self.shaft_idx_)
-	end
-	if chimney_floor_uy > 0.0 and self.uy_ + 1e-6 >= chimney_floor_uy then
-		self.uy_ = chimney_floor_uy
-		restore_anim(self, c0, p0, f0, t0)
-		self:land_on_floor_from_fall()
-		return
-	end
-
-	local layout, trampolines = ctx.layout, ctx.trampolines
-	local shaft_bottom_uy = (self.shaft_idx_ < #layout.shafts) and layout.shafts[self.shaft_idx_ + 1].bottom_floor_uy
-		or layout.bottom_floor_uy
-	local own_trampoline_torn = self.shaft_idx_ < #trampolines and trampolines[self.shaft_idx_ + 1]:is_broken()
-	if not own_trampoline_torn and self.uy_ + 1e-6 >= shaft_bottom_uy then
-		restore_anim(self, c0, p0, f0, t0)
-		if self.shaft_idx_ < #trampolines then
-			self.dip_path_:begin(trampolines[self.shaft_idx_ + 1], true)
-			self.state_ = "trampoline_dip"
-			self.state_sec_ = 0.0
-			self:step_dip(ctx)
-		else
-			self.state_ = "trampoline_rise"
-			self.state_sec_ = 0.0
-		end
-	elseif own_trampoline_torn then
-		local caught_below = false
-		local n = min(#layout.shafts, #trampolines)
-		for i = 0, n - 1 do
-			if not (i == self.shaft_idx_ or trampolines[i + 1]:is_broken()) then
-				local sh = layout.shafts[i + 1]
-				if abs((self.wx_ - kCatLayoutOffsetX) - sh.actor_center_wx) <= sh.tramp_w * 0.5
-					and sh.bottom_floor_uy > shaft_bottom_uy + 1.0
-					and self.uy_ + 1e-6 >= sh.bottom_floor_uy then
-					self.shaft_idx_ = i
-					restore_anim(self, c0, p0, f0, t0)
-					self.dip_path_:begin(trampolines[i + 1], true)
-					self.state_ = "trampoline_dip"
-					self.state_sec_ = 0.0
-					self:step_dip(ctx)
-					caught_below = true
-					break
-				end
-			end
-		end
-		if not caught_below then
-			local fx = self.wx_ - kCatLayoutOffsetX
-			for _, fl in ipairs(layout.floors) do
-				if fl.uy > shaft_bottom_uy + 2.0 and fx >= fl.x_min - 1e-6 and fx <= fl.x_max + 1e-6
-					and prev_uy < fl.uy + 1e-6 and self.uy_ + 1e-6 >= fl.uy then
-					self.uy_ = fl.uy
-					restore_anim(self, c0, p0, f0, t0)
-					self:land_on_floor_from_fall()
-					break
-				end
-			end
-		end
-	end
-end
-
-function CatActor:step_aimed_rise(dt_sec, ctx)
-	local sh = effective_rise_shaft(ctx.layout, self.shaft_idx_, ctx.trampolines)
-	self.facing_right_ = (self.arc_dir_ > 0)
-	local move_dt = dt_sec
-	if not self.aim_latch_done_ then
-		self.state_sec_ = self.state_sec_ + dt_sec
-		if self.state_sec_ + 1e-9 < kSimStepSec then
-			return
-		end
-		self.aim_latch_done_ = true
-		move_dt = max(0.0, self.state_sec_ - kSimStepSec)
-		self.state_sec_ = 0.0
-		if move_dt <= kTimeEpsilon then
-			return
-		end
-	end
-	self.rise_tick_sec_ = self.rise_tick_sec_ + move_dt
-	local caught = false
-	while self.rise_tick_sec_ + 1e-9 >= kSimStepSec do
-		self.rise_tick_sec_ = self.rise_tick_sec_ - kSimStepSec
-		local f = 0
-		while sh.bottom_floor_uy - kFloorSpacing * f >= sh.top_floor_uy - 1e-6 do
-			local fl_uy = sh.bottom_floor_uy - f * kFloorSpacing
-			local above = fl_uy - floor(self.uy_ + 1e-9)
-			if above >= 1.0 - 1e-9 and above <= 3.0 + 1e-9 then
-				self.uy_ = self.uy_ - (3.0 - above)
-				self.catch_floor_uy_ = fl_uy
-				caught = true
-				break
-			end
-			f = f + 1
-		end
-		if caught then
-			break
-		end
-		self.uy_ = self.uy_ - self.shaft_speed_px_per_sec_ * kSimStepSec
-		if self.uy_ <= sh.ceiling_bounce_uy - 0.5 then
-			break
-		end
-	end
-	if caught then
-		self.arc_origin_wx_ = self.wx_
-		self.arc_origin_uy_ = self.uy_
-		self.state_sec_ = max(0.0, self.rise_tick_sec_)
-		if mansion_layout.shaft_has_floor_on_side(sh, self.arc_dir_) then
-			self.state_ = "bounce_to_floor"
-		else
-			self:begin_wall_rebound()
-			local center_wx = sh.actor_center_wx + kCatLayoutOffsetX
-			local off_center = floor(self.arc_origin_wx_ + 1e-6) - floor(center_wx + 1e-6)
-			self.rebound_out_steps_ = clamp(5 - self.arc_dir_ * off_center, 1, 6)
-		end
-		return
-	end
-
-	local aim_ceil_trig = sh.ceiling_bounce_uy - 0.5
-	if self.uy_ <= aim_ceil_trig then
-		self.ceil_base_uy_ = self.uy_
-		self.ceil_from_plain_rise_ = false
-		self.state_ = "ceiling_bounce"
-		self.state_sec_ = 0.0
-		self:enter_ceiling_bounce_ai(sh.top_floor_uy)
-	end
-end
-
-function CatActor:step_bounce_to_floor(dt_sec, ctx)
-	do
-		local gx = floor(self.wx_ - 1.0 + 1e-6)
-		local ahead_col = arshift(self.arc_dir_ < 0 and gx or gx + 15, 3)
-		local blocked = false
-		for _, d in ipairs(ctx.doors) do
-			if not d:is_power() and d:is_closed() and abs(d:floor_uy() - self.catch_floor_uy_) < 6.0
-				and col_of(d:hinge_wx()) == ahead_col then
-				blocked = true
-			end
-		end
-		if blocked then
-			self:begin_wall_rebound()
-			self:update_live_motion_wall_rebound(dt_sec)
-			return
-		end
-	end
-	self.state_sec_ = self.state_sec_ + dt_sec
-	local off = motion.bounce(self.state_sec_)
-	self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * off.x
-	self.uy_ = self.arc_origin_uy_ + off.y
-	if self.state_sec_ + 1e-9 >= motion.kBounceDurationSec then
-		self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * 18.0
-		self.uy_ = self.catch_floor_uy_
-		self.move_dir_ = self.arc_dir_
-		self.facing_right_ = (self.arc_dir_ > 0)
-		self.state_ = "idle"
-		self.state_sec_ = 0.0
-		self.anim_sec_ = 0.0
-		self.walk_sec_, self.previous_walk_sec_ = 0.0, 0.0
-		self.anim_count_ = 1
-		self.anim_pose_ = 0
-		self.anim_tick_sec_ = 0.0
-		ai.finish_bounce(self, ctx.layout)
+	else
+		shaft.step(self, dt_sec, ctx)
 	end
 end
 
@@ -1029,53 +730,6 @@ function CatActor:step_walk(dt_sec, ctx)
 	end
 end
 
-function CatActor:begin_wall_rebound()
-	self.rebound_out_steps_ = 5
-	ai.avoid_obstacle(self, self.catch_floor_uy_, -self.arc_dir_)
-	if self:is_goro() then self.behind_items_ = false end
-	self.state_ = "wall_rebound"
-end
-
--- 12 points, 1-based (C++ index k is element k + 1).
-local kBackDy = { 1.0, 0.0, 1.0, 1.0 }
-local function wall_rebound_path(out)
-	local path = {}
-	for k = 0, 11 do
-		path[k + 1] = { x = 0.0, y = 0.0 }
-	end
-	for k = 0, out do
-		local src = kWallReboundPath[min(k, 5) + 1]
-		path[k + 1] = { x = k + 0.0, y = src.y }
-	end
-	path[out + 2] = { x = path[out + 1].x, y = path[out + 1].y }
-	for k = 0, 3 do
-		local prev = path[out + 2 + k]
-		path[out + 3 + k] = { x = prev.x - 1.0, y = prev.y + kBackDy[k + 1] }
-	end
-	for k = out + 6, 11 do
-		local src = path[out + 6]
-		path[k + 1] = { x = src.x, y = src.y }
-	end
-	return path
-end
-
-function CatActor:update_live_motion_wall_rebound(dt_sec)
-	self.state_sec_ = self.state_sec_ + dt_sec
-	local path = wall_rebound_path(self.rebound_out_steps_)
-	local last = self.rebound_out_steps_ + 5
-	local idx = min(self.state_sec_ / kSimStepSec, last)
-	local off = motion.interpolate_2d(path, idx)
-	self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * off.x
-	self.uy_ = self.arc_origin_uy_ + off.y
-	if self.state_sec_ + 1e-9 >= (last + 1.0) * kSimStepSec then
-		local rebound_flip = self.facing_right_
-		self:begin_shaft_fall(self.arc_origin_wx_ + self.arc_dir_ * (self.rebound_out_steps_ - 5),
-			floor(self.arc_origin_uy_ + 1e-6) + 1.0 + self.shaft_speed_px_per_sec_ * kSimStepSec)
-		self.anim_count_ = 0
-		self.anim_flip_ = rebound_flip
-	end
-end
-
 function CatActor:update_live(dt_sec, ctx)
 	if self.control_mode_ ~= "live" or self.state_ == "inactive" or dt_sec <= 0.0 then
 		return
@@ -1169,23 +823,6 @@ function CatActor:advance_fall_anim(dt_sec)
 			self.anim_pose_ = 4 + imod(idiv(self.anim_count_, 4), 2)
 			self.anim_flip_ = false
 		end
-	end
-end
-
-function CatActor:step_dip(ctx)
-	local st = self.dip_path_:step(ctx.trampolines[self.shaft_idx_ + 1], false, self.uy_, true)
-	self.uy_ = st.uy
-	if st.fell_through then
-		local count = self.anim_count_
-		local flip = self.anim_flip_
-		self:begin_shaft_fall(self.wx_, 2.0 * floor((self.uy_ + 1e-6) / 2.0) + self.shaft_speed_px_per_sec_ * kSimStepSec)
-		self.anim_count_ = count
-		self.anim_flip_ = flip
-		return
-	end
-	if st.ended then
-		self.state_ = "trampoline_rise"
-		self.state_sec_ = 0.0
 	end
 end
 

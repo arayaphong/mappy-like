@@ -678,12 +678,14 @@ function M.find_exit_floor_segment(layout, sh, dir, target_uy)
 	return -1
 end
 
--- shaft_idx is 0-based; trampolines is a 1-based array of Trampoline objects. Returns a fresh table.
-function M.effective_rise_shaft(layout, shaft_idx, trampolines)
-	local merged = M.copy_shaft(layout.shafts[shaft_idx + 1])
+-- Read-only for the current step. Borrow the shaft until a torn trampoline
+-- actually joins it to an upper section. Never write through to the layout.
+function M.rise_shaft_view(layout, shaft_idx, trampolines)
+	local base = layout.shafts[shaft_idx + 1]
+	local merged = base
+	local n = min(#layout.shafts, #trampolines)
 	while true do
 		local upper = nil
-		local n = min(#layout.shafts, #trampolines)
 		for i = 1, n do
 			if trampolines[i]:is_broken() then
 				local cand = layout.shafts[i]
@@ -697,6 +699,7 @@ function M.effective_rise_shaft(layout, shaft_idx, trampolines)
 		if upper == nil then
 			break
 		end
+		if merged == base then merged = M.copy_shaft(base) end
 		merged.ceiling_bounce_uy = upper.ceiling_bounce_uy
 		merged.top_floor_uy = upper.top_floor_uy
 		if upper.has_left_floors then
@@ -709,6 +712,13 @@ function M.effective_rise_shaft(layout, shaft_idx, trampolines)
 		end
 	end
 	return merged
+end
+
+-- Preserve the independent copy for callers that keep or edit the result.
+function M.effective_rise_shaft(layout, shaft_idx, trampolines)
+	local sh = M.rise_shaft_view(layout, shaft_idx, trampolines)
+	if sh == layout.shafts[shaft_idx + 1] then return M.copy_shaft(sh) end
+	return sh
 end
 
 -- Returns landing uy (-1 = falls into a shaft) and the shaft index (0-based): shaft_in when unchanged.

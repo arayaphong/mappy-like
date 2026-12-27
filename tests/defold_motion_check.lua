@@ -37,4 +37,29 @@ assert(layout.find_exit_floor_segment(level, shaft, 1, 82) == 1)
 assert(layout.find_exit_floor_segment(level, shaft, 1, 83) == -1)
 shaft.has_right_floors = false
 assert(layout.find_exit_floor_segment(level, shaft, 1, 80) == -1)
+
+-- Reading an intact shaft needs no copy. Joining broken sections must not
+-- mutate the level, and a caller requesting a private copy always gets one.
+local tr = require("mappy.world.trampoline").Trampoline
+local lower, middle, upper = layout.shaft_def(0), layout.shaft_def(1), layout.shaft_def(2)
+lower.top_floor_uy, lower.ceiling_bounce_uy = 208, 204
+middle.top_floor_uy, middle.bottom_floor_uy, middle.ceiling_bounce_uy = 144, 176, 140
+middle.has_left_floors, middle.left_ledge_wx = true, 3
+upper.bottom_floor_uy, upper.has_right_floors, upper.right_ledge_wx = 112, true, 29
+local house = { shafts = { lower, middle, upper } }
+local beds = { tr.new(6, 261, 28), tr.new(6, 197, 28), tr.new(6, 133, 28) }
+assert(layout.rise_shaft_view(house, 0, beds) == lower)
+local copy = layout.effective_rise_shaft(house, 0, beds)
+copy.top_floor_uy = 99
+assert(lower.top_floor_uy == 208)
+for _ = 1, 4 do
+	beds[2]:increment_bounce()
+	beds[3]:increment_bounce()
+end
+local merged = layout.rise_shaft_view(house, 0, beds)
+assert(merged.top_floor_uy == 80 and merged.bottom_floor_uy == 240 and merged.ceiling_bounce_uy == 76)
+assert(merged.left_ledge_wx == 3 and merged.right_ledge_wx == 29)
+assert(not lower.has_left_floors and not middle.has_right_floors and lower.top_floor_uy == 208)
+beds[2]:reset_bounce()
+assert(layout.rise_shaft_view(house, 0, beds) == lower and merged.top_floor_uy == 80)
 print("ok: shared movement paths, ledge offsets and floor exits")

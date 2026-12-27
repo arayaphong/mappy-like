@@ -590,13 +590,17 @@ local function build_house(layout, house, tramps)
 	layout.bottom_floor_uy = row_uy(30)
 end
 
+local function hinge_x(door)
+	return door.opens_right and door.wx or door.wx + 16.0
+end
+
 local function add_power_notches(layout)
 	for _, b in ipairs(layout.beams) do
 		b.power_notches = {}
 	end
 	for _, d in ipairs(layout.doors) do
 		if d.is_power then
-			local hinge_wx = d.opens_right and d.wx or (d.wx + 16.0)
+			local hinge_wx = hinge_x(d)
 			for _, b in ipairs(layout.beams) do
 				if abs(b.uy - (d.uy - 8.0)) < 0.5 and hinge_wx >= b.x_left and hinge_wx < b.x_right then
 					local kept = {}
@@ -607,6 +611,24 @@ local function add_power_notches(layout)
 					end
 					b.notches = kept
 					b.power_notches[#b.power_notches + 1] = hinge_wx
+				end
+			end
+		end
+	end
+end
+
+-- On respawn, change the door and its matching notch on the world's copy.
+function M.spend_power_door(layout, door)
+	door.is_power = false
+	local hinge_wx = hinge_x(door)
+	for _, beam in ipairs(layout.beams) do
+		if abs(beam.uy - (door.uy - 8.0)) < 0.5 then
+			for i, x in ipairs(beam.power_notches) do
+				if abs(x - hinge_wx) < 0.5 then
+					table.remove(beam.power_notches, i)
+					beam.notches[#beam.notches + 1] = hinge_wx
+					table.sort(beam.notches)
+					break
 				end
 			end
 		end

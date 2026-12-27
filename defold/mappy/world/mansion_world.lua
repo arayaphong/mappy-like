@@ -1,14 +1,11 @@
--- the shared mansion simulation
--- (layout, camera, Mappy, cats, coin, doors, trampolines, wave, items, bells, trap floors, HUD)
--- and its draw order. Lists are 1-based; door and cat indices given to and returned from
--- methods are 0-based as in C++ (spawn_cat returns the C++ index).
+-- Shared mansion simulation. Door and cat methods use zero-based indices.
 
 local event_queue = require "mappy.core.event_queue"
 local constants = require "mappy.core.constants"
-local draw_commands = require "mappy.core.draw_commands"
 local hud_mod = require "mappy.core.hud"
-local numeric = require "mappy.support.numeric"
+local draw = require "mappy.world.mansion_draw"
 local mansion_layout = require "mappy.world.mansion_layout"
+local MansionStructure = require "mappy.world.mansion_structure"
 local round_difficulty = require "mappy.world.round_difficulty"
 local Camera = require "mappy.world.camera"
 local door_mod = require "mappy.world.door"
@@ -21,9 +18,8 @@ local MappyActor = require "mappy.world.mappy_actor"
 local CatActor = require "mappy.world.cat_actor"
 local GosenzoActor = require "mappy.world.gosenzo_actor"
 
-local kSimStepSec, kRefW, kRefH = constants.kSimStepSec, constants.kRefW, constants.kRefH
-local trunc = numeric.trunc
-local floor, abs, min, max = math.floor, math.abs, math.min, math.max
+local kSimStepSec = constants.kSimStepSec
+local floor, abs, min = math.floor, math.abs, math.min
 local Door, DoorTimer, ChimneyTimer = door_mod.Door, door_mod.DoorTimer, door_mod.ChimneyTimer
 local Trampoline = trampoline_mod.Trampoline
 
@@ -50,14 +46,18 @@ end
 
 local MansionWorld = {}
 MansionWorld.__index = MansionWorld
+MansionWorld.emit_draw = draw.emit_draw
+MansionWorld.emit_cats = draw.emit_cats
 
 function MansionWorld.new(side_choices)
+	local layout = mansion_layout.mansion_layout()
 	local w = setmetatable({
 		catch_recheck_ = false,
 		catch_cat_wx_ = 0.0,
 		catch_cat_uy_ = 0.0,
 		pending_cat_knock_bonus_ = 0,
-		layout_ = mansion_layout.mansion_layout(),
+		layout_ = layout,
+		structure_ = MansionStructure.new(layout),
 		difficulty_ = round_difficulty.make_round_difficulty(1),
 		camera_ = Camera.new(),
 		mappy_ = MappyActor.new(),
@@ -94,40 +94,9 @@ function MansionWorld.new(side_choices)
 	return w
 end
 
--- Hatch gaps are fixed for the level. Keep camera clipping and the changing
--- power door notches in emit_draw.
-local function beam_bodies(l)
-	local bodies = {}
-	for i, beam in ipairs(l.beams) do
-		local spans = {}
-		bodies[i] = spans
-		local body_x0 = beam.x_left + (beam.has_left_cap and 8.0 or 0.0)
-		local body_x1 = beam.x_right - (beam.has_right_cap and 8.0 or 0.0)
-		local hatches = {}
-		for _, o in ipairs(l.overlays) do
-			if o.frame == 7 and not o.trampoline_post and abs(o.uy - beam.uy) < 0.5
-				and o.wx + 8.0 > body_x0 and o.wx < body_x1 then
-				push(hatches, o.wx)
-			end
-		end
-		table.sort(hatches) -- plain numbers
-		local seg_x0 = body_x0
-		for _, hx in ipairs(hatches) do
-			if hx > seg_x0 then
-				push(spans, { x = seg_x0, width = hx - seg_x0 })
-			end
-			seg_x0 = max(seg_x0, hx + 8.0)
-		end
-		if body_x1 > seg_x0 then
-			push(spans, { x = seg_x0, width = body_x1 - seg_x0 })
-		end
-	end
-	return bodies
-end
-
 function MansionWorld:load(layout)
 	self.layout_ = mansion_layout.copy_layout(layout)
-	self.beam_bodies_ = beam_bodies(self.layout_)
+	self.structure_ = MansionStructure.new(self.layout_)
 	local l = self.layout_
 	self.difficulty_ = round_difficulty.make_round_difficulty(1)
 	self.camera_:reset(l.max_scroll_px)
@@ -195,22 +164,7 @@ function MansionWorld:reset_for_respawn()
 
 	for i, d in ipairs(l.doors) do
 		if d.is_power and i <= #power_spent and power_spent[i] then
-			d.is_power = false
-			local hinge_wx = d.opens_right and d.wx or (d.wx + 16.0)
-			for _, b in ipairs(l.beams) do
-				local found = nil
-				for j, x in ipairs(b.power_notches) do
-					if abs(x - hinge_wx) < 0.5 then
-						found = j
-						break
-					end
-				end
-				if abs(b.uy - (d.uy - 8.0)) < 0.5 and found ~= nil then
-					table.remove(b.power_notches, found)
-					push(b.notches, hinge_wx)
-					table.sort(b.notches) -- plain numbers: equal values are interchangeable
-				end
-			end
+			mansion_layout.spend_power_door(l, d)
 		end
 		push(self.doors_, Door.new(d.wx, d.uy, d.is_power, d.opens_right, self.door_timer_))
 	end
@@ -645,14 +599,6 @@ function MansionWorld:step_game_over(dt_sec)
 	self.mappy_caught_ = ctx.mappy_caught_out
 end
 
-function MansionWorld:emit_cats(out, view)
-	for _, cat in ipairs(self.cats_) do
-		if not cat:is_goro() then
-			cat:emit_draw(out, view, false, true)
-		end
-	end
-end
-
 function MansionWorld:step(dt_sec, input)
 	if dt_sec <= 0.0 then
 		return
@@ -925,208 +871,6 @@ function MansionWorld:step_microwave_only(dt_sec)
 		if self.trampoline_task_on_ and tr:task_step() then
 			push(self.pending_sfx_, "sfx_trampoline")
 		end
-	end
-end
-
-local kWallFoundationSrcY = 192
-local kWallFoundationH = 16
-local kWallTopH = 8
-
-function MansionWorld:emit_draw(out, include_hud, caught_sec)
-	if include_hud == nil then
-		include_hud = true
-	end
-	local cam = self.camera_
-	local l = self.layout_
-	local scroll_rel_x = cam:scroll_rel_x()
-	local bg = out.bg_images
-
-	local function emit_piece(image, frame_idx, frame_w, wx, uy, draw_w)
-		local sx = cam:world_to_screen_x(wx)
-		if sx + draw_w <= 0.0 or sx >= kRefW then
-			return
-		end
-		local cmd = draw_commands.image_cmd(out)
-		cmd.image = image
-		cmd.frame_index = frame_idx
-		cmd.frame_w = frame_w
-		cmd.rel_x = sx / kRefW
-		cmd.rel_y = Camera.to_rel_y(uy)
-		cmd.rel_w = draw_w / kRefW
-		push(bg, cmd)
-	end
-
-	local function top_joint_replaced(wall_wx)
-		for _, o in ipairs(l.overlays) do
-			if not o.trampoline_post and o.frame >= 4 and o.frame <= 6 and abs(o.wx - wall_wx) < 0.5
-				and abs(o.uy - l.walls_uy) < 0.5 then
-				return true
-			end
-		end
-		return false
-	end
-
-	if l.walls_image ~= "" then
-		local lw_sx = cam:world_to_screen_x(l.left_wall_wx)
-		if top_joint_replaced(l.left_wall_wx) and lw_sx + 8.0 > 0.0 and lw_sx < kRefW then
-			local lwall = draw_commands.image_cmd(out)
-			lwall.image = l.walls_image
-			lwall.frame_index = 0
-			lwall.frame_w = 8
-			lwall.src_y = kWallTopH
-			lwall.src_h = kWallFoundationSrcY + kWallFoundationH - kWallTopH
-			lwall.rel_x = lw_sx / kRefW
-			lwall.rel_y = Camera.to_rel_y(l.walls_uy + kWallTopH)
-			lwall.rel_w = 8.0 / kRefW
-			lwall.rel_h = lwall.src_h / kRefH
-			push(bg, lwall)
-		else
-			emit_piece(l.walls_image, 0, 8, l.left_wall_wx, l.walls_uy, 8.0)
-		end
-		local rw_sx = cam:world_to_screen_x(l.right_wall_wx)
-		if rw_sx + 8.0 > 0.0 and rw_sx < kRefW then
-			local rwall = draw_commands.image_cmd(out)
-			rwall.image = l.walls_image
-			rwall.frame_index = 1
-			rwall.frame_w = 8
-			local top = top_joint_replaced(l.right_wall_wx) and kWallTopH or 0
-			local full_h = self.entry_doorway_open_ and 168 or kWallFoundationSrcY + kWallFoundationH
-			if self.entry_doorway_open_ or top > 0 then
-				rwall.src_y = top
-				rwall.src_h = full_h - top
-				rwall.rel_h = (full_h - top) / kRefH
-			end
-			rwall.rel_x = rw_sx / kRefW
-			rwall.rel_y = Camera.to_rel_y(l.walls_uy + top)
-			rwall.rel_w = 8.0 / kRefW
-			push(bg, rwall)
-			if self.entry_doorway_open_ then
-				local base = draw_commands.image_cmd(out)
-				base.image = l.walls_image
-				base.frame_index = 1
-				base.frame_w = 8
-				base.src_y = kWallFoundationSrcY
-				base.src_h = kWallFoundationH
-				base.rel_x = rw_sx / kRefW
-				base.rel_y = Camera.to_rel_y(l.walls_uy + kWallFoundationSrcY)
-				base.rel_w = 8.0 / kRefW
-				base.rel_h = kWallFoundationH / kRefH
-				push(bg, base)
-			end
-		end
-	end
-	if l.beam_image ~= "" then
-		for i, beam in ipairs(l.beams) do
-			for _, span in ipairs(self.beam_bodies_[i]) do
-				emit_piece(l.beam_image, 1, 8, span.x, beam.uy, span.width)
-			end
-			if beam.has_left_cap then
-				emit_piece(l.beam_image, 0, 8, beam.x_left, beam.uy, 8.0)
-			end
-			if beam.has_right_cap then
-				emit_piece(l.beam_image, 3, 8, beam.x_right - 8.0, beam.uy, 8.0)
-			end
-			for _, nx in ipairs(beam.notches) do
-				emit_piece(l.beam_image, 2, 8, nx, beam.uy, 8.0)
-			end
-			for _, px in ipairs(beam.power_notches) do
-				emit_piece(l.beam_image, 4, 8, px, beam.uy, 8.0)
-			end
-		end
-	end
-	if l.foundation_image ~= "" and l.foundation_caps_image ~= "" then
-		for _, fnd in ipairs(l.foundations) do
-			local body_x0 = fnd.x_left + (fnd.has_left_cap and 8.0 or 0.0)
-			local body_x1 = fnd.x_right - (fnd.has_right_cap and 8.0 or 0.0)
-			local body_w = body_x1 - body_x0
-			if fnd.has_left_cap then
-				emit_piece(l.foundation_caps_image, 0, 8, fnd.x_left, fnd.uy, 8.0)
-			end
-			if body_w > 0.0 then
-				emit_piece(l.foundation_image, 0, trunc(body_w), body_x0, fnd.uy, body_w)
-			end
-			if fnd.has_right_cap then
-				emit_piece(l.foundation_caps_image, 1, 8, fnd.x_right - 8.0, fnd.uy, 8.0)
-			end
-		end
-	end
-	for _, o in ipairs(l.overlays) do
-		emit_piece(l.decor_image, o.frame, 8, o.wx, o.uy, 8.0)
-	end
-	if l.roof_image ~= "" then
-		local roof = draw_commands.image_cmd(out)
-		roof.image = l.roof_image
-		roof.rel_x = -scroll_rel_x
-		roof.rel_y = Camera.to_rel_y(l.roof_uy)
-		push(out.fg_images, roof)
-	end
-	if l.roof_top_image ~= "" then
-		local top = draw_commands.image_cmd(out)
-		top.image = l.roof_top_image
-		top.rel_x = -scroll_rel_x
-		top.rel_y = Camera.to_rel_y(l.roof_uy - 8.0)
-		push(out.fg_images, top)
-	end
-
-	for _, tf in ipairs(self.trap_floors_) do
-		tf:emit_draw(out, cam)
-	end
-	for _, door in ipairs(self.doors_) do
-		door:emit_draw(out, cam)
-	end
-	for _, tramp in ipairs(self.trampolines_) do
-		tramp:emit_draw(out, cam, self.trampoline_task_on_ and not self:is_catch_settled())
-	end
-
-	local held = self.frozen_ or self.mappy_holds_one_step_
-	if self.mappy_only_sprites_ then
-		self.mappy_:emit_draw(out, cam, held, caught_sec)
-	else
-		local cats_held = self.frozen_ or self:is_catch_settled() or caught_sec ~= nil
-		for _, cat in ipairs(self.cats_) do
-			if cat:draws_behind_items() then
-				cat:emit_draw(out, cam, cats_held)
-			end
-		end
-		if self.items_shown_ then
-			self.items_:emit_draw(out, cam)
-		end
-		for _, cat in ipairs(self.cats_) do
-			if not cat:draws_behind_items() and cat:is_surprised() then
-				cat:emit_draw(out, cam, cats_held)
-			end
-		end
-		self.mappy_:emit_draw(out, cam, held, caught_sec)
-		for _, cat in ipairs(self.cats_) do
-			if not cat:draws_behind_items() and not cat:is_surprised() then
-				cat:emit_draw(out, cam, cats_held)
-			end
-		end
-		self.microwave_:emit_draw(out, cam, self:is_catch_settled())
-		self.gosenzo_:emit_draw(out, cam, cats_held)
-		for _, bell in ipairs(self.bells_) do
-			if self.items_shown_ then
-				bell:emit_draw(out, cam, self:is_catch_settled())
-			end
-		end
-		for _, sign in ipairs(self.stun_signs_) do
-			if not (sign.age_steps < 1) then
-				local sx = cam:sprite_to_screen_x(sign.wx)
-				if not (sx + 16.0 <= 0.0 or sx >= kRefW) then
-					local cmd = draw_commands.image_cmd(out)
-					cmd.image = sign.goro and "sprites/bell" or "sprites/item_scores"
-					cmd.frame_index = 2
-					cmd.frame_w = 16
-					cmd.rel_x = sx / kRefW
-					cmd.rel_y = Camera.to_rel_y(sign.uy)
-					push(out.sprites, cmd)
-				end
-			end
-		end
-	end
-
-	if include_hud then
-		hud_mod.emit_hud(out, self.hud_)
 	end
 end
 

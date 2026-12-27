@@ -42,6 +42,7 @@ test-defold: defold
 	luajit tests/defold_cat_shaft_check.lua
 	luajit tests/defold_cat_draw_check.lua
 	luajit tests/defold_mappy_check.lua
+	luajit tests/defold_mappy_ground_check.lua
 	luajit tests/defold_mappy_draw_check.lua
 	luajit tests/defold_mansion_draw_check.lua
 	luajit tests/defold_mansion_hazards_check.lua

@@ -1,12 +1,22 @@
 -- Shared by the player simulation and its pose and position queries.
 local kSimStepSec = require("mappy.core.constants").kSimStepSec
 local floor = math.floor
+local arshift = bit.arshift
 local M = {}
 
 M.kStandPose = 1
 
 function M.step_at(sec)
 	return floor(sec / kSimStepSec + 1e-6)
+end
+
+-- Walking and landing use the same 16-pixel span to test a door hinge.
+function M.door_column(wx)
+	return floor(wx / 8.0 + 1e-6)
+end
+
+function M.front_column(gx, dir)
+	return arshift(dir < 0 and gx or gx + 15, 3)
 end
 
 function M.is_floating(state)

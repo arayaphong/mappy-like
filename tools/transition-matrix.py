@@ -75,7 +75,15 @@ def load_spec(path=SPEC_PATH):
         state_set = set(states)
 
         if "actor_file" in sm:
-            states_in_code = lua_states(ROOT / sm["actor_file"], sm["state_field"])
+            modules = sm.get("state_modules", [])
+            if not isinstance(modules, list) or not all(isinstance(m, str) and m for m in modules):
+                raise MatrixError(f"{sm_id}: state_modules must be a list of Lua source paths")
+            sources = [sm["actor_file"], *modules]
+            states_in_code = set()
+            for source in sources:
+                if not (ROOT / source).is_file():
+                    raise MatrixError(f"{sm_id}: missing Lua source {source}")
+                states_in_code.update(lua_states(ROOT / source, sm["state_field"]))
             excluded = {e["state"] for e in (sm.get("excluded_states") or [])}
             unknown_excl = excluded - states_in_code
             if unknown_excl:
@@ -85,7 +93,7 @@ def load_spec(path=SPEC_PATH):
                 missing = sorted(expected - state_set)
                 extra = sorted(state_set - expected)
                 raise MatrixError(
-                    f"{sm_id}: states out of sync with {sm['actor_file']}::{sm['state_field']} "
+                    f"{sm_id}: states out of sync with {', '.join(sources)}::{sm['state_field']} "
                     f"(missing={missing}, extra={extra})"
                 )
 

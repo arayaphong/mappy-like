@@ -72,6 +72,18 @@ def check_schema_and_lua_sync():
             caught_err = True
         check(caught_err, "missing Lua source state in transitions.yaml is rejected")
 
+        # Movement modules may introduce states that the actor never assigns.
+        module = Path(td) / "extra.lua"
+        module.write_text('self.state_ = "unlisted_contact"\n')
+        mappy_sm["state_modules"].append(str(module))
+        p.write_text(yaml.safe_dump(spec))
+        caught_err = False
+        try:
+            tm.load_spec(p)
+        except tm.MatrixError as exc:
+            caught_err = "unlisted_contact" in str(exc)
+        check(caught_err, "an undeclared state in a movement module is rejected")
+
 
 def check_analyzer_rules():
     spec = tm.load_spec(SPEC_PATH)

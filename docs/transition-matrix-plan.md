@@ -62,6 +62,8 @@
 | `tests/cases/coverage/transitions-baseline.txt` | ค่าขั้นต่ำของจำนวนช่องที่ `COVERED` ในแต่ละชั้น ห้ามลดลงเมื่อแก้โค้ด |
 | `tests/check_transition_matrix.py` | ชุดทดสอบความครบเซตปิดของ `transitions.yaml`, ตรรกะตัวตรวจจับ และ baseline |
 
+ถ้ามีหลายไฟล์กำหนดสถานะของตัวละครเดียวกัน ให้ระบุไฟล์หลักใน `actor_file` และเพิ่มไฟล์ที่เขียนสถานะในรายการ `state_modules` เช่น แมปปี้เริ่มกระเด็นจากประตูใน `mappy_ground.lua` ตัวตรวจจะรวมค่าที่กำหนดให้ `state_field` จากทุกไฟล์ก่อนเทียบกับ `states` ตรวจได้ด้วย `python3 tests/check_transition_matrix.py`
+
 ## ลำดับการขยายผล (Roadmap ของ Matrix ทั้ง 5 ชุด)
 
 1. **ชุด 1 (`Mappy + Trampoline + Input Guards`):** เสร็จ 100% (ครบทั้ง Layer 1A ของ `mappy` กับ `trampoline`, Layer 1B ของอินพุตในทุกสถานะของ Mappy และ Layer 2 ของเรขาคณิตปล่อง/แทรมโพลีน)

@@ -1,0 +1,209 @@
+-- D074: use the public player methods so the same checks run on D073.
+package.path = (arg[1] or ".") .. "/defold/?.lua;" .. package.path
+local Player = require "mappy.world.mappy_actor"
+local layout = require "mappy.world.mansion_layout"
+local Door = require("mappy.world.door").Door
+local Trampoline = require("mappy.world.trampoline").Trampoline
+local rumble = require "mappy.core.rumble_events"
+local dt = require("mappy.core.constants").kSimStepSec
+
+local function player(x, dir)
+	local p, house = Player.new(), layout.mansion_layout()
+	p:spawn(x, 112, dir > 0, 0)
+	house.floors = { layout.floor_segment(0, 112, 0, 448) }
+	return p, house
+end
+
+local function step(p, house, dir, doors, elapsed)
+	p:update(elapsed or dt, { move_x = dir }, house, doors or {}, {}, {})
+end
+
+-- Both orientations put the hinge at x=96.
+local function door(right, height, power)
+	return Door.new(right and 96 or 80, 104 + (height or 0), power or false, right)
+end
+
+local function closing(right, progress, power)
+	local d = door(right, 0, power)
+	assert(d:open())
+	d.progress_ = 3
+	d.fired_microwave_ = power or false
+	assert(d:close())
+	d.progress_ = progress
+	return d
+end
+
+local function check_rumble(p, hit)
+	local events = {}
+	p:drain_rumble(events)
+	assert(#events == (hit and 1 or 0))
+	if hit then assert(events[1] == rumble.DoorHitMappy) end
+	p:drain_rumble(events)
+	assert(#events == (hit and 1 or 0))
+end
+
+local function held_step(dir)
+	local edge = dir < 0 and 101 or 81
+	for _, x in ipairs({ edge - 0.01, edge, edge + 0.25 }) do
+		local p, house = player(x, dir)
+		step(p, house, dir, { door(dir > 0) })
+		assert(p:wx() == (x < edge and x + dir or x))
+		assert(p:walk_dir() == dir and not p:can_be_knocked_by_press())
+	end
+
+	local cam = { player_to_screen_x = function(_, x) return x - 20 end }
+	for _, release in ipairs({ true, false }) do
+		local x = edge + 0.25
+		local p, house = player(x, dir)
+		p:set_walk_anim(1, 0)
+		local d = door(release == (dir > 0))
+		step(p, house, dir, { d })
+		assert(p:wx() == x and d:open())
+		p:knock_after_door_press({ d })
+		assert(p:wx() == x) -- An unrelated opening does not release a step.
+		local other = door(dir > 0, 6)
+		assert(other:open())
+		other:set_mappy_request()
+		p:knock_after_door_press({ other })
+		assert(p:wx() == x)
+		d:set_mappy_request()
+		p:knock_after_door_press({ d })
+		p:finish_walk_step(cam)
+		assert(p:is_on_floor() and p:wx() == (release and x + dir or x))
+		assert(p.previous_walk_x_ == (release and x - 20 or nil))
+		assert(math.abs(p.walk_sec_ - (release and dt or 0)) < 1e-9)
+		check_rumble(p, false)
+	end
+end
+
+local function standing(dir)
+	local right = dir < 0
+	local p = player(right and 96 or 82, dir)
+	local closed, preview = door(right), door(right)
+	assert(preview:open())
+	assert(p:door_knock_dir({ closed }, true, 1, preview) == -dir)
+	preview.progress_ = 2
+	assert(p:door_knock_dir({ preview }, true) == -dir)
+	assert(p:door_knock_dir({ closing(right, 2), closed }, true, 2, preview) == dir)
+	assert(p:door_knock_dir({ closing(right, 3, true) }, true) == 0)
+	assert(p:door_knock_dir({ closing(right, 3) }, true) == dir)
+	assert(closed:is_closed() and p:is_on_floor() and p.opening_knock_dir_ == 0)
+	check_rumble(p, false)
+	p:knock_after_door_press({ preview })
+	assert(p:thrown_dir() == -dir)
+	check_rumble(p, true)
+end
+
+local function moving(dir)
+	local x = dir < 0 and 94 or 79
+	for _, height in ipairs({ -6, -5.99, 5.99, 6 }) do
+		local p, house = player(x, dir)
+		local d = door(dir < 0, height)
+		assert(d:open())
+		step(p, house, -dir, { d }) -- The old facing still determines the hit.
+		local hit = math.abs(height) < 6
+		assert(p:thrown_dir() == (hit and -dir or 0))
+		assert(p:wx() == (hit and x or x - dir))
+		check_rumble(p, hit)
+	end
+
+	-- A deferred contact wins over another door that could hit immediately.
+	local p, house = player(x, dir)
+	local first, second = door(dir < 0), door(dir < 0)
+	assert(first:open() and second:open())
+	first.progress_ = 1
+	step(p, house, dir, { first, second })
+	assert(p:is_on_floor() and p:wx() == x + dir and p.opening_knock_dir_ == -dir)
+	check_rumble(p, false)
+	step(p, house, -dir)
+	assert(p:thrown_dir() == -dir and p:wx() == x + dir and p.opening_knock_dir_ == 0)
+	check_rumble(p, true)
+
+	-- The leaf beside the hinge only catches a walker on swing 1.
+	for swing = 0, 2 do
+		local m = player(dir < 0 and 102 or 78, dir)
+		first.progress_ = swing
+		assert(m:door_knock_dir({ first }, false) == 0)
+		assert(m.opening_knock_dir_ == (swing == 1 and -dir or 0))
+	end
+
+	-- Closing contact still sees the previous swing on the beat it closes.
+	for _, opens in ipairs({ -1, 1 }) do
+		local d = door(opens > 0)
+		d.moved_by_beat_, d.closing_before_, d.progress_before_ = true, true, 1
+		local hinge_x = dir < 0 and 95 or 80
+		for offset = -1, 2 do
+			local m = player(hinge_x + offset * opens * 8, dir)
+			local touch = offset == 0 or offset == 1
+			assert(m:door_knock_dir({ d }, false) == (touch and -opens or 0))
+		end
+	end
+end
+
+local function ledges(dir)
+	local edge = dir < 0 and 128 or 96
+	local shaft = layout.shaft_def(0, 98, 261, 28, 112, true, 96, true, 128)
+	local p, house = player(edge - dir + 0.25, dir)
+	house.shafts = { shaft }
+	step(p, house, dir)
+	assert(p:state() == "hop_off_ledge" and p:wx() == edge + 0.25)
+	assert(p.arc_origin_wx_ == p:wx() and p.arc_dir_ == dir and not p.knock_hop_)
+
+	-- Middle sample on the lip, last sample beyond it, last sample on it.
+	for _, distance in ipairs({ 8, 37.75, 38 }) do
+		local x = edge - distance * dir
+		p = player(x, dir)
+		p.knock_dir_ = dir
+		p:begin_door_knock()
+		assert(p:thrown_lead_wx() == x + dir and p:wx() == x)
+		local steps = distance == 8 and 2 or 14
+		for i = 1, steps do
+			local lead = p:thrown_lead_wx()
+			local from = p:wx()
+			step(p, house, -dir, nil, dt / 2)
+			assert(p:wx() == from)
+			step(p, house, -dir, nil, dt / 2)
+			assert(p:wx() == lead)
+			if i == 8 then assert(p:wx() == x + 30 * dir) end
+		end
+		if distance == 38 then
+			assert(p:thrown_dir() == dir and p:wx() == edge and p:thrown_lead_wx() == edge)
+			step(p, house, -dir)
+			assert(p:is_on_floor() and p:wx() == edge - dir and p:walk_dir() == -dir)
+			assert(p.walk_from_wx_ == edge and p.walk_sec_ == 0)
+		else
+			assert(p:state() == "hop_off_ledge" and p.knock_hop_ and not p:facing_right())
+			assert(p.arc_origin_wx_ == p:wx() and p.arc_dir_ == dir)
+		end
+		check_rumble(p, true)
+	end
+end
+
+local function floor_limit(dir)
+	local edge = dir < 0 and 32 or 128
+	local p, house = player(edge - dir * 0.25, dir)
+	house.floors = { layout.floor_segment(0, 80, 0, 448), layout.floor_segment(1, 112, 32, 128) }
+	step(p, house, dir)
+	assert(p:is_on_floor() and p:wx() == edge and p.floor_index_ == 1)
+	step(p, house, 0)
+	assert(p:walk_dir() == 0 and p:can_be_knocked_by_press())
+end
+
+for _, dir in ipairs({ -1, 1 }) do
+	floor_limit(dir)
+	held_step(dir)
+	standing(dir)
+	moving(dir)
+	ledges(dir)
+end
+
+local p, house = player(442.25, -1)
+p:set_position(442.25, 240)
+p:set_entry_ledge_enabled(true)
+house.shafts, house.entry_shaft = { layout.shaft_def(0, 413, 261, 28, 427) }, 0
+local tr = Trampoline.new(413, 261, 28)
+p:update(dt, { move_x = -1 }, house, {}, { tr }, {})
+assert(p.entry_jump_ and p:state() == "hop_off_ledge" and p:shaft_idx() == 0)
+assert(p:wx() == 442 and p.arc_origin_wx_ == 442 and p.settle_dx_ == 0)
+assert(p.entry_trampolines_[1] and p.entry_trampolines_[1] ~= tr)
+print("ok: D074 player steps, door prediction and release, knock timing, rumble, ledges and entry")

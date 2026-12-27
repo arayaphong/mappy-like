@@ -14,6 +14,8 @@ layer1_state_machines:
   - id: mappy
     title: "MappyActor state transitions in mansion play"
     actor_file: "defold/mappy/world/mappy_actor.lua"
+    state_modules:
+      - defold/mappy/world/mappy_ground.lua
     state_field: state_
     excluded_states:
       - state: hidden

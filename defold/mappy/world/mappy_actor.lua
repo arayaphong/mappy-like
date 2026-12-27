@@ -8,13 +8,13 @@ local rumble = require "mappy.core.rumble_events"
 local numeric = require "mappy.support.numeric"
 local mansion_layout = require "mappy.world.mansion_layout"
 local draw = require "mappy.world.mappy_draw"
+local ground = require "mappy.world.mappy_ground"
 local rules = require "mappy.world.mappy_rules"
 local trampoline_mod = require "mappy.world.trampoline"
 
 local kSimStepSec, kTimeEpsilon = constants.kSimStepSec, constants.kTimeEpsilon
-local idiv, imod, clamp = numeric.idiv, numeric.imod, numeric.clamp
+local clamp = numeric.clamp
 local floor, abs, min, max = math.floor, math.abs, math.min, math.max
-local band, arshift = bit.band, bit.arshift
 local effective_rise_shaft = mansion_layout.effective_rise_shaft
 local TrampolineDipPath = trampoline_mod.TrampolineDipPath
 
@@ -92,12 +92,6 @@ local kCeilingBounceDurationSec = #kCeilingBounceDy * kSimStepSec
 local kWallReboundDurationSec = #kWallReboundArc * kSimStepSec
 local kRiseStallDurationSec = 2.5 * kSimStepSec
 
-local kDoorKnockDx = {
-	0.0, 1.0, 8.0, 12.0, 16.0, 20.0, 24.0, 28.0,
-	30.0, 32.0, 34.0, 35.0, 36.0, 37.0, 38.0,
-}
-local kDoorKnockDxSize = #kDoorKnockDx
-
 -- A curve starts at step zero, stored at index one.
 local function sample_curve(p, elapsed_sec)
 	local n = #p
@@ -128,14 +122,6 @@ local function sample_scalar(vals, elapsed_sec)
 	return vals[i0 + 1] + (vals[i0 + 2] - vals[i0 + 1]) * frac
 end
 
-local function col_of(x)
-	return floor(x / 8.0 + 1e-6)
-end
-
-local function front_col_for(gx, dir)
-	return arshift(dir < 0 and gx or gx + 15, 3)
-end
-
 local MappyActor = {}
 MappyActor.__index = MappyActor
 
@@ -145,6 +131,15 @@ MappyActor.fall_through_pose_steps = draw.fall_through_pose_steps
 MappyActor.pose_index = draw.pose_index
 MappyActor.motion = draw.motion
 MappyActor.emit_draw = draw.emit_draw
+MappyActor.walk_anim_step = ground.walk_anim_step
+MappyActor.set_walk_anim = ground.set_walk_anim
+MappyActor.finish_walk_step = ground.finish_walk_step
+MappyActor.find_floor_segment_at = ground.find_floor_segment_at
+MappyActor.can_be_knocked_by_press = ground.can_be_knocked_by_press
+MappyActor.knock_after_door_press = ground.knock_after_door_press
+MappyActor.door_knock_dir = ground.door_knock_dir
+MappyActor.begin_door_knock = ground.begin_door_knock
+MappyActor.thrown_lead_wx = ground.thrown_lead_wx
 
 function MappyActor.new()
 	local m = setmetatable({
@@ -273,43 +268,8 @@ function MappyActor:fall_through_uy(step)
 	return min(self.fall_out_uy_, even + step_dy * (k - 1))
 end
 
-function MappyActor:walk_anim_step()
-	self.walk_steps_ = self.walk_steps_ + 1
-	if imod(self.walk_steps_, 2) == 0 then
-		self.walk_pose_ = imod(idiv(self.walk_steps_, 2), 4)
-	end
-end
-
 function MappyActor:set_pose_override(sp) self.pose_override_ = sp end
 function MappyActor:clear_pose_override() self.pose_override_ = -1 end
-
-local function reset_stride(self, sec)
-	self.walk_sec_ = sec
-	self.previous_walk_sec_ = self.walk_sec_
-	self.walk_from_wx_, self.previous_walk_x_ = nil, nil
-end
-
-function MappyActor:set_walk_anim(step_count, pose)
-	self.walk_steps_ = max(0, step_count)
-	self.walk_pose_ = pose
-	self.walk_step_accum_sec_ = 0.0
-	-- Scripted entrances can start partway through the M02 clip.
-	reset_stride(self, max(0, self.walk_steps_ - 1) * kSimStepSec)
-end
-
--- Finish the step after a door press can release a blocked move, but before
--- the camera follows. World travel sets the stride even when the camera
--- keeps the player in the same screen column.
-function MappyActor:finish_walk_step(cam)
-	local from = self.walk_from_wx_
-	self.walk_from_wx_ = nil
-	self.previous_walk_sec_ = self.walk_sec_
-	self.previous_walk_x_ = nil
-	if from and self:is_on_floor() and self.wx_ ~= from then
-		self.walk_sec_ = self.walk_sec_ + abs(self.wx_ - from) / kWalkSpeedPxPerSec
-		self.previous_walk_x_ = rules.screen_x(cam, from, self.entry_ledge_enabled_)
-	end
-end
 
 function MappyActor:set_moving_visual(moving) self.moving_visual_ = moving end
 function MappyActor:nudge_x(dx) self.wx_ = self.wx_ + dx end
@@ -336,15 +296,6 @@ function MappyActor:uy() return self.uy_ end
 function MappyActor:facing_right() return self.facing_right_ end
 function MappyActor:thrown_dir() return self.state_ == "door_knockback" and self.knock_dir_ or 0 end
 function MappyActor:shaft_idx() return self.shaft_idx_ end
-
-function MappyActor:find_floor_segment_at(layout, wx, uy)
-	for i, f in ipairs(layout.floors) do
-		if abs(f.uy - uy) <= 2.0 and wx + 2.0 >= f.x_min and wx - 2.0 <= f.x_max then
-			return i - 1
-		end
-	end
-	return -1
-end
 
 function MappyActor:begin_rise(layout)
 	local sh = layout.shafts[self.shaft_idx_ + 1]
@@ -447,100 +398,7 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 		and self.idle_sec_ + dt_sec or 0.0
 
 	if state == "on_floor" then
-		if self.opening_knock_dir_ ~= 0 then
-			self.knock_dir_ = self.opening_knock_dir_
-			self:begin_door_knock()
-			return
-		end
-		self.knock_dir_ = self:door_knock_dir(doors, input.move_x == 0)
-		if self.knock_dir_ ~= 0 then
-			self:begin_door_knock()
-			return
-		end
-		if input.move_x == 0 then
-			self.moving_visual_ = false
-			self.walk_pose_ = rules.kStandPose
-			return
-		end
-		self.facing_right_ = (input.move_x > 0)
-		self.moving_visual_ = true
-		-- A fresh spawn establishes the first planted pose at clip time zero.
-		self.walk_from_wx_ = self.walk_steps_ > 0 and self.wx_ or nil
-		self.walk_step_accum_sec_ = self.walk_step_accum_sec_ + dt_sec
-		while self.walk_step_accum_sec_ + kTimeEpsilon >= kSimStepSec do
-			self.walk_step_accum_sec_ = self.walk_step_accum_sec_ - kSimStepSec
-			self:walk_anim_step()
-		end
-
-		local next_wx = self.wx_ + input.move_x * self.walk_speed_px_per_sec_ * dt_sec
-
-		do
-			local gx = floor(self.wx_ + 1.0 + 1e-6)
-			local ahead_col = arshift(input.move_x < 0 and gx or gx + 15, 3)
-			for _, d in ipairs(doors) do
-				if d:is_closed() and not (abs(d:floor_uy() - self.uy_) >= 6.0) then
-					local hinge_col = col_of(d:hinge_wx())
-					if ahead_col == hinge_col and band(gx, 7) >= (input.move_x < 0 and 6 or 2) then
-						self.door_held_col_ = hinge_col
-						self.door_held_next_wx_ = next_wx
-						next_wx = self.wx_
-					end
-				end
-			end
-		end
-
-		if self.entry_ledge_enabled_ and input.move_x < 0 and abs(self.uy_ - layout.bottom_floor_uy) <= 2.0
-			and #layout.shafts > 0 and self.wx_ >= 442.0 - 1e-6 and next_wx <= 442.0 + 1e-6 then
-			self.shaft_idx_ = layout.entry_shaft
-			self.arc_origin_wx_ = 442.0
-			self.arc_origin_uy_ = self.uy_
-			self.arc_dir_ = -1
-			self.wx_ = self.arc_origin_wx_
-			self.entry_jump_ = true
-			local et = {}
-			for i, t in ipairs(mansion_trampolines) do
-				et[i] = t:copy()
-			end
-			self.entry_trampolines_ = et
-			self.state_ = "hop_off_ledge"
-			self.state_sec_ = 0.0
-			self:settle_arc(0.0, 0.0, 0.0)
-			return
-		end
-
-		local fl_idx = self:find_floor_segment_at(layout, self.wx_, self.uy_)
-		local whole_next_wx = floor(next_wx + 1e-6)
-		for _, s in ipairs(layout.shafts) do
-			if not (self.uy_ < s.top_floor_uy - 2.0 or self.uy_ > s.bottom_floor_uy + 2.0) then
-				if input.move_x < 0 and s.has_right_floors
-					and self.wx_ >= s.right_ledge_wx - 1e-6 and whole_next_wx <= s.right_ledge_wx + 1e-6 then
-					self.arc_origin_wx_ = next_wx
-					self.arc_origin_uy_ = self.uy_
-					self.arc_dir_ = -1
-					self.wx_ = self.arc_origin_wx_
-					self:start_hop_off_ledge(s)
-					return
-				end
-				if input.move_x > 0 and s.has_left_floors
-					and self.wx_ <= s.left_ledge_wx + 1e-6 and whole_next_wx >= s.left_ledge_wx - 1e-6 then
-					self.arc_origin_wx_ = next_wx
-					self.arc_origin_uy_ = self.uy_
-					self.arc_dir_ = 1
-					self.wx_ = self.arc_origin_wx_
-					self:start_hop_off_ledge(s)
-					return
-				end
-			end
-		end
-
-		if fl_idx >= 0 then
-			local fl = layout.floors[fl_idx + 1]
-			self.wx_ = clamp(next_wx, fl.x_min, fl.x_max)
-			self.floor_index_ = fl_idx
-		else
-			self.wx_ = next_wx
-		end
-		self.walk_dir_ = input.move_x
+		ground.step_walk(self, dt_sec, input.move_x, layout, doors, mansion_trampolines)
 		return
 	elseif state == "hop_off_ledge" then
 		self.state_sec_ = self.state_sec_ + dt_sec
@@ -729,40 +587,8 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 		self.uy_ = self.ceiling_base_uy_ + sample_scalar(kCeilingBounceDy, self.state_sec_)
 		return
 	elseif state == "door_knockback" then
-		self.state_sec_ = self.state_sec_ + dt_sec
-		local step = rules.step_at(self.state_sec_)
-		if step >= kDoorKnockDxSize then
-			self.wx_ = self.knock_origin_wx_ + self.knock_dir_ * kDoorKnockDx[kDoorKnockDxSize]
-			self.state_ = "on_floor"
-			self.state_sec_ = 0.0
-			self.moving_visual_ = false
-			self.walk_pose_ = rules.kStandPose
-			self.walk_steps_ = 1
-			reset_stride(self, 0.0)
+		if ground.step_knockback(self, dt_sec, layout) then
 			self:update(dt_sec, input, layout, doors, mansion_trampolines, sfx_out)
-			return
-		end
-		local from_wx = self.wx_
-		self.wx_ = self.knock_origin_wx_ + self.knock_dir_ * kDoorKnockDx[step + 1]
-		local last_knock_step = step == kDoorKnockDxSize - 1
-		for _, s in ipairs(layout.shafts) do
-			if not (self.uy_ < s.top_floor_uy - 2.0 or self.uy_ > s.bottom_floor_uy + 2.0) then
-				local off_right_ledge = self.knock_dir_ < 0 and s.has_right_floors
-					and from_wx > s.right_ledge_wx + 1e-6
-					and (last_knock_step and (self.wx_ < s.right_ledge_wx - 1e-6) or (not last_knock_step and self.wx_ <= s.right_ledge_wx + 1e-6))
-				local off_left_ledge = self.knock_dir_ > 0 and s.has_left_floors
-					and from_wx < s.left_ledge_wx - 1e-6
-					and (last_knock_step and (self.wx_ > s.left_ledge_wx + 1e-6) or (not last_knock_step and self.wx_ >= s.left_ledge_wx - 1e-6))
-				if off_right_ledge or off_left_ledge then
-					self.arc_origin_wx_ = self.wx_
-					self.arc_origin_uy_ = self.uy_
-					self.arc_dir_ = self.knock_dir_
-					self.facing_right_ = false
-					self.knock_hop_ = true
-					self:start_hop_off_ledge(s)
-					return
-				end
-			end
 		end
 		return
 	elseif state == "wall_rebound" then
@@ -826,12 +652,12 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 	elseif state == "bounce_to_floor" then
 		if not self.entry_jump_ and self.uy_ > 48.0 + 1e-6 then
 			local gx = floor(self.wx_ + 1.0 + 1e-6)
-			local front_col = front_col_for(gx, self.arc_dir_)
+			local front_col = rules.front_column(gx, self.arc_dir_)
 			local blocked = false
 			for _, d in ipairs(doors) do
 				if not d:is_power() and d:mappy_swing_frame() == 0
 					and abs(d:floor_uy() - self.bounce_base_uy_) < 6.0
-					and col_of(d:hinge_wx()) == front_col then
+					and rules.door_column(d:hinge_wx()) == front_col then
 					blocked = true
 					break
 				end
@@ -935,121 +761,8 @@ function MappyActor:shaft_lead_uy(dt_sec, layout, trampolines)
 	return self.uy_
 end
 
-function MappyActor:can_be_knocked_by_press()
-	return self.state_ == "on_floor" and not self.moving_visual_
-end
-
-function MappyActor:knock_after_door_press(doors)
-	if self.state_ == "on_floor" and self.moving_visual_ and self.door_held_col_ >= 0 then
-		local dir = self.facing_right_ and 1 or -1
-		for _, d in ipairs(doors) do
-			if not (abs(d:floor_uy() - self.uy_) >= 6.0 or not d:mappy_request_pending()
-					or col_of(d:hinge_wx()) ~= self.door_held_col_) then
-				if d:opens_right() == (dir > 0) then
-					self.wx_ = self.door_held_next_wx_
-				end
-				break
-			end
-		end
-		return
-	end
-	if not self:can_be_knocked_by_press() then
-		return
-	end
-	self.knock_dir_ = self:door_knock_dir(doors, true)
-	if self.knock_dir_ ~= 0 then
-		self:begin_door_knock()
-	end
-end
-
-function MappyActor:thrown_lead_wx()
-	if self.state_ ~= "door_knockback" then
-		return self.wx_
-	end
-	local step = rules.step_at(self.state_sec_ + kSimStepSec)
-	local i = min(step, kDoorKnockDxSize - 1)
-	return self.knock_origin_wx_ + self.knock_dir_ * kDoorKnockDx[i + 1]
-end
-
 function MappyActor:drain_rumble(out)
 	event_queue.drain(self.pending_rumble_, out)
-end
-
-function MappyActor:begin_door_knock()
-	self.state_ = "door_knockback"
-	self.state_sec_ = 0.0
-	self.opening_knock_dir_ = 0
-	self.knock_origin_wx_ = self.wx_
-	self.moving_visual_ = false
-	self.facing_right_ = self.knock_dir_ < 0
-	push(self.pending_rumble_, rumble.DoorHitMappy)
-end
-
--- A standing preview substitutes only the pressed door. Any other swinging
--- door still participates in the same order as on the live step.
-function MappyActor:door_knock_dir(doors, standing, preview_index, preview_door)
-	local dir = self.facing_right_ and 1 or -1
-	local wx = self.wx_
-	local col = floor((wx + 1.0 + 8.0) / 8.0 + 1e-6)
-	for i, door in ipairs(doors) do
-		local d = i == preview_index and preview_door or door
-		if not (abs(d:floor_uy() - self.uy_) >= 6.0) then
-			if not standing and d:mappy_sees_closing() and d:mappy_swing_frame() == 5 then
-				local gx = floor(wx + 1.0 + 1e-6)
-				local front_col = front_col_for(gx, dir)
-				local hinge_col = col_of(d:hinge_wx())
-				local leaf_col = hinge_col + (d:opens_right() and 1 or -1)
-				if front_col == hinge_col or front_col == leaf_col then
-					local shuts_his_way
-					if d:opens_right() then
-						shuts_his_way = dir < 0
-					else
-						shuts_his_way = dir > 0
-					end
-					return shuts_his_way and dir or -dir
-				end
-			else
-				local ahead = (col_of(d:wx()) - col) * dir
-				local front_gx = floor(wx + 1.0 + 1e-6)
-				local front_col_s = front_col_for(front_gx, dir)
-				local hinge_col_s = col_of(d:hinge_wx())
-				local block_lo = d:opens_right() and hinge_col_s or hinge_col_s - 2
-				local front_in_block = front_col_s >= block_lo and front_col_s <= block_lo + 2
-				if not ((ahead < 0 or ahead > 2) and not front_in_block) then
-					local swing = d:mappy_swing_frame()
-					if standing then
-						if not d:shows_power_open_leaf() then
-							local far_hinge
-							if d:opens_right() then
-								far_hinge = dir < 0
-							else
-								far_hinge = dir > 0
-							end
-							local gx = floor(wx + 1.0 + 1e-6)
-							local front_col = front_col_for(gx, dir)
-							local hinge_col = col_of(d:hinge_wx())
-							if (d:is_opening() or d:is_closing()) and (swing >= 1 or front_col == hinge_col) and far_hinge then
-								return swing <= 2 and -dir or dir
-							end
-						end
-					elseif d:is_opening() and swing <= 1 and (d:opens_right() and 1 or -1) == -dir then
-						local gx = floor(wx + 2.0 + 1e-6)
-						local front_col = front_col_for(gx, dir)
-						local hinge_col = col_of(d:hinge_wx())
-						local leaf_col = hinge_col + (d:opens_right() and 1 or -1)
-						if front_col == hinge_col or (swing >= 1 and front_col == leaf_col) then
-							if swing == 0 then
-								return -dir
-							end
-							self.opening_knock_dir_ = -dir
-							return 0
-						end
-					end
-				end
-			end
-		end
-	end
-	return 0
 end
 
 function MappyActor:rise_step()

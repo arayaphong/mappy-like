@@ -337,9 +337,10 @@ function Door:take_last_beat()
 	end
 end
 
--- Returns a fresh {slammed, fire_microwave, microwave_sfx}.
-function Door:update(dt_sec)
-	local ev = { slammed = false, fire_microwave = false, microwave_sfx = false }
+-- Callers that consume the result immediately can reuse their own event table.
+function Door:update(dt_sec, events)
+	local ev = events or {}
+	ev.slammed, ev.fire_microwave, ev.microwave_sfx = false, false, false
 	if dt_sec <= 0.0 then
 		return ev
 	end

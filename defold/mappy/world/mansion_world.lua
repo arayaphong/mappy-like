@@ -3,6 +3,7 @@
 local event_queue = require "mappy.core.event_queue"
 local hud_mod = require "mappy.core.hud"
 local draw = require "mappy.world.mansion_draw"
+local doors = require "mappy.world.mansion_doors"
 local hazards = require "mappy.world.mansion_hazards"
 local mansion_layout = require "mappy.world.mansion_layout"
 local MansionStructure = require "mappy.world.mansion_structure"
@@ -17,10 +18,9 @@ local CatActor = require "mappy.world.cat_actor"
 local GosenzoActor = require "mappy.world.gosenzo_actor"
 
 local floor, abs = math.floor, math.abs
-local Door, DoorTimer, ChimneyTimer = door_mod.Door, door_mod.DoorTimer, door_mod.ChimneyTimer
+local DoorTimer, ChimneyTimer = door_mod.DoorTimer, door_mod.ChimneyTimer
 local Trampoline = trampoline_mod.Trampoline
 
-local kDoorKnockPoints = 50
 local kGoroSurprisePoints = 1000
 local kTrampolineLandPoints = 10
 
@@ -32,6 +32,11 @@ local MansionWorld = {}
 MansionWorld.__index = MansionWorld
 MansionWorld.emit_draw = draw.emit_draw
 MansionWorld.emit_cats = draw.emit_cats
+MansionWorld.open_door = doors.open_door
+MansionWorld.press_door = doors.press_door
+MansionWorld.door_for_press = doors.door_for_press
+MansionWorld.knock_cats_at_door = doors.knock_cats_at_door
+MansionWorld.add_door_knock_bonus = doors.add_door_knock_bonus
 MansionWorld.step_bells = hazards.step_bells
 MansionWorld.trap_hole_at = hazards.trap_hole_at
 MansionWorld.check_mappy_on_trap_floors = hazards.check_mappy_on_trap_floors
@@ -55,6 +60,7 @@ function MansionWorld.new(side_choices)
 		door_timer_ = DoorTimer.new(),
 		chimney_timer_ = ChimneyTimer.new(),
 		doors_ = {},
+		door_events_ = {},
 		trampolines_ = {},
 		microwave_ = MicrowaveBeam.new(),
 		items_ = ItemSystem.new(),
@@ -88,7 +94,6 @@ function MansionWorld:load(layout)
 	self.mappy_:reset()
 	self.cats_ = {}
 	self.gosenzo_:reset()
-	self.doors_ = {}
 	self.trampolines_ = {}
 	self.microwave_:reset()
 	self.hud_ = hud_mod.hud_state()
@@ -104,9 +109,7 @@ function MansionWorld:load(layout)
 	self.mappy_holds_one_step_ = false
 	self.pending_sfx_ = {}
 
-	for _, d in ipairs(l.doors) do
-		push(self.doors_, Door.new(d.wx, d.uy, d.is_power, d.opens_right, self.door_timer_))
-	end
+	doors.load(self)
 	for _, s in ipairs(l.shafts) do
 		push(self.trampolines_, Trampoline.new(s.tramp_wx, s.tramp_uy, s.tramp_w))
 	end
@@ -121,11 +124,6 @@ function MansionWorld:reset_for_respawn()
 	self.mappy_:reset()
 	self.cats_ = {}
 	self.gosenzo_:reset()
-	local power_spent = {}
-	for i, door in ipairs(self.doors_) do
-		power_spent[i] = door:power_spent()
-	end
-	self.doors_ = {}
 	self.trampolines_ = {}
 	self.microwave_:reset()
 	self:apply_difficulty(self.difficulty_)
@@ -137,12 +135,7 @@ function MansionWorld:reset_for_respawn()
 	self.mappy_holds_one_step_ = false
 	self.pending_sfx_ = {}
 
-	for i, d in ipairs(l.doors) do
-		if d.is_power and i <= #power_spent and power_spent[i] then
-			mansion_layout.spend_power_door(l, d)
-		end
-		push(self.doors_, Door.new(d.wx, d.uy, d.is_power, d.opens_right, self.door_timer_))
-	end
+	doors.load(self, self.doors_)
 	for _, s in ipairs(l.shafts) do
 		push(self.trampolines_, Trampoline.new(s.tramp_wx, s.tramp_uy, s.tramp_w))
 	end
@@ -273,116 +266,6 @@ function MansionWorld:spawn_live_cat(kind, role, wx, uy, initial_hdir, initial_v
 	return #self.cats_ - 1
 end
 
-function MansionWorld:open_door(door_index)
-	if door_index >= #self.doors_ then
-		return
-	end
-	local door = self.doors_[door_index + 1]
-	if not door:open() then
-		return
-	end
-	door:set_mappy_request()
-	if not door:is_power() then
-		local swing_dir = door:opens_right() and 1 or -1
-		self:knock_cats_at_door(door, swing_dir)
-	end
-end
-
-function MansionWorld:press_door(door_index)
-	if door_index >= #self.doors_ then
-		return
-	end
-	for _, other in ipairs(self.doors_) do
-		other:set_last_mappy_press(false)
-	end
-	local door = self.doors_[door_index + 1]
-	door:set_last_mappy_press(true)
-	if door:is_closed() then
-		self:open_door(door_index)
-		if door:mappy_request_pending() then
-			door:take_last_beat()
-		end
-	elseif door:is_open() and door:close() then
-		door:set_mappy_request()
-		door:take_last_beat()
-		local knocked = 0
-		for _, cat in ipairs(self.cats_) do
-			local k = cat:knock_by_shut_press(door)
-			if k == 1 then
-				knocked = knocked + 1
-			elseif k == 2 then
-				self.pending_cat_knock_bonus_ = self.pending_cat_knock_bonus_ + 1
-			end
-		end
-		self:add_door_knock_bonus(knocked)
-	end
-end
-
--- Returns the 0-based door index, or #doors for none.
-function MansionWorld:door_for_press(pressed_facing_right)
-	local edge = self.camera_:scroll_px() - 1.0
-	local left_col = floor(edge / 8.0 + 1e-6) * 8.0
-	local right_col = floor((edge + 223.0) / 8.0 + 1e-6) * 8.0 - 8.0
-	local n = #self.doors_
-	local best_idx = n
-	local best_hinge = 0.0
-	local mappy = self.mappy_
-	for i = 0, n - 1 do
-		local d = self.doors_[i + 1]
-		if not (abs(d:floor_uy() - mappy:uy()) >= 6.0) then
-			local h_wx = d:hinge_wx()
-			local off_screen
-			if pressed_facing_right then
-				off_screen = h_wx > right_col + 1e-6
-			else
-				off_screen = h_wx < left_col - 1e-6
-			end
-			if not off_screen then
-				if not pressed_facing_right then
-					if h_wx <= mappy:wx() + 4.0 and (best_idx == n or h_wx > best_hinge) then
-						best_idx = i
-						best_hinge = h_wx
-					end
-				elseif h_wx >= mappy:wx() + 10.0 and (best_idx == n or h_wx < best_hinge) then
-					best_idx = i
-					best_hinge = h_wx
-				end
-			end
-		end
-	end
-	return best_idx
-end
-
-function MansionWorld:knock_cats_at_door(door, swing_dir)
-	local knocked = 0
-	for _, cat in ipairs(self.cats_) do
-		if cat:is_active() and not cat:is_swept() then
-			local same_floor = abs(cat:uy() - (door:uy() + 8.0)) < 6.0
-			if not (cat:is_live_ai() and cat:is_walking() and cat:move_dir() == -swing_dir) then
-				local in_swing
-				if swing_dir > 0 then
-					in_swing = cat:wx() >= door:wx() - 4.0 and cat:wx() <= door:wx() + 24.0
-				else
-					in_swing = cat:wx() <= door:wx() + 28.0 and cat:wx() >= door:wx() - 2.0
-				end
-				if same_floor and in_swing and (cat:is_knockable() or not cat:is_live_ai()) then
-					if cat:is_knockable() then
-						knocked = knocked + 1
-					end
-					cat:hit_by_door(swing_dir)
-				end
-			end
-		end
-	end
-	self:add_door_knock_bonus(knocked)
-end
-
-function MansionWorld:add_door_knock_bonus(cats)
-	if cats > 0 then
-		self:award_points(kDoorKnockPoints * cats)
-	end
-end
-
 function MansionWorld:award_points(points)
 	if hud_mod.add_score(self.hud_, points) then
 		push(self.pending_sfx_, "sfx_extra_life")
@@ -468,20 +351,12 @@ function MansionWorld:step(dt_sec, input)
 	local halted = self.mappy_caught_ and not in_catch_grace
 	local mappy = self.mappy_
 
-	local function step_door_flash()
-		if not self.mappy_caught_ and not mappy:fell_through() then
-			for _, door in ipairs(self.doors_) do
-				door:update_flash(dt_sec)
-			end
-		end
-	end
-
 	if self.frozen_ and self.mappy_moves_while_frozen_ and not self.mappy_caught_ then
 		self.mappy_moves_while_frozen_ = false
 		mappy:update(dt_sec, input, self.layout_, self.doors_, self.trampolines_, self.pending_sfx_)
 	end
 	if self.frozen_ or halted then
-		step_door_flash()
+		doors.step_flash(self, dt_sec)
 		if self.frozen_ and not self.mappy_caught_ then
 			self:step_bells(dt_sec, true)
 			if self.trampoline_task_on_ then
@@ -508,33 +383,8 @@ function MansionWorld:step(dt_sec, input)
 		self:award_points(kTrampolineLandPoints)
 	end
 	self:check_mappy_on_trap_floors()
-	local pressed_thrown_dir = 0
-	local pressed_thrown_wx = mappy:wx()
-	if input.action_door and mappy:is_visible() and mappy:is_on_floor() and mappy:thrown_dir() == 0 then
-		local idx = self:door_for_press(pressed_facing_right)
-		if idx < #self.doors_ then
-			local doors_after = {}
-			for i, d in ipairs(self.doors_) do
-				doors_after[i] = d:copy()
-			end
-			local door = doors_after[idx + 1]
-			if door:is_closed() then
-				if door:open() then
-					door:set_mappy_request()
-					if door:mappy_request_pending() then
-						door:take_last_beat()
-					end
-				end
-			elseif door:is_open() and door:close() then
-				door:set_mappy_request()
-				door:take_last_beat()
-			end
-			local mappy_after = mappy:copy()
-			mappy_after:knock_after_door_press(doors_after)
-			pressed_thrown_dir = mappy_after:thrown_dir()
-			pressed_thrown_wx = mappy_after:wx()
-		end
-	end
+	-- Cats see the predicted throw before the actual press, including the catch grace step.
+	local pressed_thrown_dir = input.action_door and doors.predict_knock(self, pressed_facing_right) or 0
 
 	if in_catch_grace and self.catch_recheck_ then
 		self.catch_recheck_ = false
@@ -549,7 +399,7 @@ function MansionWorld:step(dt_sec, input)
 	end
 	local caught_before_cats = self.mappy_caught_
 	local cats_parked = self.mappy_caught_ and in_catch_grace and self:microwave_busy()
-	step_door_flash()
+	doors.step_flash(self, dt_sec)
 	local fell_out = mappy:fell_through()
 	local mw_res = self.microwave_:update(dt_sec, self:scroll_after_mappy_px())
 
@@ -561,7 +411,7 @@ function MansionWorld:step(dt_sec, input)
 	end
 	local ctx = self:make_cat_ctx(dt_sec,
 		pressed_thrown_dir ~= 0 and pressed_thrown_dir or mappy:thrown_dir(),
-		pressed_thrown_dir ~= 0 and pressed_thrown_wx or mappy:thrown_lead_wx(),
+		pressed_thrown_dir ~= 0 and mappy:wx() or mappy:thrown_lead_wx(),
 		catch_wx)
 	ctx.mappy_took_rise_aim = mappy:took_rise_aim_now()
 	ctx.demo_cat_script = self.demo_cat_script_
@@ -612,26 +462,8 @@ function MansionWorld:step(dt_sec, input)
 		end
 	end
 
-	if input.action_door and mappy:is_visible() and mappy:is_on_floor() then
-		local best_idx = self:door_for_press(pressed_facing_right)
-		if best_idx < #self.doors_ then
-			self:press_door(best_idx)
-			mappy:knock_after_door_press(self.doors_)
-		end
-	end
-
-	for _, door in ipairs(self.doors_) do
-		local ev = door:update(dt_sec)
-		if ev.fire_microwave then
-			local wave_dir = door:opens_right() and 1 or -1
-			local wave_wx = door:opens_right() and (door:wx() + 1.0) or door:wx()
-			self.microwave_:fire(wave_wx, door:uy() - 8.0, wave_dir)
-		end
-		if ev.microwave_sfx then
-			push(self.pending_sfx_, "sfx_microwave")
-		end
-	end
-
+	if input.action_door then doors.apply_press(self, pressed_facing_right) end
+	doors.step(self, dt_sec)
 	self:resolve_microwave(mw_res)
 
 	self.items_:step(dt_sec, mappy:wx(), mappy:uy(), mappy:is_on_floor(), self.hud_, self.pending_sfx_)

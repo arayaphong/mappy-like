@@ -935,6 +935,10 @@ function MappyActor:shaft_lead_uy(dt_sec, layout, trampolines)
 	return self.uy_
 end
 
+function MappyActor:can_be_knocked_by_press()
+	return self.state_ == "on_floor" and not self.moving_visual_
+end
+
 function MappyActor:knock_after_door_press(doors)
 	if self.state_ == "on_floor" and self.moving_visual_ and self.door_held_col_ >= 0 then
 		local dir = self.facing_right_ and 1 or -1
@@ -949,7 +953,7 @@ function MappyActor:knock_after_door_press(doors)
 		end
 		return
 	end
-	if self.state_ ~= "on_floor" or self.moving_visual_ then
+	if not self:can_be_knocked_by_press() then
 		return
 	end
 	self.knock_dir_ = self:door_knock_dir(doors, true)
@@ -981,11 +985,14 @@ function MappyActor:begin_door_knock()
 	push(self.pending_rumble_, rumble.DoorHitMappy)
 end
 
-function MappyActor:door_knock_dir(doors, standing)
+-- A standing preview substitutes only the pressed door. Any other swinging
+-- door still participates in the same order as on the live step.
+function MappyActor:door_knock_dir(doors, standing, preview_index, preview_door)
 	local dir = self.facing_right_ and 1 or -1
 	local wx = self.wx_
 	local col = floor((wx + 1.0 + 8.0) / 8.0 + 1e-6)
-	for _, d in ipairs(doors) do
+	for i, door in ipairs(doors) do
+		local d = i == preview_index and preview_door or door
 		if not (abs(d:floor_uy() - self.uy_) >= 6.0) then
 			if not standing and d:mappy_sees_closing() and d:mappy_swing_frame() == 5 then
 				local gx = floor(wx + 1.0 + 1e-6)

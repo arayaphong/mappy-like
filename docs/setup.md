@@ -88,15 +88,17 @@ unzip -l mappy.zip   # ต้องเห็น 11 ไฟล์: mp1-3.3m mp1-5.
 
 ## 4. เตรียมภาพและเสียงก่อนบิลด์เกม
 
-หลัง checkout ใหม่ Git มี[ต้นฉบับ SVG และโมเดล](../assets/README.md) พร้อมฟอนต์และ TSV เมื่อวาง `mappy.zip` ตามข้อ 3 แล้ว รันที่ราก repository
+เมื่อติดตั้งเครื่องมือตามข้อ 1–2 และวาง `mappy.zip` ข้าง [rebuild-assets.sh](../rebuild-assets.sh) แล้ว ให้รันคำสั่งเดียวจากรากโปรเจกต์
 
 ```bash
-npm ci
-make rip-assets
-make check-assets
+./rebuild-assets.sh
 ```
 
-`npm ci` ติดตั้ง Three.js และ resvg ที่รากโปรเจกต์ สคริปต์บิลด์ใช้แพ็กเกจชุดเดียวกันสร้าง GLB ตัวละครทั้งสี่และเรนเดอร์ภาพในแอตลาส หน้า [Act Lab](../tools/acts/README.md) ติดตั้งเครื่องมือทำเว็บเพิ่มเฉพาะเมื่อใช้หน้านั้น
+สคริปต์ตรวจไฟล์ด้วย `make check-assets` ติดตั้ง Three.js กับ resvg ผ่าน `npm ci` เมื่อแพ็กเกจขาด ใช้งานไม่ได้ หรือรุ่นไม่ตรงกับ lockfile หากสื่อเกมขาดหรือเสียจะเรียก `make rip-assets` ให้ จากนั้น `tools/defold/sync-assets.py` สร้างแอตลาส 1× โมเดล GLB ทั้งสี่ตัว เสียง ฟอนต์ ข้อมูลเกม ไอคอน และผังจอยใน `defold/generated/` ตาม[ต้นฉบับ](../assets/README.md)
+
+เมื่อเห็น `Game assets ready` บิลด์เกมตามข้อ 5 ได้เลย เช่น `./rebuild.sh linux` ถ้าแก้ SVG หรือโมเดลให้รัน `./rebuild-assets.sh` ซ้ำได้โดยไม่ต้องมี ZIP เมื่อสื่อเกมในเครื่องผ่านการตรวจ ใช้ `./rebuild-assets.sh --force-rip` เมื่อต้องการอ่าน ZIP ใหม่ทั้งชุด ส่วน[ภาพอ้างอิง](#reference-images) สำหรับทดสอบยังเตรียมแยกต่างหาก
+
+### คำสั่งแยกสำหรับตรวจและย้ายไฟล์
 
 **เครื่องที่เคยเตรียมสื่อก่อน D082** รัน `npm ci` ที่รากโปรเจกต์ แล้วรัน `make migrate-assets` หนึ่งครั้งเพื่อใช้ไฟล์เก่าได้โดยไม่มี ZIP หรือ MAME คำสั่งนี้ตรวจไฟล์ก่อนย้ายและข้ามปลายทางที่มีไฟล์แล้ว ตรวจด้วย `make check-assets` และใช้ `make check-reference-assets` หากต้องการภาพอ้างอิงด้วย ถ้าชุดไหนขาดให้เตรียมใหม่เฉพาะชุดนั้น
 
@@ -170,7 +172,7 @@ make test-defold-allocations
 
 | งาน | เตรียมสื่อจาก `mappy.zip` | ตรวจไฟล์ในเครื่อง |
 | --- | --- | --- |
-| บิลด์เกม รวมถึงเว็บและ APK | `make rip-assets` | `make check-assets` |
+| บิลด์เกม รวมถึงเว็บและ APK | `./rebuild-assets.sh` | `make check-assets` |
 | Act Lab และหน้าเปรียบเทียบที่ไม่เปิดเกม | `make rip-reference-assets` | `make check-reference-assets` |
 | ชุดทดสอบเต็มหรือหน้าเปรียบเทียบที่จับภาพจากเกม | เตรียมทั้งสองชุด ลำดับใดก็ได้ | `make check-assets check-reference-assets` |
 

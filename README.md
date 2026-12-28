@@ -21,20 +21,19 @@ The build uses the NAMCO logo and 21 WAV files in `assets/local/game/`.
 
 ```sh
 bash tools/defold/setup-defold.sh
-npm ci
-make rip-assets
-make check-assets
+./rebuild-assets.sh
 ```
+
+[`rebuild-assets.sh`](rebuild-assets.sh) installs the locked Node dependencies when
+needed, checks the 22 local media files and extracts them from `mappy.zip` if
+missing or corrupt. It generates the atlas, character models and other Defold
+resources in `defold/generated/`. Once the local media are valid, rerun it
+without the ZIP. Use `./rebuild-assets.sh --force-rip` to read the ZIP again.
 
 On Linux x86-64, install `dpkg-deb` (package `dpkg`). The first rip downloads
 MAME 0.289 and its runtime libraries from Debian (~120 MB), verifies the pinned
 SHA-256 hashes, and caches them under `build/mame-bin/`. To use a local binary
-offline, run `MAME_BIN=/path/to/mame make rip-assets` with MAME 0.289.
-
-Run these commands from the repository root. The last check is optional.
-Defold verifies the required files before building.
-Repeat `make rip-assets` if local media are missing or their checksums change.
-The preparation step leaves the tracked font and data untouched.
+offline, run `MAME_BIN=/path/to/mame ./rebuild-assets.sh` with MAME 0.289.
 
 หากเคยเตรียมไฟล์ไว้ก่อน D082 ให้รัน `npm ci` แล้วใช้ `make migrate-assets` เพื่อย้ายไฟล์เดิม จากนั้นตรวจด้วย `make check-assets` ดู[ตำแหน่งไฟล์และวิธีแก้ภาพ](assets/README.md)
 

@@ -10,7 +10,7 @@ Run without a target to choose from the menu. Default render scale is 1x.
   linux    x86-64 executable and game files
   web      Standalone mappy.html
   all      Build all three
-For the first build, follow docs/setup.md, run npm ci and make rip-assets.
+For the first build, follow docs/setup.md and run ./rebuild-assets.sh with mappy.zip.
 HELP
 }
 

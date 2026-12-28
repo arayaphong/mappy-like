@@ -36,7 +36,8 @@ Defold อ้างไฟล์ [ประตูธรรมดา](../defold/do
 
 | ต้องการใช้งาน | คำสั่ง | ตำแหน่งไฟล์ |
 | --- | --- | --- |
-| บิลด์เกม | `make rip-assets` | `assets/local/game/` มีโลโก้ NAMCO ใน `ui/` และ WAV 21 ไฟล์ใน `audio/` |
+| เตรียมสื่อและสร้างไฟล์สำหรับ Defold ในคำสั่งเดียว | [`./rebuild-assets.sh`](../rebuild-assets.sh) | `assets/local/game/` และ `defold/generated/` |
+| ดึงเฉพาะสื่อเกมจาก ZIP | `make rip-assets` | `assets/local/game/` มีโลโก้ NAMCO ใน `ui/` และ WAV 21 ไฟล์ใน `audio/` |
 | เทียบภาพและรันทดสอบ | `make rip-reference-assets` | `assets/local/reference/` มี PNG 47 ไฟล์ใน `house/`, `sprites/` และ `ui/` |
 | เปิดเกมด้วย Defold | `make defold` | `defold/generated/` มีแอตลาส โมเดล และไฟล์ที่เกมอ่าน |
 

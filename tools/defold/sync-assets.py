@@ -184,7 +184,7 @@ def build(render_scale=1, boot_sprites=False):
     try:
         media = runtime_assets.check()
     except (runtime_assets.AssetError, OSError) as exc:
-        raise SyncError(f"{exc}. Run make rip-assets from the repository root (see docs/setup.md).") from exc
+        raise SyncError(f"{exc}. Run ./rebuild-assets.sh with mappy.zip at the repository root (see docs/setup.md).") from exc
     expected = {runtime_assets.GAME / p for p in media}
     unexpected = set(AUDIO_DIR.glob("*.wav")) - expected
     if unexpected:

@@ -113,6 +113,52 @@ def check_migration(root, run):
     print("ok: verified legacy media moved offline without overwriting newer files")
 
 
+def check_rebuild_script(fixture):
+    # Reuse the real checker, Makefile and tiny media fixtures. No network or SDK needed.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "fresh checkout"
+        shutil.copytree(fixture, root)
+        script = root / "rebuild-assets.sh"
+        shutil.copy2(ROOT / script.name, script)
+        shutil.copy(ROOT / "tools/defold/common.sh", root / "tools/defold")
+        tools = root / "bin"
+        tools.mkdir()
+        (tools / "bob.jar").touch()
+        for name, body in (("luajit", "exit 0"), ("node", "test -f installed"),
+                           ("npm", 'test "$1" = ci && test ! -f installed && touch installed')):
+            path = tools / name
+            path.write_text("#!/bin/sh\n" + body + "\n")
+            path.chmod(0o755)
+        (root / "tools/defold/sync-assets.py").write_text(
+            "from pathlib import Path\nassert Path('installed').exists()\nprint('synced')\n")
+        env = dict(os.environ, DEFOLD_DIR=str(tools), MAME_BIN=str(root / "local mame"),
+                   PATH=f"{tools}:{os.environ['PATH']}")
+
+        def rebuild(*args, error=None):
+            result = subprocess.run([script, *args], cwd=tmp, env=env, text=True, capture_output=True)
+            if error:
+                assert result.returncode and error in result.stderr and "synced" not in result.stdout, result
+            else:
+                assert result.returncode == 0 and "synced" in result.stdout, result
+
+        zip_path = root / "mappy.zip"
+        zip_path.unlink()
+        rebuild(error="mappy.zip")
+        assert not (root / "installed").exists()
+        zip_path.touch()
+        rebuild()
+        sound = root / "assets/local/game/audio/test0.wav"
+        sound.write_bytes(b"corrupt")
+        rebuild()
+        assert sound.read_bytes() == b"test"
+        assert not (root / "assets/local/reference").exists()
+        zip_path.unlink()
+        rebuild()
+        rebuild("--force-rip", error="mappy.zip")
+        rebuild("--bad", error="Usage")
+    print("ok: one-command asset preparation, repair and offline reuse")
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -192,6 +238,7 @@ for i in range(21):
     (out / f"audio/test{i}.wav").write_bytes(b"test")
 """)
         stamp = (font.stat().st_mtime_ns, data.stat().st_mtime_ns)
+        check_rebuild_script(root)
         run("make", "rip-assets")
         assert (font.stat().st_mtime_ns, data.stat().st_mtime_ns) == stamp
         assert list(assets.rglob("*.png")) == [logo]

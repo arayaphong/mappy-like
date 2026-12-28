@@ -1,7 +1,7 @@
-import {exportActor} from '../meowky-3d/export.mjs'
-import {model} from './model.mjs'
-import {clips} from './motion.mjs'
-import {goroSteps} from './timing.mjs'
+import {exportActor} from '../acts/export.mjs'
+import {model} from '../../assets/models/goro/model.mjs'
+import {clips} from '../../assets/models/goro/motion.mjs'
+import {goroSteps} from '../../assets/models/goro/timing.mjs'
 
 function prepareDefold(animations){
   const [,walk,,,recovery]=animations

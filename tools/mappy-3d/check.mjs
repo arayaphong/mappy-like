@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
-import {loadRig} from '../meowky-3d/rig.mjs'
-import {vec} from '../meowky-3d/sculpture.mjs'
-import {mappySteps,deathBeats} from './timing.mjs'
+import {loadRig} from '../../assets/models/shared/rig.mjs'
+import {vec} from '../../assets/models/shared/sculpture.mjs'
+import {mappySteps,deathBeats} from '../../assets/models/mappy/timing.mjs'
 
 const {mappy,stepMs}=JSON.parse(execFileSync('luajit',['tools/acts/sample.lua']))
 const ticks=mappySteps(mappy), {still}=deathBeats(mappy[5])

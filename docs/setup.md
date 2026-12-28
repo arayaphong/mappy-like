@@ -88,23 +88,24 @@ unzip -l mappy.zip   # ต้องเห็น 11 ไฟล์: mp1-3.3m mp1-5.
 
 ## 4. เตรียมภาพและเสียงก่อนบิลด์เกม
 
-หลัง checkout ใหม่ Git จะมีฟอนต์และไฟล์ TSV ใน `assets/` เท่านั้น เมื่อวาง `mappy.zip` ตามข้อ 3 แล้ว รันที่ราก repository
+หลัง checkout ใหม่ Git มี[ต้นฉบับ SVG และโมเดล](../assets/README.md) พร้อมฟอนต์และ TSV เมื่อวาง `mappy.zip` ตามข้อ 3 แล้ว รันที่ราก repository
 
 ```bash
-npm ci --prefix tools/house-svg
-npm ci --prefix tools/meowky-3d
+npm ci
 make rip-assets
 make check-assets
 ```
 
-คำสั่ง npm ใน `tools/meowky-3d` ติดตั้ง Three.js เพื่อสร้างโมเดล[แมปปี้](../tools/mappy-3d/README.md)  [โกโร่](../tools/goro-3d/README.md) และ[เหมียวกี้](../tools/meowky-3d/README.md) ที่เกมใช้ ส่วนคำสั่งใน `tools/house-svg` ติดตั้ง resvg สำหรับสร้างพื้นผิว[เหรียญโกเซ็นโซ่](../tools/gosenzo-3d/README.md) [ป้ายคะแนนที่แยกจากโกโร่](../tools/house-svg/signs/goro-score.svg) ภาพคฤหาสน์ ของสะสม [ป้ายคะแนนและไอคอน SVG023–030](../tools/house-svg/README.md) [ป้าย GAME OVER และ HURRY](../tools/house-svg/README.md#ป้าย-svg032033) ป้ายนีออน และ[แอนิเมชัน SVG019–022](../tools/msvg/README.md) ตอนบิลด์
+`npm ci` ติดตั้ง Three.js และ resvg ที่รากโปรเจกต์ สคริปต์บิลด์ใช้แพ็กเกจชุดเดียวกันสร้าง GLB ตัวละครทั้งสี่และเรนเดอร์ภาพในแอตลาส หน้า [Act Lab](../tools/acts/README.md) ติดตั้งเครื่องมือทำเว็บเพิ่มเฉพาะเมื่อใช้หน้านั้น
 
-`make rip-assets` เตรียมสื่อเกม 22 ไฟล์ในพื้นที่ชั่วคราว ตรวจ SHA-256 แล้วจึงนำไปไว้ใน `assets/`
+**เครื่องที่เคยเตรียมสื่อก่อน D082** รัน `npm ci` ที่รากโปรเจกต์ แล้วรัน `make migrate-assets` หนึ่งครั้งเพื่อใช้ไฟล์เก่าได้โดยไม่มี ZIP หรือ MAME คำสั่งนี้ตรวจไฟล์ก่อนย้ายและข้ามปลายทางที่มีไฟล์แล้ว ตรวจด้วย `make check-assets` และใช้ `make check-reference-assets` หากต้องการภาพอ้างอิงด้วย ถ้าชุดไหนขาดให้เตรียมใหม่เฉพาะชุดนั้น
+
+`make rip-assets` เตรียมสื่อเกม 22 ไฟล์ในพื้นที่ชั่วคราว ตรวจ SHA-256 แล้วจึงนำไปไว้ใน `assets/local/game/`
 
 - `ui/namco_logo.png` ดึงจาก ZIP โดยตรงด้วย `tools/asset-rip.py --namco-only`
 - `audio/*.wav` เสียง 21 ไฟล์จาก `tools/sound-cut.py` โดยใช้ MAME รุ่นที่กำหนด
 
-`make check-assets` ตรวจโลโก้และเสียงกับ `tests/masters/assets.sha256` และ `tests/masters/sounds.sha256` พร้อมตรวจฟอนต์และ TSV ที่เก็บใน Git คำสั่งนี้และการบิลด์หลังเตรียมไฟล์แล้วทำงานได้โดยไม่มี ZIP หรือ MAME ไฟล์ภาพอ้างอิงจากการเตรียมชุดเก่าจะยังอยู่ในเครื่องและไม่มีผลต่อบิลด์เกม
+`make check-assets` ตรวจโลโก้และเสียงกับ `tests/masters/assets.sha256` และ `tests/masters/sounds.sha256` พร้อมตรวจฟอนต์และ TSV ที่เก็บใน Git คำสั่งนี้และการบิลด์หลังเตรียมไฟล์แล้วทำงานได้โดยไม่มี ZIP หรือ MAME
 
 ถ้าโลโก้หรือเสียงขาดหรือไม่ตรงกับรายการอ้างอิง ให้แก้ต้นเหตุแล้วรัน `make rip-assets` อีกครั้ง หากฟอนต์หรือ TSV เปลี่ยน ให้ตรวจสำเนาใน Git ก่อน สคริปต์บิลด์จะหยุดเมื่อไฟล์ที่จำเป็นไม่ผ่านการตรวจ
 
@@ -153,7 +154,7 @@ tools/defold/bundle.sh wasm-web
 | Act Lab และหน้าเปรียบเทียบที่ไม่เปิดเกม | `make rip-reference-assets` | `make check-reference-assets` |
 | ชุดทดสอบเต็มหรือหน้าเปรียบเทียบที่จับภาพจากเกม | เตรียมทั้งสองชุด ลำดับใดก็ได้ | `make check-assets check-reference-assets` |
 
-`make rip-reference-assets` ใช้ MAME 0.289 แบบไบนารีตามข้อ 4 เพื่ออ่านส่วนประกอบคฤหาสน์ ตรวจ SHA-256 ของ PNG ครบทั้งชุดในพื้นที่ชั่วคราวก่อนนำ 47 ไฟล์ไปไว้ใน `assets/house/` (27), `assets/sprites/` (12) และ `assets/ui/` (8) โลโก้ namco เสียง ฟอนต์ และ TSV คงเดิม หากมีภาพชุดเดิมอยู่แล้ว เรียก `make check-reference-assets` ได้เลย การตรวจไฟล์ทั้งสองชุดทำงานได้โดยไม่มี ZIP หรือ MAME
+`make rip-reference-assets` ใช้ MAME 0.289 แบบไบนารีตามข้อ 4 เพื่ออ่านส่วนประกอบคฤหาสน์ ตรวจ SHA-256 ของ PNG ครบทั้งชุดในพื้นที่ชั่วคราวก่อนนำ 47 ไฟล์ไปไว้ใน `assets/local/reference/house/` (27), `assets/local/reference/sprites/` (12) และ `assets/local/reference/ui/` (8) โลโก้ namco เสียง ฟอนต์ และ TSV คงเดิม หลังย้ายภาพชุดเดิมแล้ว เรียก `make check-reference-assets` ได้เลย การตรวจไฟล์ทั้งสองชุดทำงานได้โดยไม่มี ZIP หรือ MAME
 
 หลังเตรียมสื่อเกมตามข้อ 4 แล้ว รันชุดทดสอบเต็มได้ดังนี้
 

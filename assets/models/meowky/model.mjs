@@ -1,4 +1,4 @@
-import {sculpture,vec} from './sculpture.mjs'
+import {sculpture,vec} from '../shared/sculpture.mjs'
 import {faceA} from './face-a.mjs'
 
 const {cos,sin,PI,sqrt,abs,pow}=Math

@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 import {Vector3} from 'three'
-import {loadRig} from './rig.mjs'
-import {tailRadius} from './model.mjs'
-import {walkSamples} from './motion.mjs'
+import {loadRig} from '../../assets/models/shared/rig.mjs'
+import {tailRadius} from '../../assets/models/meowky/model.mjs'
+import {walkSamples} from '../../assets/models/meowky/motion.mjs'
 
 const defold=process.argv.includes('--defold')
 const file=defold ? 'defold/generated/meowky.glb' : 'build/web-preview/meowky/meowky.glb'

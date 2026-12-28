@@ -1,8 +1,8 @@
-// Run npm ci --prefix tools/house-svg first. The comparison page also needs make rip-reference-assets.
+// Run npm ci at the repository root first. The comparison page also needs make rip-reference-assets.
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
-import {positions,normals,uv,indices,texture} from './coin.mjs'
+import {positions,normals,uv,indices,texture} from '../../assets/models/gosenzo/coin.mjs'
 
 const views=[], accessors=[], blocks=[]
 let offset=0
@@ -64,7 +64,7 @@ if(process.argv.includes('--defold')){
   mkdirSync(out,{recursive:true})
   writeFileSync(out+'gosenzo.glb',model)
   const {stepMs,gosenzo}=JSON.parse(execFileSync('luajit',['tools/acts/sample.lua'],{encoding:'utf8'}))
-  const sprite=readFileSync('assets/sprites/gosenzo.png').toString('base64')
+  const sprite=readFileSync('assets/local/reference/sprites/gosenzo.png').toString('base64')
   const data={stepMs,gosenzo,sprite:'data:image/png;base64,'+sprite}
   const read=name=>readFileSync('tools/gosenzo-3d/'+name,'utf8')
   const html=read('index.html').replace('/* STYLE */',()=>read('style.css'))

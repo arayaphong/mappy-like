@@ -1,4 +1,4 @@
-import {sculpture} from '../meowky-3d/sculpture.mjs'
+import {sculpture} from '../shared/sculpture.mjs'
 import {addExpressions} from './expression.mjs'
 import {sculptFace} from './face.mjs'
 

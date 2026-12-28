@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
-import {loadRig} from '../meowky-3d/rig.mjs'
-import {vec} from '../meowky-3d/sculpture.mjs'
-import {goroSteps} from './timing.mjs'
+import {loadRig} from '../../assets/models/shared/rig.mjs'
+import {vec} from '../../assets/models/shared/sculpture.mjs'
+import {goroSteps} from '../../assets/models/goro/timing.mjs'
 
 const defold=process.argv.includes('--defold')
 const file=defold ? 'defold/generated/goro.glb' : 'build/web-preview/goro/goro.glb'

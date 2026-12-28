@@ -37,13 +37,13 @@ updated: 2026-12-02
    - ไฟล์ `.wav` ที่สร้างใน `assets/` ถูกคำนวณ SHA-256 และบันทึกไว้ใน [`tests/masters/sounds.sha256`](../../tests/masters/sounds.sha256)
    - รัน `python3 tools/sound-cut.py` เพื่อตรวจซ้ำกับ MAME หรือ `python3 tools/sound-cut.py --update` เมื่อเพิ่มคลิปเสียงใหม่ใน `IDLE_CLIPS`
 
-## 3. รายการคลิปเสียงที่ตัดใช้งานจริงแล้ว (`assets/audio/`)
+## 3. รายการคลิปเสียงที่ตัดใช้งานจริงแล้ว (`assets/local/game/audio/`)
 
 | ไฟล์ WAV | ช่วงเฟรม master (`idle`) | ความยาว | ขนาดไฟล์ | Peak ดิบ (15XX) | จุดที่ใช้งานใน Defold |
 | --- | ---: | ---: | ---: | ---: | --- |
-| `assets/audio/sfx_trampoline.wav` | `2,153–2,167` (`15` เฟรม) | `0.248 s` | `23,804 B` | `192` | `HowtoScene`: เด้งแทรมโพลีนปล่องซ้าย (`2,153`) และปล่องขวา (`3,171`) |
-| `assets/audio/sfx_microwave.wav` | `2,616–2,729` (`114` เฟรม) | `1.881 s` | `180,620 B` | `96` | `HowtoScene`: ยิงคลื่นไมโครเวฟจากประตูพลัง (`2,616`) |
-| `assets/audio/sfx_item.wav` | `2,920–2,936` (`17` เฟรม) | `0.281 s` | `26,972 B` | `96` | `HowtoScene`: เก็บของสะสมทั้ง 10 ชิ้น (`2,920` .. `3,421`) |
+| `assets/local/game/audio/sfx_trampoline.wav` | `2,153–2,167` (`15` เฟรม) | `0.248 s` | `23,804 B` | `192` | `HowtoScene`: เด้งแทรมโพลีนปล่องซ้าย (`2,153`) และปล่องขวา (`3,171`) |
+| `assets/local/game/audio/sfx_microwave.wav` | `2,616–2,729` (`114` เฟรม) | `1.881 s` | `180,620 B` | `96` | `HowtoScene`: ยิงคลื่นไมโครเวฟจากประตูพลัง (`2,616`) |
+| `assets/local/game/audio/sfx_item.wav` | `2,920–2,936` (`17` เฟรม) | `0.281 s` | `26,972 B` | `96` | `HowtoScene`: เก็บของสะสมทั้ง 10 ชิ้น (`2,920` .. `3,421`) |
 
 ## 4. การเล่นเสียงใน Defold
 

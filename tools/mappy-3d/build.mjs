@@ -1,7 +1,7 @@
-import {exportActor} from '../meowky-3d/export.mjs'
-import {model} from './model.mjs'
-import {clips} from './motion.mjs'
-import {mappySteps} from './timing.mjs'
-import {proposal} from './face-lab/proposals.mjs'
+import {exportActor} from '../acts/export.mjs'
+import {model} from '../../assets/models/mappy/model.mjs'
+import {clips} from '../../assets/models/mappy/motion.mjs'
+import {mappySteps} from '../../assets/models/mappy/timing.mjs'
+import {proposal} from '../../assets/models/mappy/proposals.mjs'
 
 await exportActor('mappy',()=>model({features:proposal('a')}),clips,mappySteps)

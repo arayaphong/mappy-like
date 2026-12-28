@@ -1,4 +1,4 @@
-import {vec} from '../meowky-3d/sculpture.mjs'
+import {vec} from '../shared/sculpture.mjs'
 
 const {sin,cos,PI,sqrt,pow}=Math, turn=2*PI
 const grey=0xa9acc8, ivory=0xfff8ef, ink=0x1b1830, navy=0x122353

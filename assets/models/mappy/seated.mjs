@@ -1,6 +1,6 @@
 // Shared by the six stills and the seated M06 clip.
 import {expression} from './expression.mjs'
-import {vec} from '../meowky-3d/sculpture.mjs'
+import {vec} from '../shared/sculpture.mjs'
 
 const mix=(a,b,f)=>a+(b-a)*f
 const sides=[-1,1]

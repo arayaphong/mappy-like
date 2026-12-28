@@ -1,5 +1,5 @@
 // Alternate sculpts for comparing silhouettes at four pixels per model unit.
-import {vec} from '../../meowky-3d/sculpture.mjs'
+import {vec} from '../shared/sculpture.mjs'
 
 const ink=0x181530, milk=0xfff7e7
 const smooth={cols:24,rows:16,shade:.11}

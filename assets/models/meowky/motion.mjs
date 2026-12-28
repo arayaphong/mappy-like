@@ -1,6 +1,6 @@
 // Author continuous poses on the rig. All four clips share the same bind pose.
 import * as T from 'three'
-import {bakeClips} from './rig.mjs'
+import {bakeClips} from '../shared/rig.mjs'
 import {ankleHeight,tailRadius} from './model.mjs'
 const {sin,cos,PI}=Math
 const turn=2*PI

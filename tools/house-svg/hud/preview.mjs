@@ -21,18 +21,19 @@ mkdirSync(out, {recursive:true})
 const icons = symbols.map(([key, name, note], i) => {
   const id = 'SVG0' + (i+26)
   const width = i === 1 ? 8 : 16
-  const original = readFileSync(root+'/assets/ui/'+key+'.png')
+  const original = readFileSync(root+'/assets/local/reference/ui/'+key+'.png')
   if (original.readUInt32BE(16) !== width || original.readUInt32BE(20) !== 16)
     throw Error('Unexpected size for '+key)
   writeFileSync(out+'/'+id+'.png', original)
   for (const style of styles) {
     const base = id+'-'+style
     const file = base+'.svg'
-    const raster = new Resvg(readFileSync(file), {font:{loadSystemFonts:false}}).render()
+    const source = style === 'B' ? root+'/assets/svg/hud/'+file : file
+    const raster = new Resvg(readFileSync(source), {font:{loadSystemFonts:false}}).render()
     if (raster.width !== width || raster.height !== 16) throw Error('Unexpected size for '+file)
-    copyFileSync(file, out+'/'+file)
+    copyFileSync(source, out+'/'+file)
     writeFileSync(out+'/'+base+'.png', raster.asPng())
-    files.push(file)
+    files.push(source)
   }
   return {id, key, name, note, width}
 })

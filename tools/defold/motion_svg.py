@@ -94,7 +94,7 @@ def _track(node, period):
 
 
 def _frames(filename, count):
-    root = ET.parse(TOOLS / "msvg" / filename).getroot()
+    root = ET.parse(TOOLS.parent / "assets/msvg" / filename).getroot()
     period = 0.0
     tracks = []
     for target in root.iter():

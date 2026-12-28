@@ -1,9 +1,8 @@
 // One indexed mesh. Both faces share the same enamel artwork, with a real
 // raised bezel around the face. Coordinates are in coin radii, +Z faces us.
-import {createRequire} from 'node:module'
+import {Resvg} from '@resvg/resvg-js'
 import {readFileSync} from 'node:fs'
-const {Resvg} = createRequire(new URL('../house-svg/package.json',import.meta.url))('@resvg/resvg-js')
-const face = readFileSync(new URL('../msvg/faces/A5b.svg',import.meta.url),'utf8')
+const face = readFileSync(new URL('./A5b.svg',import.meta.url),'utf8')
 const count=192, tau=2*Math.PI, px=480, size=1024
 const svg=(body)=>'<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">'+body+'</svg>'
 const emblem='<g transform="translate(512 512) scale(3.06) translate(-120 -100)">'+

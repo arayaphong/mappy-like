@@ -40,11 +40,11 @@ def check_static_sheet(sheets, layout, atlas, key, expected):
 
 def check_signs(sheets, layout, atlas):
     # The logo must still come from the original ripped image.
-    logo = Image.open(ROOT / "assets/ui/namco_logo.png").convert("RGBA")
+    logo = Image.open(ROOT / "assets/local/game/ui/namco_logo.png").convert("RGBA")
     assert "ui/namco_logo" not in sheets
     check_atlas_image(layout, atlas, "ui/namco_logo", logo)
 
-    signs = ROOT / "tools/house-svg/signs"
+    signs = ROOT / "assets/svg/signs"
     placards = render_svg(signs / "goro-score.svg")
     assert placards.size == (32, 16)
     check_static_sheet(sheets, layout, atlas, "sprites/goro_signs", placards)
@@ -71,7 +71,7 @@ def check_hud(sheets, layout, atlas):
     # The one-round icon keeps its legacy key and its half-width slot.
     keys = ("life_badge", "round_rose", "round_five", "round_ten", "music_note")
     for number, name in enumerate(keys, start=26):
-        expected = render_svg(ROOT / "tools/house-svg/hud" / f"SVG{number:03}-B.svg")
+        expected = render_svg(ROOT / "assets/svg/hud" / f"SVG{number:03}-B.svg")
         assert expected.size == (8 if name == "round_rose" else 16, 16) and expected.getbbox(), name
         check_static_sheet(sheets, layout, atlas, "ui/" + name, expected)
     print("ok: all five approved SVG026–030 B icons match the HUD, pause and bonus artwork")
@@ -81,7 +81,7 @@ def check_scores(sheets, layout, atlas):
     # Verify the approved files independently, including colours absent from the stills.
     for number, name, count in ((23, "item_scores", 5), (24, "multipliers", 15), (25, "wave_scores", 36)):
         key = "sprites/" + name
-        path = ROOT / "tools/house-svg/scores" / f"SVG{number:03}-{name}.svg"
+        path = ROOT / "assets/svg/scores" / f"SVG{number:03}-{name}.svg"
         expected = render_svg(path)
         assert expected.size == (count * 16, 16)
         check_static_sheet(sheets, layout, atlas, key, expected)
@@ -170,7 +170,7 @@ def main():
     x, y = map(int, entry.groups())
     # Render the approved files in score order independently of the packing code.
     for i, name in enumerate(("radio", "tv", "computer", "painting", "safe")):
-        path = ROOT / "tools/house-svg/items" / f"SVG{13+i:03}-{name}.svg"
+        path = ROOT / "assets/svg/items" / f"SVG{13+i:03}-{name}.svg"
         expected = render_svg(path)
         left = x + i * 16
         assert atlas.crop((left, y, left+16, y+16)) == expected, name

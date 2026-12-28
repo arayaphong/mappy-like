@@ -1,4 +1,4 @@
-import {vec} from '../meowky-3d/sculpture.mjs'
+import {vec} from '../shared/sculpture.mjs'
 
 // Signed u runs left to right across each white, in the Goro skull's coordinates.
 const {sqrt,max,min,PI,sin}=Math

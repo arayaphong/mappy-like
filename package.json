@@ -1,0 +1,8 @@
+{
+  "name": "mappy-assets",
+  "private": true,
+  "dependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "three": "0.160.1"
+  }
+}

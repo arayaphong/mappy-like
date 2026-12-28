@@ -7,12 +7,17 @@ __pycache__/
 /defold/debug.keystore
 /defold/debug.keystore.pass.txt
 
-# Local game media. Keep the tracked font and TSV files.
+# Prepared game media and comparison images.
+/assets/local/
+/assets/.rip-*/
+
+# Keep pre-D082 rips and generated previews out of Git during migration.
 /assets/audio/*.wav
 /assets/house/*.png
-# Generated from the vector templates in tools/house-svg/.
 /assets/house/*.svg
 /assets/sprites/*.png
 /assets/ui/*.png
-/assets/.rip-*/
+
+# Build and preview dependencies.
+/node_modules/
 /tools/house-svg/node_modules/

@@ -8,6 +8,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets"
+GAME = ASSETS / "local/game"
+REFERENCE = ASSETS / "local/reference"
 NAMCO_LOGO = Path("ui/namco_logo.png")
 FONT = ASSETS / "fonts/mappy.ttf"
 FONT_SHA256 = "573adfb2e555a2b0a0fa33fb465fa6c180e70f832c5e4d7c3230264a5f54c116"
@@ -71,17 +73,19 @@ def reference_manifest():
 
 def reference_image(name):
     """Only test builds request an original sprite sheet."""
-    path = ASSETS / name
+    path = REFERENCE / name
     expected = recorded("assets.sha256").get(Path(name))
     try:
         if expected and digest(path) == expected:
             return path
     except OSError:
         pass
-    raise AssetError(f"Missing or invalid test reference assets/{name}. Run make rip-reference-assets")
+    raise AssetError(f"Missing or invalid test reference {path.relative_to(ROOT)}. Run make rip-reference-assets")
 
 
-def check(directory=ASSETS, *, references=False):
+def check(directory=None, *, references=False):
+    if directory is None:
+        directory = REFERENCE if references else GAME
     expected = manifest(references=references)
     missing = [p for p in expected if not (directory / p).is_file()]
     if missing:
@@ -109,17 +113,41 @@ def prepare(*, references=False):
             subprocess.run([sys.executable, ROOT / "tools" / tool, "--out-dir", stage, *options],
                            cwd=ROOT, check=True)
         for path in check(stage, references=references):
-            target = ASSETS / path
+            target = (REFERENCE if references else GAME) / path
             target.parent.mkdir(parents=True, exist_ok=True)
             (stage / path).replace(target)
 
 
+def migrate():
+    """Move only verified pre-D082 files. Check the entire plan before moving anything."""
+    moves = []
+    for directory, expected in ((GAME, manifest()), (REFERENCE, reference_manifest())):
+        for name, checksum in expected.items():
+            old, new = ASSETS / name, directory / name
+            if not old.exists() or new.exists() or new.is_symlink():
+                continue
+            if old.is_symlink() or not old.is_file() or digest(old) != checksum:
+                raise AssetError(f"Cannot migrate unverified file {old.relative_to(ROOT)}")
+            moves.append((old, new))
+    for old, new in moves:
+        new.parent.mkdir(parents=True, exist_ok=True)
+        old.rename(new)
+    print(f"Moved {len(moves)} verified files to assets/local/ (existing files kept)")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--prepare", action="store_true")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--prepare", action="store_true")
+    action.add_argument("--migrate", action="store_true", help="move local assets from the pre-D082 layout")
     parser.add_argument("--references", action="store_true", help="select the reference PNGs only")
     args = parser.parse_args()
+    if args.migrate and args.references:
+        parser.error("--migrate already handles both asset sets")
     try:
+        if args.migrate:
+            migrate()
+            sys.exit(0)
         if args.prepare:
             prepare(references=args.references)
         media = check(references=args.references)
@@ -127,7 +155,7 @@ if __name__ == "__main__":
         print(f"Verified {len(media)} {label}")
     except (AssetError, ValueError, OSError, subprocess.CalledProcessError) as exc:
         print(f"assets: {exc}", file=sys.stderr)
-        if not args.prepare:
+        if not args.prepare and not args.migrate:
             target = "rip-reference-assets" if args.references else "rip-assets"
             print(f"Run make {target} from the repository root (see docs/setup.md).", file=sys.stderr)
         sys.exit(1)

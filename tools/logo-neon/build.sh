@@ -5,7 +5,7 @@ dest=../../build/web-preview/logo-neon
 mkdir -p "$dest"
 node --input-type=module - "$dest" <<'JS'
 import { writeFileSync } from 'node:fs'
-import { artwork } from './art.mjs'
+import { artwork } from '../../assets/svg/neon.mjs'
 for(const k of 'abcd'){
   writeFileSync(process.argv[2]+'/'+k+'.svg',artwork(k))
   writeFileSync(process.argv[2]+'/'+k+'-plain.svg',artwork(k,false))

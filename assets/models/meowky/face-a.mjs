@@ -1,7 +1,7 @@
 // Keep the same expression in the game and the lab. Bind the whole
 // face to the skull so turning the head cannot separate the pupils or smile.
 import {Euler} from 'three'
-import {vec} from './sculpture.mjs'
+import {vec} from '../shared/sculpture.mjs'
 
 const {cos,exp,PI,sin,sqrt}=Math
 const ink=0x2a1131

@@ -15,14 +15,12 @@ use. It does not download game data.
 
 ### First build after checkout
 
-Git includes [Mappy Arcade](assets/fonts/mappy.ttf) and the TSV
-files in `assets/`. The local game inputs are `assets/ui/namco_logo.png`
-and 21 WAV files in `assets/audio/`. Follow [Linux setup](docs/setup.md) for the dependencies
-including Node.js and npm for SVG rendering and GLB generation, and provide your own authorized `mappy.zip` in the repository root.
+See the [asset guide](assets/README.md) for the SVG artwork, 3D models, font and data.
+Follow [Linux setup](docs/setup.md) and place an authorized `mappy.zip` at the repository root.
+The build uses the NAMCO logo and 21 WAV files in `assets/local/game/`.
 
 ```sh
-npm ci --prefix tools/house-svg
-npm ci --prefix tools/meowky-3d
+npm ci
 make rip-assets
 make check-assets
 ```
@@ -36,6 +34,8 @@ Run these commands from the repository root. The last check is optional.
 Defold verifies the required files before building.
 Repeat `make rip-assets` if local media are missing or their checksums change.
 The preparation step leaves the tracked font and data untouched.
+
+หากเคยเตรียมไฟล์ไว้ก่อน D082 ให้รัน `npm ci` แล้วใช้ `make migrate-assets` เพื่อย้ายไฟล์เดิม จากนั้นตรวจด้วย `make check-assets` ดู[ตำแหน่งไฟล์และวิธีแก้ภาพ](assets/README.md)
 
 ## Defold บน Linux
 

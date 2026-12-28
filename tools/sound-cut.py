@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """sound-cut: extract named SFX/BGM WAV clips from the unmodified MAME master.
 
-    python3 tools/sound-cut.py              extract to assets/ and check digests
+    python3 tools/sound-cut.py              extract to assets/local/game/ and check digests
     python3 tools/sound-cut.py --update     extract and record digests in tests/masters/sounds.sha256
 
 Each clip is captured directly from MAME's Namco 15XX stream (192,000 Hz signed
@@ -25,10 +25,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "lib"))
 
 from master import MASTERS, MasterError, mame_revision  # noqa: E402
+from runtime_assets import GAME  # noqa: E402
 
 MAME = ROOT / "tools" / "mame" / "run"
 TRACE_LUA = ROOT / "tools" / "mame" / "trace.lua"
-ASSETS_DIR = ROOT / "assets"
 DIGESTS_PATH = MASTERS / "sounds.sha256"
 
 SRC_RATE = 192000
@@ -37,7 +37,7 @@ DST_RATE = SRC_RATE // DECIMATE  # 48,000 Hz
 PCM_SCALE = 32  # 15XX range [-1024..1024] -> [-32768..32768]
 
 # Active SFX/BGM clips extracted from MAME master `idle`:
-# (output path relative to assets/, first frame inclusive, last frame inclusive)
+# (output path relative to the output directory, first frame inclusive, last frame inclusive)
 IDLE_CLIPS = (
     ("audio/sfx_trampoline.wav", 2153, 2167),
     ("audio/sfx_microwave.wav", 2616, 2729),
@@ -53,7 +53,7 @@ COIN_START_CLIPS = (
 )
 
 # Isolated BGM/SFX clips triggered cleanly during coin-inserted wait (no attract mute):
-# (output path relative to assets/, mailbox addr hex or trigger spec, first frame inclusive, last frame inclusive)
+# (output path relative to the output directory, mailbox addr hex or trigger spec, first frame inclusive, last frame inclusive)
 MAILBOX_CLIPS = (
     ("audio/bgm_main.wav", "4042", 852, 3155),
     ("audio/bgm_main_hurry.wav", "850:40E2:03,850:4042:01", 852, 2579),
@@ -173,7 +173,7 @@ def load_recorded_digests(path):
 
 def write_recorded_digests(path, mame_rev, digests):
     lines = [
-        "# SHA-256 digests of active SFX/BGM WAV files generated in assets/.\n",
+        "# SHA-256 digests of active SFX/BGM WAV files relative to the output directory.\n",
         "# Regenerate and verify with: python3 tools/sound-cut.py\n",
         f"mame {mame_rev}\n",
     ]
@@ -232,7 +232,7 @@ def main():
     parser.add_argument("--update", action="store_true",
                         help="record generated SHA-256 digests in tests/masters/sounds.sha256")
     parser.add_argument("--rom-path", type=Path, default=ROOT)
-    parser.add_argument("--out-dir", type=Path, default=ASSETS_DIR)
+    parser.add_argument("--out-dir", type=Path, default=GAME)
     parser.add_argument("--mame", type=Path, default=MAME)
     parser.add_argument("--digests", type=Path, default=DIGESTS_PATH)
     args = parser.parse_args()

@@ -124,8 +124,8 @@ MAPPY_FRAMES=7800 timeout -s KILL 300 tools/mame/run mappy -rompath . \
 | `tools/rom-probe.py {dasm,trace,watch,ram}` | รัน MAME ด้วย `-debug -debugger none` และ `tools/mame/probe.lua` เพื่อถอดคำสั่ง บันทึก trace เฝ้าดู RAM และถ่ายค่า RAM รายเฟรม เก็บผลดิบนอก Git ใน `build/probe/` และตรวจภาพเฟรมท้ายเทียบกับ master อัตโนมัติ `watch --poke FRAME:ADDR=VAL` ตั้งค่าไบต์ก่อนเฟรมนั้นเพื่อพาเกมไปยังสถานะที่ master ไปไม่ถึง (ตรวจภาพเทียบ master เฉพาะเฟรมก่อนตั้งค่า) |
 | `tools/asset-rip.py --namco-only` | ดึงเฉพาะ `ui/namco_logo.png` และตรวจ SHA-256 สำหรับบิลด์เกม |
 | `make rip-reference-assets` | เรียก `tools/asset-rip.py --references-only` เพื่อเตรียมภาพอ้างอิง 47 ไฟล์สำหรับเทสและหน้าเปรียบเทียบ ตรวจซ้ำด้วย `make check-reference-assets` ดู[วิธีเตรียมภาพ](setup.md#reference-images) |
-| `tools/asset-rip.py [--update]` | โหมดเต็มสำหรับศึกษาต้นฉบับ สร้างภาพ 48 ไฟล์รวมโลโก้ namco ข้อมูล TSV และไฟล์ดิบใน `tmp/` เปรียบเทียบกับ `tests/masters/assets.sha256` ตัวเลือก `--update` เขียนรายการ SHA-256 ใหม่ |
-| `tools/sound-cut.py [--update]` | ตัดเสียงประกอบและเพลงจากสัญญาณ Namco 15XX ของ MAME master (`192 kHz` -> `48 kHz` 16-bit mono WAV) ไว้ใน `assets/audio/` (`sfx_trampoline.wav`, `sfx_microwave.wav`, `sfx_item.wav`) และตรวจ SHA-256 กับ `tests/masters/sounds.sha256` |
+| `tools/asset-rip.py [--update]` | โหมดเต็มสำหรับศึกษาต้นฉบับ เก็บภาพ 48 ไฟล์รวมโลโก้ namco กับ TSV ใน `build/rom-archive/` ส่วนไฟล์ดิบอยู่ใน `tmp/` เปรียบเทียบกับ `tests/masters/assets.sha256` ตัวเลือก `--update` เขียนรายการ SHA-256 ใหม่ |
+| `tools/sound-cut.py [--update]` | ตัดเสียงประกอบและเพลงจากสัญญาณ Namco 15XX ของ MAME master (`192 kHz` -> `48 kHz` 16-bit mono WAV) ไว้ใน `assets/local/game/audio/` (`sfx_trampoline.wav`, `sfx_microwave.wav`, `sfx_item.wav`) และตรวจ SHA-256 กับ `tests/masters/sounds.sha256` |
 
 ## ชุดทดสอบ
 

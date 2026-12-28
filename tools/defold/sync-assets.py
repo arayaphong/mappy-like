@@ -10,7 +10,7 @@ local source directory), so this tool makes the derived files the Defold project
     defold/generated/atlas.png       sprite, house and UI sheets, including SVG art and sampled animation
     defold/generated/atlas_map.lua   positions of the images
     defold/generated/mappy.ttf   unmodified source for Defold's Font resource
-    defold/generated/audio/*.wav     copies of assets/audio/*.wav
+    defold/generated/audio/*.wav     copies of assets/local/game/audio/*.wav
     defold/generated/audio.go        a game object with two sound components per sound: NAME
                                      (plays once) and NAME_loop (loops until stopped), for the
                                      game's "NAME" and "loop:NAME" commands (main/audio.lua)
@@ -41,12 +41,11 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
-ASSETS = ROOT / "assets"
 OUT = ROOT / "defold" / "generated"
 sys.path.insert(0, str(ROOT / "tools/lib"))
 import runtime_assets  # noqa: E402
 
-AUDIO_DIR = ASSETS / "audio"
+AUDIO_DIR = runtime_assets.GAME / "audio"
 FONT = runtime_assets.FONT
 PAD = 2            # empty pixels around every packed piece, so nearest sampling never bleeds
 ATLAS_W = 1024
@@ -122,7 +121,7 @@ def apply_svg_art(images, scale):
                                  "--render-scale", str(scale)],
                                 check=True, stdout=subprocess.PIPE)
     except (FileNotFoundError, subprocess.CalledProcessError) as exc:
-        raise SyncError("Check Node.js and run npm ci --prefix tools/house-svg") from exc
+        raise SyncError("Check Node.js and run npm ci at the repository root") from exc
     sheets = json.loads(result.stdout)
     # Average the 6x source in premultiplied RGBA to preserve the halo.
     sign = Image.open(io.BytesIO(base64.b64decode(sheets.pop("ui/neon", ""), validate=True))).convert("RGBA")
@@ -157,7 +156,7 @@ def build_actor(name, prefix, count):
     try:
         data = json.loads(subprocess.check_output(["node", str(ROOT / f"tools/{name}-3d/build.mjs"), "--defold"]))
     except (FileNotFoundError, subprocess.CalledProcessError) as exc:
-        raise SyncError("Check Node.js, LuaJIT and npm ci --prefix tools/meowky-3d") from exc
+        raise SyncError("Check Node.js, LuaJIT and run npm ci at the repository root") from exc
     clips = data["actions"]
     if len(clips) != count or any(not c["name"].startswith(f"{prefix}{i:02} ") or c["ticks"] <= 0
                                   for i, c in enumerate(clips, 1)):
@@ -175,7 +174,7 @@ def build_gosenzo():
     try:
         data = json.loads(subprocess.check_output(["node", str(ROOT / "tools/gosenzo-3d/build.mjs"), "--defold"]))
     except (FileNotFoundError, subprocess.CalledProcessError) as exc:
-        raise SyncError("Check Node.js and run npm ci --prefix tools/house-svg") from exc
+        raise SyncError("Check Node.js and run npm ci at the repository root") from exc
     changed = write_if_changed(OUT / "gosenzo.glb", base64.b64decode(data["glb"], validate=True))
     changed |= write_if_changed(OUT / "gosenzo.png", base64.b64decode(data["png"], validate=True))
     return changed
@@ -186,13 +185,13 @@ def build(render_scale=1, boot_sprites=False):
         media = runtime_assets.check()
     except (runtime_assets.AssetError, OSError) as exc:
         raise SyncError(f"{exc}. Run make rip-assets from the repository root (see docs/setup.md).") from exc
-    expected = {ASSETS / p for p in media}
+    expected = {runtime_assets.GAME / p for p in media}
     unexpected = set(AUDIO_DIR.glob("*.wav")) - expected
     if unexpected:
         raise SyncError(f"Unlisted asset: {min(unexpected)}")
 
     # Reference PNGs left by an earlier checkout must never change a game build.
-    images = {"ui/namco_logo": Image.open(ASSETS / runtime_assets.NAMCO_LOGO).convert("RGBA")}
+    images = {"ui/namco_logo": Image.open(runtime_assets.GAME / runtime_assets.NAMCO_LOGO).convert("RGBA")}
     if boot_sprites:
         # Only the window test exercises the original start-up parade (D001).
         try:
@@ -363,7 +362,7 @@ def build_data():
     """The data files the game reads (attract_sequence.lua), copied to generated/data/ so that
     game.project bundles them (custom_resources) and main/game_loop.lua loads them with
     sys.load_resource; checked against assets.sha256 like the images."""
-    paths = [ROOT / "assets" / "data" / name for name in DATA_FILES]
+    paths = [runtime_assets.ASSETS / "data" / name for name in DATA_FILES]
     changed = False
     for stale in sorted((OUT / "data").glob("*")) if (OUT / "data").exists() else []:
         if stale.name not in {p.name for p in paths}:

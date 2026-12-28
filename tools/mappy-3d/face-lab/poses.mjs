@@ -1,10 +1,10 @@
 // Six individual stills, with the camera on +Z. No game clips are baked here.
 import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync} from 'node:fs'
-import {model} from '../model.mjs'
-import {seatedRig,poses} from '../seated.mjs'
-import {proposal} from './proposals.mjs'
-import {vec} from '../../meowky-3d/sculpture.mjs'
+import {model} from '../../../assets/models/mappy/model.mjs'
+import {seatedRig,poses} from '../../../assets/models/mappy/seated.mjs'
+import {proposal} from '../../../assets/models/mappy/proposals.mjs'
+import {vec} from '../../../assets/models/shared/sculpture.mjs'
 
 const out=new URL('../../../build/m06-stills/',import.meta.url)
 mkdirSync(out,{recursive:true})

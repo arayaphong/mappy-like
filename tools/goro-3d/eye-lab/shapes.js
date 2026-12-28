@@ -1,5 +1,5 @@
-import {sculpture} from '../../meowky-3d/sculpture.mjs'
-import {circle,eyeA,sculptEye} from '../eyes.mjs'
+import {sculpture} from '../../../assets/models/shared/sculpture.mjs'
+import {circle,eyeA,sculptEye} from '../../../assets/models/goro/eyes.mjs'
 
 const designs=[
   eyeA,

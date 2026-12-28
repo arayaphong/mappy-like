@@ -12,8 +12,9 @@ mkdirSync(out, { recursive:true })
 const names = ['item_scores', 'multipliers', 'wave_scores']
 const files = names.map((name, i) => {
   const file = 'SVG0' + (23+i) + '-' + name + '.svg'
-  const original = readFileSync(root + '/assets/sprites/' + name + '.png')
-  const svg = readFileSync(file)
+  const original = readFileSync(root + '/assets/local/reference/sprites/' + name + '.png')
+  const source = root + '/assets/svg/scores/' + file
+  const svg = readFileSync(source)
   const raster = new Resvg(svg, {font:{loadSystemFonts:false}}).render()
   const cells = [5, 15, 36][i]
   if (raster.width !== cells*16 || raster.height !== 16 ||
@@ -21,9 +22,9 @@ const files = names.map((name, i) => {
     throw Error('Unexpected sheet size for ' + file)
   writeFileSync(out+'/old-'+i+'.png',original)
   writeFileSync(out+'/new-'+i+'.png',raster.asPng())
-  copyFileSync(file,out+'/'+file)
+  copyFileSync(source,out+'/'+file)
   return file
 })
-execFileSync('zip', ['-qj','-FS',out+'/SVG023-025.zip', ...files])
+execFileSync('zip', ['-qj','-FS',out+'/SVG023-025.zip', ...files.map(f => out + '/' + f)])
 writeFileSync(out+'/index.html',readFileSync('index.html','utf8')
   .replace('/* DATA */',JSON.stringify({files,...timing})))

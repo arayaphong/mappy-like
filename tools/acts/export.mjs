@@ -2,7 +2,7 @@
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
-import {exportGLB} from './rig.mjs'
+import {exportGLB} from '../../assets/models/shared/rig.mjs'
 
 export async function exportActor(name,model,clips,steps,prepareDefold){
   process.chdir(fileURLToPath(new URL('../..',import.meta.url)))

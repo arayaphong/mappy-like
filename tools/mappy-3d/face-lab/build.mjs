@@ -1,10 +1,10 @@
 // Run from the repository root. Export only the alternatives, never the game asset.
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
-import {model} from '../model.mjs'
-import {clips} from '../motion.mjs'
-import {exportGLB} from '../../meowky-3d/rig.mjs'
-import {proposal} from './proposals.mjs'
+import {model} from '../../../assets/models/mappy/model.mjs'
+import {clips} from '../../../assets/models/mappy/motion.mjs'
+import {exportGLB} from '../../../assets/models/shared/rig.mjs'
+import {proposal} from '../../../assets/models/mappy/proposals.mjs'
 
 const out='build/mappy-faces'
 mkdirSync(out,{recursive:true})

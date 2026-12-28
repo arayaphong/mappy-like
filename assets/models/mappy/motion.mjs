@@ -1,5 +1,5 @@
-import {vec} from '../meowky-3d/sculpture.mjs'
-import {bakeClips} from '../meowky-3d/rig.mjs'
+import {vec} from '../shared/sculpture.mjs'
+import {bakeClips} from '../shared/rig.mjs'
 import {seatedMotion} from './seated.mjs'
 import {mappySteps,deathBeats} from './timing.mjs'
 

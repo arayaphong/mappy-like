@@ -298,7 +298,7 @@ divergences:
     date: 2026-12-24
     title: ใช้ SVG สำหรับโครงสร้างคฤหาสน์และด่านโบนัส
     why: สร้างภาพจาก SVG 23 รายการในขั้นตอนบิลด์ รวมฐานอิฐลายใหม่ทั้งสองฉาก
-    files: [tools/house-svg/build.mjs, tools/defold/sync-assets.py]
+    files: [assets/svg/house.mjs, tools/house-svg/build.mjs, tools/defold/sync-assets.py]
     test: tests/check_defold_house.py
     still:
       - bonus-1695
@@ -339,7 +339,7 @@ divergences:
     date: 2026-12-24
     title: กระเบื้องปลายโค้งแบบ A บนหลังคาทุกสีและทรง
     why: เรียงกระเบื้องขนาด 12×8 สลับครึ่งแผ่นตามภาพที่เลือก ทั้งในเกม หน้าเริ่ม และหน้าคะแนน
-    files: [tools/house-svg/build.mjs]
+    files: [assets/svg/house.mjs, tools/house-svg/build.mjs]
     test: tests/check_defold_house.py
     still:
       - demo-3400
@@ -446,7 +446,7 @@ divergences:
     date: 2026-12-24
     title: สิ่งของสะสม SVG013–017
     why: ใช้ภาพวาดที่อนุมัติทั้งห้าชิ้นในแอตลาสโดยคงลำดับและขนาด 16×16 ของแต่ละเฟรม
-    files: [tools/house-svg/items, tools/house-svg/build.mjs, tools/defold/sync-assets.py]
+    files: [assets/svg/items, tools/house-svg/build.mjs, tools/defold/sync-assets.py]
     test: tests/check_defold_house.py
     still:
       - demo-3400
@@ -569,7 +569,7 @@ divergences:
     date: 2026-12-25
     title: โลโก้ MAPPY นีออนแบบ A พร้อมแสงฟุ้ง
     why: ใช้ตัวอักษรการ์ตูนสีรุ้งและขอบไฟสีน้ำเงินที่เลือกจากเว็บตัวอย่างแทนป้ายสามมิติและเงาทอด
-    files: [tools/logo-neon/art.mjs, tools/house-svg/build.mjs, tools/defold/sync-assets.py, defold/main/drawlist_renderer.lua, defold/render/mappy.render_script, defold/mappy/scenes/starring_scene.lua]
+    files: [assets/svg/neon.mjs, tools/house-svg/build.mjs, tools/defold/sync-assets.py, defold/main/drawlist_renderer.lua, defold/render/mappy.render_script, defold/mappy/scenes/starring_scene.lua]
     still:
       - title-sign-454
       - title-starring-600
@@ -607,7 +607,7 @@ divergences:
     title: ใช้ SVG019–022 ในเกม พร้อมหน้าโกโร่ A5b และป้าย 1,000 คะแนน
     why: ใช้ลูกโป่ง ระฆัง และคลื่น Power Door ตามแบบเคลื่อนไหวที่เลือกในแกลเลอรี โดยคงจังหวะการเล่นและการชน
     files:
-      - tools/msvg/
+      - assets/msvg/
       - tools/defold/motion_svg.py
       - tools/house-svg/render-motion.mjs
       - tools/defold/sync-assets.py
@@ -640,7 +640,7 @@ divergences:
     title: ใช้ SVG023–025 สำหรับคะแนนของสะสม ตัวคูณ และคะแนน Power Door
     why: เปลี่ยนป้ายคะแนนเป็นตัวเลขโค้งมนตามแบบที่เลือก โดยรักษาตำแหน่ง การต่อเลข และจังหวะสีเดิม
     files:
-      - tools/house-svg/scores/
+      - assets/svg/scores/
       - tools/house-svg/build.mjs
       - tools/defold/sync-assets.py
     still:
@@ -664,7 +664,7 @@ divergences:
     title: ใช้ไอคอน SVG026–030 แบบ B บนแถบสถานะ เมนูพัก และคำใบ้ด่านโบนัส
     why: ใช้แบบที่เลือกทั้งห้าภาพ โดยคงขนาดเดิมและตำแหน่งที่ Lua จัดวาง
     files:
-      - tools/house-svg/hud/
+      - assets/svg/hud/
       - tools/house-svg/build.mjs
       - tools/defold/sync-assets.py
     still:
@@ -710,8 +710,8 @@ divergences:
     title: ใช้ SVG032 แบบ A สำหรับ GAME OVER ในเดโมและ SVG033 แบบ B สำหรับ HURRY
     why: ใช้ป้ายที่เจ้าของเลือกโดยคงตำแหน่ง ขนาด และจังหวะของเกม
     files:
-      - tools/house-svg/signs/SVG032-A.svg
-      - tools/house-svg/signs/SVG033-B.svg
+      - assets/svg/signs/SVG032-A.svg
+      - assets/svg/signs/SVG033-B.svg
       - tools/house-svg/build.mjs
       - tools/defold/sync-assets.py
     still:
@@ -828,9 +828,9 @@ divergences:
     why: ให้โกโร่เดินด้านข้างสับเท้าสั้นและเปิดอุ้งเท้าแบบที่เจ้าของเลือก คงการชนและเวลาของเกม
     files:
       - tools/goro-3d/build.mjs
-      - tools/goro-3d/model.mjs
-      - tools/goro-3d/sign.mjs
-      - tools/meowky-3d/export.mjs
+      - assets/models/goro/model.mjs
+      - assets/models/goro/sign.mjs
+      - tools/acts/export.mjs
       - tools/defold/sync-assets.py
       - defold/mappy/core/draw_commands.lua
       - defold/mappy/world/cat_actor.lua
@@ -898,8 +898,8 @@ divergences:
     title: โกโร่กางแขนทรงตัวขณะก้าวข้างและใช้หางแดงปลายมน
     why: ใช้ท่าเดินหกจังหวะที่เจ้าของเลือก เห็นอุ้งมือขณะสลับเท้า และใช้หางฟูผิวเรียบสีเดียวกับตัว
     files:
-      - tools/goro-3d/model.mjs
-      - tools/goro-3d/motion.mjs
+      - assets/models/goro/model.mjs
+      - assets/models/goro/motion.mjs
     still:
       - demo-3400
       - demo-3800
@@ -924,7 +924,7 @@ divergences:
     title: หันหลังมือโกโร่เข้าหาจอเมื่อโดนประตูชน
     why: ท่า G05 หันหลังให้ผู้เล่น อุ้งมือทั้งสองข้างจึงต้องหันไปทางเดียวกับหน้าอก
     files:
-      - tools/goro-3d/motion.mjs
+      - assets/models/goro/motion.mjs
     still:
       - door-closing-1407
       - goro-door-1607
@@ -936,7 +936,7 @@ divergences:
     title: หันฝ่าเท้าหลังโกโร่ออกด้านนอกตอนกระโดด
     why: ท่า G04 ขาหลังเหยียดเฉียงไปด้านหลัง ให้ฝ่าเท้าหลังหันตามแนวขาและคงมุมเท้าหน้าเดิม
     files:
-      - tools/goro-3d/motion.mjs
+      - assets/models/goro/motion.mjs
     still:
       - title-starring-1100
       - title-sign-972
@@ -968,7 +968,7 @@ divergences:
     why: ใช้ท่าเดิน ลอยตัว กระโดดออกข้าง และโดนกระแทกชุดที่เจ้าของเลือก คงจังหวะการเล่นและการชนเดิม
     files:
       - tools/meowky-3d/build.mjs
-      - tools/meowky-3d/export.mjs
+      - tools/acts/export.mjs
       - tools/defold/sync-assets.py
       - defold/mappy/core/draw_commands.lua
       - defold/mappy/scenes/starring_scene.lua
@@ -1041,7 +1041,7 @@ divergences:
     files:
       - tools/gosenzo-3d/build.mjs
       - tools/house-svg/build.mjs
-      - tools/house-svg/signs/goro-score.svg
+      - assets/svg/signs/goro-score.svg
       - tools/defold/sync-assets.py
       - defold/mappy/core/draw_commands.lua
       - defold/mappy/world/gosenzo_actor.lua
@@ -1118,9 +1118,9 @@ divergences:
     title: ใช้เหมียวกี้แบบ A ทั้งสี่ท่าจาก Act Lab ในเกม
     why: ลดรายละเอียดใบหน้าให้อ่านง่ายที่ขนาดตัวละครจริง ปรับท่านอนหงายให้เห็นเท้าสองข้างต่างระดับและหางวางแนบพื้น
     files:
-      - tools/meowky-3d/model.mjs
-      - tools/meowky-3d/face-a.mjs
-      - tools/meowky-3d/motion.mjs
+      - assets/models/meowky/model.mjs
+      - assets/models/meowky/face-a.mjs
+      - assets/models/meowky/motion.mjs
       - tools/meowky-3d/check.mjs
       - tests/check_defold_screen.py
       - tests/check_defold_density.py
@@ -1182,7 +1182,7 @@ divergences:
     title: รักษาขนาดเหมียวกี้แบบ A ตลอดท่านอนหงาย MK04
     why: คงขนาดหัว มือ เท้า และความยาวหางเท่าท่าปกติ ปรับมุมข้อต่อให้วางราบในกรอบเดิมโดยไม่ย่อโมเดล
     files:
-      - tools/meowky-3d/motion.mjs
+      - assets/models/meowky/motion.mjs
       - tools/meowky-3d/check.mjs
       - tests/check_defold_screen.py
     still:
@@ -1212,8 +1212,8 @@ divergences:
     title: ให้เท้าเหมียวกี้แตะพื้นตลอดท่าเดิน MK01
     why: ขณะเดินมีช่องว่างใต้เท้าทั้งสองข้าง 1–3 พิกเซลที่ 4× จึงจัดข้อเท้าให้เท้าข้างที่รับน้ำหนักวางราบและอีกข้างยกก้าวได้
     files:
-      - tools/meowky-3d/model.mjs
-      - tools/meowky-3d/motion.mjs
+      - assets/models/meowky/model.mjs
+      - assets/models/meowky/motion.mjs
       - tools/meowky-3d/build.mjs
       - tools/meowky-3d/check.mjs
       - tests/check_defold_screen.py
@@ -1334,10 +1334,10 @@ divergences:
     files:
       - defold/main/drawlist_renderer.lua
       - tools/mappy-3d/build.mjs
-      - tools/mappy-3d/face-lab/proposals.mjs
-      - tools/mappy-3d/motion.mjs
-      - tools/mappy-3d/seated.mjs
-      - tools/mappy-3d/timing.mjs
+      - assets/models/mappy/proposals.mjs
+      - assets/models/mappy/motion.mjs
+      - assets/models/mappy/seated.mjs
+      - assets/models/mappy/timing.mjs
       - tests/defold_drawlist_check.lua
       - tests/check_defold_density.py
     still:

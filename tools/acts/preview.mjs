@@ -4,8 +4,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import {buildSync} from 'esbuild'
-import {mappySteps} from '../mappy-3d/timing.mjs'
-import {goroSteps} from '../goro-3d/timing.mjs'
+import {mappySteps} from '../../assets/models/mappy/timing.mjs'
+import {goroSteps} from '../../assets/models/goro/timing.mjs'
 
 process.chdir(fileURLToPath(new URL('../..', import.meta.url)))
 const read = file => readFileSync('tools/acts/' + file, 'utf8')
@@ -54,7 +54,7 @@ const characters = [
   ['Mappy', 20, 7, 'M'], ['Goro', 13, 8, 'G'], ['Meowky', 11, 7, 'MK'], ['Gosenzo', 8, 0, 'GS']
 ].map(([name, count, portrait, prefix]) => {
   const key = name.toLowerCase()
-  const png = readFileSync('assets/sprites/' + key + '.png')
+  const png = readFileSync('assets/local/reference/sprites/' + key + '.png')
   assert(png.readUInt32BE(16) === count * 16 && png.readUInt32BE(20) === 16, 'Check ' + key)
   const entries = library[key]
   assert(entries.length > 0 && entries.length === clips[key].length, 'Check pose count for '+name)
@@ -78,7 +78,7 @@ for (const c of characters) {
 const renderers = buildSync({
   entryPoints:['tools/acts/models.js'], bundle:true, write:false,
   format:'iife', globalName:'ActModels', minify:true, target:'es2020',
-  banner:{js:'/*!\n'+read('../meowky-3d/node_modules/three/LICENSE')+'*/'}
+  banner:{js:'/*!\n'+read('../../node_modules/three/LICENSE')+'*/'}
 })
 const html = read('index.html')
   .replace('/* MODELS */', () => renderers.outputFiles[0].text)

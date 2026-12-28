@@ -8,14 +8,15 @@ process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 const out = '../../build/web-preview'
 mkdirSync(out, { recursive: true })
 const uri = (mime, buffer) => 'data:image/' + mime + ';base64,' + buffer.toString('base64')
-const sheet = readFileSync('../../assets/sprites/items.png')
+const sheet = readFileSync('../../assets/local/reference/sprites/items.png')
 if (sheet.readUInt32BE(16) !== 80 || sheet.readUInt32BE(20) !== 16) throw Error('Expected 5 items at 16×16')
-const files = readdirSync('items').filter(f => f.endsWith('.svg')).sort()
+const items = '../../assets/svg/items/'
+const files = readdirSync(items).filter(f => f.endsWith('.svg')).sort()
 if (files.length !== 5) throw Error('Expected SVG013–017')
 const cards = files.map((file, i) => {
   const id = 'SVG0' + (13 + i)
   if (!file.startsWith(id + '-')) throw Error('Missing ' + id)
-  const source = readFileSync('items/' + file)
+  const source = readFileSync(items + file)
   const title = source.toString().match(/<title>(.+?)<\/title>/)[1]
   const raster = new Resvg(source).render()
   if (raster.width !== 16 || raster.height !== 16) throw Error(file)
@@ -34,4 +35,4 @@ const cards = files.map((file, i) => {
 })
 writeFileSync(out+'/items.html', readFileSync('items.html','utf8').replace('<!-- items -->',cards.join('\n')))
 const zip = out+'/items-svg.zip'
-execFileSync('zip',['-qj','-FS',zip,...files.map(f=>'items/'+f)])
+execFileSync('zip',['-qj','-FS',zip,...files.map(f=>items+f)])

@@ -41,8 +41,9 @@ def check_references(root, run, stub, references):
     assert not missing.exists() and not (root / "unused").exists()
 
     assets = root / "assets"
-    logo = assets / "ui/namco_logo.png"
-    reference = assets / "ui/mappy_logo.png"
+    logo = assets / "local/game/ui/namco_logo.png"
+    images = assets / "local/reference"
+    reference = images / "ui/mappy_logo.png"
     previous = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in assets.rglob("*") if p.is_file()}
     run("make", "check-reference-assets", error="make rip-reference-assets")
     run("python3", "tools/defold/sync-assets.py", "--boot-sprites", error="make rip-reference-assets")
@@ -67,7 +68,7 @@ if pathlib.Path("fail").exists():
     (root / "fail").unlink()
     run("make", "rip-reference-assets")
     run("make", "check-reference-assets")
-    assert {p.relative_to(assets).as_posix() for p in assets.rglob("*.png") if p != logo} == set(references)
+    assert {p.relative_to(images).as_posix() for p in images.rglob("*") if p.is_file()} == set(references)
     for path, state in previous.items():
         if path != reference:
             assert (path.read_bytes(), path.stat().st_mtime_ns) == state
@@ -76,7 +77,7 @@ if pathlib.Path("fail").exists():
     run("make", "check-assets")
     reference.unlink()
     run("make", "check-reference-assets", error="ui/mappy_logo.png")
-    (assets / "sprites/mappy.png").write_bytes(b"invalid PNG")
+    (images / "sprites/mappy.png").write_bytes(b"invalid PNG")
     run("python3", "tools/defold/sync-assets.py", "--boot-sprites", error="make rip-reference-assets")
     logo.unlink()
     run("make", "rip-reference-assets")
@@ -84,6 +85,32 @@ if pathlib.Path("fail").exists():
     run("make", "check-reference-assets")
     run("make", "check-assets", error="ui/namco_logo.png")
     print("ok: 47 reference PNGs checked independently, failed batch leaves the installed set intact")
+
+
+def check_migration(root, run):
+    assets = root / "assets"
+    game = assets / "local/game"
+    refs = assets / "local/reference"
+    # A mixed checkout can have only a few of the old files left.
+    (assets / "ui").mkdir()
+    (assets / "audio").mkdir()
+    old_logo = assets / "ui/namco_logo.png"
+    old_ref = assets / "ui/mappy_logo.png"
+    (game / "ui/namco_logo.png").rename(old_logo)
+    (refs / "ui/mappy_logo.png").rename(old_ref)
+    original = old_ref.read_bytes()
+    duplicate = assets / "audio/test0.wav"
+    duplicate.write_bytes(b"do not overwrite the installed file")
+    Image.new("RGBA", (1, 1), "blue").save(old_ref)
+    run("make", "migrate-assets", error="Cannot migrate unverified file")
+    assert old_logo.is_file() and old_ref.is_file()
+    old_ref.write_bytes(original)
+    run("make", "migrate-assets")
+    run("make", "migrate-assets")
+    assert not old_logo.exists() and not old_ref.exists()
+    assert duplicate.read_bytes() == b"do not overwrite the installed file"
+    run("make", "check-assets", "check-reference-assets")
+    print("ok: verified legacy media moved offline without overwriting newer files")
 
 
 def main():
@@ -153,7 +180,8 @@ Image.new("RGBA", (1, 1)).save(out / "ui/namco_logo.png")
         sound = root / "tools/sound-cut.py"
         sound.write_text("raise SystemExit(2)")
         run("make", "rip-assets", error="sound-cut.py")
-        logo = assets / "ui/namco_logo.png"
+        game = assets / "local/game"
+        logo = game / "ui/namco_logo.png"
         assert not logo.exists()
         assert not list(assets.glob(".rip-*"))
         sound.write_text(stub + """
@@ -169,7 +197,8 @@ for i in range(21):
         assert list(assets.rglob("*.png")) == [logo]
         assert len(list(assets.rglob("*.wav"))) == 21
         run("make", "check-assets")
-        reference = assets / "ui/mappy_logo.png"
+        reference = assets / "local/reference/ui/mappy_logo.png"
+        reference.parent.mkdir(parents=True)
         reference.write_bytes(b"unrelated")
         run("make", "rip-assets")
         assert reference.read_bytes() == b"unrelated"
@@ -182,17 +211,18 @@ for i in range(21):
         assert logo.read_bytes() == original
         check_references(root, run, stub, references)
         logo.write_bytes(original)
-        (assets / "audio/test0.wav").write_bytes(b"broken")
+        (root / "mappy.zip").unlink()
+        binary.unlink()
+        check_migration(root, run)
+        (game / "audio/test0.wav").write_bytes(b"broken")
         run("make", "check-assets", error="audio/test0.wav")
-        (assets / "audio/test0.wav").unlink()
+        (game / "audio/test0.wav").unlink()
         run("python3", "tools/defold/sync-assets.py", error="audio/test0.wav")
         assert not (root / "defold/generated").exists()
         data.write_bytes(b"broken")
         run("make", "check-assets", error="Restore assets/data/demo.tsv")
         font.write_bytes(b"broken")
         run("make", "check-assets", error="Restore assets/fonts/mappy.ttf")
-        (root / "mappy.zip").unlink()
-        binary.unlink()
         run("make", "check-reference-assets")
     print("ok: NAMCO + 21 sounds, missing or corrupt inputs rejected, font, TSV and references preserved")
 

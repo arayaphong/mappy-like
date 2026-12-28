@@ -1,6 +1,6 @@
 // Coordinates in sprite units. The eyes, cheeks and bib follow curved surfaces
 // so their silhouettes hold up when the viewer turns the model.
-import {sculpture,vec} from '../meowky-3d/sculpture.mjs'
+import {sculpture,vec} from '../shared/sculpture.mjs'
 import {sculptSign} from './sign.mjs'
 import {eyeA,sculptEye} from './eyes.mjs'
 

@@ -6,7 +6,7 @@
     python3 tools/asset-rip.py              extract all reference files and check digests
     python3 tools/asset-rip.py --update     extract and record digests in tests/masters/assets.sha256
 
-The full reference set is written to grouped folders in `assets/` (the tracked Mappy Arcade font is independent of this tool):
+The full reference set is written to `build/rom-archive/` by default (the tracked Mappy Arcade font is independent of this tool):
   sprites/mappy.png          320 x 16 RGBA full Mappy animation sheet (20 frames of 16x16)
   sprites/microwave.png      48 x 32 RGBA microwave wave ($32 over $33) in its 3 colours
   sprites/goro.png           208 x 16 RGBA full Goro (boss cat) sheet (13 frames of 16x16, 10-12 the item bonus)
@@ -73,10 +73,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "lib"))
 
 from master import MASTERS, Master, MasterError, mame_revision  # noqa: E402
-from runtime_assets import NAMCO_LOGO  # noqa: E402
+from runtime_assets import GAME, REFERENCE, NAMCO_LOGO  # noqa: E402
 
 MAME = ROOT / "tools" / "mame" / "run"
-ASSETS_DIR = ROOT / "assets"
+ARCHIVE = ROOT / "build/rom-archive"
 TMP_DIR = ROOT / "tmp"
 DIGESTS_PATH = MASTERS / "assets.sha256"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -1331,7 +1331,7 @@ def load_recorded_digests(path):
 
 def write_recorded_digests(path, mame_rev, digests):
     lines = [
-        "# SHA-256 digests of active runtime assets generated in assets/.\n",
+        "# SHA-256 digests of the complete reference set, relative to the output directory.\n",
         "# A PNG is digested by its decoded pixels (b\"rgba8 WxH\\n\" + RGBA rows), not its\n",
         "# file bytes, so the digest does not depend on the zlib that compressed it;\n",
         "# other files by their bytes. See asset_digest() in tools/asset-rip.py.\n",
@@ -1638,12 +1638,14 @@ def main():
     action.add_argument("--update", action="store_true",
                         help="record generated SHA-256 digests in tests/masters/assets.sha256")
     parser.add_argument("--rom-path", type=Path, default=ROOT)
-    parser.add_argument("--out-dir", type=Path, default=ASSETS_DIR)
+    parser.add_argument("--out-dir", type=Path, help="directory for the selected files")
     parser.add_argument("--tmp-dir", type=Path, default=TMP_DIR)
     parser.add_argument("--mame", type=Path, default=MAME)
     parser.add_argument("--digests", type=Path, default=DIGESTS_PATH)
     parser.add_argument("--masters", type=Path, default=MASTERS, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.out_dir is None:
+        args.out_dir = GAME if args.namco_only else REFERENCE if args.references_only else ARCHIVE
 
     try:
         mame_rev = mame_revision()

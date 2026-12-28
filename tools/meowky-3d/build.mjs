@@ -1,8 +1,8 @@
 import {mkdirSync,readFileSync,writeFileSync,copyFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
-import {exportActor} from './export.mjs'
-import {model} from './model.mjs'
-import {clips} from './motion.mjs'
+import {exportActor} from '../acts/export.mjs'
+import {model} from '../../assets/models/meowky/model.mjs'
+import {clips} from '../../assets/models/meowky/motion.mjs'
 
 function prepareDefold(animations){
   // Align MK01 to Bob's 30 Hz import samples. The game still uses its
@@ -22,10 +22,10 @@ const preview=await exportActor('meowky',model,clips,ticks,prepareDefold)
 if(preview){
   const {out,stepMs,sequence:meowky}=preview
   const dir=fileURLToPath(new URL('./',import.meta.url))
-  const sprite='data:image/png;base64,'+readFileSync('assets/sprites/meowky.png').toString('base64')
+  const sprite='data:image/png;base64,'+readFileSync('assets/local/reference/sprites/meowky.png').toString('base64')
   mkdirSync(out+'utils',{recursive:true})
   mkdirSync(out+'loaders',{recursive:true})
-  const three=dir+'node_modules/three/'
+  const three=dir+'../../node_modules/three/'
   for(const file of ['loaders/GLTFLoader.js','utils/BufferGeometryUtils.js'])
     copyFileSync(three+'examples/jsm/'+file,out+file)
   copyFileSync(three+'build/three.module.min.js',out+'three.module.min.js')

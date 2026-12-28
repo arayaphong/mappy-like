@@ -31,6 +31,7 @@ REQUIRED = {
     "/mappy/scenes/demo_rounds.luac", "/mappy/scenes/demo_controls.luac",
     "/mappy/scenes/demo_goal.luac", "/mappy/scenes/demo_routes.luac", "/mappy/scenes/demo_flight.luac",
     "/mappy/scenes/demo_danger.luac", "/mappy/scenes/demo_doors.luac",
+    "/mappy/scenes/demo_tactics.luac",
 }
 
 

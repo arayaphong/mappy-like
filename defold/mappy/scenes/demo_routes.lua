@@ -89,6 +89,19 @@ local function walk(self, from, dir, target)
 	end
 end
 
+function Routes:cross_trap(world, segment, dir, trap)
+	self.world, self.probe = world, self.probe or World.new()
+	local p = world:mappy()
+	local leg, actor = walk(self, { segment = segment, wx = p:wx(), right = p:facing_right() }, dir)
+	if not leg then return false end
+	for i, original in ipairs(world:trap_floors()) do
+		if original == trap and self.probe:trap_floors()[i]:state() == "open" then
+			return #flight.exits(world, actor) > 0
+		end
+	end
+	return false
+end
+
 -- Each side of a segment has a distinct landing position. Keeping only
 -- the fastest arrival per floor would discard short onward connections.
 local function offer(self, parent, walk_leg, exits)

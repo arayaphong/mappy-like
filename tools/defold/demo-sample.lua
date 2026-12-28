@@ -17,6 +17,13 @@ local function sample(session, seed, visit)
 		knocks = knocks + count
 		award(self, count)
 	end
+	local drops, bell_hits, opened, trapped, falls = 0, 0, 0, 0, 0
+	local previous = {}
+	local function entered(actor, state)
+		local changed = previous[actor] ~= state
+		previous[actor] = state
+		return changed
+	end
 	local carried, hit, active_wave = {}, false, false
 	local active, hurry, result = 0, 0, nil
 	-- This diagnostic limit never ends an in-game demo or counts a stall as a loss.
@@ -26,18 +33,30 @@ local function sample(session, seed, visit)
 		if not session:demo_scene() then
 			assert(session.attract_:current_scene_name() == "top5" and result)
 			local items = world:items()
-			print(("%d,%d,%d,%s,%.4f,%d,%d,%d,%d,%d,%d,%d,%d"):format(seed, visit, round, result,
+			print(("%d,%d,%d,%s,%.4f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"):format(seed, visit, round, result,
 				active * dt, #items:items() - items:remaining_count(), items:completed_pairs(), hurry, step,
-				knocks, waves, swept, self_hits))
+				knocks, waves, swept, self_hits, drops, bell_hits, opened, trapped, falls))
 			return
 		end
-		local now = world:mappy():state() == "door_knockback"
+		for _, bell in ipairs(world:bells()) do
+			if entered(bell, bell:state()) and bell:state() == "falling" then drops = drops + 1 end
+		end
+		for _, trap in ipairs(world:trap_floors()) do
+			if entered(trap, trap:state()) and trap:state() == "open" then opened = opened + 1 end
+		end
+		local player = world:mappy()
+		if entered(player, player:state()) and player:state() == "trap_fall" then falls = falls + 1 end
+		local now = player:state() == "door_knockback"
 		if now and not hit then self_hits = self_hits + 1 end
 		hit = now
 		local beam = world:microwave():is_active()
 		if beam and not active_wave then waves = waves + 1 end
 		active_wave = beam
 		for _, cat in ipairs(world:cats()) do
+			if entered(cat, cat:state()) then
+				if cat:state() == "bell_stunned" then bell_hits = bell_hits + 1 end
+				if cat:state() == "trap_fall" then trapped = trapped + 1 end
+			end
 			local on_wave = cat:is_wave_carried()
 			if on_wave and not carried[cat] then swept = swept + 1 end
 			carried[cat] = on_wave
@@ -51,7 +70,7 @@ local function sample(session, seed, visit)
 	error(("stalled demo at seed %d visit %d round %d"):format(seed, visit, round))
 end
 
-print("seed,visit,round,result,active_sec,items,pairs,hurry,top5_step,door_bonus_hits,waves,swept,self_hits")
+print("seed,visit,round,result,active_sec,items,pairs,hurry,top5_step,door_bonus_hits,waves,swept,self_hits,bell_drops,bell_hits,traps_opened,cats_dropped,player_dropped")
 for seed = 0, 19 do
 	local session = Session.new()
 	assert(session:init(nil, false, seed))

@@ -1568,3 +1568,31 @@ divergences:
       เทียบ D089 ในสำเนาแยก เหตุผลที่กดเปลี่ยนจาก open เป็น power
       ที่จังหวะ 3901 ใน idle และ 8525 ใน scores-stay ของ D002
       ภาพอ้างอิงตรงกับ D089 ทั้ง 86 ภาพ
+
+  - id: D091
+    date: 2026-12-28
+    title: เดโมเลือกเก็บของเป็นคู่ แตะระฆังและล่อแมวผ่านพื้นกับดัก
+    why: >-
+      แมพปี้ให้น้ำหนักของคู่เมื่อทางปลอดภัย ปล่อยระฆังเมื่อมีแมวในปล่อง
+      และตรวจทางออกก่อนวิ่งข้ามกับดักเมื่อถูกไล่ตาม
+    files:
+      - defold/mappy/scenes/demo_controls.lua
+      - defold/mappy/scenes/demo_goal.lua
+      - defold/mappy/scenes/demo_routes.lua
+      - defold/mappy/scenes/demo_tactics.lua
+      - tests/defold_demo_tactics_check.lua
+      - tools/defold/still-diff.py
+    intent:
+      - {case: idle, from_step: 3411}
+    still:
+      - demo-3526
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - demo-4700
+    test: tests/defold_demo_tactics_check.lua
+    other: >-
+      เทียบ D090 ในสำเนาแยก เริ่มเลือกแตะระฆังใน idle จังหวะ 3411
+      และ scores-stay ของ D002 จังหวะ 8035
+      ใช้ seed 14 เฉพาะภาพ demo-4700 เพื่อจับจังหวะตายในด่าน 8 หลังเดโมหลักผ่านด่าน

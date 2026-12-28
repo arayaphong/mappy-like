@@ -208,7 +208,7 @@ tools/defold/bundle.sh arm64-android  # APK ของ Android: build/defold-bund
 
 รัน `luajit tests/defold_mappy_shaft_check.lua` จากรากโปรเจกต์เพื่อตรวจตำแหน่ง เวลา และผลการคาดการณ์ทั้งสองทิศ เทสนี้รวมอยู่ใน `make test-defold` ตัวตรวจการเปลี่ยนสถานะอ่านโมดูลนี้ผ่าน `state_modules` ใน `transitions.yaml`
 
-## เส้นทาง เป้าหมาย การหลบศัตรูและประตูในแมนชั่น (D087–D090)
+## เส้นทาง เป้าหมาย การหลบศัตรูและกลไกในแมนชั่น (D087–D091)
 
 [ตัวควบคุม](mappy/scenes/demo_controls.lua) ใช้ [ตัวหาเส้นทาง](mappy/scenes/demo_routes.lua) ร่วมกับ [ตัวเลือกเป้าหมาย](mappy/scenes/demo_goal.lua) ตั้งแต่ D088 ระหว่างเข้าเดโมจะทยอยสำรวจทางจากจุดเกิดครั้งละไม่เกินสองจุดลงต่อการอัปเดต เมื่อเริ่มเดินจริงจะอ่านตำแหน่งใหม่และนำทางที่เตรียมไว้มาใช้ซ้ำ เก็บการเดินช่วงสุดท้ายจากจุดลงไปยังของแต่ละชิ้นแยกจากการเดินที่เริ่มจากตำแหน่งปัจจุบัน
 
@@ -224,6 +224,8 @@ local path = routes:to(item.def.wx, item.def.uy, item)
 D089 ใช้ [demo_danger.lua](mappy/scenes/demo_danger.lua) คำนวณเวลาพบศัตรูล่วงหน้าบนพื้นและที่จุดลง ประเมินทางถอยและการยืนรอจากตำแหน่งจริง รวมถึงแมวที่กำลังฟื้นหลังถูกกระแทกหรือเด้งมาใกล้จุดลง ระหว่างขึ้นปล่องยังตรวจช่องออกทุกจังหวะ รัน `luajit tests/defold_demo_danger_check.lua` เพื่อตรวจการหลบ การถูกจับเมื่อจนมุม HURRY และโกเซ็นโซ่ ดู [ผลเทียบ D088–D089](../docs/defold-demo-ai.md#d089-results)
 
 D090 ใช้ [demo_doors.lua](mappy/scenes/demo_doors.lua) เลือกบานด้วยกฎของเกม ลองสวิงบนสำเนาก่อนกดจริง และประเมินกลุ่มแมวที่เดินเข้าแนวคลื่น รัน `luajit tests/defold_demo_doors_check.lua` เพื่อตรวจสองทิศและการผ่านด่านขณะคลื่นทำงาน ดู [ผลเทียบ D089–D090](../docs/defold-demo-ai.md#d090-results)
+
+D091 ใช้ [demo_tactics.lua](mappy/scenes/demo_tactics.lua) เพื่อประเมินทางไปเก็บคู่ที่กะพริบ จังหวะแตะระฆัง และทางหนีหลังล่อแมวผ่านพื้นกับดัก รัน `luajit tests/defold_demo_tactics_check.lua` ดู [ผลเทียบ D090–D091](../docs/defold-demo-ai.md#d091-results)
 
 รัน `luajit tests/defold_demo_routes_check.lua` เพื่อเทียบเวลาและตำแหน่งกับการส่งปุ่มให้เกมจริง และ `luajit tests/defold_demo_goal_check.lua` เพื่อตรวจการเลือกของ การเลิกใช้ทางเดิม และการเก็บครบ 10 ชิ้นในแต่ละด่านโดยไม่มีแมว ทั้งสองคำสั่งอยู่ใน `make test-defold` ดูวิธีวัดผลเมื่อมีแมวใน [แผนเดโม](../docs/defold-demo-ai.md#d088-results)
 

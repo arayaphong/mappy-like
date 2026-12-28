@@ -1,5 +1,6 @@
 -- Pick a reachable collectible at a decision point, not on every input.
 -- Costs are in seconds. Keep the old goal when travel times are close.
+local tactics = require "mappy.scenes.demo_tactics"
 local dt = require("mappy.core.constants").kSimStepSec
 local Goal = {}
 Goal.__index = Goal
@@ -23,7 +24,7 @@ function Goal.new()
 	return setmetatable({ visits = {} }, Goal)
 end
 
-local function choose(self, world, routes, avoid_dir)
+local function choose(self, world, routes, segment, avoid_dir)
 	routes:search(world, avoid_dir)
 	local target, first, best
 	-- Immediately after a pickup, prefer continuing along the corridor.
@@ -35,6 +36,10 @@ local function choose(self, world, routes, avoid_dir)
 			local path = routes:to(d.wx, d.uy, item)
 			if path then
 				local cost = path.duration_sec
+				if d.pair_id == world:items():active_blink_pair() and tactics.safe_pair(world, segment, path, item) then
+					-- Preserve momentum immediately after a pickup.
+					cost = cost - (path.legs[1].walk.dir == reverse and 0.25 or 0.75)
+				end
 				if path.legs[1].walk.dir == reverse then cost = cost + 1.0 end
 				if self.remaining > 1 then cost = cost + exit_cost(routes, world, path, d.wx) end
 				if self.target == item then cost = cost - 0.4 end
@@ -60,11 +65,11 @@ function Goal:plan(world, routes, segment, blocked)
 	end
 	local visits = self.visits[segment] or {}
 	self.visits[segment] = visits
-	local target, leg = choose(self, world, routes, blocked)
+	local target, leg = choose(self, world, routes, segment, blocked)
 	if leg and not blocked then
 		local dir = leg.walk.dir
 		if visits[dir] and visits[dir] >= 2 then
-			local other, detour = choose(self, world, routes, dir)
+			local other, detour = choose(self, world, routes, segment, dir)
 			if detour then target, leg = other, detour end
 			visits[dir] = nil
 		end

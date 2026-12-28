@@ -2,6 +2,7 @@
 local player_input = require("mappy.core.control_events").player_input
 local doors = require "mappy.scenes.demo_doors"
 local danger = require "mappy.scenes.demo_danger"
+local tactics = require "mappy.scenes.demo_tactics"
 local dt = require("mappy.core.constants").kSimStepSec
 local Goal = require "mappy.scenes.demo_goal"
 local Routes = require "mappy.scenes.demo_routes"
@@ -47,7 +48,8 @@ local function steer(self, world, routes, segment, x, dir, reason)
 	local front = danger.safe_time(world, segment, x, dir, 0)
 	local trapped = not self.retreat_ and danger.closing_in(world, routes, segment, x, dir)
 	if front < 0.32 or trapped then
-		local back = routes:ledge(segment, -dir) and danger.safe_time(world, segment, x, -dir, 0) or 0
+		local escape = routes:ledge(segment, -dir) and not tactics.open_ahead(world, segment, x, -dir)
+		local back = escape and danger.safe_time(world, segment, x, -dir, 0) or 0
 		local wait = danger.safe_time(world, segment, x, 0, 0)
 		if back == math.huge or back > math.max(wait, front) then
 			self.leg_ = nil
@@ -81,6 +83,16 @@ local function walk(self, world, player)
 	self.last_x_ = x
 	if self.retreat_ then return steer(self, world, routes, segment, x, self.retreat_, "retreat") end
 	self.avoid_ = nil
+	if self.trap_ and (blocked or self.trap_:state() ~= "armed") then
+		self.trap_, self.check_ = nil, nil
+	end
+	if #world:trap_floors() > 0 and not self.trap_ and not blocked and (not self.check_ or self.check_ == 0) then
+		self.lure_, self.trap_ = tactics.lure(world, routes, segment)
+	end
+	if self.trap_ then
+		self.leg_ = nil
+		return steer(self, world, routes, segment, x, self.lure_, "trap")
+	end
 	if self.retry_ and self.retry_ > 0 then
 		self.retry_ = self.retry_ - 1
 		return 0, "wait"
@@ -111,11 +123,18 @@ local function rise(self, world, player)
 	if player:rise_aim_dir() ~= 0 then return 0, "committed" end
 	if not self.exits_ then
 		self.exits_, self.elapsed_ = flight.exits(world, player), 0
+		self.bell_ = tactics.reachable_bell(world, player)
+		self.dropping_ = false
 	end
 	local elapsed = self.elapsed_
 	self.elapsed_ = elapsed + dt
 	local plan = self.leg_ and self.leg_.flight
 	local urgent = danger.shaft_risk(world, player, 0.35)
+	if not urgent and self.bell_ and #self.exits_ > 0 then
+		-- Commit for this rise. Gosenzo still overrides the detour.
+		self.dropping_ = self.dropping_ or tactics.drop_bell(world, player, self.bell_)
+		if self.dropping_ and self.bell_:state() == "hanging" then return 0, "bell" end
+	end
 	local best, distance, fallback, longest
 	for _, exit in ipairs(self.exits_) do
 		if exit.aim_sec and abs(exit.aim_sec - elapsed) < dt / 2 then
@@ -170,7 +189,7 @@ function Controls:current(world)
 		end
 		self.last_dir_ = input.move_x
 	else
-		self.retreat_, self.airborne_ = nil, true
+		self.retreat_, self.trap_, self.airborne_ = nil, nil, true
 		if p:state() ~= "trampoline_rise" then
 			self.exits_ = nil
 		else

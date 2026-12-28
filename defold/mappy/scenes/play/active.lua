@@ -1,4 +1,4 @@
--- Live controls, the scripted demo, HURRY and the first Gosenzo.
+-- Live controls, the demo controller, HURRY and the first Gosenzo.
 local constants = require "mappy.core.constants"
 local timing = require "mappy.scenes.play.timing"
 local kSimStepSec, kTimeEpsilon = constants.kSimStepSec, constants.kTimeEpsilon
@@ -98,21 +98,13 @@ function M.step_active_play(self, remaining)
 	if self.respawn_door_flash_pending_ and self.play_elapsed_sec_ + kTimeEpsilon < kRespawnDoorFlashSec then
 		step_dt = min(step_dt, kRespawnDoorFlashSec - self.play_elapsed_sec_)
 	end
-	local controls = input()
-	controls.move_x, controls.action_door = self.live_move_x_, self.door_pulse_pending_
-	self.door_pulse_pending_ = false
-	local demo_waiting = self.demo_ and self.demo_script_delay_sec_ > kTimeEpsilon
+	local controls
 	if self.demo_ then
-		if demo_waiting then
-			step_dt = min(step_dt, self.demo_script_delay_sec_)
-			controls = input()
-		else
-			local to_change = self.demo_player_:time_to_next_change()
-			if to_change > kTimeEpsilon then
-				step_dt = min(step_dt, to_change)
-			end
-			controls = self.demo_player_:current()
-		end
+		controls = self.demo_controls_:current(w)
+	else
+		controls = input()
+		controls.move_x, controls.action_door = self.live_move_x_, self.door_pulse_pending_
+		self.door_pulse_pending_ = false
 	end
 
 	if self.hurry_stage_ == 0 and self.hurry_timer_sec_ <= step_dt + kTimeEpsilon and not w:is_mappy_caught() then
@@ -120,13 +112,9 @@ function M.step_active_play(self, remaining)
 		w:door_timer():set_running(false)
 	end
 	w:step(step_dt, controls)
+	if self.demo_ then w:drain_rumble(nil) end
 	self.play_elapsed_sec_ = self.play_elapsed_sec_ + step_dt
 	remaining = remaining - step_dt
-	if demo_waiting then
-		self.demo_script_delay_sec_ = max(0.0, self.demo_script_delay_sec_ - step_dt)
-	elseif self.demo_ and not w:is_mappy_caught() then
-		self.demo_player_:advance(step_dt)
-	end
 	if self.respawn_mappy_stage_ == 1 then
 		w:mappy():spawn(383.0, 240.0, false, 0)
 		w:mappy():set_pose_override(0)

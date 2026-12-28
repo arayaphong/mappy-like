@@ -1,12 +1,12 @@
 -- PlayScene owns the world, the phase clock and the input and sound queues.
 -- Phase handlers consume part of the update and return the time left for the next phase.
 local constants = require "mappy.core.constants"
-local hud_lib = require "mappy.core.hud"
 local numeric = require "mappy.support.numeric"
 local mansion_layout = require "mappy.world.mansion_layout"
 local round_difficulty = require "mappy.world.round_difficulty"
 local MansionWorld = require "mappy.world.mansion_world"
-local demo_script = require "mappy.scenes.demo_script"
+local DemoControls = require "mappy.scenes.demo_controls"
+local DemoRounds = require "mappy.scenes.demo_rounds"
 local BonusRoundScene = require "mappy.scenes.bonus_round_scene"
 local timing = require "mappy.scenes.play.timing"
 local entry = require "mappy.scenes.play.entry"
@@ -102,10 +102,6 @@ function PlayScene.new(side_choices)
 	self.clear_parked_ = false
 	self.high_score_cutoff_ = 0x7FFFFFFF
 	self.demo_ = false
-	self.demo_script_ = demo_script.DemoScript.new()
-	self.demo_player_ = demo_script.DemoScriptPlayer.new()
-	self.demo_cat_script_ = nil
-	self.demo_script_delay_sec_ = 0.0
 	self.demo_game_over_shown_ = false
 	self.death_shock_step_ = 0
 	return self
@@ -117,9 +113,6 @@ function PlayScene:is_finished() return self.finished_ end
 function PlayScene:reset_timers() self.world_:reset_timers() end
 function PlayScene:advance_timers(dt_sec) self.world_:advance_timers(dt_sec) end
 function PlayScene:is_demo() return self.demo_ end
-function PlayScene:demo_cat_unused_decisions()
-	return self.demo_cat_script_ and self.demo_cat_script_:unused_decision_count() or 0
-end
 function PlayScene:high_score()
 	if self.phase_ == "bonus_round" then
 		return self.bonus_scene_:high_score()
@@ -145,7 +138,6 @@ end
 function PlayScene:start_new_game(high_score, start_round)
 	start_round = start_round or 1
 	local w = self.world_
-	w:set_demo_cat_script(nil)
 	reset_play_state(self)
 	self.demo_ = false
 	self.death_shock_step_ = timing.kDeathShockStep
@@ -175,37 +167,49 @@ function PlayScene:reset()
 	self:start_new_game(20000, self.start_round_)
 end
 
--- The attract demo uses its own player and cat scripts.
-function PlayScene:start_demo(script, cat_script)
-	self.demo_script_ = script
-	self.demo_cat_script_ = cat_script
-	self:restart_demo()
-	self.world_:set_demo_cat_script(self.demo_cat_script_)
+-- The sequence constructs scenes up front. Only reset on entry draws a round.
+function PlayScene.new_demo(seed)
+	local bag = DemoRounds.new(seed)
+	local self = PlayScene.new({ pop = function() return bag:cat_side() end })
+	self.demo_rounds_ = bag
+	self.demo_ = true
+	return self
 end
 
 function PlayScene:restart_demo()
 	local w = self.world_
 	w:reset_timers()
-	self:start_new_game(20000, 1)
-	self.demo_cat_script_:reset()
-	w:set_demo_cat_script(self.demo_cat_script_)
-	self.demo_ = true
+	reset_play_state(self)
+	local round = self.demo_rounds_:next_round()
+	self:setup_round_layout(round, 0, 20000, 0)
+	self.demo_controls_ = DemoControls.new()
 	self.death_shock_step_ = kDemoDeathShockStep
-	self.demo_player_:start(self.demo_script_)
-	self.demo_script_delay_sec_ = 0.0
 	self.demo_game_over_shown_ = false
-	self.story_entry_ = false
 	self:change_phase("demo_entry")
 
-	w:set_catch_grace(false)
+	w:set_trampoline_task(false)
 	w:set_entry_doorway_open(false)
 	w:camera():lock_at(232.0)
-	w:items():set_visible(true)
-	self:for_power_doors(function(door) door:set_closed_color_idx(3) end)
-	local hud = hud_lib.hud_state()
+	local hud = w:hud()
 	hud.score_enabled = false
-	hud.round_number = 1
-	w:set_hud(hud)
+	hud.show_lives = false
+end
+
+function PlayScene:demo_decision()
+	if self.phase_ ~= "active_play" or self.hurry_stage_ == 1 then return "wait" end
+	return self.demo_controls_.reason
+end
+
+function PlayScene:finish_demo()
+	self.finished_ = true
+	self.demo_controls_ = nil
+	self.live_move_x_, self.door_pulse_pending_ = 0, false
+	self.delayed_sfx_ = {}
+	local w = self.world_
+	w:door_timer():set_running(false)
+	w:drain_rumble(nil)
+	w:drain_sfx(nil)
+	w:queue_sfx("stop_all")
 end
 
 function PlayScene:for_power_doors(fn)

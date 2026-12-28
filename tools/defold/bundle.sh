@@ -7,7 +7,6 @@
 # arm64-android makes an APK for phones and tablets (64-bit ARM), signed with a debug key that bob
 # makes at the first run: good for trying the game, not for a store.
 # Each bundle goes to build/defold-bundle/PLATFORM/ (outside Git: it holds the game's assets).
-# The game's data files are inside the bundle (custom_resources), so it runs from any folder.
 # bob.jar carries the engine of every platform, so this needs no network, except that the Android
 # engine with the vibration extension is compiled by Defold's server the first time
 # (tools/defold/android-engine.sh).

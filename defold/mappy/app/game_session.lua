@@ -40,8 +40,8 @@ function GameSession.new(side_choices)
 end
 
 -- with_boot_scenes: see attract_sequence.lua. Returns true, or false and the error text.
-function GameSession:init(assets_dir, with_boot_scenes)
-	local ok, err = attract_sequence.build_attract_sequence(assets_dir, self.attract_, with_boot_scenes)
+function GameSession:init(assets_dir, with_boot_scenes, demo_seed)
+	local ok, err = attract_sequence.build_attract_sequence(assets_dir, self.attract_, with_boot_scenes, demo_seed)
 	if not ok then
 		return false, err
 	end
@@ -90,7 +90,13 @@ function GameSession:leave_game(rem_sec)
 	end
 end
 
+local function leave_demo(self)
+	local demo = self:demo_scene()
+	if demo then demo:finish_demo() end
+end
+
 function GameSession:reset()
+	leave_demo(self)
 	self.last_game_score_ = 0
 	self:push_attract_score()
 	self:sync_top5()
@@ -105,6 +111,7 @@ function GameSession:reset()
 end
 
 function GameSession:seek_scene(scene_name)
+	leave_demo(self)
 	self.pending_sfx_ = {}
 	if scene_name == "credit" then
 		self.mode_ = Mode.Credit
@@ -137,6 +144,7 @@ end
 function GameSession:skip_to_next_scene()
 	local mode = self.mode_
 	if mode == Mode.Attract then
+		leave_demo(self)
 		self.attract_:skip_to_next_scene()
 	elseif mode == Mode.Credit then
 		self.mode_ = Mode.StoryIntro
@@ -166,6 +174,7 @@ function GameSession:step(dt_sec, ev)
 	local mode = self.mode_
 	if mode == Mode.Attract then
 		if (ev.start1_pressed or ev.p1_door_pressed) and self:can_interrupt_attract() then
+			leave_demo(self)
 			self.credit_scene_:set_high_score(self.high_score_)
 			self.credit_scene_:enter_from_attract(self.last_game_score_)
 			self.mode_ = Mode.Credit
@@ -307,7 +316,7 @@ function GameSession:end_current_game()
 	self.mode_ = Mode.Credit
 end
 
-local function current_demo(self)
+function GameSession:demo_scene()
 	if self.mode_ ~= Mode.Attract then
 		return nil
 	end
@@ -316,20 +325,6 @@ local function current_demo(self)
 		return scene
 	end
 	return nil
-end
-
--- The attract demo's world while the demo plays, otherwise nil.
-function GameSession:demo_world()
-	local demo = current_demo(self)
-	return demo and demo:world() or nil
-end
-
-function GameSession:demo_cat_unused_decisions()
-	if self.mode_ ~= Mode.Attract then
-		return -1
-	end
-	local demo = current_demo(self)
-	return demo and demo:demo_cat_unused_decisions() or -1
 end
 
 function GameSession:high_score()

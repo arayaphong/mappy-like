@@ -199,8 +199,8 @@ end
 assert(rise and leap)
 
 -- The demo first holds a walking pose left over from the title, then spawns.
-s = Play.new()
-s:start_demo(require("mappy.scenes.demo_script").DemoScript.new(), require("mappy.world.demo_cat_script").new())
+s = Play.new_demo()
+s:reset()
 expect(s, 2, 6, true)
 for _ = 1, 104 do advance(s) end
 expect(s, 2, 0, true)

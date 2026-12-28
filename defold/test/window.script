@@ -42,7 +42,22 @@ local function init_still(self, args)
 	if not ok then
 		return fail(err)
 	end
-	for s = 0, step do
+	local start = 0
+	if args.still_after_demo_catch then
+		-- Test budget only. Never cap the demo in the game.
+		repeat
+			headless_runner.advance(ctx, start)
+			ctx.session:drain_sfx(nil)
+			start = start + 1
+			local demo = ctx.session:demo_scene()
+			if demo and demo:phase_name() == "caught_and_death" then break end
+			if start > 20000 or ctx.session:is_attract_cycle_finished() then
+				return fail("expected a catch in the seeded demo")
+			end
+		until false
+		step = start + step - 1
+	end
+	for s = start, step do
 		headless_runner.advance(ctx, s)
 		ctx.session:drain_sfx({})
 	end
@@ -64,7 +79,6 @@ function init(self)
 	local args, err = run_args.load()
 	if not args then return fail(err) end
 	self.args = args
-	if not args.assets then args.assets = game.bundled_assets() end
 	if args.still_step then
 		self.frames_drawn = 0
 		return init_still(self, args)

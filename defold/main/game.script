@@ -3,7 +3,7 @@ local game = require "main.game_loop"
 
 function init(self)
 	game.setup(self)
-	game.start(self, game.bundled_assets())
+	game.start(self)
 end
 
 function update(self, dt)

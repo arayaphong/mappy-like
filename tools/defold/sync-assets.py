@@ -14,8 +14,6 @@ local source directory), so this tool makes the derived files the Defold project
     defold/generated/audio.go        a game object with two sound components per sound: NAME
                                      (plays once) and NAME_loop (loops until stopped), for the
                                      game's "NAME" and "loop:NAME" commands (main/audio.lua)
-    defold/generated/data/*.tsv      copies of the data files of assets/data/ the game reads,
-                                     bundled through custom_resources in game.project
     defold/generated/icon/           the app icon, defold/icon/police_mouse.png on light blue:
                                      Android's sizes, mappy.ico (Windows), mappy.icns (macOS)
     defold/generated/bundle/         files for the Android package (bundle_resources): the adaptive
@@ -195,6 +193,7 @@ def build(render_scale=1, boot_sprites=False):
     if boot_sprites:
         # Only the window test exercises the original start-up parade (D001).
         try:
+            runtime_assets.check_boot_data()
             path = runtime_assets.reference_image("sprites/mappy.png")
         except (runtime_assets.AssetError, OSError) as exc:
             raise SyncError(str(exc)) from exc
@@ -260,9 +259,9 @@ def build(render_scale=1, boot_sprites=False):
     changed |= build_actor("meowky", "MK", 4)
     changed |= build_gosenzo()
     n_sounds, sounds_changed = build_audio()
-    data_changed = build_data()
-    data_changed |= build_icons()
-    return len(images), n_sounds, atlas.size, changed or sounds_changed or data_changed
+    changed |= remove_old_demo_data(OUT)
+    changed |= build_icons()
+    return len(images), n_sounds, atlas.size, changed or sounds_changed
 
 
 def build_gamepads():
@@ -355,21 +354,22 @@ def build_icons():
     return changed
 
 
-DATA_FILES = ("demo_cat_decisions.tsv", "demo_play_inputs.tsv")
-
-
-def build_data():
-    """The data files the game reads (attract_sequence.lua), copied to generated/data/ so that
-    game.project bundles them (custom_resources) and main/game_loop.lua loads them with
-    sys.load_resource; checked against assets.sha256 like the images."""
-    paths = [runtime_assets.ASSETS / "data" / name for name in DATA_FILES]
+def remove_old_demo_data(output):
+    """Drop only the generated demo scripts left by builds before D086."""
+    project = output.parent
+    directories = [output / "data"]
+    # Bob's incremental build leaves old custom resources in each output tree.
+    if output.name == "generated" and (project / "game.project").is_file():
+        directories.extend((project / "build").glob("*/generated/data"))
     changed = False
-    for stale in sorted((OUT / "data").glob("*")) if (OUT / "data").exists() else []:
-        if stale.name not in {p.name for p in paths}:
-            stale.unlink()
-            changed = True
-    for path in paths:
-        changed |= write_if_changed(OUT / "data" / path.name, path.read_bytes())
+    for data in directories:
+        if not data.is_dir() or data.resolve() != project.resolve() / data.relative_to(project):
+            continue  # Never follow a symlink into the original data.
+        for name in ("demo_cat_decisions.tsv", "demo_play_inputs.tsv"):
+            stale = data / name
+            if stale.is_file() or stale.is_symlink():
+                stale.unlink()
+                changed = True
     return changed
 
 
@@ -410,7 +410,7 @@ def main():
     ap.add_argument("--output-dir", type=Path, default=OUT,
                     help="dedicated generated asset directory (default: defold/generated)")
     args = ap.parse_args()
-    # build_audio and build_data remove stale outputs. Never point that cleanup
+    # build_audio and remove_old_demo_data remove stale outputs. Never point that cleanup
     # at the source assets or an unrelated audio/data collection by accident.
     if args.output_dir != OUT and not (args.output_dir / "atlas_map.lua").is_file():
         if any((args.output_dir / subdir).exists() for subdir in ("audio", "data")):
@@ -426,7 +426,7 @@ def main():
     if not args.quiet:
         state = "updated" if changed else "unchanged"
         print(f"sync-assets: {n_images} images on a {size[0]}x{size[1]} atlas, "
-              f"{n_sounds} sounds, {len(DATA_FILES)} data files ({state})")
+              f"{n_sounds} sounds ({state})")
     return 0
 
 

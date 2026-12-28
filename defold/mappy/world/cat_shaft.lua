@@ -189,8 +189,7 @@ local function step_ceiling_bounce(self, dt_sec)
 	end
 end
 
-function M.begin_aimed_rise(self, dir, ctx)
-	dir = ai.rise_direction(self, dir, ctx)
+function M.begin_aimed_rise(self, dir)
 	self.arc_dir_ = (dir >= 0) and 1 or -1
 	self.facing_right_ = (self.arc_dir_ > 0)
 	self.state_ = "aimed_rise"

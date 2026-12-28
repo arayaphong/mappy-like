@@ -117,13 +117,6 @@ function M.step_chimney_rest(self, dt_sec)
 	self.ai_goal_ = "patrol"
 end
 
-function M.rise_direction(self, dir, ctx)
-	local script = ctx.demo_cat_script
-	if not script then return dir end
-	if self:is_goro() then return script:goro_next_side("rise") or dir end
-	return script:meowky_next_side(self.ai_slot_, "rise") or dir
-end
-
 -- Meowky chases the player's projected height, unless returning from
 -- an obstacle or the ceiling. A broken trampoline can join two shafts.
 function M.ceiling_floor_uy(layout, shaft_idx, trampolines)
@@ -139,14 +132,8 @@ function M.mappy_side(self, ctx)
 end
 
 function M.choose_side(self, ctx)
-	if ctx.demo_cat_script ~= nil then
-		local side = ctx.demo_cat_script:meowky_next_side(self.ai_slot_, "floor")
-		if side then
-			return side
-		end
-	end
 	if self.ai_role_ == "chaser" then
-		local held = ctx.side_choices and ctx.side_choices.at_step(self.ai_slot_)
+		local held = ctx.side_choices and ctx.side_choices.at_step and ctx.side_choices.at_step(self.ai_slot_)
 		if held then
 			return held
 		end
@@ -173,7 +160,7 @@ function M.update_meowky_ai(self, ctx)
 				self.state_sec_ = 0.0
 			end
 		elseif self.state_ == "trampoline_rise" and floor(self.uy_ + 1e-6) <= floor(ctx.mappy_shaft_lead_uy + 1e-6) then
-			self:begin_aimed_rise(self:mappy_side(ctx), ctx)
+			self:begin_aimed_rise(self:mappy_side(ctx))
 		end
 	elseif goal == "avoid_obstacle_floor" then
 		if self.state_ ~= "trampoline_rise" then
@@ -191,7 +178,7 @@ function M.update_meowky_ai(self, ctx)
 			return
 		end
 		if floor(self.uy_ + 1e-6) <= self.target_floor_uy_ then
-			self:begin_aimed_rise(self.escape_dir_, ctx)
+			self:begin_aimed_rise(self.escape_dir_)
 			self.ai_goal_ = "chase_mappy"
 		end
 	elseif goal == "recover_from_ceiling" then
@@ -200,7 +187,7 @@ function M.update_meowky_ai(self, ctx)
 		elseif not self.waiting_for_ceil_dip_ and self.state_ == "trampoline_rise" then
 			local ceil_fl_uy = M.ceiling_floor_uy(ctx.layout, self.shaft_idx_, ctx.trampolines)
 			if floor(self.uy_ + 1e-6) <= ceil_fl_uy then
-				self:begin_aimed_rise(self:mappy_side(ctx), ctx)
+				self:begin_aimed_rise(self:mappy_side(ctx))
 				self.ai_goal_ = "chase_mappy"
 			end
 		end
@@ -230,15 +217,9 @@ local function begin_surprise(self, ctx)
 	self.ai_goal_ = "surprised_behind_item"
 end
 
-function M.goro_surprised_tick(self, dt_sec, ctx)
+function M.goro_surprised_tick(self, dt_sec)
 	self.hide_timer_sec_ = self.hide_timer_sec_ - dt_sec
 	if self.hide_timer_sec_ <= 1e-9 then
-		if ctx.demo_cat_script ~= nil then
-			local s = ctx.demo_cat_script:goro_next_side("resume")
-			if s then
-				self.patrol_hdir_ = s
-			end
-		end
 		self.move_dir_ = self.patrol_hdir_
 		self.facing_right_ = (self.move_dir_ > 0)
 		self.state_ = "walk"
@@ -273,7 +254,7 @@ local function patrol(self, ctx)
 		end
 		if floor(self.uy_ + 1e-6) <= goal_uy then
 			self.waiting_for_rise_ = false
-			self:begin_aimed_rise(self.patrol_hdir_, ctx)
+			self:begin_aimed_rise(self.patrol_hdir_)
 		end
 	elseif self.state_ == "trampoline_dip" then
 		self.waiting_for_ceil_dip_ = false
@@ -319,7 +300,7 @@ function M.update_goro_ai(self, dt_sec, ctx)
 	elseif goal == "hiding_behind_item" and self:touches_mappy(ctx) then
 		begin_surprise(self, ctx)
 	elseif goal == "hiding_behind_item" or goal == "surprised_behind_item" then
-		self:goro_surprised_tick(dt_sec, ctx)
+		self:goro_surprised_tick(dt_sec)
 	elseif goal == "trap_landed" then
 		if self.trap_land_delay_ then
 			self.trap_land_delay_ = false

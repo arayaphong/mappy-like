@@ -19,9 +19,11 @@ STARTS = [
     ("attract-round-8", 50, ["--round", "8"]),
 ] + [
     (f"scene {name}", 40, ["--scene", name])
-    for name in ("boot-sprite-test", "boot-self-test", "title", "starring", "howto", "demo-play",
+    for name in ("boot-sprite-test", "boot-self-test", "title", "starring", "howto",
                  "top5", "credit", "story-intro", "play", "bonus")
 ] + [
+    # Seed 15 starts on the same round as the original drawing fixture.
+    ("scene demo-play", 40, ["--scene", "demo-play", "--demo-seed", "15"]),
     ("scene play round 8", 320, ["--scene", "play", "--round", "8"]),
 ]
 
@@ -124,6 +126,16 @@ def main():
 
     with gzip.open(ROOT / "tests/defold-schema.json.gz", "rt") as fixture:
         expected = json.load(fixture)
+    # D086 changes just the demo diagnostics. Keep the original fixture for
+    # every other field, including the order and shape of all draw commands.
+    states, intents = expected["scene demo-play"]
+    for state in states + [row["state"] for row in intents]:
+        state.update(round="int", scroll_px="float", items_remaining="int")
+        fields = list(state.items())
+        index = fields.index(("demo_decisions_unused", "int"))
+        fields[index:index + 1] = [("demo_phase", "text"), ("demo_decision", "text")]
+        state.clear()
+        state.update(fields)
     failed = check_file_parsing()
     with tempfile.TemporaryDirectory(prefix="defold-schema-") as td, ThreadPoolExecutor(max_workers=6) as pool:
         jobs = {label: pool.submit(run, DEFOLD, steps, extra, Path(td), str(i))

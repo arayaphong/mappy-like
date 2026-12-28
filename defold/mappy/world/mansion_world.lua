@@ -72,7 +72,6 @@ function MansionWorld.new(side_choices)
 		items_ = ItemSystem.new(),
 		hud_ = hud_mod.hud_state(),
 		side_choices_ = side_choices,
-		demo_cat_script_ = nil,
 		mappy_caught_ = false,
 		items_shown_ = true,
 		catch_grace_enabled_ = false,
@@ -158,7 +157,6 @@ function MansionWorld:apply_difficulty(difficulty)
 	self.microwave_:set_speed(difficulty.microwave_speed_px_per_sec)
 end
 
-function MansionWorld:set_demo_cat_script(script) self.demo_cat_script_ = script end
 function MansionWorld:set_frozen(frozen) self.frozen_ = frozen end
 function MansionWorld:is_frozen() return self.frozen_ end
 function MansionWorld:reset_timers()

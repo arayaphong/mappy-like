@@ -1445,3 +1445,39 @@ divergences:
     other: >-
       เมื่อโหลดฉากให้แสดงของและล้างแต้มจากประตูกับคลื่นที่รอจ่าย เมื่อเริ่มเกมใหม่ให้ล้างคิวเสียงที่ตั้งไว้ล่วงหน้า
       ยังคงคะแนนสูงสุด จังหวะแสดงของหลังเสียชีวิต และการจ่ายแต้มตามปกติในเกมเดิม
+
+  - id: D086
+    date: 2026-12-28
+    title: เดโมสุ่มแมนชั่นหนึ่งด่าน ใช้ปุ่มตามสถานการณ์และให้แมวตัดสินใจเอง
+    why: >-
+      เจ้าของงานต้องการให้เดโมเล่นได้หลายด่าน เลิกใช้บททั้งสองฝั่ง
+      จบหลังท่าตายหรือฉากผ่านด่าน แล้วกลับ Top 5 โดยไม่จำกัดเวลาและไม่เข้าโบนัส
+    files:
+      - defold/mappy/app/attract_sequence.lua
+      - defold/mappy/app/game_session.lua
+      - defold/mappy/scenes/play_scene.lua
+      - defold/mappy/scenes/demo_rounds.lua
+      - defold/mappy/scenes/demo_controls.lua
+      - defold/mappy/scenes/play/active.lua
+      - defold/mappy/scenes/play/rounds.lua
+      - defold/mappy/world/cat_ai.lua
+      - tests/check_attract_replay.py
+    intent:
+      - {case: idle, from_step: 3221}
+    still:
+      - demo-3400
+      - demo-3526
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - demo-4700
+      - door-opening-3528
+      - door-opening-4203
+      - power-wave-4260
+      - wave-score-4485
+    test: tests/defold_demo_check.lua
+    other: >-
+      scores-stay ของ D002 เปลี่ยนเฉพาะช่วงเดโมและเวลาที่เข้า Top 5 ตั้งแต่จังหวะ 7845
+      เทียบ top5-big ด้วยการเข้าฉากตามเวลาอ้างอิงเดิม ตรวจ idle ทั้งก่อนเดโมและหลังจบตามเหตุการณ์จริง
+      ข้อมูล Headless ของเดโมแสดงด่าน จำนวนของที่เหลือ ช่วงเล่น และการตัดสินใจแทนจำนวนทิศตามบท

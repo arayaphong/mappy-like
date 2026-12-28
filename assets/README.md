@@ -13,9 +13,13 @@
 | คะแนนของสะสม ตัวคูณ และคะแนนคลื่น | [svg/scores/](svg/scores/) |
 | ไอคอนชีวิต จำนวนรอบ และตัวโน้ต | [svg/hud/](svg/hud/) แบบ B ทั้งห้า |
 | GAME OVER, HURRY และป้ายโกโร่ | [svg/signs/](svg/signs/) |
-| ฟอนต์และข้อมูลการเล่นเดโม | [fonts/mappy.ttf](fonts/mappy.ttf) และ [data/](data/) |
+| ฟอนต์ | [fonts/mappy.ttf](fonts/mappy.ttf) |
 
 รัน `node tools/house-svg/build.mjs` เพื่อดู SVG แมนชั่นทีละภาพใน `build/art/house/` บิลด์เกมอ่านต้นฉบับโดยตรง แบบทดลองอื่นอยู่ใน [เครื่องมือเปรียบเทียบภาพ](../tools/house-svg/README.md)
+
+## ข้อมูลอ้างอิง
+
+[data/](data/) เก็บบทเดโมเดิมของแมพปี้และแมวไว้ศึกษาเทียบกับต้นฉบับ ส่วน `boot_sprite_test.tsv` ใช้ตรวจฉากเปิดเครื่อง ตัวเกมตั้งแต่ D086 เล่นเดโมเองและบิลด์ได้โดยไม่ใช้ TSV ทั้งสามไฟล์
 
 ## โมเดล 3D
 

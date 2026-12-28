@@ -10,8 +10,10 @@ import check_defold_screen as screen
 
 def check_roof_entry(size):
     # D058: empty sky while queued, then a centered Meowky after the wave.
-    for case, step in ((None, 4700), ("name-entry", 3532)):
-        image = screen.capture(size, case, step, unfiltered=True)
+    # Use live play for both checks. At 4700 three cats are queued in this replay.
+    for step in (4700, 3532):
+        image = screen.capture(size, "name-entry", step, unfiltered=True)
+        assert image[96:160].any(), f"missing roof at {step}"
         assert not image[64:96].any(), f"cat above the roof at {step}"
     image = screen.capture(size, "name-entry", 3550, unfiltered=True)
     # Measure the straight sides of the opening from the black gaps beside the ears.

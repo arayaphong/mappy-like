@@ -19,8 +19,8 @@ local kDemoDeathTotalSec = (timing.kDemoClearStep + 1) * kSimStepSec
 function M.begin_caught(self)
 	local w = self.world_
 	w:door_timer():set_running(false)
+	self:stop_all_bgm()
 	if not self.demo_ then
-		self:stop_all_bgm()
 		w:hud().show_1up_label = timing.one_up_blink_on(self.play_elapsed_sec_ + self.blink_base_sec_)
 		self.death_sfx_played_ = false
 		self.death_life_taken_ = false
@@ -65,8 +65,7 @@ function M.step_caught_and_death(self, remaining)
 		self.phase_sec_ = self.phase_sec_ + step_dt
 		remaining = remaining - step_dt
 		if self.phase_sec_ + kTimeEpsilon >= kDemoDeathTotalSec then
-			self.finished_ = true
-			w:door_timer():set_running(false)
+			self:finish_demo()
 			return remaining
 		end
 		if self:caught_step() < timing.kDemoClearStep then

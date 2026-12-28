@@ -146,18 +146,17 @@ local function context_reset()
 	local a, b = w:make_cat_ctx(dt, 0, 1, 2), w:make_cat_ctx(dt, 1, 2, 3)
 	assert(a ~= b and a.mappy_catch_wx == 2 and b.mappy_catch_wx == 3)
 	local cat = spawn(w, "meowky", 190)
-	local script, calls = {}, 0
-	w:set_demo_cat_script(script)
-	local function check(ctx, demo, catch_x)
+	local calls = 0
+	local function check(ctx, catch_x)
 		calls = calls + 1
-		assert(ctx.chimney_timer == w:chimney_timer() and ctx.demo_cat_script == demo)
+		assert(ctx.chimney_timer == w:chimney_timer())
 		assert(ctx.mappy_catch_wx == catch_x and ctx.mappy_wx == 100)
 		assert(not ctx.caught_by_cat and not ctx.mappy_caught_out and not ctx.mappy_took_rise_aim)
 		assert(ctx.caught_cat_wx == 0 and ctx.caught_cat_uy == 0)
 		assert(ctx.goro_surprise_bonus_out == 0 and ctx.door_knock_bonus_out == 0)
 	end
 	function cat:update_live(_, ctx)
-		check(ctx, script, 100)
+		check(ctx, 100)
 		ctx.door_knock_bonus_out, ctx.goro_surprise_bonus_out = 1, 1
 		ctx.caught_by_cat, ctx.mappy_caught_out, ctx.mappy_took_rise_aim = true, true, true
 		ctx.caught_cat_wx, ctx.caught_cat_uy = 101, 112
@@ -166,12 +165,11 @@ local function context_reset()
 	assert(w:hud().score_1up == 1000 and w:is_mappy_caught())
 	w:clear_catch()
 	cat:sweep_by_microwave(1)
-	function cat:update_live(_, ctx) check(ctx, nil, 0) end
+	function cat:update_live(_, ctx) check(ctx, 0) end
 	w:step_microwave_only(dt)
-	function cat:update_game_over(_, ctx) check(ctx, nil, 100) end
+	function cat:update_game_over(_, ctx) check(ctx, 100) end
 	w:step_game_over(dt)
-	w:set_demo_cat_script(nil)
-	function cat:update_live(_, ctx) check(ctx, nil, 100) end
+	function cat:update_live(_, ctx) check(ctx, 100) end
 	w:step(dt, idle)
 	w:step(dt, idle)
 	assert(calls == 5 and w:hud().score_1up == 1050 and not w:is_mappy_caught())

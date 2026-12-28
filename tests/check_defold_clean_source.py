@@ -3,8 +3,7 @@
 
 1. Keep hardware terms and frame counters out of gameplay code.
 2. The game logic in defold/mappy/ is plain Lua: no calls into the engine's modules, so that it
-   runs unchanged in luajit and dmengine_headless. The one way in for the host is
-   mappy/support/files.lua's set_reader.
+   runs unchanged in luajit and dmengine_headless.
 
     python3 tests/check_defold_clean_source.py
 """

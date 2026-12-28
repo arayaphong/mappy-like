@@ -18,19 +18,16 @@ end
 local function side_choices()
 	local cat, ctx = actor("meowky", 100.75, 112, 0)
 	cat:set_ai_slot(2)
-	local calls, recorded, held, queued = {}, -1, 1, -1
+	local calls, held, queued = {}, 1, -1
 	local function take(slot, action, value)
 		assert(slot == 2)
 		calls[#calls + 1] = action
 		return value
 	end
-	ctx.demo_cat_script = { meowky_next_side = function(_, slot, action) return take(slot, action, recorded) end }
 	ctx.side_choices = {
 		at_step = function(slot) return take(slot, "held", held) end,
 		pop = function(slot) return take(slot, "queue", queued) end,
 	}
-	assert(cat:choose_side(ctx) == -1)
-	recorded = nil
 	assert(cat:choose_side(ctx) == 1)
 	held = nil
 	assert(cat:choose_side(ctx) == -1)
@@ -44,21 +41,21 @@ local function side_choices()
 	local side = cat:choose_side(ctx)
 	math.random = random
 	assert(side == 1)
-	assert(table.concat(calls, " ") == "floor floor held floor held floor queue floor queue random")
+	assert(table.concat(calls, " ") == "held held queue queue random")
 
 	-- A roamer keeps its current direction after landing. A chaser chooses again.
 	cat.move_dir_ = -1
 	cat:update_meowky_ai(ctx)
-	assert(cat:move_dir() == -1 and #calls == 10)
+	assert(cat:move_dir() == -1 and #calls == 5)
 	cat.state_, cat.ai_role_ = "idle", "chaser"
 	cat:update_meowky_ai(ctx)
-	assert(cat:move_dir() == 1 and #calls == 12)
+	assert(cat:move_dir() == 1 and #calls == 6)
 	cat.state_, cat.uy_, ctx.mappy_shaft_lead_uy = "trampoline_rise", 145, 144
 	cat:update_meowky_ai(ctx)
-	assert(cat:state() == "trampoline_rise" and #calls == 12)
-	cat.uy_, recorded = 144.9, -1
+	assert(cat:state() == "trampoline_rise" and #calls == 6)
+	cat.uy_, ctx.mappy_wx = 144.9, 40
 	cat:update_meowky_ai(ctx)
-	assert(cat:state() == "aimed_rise" and cat.arc_dir_ == -1 and calls[13] == "rise")
+	assert(cat:state() == "aimed_rise" and cat.arc_dir_ == -1 and #calls == 6)
 end
 
 local function power_door(kind, dir)
@@ -124,10 +121,9 @@ local function ceiling()
 	assert(goro:state() == "trampoline_rise")
 	goro.state_ = "trampoline_dip"
 	goro:update_goro_ai(dt, ctx)
-	ctx.demo_cat_script = { goro_next_side = function(_, action) assert(action == "rise") return -1 end }
 	goro.state_ = "trampoline_rise"
 	goro:update_goro_ai(dt, ctx)
-	assert(goro:state() == "aimed_rise" and goro.arc_dir_ == -1)
+	assert(goro:state() == "aimed_rise" and goro.arc_dir_ == 1)
 end
 
 local function hide_and_resume()
@@ -152,24 +148,18 @@ local function hide_and_resume()
 	hidden:update_goro_ai(dt, ctx)
 	assert(hidden:is_walking() and hidden:move_dir() == 1 and ctx.goro_surprise_bonus_out == 0)
 
-	local calls = 0
-	ctx.demo_cat_script = { goro_next_side = function(_, action)
-		assert(action == "resume")
-		calls = calls + 1
-		return -1
-	end }
 	ctx.mappy_wx = 96.75
 	cat:update_goro_ai(dt, ctx)
 	assert(cat:is_surprised() and ctx.goro_surprise_bonus_out == 1)
 	assert(cat.sign_wx_ == 95.25 and cat.sign_uy_ == 104)
 	for _ = 1, 88 do cat:update_goro_ai(dt, ctx) end
-	assert(cat:is_surprised() and calls == 0)
+	assert(cat:is_surprised())
 	cat:update_goro_ai(dt, ctx)
-	assert(calls == 1 and cat:move_dir() == -1 and ctx.goro_surprise_bonus_out == 1)
+	assert(cat:move_dir() == 1 and ctx.goro_surprise_bonus_out == 1)
 	assert(cat.ai_goal_ == "leave_item" and cat:draws_behind_items())
 	ctx.items[4].collected = true
 	cat:update_goro_ai(dt, ctx)
-	assert(not cat:draws_behind_items() and cat.ai_goal_ == "patrol" and calls == 1)
+	assert(not cat:draws_behind_items() and cat.ai_goal_ == "patrol")
 end
 
 local function trap_and_chimney()

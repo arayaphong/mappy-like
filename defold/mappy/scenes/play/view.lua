@@ -128,7 +128,7 @@ function M.collect_draw_commands(self, out)
 	end
 
 	w:emit_draw(out, true, caught_sec)
-	if self.demo_ and self.demo_game_over_shown_ then
+	if self.demo_ and self.demo_game_over_shown_ and p ~= "round_clear" then
 		local spinning = p == "caught_and_death" and steps_of(self.phase_sec_) >= self.death_shock_step_
 		if not spinning then
 			local go = dc.image_cmd(out)

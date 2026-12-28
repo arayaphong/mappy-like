@@ -49,6 +49,9 @@ test-defold:
 	python3 tests/check_defold_drawlist.py
 	python3 tests/check_defold_profile.py
 	luajit tests/defold_input_check.lua
+	luajit tests/defold_demo_rounds_check.lua
+	luajit tests/defold_demo_controls_check.lua
+	luajit tests/defold_demo_check.lua
 	luajit tests/defold_motion_check.lua
 	luajit tests/defold_cat_ai_check.lua
 	luajit tests/defold_cat_ground_check.lua

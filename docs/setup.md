@@ -94,7 +94,7 @@ unzip -l mappy.zip   # ต้องเห็น 11 ไฟล์: mp1-3.3m mp1-5.
 ./rebuild-assets.sh
 ```
 
-สคริปต์ตรวจไฟล์ด้วย `make check-assets` ติดตั้ง Three.js กับ resvg ผ่าน `npm ci` เมื่อแพ็กเกจขาด ใช้งานไม่ได้ หรือรุ่นไม่ตรงกับ lockfile หากสื่อเกมขาดหรือเสียจะเรียก `make rip-assets` ให้ จากนั้น `tools/defold/sync-assets.py` สร้างแอตลาส 1× โมเดล GLB ทั้งสี่ตัว เสียง ฟอนต์ ข้อมูลเกม ไอคอน และผังจอยใน `defold/generated/` ตาม[ต้นฉบับ](../assets/README.md)
+สคริปต์ตรวจไฟล์ด้วย `make check-assets` ติดตั้ง Three.js กับ resvg ผ่าน `npm ci` เมื่อแพ็กเกจขาด ใช้งานไม่ได้ หรือรุ่นไม่ตรงกับ lockfile หากสื่อเกมขาดหรือเสียจะเรียก `make rip-assets` ให้ จากนั้น `tools/defold/sync-assets.py` สร้างแอตลาส 1× โมเดล GLB ทั้งสี่ตัว เสียง ฟอนต์ ไอคอน และผังจอยใน `defold/generated/` ตาม[ต้นฉบับ](../assets/README.md)
 
 เมื่อเห็น `Game assets ready` บิลด์เกมตามข้อ 5 ได้เลย เช่น `./rebuild.sh linux` ถ้าแก้ SVG หรือโมเดลให้รัน `./rebuild-assets.sh` ซ้ำได้โดยไม่ต้องมี ZIP เมื่อสื่อเกมในเครื่องผ่านการตรวจ ใช้ `./rebuild-assets.sh --force-rip` เมื่อต้องการอ่าน ZIP ใหม่ทั้งชุด ส่วน[ภาพอ้างอิง](#reference-images) สำหรับทดสอบยังเตรียมแยกต่างหาก
 
@@ -107,9 +107,11 @@ unzip -l mappy.zip   # ต้องเห็น 11 ไฟล์: mp1-3.3m mp1-5.
 - `ui/namco_logo.png` ดึงจาก ZIP โดยตรงด้วย `tools/asset-rip.py --namco-only`
 - `audio/*.wav` เสียง 21 ไฟล์จาก `tools/sound-cut.py` โดยใช้ MAME รุ่นที่กำหนด
 
-`make check-assets` ตรวจโลโก้และเสียงกับ `tests/masters/assets.sha256` และ `tests/masters/sounds.sha256` พร้อมตรวจฟอนต์และ TSV ที่เก็บใน Git คำสั่งนี้และการบิลด์หลังเตรียมไฟล์แล้วทำงานได้โดยไม่มี ZIP หรือ MAME
+`make check-assets` ตรวจโลโก้และเสียงกับ `tests/masters/assets.sha256` และ `tests/masters/sounds.sha256` พร้อมตรวจฟอนต์ที่เก็บใน Git คำสั่งนี้และการบิลด์หลังเตรียมไฟล์แล้วทำงานได้โดยไม่มี ZIP หรือ MAME
 
-ถ้าโลโก้หรือเสียงขาดหรือไม่ตรงกับรายการอ้างอิง ให้แก้ต้นเหตุแล้วรัน `make rip-assets` อีกครั้ง หากฟอนต์หรือ TSV เปลี่ยน ให้ตรวจสำเนาใน Git ก่อน สคริปต์บิลด์จะหยุดเมื่อไฟล์ที่จำเป็นไม่ผ่านการตรวจ
+ถ้าโลโก้หรือเสียงขาดหรือไม่ตรงกับรายการอ้างอิง ให้แก้ต้นเหตุแล้วรัน `make rip-assets` อีกครั้ง หากฟอนต์เปลี่ยน ให้ตรวจสำเนาใน Git ก่อน สคริปต์บิลด์จะหยุดเมื่อไฟล์ที่จำเป็นไม่ผ่านการตรวจ
+
+ตั้งแต่ D086 ไฟล์บทเดโมสองไฟล์ใน [assets/data/](../assets/data/) เก็บไว้เป็นข้อมูลอ้างอิง การบิลด์เกมและการเล่นเดโมไม่ต้องใช้ไฟล์เหล่านี้ สำหรับชุดทดสอบที่เปิดฉากตรวจเครื่อง ให้คง `boot_sprite_test.tsv` ไว้ตาม Git ตัวเลือก `--boot-sprites` จะตรวจไฟล์นี้ด้วย
 
 บน Linux x86-64 ครั้งแรกจะดาวน์โหลด MAME 0.289 และไลบรารีจาก Debian ประมาณ 120 MB ตรวจ SHA-256 ทุกแพ็กเกจตาม `third_party/mame-linux-amd64.sha256` ก่อนแตกไฟล์ใน `build/mame-bin/` ใช้พื้นที่ประมาณ 540 MiB ไม่ติดตั้งลงระบบ ไม่ต้องใช้ sudo ครั้งต่อไปใช้แคชเดิมได้ หากลบแคชจะดาวน์โหลดใหม่เมื่อเรียก MAME อีกครั้ง
 
@@ -203,6 +205,8 @@ make test-defold
 | --- | --- |
 | `make defold` | เตรียมแอตลาสแล้วสร้างตัวรันแบบมีหน้าต่างและแบบไม่มีหน้าต่าง |
 | `tools/defold/mappy-headless --headless 60 --trace-state /tmp/state.jsonl` | เก็บสถานะ 60 สเต็ป |
+| `tools/defold/mappy-headless --game-start --scene demo-play --demo-seed 2 --headless 1500 --trace-state /tmp/demo.jsonl` | เริ่มที่เดโมด่าน 8 ด้วย seed คงที่ ตรวจการตัดสินใจและการเข้า Top 5 |
+| `make test-attract` | ตรวจลำดับฉากก่อนเดโม ระหว่างเดโม และหลังเข้า Top 5 |
 | `python3 tests/check_defold_schema.py` | ตรวจโครงสร้าง JSON และการอ่านไฟล์อินพุต |
 | `python3 tests/check_defold_pause.py` | ตรวจเหตุการณ์และภาพเมนูพักจากชุดคำสั่งคงที่ |
 | `python3 tools/defold/still-diff.py --set` | ตรวจภาพนิ่งกับค่า SHA-256 ที่บันทึกไว้ |

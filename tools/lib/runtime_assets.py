@@ -51,15 +51,18 @@ def manifest(*, references=False):
     artwork = recorded("assets.sha256")
     if NAMCO_LOGO not in artwork:
         raise AssetError(f"Missing {NAMCO_LOGO} in assets.sha256")
-    for path, value in artwork.items():
-        if path.suffix == ".tsv":
-            source = ASSETS / path
-            if not source.is_file() or digest(source) != value:
-                raise AssetError(f"Restore {source.relative_to(ROOT)} from Git")
     sounds = recorded("sounds.sha256")
     if len(sounds) != 21 or any(p.parent != Path("audio") or p.suffix != ".wav" for p in sounds):
         raise AssetError("Expected 21 audio WAV files in sounds.sha256")
     return {NAMCO_LOGO: artwork[NAMCO_LOGO], **sounds}
+
+
+def check_boot_data():
+    """Test runners read the start-up sequence from disk. The game needs no TSVs."""
+    path = Path("data/boot_sprite_test.tsv")
+    source = ASSETS / path
+    if not source.is_file() or digest(source) != recorded("assets.sha256").get(path):
+        raise AssetError(f"Restore {source.relative_to(ROOT)} from Git")
 
 
 def reference_manifest():

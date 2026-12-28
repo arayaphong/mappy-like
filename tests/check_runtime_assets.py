@@ -3,6 +3,7 @@ from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 import os
+import runpy
 import shutil
 import subprocess
 import tarfile
@@ -15,6 +16,32 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from tools.lib import mame_binary  # noqa: E402
+
+DEMO_FILES = ("demo_play_inputs.tsv", "demo_cat_decisions.tsv")
+
+
+def check_demo_cleanup(root):
+    # Bob bundles custom resources separately from its compiled resource graph.
+    assert "/generated/data" not in (ROOT / "defold/game.project").read_text()
+    cleanup = runpy.run_path(str(ROOT / "tools/defold/sync-assets.py"))["remove_old_demo_data"]
+    out = root / "previous/generated"
+    assert not cleanup(out)
+    folders = [out / "data", out.parent / "build/default/generated/data",
+               out.parent / "build/bundle-x86_64-linux/generated/data"]
+    original = root / "reference/generated/data"
+    for data in [*folders, original]:
+        data.mkdir(parents=True)
+        (data / "keep.txt").write_bytes(b"unrelated")
+        for name in DEMO_FILES:
+            (data / name).write_bytes(b"stale")
+    (out.parent / "game.project").touch()
+    (out.parent / "build/linked").symlink_to(original.parent.parent, target_is_directory=True)
+    assert cleanup(out)
+    for data in folders:
+        assert list(data.iterdir()) == [data / "keep.txt"]
+    assert all((original / name).is_file() for name in DEMO_FILES)
+    assert not cleanup(out)
+    print("ok: no bundled demo TSVs, stale copies removed without disturbing other files")
 
 
 def check_download(root):
@@ -201,6 +228,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         check_download(root)
+        check_demo_cleanup(root)
         for name in ("Makefile", "third_party/mame.revision", "tools/lib/runtime_assets.py",
                      "tools/lib/mame_binary.py", "tools/mame/run", "tools/defold/sync-assets.py"):
             (root / name).parent.mkdir(parents=True, exist_ok=True)
@@ -211,7 +239,7 @@ def main():
         font = assets / "fonts/mappy.ttf"
         font.parent.mkdir(parents=True)
         shutil.copyfile(ROOT / font.relative_to(root), font)
-        data = assets / "data/demo.tsv"
+        data = assets / "data/boot_sprite_test.tsv"
         data.parent.mkdir()
         data.write_bytes(b"tracked")
         pixel = b"rgba8 1x1\n" + bytes(4)
@@ -220,7 +248,8 @@ def main():
         assert len(references) == 47
         (masters / "assets.sha256").write_text(
             f"{sha256(pixel).hexdigest()}  ui/namco_logo.png\n"
-            f"{sha256(data.read_bytes()).hexdigest()}  data/demo.tsv\n"
+            f"{sha256(data.read_bytes()).hexdigest()}  data/boot_sprite_test.tsv\n"
+            + "".join(f"{sha256(b'old').hexdigest()}  data/{name}\n" for name in DEMO_FILES)
             + "".join(f"{sha256(pixel).hexdigest()}  {name}\n" for name in references))
         (masters / "sounds.sha256").write_text("".join(
             f"{sha256(b'test').hexdigest()}  audio/test{i}.wav\n" for i in range(21)))
@@ -263,7 +292,7 @@ Image.new("RGBA", (1, 1)).save(out / "ui/namco_logo.png")
 (out / "fonts").mkdir()
 (out / "fonts/mappy.ttf").write_bytes(b"ignore")
 (out / "data").mkdir()
-(out / "data/demo.tsv").write_bytes(b"ignore")
+(out / "data/boot_sprite_test.tsv").write_bytes(b"ignore")
 """)
         sound = root / "tools/sound-cut.py"
         sound.write_text("raise SystemExit(2)")
@@ -283,6 +312,7 @@ for i in range(21):
         check_rebuild_script(root)
         run("make", "rip-assets")
         assert (font.stat().st_mtime_ns, data.stat().st_mtime_ns) == stamp
+        assert list(data.parent.iterdir()) == [data]
         assert list(assets.rglob("*.png")) == [logo]
         assert len(list(assets.rglob("*.wav"))) == 21
         run("make", "check-assets")
@@ -303,13 +333,18 @@ for i in range(21):
         (root / "mappy.zip").unlink()
         binary.unlink()
         check_migration(root, run)
+        # Neither old demo inputs nor boot data are needed to run the game.
+        data.write_bytes(b"broken")
+        run("make", "check-assets")
+        run("python3", "tools/defold/sync-assets.py", "--boot-sprites",
+            error="Restore assets/data/boot_sprite_test.tsv")
+        data.unlink()
+        run("make", "check-assets")
         (game / "audio/test0.wav").write_bytes(b"broken")
         run("make", "check-assets", error="audio/test0.wav")
         (game / "audio/test0.wav").unlink()
         run("python3", "tools/defold/sync-assets.py", error="audio/test0.wav")
         assert not (root / "defold/generated").exists()
-        data.write_bytes(b"broken")
-        run("make", "check-assets", error="Restore assets/data/demo.tsv")
         font.write_bytes(b"broken")
         run("make", "check-assets", error="Restore assets/fonts/mappy.ttf")
         run("make", "check-reference-assets")

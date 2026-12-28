@@ -5,5 +5,6 @@ mame_poke:
 compare: poke-master
 compared: [5520-6311]
 skip: []
-defold_poke: "5119:top5=1234560,123,0;5119:top5=200870,3,1"
+# D086: start the board at the original offset, independent of the previous demo.
+defold_poke: "4894:top5start=0,0,0;5119:top5=1234560,123,0;5119:top5=200870,3,1"
 cat_choices: tests/masters/idle.cat-choices

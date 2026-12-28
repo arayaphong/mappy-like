@@ -87,7 +87,8 @@ def main():
     check_gamepads()
 
     # The game in its window seeds Defold's math.random from the clock (D003); test runs do not.
-    if "math.randomseed(os.time())" not in (ROOT / "defold" / "main" / "game_loop.lua").read_text():
+    loop = (ROOT / "defold" / "main" / "game_loop.lua").read_text()
+    if "local seed = os.time()" not in loop or "math.randomseed(seed)" not in loop:
         print("FAIL: game_loop.lua does not seed math.random from the clock")
         return 1
 

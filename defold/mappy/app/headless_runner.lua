@@ -101,7 +101,7 @@ end
 local POKE_KINDS = {
 	goro = -2, reds = -3, hud = -4, hudpoke = -14, clear = -7, pops = -9, top5 = -10,
 	hurry = -8, bonuslife = -12, course = -11, tramp = -15, fall = -16, stand = -17,
-	gos = -19, trapopen = -20,
+	gos = -19, trapopen = -20, top5start = -21,
 }
 
 function M.parse_test_pokes(spec)
@@ -142,6 +142,9 @@ local function apply_test_poke(session, p)
 		ps:world():hud().bonus_lives_given = trunc(p.wx)
 	elseif p.cat == -11 then
 		fixtures.set_course_round(ps:bonus_scene(), trunc(p.wx))
+	elseif p.cat == -21 then
+		-- Isolate score-table fixtures from the duration of the live demo.
+		session:seek_scene("top5")
 	elseif p.cat == -10 then
 		fixtures.set_top5_row(session, p.dir, trunc(p.wx), trunc(p.uy))
 	elseif p.cat == -15 then
@@ -215,7 +218,6 @@ local function new_snapshot()
 		mode = "",
 		scene_phase = "",
 		bonus_phase = "",
-		demo_decisions_unused = -1,
 		in_play = false,
 		round = 0,
 		score = 0,
@@ -295,13 +297,19 @@ function M.capture_snapshot(session)
 	snap.high_score = session:high_score()
 
 	if not session:in_play_mode() then
-		local demo = session:demo_world()
-		if demo ~= nil then
+		local demo = session:demo_scene()
+		if demo then
+			local world = demo:world()
 			snap.scene_phase = "demo"
-			snap.demo_decisions_unused = session:demo_cat_unused_decisions()
-			snap.caught = demo:is_mappy_caught()
-			set_mappy(snap, demo:mappy(), true)
-			append_cats(snap, demo)
+			snap.demo_phase = demo:phase_name()
+			snap.demo_decision = demo:demo_decision()
+			snap.round = world:hud().round_number
+			snap.hurry_stage = demo:hurry_stage()
+			snap.items_remaining = world:items():remaining_count()
+			snap.scroll_px = world:camera():scroll_px()
+			snap.caught = world:is_mappy_caught()
+			set_mappy(snap, world:mappy(), true)
+			append_cats(snap, world)
 		end
 		return snap
 	end
@@ -470,12 +478,15 @@ local function write_state_fields(b, snap)
 		end
 		put(b, "]")
 	else
-		put(b, ',"round":null,"score":null,"high_score":' .. int(snap.high_score) ..
-			',"lives":null,"hurry_stage":0,"caught":' .. bool(snap.caught) .. ',"scroll_px":null,"items_remaining":null')
 		if snap.scene_phase == "demo" then
-			put(b, ',"demo_decisions_unused":' .. int(snap.demo_decisions_unused))
-			write_mappy_and_cats(b, snap) -- the attract demo's actors
+			put(b, ',"round":' .. int(snap.round) .. ',"score":null,"high_score":' .. int(snap.high_score) ..
+				',"lives":null,"hurry_stage":' .. int(snap.hurry_stage) .. ',"caught":' .. bool(snap.caught) ..
+				',"scroll_px":' .. num(snap.scroll_px) .. ',"items_remaining":' .. int(snap.items_remaining) ..
+				',"demo_phase":' .. str(snap.demo_phase) .. ',"demo_decision":' .. str(snap.demo_decision))
+			write_mappy_and_cats(b, snap)
 		else
+			put(b, ',"round":null,"score":null,"high_score":' .. int(snap.high_score) ..
+				',"lives":null,"hurry_stage":0,"caught":' .. bool(snap.caught) .. ',"scroll_px":null,"items_remaining":null')
 			put(b, ',"mappy":null,"cats":[]')
 		end
 		put(b, ',"gosenzo":null,"microwave":null,"trampolines":[],"bells":[],"doors":[]')
@@ -637,7 +648,7 @@ function M.open_session(opts, start_round)
 		return nil, err
 	end
 	local session = GameSession.new(opts.cat_choices and cat_side_script)
-	ok, err = session:init(opts.assets or "assets", opts.boot_scenes ~= nil)
+	ok, err = session:init(opts.assets or "assets", opts.boot_scenes ~= nil, tonumber(opts.demo_seed))
 	if not ok then
 		return nil, err
 	end
@@ -692,7 +703,7 @@ function M.advance(ctx, step, before_step)
 end
 
 -- opts: the run arguments (string values): headless, input, trace_state, trace_intent, scene,
--- round, cat_choices, assets, poke, substeps, boot_scenes. Returns the exit status and, on failure, the error.
+-- round, demo_seed, cat_choices, assets, poke, substeps, boot_scenes. Returns the exit status and, on failure, the error.
 function M.run(opts)
 	-- Validate command line options.
 	local steps = whole_int(opts.headless)

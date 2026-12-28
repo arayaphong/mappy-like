@@ -1,7 +1,6 @@
 [project]
 title = Mappy
 version = 0.1
-custom_resources = /generated/data
 bundle_resources = /generated/bundle
 
 [bootstrap]

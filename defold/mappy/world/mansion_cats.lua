@@ -27,7 +27,6 @@ function M.make_cat_ctx(world, dt_sec, thrown_dir, thrown_lead_wx, catch_wx, ctx
 	ctx.caught_cat_wx = 0.0
 	ctx.caught_cat_uy = 0.0
 	ctx.side_choices = world.side_choices_
-	ctx.demo_cat_script = nil
 	ctx.chimney_timer = nil
 	return ctx
 end
@@ -61,7 +60,6 @@ function M.prepare_step(world, dt_sec, pressed_thrown_dir, floor_start_wx)
 		pressed_thrown_dir ~= 0 and mappy:wx() or mappy:thrown_lead_wx(),
 		catch_wx, world.cat_ctx_)
 	ctx.mappy_took_rise_aim = mappy:took_rise_aim_now()
-	ctx.demo_cat_script = world.demo_cat_script_
 	ctx.chimney_timer = world.chimney_timer_
 	return ctx
 end

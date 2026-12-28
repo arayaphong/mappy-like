@@ -13,7 +13,7 @@ local kClearTotalSec = 253.0 * kSimStepSec
 local kClearBonusTotalSec = 256.0 * kSimStepSec
 
 function M.bonus_round_next(self)
-	return is_bonus_round(self.next_round_)
+	return not self.demo_ and is_bonus_round(self.next_round_)
 end
 
 function M.begin_round_clear(self, round)
@@ -63,6 +63,10 @@ function M.step_round_clear(self, remaining)
 		self:queue_sfx_after(1, "bgm_round_clear")
 	end
 	if self.phase_sec_ + kTimeEpsilon >= clear_total_sec then
+		if self.demo_ then
+			self:finish_demo()
+			return remaining
+		end
 		local hud = w:hud()
 		hud.round_number = self.next_round_
 		if self:bonus_round_next() then

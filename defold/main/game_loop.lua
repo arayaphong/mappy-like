@@ -6,7 +6,6 @@
 -- shortcuts (R reset, N/Tab next scene, L attract loop on/off) are left out on purpose; the attract sequence always loops.
 
 local M = {}
-local files = require "mappy.support.files"
 local Renderer = require "main.drawlist_renderer"
 local controls_lib = require "main.controls"
 local touch = require "main.touch"
@@ -31,17 +30,6 @@ local SOUND_NAMES = {
 local function fail(message)
 	io.stderr:write("mappy-defold: " .. message .. "\n")
 	sys.exit(2)
-end
-
-function M.bundled_assets()
-	files.set_reader(function(path)
-		local ok, data = pcall(sys.load_resource, path)
-		if ok then
-			return data
-		end
-		return nil
-	end)
-	return "/generated"
 end
 
 local function show_touch_controls()
@@ -97,9 +85,10 @@ end
 
 function M.start(self, assets, round, scene, side_choices)
 	-- The cats that pick a side at random play differently every time the game is opened.
-	math.randomseed(os.time())
+	local seed = os.time()
+	math.randomseed(seed)
 	self.session = require("mappy.app.game_session").new(side_choices)
-	local ok, err = self.session:init(assets)
+	local ok, err = self.session:init(assets, false, seed)
 	if not ok then
 		return fail(err)
 	end

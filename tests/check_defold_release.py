@@ -4,11 +4,12 @@ import json
 import sys
 from pathlib import Path
 
-TEST_MODULES = {
+EXCLUDED_MODULES = {
     "/main/headless.collectionc", "/main/headless.scriptc",
     "/main/run_args.luac", "/main/touch_script.luac",
     "/mappy/app/headless_runner.luac", "/mappy/app/input_script.luac",
     "/mappy/support/json_out.luac", "/mappy/world/cat_side_script.luac",
+    "/mappy/scenes/demo_script.luac", "/mappy/world/demo_cat_script.luac",
 }
 REQUIRED = {
     "/doors/b.factoryc", "/doors/b.modelc", "/doors/d.factoryc", "/doors/d.modelc", "/doors/door.materialc",
@@ -27,17 +28,18 @@ REQUIRED = {
     "/main/renderer/ui.luac",
     "/mappy/app/game_session.luac", "/touch/touch.gui_scriptc",
     "/mappy/scenes/boot_self_test_scene.luac", "/mappy/scenes/sprite_test_scene.luac",
+    "/mappy/scenes/demo_rounds.luac", "/mappy/scenes/demo_controls.luac",
 }
 
 
 def check(path):
     graph = json.loads(path.read_text())
     paths = {node["path"] for node in graph["nodes"]}
-    leaked = {p for p in paths if p.startswith(("/test/", "/generated/test_")) or p in TEST_MODULES}
+    leaked = {p for p in paths if p.startswith(("/test/", "/generated/test_")) or p in EXCLUDED_MODULES}
     missing = REQUIRED - paths
     if leaked or missing:
-        raise SystemExit(f"{path}: test dependencies {sorted(leaked)}, missing game files {sorted(missing)}")
-    print(f"ok: {path} contains the game entry and no test runners")
+        raise SystemExit(f"{path}: excluded dependencies {sorted(leaked)}, missing game files {sorted(missing)}")
+    print(f"ok: {path} contains the game entry and no test runners or scripted demo modules")
 
 
 if __name__ == "__main__":

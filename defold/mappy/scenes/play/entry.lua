@@ -26,7 +26,6 @@ local kDemoCatsStep = 72
 local kDemoMappyStep = 104
 local kDemoMappyStandStep = 105
 local kDemoPlayStep = 134
-local kDemoScriptDelaySec = 1.0 * kSimStepSec
 local kDemoEntryMarks = { timing.kDemoHouseStep, kDemoFlashStep, kDemoCatsStep, kDemoMappyStep, kDemoMappyStandStep, kDemoPlayStep }
 
 -- Returns the remaining time.
@@ -70,7 +69,6 @@ function M.step_demo_entry(self, remaining)
 	end
 	if self.phase_sec_ + kTimeEpsilon >= kDemoPlayStep * kSimStepSec then
 		self:enter_active_play()
-		self.demo_script_delay_sec_ = kDemoScriptDelaySec
 	end
 	return remaining
 end

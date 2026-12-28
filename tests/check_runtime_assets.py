@@ -1,9 +1,11 @@
 """Exercise runtime and reference preparation independently without game data."""
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 import os
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import sys
 from unittest.mock import patch
@@ -11,11 +13,11 @@ from unittest.mock import patch
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from tools.lib import mame_binary  # noqa: E402
 
 
 def check_download(root):
-    sys.path.insert(0, str(ROOT / "tools/lib"))
-    import mame_binary
     mirror = root / "pool/main"
     mirror.mkdir(parents=True)
     (mirror / "test.deb").write_bytes(b"package")
@@ -29,6 +31,40 @@ def check_download(root):
             assert "SHA-256 mismatch" in str(exc)
         else:
             raise AssertionError("accepted corrupt download")
+
+
+def check_portable_install(root):
+    if not hasattr(tarfile, "data_filter"):
+        print("skip: portable extraction needs Python with tarfile.data_filter")
+        return
+
+    def member(name, data):
+        header = f"{name:<16}{0:<12}{0:<6}{0:<6}{'100644':<8}{len(data):<10}`\n"
+        return header.encode() + data + (b"\n" if len(data) % 2 else b"")
+
+    loader = root / "loader"
+    loader.write_text("#!/bin/sh\necho 0.289\n")
+    loader.chmod(0o755)
+    payload = BytesIO()
+    with tarfile.open(fileobj=payload, mode="w:xz") as archive:
+        archive.add(loader, arcname="usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2")
+    # An odd-sized control member needs a padding byte before the data header.
+    package = (b"!<arch>\n" + member("debian-binary", b"2.0\n") + member("control.tar.gz", b"odd")
+               + member("data.tar.xz", payload.getvalue()))
+    mirror = root / "pool/main/test.deb"
+    mirror.parent.mkdir(parents=True)
+    mirror.write_bytes(package)
+    lock = root / "runtime.sha256"
+    lock.write_text(f"{sha256(package).hexdigest()} test.deb\n")
+    with (
+        patch.multiple(mame_binary, ROOT=root, LOCK=lock, MIRRORS=(root.as_uri() + "/",)),
+        patch.object(shutil, "which", return_value=None),
+    ):
+        wrapper = mame_binary.install()
+        assert subprocess.check_output([wrapper, "-version"], text=True).strip() == "0.289"
+        mirror.unlink()
+        assert mame_binary.install() == wrapper
+    print("ok: verified Debian runtime installed without dpkg-deb and reused offline")
 
 
 def check_references(root, run, stub, references):
@@ -160,6 +196,8 @@ def check_rebuild_script(fixture):
 
 
 def main():
+    with tempfile.TemporaryDirectory(prefix="portable runtime ") as tmp:
+        check_portable_install(Path(tmp))
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         check_download(root)
@@ -196,6 +234,7 @@ def main():
                 assert result.returncode == 0, result.stderr
             else:
                 assert result.returncode != 0 and error in result.stderr, result.stderr
+            return result
 
         run("make", "check-assets", error="make rip-assets")
         run("make", "rip-assets", error="mappy.zip")
@@ -206,12 +245,15 @@ def main():
         binary.chmod(0o755)
         run("make", "rip-assets", error="Expected MAME 0.289")
         run("tools/mame/run", "-version", error="Expected MAME 0.289")
+        binary.write_text("#!/bin/sh\necho 'loader failed' >&2\nexit 1\n")
+        run("make", "rip-assets", error="loader failed")
         binary.write_text("""#!/bin/sh
-if [ "$1" = "-version" ]; then echo 0.289; exit 0; fi
+if [ "$1" = "-version" ]; then echo 'host warning' >&2; echo 0.289; exit 0; fi
 test "$SDL_VIDEODRIVER" = dummy && test "$4" = "path with spaces"
 """)
         env.pop("SDL_VIDEODRIVER", None)
-        run("tools/mame/run", "mappy", "-video", "none", "path with spaces")
+        result = run("tools/mame/run", "mappy", "-video", "none", "path with spaces")
+        assert "host warning" not in result.stderr
         stub = "import sys, pathlib\nout = pathlib.Path(sys.argv[sys.argv.index('--out-dir') + 1])\n"
         (root / "tools/asset-rip.py").write_text(stub + """
 from PIL import Image

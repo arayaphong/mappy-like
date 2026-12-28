@@ -24,9 +24,9 @@
 ```bash
 sudo apt-get update
 sudo apt-get install -y git nodejs npm build-essential pkg-config python3 python3-pil python3-yaml unzip \
-    libsdl2-dev libpng-dev dpkg
+    libsdl2-dev libpng-dev
 ```
-- Defold อ่าน Mappy Arcade จากไฟล์ TTF ผ่าน `render/mappy.font` โดยตรง ชุดทดสอบตัวเลขใน `tests/check_defold_support.py` ยังใช้ g++ ส่วน dpkg ใช้แตกแพ็กเกจไบนารี
+- Defold อ่าน Mappy Arcade จากไฟล์ TTF ผ่าน `render/mappy.font` โดยตรง ชุดทดสอบตัวเลขใน `tests/check_defold_support.py` ยังใช้ g++
 - ติดตั้ง `python3-numpy xvfb xauth imagemagick` เพื่อทดสอบหน้าต่างและภาพนิ่งบน Debian หรือ Ubuntu
 - `python3-pil` (Pillow) และ `python3-yaml` (PyYAML) ใช้ในเครื่องมือและชุดทดสอบ
 - ถ้าใช้ virtualenv แทนแพ็กเกจของระบบ ให้ติดตั้ง `pip install Pillow PyYAML`
@@ -35,7 +35,7 @@ sudo apt-get install -y git nodejs npm build-essential pkg-config python3 python
 
 ```bash
 sudo pacman -S --needed git nodejs npm base-devel pkgconf python python-pillow python-yaml unzip \
-    sdl2 libpng dpkg python-numpy xorg-server-xvfb xorg-xauth imagemagick
+    sdl2 libpng python-numpy xorg-server-xvfb xorg-xauth imagemagick
 ```
 
 `base-devel` มี `make` และ C++ compiler, `pkgconf` ให้คำสั่ง `pkg-config`, ส่วน `python-pillow` และ `python-yaml` คือ Pillow และ PyYAML สำหรับเครื่องมือและชุดทดสอบ
@@ -44,7 +44,7 @@ sudo pacman -S --needed git nodejs npm base-devel pkgconf python python-pillow p
 
 ```bash
 sudo pacman -S --needed git nodejs npm base-devel pkgconf python python-pillow python-yaml unzip \
-    sdl2-compat libpng dpkg
+    sdl2-compat libpng
 ```
 
 ### ตรวจ dependency
@@ -111,7 +111,9 @@ unzip -l mappy.zip   # ต้องเห็น 11 ไฟล์: mp1-3.3m mp1-5.
 
 ถ้าโลโก้หรือเสียงขาดหรือไม่ตรงกับรายการอ้างอิง ให้แก้ต้นเหตุแล้วรัน `make rip-assets` อีกครั้ง หากฟอนต์หรือ TSV เปลี่ยน ให้ตรวจสำเนาใน Git ก่อน สคริปต์บิลด์จะหยุดเมื่อไฟล์ที่จำเป็นไม่ผ่านการตรวจ
 
-บน Linux x86-64 ต้องมี Python 3, Pillow, make และ `dpkg-deb` (แพ็กเกจ `dpkg`) ครั้งแรกจะดาวน์โหลด MAME 0.289 และไลบรารีจาก Debian ประมาณ 120 MB ตรวจ SHA-256 ทุกแพ็กเกจตาม `third_party/mame-linux-amd64.sha256` ก่อนแตกไฟล์ใน `build/mame-bin/` ใช้พื้นที่ประมาณ 540 MiB ไม่ติดตั้งลงระบบ ไม่ต้องใช้ sudo ครั้งต่อไปใช้แคชเดิมได้ หากลบแคชจะดาวน์โหลดใหม่เมื่อเรียก MAME อีกครั้ง
+บน Linux x86-64 ครั้งแรกจะดาวน์โหลด MAME 0.289 และไลบรารีจาก Debian ประมาณ 120 MB ตรวจ SHA-256 ทุกแพ็กเกจตาม `third_party/mame-linux-amd64.sha256` ก่อนแตกไฟล์ใน `build/mame-bin/` ใช้พื้นที่ประมาณ 540 MiB ไม่ติดตั้งลงระบบ ไม่ต้องใช้ sudo ครั้งต่อไปใช้แคชเดิมได้ หากลบแคชจะดาวน์โหลดใหม่เมื่อเรียก MAME อีกครั้ง
+
+ไม่ต้องติดตั้ง `dpkg` เพิ่มบน Arch, CachyOS หรือดิสโทรอื่น หากมี `dpkg-deb` สคริปต์จะใช้ตามเดิม หากไม่มีจะใช้ Python ที่มี `tarfile.data_filter` และ `lzma` แทน ตรวจได้ด้วย `python3 -c "from tarfile import data_filter; import lzma"` ถ้าไม่ผ่านให้อัปเดต Python ของดิสโทรหรือใช้ไบนารีในเครื่อง
 
 ถ้ามี MAME 0.289 ในเครื่องแล้ว ให้ตั้ง `export MAME_BIN=/path/to/mame` ก่อนรันคำสั่งเตรียมไฟล์หรือเทียบ Master เพื่อใช้ไบนารีนั้นโดยตรง
 

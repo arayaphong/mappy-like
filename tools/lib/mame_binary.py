@@ -7,6 +7,7 @@ from pathlib import Path
 import platform
 import shutil
 import subprocess
+import tarfile
 import tempfile
 from urllib.request import urlopen
 
@@ -42,15 +43,51 @@ def fetch(stage, entry):
     return package
 
 
+def extract_deb(package, runtime):
+    """Stream the data tarball from a verified Debian ar archive."""
+    with package.open("rb") as source:
+        length = package.stat().st_size
+        if source.read(8) != b"!<arch>\n":
+            raise ValueError(f"Invalid Debian package: {package.name}")
+        while header := source.read(60):
+            if len(header) != 60 or header[58:] != b"`\n" or not header[48:58].strip().isdigit():
+                raise ValueError(f"Invalid ar header in {package.name}")
+            name = header[:16].rstrip(b" /")
+            size = int(header[48:58])
+            if source.tell() + size > length:
+                raise ValueError(f"Truncated ar member in {package.name}")
+            if name == b"data.tar" or name.startswith(b"data.tar."):
+                try:
+                    with tarfile.open(fileobj=source, mode="r|*") as archive:
+                        archive.extractall(runtime, filter="data")
+                except tarfile.TarError as exc:
+                    raise ValueError(f"Cannot extract {package.name}: {exc}") from exc
+                return
+            # ar members start on an even byte boundary.
+            source.seek(size + size % 2, os.SEEK_CUR)
+    raise ValueError(f"Missing data.tar in {package.name}")
+
+
+def check_version(mame):
+    # Host fontconfig warnings from this internal probe can obscure the asset report.
+    probe = subprocess.run([mame, "-version"], capture_output=True, text=True)
+    if probe.returncode or probe.stdout.split()[:1] != ["0.289"]:
+        sys.stderr.write(probe.stderr)
+        probe.check_returncode()
+        raise ValueError("Expected MAME 0.289")
+
+
 def install():
     if platform.system() != "Linux" or platform.machine() != "x86_64":
-        raise OSError("Automatic MAME download requires Linux x86_64 and dpkg-deb. Set MAME_BIN to a local MAME 0.289 executable.")
+        raise OSError("Automatic MAME download requires Linux x86_64. Set MAME_BIN to a local MAME 0.289 executable.")
     lock = LOCK.read_bytes()
     cache = ROOT / "build/mame-bin" / hashlib.sha256(lock).hexdigest()[:16]
     if (cache / "mappy").is_file():
         return cache / "mappy"
-    if not shutil.which("dpkg-deb"):
-        raise OSError("Install dpkg-deb or set MAME_BIN to a local MAME 0.289 executable.")
+    dpkg_deb = shutil.which("dpkg-deb")
+    if not dpkg_deb and not hasattr(tarfile, "data_filter"):
+        raise OSError("Update Python for tarfile.data_filter, install dpkg-deb "
+                      "or set MAME_BIN to a local MAME 0.289 executable.")
     print("Downloading MAME 0.289 and runtime libraries from Debian...", file=sys.stderr, flush=True)
     cache.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=cache.parent) as tmp:
@@ -58,13 +95,15 @@ def install():
         runtime = stage / "runtime"
         with ThreadPoolExecutor(max_workers=6) as pool:
             for package in pool.map(lambda line: fetch(stage, line), lock.decode().splitlines()):
-                subprocess.run(["dpkg-deb", "-x", package, runtime], check=True)
+                if dpkg_deb:
+                    subprocess.run([dpkg_deb, "-x", package, runtime], check=True)
+                else:
+                    extract_deb(package, runtime)
                 package.unlink()
         wrapper = runtime / "mappy"
         wrapper.write_text(WRAPPER)
         wrapper.chmod(0o755)
-        if subprocess.check_output([wrapper, "-version"], text=True).split()[:1] != ["0.289"]:
-            raise ValueError("Expected MAME 0.289")
+        check_version(wrapper)
         try:
             runtime.rename(cache)
         except OSError:
@@ -83,9 +122,7 @@ def resolve():
             raise ValueError(f"Invalid MAME_BIN: {mame}")
     else:
         mame = install()
-    version = subprocess.check_output([mame, "-version"], text=True).split()
-    if not version or version[0] != "0.289":
-        raise ValueError("Expected MAME 0.289")
+    check_version(mame)
     return mame
 
 

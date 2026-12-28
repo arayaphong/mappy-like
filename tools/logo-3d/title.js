@@ -6,9 +6,12 @@ title.src='./title.png'
 await title.decode()
 // Keep the title lettering above the moving sign and its shadow.
 const hud=$('hud').getContext('2d')
-hud.drawImage(title,0,0)
-hud.clearRect(0,56,title.width,80)
-const lettering=hud.getImageData(0,0,title.width,title.height)
+// Keep marker positions, masks and light coordinates in logical game units.
+const W=224,H=288
+hud.scale(hud.canvas.width/W,hud.canvas.height/H)
+hud.drawImage(title,0,0,W,H)
+hud.clearRect(0,52,W,80)
+const lettering=hud.getImageData(0,0,hud.canvas.width,hud.canvas.height)
 const {data,width,height}=lettering
 // Key out black except for a one-pixel outline around each glyph.
 const ink=i=>data[i] || data[i+1] || data[i+2]
@@ -23,7 +26,7 @@ let creditsVisible
 const step=16.5, enter=32*step, settle=enter+60*step
 const depart=settle+123*step, end=depart+90*step
 const scale=3.2
-renderer.setSize(224,288,false)
+renderer.setSize(width,height,false)
 renderer.setClearColor(0,0)
 scene.background=null
 Object.assign(camera,{left:-109/scale,right:115/scale,top:91/scale,bottom:-197/scale,near:1,far:150})
@@ -31,7 +34,7 @@ camera.position.z=80
 camera.updateProjectionMatrix()
 // The light stays at a fixed depth in world space while the sign moves.
 const lamp=new PointLight(0xfff4e5, 5100)
-const defaultLight={x:65,y:150} // 224×288 title pixels, measured from top left
+const defaultLight={x:65,y:150} // Logical coordinates from top left
 lamp.position.z=46
 lamp.castShadow=true
 lamp.shadow.mapSize.set(512,512)
@@ -51,7 +54,7 @@ function draw(){
   if(creditsVisible!==(elapsed>=settle)){
     creditsVisible=elapsed>=settle
     hud.putImageData(lettering,0,0)
-    if(!creditsVisible) hud.clearRect(0,184,224,72)
+    if(!creditsVisible) hud.clearRect(0,184,W,72)
   }
   const t=Math.max(0,Math.min(1,(elapsed-enter)/(settle-enter)))
   // Ease into motion again, then cross the lower edge at full speed.
@@ -97,12 +100,12 @@ function showMarker(visible){
   $('toggle').textContent=visible?'ซ่อนจุดไฟ':'แสดงจุดไฟ'
 }
 function placeLight(x,y){
-  const u=x/width, v=y/height
+  const u=x/W, v=y/H
   lamp.position.x=camera.left+u*(camera.right-camera.left)
   lamp.position.y=camera.top-v*(camera.top-camera.bottom)
   marker.style.left=u*100+'%'
   marker.style.top=v*100+'%'
-  $('coords').value='X '+Math.min(width-1,Math.floor(x))+'   Y '+Math.min(height-1,Math.floor(y))
+  $('coords').value='X '+Math.min(W-1,Math.floor(x))+'   Y '+Math.min(H-1,Math.floor(y))
   showMarker(true)
   // Restore the resting pose for editing when the sign has left the screen.
   if(elapsed>=end){
@@ -117,7 +120,7 @@ function positionFromPointer(e){
   const rect=screen.getBoundingClientRect()
   const u=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width))
   const v=Math.max(0,Math.min(1,(e.clientY-rect.top)/rect.height))
-  placeLight(u*width,v*height)
+  placeLight(u*W,v*H)
 }
 screen.onpointerdown=e=>{
   if(!e.isPrimary || e.button!==0) return

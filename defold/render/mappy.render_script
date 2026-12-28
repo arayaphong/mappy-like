@@ -1,11 +1,11 @@
--- The game and monitor grid stay at 224x288 at all render densities.
+-- Render at 896x1152 on the 224x288 game and scanline grid.
 
 local touch = require "main.touch"
 local shown = require("main.drawlist_renderer").shown
 
 local REF_W = 224
 local REF_H = 288
-local SCALE = require("generated.atlas_map").render_scale or 1
+local SCALE = require("generated.atlas_map").render_scale
 local TARGET_W, TARGET_H = REF_W * SCALE, REF_H * SCALE
 -- Window pixels per logical column needed to show the monitor lines.
 local LINES_FROM = 3
@@ -184,7 +184,7 @@ function update(self)
 	render.set_projection(vmath.matrix4())
 	render.enable_texture(0, self.picture, graphics.BUFFER_TYPE_COLOR0_BIT)
 	local wide = w / REF_W
-	if not shown.unfiltered and (wide >= LINES_FROM or SCALE > 1) then
+	if not shown.unfiltered then
 		local half = math.pi / wide
 		local lines = wide >= LINES_FROM and math.sin(half) / half or 0
 		self.screen_constants.scale = vmath.vector4(w / TARGET_W, h / TARGET_H, lines, SCALE)

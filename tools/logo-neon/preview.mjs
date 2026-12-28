@@ -30,38 +30,28 @@ const buttons = keys.map(k=>{
 })
 const shortcuts=document.querySelectorAll('#quick button')
 const W=224, H=288
-const screen=el('canvas'), frame=document.createElement('canvas')
-frame.width=W; frame.height=H
-const ctx=frame.getContext('2d',{alpha:false,willReadFrequently:true})
-const view=screen.getContext('2d',{alpha:false})
-const scaled=view.createImageData(W*3,H*3)
+const screen=el('canvas')
+const ctx=screen.getContext('2d',{alpha:false,willReadFrequently:true})
+const scale=screen.width/W
+ctx.scale(scale,scale)
 const stops=[64,120,138,184,202,250,282,-6,32]
-// Fixed 3x version of defold/render/screen.fp. Blend the sharp sample
-// and soft interpolation in RGB before applying the vertical monitor lines.
-const weights=[0,1,2].map(i=>{
-  const frac=(i-1)/3
-  const t=Math.abs(frac)
-  const wave=1-.75*(.5+.5*(Math.sin(Math.PI/3)/(Math.PI/3))*Math.cos((i+.5)*2*Math.PI/3))
-  return {shift:Math.sign(frac),blend:t*t*(3-2*t),gain:(wave*1.4)**(1/2.2)}
+// At native resolution both samples of screen.fp hit the texel centre.
+// Apply its brightness curve once per logical column, including the halo.
+const gain=Array.from({length:scale},(_,i)=>{
+  const half=Math.PI/scale
+  const wave=1-.75*(.5+.5*(Math.sin(half)/half)*Math.cos((i+.5)*2*half))
+  return (wave*1.4)**(1/2.2)
 })
 function scanlines(){
-  const src=ctx.getImageData(0,0,W,H).data, dest=scaled.data
-  let index=0
-  for(let y=0;y<H*3;y++){
-    const row=Math.floor(y/3), v=weights[y%3], next=Math.min(H-1,Math.max(0,row+v.shift))
-    for(let x=0;x<W*3;x++){
-      const col=Math.floor(x/3),u=weights[x%3],side=Math.min(W-1,Math.max(0,col+u.shift))
-      const i=(row*W+col)*4, j=(next*W+col)*4
-      const offset=(side-col)*4
-      for(let c=0;c<3;c++){
-        const top=src[i+c]*(1-u.blend)+src[i+c+offset]*u.blend
-        const below=src[j+c]*(1-u.blend)+src[j+c+offset]*u.blend
-        dest[index++]=(src[i+c]+top*(1-v.blend)+below*v.blend)*.5*u.gain
-      }
-      dest[index++]=255
-    }
+  const image=ctx.getImageData(0,0,screen.width,screen.height)
+  const data=image.data
+  for(let i=0;i<data.length;i+=4){
+    const factor=gain[(i/4)%scale]
+    data[i]*=factor
+    data[i+1]*=factor
+    data[i+2]*=factor
   }
-  view.putImageData(scaled,0,0)
+  ctx.putImageData(image,0,0)
 }
 let loaded=false
 function render(){
@@ -84,7 +74,7 @@ function render(){
   if(!loaded)return
   const step=Number(el('#cue').value), top=cast ? stops[step] : 64
   el('#pos').textContent=(step+1)+' / '+stops.length
-  ctx.drawImage(cast?starring:title,0,0)
+  ctx.drawImage(cast?starring:title,0,0,W,H)
   ctx.save()
   ctx.fillStyle='#000'
   if(!cast)ctx.fillRect(0,52,W,80)
@@ -97,10 +87,6 @@ function render(){
   if(top<278)ctx.drawImage(logos[url],-3,top-9,W,72)
   ctx.restore()
   if(el('#lines').checked)scanlines()
-  else{
-    view.imageSmoothingEnabled=false
-    view.drawImage(frame,0,0,screen.width,screen.height)
-  }
 }
 function choose(k){
   selected=k

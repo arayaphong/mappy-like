@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""D049 and D050: check native 2x/4x detail and the final monitor pass."""
+"""Check native 896x1152 detail and the final monitor pass."""
 
 import argparse
 
@@ -8,14 +8,14 @@ import numpy as np
 import check_defold_screen as screen
 
 
-def check_roof_entry(size):
+def check_roof_entry():
     # D058: empty sky while queued, then a centered Meowky after the wave.
     # Use live play for both checks. At 4700 three cats are queued in this replay.
     for step in (4700, 3532):
-        image = screen.capture(size, "name-entry", step, unfiltered=True)
+        image = screen.native("name-entry", step)
         assert image[96:160].any(), f"missing roof at {step}"
         assert not image[64:96].any(), f"cat above the roof at {step}"
-    image = screen.capture(size, "name-entry", 3550, unfiltered=True)
+    image = screen.native("name-entry", 3550)
     # Measure the straight sides of the opening from the black gaps beside the ears.
     gap = np.flatnonzero(~image[218, 670:770].any(axis=1)) + 670
     assert len(gap) and gap[0] + gap[-1] + 1 == 2 * 720, "roof axis moved"
@@ -26,13 +26,13 @@ def check_roof_entry(size):
     print("[ok] cats hidden above the roof and centered inside the arch")
 
 
-def check_goro_stride(size):
+def check_goro_stride():
     # D055: the same paw supports Goro in all three samples. Neither camera
     # moves. Whole steps alone miss the round-one judder at faster refreshes.
     for case, step, x, floor in (("wave-clear", 1861, 538, 768), ("round8", 1501, 553, 384)):
         centers, poses = [], []
         for tick, fraction in ((step, 1), (step + 1, .5), (step + 1, 1)):
-            picture = screen.capture(size, case, tick, unfiltered=True, fraction=fraction)
+            picture = screen.native(case, tick, fraction=fraction)
             contact = np.flatnonzero(picture[floor-1, x-10:x+10].any(axis=1)) + x - 10
             assert 5 <= len(contact) <= 7 and np.all(np.diff(contact) == 1), (case, tick, contact)
             assert np.all(picture[floor, contact] == picture[floor, x]), (case, "floor obscured")
@@ -43,13 +43,13 @@ def check_goro_stride(size):
         print(f"[ok] G02 planted paw in {case}, including the half-step")
 
 
-def check_mappy_stride(size):
+def check_mappy_stride():
     # D056: follow one planted sole with a stationary camera, including a
     # frame between simulation ticks. The upper body should keep moving.
     for case, step, x in (("wave-clear", 1001, 704), ("replay-pilot-r8-tramps", 1517, 559)):
         centers, poses = [], []
         for tick, fraction in ((step, 1), (step + 1, .5), (step + 1, 1)):
-            picture = screen.capture(size, case, tick, unfiltered=True, fraction=fraction)
+            picture = screen.native(case, tick, fraction=fraction)
             contact = np.flatnonzero(picture[1023, x-9:x+10].any(axis=1)) + x - 9
             assert 12 <= len(contact) <= 14 and np.all(np.diff(contact) == 1), (case, tick, contact)
             assert np.all(picture[1024, contact].any(axis=1)), (case, "missing floor")
@@ -60,11 +60,11 @@ def check_mappy_stride(size):
         print(f"[ok] M02 planted boot in {case}, including the half-step")
 
 
-def check_mappy_seated(size):
+def check_mappy_seated():
     # D057: replay-wander catches Mappy at 2391. At tick 206 the eyes turn
     # to spirals. The life counter changes before the last visible tick.
     def player(tick):
-        picture = screen.capture(size, "replay-wander", 2391 + tick, unfiltered=True)
+        picture = screen.native("replay-wander", 2391 + tick)
         floor = picture[1024, 444:508]
         assert floor.any() and np.all(floor == picture[1024, 440]), (tick, "floor obscured")
         return picture[960:1024, 444:508]
@@ -96,35 +96,28 @@ def check_mappy_seated(size):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("scale", type=int, choices=(2, 4))
-    scale = parser.parse_args().scale
-    screen.still.PROJECTC = screen.ROOT / f"build/defold-{scale}x/project/build/default/game.projectc"
-    size = (scale * screen.W, scale * screen.H)
-    if scale == 4:
-        check_roof_entry(size)
-        check_goro_stride(size)
-        check_mappy_stride(size)
-        check_mappy_seated(size)
-    assert screen.check_meowky_walk(scale) == 0, "Meowky walk"
-    assert screen.check_meowky_blink(scale) == 0, "Meowky knockdown or recovery"
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    check_roof_entry()
+    check_goro_stride()
+    check_mappy_stride()
+    check_mappy_seated()
     chase = ("replay-pilot-s4-gosenzo-chase", 1714)
-    picture = screen.capture(size, *chase, unfiltered=True)
-    assert picture.shape[:2] == size[::-1] and picture[:16*scale].any(), "missing picture or score"
+    picture = screen.native(*chase)
+    assert picture.shape[:2] == (1152, 896) and picture[screen.span(0, 16)].any(), "missing picture or score"
 
-    # A doubled image from the previous density has uniform 2x2 groups.
-    groups = 8 * scale
+    # An enlarged lower-resolution image would have uniform 2x2 groups.
+    groups = 8 * screen.SCALE
     for name, x, y in (("Gosenzo", 97, 80), ("Goro", 74, 140), ("Meowky", 197, 106),
                        ("Mappy", 195, 153), ("radio", 153, 80), ("roof", 14, 24)):
-        patch = picture[y*scale:(y+16)*scale, x*scale:(x+16)*scale]
+        patch = picture[screen.span(y, y+16), screen.span(x, x+16)]
         contrast = np.ptp(patch.reshape(groups, 2, groups, 2, 3), axis=(1, 3))
         detail = np.any(contrast > 24 / 255, axis=2).sum()
         assert detail > 25, f"{name}: only {detail} cells with subpixel detail"
-        print(f"[ok] {name}: {detail} cells with {scale}x detail")
+        print(f"[ok] {name}: {detail} cells with 4x detail")
 
     pause = (None, 1500, 0)
-    menu = screen.capture(size, *pause, unfiltered=True)
-    assert not np.array_equal(menu, screen.capture(size, None, 1500, unfiltered=True)), "missing pause overlay"
+    menu = screen.native(*pause)
+    assert not np.array_equal(menu, screen.native(None, 1500)), "missing pause overlay"
     for original, scene, window, lines in (
         (picture, chase, (420, 540), False),
         (picture, chase, (672, 864), True),

@@ -6,6 +6,7 @@ import re
 import struct
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from PIL import Image
@@ -16,19 +17,25 @@ sys.path.insert(0, str(ROOT / "tools/defold"))
 import motion_svg  # noqa: E402
 
 
+def texels(*units):
+    """Atlas map entries remain logical. All output images have four texels per unit."""
+    return tuple(4 * n for n in units)
+
+
 def render_svg(path):
     png = subprocess.check_output([
         "node", "-e", "const {Resvg} = require('@resvg/resvg-js');"
-        "process.stdout.write(new Resvg(require('fs').readFileSync(process.argv[1])).render().asPng())",
+        "const options = {fitTo: {mode: 'zoom', value: 4}};"
+        "process.stdout.write(new Resvg(require('fs').readFileSync(process.argv[1]), options).render().asPng())",
         path,
     ], cwd=path.parent)
     return Image.open(io.BytesIO(png)).convert("RGBA")
 
 
 def check_atlas_image(layout, atlas, key, expected):
-    entry = re.search(r'\["' + key + r'"\] = \{ x = (\d+), y = (\d+), w = (\d+), h = (\d+)', layout)
+    entry = re.search(r'\["' + re.escape(key) + r'"\] = \{ x = (\d+), y = (\d+), w = (\d+), h = (\d+)', layout)
     assert entry, key
-    x, y, w, h = map(int, entry.groups())
+    x, y, w, h = texels(*map(int, entry.groups()))
     assert (w, h) == expected.size and atlas.crop((x, y, x+w, y+h)) == expected, key
 
 
@@ -42,26 +49,30 @@ def check_signs(sheets, layout, atlas):
     # The logo must still come from the original ripped image.
     logo = Image.open(ROOT / "assets/local/game/ui/namco_logo.png").convert("RGBA")
     assert "ui/namco_logo" not in sheets
-    check_atlas_image(layout, atlas, "ui/namco_logo", logo)
+    check_atlas_image(layout, atlas, "ui/namco_logo", logo.resize(texels(*logo.size), Image.Resampling.NEAREST))
 
     signs = ROOT / "assets/svg/signs"
     placards = render_svg(signs / "goro-score.svg")
-    assert placards.size == (32, 16)
+    assert placards.size == texels(32, 16)
     check_static_sheet(sheets, layout, atlas, "sprites/goro_signs", placards)
     # Only the offscreen grip has a paw. The loose placard keeps its bare staff.
-    assert placards.crop((0, 0, 16, 8)) == placards.crop((16, 0, 32, 8))
-    assert placards.getpixel((7, 14))[3] and not placards.getpixel((23, 14))[3]
-    assert placards.getpixel((7, 11))[3] and placards.getpixel((23, 11))[3]
+    assert placards.crop(texels(0, 0, 16, 8)) == placards.crop(texels(16, 0, 32, 8))
+
+    def sample(x, y):
+        return placards.getpixel((4*x + 2, 4*y + 2))
+
+    assert sample(7, 14)[3] and not sample(23, 14)[3]
+    assert sample(7, 11)[3] and sample(23, 11)[3]
     for x in (5, 9, 13):
-        assert placards.getpixel((x, 3))[0] > 200 and placards.getpixel((x-1, 3))[0] < 60
+        assert sample(x, 3)[0] > 200 and sample(x-1, 3)[0] < 60
     demo = render_svg(signs / "SVG032-A.svg")
     hurry = render_svg(signs / "SVG033-B.svg")
-    assert demo.size == (32, 16) and demo.getbbox()
-    assert hurry.size == (96, 16)
+    assert demo.size == texels(32, 16) and demo.getbbox()
+    assert hurry.size == texels(96, 16)
     check_static_sheet(sheets, layout, atlas, "ui/game_over", demo)
     check_static_sheet(sheets, layout, atlas, "ui/hurry", hurry)
     # The banner changes colour only. Its edges must not flicker between frames.
-    frames = [hurry.crop((x, 0, x+32, 16)) for x in (0, 32, 64)]
+    frames = [hurry.crop(texels(x, 0, x+32, 16)) for x in (0, 32, 64)]
     assert len({frame.tobytes() for frame in frames}) == 3
     assert len({frame.getchannel("A").tobytes() for frame in frames}) == 1
     print("ok: original namco logo, two detached Goro placards, SVG032 A and three SVG033 B colours")
@@ -72,7 +83,7 @@ def check_hud(sheets, layout, atlas):
     keys = ("life_badge", "round_rose", "round_five", "round_ten", "music_note")
     for number, name in enumerate(keys, start=26):
         expected = render_svg(ROOT / "assets/svg/hud" / f"SVG{number:03}-B.svg")
-        assert expected.size == (8 if name == "round_rose" else 16, 16) and expected.getbbox(), name
+        assert expected.size == texels(8 if name == "round_rose" else 16, 16) and expected.getbbox(), name
         check_static_sheet(sheets, layout, atlas, "ui/" + name, expected)
     print("ok: all five approved SVG026–030 B icons match the HUD, pause and bonus artwork")
 
@@ -83,9 +94,9 @@ def check_scores(sheets, layout, atlas):
         key = "sprites/" + name
         path = ROOT / "assets/svg/scores" / f"SVG{number:03}-{name}.svg"
         expected = render_svg(path)
-        assert expected.size == (count * 16, 16)
+        assert expected.size == texels(count * 16, 16)
         check_static_sheet(sheets, layout, atlas, key, expected)
-        frames = [expected.crop((i*16, 0, (i+1)*16, 16)) for i in range(count)]
+        frames = [expected.crop(texels(i*16, 0, (i+1)*16, 16)) for i in range(count)]
         assert all(frame.getbbox() for frame in frames), key
         assert len({frame.tobytes() for frame in frames}) == count, key
     # Sample one complete colour cycle from the actual Lua draw commands.
@@ -98,22 +109,18 @@ def check_scores(sheets, layout, atlas):
 
 def check_motion(layout, atlas):
     # Check the entire packed sheet, including the partial last row of the wave.
-    assert atlas.size == (1024, 1024)
     for name, (sheet, count, period) in motion_svg.render().items():
-        entry = re.search(r'\["' + re.escape(name) +
-                          r'"\] = \{ x = (\d+), y = (\d+), w = (\d+), h = (\d+)', layout)
-        assert entry, name
-        x, y, w, h = map(int, entry.groups())
-        assert atlas.crop((x, y, x+w, y+h)) == sheet, name
+        check_atlas_image(layout, atlas, name, sheet)
+        w, h = sheet.size
         if name == "sprites/score_1000":
-            assert count == 1 and period == 0 and (w, h) == (16, 16)
+            assert count == 1 and period == 0 and (w, h) == texels(16, 16)
         else:
             assert abs(period / count - .00825) < 1e-9
             cols = motion_svg.COLUMNS
             cw, ch = w // cols, h // ((count + cols - 1) // cols)
             x0, y0 = (count // 4 % cols) * cw, (count // 4 // cols) * ch
             assert sheet.crop((0, 0, cw, ch)) != sheet.crop((x0, y0, x0+cw, y0+ch)), name
-    print("ok: animated SVG019–022 and static score in the 1024x1024 atlas")
+    print("ok: animated SVG019–022 and static score in the 4096x4096 atlas")
 
 
 def check_knob(model):
@@ -138,7 +145,18 @@ def check_knob(model):
     assert min(depths) > -0.2, f"{model.name}: knob on the opposite side"
 
 
+def check_fixed_resolution():
+    # The direct generators must reject the same retired choices as rebuild.sh.
+    with tempfile.TemporaryDirectory() as out:
+        for command in ([sys.executable, ROOT / "tools/defold/sync-assets.py", "--output-dir", out],
+                        ["node", ROOT / "tools/house-svg/build.mjs", "--atlas"]):
+            for scale in ("1", "2", "4"):
+                result = subprocess.run([*command, "--render-scale", scale], capture_output=True)
+                assert result.returncode == 2 and not result.stdout, (command, scale, result.stderr)
+
+
 def main():
+    check_fixed_resolution()
     for door in ("b.glb", "d.glb"):
         check_knob(ROOT / "defold/doors" / door)
     print("ok: ordinary and power doors have a knob only on the opening side")
@@ -152,16 +170,16 @@ def main():
                    "sprites/goro", "sprites/gosenzo", "sprites/meowky", "ui/mappy_logo"):
         assert f'["{unused}"]' not in layout, unused
     atlas = Image.open(GENERATED / "atlas.png").convert("RGBA")
+    assert atlas.size == (4096, 4096)
+    assert "render_scale = 4," in layout
     check_scores(sheets, layout, atlas)
     check_hud(sheets, layout, atlas)
     check_signs(sheets, layout, atlas)
     assert len(sheets) == 23 and set(sheets) == set(re.findall(r'\["house/([^"]+)"\]', layout))
     check_motion(layout, atlas)
-    entry = re.search(r'\["ui/neon"\] = \{ x = (\d+), y = (\d+), w = 224, h = 72', layout)
-    assert entry and neon.size == (1344, 432)
-    x, y = map(int, entry.groups())
-    assert atlas.crop((x, y, x+224, y+72)) == neon.resize((224, 72), Image.Resampling.BOX)
-    print("ok: neon sign baked into the atlas at 224x72")
+    assert neon.size == (1344, 432)
+    check_atlas_image(layout, atlas, "ui/neon", neon.resize(texels(224, 72), Image.Resampling.BOX))
+    print("ok: neon sign baked into the atlas at 896x288")
     for name, data in sheets.items():
         expected = Image.open(io.BytesIO(base64.b64decode(data))).convert("RGBA")
         check_atlas_image(layout, atlas, "house/" + name, expected)
@@ -173,8 +191,8 @@ def main():
         path = ROOT / "assets/svg/items" / f"SVG{13+i:03}-{name}.svg"
         expected = render_svg(path)
         left = x + i * 16
-        assert atlas.crop((left, y, left+16, y+16)) == expected, name
-    print("ok: SVG013–017 in score order, 16x16 each")
+        assert atlas.crop(texels(left, y, left+16, y+16)) == expected, name
+    print("ok: SVG013–017 in score order, 64x64 each")
     print("ok: 23 house sheets match the SVGs, no door, trap or curtain sprite")
 
 

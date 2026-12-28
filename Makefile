@@ -1,4 +1,4 @@
-.PHONY: defold test-attract test-intent test-defold test-defold-2x test-defold-4x test-defold-allocations rip-assets check-assets
+.PHONY: defold test-attract test-intent test-defold test-defold-allocations rip-assets check-assets
 .PHONY: rip-reference-assets check-reference-assets migrate-assets
 
 defold:
@@ -26,11 +26,6 @@ test-intent: defold
 	python3 tests/check_intent_baseline.py
 	python3 tests/check_defold_divergences.py
 
-test-defold-2x test-defold-4x: test-defold-%x:
-	tools/defold/build.sh --$*x
-	python3 tests/check_defold_density.py $*
-	luajit -joff tests/defold_allocations.lua --check build/defold-$*x/project
-
 # Independent of frame timing and the Android profiling build.
 test-defold-allocations:
 	python3 tools/defold/sync-assets.py --quiet --skip-gamepads
@@ -47,6 +42,7 @@ test-defold:
 	python3 tests/check_runtime_assets.py
 	python3 tests/check_defold_support.py --no-build
 	python3 tests/check_defold_drawlist.py
+	luajit -joff tests/defold_allocations.lua --check
 	python3 tests/check_defold_profile.py
 	luajit tests/defold_input_check.lua
 	luajit tests/defold_demo_rounds_check.lua
@@ -92,7 +88,8 @@ test-defold:
 	python3 tests/check_defold_divergences.py
 	python3 tools/transition-matrix.py check --program tools/defold/mappy-headless --no-cache
 	@if command -v xvfb-run >/dev/null && command -v import >/dev/null; then \
-	    python3 tools/defold/still-diff.py --set && python3 tests/check_defold_screen.py; \
+	    python3 tools/defold/still-diff.py --set && python3 tests/check_defold_screen.py && \
+	    python3 tests/check_defold_density.py; \
 	else \
 	    echo "test-defold: still pictures skipped (needs xvfb-run and ImageMagick import)"; \
 	fi

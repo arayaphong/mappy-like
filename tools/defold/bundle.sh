@@ -1,6 +1,6 @@
 #!/bin/bash
 # Bundle the Defold game into programs that run without the Defold tools:
-#   tools/defold/bundle.sh [--rebuild] [--2x|--4x] [PLATFORM...]
+#   tools/defold/bundle.sh [--rebuild] [PLATFORM...]
 #   Default: x86_64-linux x86_64-win32 x86_64-macos arm64-macos
 # wasm-web makes the web version, and also mappy.html: the whole game in one page that runs by
 # opening it (tools/defold/web-page.py).
@@ -11,27 +11,29 @@
 # engine with the vibration extension is compiled by Defold's server the first time
 # (tools/defold/android-engine.sh).
 set -euo pipefail
+rebuild=false
+if [[ ${1:-} == --rebuild ]]; then rebuild=true; shift; fi
+platforms=("$@")
+[ ${#platforms[@]} -gt 0 ] || platforms=(x86_64-linux x86_64-win32 x86_64-macos arm64-macos)
+for platform in "${platforms[@]}"; do
+    case "$platform" in
+        ''|-*|*/*|.|..|project) echo "Invalid bundle platform: $platform" >&2; exit 2 ;;
+    esac
+done
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 . "$ROOT/tools/defold/env.sh"
 if [ -z "$DEFOLD_JAVA" ] || [ ! -f "$DEFOLD_DIR/bob.jar" ]; then
     echo "Defold toolchain missing: run bash tools/defold/setup-defold.sh" >&2
     exit 2
 fi
-rebuild=false
-if [[ ${1:-} == --rebuild ]]; then rebuild=true; shift; fi
-prepare_defold_project "$ROOT" "${1:-}"
-if [[ ${1:-} == --[24]x ]]; then shift; fi
-platforms=("$@")
-[ ${#platforms[@]} -gt 0 ] || platforms=(x86_64-linux x86_64-win32 x86_64-macos arm64-macos)
-cd "$DEFOLD_PROJECT"
+python3 "$ROOT/tools/defold/sync-assets.py" --quiet
+cd "$ROOT/defold"
+DEFOLD_BUNDLES="$ROOT/build/defold-bundle"
 mkdir -p "$DEFOLD_BUNDLES"
 stage=$(mktemp -d "$DEFOLD_BUNDLES/.bundle.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 log="$stage/bob.log"
 for platform in "${platforms[@]}"; do
-    case "$platform" in
-        ''|*/*|.|..|project) echo "Invalid bundle platform: $platform" >&2; exit 2 ;;
-    esac
     out="$stage/$platform"
     mkdir -p "$out"
     # Bob names every Android build by the platform armv7-android; the architecture says which one.
@@ -44,7 +46,7 @@ for platform in "${platforms[@]}"; do
     else
         . "$ROOT/tools/defold/env.sh"
     fi
-    # Only discard Bob's output for this platform and density. Keep the signing key and engine.
+    # Only discard Bob's output for this platform. Keep the signing key and engine.
     work="build/bundle-$platform"
     if "$rebuild"; then rm -rf -- "$work"; fi
     if ! bob --platform "$target" --architectures "$platform" "${extra[@]}" --variant release --archive \

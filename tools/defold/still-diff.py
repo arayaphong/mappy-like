@@ -26,6 +26,7 @@ DEFAULT_DIR = LEGACY_DIR if (LEGACY_DIR / "VERSION").is_file() else Path(
 ) / "defold"
 ENGINE = Path(os.environ.get("DEFOLD_DIR", DEFAULT_DIR)) / "dmengine"
 W, H = 224, 288
+NATIVE = (4 * W, 4 * H)
 
 # The sample set: (label, case or None, steps, pause item or None). At least one picture per
 # scene and per kind of draw command found in the game's traces (docs/defold-port-plan.md, phase 5).
@@ -124,7 +125,7 @@ class Run:
         return [first + (last - first) * k // 4 for k in (1, 2, 3)]
 
 
-def defold_picture(run, step, pause, tmp, size=(W, H), *, unfiltered=False, fraction=1.0):
+def defold_picture(run, step, pause, tmp, size=NATIVE, *, unfiltered=False, fraction=1.0):
     """Sample the window between step - 1 and step, defaulting to the full step."""
     if not 0 <= fraction <= 1:
         raise ValueError("fraction must be between 0 and 1")
@@ -211,7 +212,7 @@ def run_group(case, steps, pause, out_dir, tmp, meant_labels, still_locks, new_l
         if label == "demo-4700":
             # The old picture was 76 steps into the catch animation.
             source.after_catch, at = True, 76
-        picture = defold_picture(source, at, pause, tmp)
+        picture = defold_picture(source, at, pause, tmp, unfiltered=True)
         picture.save(out_dir / f"defold-{label}.png")
         digest = picture_digest(picture)
         if prefix is None:

@@ -3,7 +3,7 @@ local constants = require "mappy.core.constants"
 local lround = numeric.lround
 local REF_W, REF_H = constants.kRefW, constants.kRefH
 local atlas = require "generated.atlas_map"
-local SCALE = atlas.render_scale or 1
+local SCALE = atlas.render_scale
 local Trampolines = {}
 
 -- Trampolines use one column per target pixel, at the original thickness.
@@ -53,7 +53,7 @@ function Trampolines.draw(batch, cmds, fraction)
 			local left = lround(cmd.rel_x * REF_W)
 			local c = cmd.color
 			local top = lround(cmd.rel_y * REF_H)
-			-- At 4x, merge consecutive columns that match at both ends of the
+			-- Merge consecutive columns that match at both ends of the
 			-- step. The same runs then work for every interpolation fraction.
 			local first, from, to = 0
 			for i = 0, columns do
@@ -69,7 +69,7 @@ function Trampolines.draw(batch, cmds, fraction)
 					end
 				end
 				-- A gap or the end of the strip flushes the last visible run.
-				if SCALE < 4 or a ~= from or b ~= to then
+				if a ~= from or b ~= to then
 					if from then
 						local dy = to and from + (to - from) * fraction or from
 						local py = top + dy / SCALE

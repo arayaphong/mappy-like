@@ -4,14 +4,18 @@
 # the bootstrap collection reaches, so each entry needs its own build.
 # Runs sync-assets first, so defold/generated/ always matches assets/.
 set -euo pipefail
+if (( $# > 1 )) || [[ $# == 1 && $1 != --boot-sprites ]]; then
+    echo "Usage: $0 [--boot-sprites]" >&2
+    exit 2
+fi
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 . "$ROOT/tools/defold/env.sh"
 if [ -z "$DEFOLD_JAVA" ] || [ ! -f "$DEFOLD_DIR/bob.jar" ]; then
     echo "Defold toolchain missing: run bash tools/defold/setup.sh" >&2
     exit 2
 fi
-prepare_defold_project "$ROOT" "${1:-}"
-cd "$DEFOLD_PROJECT"
+python3 "$ROOT/tools/defold/sync-assets.py" --quiet "$@"
+cd "$ROOT/defold"
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 run_bob() {

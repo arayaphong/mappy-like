@@ -37,7 +37,7 @@ aside{padding:12px 13px 13px;background:#12141e}
 nav{gap:4px;border-radius:10px;padding:3px;background:#080912}
 nav button{color:var(--dim);flex:1;padding:6px;border-radius:7px;font-size:14px}
 nav [aria-pressed=true]{background:#303548;color:white;font-weight:bold}
-canvas{display:block;width:100%;background:black;margin:12px auto;image-rendering:pixelated;border-radius:5px}
+canvas{display:block;width:100%;background:black;margin:12px auto;border-radius:5px}
 .controls{font-size:14px;color:var(--dim);padding:0 3px}
 label{display:flex;align-items:center;gap:7px;cursor:pointer}
 input{accent-color:var(--mint);cursor:pointer;margin:0;width:16px;height:16px}
@@ -81,7 +81,7 @@ p{font-size:14px}
 <main id="all">
 <header>
  <div><div class="kicker">MAPPY &nbsp; / &nbsp; TITLE ART</div>
- <h1>เลือกป้ายไฟนีออน</h1><p>แตะป้ายเพื่อดูบนจอเกมขนาด 224 × 288</p></div>
+ <h1>เลือกป้ายไฟนีออน</h1><p>แตะป้ายเพื่อดูบนจอเกมขนาด 896 × 1152</p></div>
  <a href="Mappy-Neon.zip" download>โหลดครบ 4 แบบ</a>
 </header>
 <div class="layout">
@@ -95,7 +95,7 @@ p{font-size:14px}
 <aside id="game">
  <div id="quick" aria-label="เปลี่ยนแบบ"><a href="#all">ดูทุกแบบ</a></div>
  <nav aria-label="ฉากตัวอย่าง"><button aria-pressed="true" id="title">ไตเติล</button><button aria-pressed="false" id="cast">STARRING</button></nav>
- <canvas width="672" height="864" aria-label="ตัวอย่างที่ความละเอียดเกม"></canvas>
+ <canvas width="896" height="1152" aria-label="ตัวอย่างที่ความละเอียดเกม"></canvas>
  <div id="slide" hidden><p>ตำแหน่งม่าน <span id="pos"></span></p><input id="cue" aria-label="ตำแหน่งม่าน" type="range" min="0" max="8" value="3"></div>
  <div class="controls">
    <label><input type="checkbox" id="lit" checked>แสงฟุ้ง</label>
@@ -105,5 +105,5 @@ p{font-size:14px}
 </div>
 </main>
 <dialog><div class="bar"><strong id="caption"></strong><button class="close">ปิด</button></div><img alt="ป้าย MAPPY ที่เลือก"></dialog>
-<script type="module" src="preview.mjs"></script>
+<script type="module" src="preview.mjs?v=4"></script>
 </html>

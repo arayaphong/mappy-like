@@ -116,29 +116,26 @@ def _frames(filename, count):
     return int(root.attrib["width"]), int(root.attrib["height"]), period, frames
 
 
-def render(render_scale=1):
+def render():
     """Return sprite name -> (RGBA sheet, frame count, period in seconds)."""
     batches = {key: _frames(*spec) for key, spec in SOURCES.items()}
     frames = [frame for _, _, _, group in batches.values() for frame in group]
     output = subprocess.run(
         ["node", str(TOOLS / "house-svg/render-motion.mjs")],
-        input=json.dumps([SCALE, frames]).encode(), stdout=subprocess.PIPE, check=True,
+        input=json.dumps(frames).encode(), stdout=subprocess.PIPE, check=True,
     ).stdout
     results = {}
     offset = 0
     for key, (w, h, period, group) in batches.items():
         count = len(group)
         cols = min(COLUMNS, count)
-        # The 4x source supplies 4, 2 or 1 samples per output axis.
-        fw, fh = w * render_scale, h * render_scale
+        fw, fh = w * SCALE, h * SCALE
         sheet = Image.new("RGBA", (cols * fw, ((count + cols - 1) // cols) * fh))
-        size = w * h * SCALE * SCALE * 4
+        size = fw * fh * 4
         for i in range(count):
-            # resvg returns premultiplied RGBA. Average before unpremultiplying to
-            # retain the colour of fine strings and translucent wave edges.
-            image = Image.frombytes("RGBa", (w * SCALE, h * SCALE), output[offset:offset + size])
+            # resvg returns premultiplied RGBA at the final atlas resolution.
+            image = Image.frombytes("RGBa", (fw, fh), output[offset:offset + size]).convert("RGBA")
             offset += size
-            image = image.resize((fw, fh), Image.Resampling.BOX).convert("RGBA")
             if not image.getbbox():
                 raise ValueError(f"{key}: empty frame {i}")
             sheet.paste(image, (i % cols * fw, i // cols * fh))

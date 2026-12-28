@@ -29,7 +29,7 @@ D057 ใช้หน้า A และคลิป M06 จาก [seated.mjs](..
 
 เกมเลือกท่าตามสถานะของแมปปี้ในด่านปกติ ด่านโบนัส และฉากแนะนำ [ตัววาด](../../defold/main/renderer/actors.lua) คุม `cursor` ด้วยเวลาจำลอง รวมเศษเวลาของเฟรมที่แสดง และหยุดเมื่อพักเกม M01–M03 เล่นวน ส่วน M04–M06 ค้างที่ปลายคลิปหากท่ายังไม่เปลี่ยน
 
-โมเดลหันซ้ายหรือขวาในพื้นที่ 16×16 บนภาพ 224×288 ก่อนขยายและใส่เส้นสแกน ท่า M06 ใช้แนวพื้นเดียวกับท่าเดิน แมปปี้นั่งอยู่หน้าศัตรูที่ชน หน้าตรวจสไปรต์ตอนเปิดเกมยังใช้ภาพเดิม ตรวจลำดับท่าด้วย `luajit tests/defold_mappy_check.lua` ตรวจข้อต่อและเวลาจาก GLB ของเกมหลังบิลด์ด้วย `node tools/mappy-3d/check.mjs --defold` ทั้งสองคำสั่งรวมอยู่ใน `make test-defold`
+โมเดลหันซ้ายหรือขวาในพื้นที่ 16×16 หน่วยเกม (64×64 พิกเซล) บนภาพ 896×1152 ก่อนปรับขนาดและใส่เส้นสแกน ท่า M06 ใช้แนวพื้นเดียวกับท่าเดิน แมปปี้นั่งอยู่หน้าศัตรูที่ชน หน้าตรวจสไปรต์ตอนเปิดเกมยังใช้ภาพเดิม ตรวจลำดับท่าด้วย `luajit tests/defold_mappy_check.lua` ตรวจข้อต่อและเวลาจาก GLB ของเกมหลังบิลด์ด้วย `node tools/mappy-3d/check.mjs --defold` ทั้งสองคำสั่งรวมอยู่ใน `make test-defold`
 
 ## สร้างและตรวจ
 
@@ -49,7 +49,7 @@ node tools/mappy-3d/check.mjs
 
 [ระบบการเดิน](../../defold/mappy/world/mappy_ground.lua) ใช้ระยะที่เดินจริงหลังตรวจพื้นและประตูเพื่อเลื่อนคลิป M02 หนึ่งก้าวต่อ 4 พิกเซลในฉาก ในด่าน 1 ใช้เวลา 66 มิลลิวินาทีต่อก้าว ด่าน 8 ใช้ประมาณ 58.7 มิลลิวินาที และด่าน 12 ใช้ประมาณ 55.6 มิลลิวินาที ถ้าเดินต่อไม่ได้ ท่าขาจะค้างจนกว่าจะขยับได้อีกครั้ง ความเร็วเดินและการชนคงเดิม
 
-[ตัววาด](../../defold/main/renderer/actors.lua) คำนวณตำแหน่งตัวบนจอและท่าเท้าที่เวลาเดียวกัน เมื่อกล้องตามแมปปี้ ตำแหน่งบนจออาจคงเดิมขณะที่ขายังก้าวตามระยะในฉาก ทดสอบด้วย `make test-defold` และ `make test-defold-4x` ซึ่งตรวจจุดสัมผัสพื้นทั้งจังหวะเต็มและเฟรมแทรก
+[ตัววาด](../../defold/main/renderer/actors.lua) คำนวณตำแหน่งตัวบนจอและท่าเท้าที่เวลาเดียวกัน เมื่อกล้องตามแมปปี้ ตำแหน่งบนจออาจคงเดิมขณะที่ขายังก้าวตามระยะในฉาก ทดสอบด้วย `make test-defold` ซึ่งตรวจจุดสัมผัสพื้นทั้งจังหวะเต็มและเฟรมแทรก
 
 [ตัวสร้าง Replay](replay.py) จับภาพ 896×1152 ก่อนใส่สแกนไลน์ ทุก 8.25 มิลลิวินาที รวม 180 คู่ ขณะกล้องนิ่ง ระยะเลื่อนในตารางเป็นพิกเซลบนภาพ 4× วัดจากจุดกึ่งกลางพื้นรองเท้าข้างที่รับน้ำหนักในแต่ละก้าว
 
@@ -60,16 +60,11 @@ node tools/mappy-3d/check.mjs
 | ด่าน 8 ติดประตู | 1485–1501 | 16 | 0 |
 | ด่าน 1 เดินซ้าย | 1000–1024 | 2 | 0 |
 
-สร้างซ้ำจากรากโปรเจกต์ D056 ด้วย Bash หลัง[เตรียมเครื่อง](../../docs/setup.md) คำสั่งนี้สร้างสำเนาโปรเจกต์ 4× แล้วใช้โค้ดก่อนแก้จาก `fe684f5` ในสำเนา ทั้งสองฝั่งจึงใช้โมเดลและหน้าต่างทดสอบชุดเดียวกัน
+วิธีเทียบกับบิลด์ปัจจุบันหลัง[เตรียมเครื่อง](../../docs/setup.md) ให้ใช้บิลด์หน้าต่าง 4× ก่อนแก้ (`fe684f5`) ที่เก็บไว้ใน `build/mappy-before/` หากต้องการสร้างคู่ภาพเดิมทุกเฟรม ให้ใช้ตัวทดสอบและคำสั่งบิลด์ 4× ในคู่มือที่ commit `815312c` ทั้งสองฝั่ง เพื่อให้ตัวทดสอบเก็บเฟรมแทรกได้ตรงกัน
 
 ```bash
-tools/defold/build.sh --4x
-source tools/defold/env.sh
-before=$(mktemp -d "$PWD/build/mappy-before.XXXXXX")
-cp -a build/defold-4x/project/. "$before/"
-git archive fe684f5 defold/main defold/mappy | tar -x -C "$before" --strip-components=1
-(cd "$before" && bob --platform x86_64-linux --settings window-test.settings build)
-python3 -B tools/mappy-3d/replay.py --capture "$before/build/default" build/defold-4x/project/build/default
+tools/defold/build.sh
+python3 -B tools/mappy-3d/replay.py --capture build/mappy-before defold/build/default
 python3 -m http.server 3000 --directory build/web-preview
 ```
 
@@ -79,11 +74,11 @@ python3 -m http.server 3000 --directory build/web-preview
 
 เปิด [Replay แมปปี้หน้า A](http://localhost:3000/mappy-m06-4x/) หรือ [หยุดที่ท่าตาขด](http://localhost:3000/mappy-m06-4x/?step=2597) เลือก **เทียบคู่** เพื่อดูท่านอนเดิมกับท่านั่งใหม่ที่เวลาเดียวกัน หรือ **เต็มฉาก** เพื่อดูเกมหลังแก้ เปิดสแกนไลน์ได้ตามต้องการ ภาพมาจากกรณี `replay-wander` ช่วง 2343–2686 รวม 344 จังหวะที่ความละเอียด 896×1152 ไฟล์ HTML มีภาพและตัวเล่นในตัว ไม่มีเสียง
 
-หากต้องการสร้างซ้ำ ให้เก็บสำเนาโฟลเดอร์ `build/defold-4x/project/build/default/` ของบิลด์ก่อนเปลี่ยนโมเดล (`fa5b063`) ไว้ที่ `build/m06-before/` จากนั้นใช้[ตัวสร้าง Replay](../meowky-3d/replay/build.py) จากรากโปรเจกต์รุ่น D057
+ใช้บิลด์หน้าต่าง 4× ก่อนเปลี่ยนโมเดล (`fa5b063`) ที่เก็บไว้ใน `build/m06-before/` เพื่อเทียบกับเกมปัจจุบันด้วย[ตัวสร้าง Replay](../meowky-3d/replay/build.py) หากต้องการสร้างคู่ภาพเดิม ให้ใช้คู่มือบิลด์ 4× ของ D057 (`44db754`)
 
 ```sh
-tools/defold/build.sh --4x
-python3 -B tools/meowky-3d/replay/build.py --mappy build/m06-before build/defold-4x/project/build/default
+tools/defold/build.sh
+python3 -B tools/meowky-3d/replay/build.py --mappy build/m06-before defold/build/default
 python3 -m http.server 3000 --directory build/web-preview
 ```
 

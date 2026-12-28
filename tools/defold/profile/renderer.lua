@@ -5,7 +5,7 @@ local Actors = require "main.renderer.actors"
 local Batch = require "main.renderer.batch"
 local Doors = require "main.renderer.doors"
 local dc = require "mappy.core.draw_commands"
-local scale = require("generated.atlas_map").render_scale or 1
+local scale = require("generated.atlas_map").render_scale
 local sim_step = require("mappy.core.constants").kSimStepSec
 local hz = sys.get_config_int("mappy.profile_hz", 120)
 assert(hz == 60 or hz == 120)

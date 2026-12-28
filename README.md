@@ -51,7 +51,7 @@ To use a local MAME 0.289 binary offline, run
 ./rebuild.sh all        # ทั้งสามแพลตฟอร์ม
 ```
 
-แต่ละคำสั่งสร้าง Release และแสดงพาธไฟล์เมื่อเสร็จ ค่าเริ่มต้นคือ 1× เลือก 2× หรือ 4× ได้ เช่น `./rebuild.sh web --4x` ดู[ตำแหน่งไฟล์และการเซ็น APK](docs/setup.md#rebuild)
+แต่ละคำสั่งสร้าง Release และแสดงพาธไฟล์เมื่อเสร็จ ทุกรุ่นวาดเกมที่ 4× (896×1152) โดยอัตโนมัติ ดู[ตำแหน่งไฟล์และการเซ็น APK](docs/setup.md#rebuild)
 
 เมื่อต้องการรัน `make test-defold` ให้เตรียม[ภาพอ้างอิง](docs/setup.md#reference-images) เพิ่มด้วย `make rip-reference-assets` ตรวจซ้ำด้วย `make check-reference-assets` ได้โดยไม่ต้องใช้ ZIP หรือ MAME สำหรับ Act Lab และหน้าเทียบภาพที่ไม่เปิดเกม ใช้เฉพาะชุดอ้างอิงได้เลย
 

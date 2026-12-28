@@ -1,5 +1,6 @@
 [bootstrap]
 main_collection = /main/headless.collectionc
+render = /builtins/render/default.renderc
 
 [mappy]
 args_file =

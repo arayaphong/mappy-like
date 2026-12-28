@@ -33,14 +33,28 @@ def main():
         for number, name in enumerate(("android", "linux", "web", "all"), 1):
             selected = platforms if name == "all" else [platforms[number - 1]]
             check([name], selected)
-            check([name, "--2x"], ["--2x", *selected])
-            check(["--4x", name], ["--4x", *selected])
             check([], selected, menu=f"{number}\n")
         check(["--help"], status=0)
         check([], menu="0\n")
-        for args in ([], ["bad"], ["../web"], ["--3x"], ["web", "linux"], ["web", "--2x", "--4x"]):
+        for args in ([], [""], ["bad"], ["../web"], ["web", "linux"]):
             check(args)
-    print("ok: rebuild targets, menu, render scales, invalid inputs and exit status")
+        # Each CLI must reject obsolete flags before loading the SDK, even
+        # after a valid platform. No tooling or source assets are in the copy.
+        tools = bundle.parent
+        for name in ("build.sh", "bundle.sh", "profile/build.sh"):
+            (tools / name).parent.mkdir(exist_ok=True)
+            shutil.copy2(ROOT / "tools/defold" / name, tools / name)
+        (tools / "env.sh").write_text("exit 17\n")
+        for flag in ("--1x", "--2x", "--4x"):
+            check([flag])
+            check(["web", flag])
+            check([flag, "linux"])
+            for command in ([tools / "build.sh", flag],
+                            [tools / "bundle.sh", "--rebuild", "wasm-web", flag],
+                            [tools / "profile/build.sh", flag, "linux"]):
+                result = subprocess.run(command, text=True, capture_output=True, timeout=5)
+                assert result.returncode == 2, (command, result)
+    print("ok: rebuild targets, menu, rejected scale flags, invalid inputs and exit status")
 
 
 if __name__ == "__main__":

@@ -7,12 +7,13 @@ from statistics import median
 import subprocess
 
 BUNDLES = Path(__file__).resolve().parents[3] / "build/defold-profile/linux"
+SCALE = 4
 SCENES = ("R1", "B3", "R8", "MIX")
 FIELDS = ("run", "scale", "hz", "scene", "draws", "extra", "actors_us", "doors_us",
           "geometry_us", "stream_us", "send_us", "total_us", "extra_us")
 
 
-def parse(text, hz, scale):
+def parse(text, hz):
     rows = {}
     for line in text.splitlines():
         if not line.startswith("D060 "):
@@ -21,7 +22,7 @@ def parse(text, hz, scale):
         draws, extra = int(draws), int(extra)
         values = list(map(float, raw))
         actors, doors, geo, stream, send, total, mid = values
-        if int(density) != scale or int(rate) != hz or scene in rows or not 0 <= extra < draws <= hz * 12:
+        if int(density) != SCALE or int(rate) != hz or scene in rows or not 0 <= extra < draws <= hz * 12:
             raise ValueError(line)
         if not all(math.isfinite(v) and v >= 0 for v in values) or not actors or not total:
             raise ValueError(line)
@@ -39,16 +40,15 @@ def parse(text, hz, scale):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scale", type=int, choices=(1, 2, 4), default=1)
     parser.add_argument("--runs", type=int, default=3, help="processes per cadence")
     parser.add_argument("--csv", type=Path, help="save all validated samples")
     args = parser.parse_args()
     if args.runs < 1:
         parser.error("--runs must be positive")
-    title = f"Mappy D060 renderer {args.scale}x"
+    title = f"Mappy D060 renderer {SCALE}x"
     program = BUNDLES / title / (title.replace(" ", "") + ".x86_64")
     if not program.is_file():
-        parser.error(f"build first: tools/defold/profile/build.sh --{args.scale}x linux renderer")
+        parser.error("build first: tools/defold/profile/build.sh linux renderer")
     runs = {120: [], 60: []}
     for _ in range(args.runs):
         for hz, samples in runs.items():
@@ -57,7 +57,7 @@ def main():
                  "--config=display.vsync=0", "--config=display.update_frequency=0",
                  f"--config=mappy.profile_hz={hz}", "--config=mappy.profile_exit=1"],
                 cwd=program.parent, capture_output=True, text=True, timeout=600, check=True)
-            samples.append(parse(result.stdout, hz, args.scale))
+            samples.append(parse(result.stdout, hz))
             print(result.stdout.strip(), flush=True)
     if args.csv:
         with args.csv.open("w", newline="") as f:
@@ -66,7 +66,7 @@ def main():
             for hz, samples in runs.items():
                 for i, sample in enumerate(samples, 1):
                     for scene, values in sample.items():
-                        writer.writerow([i, args.scale, hz, scene, *values])
+                        writer.writerow([i, SCALE, hz, scene, *values])
     print("Hz scene draws extra actors doors geometry stream send total extra_us [min..max] (us/update)")
     for hz, samples in runs.items():
         for scene in SCENES:

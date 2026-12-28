@@ -7,7 +7,7 @@
 *{box-sizing:border-box}body{background:#0a0d15;color:#f7f7ff;font:16px/1.55 system-ui,sans-serif;margin:0}
 main{min-height:100svh;display:flex;align-items:center;justify-content:center;gap:clamp(28px,5vw,86px);padding:20px}
 #screen{width:min(54vw,70vh,616px);aspect-ratio:224/288;background:black;position:relative;box-shadow:0 0 0 1px #262a39;cursor:crosshair;touch-action:none;user-select:none}
-canvas{width:100%;height:100%;position:absolute;inset:0;image-rendering:pixelated}
+canvas{width:100%;height:100%;position:absolute;inset:0}
 #marker{position:absolute;width:21px;height:21px;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 0 1px #000);color:#ffe566}
 #marker[hidden]{display:none}
 section{width:min(35vw,350px)}
@@ -31,7 +31,7 @@ h1{font-size:20px;display:inline;margin-left:12px}p{margin:4px 0 10px;font-size:
 }
 </style>
 <main>
-<div id="screen"><canvas id="view"></canvas><canvas width="224" height="288" id="hud"></canvas>
+<div id="screen"><canvas id="view"></canvas><canvas width="896" height="1152" id="hud"></canvas>
 <svg id="marker" hidden aria-hidden="true" viewBox="0 0 24 24">
   <g fill="none" stroke="#101019" stroke-width="4">
     <circle cx="12" cy="12" r="7"/>
@@ -52,5 +52,5 @@ h1{font-size:20px;display:inline;margin-left:12px}p{margin:4px 0 10px;font-size:
 <nav><button id="again">↻ เล่นซ้ำ</button><button id="pause">หยุดชั่วคราว</button></nav>
 </section></main>
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
-<script type="module" src="title.js?v=8"></script>
+<script type="module" src="title.js?v=9"></script>
 </html>

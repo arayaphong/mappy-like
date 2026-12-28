@@ -115,7 +115,7 @@ def read_still_locks():
 
 def write_still_locks(locks):
     lines = ["# Defold sample set. Approved changes are listed in",
-             "# defold/divergences.yaml: SHA-256 of the 224x288 RGB pixels (tools/defold/still-diff.py).",
+             "# defold/divergences.yaml: SHA-256 of the unfiltered 896x1152 RGB pixels (tools/defold/still-diff.py).",
              "# Refresh approved entries with still-diff.py --set --lock-meant."]
     lines += [f"{locks[label]}  {label}" for label in sorted(locks)]
     STILL_LOCKS.write_text("\n".join(lines) + "\n")

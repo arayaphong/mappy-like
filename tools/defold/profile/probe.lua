@@ -2,7 +2,7 @@
 -- Appended to the staged game.script only. No overlay or logging during sampling.
 local normal_update = game.update
 local dc = require "mappy.core.draw_commands"
-local scale = require("generated.atlas_map").render_scale or 1
+local scale = require("generated.atlas_map").render_scale
 local scenes = { { "play", 1 }, { "bonus", 3 }, { "play", 8 } }
 local results = {}
 local warmup, duration = 2, 12

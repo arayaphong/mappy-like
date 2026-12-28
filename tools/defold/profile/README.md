@@ -1,20 +1,20 @@
 # D060 วัดประสิทธิภาพ Defold หลังใช้โมเดล 3D
 
-ตั้งค่าเครื่องและเตรียม assets ตาม[คู่มือ](../../../defold/README.md) แล้วรันจากราก repository เลือก `--1x` (ค่าเริ่มต้น), `--2x` หรือ `--4x` ทั้งสองโหมดใช้รายการไฟล์เกมเดียวกับบิลด์ความละเอียดสูง รวมประตู B และ D และสร้าง atlas ตามขนาดที่เลือกในสำเนาชั่วคราว ไม่แก้ renderer ของเกมจริง
+ตั้งค่าเครื่องและเตรียม assets ตาม[คู่มือ](../../../defold/README.md) แล้วรันจากราก repository ทั้งสองโหมดใช้ความละเอียด 896×1152 (4×) เช่นเดียวกับเกมหลัก สคริปต์คัดลอกไฟล์เกมรวมถึงประตู B และ D แล้วสร้างแอตลาสในสำเนาชั่วคราว จึงไม่แก้ renderer ของเกมจริง
 
 ```bash
-tools/defold/profile/build.sh --4x android frame
-tools/defold/profile/build.sh --4x android renderer
+tools/defold/profile/build.sh android frame
+tools/defold/profile/build.sh android renderer
 
-tools/defold/profile/build.sh --4x linux frame
+tools/defold/profile/build.sh linux frame
 "build/defold-profile/linux/Mappy D060 frame 4x/MappyD060frame4x.x86_64"
-tools/defold/profile/build.sh --4x linux renderer
-python3 tools/defold/profile/renderer_runs.py --scale 4 --runs 3 --csv build/defold-profile/renderer-4x.csv
+tools/defold/profile/build.sh linux renderer
+python3 tools/defold/profile/renderer_runs.py --runs 3 --csv build/defold-profile/renderer-4x.csv
 ```
 
-Android ใช้เอนจิน Release ARM64 พร้อมระบบสั่นและลงนามด้วยกุญแจทดสอบ ไฟล์อยู่ใน `build/defold-profile/android/MappyD060frame4x/` และ `build/defold-profile/android/MappyD060renderer4x/` ชื่อแพ็กเกจแยกตามโหมดและขนาด เช่น `com.mappylike.game.profile.d060.renderer.x4` จึงติดตั้งคู่กับเกมหลักได้ ไม่มีการส่งผลออกจากเครื่อง
+Android ใช้เอนจิน Release ARM64 พร้อมระบบสั่นและลงนามด้วยกุญแจทดสอบ ไฟล์อยู่ใน `build/defold-profile/android/MappyD060frame4x/` และ `build/defold-profile/android/MappyD060renderer4x/` ชื่อแพ็กเกจแยกตามโหมด เช่น `com.mappylike.game.profile.d060.renderer.x4` จึงติดตั้งคู่กับเกมหลักได้ ไม่มีการส่งผลออกจากเครื่อง
 
-เปิดแอปแล้วรอหน้าสรุปโดยไม่ต้องกดปุ่ม ระหว่างวัดให้อยู่ในแอปตลอด ถ้าสลับออกให้เริ่มใหม่ เก็บภาพตารางพร้อมรุ่นเครื่อง อัตรารีเฟรชและโหมดประหยัดพลังงาน ถ้าจะเทียบขนาดให้ใช้เครื่องและการตั้งค่าเดียวกัน พักเครื่องให้เย็นระหว่างรอบ
+เปิดแอปแล้วรอหน้าสรุปโดยไม่ต้องกดปุ่ม ระหว่างวัดให้อยู่ในแอปตลอด ถ้าสลับออกให้เริ่มใหม่ เก็บภาพตารางพร้อมรุ่นเครื่อง อัตรารีเฟรชและโหมดประหยัดพลังงาน ถ้าจะเทียบผลให้ใช้เครื่องและการตั้งค่าเดียวกัน พักเครื่องให้เย็นระหว่างรอบ
 
 ### โหมด frame
 
@@ -47,7 +47,7 @@ Android ใช้เอนจิน Release ARM64 พร้อมระบบส
 
 ### ผลตรวจ D060 บน Linux วันที่ 2026-12-27
 
-ใช้ Defold 1.14.2 Release บน Linux x86_64 ผ่าน Xvfb ไม่มีอุปกรณ์เสียง [ผลดิบ 24 แถว](d060-linux.csv) มาจาก `--runs 1` ที่ 1×, 2×, 4× ระหว่างที่เครื่องรันชุดทดสอบอื่นด้วย ใช้ตรวจว่ารายงานครบและมีจำนวนวาดตรงกัน เวลาชุดนี้ยังไม่เหมาะสำหรับจัดอันดับความเร็วของแต่ละขนาดหรือทำนาย FPS บนโทรศัพท์
+ใช้ Defold 1.14.2 Release บน Linux x86_64 ผ่าน Xvfb ไม่มีอุปกรณ์เสียง [ผลดิบ 24 แถว](d060-linux.csv) มาจากการทดลองหลายความละเอียดใน D060 ระหว่างที่เครื่องรันชุดทดสอบอื่นด้วย ปัจจุบันชุดทดสอบใช้เฉพาะ 8 แถวที่ `scale=4` เพื่อตรวจจำนวนวาด เวลาชุดนี้ยังไม่เหมาะสำหรับทำนาย FPS บนโทรศัพท์
 
 | ฉาก | DRAW ที่ 60 Hz | EXTRA ที่ 60 Hz | DRAW ที่ 120 Hz | EXTRA ที่ 120 Hz |
 | --- | ---: | ---: | ---: | ---: |

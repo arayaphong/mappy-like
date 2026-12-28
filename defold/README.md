@@ -4,7 +4,7 @@
 
 [แผนหลัง D014 และลำดับงาน D015–D019](../docs/defold-after-d014.md)
 
-[D060 วัดเฟรมและเวลาวาดโมเดล 3D บน Android และ Linux ที่ 1×, 2× และ 4×](../tools/defold/profile/README.md)
+[D060 วัดเฟรมและเวลาวาดโมเดล 3D บน Android และ Linux ที่ 4×](../tools/defold/profile/README.md)
 
 โปรเจกต์หลักอยู่ใน `defold/` พัฒนาบนสาขา `development` แล้ว merge ไป `main` ดู [โครงสร้างระบบ](../docs/defold-port-plan.md)
 
@@ -27,13 +27,10 @@ python3 tools/defold/still-diff.py --set  # ตรวจภาพนิ่ง 86
 "$DEFOLD_DIR/dmengine" defold/build/default/game.projectc   # เล่นในหน้าต่าง
 make test-defold-allocations         # D018 ตรวจการจัดสรร 3 ฉากและตำแหน่งปุ่ม พร้อมทดสอบตัวตรวจ
 luajit -joff tests/defold_allocations.lua # วัดการจัดสรรหน่วยความจำ Lua ในลูปเกมที่จำลอง 120 Hz
-make test-defold                      # ด่านตรวจทั้งหมด (ราว 2–3 นาที)
-make test-defold-2x                   # บิลด์และตรวจรุ่นทดลอง 448×576 ด้วย xvfb-run และ ImageMagick
-make test-defold-4x                   # บิลด์และตรวจรุ่นทดลอง 896×1152 ด้วยเครื่องมือชุดเดียวกัน
+make test-defold                      # ตรวจตรรกะ ภาพ 4× การแสดงผลบนหน้าต่าง และปุ่มสัมผัส
+python3 tests/check_defold_density.py # ตรวจรายละเอียดภาพ 4× หลังบิลด์หน้าต่าง ต้องมี xvfb-run และ ImageMagick
 tools/defold/bundle.sh                # เกมแบบรันเดี่ยวของ Linux, Windows, macOS ลง build/defold-bundle/
 tools/defold/bundle.sh wasm-web       # เกมบนเว็บ: เปิด build/defold-bundle/wasm-web/mappy.html ในเบราว์เซอร์ได้เลย
-tools/defold/bundle.sh --2x wasm-web  # รุ่นทดลองอยู่ที่ build/defold-2x/wasm-web/mappy.html
-tools/defold/bundle.sh --4x wasm-web  # รุ่นทดลองอยู่ที่ build/defold-4x/wasm-web/mappy.html
 tools/defold/bundle.sh arm64-android  # APK ของ Android: build/defold-bundle/arm64-android/Mappy/Mappy.apk
 ```
 
@@ -42,9 +39,9 @@ tools/defold/bundle.sh arm64-android  # APK ของ Android: build/defold-bund
 - `mappy/` ลอจิกของเกมเป็น Lua ล้วน แยกเป็น `core/`, `app/`, `scenes/`, `world/` และ `support/` ห้ามเรียก API ของเอนจินในส่วนนี้
 - `main/game.script` เป็นทางเข้าเกมสำหรับ editor และ Release ใช้ `main/game_loop.lua` ร่วมกับตัวทดสอบในหน้าต่าง เมื่อบิลด์ด้วย `tools/defold/bundle.sh` จะตรวจรายการทรัพยากรของ Bob ด้วย `tests/check_defold_release.py` ทุกแพลตฟอร์ม โดยเก็บฉากเปิดเครื่องและเดโมของเกมไว้
 - `tools/defold/build.sh` สร้าง collection กับ GUI สำหรับทดสอบใน `generated/` จากไฟล์จริงของเกม และเลือก `test/window.script` ผ่าน `window-test.settings` เฉพาะบิลด์ `build/default/` ตัวนี้รับ `mappy.args_file` สำหรับภาพนิ่งกับการจำลองสัมผัส ส่วน `main/headless.script` ใช้ `headless.settings` สำหรับ `build/headless/` ทั้งสองเรียกตัวรันรีเพลย์ได้ และใช้ `test/fixtures.lua` เมื่อต้องจัดสถานะเกมตามเคส
-- `render/` วาดเกมทั้งฉากรวมข้อความลงภาพ 224×288 แล้วขยายแบบ letterbox สี่เหลี่ยมของเมนูพักผสมสีด้วย shader (`overlay_rects.fp`)
-- รุ่นทดลอง D049 (`--2x`) วาดที่ 448×576 และ D050 (`--4x`) วาดที่ 896×1152 สร้างแอตลาสจาก SVG ตามความละเอียดของแต่ละรุ่นใน `build/defold-2x/project/` และ `build/defold-4x/project/` แยกจากรุ่นปกติกับ Editor รุ่น 4× ต้องรองรับเท็กซ์เจอร์ 4096×4096 ซึ่งใช้หน่วยความจำ 64 MiB เฉพาะแอตลาส RGBA
-- ทุกรุ่นใช้พิกัดเกม 224×288 ตำแหน่งปุ่มเดิม และใส่สแกนไลน์ในขั้นสุดท้ายเมื่อพื้นที่เกมกว้างตั้งแต่ 672 พิกเซล รุ่น 2× และ 4× ใช้การกรองแบบเชิงเส้นเมื่อแสดงในพื้นที่แคบกว่านั้น ตัวทดสอบภาพนิ่งรองรับ `unfiltered=True` ใน `defold_picture` เพื่อเก็บภาพก่อนกรองที่ขนาดเดียวกับภาพภายใน
+- `render/` วาดเกมรวมข้อความลงภาพ 896×1152 (4×) ทั้งใน Editor และทุกแพลตฟอร์ม อุปกรณ์ต้องรองรับเท็กซ์เจอร์ 4096×4096 แอตลาส RGBA ใช้หน่วยความจำ 64 MiB สี่เหลี่ยมของเมนูพักผสมสีด้วย shader (`overlay_rects.fp`)
+- ตำแหน่งและขนาดในเกมยังอิงพิกัด 224×288 ใส่สแกนไลน์ตามกริดเดิมเมื่อพื้นที่เกมกว้างตั้งแต่ 672 พิกเซล ในหน้าต่างแคบกว่านั้นใช้การกรองเชิงเส้น ปุ่มสัมผัสวาดตามขนาดหน้าจอ
+- ชุดทดสอบภาพจับภาพ 896×1152 ก่อนกรอง แล้วตรวจภาพหน้าต่างและสแกนไลน์แยกกัน ตัวรันตรรกะที่ไม่มีจอใช้ render ของ Defold ใน `headless.settings` เพื่อไม่ต้องสร้างภาพเกมในเอนจินจำลองที่จำกัดขนาดเท็กซ์เจอร์ไว้ที่ 1024 พิกเซล
 - ตั้งแต่ D086 ตัวเกมไม่บรรจุ TSV ไว้ในบิลด์ [ข้อมูลเดโมเดิม](../assets/data/) เก็บไว้เพื่ออ้างอิง ตัวทดสอบฉากเปิดเครื่องอ่าน `boot_sprite_test.tsv` จากดิสก์
 - [ตัวสุ่มเดโม](mappy/scenes/demo_rounds.lua) เลือกครบแมนชั่น A–D ทุกชุดละ 4 รอบ ครบ 12 ด่านปกติก่อนสับใหม่ [แมพปี้](mappy/scenes/demo_controls.lua) ใช้ปุ่มเดินและเปิดประตูตามสถานการณ์ เล่นจนตายหรือผ่านแล้วกลับ Top 5 กด Start หรือ Door เพื่อไปหน้า PUSH START ได้ทันที เดโมแยกคะแนน เสียง และการสุ่มจากเกมของผู้เล่น
 - ปุ่มตายตัวอยู่ในตาราง `BINDINGS` ของ `main/controls.lua` (จอย: D-pad/ก้านซ้าย เดินและเลื่อนเมนู, A ประตู, Start) ไม่อ่าน `joystick.ini` อนาคตจะมีเมนู option ตั้งปุ่มในเกม

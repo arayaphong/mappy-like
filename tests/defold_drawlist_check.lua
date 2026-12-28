@@ -183,7 +183,7 @@ local function check(renderer, kept, list, what)
 end
 
 -- D007: sample a whole bounce between simulation steps, including its upward rebound.
--- The centre column must move continuously and keep one pixel of total coverage.
+-- The centre column must move continuously and keep one logical unit of thickness.
 local function check_bounce()
 	local tr = require("mappy.world.trampoline").Trampoline.new(41, 100, 17)
 	local cam = require("mappy.world.camera").new()
@@ -194,7 +194,9 @@ local function check_bounce()
 		local cmd = list.bg_trampolines[1]
 		local color = cmd.color
 		local flat = cmd.dip == 0 and cmd.previous_dip == nil
-		assert(r.batches.main.count == (flat and 1 or 17) * 6, "merge only stationary flat strips")
+		-- At four samples per unit, equal adjacent columns share a quad.
+		local runs = r.batches.main.count / 6
+		assert((flat and runs == 1) or (not flat and runs > 1 and runs < 68), "merged trampoline strips")
 		local pos = mesh.main.position
 		assert(pos[1] == 40 and pos[(r.batches.main.count - 6) * 3 + 4] == 57, "trampoline endpoints")
 		for i = 0, r.batches.main.count - 1 do
@@ -203,16 +205,18 @@ local function check_bounce()
 				and c[k+4] == 1, "full trampoline colour throughout the bounce")
 		end
 		for i = 0, r.batches.main.count - 1, 6 do
-			if pos[i * 3 + 1] <= 48 and pos[i * 3 + 4] > 48 then
-				y = mesh.main.position[i * 3 + 2]
-				assert(math.abs(mesh.main.position[i * 3 + 8] - y - 1) < 1e-6, "trampoline thickness")
-			end
+			local left, right = pos[i * 3 + 1], pos[i * 3 + 4]
+			assert(right > left and right * 4 % 1 == 0, "trampoline grid")
+			if i > 0 then assert(left == pos[(i - 6) * 3 + 4], "trampoline seam") end
+			local top = pos[i * 3 + 2]
+			assert(math.abs(pos[i * 3 + 8] - top - 1) < 1e-6, "trampoline thickness")
+			if left <= 48.5 and right > 48.5 then y = top end
 		end
 		return y - 100
 	end
 	tr:claim(true)
 	local last = 0
-	for step, expected in ipairs({ 2, 4, 6, 4, 2, 0, -2, -4, -2, 0 }) do
+	for step, expected in ipairs({ 1.75, 4, 5.75, 4, 1.75, 0, -1.75, -4, -1.75, 0 }) do
 		assert(tr:task_step() == (step == 3), "bounce sound timing")
 		local list = dc.frame_draw_list()
 		tr:emit_draw(list, cam, true)
@@ -232,7 +236,9 @@ local function check_bounce()
 	assert(centre(idle, 0.5) == 0 and not r.interpolating, "idle trampoline")
 	idle.bg_trampolines[1].torn = true
 	draw(r, mesh, idle, 1)
-	assert(r.batches.main.count == 4 * 6 and mesh.main.position[37] == 55, "gap in torn strip")
+	local pos = mesh.main.position
+	assert(r.batches.main.count == 2 * 6 and pos[1] == 40 and pos[4] == 42
+		and pos[19] == 55 and pos[22] == 57, "gap in torn strip")
 end
 check_bounce()
 

@@ -10,11 +10,11 @@
 
 ## สร้างและเปิดดู
 
-ใช้ Node.js, LuaJIT และ[ภาพอ้างอิง](../../docs/setup.md#reference-images) สำหรับเทียบกับโมเดล รันจากรากโปรเจกต์ ใช้แพ็กเกจเรนเดอร์ SVG ชุดเดียวกับงานคฤหาสน์
+ใช้ Node.js, LuaJIT และ[ภาพอ้างอิง](../../docs/setup.md#reference-images) จาก `make rip-reference-assets` สำหรับเทียบกับโมเดล รันจากรากโปรเจกต์ ใช้แพ็กเกจเรนเดอร์ SVG ชุดเดียวกับงานคฤหาสน์
 
 ```sh
 npm ci --prefix tools/house-svg
-make check-assets
+make check-reference-assets
 node tools/gosenzo-3d/build.mjs
 python3 -m http.server 3000 --directory build/web-preview
 ```

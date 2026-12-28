@@ -4,7 +4,7 @@
 
 รัน `node tools/house-svg/build.mjs` ที่รากโปรเจกต์เพื่อสร้าง SVG ใน `assets/house/` จำนวน 23 ไฟล์จากรูปทรงในโค้ด ใช้ชื่อและพื้นที่วาดตาม PNG เดิม เก็บไฟล์ที่สร้างไว้เฉพาะในเครื่อง แก้รูปทรงและชุดสีที่ต้นฉบับ `build.mjs`
 
-เมื่อเตรียม[ภาพอ้างอิง](../../docs/setup.md#reference-images) แล้ว รัน `tools/house-svg/preview.sh` (ใช้ Bash, Node.js และ zip) เปิด `build/web-preview/house/index.html` เพื่อเทียบภาพและดาวน์โหลดไฟล์รวม คำสั่งนี้ไม่แก้ PNG หรือเปลี่ยนการวาดใน Defold
+เมื่อเตรียม[ภาพอ้างอิง](../../docs/setup.md#reference-images) ด้วย `make rip-reference-assets` แล้ว รัน `tools/house-svg/preview.sh` (ใช้ Bash, Node.js และ zip) เปิด `build/web-preview/house/index.html` เพื่อเทียบภาพและดาวน์โหลดไฟล์รวม คำสั่งนี้ไม่แก้ PNG หรือเปลี่ยนการวาดใน Defold
 
 | กลุ่ม | ไฟล์ | การแบ่งภาพ |
 | --- | --- | --- |

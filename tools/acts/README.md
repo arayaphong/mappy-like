@@ -4,10 +4,10 @@
 
 ## สร้างเว็บ
 
-ใช้ Node.js, npm และ LuaJIT หลังเตรียมไฟล์เกมและ[ภาพอ้างอิง](../../docs/setup.md#reference-images) แล้วรันจากรากโปรเจกต์
+ใช้ Node.js, npm และ LuaJIT หลังเตรียม[ภาพอ้างอิง](../../docs/setup.md#reference-images) ด้วย `make rip-reference-assets` แล้วรันจากรากโปรเจกต์
 
 ```sh
-make check-assets
+make check-reference-assets
 npm ci --prefix tools/house-svg
 npm ci --prefix tools/meowky-3d
 npm ci --prefix tools/acts

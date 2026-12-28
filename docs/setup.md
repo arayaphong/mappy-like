@@ -145,17 +145,24 @@ tools/defold/bundle.sh wasm-web
 
 ### ภาพอ้างอิงสำหรับทดสอบและเปรียบเทียบ
 
-บิลด์เกมและเว็บใช้สื่อจากข้อ 4 ได้ทันที ส่วน `make test-defold` ใช้ภาพอ้างอิงอีกสองไฟล์ ได้แก่ `assets/sprites/mappy.png` สำหรับทดสอบฉากเปิดเครื่อง และ `assets/house/trap_floor.png` สำหรับตรวจสีพื้นกับดัก เว็บเปรียบเทียบและ Act Lab ใช้ภาพอ้างอิงอื่นด้วย
+เลือกเตรียมสื่อตามงานที่ต้องการทำจากรากโปรเจกต์
 
-ถ้ามีภาพจากการเตรียมชุดเดิมครบแล้ว ให้ใช้ต่อได้เลย หากยังไม่มี ให้ใช้เครื่องมืออ้างอิงเดิมจากรากโปรเจกต์ใน Bash โดยแยกผลลัพธ์ไว้ใน `build/` แล้วคัดลอกเฉพาะโฟลเดอร์ภาพ เพื่อคง TSV ใน Git ไว้
+| งาน | เตรียมสื่อจาก `mappy.zip` | ตรวจไฟล์ในเครื่อง |
+| --- | --- | --- |
+| บิลด์เกม รวมถึงเว็บและ APK | `make rip-assets` | `make check-assets` |
+| Act Lab และหน้าเปรียบเทียบที่ไม่เปิดเกม | `make rip-reference-assets` | `make check-reference-assets` |
+| ชุดทดสอบเต็มหรือหน้าเปรียบเทียบที่จับภาพจากเกม | เตรียมทั้งสองชุด ลำดับใดก็ได้ | `make check-assets check-reference-assets` |
+
+`make rip-reference-assets` ใช้ MAME 0.289 แบบไบนารีตามข้อ 4 เพื่ออ่านส่วนประกอบคฤหาสน์ ตรวจ SHA-256 ของ PNG ครบทั้งชุดในพื้นที่ชั่วคราวก่อนนำ 47 ไฟล์ไปไว้ใน `assets/house/` (27), `assets/sprites/` (12) และ `assets/ui/` (8) โลโก้ namco เสียง ฟอนต์ และ TSV คงเดิม หากมีภาพชุดเดิมอยู่แล้ว เรียก `make check-reference-assets` ได้เลย การตรวจไฟล์ทั้งสองชุดทำงานได้โดยไม่มี ZIP หรือ MAME
+
+หลังเตรียมสื่อเกมตามข้อ 4 แล้ว รันชุดทดสอบเต็มได้ดังนี้
 
 ```bash
-python3 tools/asset-rip.py --out-dir build/reference --tmp-dir build/reference/raw
-cp -R build/reference/{house,sprites,ui} assets/
+make rip-reference-assets
 make test-defold
 ```
 
-ดู [หลักการตรวจ](defold-divergences.md) และ [เครื่องมือสำหรับศึกษาต้นฉบับ](master.md)
+ชุดทดสอบเต็มอ่านภาพอ้างอิงสองไฟล์จากชุดนี้ ใช้ `sprites/mappy.png` ตรวจฉากเปิดเครื่อง และ `house/trap_floor.png` ตรวจสีพื้นกับดัก ดู [หลักการตรวจ](defold-divergences.md) และ [เครื่องมือสำหรับศึกษาต้นฉบับ](master.md)
 
 ## 6. เครื่องมือ Defold
 

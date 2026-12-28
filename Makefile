@@ -1,4 +1,5 @@
 .PHONY: defold test-attract test-intent test-defold test-defold-2x test-defold-4x test-defold-allocations rip-assets check-assets
+.PHONY: rip-reference-assets check-reference-assets
 
 defold:
 	tools/defold/build.sh
@@ -8,6 +9,12 @@ rip-assets:
 
 check-assets:
 	python3 tools/lib/runtime_assets.py
+
+rip-reference-assets:
+	python3 tools/lib/runtime_assets.py --references --prepare
+
+check-reference-assets:
+	python3 tools/lib/runtime_assets.py --references
 
 test-attract: defold
 	python3 tests/check_attract_replay.py

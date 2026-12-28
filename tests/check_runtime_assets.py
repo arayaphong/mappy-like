@@ -1,4 +1,4 @@
-"""Exercise the pre-build gate and both preparation stages without game data."""
+"""Exercise runtime and reference preparation independently without game data."""
 from hashlib import sha256
 from pathlib import Path
 import os
@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 import sys
 from unittest.mock import patch
+
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -29,6 +31,61 @@ def check_download(root):
             raise AssertionError("accepted corrupt download")
 
 
+def check_references(root, run, stub, references):
+    # Partial extraction must never create or update the full checksum list.
+    missing = root / "absent.sha256"
+    cli = (sys.executable, ROOT / "tools/asset-rip.py", "--references-only",
+           "--digests", missing, "--rom-path", root, "--out-dir", root / "unused")
+    run(*cli, error="Missing asset digests")
+    run(*cli, "--update", error="--update")
+    assert not missing.exists() and not (root / "unused").exists()
+
+    assets = root / "assets"
+    logo = assets / "ui/namco_logo.png"
+    reference = assets / "ui/mappy_logo.png"
+    previous = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in assets.rglob("*") if p.is_file()}
+    run("make", "check-reference-assets", error="make rip-reference-assets")
+    run("python3", "tools/defold/sync-assets.py", "--boot-sprites", error="make rip-reference-assets")
+    # A failed reference rip must never replace even the first installed file.
+    (root / "tools/sound-cut.py").write_text("raise AssertionError('unexpected audio rip')")
+    (root / "tools/asset-rip.py").write_text(stub + """
+import os
+from PIL import Image
+assert "--references-only" in sys.argv and "--namco-only" not in sys.argv
+assert sys.argv[sys.argv.index("--mame") + 1] == os.environ["MAME_BIN"]
+for name in """ + repr(references) + """:
+    path = out / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.new("RGBA", (1, 1)).save(path)
+if pathlib.Path("fail").exists():
+    Image.new("RGBA", (1, 1), "red").save(path)
+""")
+    (root / "fail").touch()
+    run("make", "rip-reference-assets", error="Checksum mismatch")
+    assert not list(assets.glob(".rip-*"))
+    assert previous == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in assets.rglob("*") if p.is_file()}
+    (root / "fail").unlink()
+    run("make", "rip-reference-assets")
+    run("make", "check-reference-assets")
+    assert {p.relative_to(assets).as_posix() for p in assets.rglob("*.png") if p != logo} == set(references)
+    for path, state in previous.items():
+        if path != reference:
+            assert (path.read_bytes(), path.stat().st_mtime_ns) == state
+    Image.new("RGBA", (1, 1), "red").save(reference)
+    run("make", "check-reference-assets", error="Checksum mismatch: ui/mappy_logo.png")
+    run("make", "check-assets")
+    reference.unlink()
+    run("make", "check-reference-assets", error="ui/mappy_logo.png")
+    (assets / "sprites/mappy.png").write_bytes(b"invalid PNG")
+    run("python3", "tools/defold/sync-assets.py", "--boot-sprites", error="make rip-reference-assets")
+    logo.unlink()
+    run("make", "rip-reference-assets")
+    assert not logo.exists()
+    run("make", "check-reference-assets")
+    run("make", "check-assets", error="ui/namco_logo.png")
+    print("ok: 47 reference PNGs checked independently, failed batch leaves the installed set intact")
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -47,10 +104,13 @@ def main():
         data.parent.mkdir()
         data.write_bytes(b"tracked")
         pixel = b"rgba8 1x1\n" + bytes(4)
+        references = [line.split()[1] for line in (ROOT / "tests/masters/assets.sha256").read_text().splitlines()
+                      if line.endswith(".png") and not line.endswith("ui/namco_logo.png")]
+        assert len(references) == 47
         (masters / "assets.sha256").write_text(
             f"{sha256(pixel).hexdigest()}  ui/namco_logo.png\n"
-            f"{sha256(pixel).hexdigest()}  ui/mappy_logo.png\n"
-            f"{sha256(data.read_bytes()).hexdigest()}  data/demo.tsv\n")
+            f"{sha256(data.read_bytes()).hexdigest()}  data/demo.tsv\n"
+            + "".join(f"{sha256(pixel).hexdigest()}  {name}\n" for name in references))
         (masters / "sounds.sha256").write_text("".join(
             f"{sha256(b'test').hexdigest()}  audio/test{i}.wav\n" for i in range(21)))
 
@@ -66,6 +126,7 @@ def main():
 
         run("make", "check-assets", error="make rip-assets")
         run("make", "rip-assets", error="mappy.zip")
+        run("make", "rip-reference-assets", error="mappy.zip")
         (root / "mappy.zip").touch()
         run("make", "rip-assets", error="Invalid MAME_BIN")
         binary.write_text("#!/bin/sh\necho 0.288\n")
@@ -113,13 +174,14 @@ for i in range(21):
         run("make", "rip-assets")
         assert reference.read_bytes() == b"unrelated"
         original = logo.read_bytes()
-        from PIL import Image
         Image.new("RGBA", (1, 1), "red").save(logo)
         run("make", "check-assets", error="Checksum mismatch: ui/namco_logo.png")
         logo.unlink()
         run("make", "check-assets", error="ui/namco_logo.png")
         run("make", "rip-assets")
         assert logo.read_bytes() == original
+        check_references(root, run, stub, references)
+        logo.write_bytes(original)
         (assets / "audio/test0.wav").write_bytes(b"broken")
         run("make", "check-assets", error="audio/test0.wav")
         (assets / "audio/test0.wav").unlink()
@@ -129,6 +191,9 @@ for i in range(21):
         run("make", "check-assets", error="Restore assets/data/demo.tsv")
         font.write_bytes(b"broken")
         run("make", "check-assets", error="Restore assets/fonts/mappy.ttf")
+        (root / "mappy.zip").unlink()
+        binary.unlink()
+        run("make", "check-reference-assets")
     print("ok: NAMCO + 21 sounds, missing or corrupt inputs rejected, font, TSV and references preserved")
 
 

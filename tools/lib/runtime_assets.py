@@ -1,4 +1,4 @@
-"""Validate local game inputs before a build, or stage the existing local rip tools."""
+"""Stage and check either runtime media or the independent reference images."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -40,8 +40,10 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def manifest():
+def manifest(*, references=False):
     """Check Git inputs in place. Only the returned media can be staged or installed."""
+    if references:
+        return reference_manifest()
     if not FONT.is_file() or digest(FONT) != FONT_SHA256:
         raise AssetError(f"Restore {FONT.relative_to(ROOT)} from Git")
     artwork = recorded("assets.sha256")
@@ -58,17 +60,29 @@ def manifest():
     return {NAMCO_LOGO: artwork[NAMCO_LOGO], **sounds}
 
 
+def reference_manifest():
+    """The 47 original images for comparisons, outside the normal build."""
+    images = {p: value for p, value in recorded("assets.sha256").items()
+              if p.suffix == ".png" and p != NAMCO_LOGO}
+    if len(images) != 47 or any(p.parent.as_posix() not in ("house", "sprites", "ui") for p in images):
+        raise AssetError("Expected 47 reference PNGs in assets.sha256")
+    return images
+
+
 def reference_image(name):
     """Only test builds request an original sprite sheet."""
     path = ASSETS / name
     expected = recorded("assets.sha256").get(Path(name))
-    if not expected or not path.is_file() or digest(path) != expected:
-        raise AssetError(f"Missing or invalid test reference assets/{name} (see docs/setup.md)")
-    return path
+    try:
+        if expected and digest(path) == expected:
+            return path
+    except OSError:
+        pass
+    raise AssetError(f"Missing or invalid test reference assets/{name}. Run make rip-reference-assets")
 
 
-def check(directory=ASSETS):
-    expected = manifest()
+def check(directory=ASSETS, *, references=False):
+    expected = manifest(references=references)
     missing = [p for p in expected if not (directory / p).is_file()]
     if missing:
         raise AssetError(f"Missing {len(missing)} asset(s), including {missing[0]}")
@@ -78,19 +92,23 @@ def check(directory=ASSETS):
     return list(expected)
 
 
-def prepare():
+def prepare(*, references=False):
     if not (ROOT / "mappy.zip").is_file():
         raise AssetError("Missing local mappy.zip at the repository root (see docs/setup.md)")
-    manifest()
+    manifest(references=references)
     from mame_binary import resolve
     mame = resolve()
-    # Both tools verify their output. Do not overwrite tracked fonts or TSV files.
+    if references:
+        commands = [("asset-rip.py", "--references-only", "--mame", mame)]
+    else:
+        commands = [("asset-rip.py", "--namco-only"), ("sound-cut.py", "--mame", mame)]
+    # Verify the entire requested set before replacing any installed media.
     with tempfile.TemporaryDirectory(dir=ASSETS, prefix=".rip-") as temp:
         stage = Path(temp)
-        for tool, options in (("asset-rip.py", ["--namco-only"]), ("sound-cut.py", ["--mame", mame])):
+        for tool, *options in commands:
             subprocess.run([sys.executable, ROOT / "tools" / tool, "--out-dir", stage, *options],
                            cwd=ROOT, check=True)
-        for path in check(stage):
+        for path in check(stage, references=references):
             target = ASSETS / path
             target.parent.mkdir(parents=True, exist_ok=True)
             (stage / path).replace(target)
@@ -99,13 +117,17 @@ def prepare():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prepare", action="store_true")
+    parser.add_argument("--references", action="store_true", help="select the reference PNGs only")
     args = parser.parse_args()
     try:
         if args.prepare:
-            prepare()
-        print(f"Verified {len(check())} local image and audio assets")
+            prepare(references=args.references)
+        media = check(references=args.references)
+        label = "reference PNGs" if args.references else "local image and audio assets"
+        print(f"Verified {len(media)} {label}")
     except (AssetError, ValueError, OSError, subprocess.CalledProcessError) as exc:
         print(f"assets: {exc}", file=sys.stderr)
         if not args.prepare:
-            print("Run make rip-assets from the repository root (see docs/setup.md).", file=sys.stderr)
+            target = "rip-reference-assets" if args.references else "rip-assets"
+            print(f"Run make {target} from the repository root (see docs/setup.md).", file=sys.stderr)
         sys.exit(1)

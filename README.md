@@ -47,7 +47,7 @@ make defold
 tools/defold/bundle.sh wasm-web
 ```
 
-ชุดทดสอบเต็ม `make test-defold` และเว็บเทียบภาพใช้[ภาพอ้างอิงเพิ่มเติม](docs/setup.md#reference-images) แยกจากการบิลด์เกม
+เมื่อต้องการรัน `make test-defold` ให้เตรียม[ภาพอ้างอิง](docs/setup.md#reference-images) เพิ่มด้วย `make rip-reference-assets` ตรวจซ้ำด้วย `make check-reference-assets` ได้โดยไม่ต้องใช้ ZIP หรือ MAME สำหรับ Act Lab และหน้าเทียบภาพที่ไม่เปิดเกม ใช้เฉพาะชุดอ้างอิงได้เลย
 
 เปิด `build/defold-bundle/wasm-web/mappy.html` เพื่อเล่นบนเว็บ หรือใช้ `tools/defold/bundle.sh arm64-android` สำหรับ Android
 

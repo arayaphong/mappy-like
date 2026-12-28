@@ -12,7 +12,7 @@ MSVG เป็นชื่อเรียกในงานออกแบบช
 
 ## หน้าเปรียบเทียบ
 
-เมื่อมี[ภาพอ้างอิง](../../docs/setup.md#reference-images) และคำสั่ง `zip` ให้รันจากรากโปรเจกต์
+เมื่อเตรียม[ภาพอ้างอิง](../../docs/setup.md#reference-images) ด้วย `make rip-reference-assets` และมีคำสั่ง `zip` ให้รันจากรากโปรเจกต์
 
 ```sh
 tools/msvg/build.sh

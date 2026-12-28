@@ -1,4 +1,4 @@
-// Run after npm ci --prefix tools/house-svg and make rip-assets.
+// Run npm ci --prefix tools/house-svg first. The comparison page also needs make rip-reference-assets.
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'

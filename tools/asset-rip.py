@@ -2,6 +2,7 @@
 """asset-rip: extract upright graphics, palette, waveforms and keyframe boot-sprite steps.
 
     python3 tools/asset-rip.py --namco-only extract only the logo used by the game
+    python3 tools/asset-rip.py --references-only  extract 47 PNGs for tests and comparisons
     python3 tools/asset-rip.py              extract all reference files and check digests
     python3 tools/asset-rip.py --update     extract and record digests in tests/masters/assets.sha256
 
@@ -1095,14 +1096,10 @@ def build_multipliers_strip(sprites, rgb_list, sprite_lut):
     return width, height, rgba
 
 
-def extract_boot_sprite_test(mame_bin, rom_dir, sprites_upright, argb_list, sprite_lut, masters_dir=MASTERS):
-    """Trace hardware sprite RAM for idle frames 410..746 AND playfield VRAM at frame 1975
-    in a single MAME run, encode boot sprites as relative timed steps with normalized [0..1]
-    deltas, and verify playback matches all 337 master frames.
-    """
+def trace_boot_and_house(mame_bin, rom_dir, *, with_boot):
+    """Read the how-to house. Only the full archival run also records boot steps."""
     if not Path(mame_bin).exists():
         raise AssetError(f"MAME executable not found: {mame_bin}")
-    master = Master("idle", masters_dir)
     with tempfile.TemporaryDirectory(prefix="asset-rip-") as tmp:
         tmp_path = Path(tmp)
         spr_bin = tmp_path / "spr.bin"
@@ -1110,13 +1107,15 @@ def extract_boot_sprite_test(mame_bin, rom_dir, sprites_upright, argb_list, spri
         lua = tmp_path / "dump_boot_sprites.lua"
         lua.write_text(f"""
 local mem = manager.machine.devices[":maincpu"].spaces["program"]
-local out, err = io.open({str(spr_bin)!r}, "wb")
-if not out then io.stderr:write(tostring(err)); os.exit(3) end
+local out
+if {str(with_boot).lower()} then
+    out = assert(io.open({str(spr_bin)!r}, "wb"))
+end
 local cb = 0
 sub = emu.add_machine_frame_notifier(function()
     local idx = cb
     cb = cb + 1
-    if idx >= {BOOT_SPRITE_FIRST} and idx <= {BOOT_SPRITE_LAST} then
+    if out and idx >= {BOOT_SPRITE_FIRST} and idx <= {BOOT_SPRITE_LAST} then
         local bytes = {{}}
         for a = 0x1780, 0x17ff do bytes[#bytes + 1] = string.char(mem:read_u8(a)) end
         for a = 0x1f80, 0x1fff do bytes[#bytes + 1] = string.char(mem:read_u8(a)) end
@@ -1130,7 +1129,7 @@ sub = emu.add_machine_frame_notifier(function()
         for a = 0x0000, 0x0fff do vbytes[#vbytes + 1] = string.char(mem:read_u8(a)) end
         vout:write(table.concat(vbytes))
         vout:close()
-        out:close()
+        if out then out:close() end
         manager.machine:exit()
     end
 end)
@@ -1151,9 +1150,15 @@ end)
             capture_output=True, text=True, timeout=120,
         )
         if proc.returncode != 0:
-            raise AssetError(f"MAME failed while tracing boot sprites: {proc.stderr.strip()}")
-        raw = spr_bin.read_bytes()
+            raise AssetError(f"MAME failed while capturing the reference scene: {proc.stderr.strip()}")
+        raw = spr_bin.read_bytes() if with_boot else None
         vram_1975 = vram_bin.read_bytes()
+    return raw, vram_1975
+
+
+def encode_boot_sprite_test(raw, sprites_upright, argb_list, sprite_lut, masters_dir):
+    """Encode boot steps and verify playback against all 337 master frames."""
+    master = Master("idle", masters_dir)
 
     total_frames = BOOT_SPRITE_LAST - BOOT_SPRITE_FIRST + 1
     if len(raw) != total_frames * 384:
@@ -1251,7 +1256,7 @@ end)
             )
         step_elapsed += FRAME_SEC
 
-    return "".join(lines), vram_1975
+    return "".join(lines)
 
 
 def extract_demo_play_inputs(rom_3_1d):
@@ -1308,7 +1313,7 @@ def record_demo_cat_decisions(out_dir, mame_bin, rom_dir):
 
 def load_recorded_digests(path):
     if not Path(path).exists():
-        raise AssetError(f"No recorded asset digests at {path}; run with --update")
+        raise AssetError(f"Missing asset digests at {path}. Restore the checksum file from Git.")
     mame_rev = None
     digests = {}
     for line in Path(path).read_text().splitlines():
@@ -1417,12 +1422,10 @@ def rip_namco(rom_dir, out_dir):
     return {NAMCO_LOGO.as_posix(): asset_digest(out_dir / NAMCO_LOGO)}
 
 
-def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
+def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR, *, references_only=False):
     roms = read_romset(Path(rom_dir) / "mappy.zip")
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    tmp_dir = Path(tmp_dir)
-    tmp_dir.mkdir(parents=True, exist_ok=True)
 
     rgb_list, argb_list, char_lut, sprite_lut = decode_palette(
         roms["mp1-5.5b"], roms["mp1-6.4c"], roms["mp1-7.5k"]
@@ -1443,8 +1446,6 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     lw, lh, l_rgba = build_mappy_logo(sprites, rgb_list, sprite_lut, roms["mpx_3.1d"])
     write_rgba_png(out_dir / "ui/mappy_logo.png", lw, lh, l_rgba)
 
-    write_namco(out_dir, roms, tiles, rgb_list, char_lut)
-
     rr_w, rr_h, rr_rgba = build_round_rose(tiles, rgb_list, char_lut)
     write_rgba_png(out_dir / "ui/round_rose.png", rr_w, rr_h, rr_rgba)
 
@@ -1463,19 +1464,7 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     go_w, go_h, go_rgba = build_game_over_sprite(sprites, rgb_list, sprite_lut)
     write_rgba_png(out_dir / "ui/game_over.png", go_w, go_h, go_rgba)
 
-    boot_tsv, vram_1975 = extract_boot_sprite_test(
-        mame_bin, rom_dir, sprites, argb_list, sprite_lut, masters_dir
-    )
-    tsv_path = out_dir / "data/boot_sprite_test.tsv"
-    tsv_path.parent.mkdir(parents=True, exist_ok=True)
-    tsv_path.write_text(boot_tsv)
-
-    demo_tsv = extract_demo_play_inputs(roms["mpx_3.1d"])
-    demo_tsv_path = out_dir / "data/demo_play_inputs.tsv"
-    demo_tsv_path.parent.mkdir(parents=True, exist_ok=True)
-    demo_tsv_path.write_text(demo_tsv)
-    record_demo_cat_decisions(out_dir, mame_bin, rom_dir)
-
+    boot, vram_1975 = trace_boot_and_house(mame_bin, rom_dir, with_boot=not references_only)
     house_parts = build_reusable_house_assets(tiles, rgb_list, char_lut, vram_1975)
     for fname, (pw, ph, prgba) in house_parts.items():
         write_rgba_png(out_dir / fname, pw, ph, prgba)
@@ -1555,22 +1544,6 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     mw_w, mw_h, mw_rgba = build_microwave_strip(sprites, rgb_list, sprite_lut)
     write_rgba_png(out_dir / "sprites/microwave.png", mw_w, mw_h, mw_rgba)
 
-    # Unused raw reference dumps in tmp/:
-    sw, sh, s_rgba = build_sprite_sheet(sprites, rgb_list, sprite_lut)
-    write_rgba_png(tmp_dir / "sprites.png", sw, sh, s_rgba)
-
-    tw, th, t_rgba = build_tile_sheet(tiles, rgb_list, char_lut)
-    write_rgba_png(tmp_dir / "tiles.png", tw, th, t_rgba)
-
-    pal_doc = {
-        "master_argb": [f"0x{c:08X}" for c in argb_list],
-        "char_clut": [char_lut[i * 4:(i + 1) * 4] for i in range(64)],
-        "sprite_clut": [sprite_lut[i * 16:(i + 1) * 16] for i in range(16)],
-    }
-    (tmp_dir / "palette.json").write_text(json.dumps(pal_doc, indent=2) + "\n")
-
-    write_waveforms_wav(tmp_dir / "waveforms.wav", roms["mp1-3.3m"])
-
     produced = (
         "sprites/mappy.png",
         "sprites/goro.png",
@@ -1585,7 +1558,6 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "sprites/wave_scores.png",
         "sprites/microwave.png",
         "ui/mappy_logo.png",
-        "ui/namco_logo.png",
         "ui/round_rose.png",
         "ui/round_five.png",
         "ui/round_ten.png",
@@ -1620,10 +1592,40 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
         "house/door_normal.png",
         "house/door_power.png",
         "house/door_power_open.png",
-        "data/boot_sprite_test.tsv",
-        "data/demo_play_inputs.tsv",
-        "data/demo_cat_decisions.tsv",
     )
+    if not references_only:
+        write_namco(out_dir, roms, tiles, rgb_list, char_lut)
+        boot_tsv = encode_boot_sprite_test(boot, sprites, argb_list, sprite_lut, masters_dir)
+        tsv_path = out_dir / "data/boot_sprite_test.tsv"
+        tsv_path.parent.mkdir(parents=True, exist_ok=True)
+        tsv_path.write_text(boot_tsv)
+
+        demo_tsv = extract_demo_play_inputs(roms["mpx_3.1d"])
+        demo_tsv_path = out_dir / "data/demo_play_inputs.tsv"
+        demo_tsv_path.parent.mkdir(parents=True, exist_ok=True)
+        demo_tsv_path.write_text(demo_tsv)
+        record_demo_cat_decisions(out_dir, mame_bin, rom_dir)
+
+        produced += (NAMCO_LOGO.as_posix(), "data/boot_sprite_test.tsv", "data/demo_play_inputs.tsv",
+                     "data/demo_cat_decisions.tsv")
+        tmp_dir = Path(tmp_dir)
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+        # Unused raw reference dumps in tmp/:
+        sw, sh, s_rgba = build_sprite_sheet(sprites, rgb_list, sprite_lut)
+        write_rgba_png(tmp_dir / "sprites.png", sw, sh, s_rgba)
+
+        tw, th, t_rgba = build_tile_sheet(tiles, rgb_list, char_lut)
+        write_rgba_png(tmp_dir / "tiles.png", tw, th, t_rgba)
+
+        pal_doc = {
+            "master_argb": [f"0x{c:08X}" for c in argb_list],
+            "char_clut": [char_lut[i * 4:(i + 1) * 4] for i in range(64)],
+            "sprite_clut": [sprite_lut[i * 16:(i + 1) * 16] for i in range(16)],
+        }
+        (tmp_dir / "palette.json").write_text(json.dumps(pal_doc, indent=2) + "\n")
+
+        write_waveforms_wav(tmp_dir / "waveforms.wav", roms["mp1-3.3m"])
+
     return {name: asset_digest(out_dir / name) for name in produced}
 
 
@@ -1632,6 +1634,7 @@ def main():
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--namco-only", action="store_true", help="extract and verify just the runtime logo")
+    action.add_argument("--references-only", action="store_true", help="extract and verify just the reference PNGs")
     action.add_argument("--update", action="store_true",
                         help="record generated SHA-256 digests in tests/masters/assets.sha256")
     parser.add_argument("--rom-path", type=Path, default=ROOT)
@@ -1644,22 +1647,28 @@ def main():
 
     try:
         mame_rev = mame_revision()
+        full_set = not (args.namco_only or args.references_only)
+        record = args.update or (full_set and not args.digests.exists())
+        if not record:
+            rec_rev, rec_digests = load_recorded_digests(args.digests)
         if args.namco_only:
             digests = rip_namco(args.rom_path, args.out_dir)
         else:
-            digests = rip_all(args.rom_path, args.out_dir, args.mame, args.masters, args.tmp_dir)
+            digests = rip_all(args.rom_path, args.out_dir, args.mame, args.masters, args.tmp_dir,
+                              references_only=args.references_only)
         for name, digest in sorted(digests.items()):
             size = (args.out_dir / name).stat().st_size
             print(f"  {name:22s} {size:8d} B  {digest[:16]}…")
 
-        if args.update or (not args.namco_only and not args.digests.exists()):
+        if record:
             write_recorded_digests(args.digests, mame_rev, digests)
             print(f"Recorded {args.digests}")
             return 0
 
-        rec_rev, rec_digests = load_recorded_digests(args.digests)
         if args.namco_only:
             rec_digests = {k: v for k, v in rec_digests.items() if k == NAMCO_LOGO.as_posix()}
+        elif args.references_only:
+            rec_digests = {k: v for k, v in rec_digests.items() if k.endswith(".png") and k != NAMCO_LOGO.as_posix()}
         if rec_rev != mame_rev:
             print(f"Differs from {args.digests}: MAME {mame_rev}, recorded {rec_rev}", file=sys.stderr)
             return 1

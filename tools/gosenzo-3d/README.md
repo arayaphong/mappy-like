@@ -10,7 +10,7 @@
 
 ## สร้างและเปิดดู
 
-ใช้ Node.js, LuaJIT และ[ภาพอ้างอิง](../../docs/setup.md#reference-images) จาก `make rip-reference-assets` สำหรับเทียบกับโมเดล รันจากรากโปรเจกต์ ใช้แพ็กเกจเรนเดอร์ SVG ชุดเดียวกับงานคฤหาสน์
+ใช้ Node.js, LuaJIT และ[ภาพอ้างอิง](../../docs/setup.md#reference-images) จาก `make rip-reference-assets` สำหรับเทียบกับโมเดล รันจากรากโปรเจกต์ ใช้แพ็กเกจเรนเดอร์ SVG ชุดเดียวกับงานแมนชั่น
 
 ```sh
 npm ci

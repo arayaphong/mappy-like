@@ -41,7 +41,7 @@ To use a local MAME 0.289 binary offline, run
 
 ## Defold บน Linux
 
-พัฒนาและทดสอบเกมใน [defold/](defold/README.md) บนสาขา `defold` แล้วค่อย merge งานที่ผ่านการตรวจไปยัง `main` เมื่อติดตั้งเครื่องมือและเตรียมภาพกับเสียงตาม[คู่มือ](docs/setup.md) แล้ว ให้รัน [rebuild.sh](rebuild.sh) จากรากโปรเจกต์
+พัฒนาและทดสอบเกมใน [defold/](defold/README.md) บนสาขา `development` แล้วค่อย merge งานที่ผ่านการตรวจไปยัง `main` เมื่อติดตั้งเครื่องมือและเตรียมภาพกับเสียงตาม[คู่มือ](docs/setup.md) แล้ว ให้รัน [rebuild.sh](rebuild.sh) จากรากโปรเจกต์
 
 ```bash
 ./rebuild.sh            # เลือกจากเมนู
@@ -57,9 +57,10 @@ To use a local MAME 0.289 binary offline, run
 
 - [การติดตั้งและบิลด์](docs/setup.md)
 - [เป้าหมายและลำดับงาน](docs/roadmap.md)
+- [แผน D086–D092 เดโมแมพปี้เล่นเองในแมนชั่น](docs/defold-demo-ai.md)
 - [การทดสอบและบันทึกการเปลี่ยนพฤติกรรม](docs/defold-divergences.md)
 - [คลังความรู้](knowledge/README.md)
-- [คฤหาสน์ ของสะสม ป้ายคะแนน ไอคอนแถบสถานะ และป้าย GAME OVER กับ HURRY แบบ SVG](tools/house-svg/README.md)
+- [แมนชั่น ของสะสม ป้ายคะแนน ไอคอนแถบสถานะ และป้าย GAME OVER กับ HURRY แบบ SVG](tools/house-svg/README.md)
 - [ลูกโป่ง ระฆัง ป้ายคะแนน และคลื่น Power Door ใน Defold](tools/msvg/README.md)
 - [เว็บทดสอบท่าตัวละคร Mappy Act Lab](tools/acts/README.md)
 - [กติกาการทำงาน](AGENTS.md) และ [บันทึกส่งต่องาน](handoff.md)

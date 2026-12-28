@@ -1,10 +1,12 @@
 # defold/: Mappy บน Defold
 
+[แผน D086–D092 เดโมแมพปี้เล่นเองในแมนชั่น](../docs/defold-demo-ai.md)
+
 [แผนหลัง D014 และลำดับงาน D015–D019](../docs/defold-after-d014.md)
 
 [D060 วัดเฟรมและเวลาวาดโมเดล 3D บน Android และ Linux ที่ 1×, 2× และ 4×](../tools/defold/profile/README.md)
 
-โปรเจกต์หลักอยู่ใน `defold/` พัฒนาบนสาขา `defold` แล้ว merge ไป `main` ดู [โครงสร้างระบบ](../docs/defold-port-plan.md)
+โปรเจกต์หลักอยู่ใน `defold/` พัฒนาบนสาขา `development` แล้ว merge ไป `main` ดู [โครงสร้างระบบ](../docs/defold-port-plan.md)
 
 **ก่อนบิลด์ครั้งแรกหลัง checkout** ทำตาม[ขั้นตอนตั้งค่า](../docs/setup.md) วางไฟล์ `mappy.zip` ที่คุณมีสิทธิ์ใช้ที่ราก repository แล้วรัน [`./rebuild-assets.sh`](../rebuild-assets.sh) เพื่อเตรียมสื่อเกมและสร้างไฟล์สำหรับ Editor ดู[ต้นฉบับภาพและโมเดล](../assets/README.md) สื่อที่ดึงจาก ZIP อยู่เฉพาะในเครื่องใต้ `assets/local/` สำหรับ `make test-defold` และการตรวจภาพเปิดเครื่องให้เตรียม[ภาพอ้างอิงสำหรับทดสอบ](../docs/setup.md#reference-images) เพิ่มด้วย `make rip-reference-assets`
 
@@ -91,7 +93,7 @@ tools/defold/bundle.sh arm64-android  # APK ของ Android: build/defold-bund
 
 ตรวจการวาดซ้ำ การหยุดท่า และการข้ามภาพด้วย `luajit tests/defold_mappy_draw_check.lua` ตรวจจังหวะ M01–M06 ขณะเล่นด้วย `luajit tests/defold_mappy_check.lua` ทั้งคู่รวมอยู่ใน `make test-defold`
 
-### การวาดคฤหาสน์และลำดับชั้นภาพ (D066)
+### การวาดแมนชั่นและลำดับชั้นภาพ (D066)
 
 [mansion_world.lua](mappy/world/mansion_world.lua) ดูแลสถานะและการเล่น เมื่อโหลดด่านจะคัดลอกผังแล้วให้ [mansion_structure.lua](mappy/world/mansion_structure.lua) เตรียมช่วงคานที่เว้นช่องพื้นกับดักและส่วนบนของผนังที่มีข้อต่อไว้ครั้งเดียว เมื่อกล้องเลื่อนหรือทางเข้าเปิด ส่วนวาดจะเลือกชิ้นที่มองเห็นและตัดผนังตามสถานะปัจจุบัน โดยคงฐานอิฐใต้ทางเข้าไว้
 
@@ -99,7 +101,7 @@ tools/defold/bundle.sh arm64-android  # APK ของ Android: build/defold-bund
 
 [mansion_draw.lua](mappy/world/mansion_draw.lua) เพิ่มคำสั่งลงในรายการวาดของฉากผ่าน `world:emit_draw(...)` แมวที่ซ่อนอยู่จะอยู่หลังของสะสม แมวที่ตกใจอยู่นอกที่ซ่อนจะอยู่หลังแมปปี้ ส่วนแมวตัวอื่นอยู่ด้านหน้า หลังคาทั้งสองแถบวาดทับตัวละครที่ปล่อง ฉากที่วาด HUD เองส่ง `false` เป็นอาร์กิวเมนต์ที่สองได้ ส่วน GAME OVER ใช้ `world:emit_cats(...)` เพื่อวาดเฉพาะเหมียวกี้ด้วยกล้องของฉาก
 
-ตรวจผนัง ทางเข้าคฤหาสน์ รอยบากหลังเกิดใหม่ ลำดับการวาด และการหยุดท่าด้วย `luajit tests/defold_mansion_draw_check.lua` จากรากโปรเจกต์ หรือรันพร้อมชุด `make test-defold`
+ตรวจผนัง ทางเข้าแมนชั่น รอยบากหลังเกิดใหม่ ลำดับการวาด และการหยุดท่าด้วย `luajit tests/defold_mansion_draw_check.lua` จากรากโปรเจกต์ หรือรันพร้อมชุด `make test-defold`
 
 ### ระฆังและพื้นกับดัก (D067)
 
@@ -146,7 +148,7 @@ tools/defold/bundle.sh arm64-android  # APK ของ Android: build/defold-bund
 3. ในเกมปกติ ถ้าแมวจับได้ ให้ตรวจซ้ำในสเต็ปถัดไปหลังแมปปี้ขยับ โดยใช้ตำแหน่งของแมวตัวสุดท้ายที่จับได้ในสเต็ปก่อน ถ้าแมปปี้ถูกประตูกระแทก เปลี่ยนระดับ หรืออยู่ห่างเกิน 4 พิกเซล ให้ยกเลิกการจับเดิม ถ้าชนแมวอีกตัวในจังหวะนั้นให้เริ่มตรวจการจับครั้งใหม่ ถ้าโกเซ็นโซ่จับได้เพียงตัวเดียว เกมจะยืนยันผลทันที
 4. ถ้าเก็บของชิ้นสุดท้ายได้พร้อมกับถูกจับ [active.lua](mappy/scenes/play/active.lua) จะล้างสถานะถูกจับแล้วให้ผ่านด่าน
 
-เกมใช้ตาราง `cat_ctx_` ของแต่ละคฤหาสน์ซ้ำในช่วงเล่น รอคลื่น Power Door และ GAME OVER โดยตั้งค่าข้อมูลและผลลัพธ์ใหม่ทุกสเต็ป ถ้าเรียก `world:make_cat_ctx(...)` โดยไม่ระบุตาราง ฟังก์ชันจะคืนตารางใหม่ทุกครั้ง
+เกมใช้ตาราง `cat_ctx_` ของแต่ละแมนชั่นซ้ำในช่วงเล่น รอคลื่น Power Door และ GAME OVER โดยตั้งค่าข้อมูลและผลลัพธ์ใหม่ทุกสเต็ป ถ้าเรียก `world:make_cat_ctx(...)` โดยไม่ระบุตาราง ฟังก์ชันจะคืนตารางใหม่ทุกครั้ง
 
 ตรวจลำดับการขยับ จังหวะรอดจากการจับ และคะแนนด้วย `luajit tests/defold_mansion_cats_check.lua` จากรากโปรเจกต์ ส่วนกรณีเก็บของชิ้นสุดท้ายตรวจด้วย `luajit tests/defold_last_item_check.lua` ทั้งสองรวมอยู่ใน `make test-defold`
 
@@ -211,7 +213,7 @@ tools/defold/bundle.sh arm64-android  # APK ของ Android: build/defold-bund
 
 | โมดูล | หน้าที่ |
 | --- | --- |
-| [entry.lua](mappy/scenes/play/entry.lua) | เริ่มเดโม เดินเข้าคฤหาสน์ ขึ้นป้าย READY และเตรียมตัวละคร |
+| [entry.lua](mappy/scenes/play/entry.lua) | เริ่มเดโม เดินเข้าแมนชั่น ขึ้นป้าย READY และเตรียมตัวละคร |
 | [active.lua](mappy/scenes/play/active.lua) | รับการควบคุม เดินเกม ตัดสินกรณีเก็บของชิ้นสุดท้ายพร้อมโดนจับ และจัดการ HURRY |
 | [death.lua](mappy/scenes/play/death.lua) | จัดการเมื่อโดนจับ หักชีวิต และจบเกม |
 | [rounds.lua](mappy/scenes/play/rounds.lua) | ผ่านด่านปกติ เข้าและออกจากด่านโบนัส ส่งต่อคะแนนกับชีวิต |

@@ -60,10 +60,10 @@ python3 -c "import PIL, yaml; print(PIL.__version__, yaml.__version__)"
 ```bash
 git clone https://github.com/arayaphong/mappy-like.git
 cd mappy-like
-git switch defold
+git switch development
 ```
 
-พัฒนาและทดสอบบนสาขา `defold` แล้ว merge ไป `main` เมื่อเจ้าของงานอนุมัติ
+พัฒนาและทดสอบบนสาขา `development` แล้ว merge ไป `main` เมื่อเจ้าของงานอนุมัติ
 
 ### แพ็กเกจเพิ่มสำหรับ Defold
 
@@ -178,7 +178,7 @@ make test-defold-allocations
 | Act Lab และหน้าเปรียบเทียบที่ไม่เปิดเกม | `make rip-reference-assets` | `make check-reference-assets` |
 | ชุดทดสอบเต็มหรือหน้าเปรียบเทียบที่จับภาพจากเกม | เตรียมทั้งสองชุด ลำดับใดก็ได้ | `make check-assets check-reference-assets` |
 
-`make rip-reference-assets` ใช้ MAME 0.289 แบบไบนารีตามข้อ 4 เพื่ออ่านส่วนประกอบคฤหาสน์ ตรวจ SHA-256 ของ PNG ครบทั้งชุดในพื้นที่ชั่วคราวก่อนนำ 47 ไฟล์ไปไว้ใน `assets/local/reference/house/` (27), `assets/local/reference/sprites/` (12) และ `assets/local/reference/ui/` (8) โลโก้ namco เสียง ฟอนต์ และ TSV คงเดิม หลังย้ายภาพชุดเดิมแล้ว เรียก `make check-reference-assets` ได้เลย การตรวจไฟล์ทั้งสองชุดทำงานได้โดยไม่มี ZIP หรือ MAME
+`make rip-reference-assets` ใช้ MAME 0.289 แบบไบนารีตามข้อ 4 เพื่ออ่านส่วนประกอบแมนชั่น ตรวจ SHA-256 ของ PNG ครบทั้งชุดในพื้นที่ชั่วคราวก่อนนำ 47 ไฟล์ไปไว้ใน `assets/local/reference/house/` (27), `assets/local/reference/sprites/` (12) และ `assets/local/reference/ui/` (8) โลโก้ namco เสียง ฟอนต์ และ TSV คงเดิม หลังย้ายภาพชุดเดิมแล้ว เรียก `make check-reference-assets` ได้เลย การตรวจไฟล์ทั้งสองชุดทำงานได้โดยไม่มี ZIP หรือ MAME
 
 หลังเตรียมสื่อเกมตามข้อ 4 แล้ว รันชุดทดสอบเต็มได้ดังนี้
 

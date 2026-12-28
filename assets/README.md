@@ -6,7 +6,7 @@
 
 | สิ่งที่ต้องการแก้ | ต้นฉบับใน Git |
 | --- | --- |
-| คฤหาสน์ หลังคา อิฐ และฉากโบนัส | [svg/house.mjs](svg/house.mjs) สร้าง SVG 23 ภาพจากรูปทรงและสีที่ใช้ร่วมกัน |
+| แมนชั่น หลังคา อิฐ และฉากโบนัส | [svg/house.mjs](svg/house.mjs) สร้าง SVG 23 ภาพจากรูปทรงและสีที่ใช้ร่วมกัน |
 | ของสะสม 5 ชิ้น | [svg/items/](svg/items/) |
 | ป้ายนีออนหน้าไตเติล | [svg/neon.mjs](svg/neon.mjs) ใช้แบบ A พร้อมแสงฟุ้ง |
 | ลูกโป่ง ระฆัง คะแนนระฆัง และคลื่น Power Door | [msvg/](msvg/) เปิดไฟล์ SVG ในเบราว์เซอร์เพื่อดูการเคลื่อนไหวได้ |
@@ -15,7 +15,7 @@
 | GAME OVER, HURRY และป้ายโกโร่ | [svg/signs/](svg/signs/) |
 | ฟอนต์และข้อมูลการเล่นเดโม | [fonts/mappy.ttf](fonts/mappy.ttf) และ [data/](data/) |
 
-รัน `node tools/house-svg/build.mjs` เพื่อดู SVG คฤหาสน์ทีละภาพใน `build/art/house/` บิลด์เกมอ่านต้นฉบับโดยตรง แบบทดลองอื่นอยู่ใน [เครื่องมือเปรียบเทียบภาพ](../tools/house-svg/README.md)
+รัน `node tools/house-svg/build.mjs` เพื่อดู SVG แมนชั่นทีละภาพใน `build/art/house/` บิลด์เกมอ่านต้นฉบับโดยตรง แบบทดลองอื่นอยู่ใน [เครื่องมือเปรียบเทียบภาพ](../tools/house-svg/README.md)
 
 ## โมเดล 3D
 

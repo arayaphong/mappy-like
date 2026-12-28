@@ -1,5 +1,6 @@
 -- Local decisions for the attract player. Only the world acts on these inputs.
 local player_input = require("mappy.core.control_events").player_input
+local doors = require "mappy.scenes.demo_doors"
 local danger = require "mappy.scenes.demo_danger"
 local dt = require("mappy.core.constants").kSimStepSec
 local Goal = require "mappy.scenes.demo_goal"
@@ -147,13 +148,27 @@ function Controls:current(world)
 		if self.airborne_ then
 			self.leg_, self.airborne_, self.last_x_, self.retry_ = nil, false, nil, nil
 		end
+		local held = self.wait_door_
+		if held and (held:is_opening() or held:is_closing()) then
+			self.last_dir_ = 0
+			return input
+		end
+		self.wait_door_ = nil
 		input.move_x, self.reason = walk(self, world, p)
-		self.last_dir_ = input.move_x
-		if Routes.should_open(world, p, input.move_x) then
-			input.action_door, self.reason = true, "open"
+		local action, door = doors.decide(world, input.move_x)
+		if action == "wait" then
+			input.move_x, self.reason = 0, "wait"
+		elseif action == "dodge" then
+			input.move_x, self.reason = p:facing_right() and -1 or 1, action
+		elseif action then
+			if action == "backstep" then
+				input.move_x, self.wait_door_ = -input.move_x, door
+			end
+			input.action_door, self.reason = true, action
 			-- Allow the swing to displace a cat before turning away.
 			self.check_ = reaction_steps
 		end
+		self.last_dir_ = input.move_x
 	else
 		self.retreat_, self.airborne_ = nil, true
 		if p:state() ~= "trampoline_rise" then

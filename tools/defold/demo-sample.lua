@@ -9,6 +9,15 @@ local function sample(session, seed, visit)
 	local scene = session:demo_scene()
 	local world = scene:world()
 	local round = world:hud().round_number
+	-- Count confirmed door bonuses, not every knockback pose (which can
+	-- also come from touching a thrown player). Observe this demo only.
+	local knocks, waves, swept, self_hits = 0, 0, 0, 0
+	local award = world.add_door_knock_bonus
+	function world:add_door_knock_bonus(count)
+		knocks = knocks + count
+		award(self, count)
+	end
+	local carried, hit, active_wave = {}, false, false
 	local active, hurry, result = 0, 0, nil
 	-- This diagnostic limit never ends an in-game demo or counts a stall as a loss.
 	for step = 1, 20000 do
@@ -17,9 +26,21 @@ local function sample(session, seed, visit)
 		if not session:demo_scene() then
 			assert(session.attract_:current_scene_name() == "top5" and result)
 			local items = world:items()
-			print(("%d,%d,%d,%s,%.4f,%d,%d,%d,%d"):format(seed, visit, round, result,
-				active * dt, #items:items() - items:remaining_count(), items:completed_pairs(), hurry, step))
+			print(("%d,%d,%d,%s,%.4f,%d,%d,%d,%d,%d,%d,%d,%d"):format(seed, visit, round, result,
+				active * dt, #items:items() - items:remaining_count(), items:completed_pairs(), hurry, step,
+				knocks, waves, swept, self_hits))
 			return
+		end
+		local now = world:mappy():state() == "door_knockback"
+		if now and not hit then self_hits = self_hits + 1 end
+		hit = now
+		local beam = world:microwave():is_active()
+		if beam and not active_wave then waves = waves + 1 end
+		active_wave = beam
+		for _, cat in ipairs(world:cats()) do
+			local on_wave = cat:is_wave_carried()
+			if on_wave and not carried[cat] then swept = swept + 1 end
+			carried[cat] = on_wave
 		end
 		local phase = scene:phase_name()
 		if phase == "active_play" then active = active + 1 end
@@ -30,7 +51,7 @@ local function sample(session, seed, visit)
 	error(("stalled demo at seed %d visit %d round %d"):format(seed, visit, round))
 end
 
-print("seed,visit,round,result,active_sec,items,pairs,hurry,top5_step")
+print("seed,visit,round,result,active_sec,items,pairs,hurry,top5_step,door_bonus_hits,waves,swept,self_hits")
 for seed = 0, 19 do
 	local session = Session.new()
 	assert(session:init(nil, false, seed))

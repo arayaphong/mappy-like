@@ -1550,3 +1550,21 @@ divergences:
     other: >-
       เทียบกับผล D088 ในสำเนาแยก เริ่มถอยใน idle ที่ 3370 และ
       scores-stay ของ D002 ที่ 7994 โดยใช้กฎการชนและความเร็วเดิม
+
+  - id: D090
+    date: 2026-12-28
+    title: เดโมประเมินจังหวะเปิดปิดประตูและทิศคลื่น Power Door
+    why: >-
+      แมพปี้เลือกบานตามทิศที่หันก่อนเดินและตำแหน่งหลังก้าว
+      รอให้แมวเข้าแนวสวิง ถอยพ้นบาน และดูจำนวนแมวในแนวคลื่นก่อนกด
+    files:
+      - defold/mappy/scenes/demo_controls.lua
+      - defold/mappy/scenes/demo_doors.lua
+      - tests/defold_demo_doors_check.lua
+    intent:
+      - {case: idle, from_step: 3901}
+    test: tests/defold_demo_doors_check.lua
+    other: >-
+      เทียบ D089 ในสำเนาแยก เหตุผลที่กดเปลี่ยนจาก open เป็น power
+      ที่จังหวะ 3901 ใน idle และ 8525 ใน scores-stay ของ D002
+      ภาพอ้างอิงตรงกับ D089 ทั้ง 86 ภาพ

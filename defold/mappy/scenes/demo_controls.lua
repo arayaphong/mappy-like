@@ -1,11 +1,14 @@
 -- Local decisions for the attract player. Only the world acts on these inputs.
 local player_input = require("mappy.core.control_events").player_input
-local layout = require "mappy.world.mansion_layout"
-local cat_rules = require "mappy.world.cat_rules"
+local danger = require "mappy.scenes.demo_danger"
+local dt = require("mappy.core.constants").kSimStepSec
 local Goal = require "mappy.scenes.demo_goal"
 local Routes = require "mappy.scenes.demo_routes"
 local flight = require "mappy.scenes.demo_flight"
 local abs = math.abs
+-- About 115 ms between steering decisions. Door and exit inputs still
+-- use the current pose every step.
+local reaction_steps = 6
 
 local Controls = {}
 Controls.__index = Controls
@@ -33,14 +36,28 @@ function Controls:routes(world)
 	return self.routes_
 end
 
-local function cat_ahead(world, x, y, dir)
-	for _, cat in ipairs(world:cats()) do
-		if cat:is_walking() and cat:uy() == y then
-			local gap = (cat:wx() - cat_rules.kCatLayoutOffsetX - x) * dir
-			if gap >= 0 and gap <= 32 then return true end
+-- Check again during a retreat. Running into a second pursuer can be
+-- worse than briefly letting it pass the edge.
+local function steer(self, world, routes, segment, x, dir, reason)
+	if self.check_ and self.check_ > 0 then
+		self.check_ = self.check_ - 1
+		return self.steer_, self.reason_
+	end
+	local front = danger.safe_time(world, segment, x, dir, 0)
+	local trapped = not self.retreat_ and danger.closing_in(world, routes, segment, x, dir)
+	if front < 0.32 or trapped then
+		local back = routes:ledge(segment, -dir) and danger.safe_time(world, segment, x, -dir, 0) or 0
+		local wait = danger.safe_time(world, segment, x, 0, 0)
+		if back == math.huge or back > math.max(wait, front) then
+			self.leg_ = nil
+			self.retreat_, self.avoid_ = -dir, segment
+			dir, reason = -dir, "retreat"
+		elseif wait > front then
+			dir, reason = 0, "wait"
 		end
 	end
-	return false
+	self.check_, self.steer_, self.reason_ = reaction_steps, dir, reason
+	return dir, reason
 end
 
 local function walk(self, world, player)
@@ -61,7 +78,7 @@ local function walk(self, world, player)
 		self.still_ = 0
 	end
 	self.last_x_ = x
-	if self.retreat_ then return self.retreat_, "retreat" end
+	if self.retreat_ then return steer(self, world, routes, segment, x, self.retreat_, "retreat") end
 	self.avoid_ = nil
 	if self.retry_ and self.retry_ > 0 then
 		self.retry_ = self.retry_ - 1
@@ -69,6 +86,7 @@ local function walk(self, world, player)
 	end
 	local goal = self.goal_
 	if not self.leg_ or (goal.target and goal.target.collected) then
+		self.check_ = nil
 		self.leg_ = goal:plan(world, routes, segment, blocked)
 	end
 	local dir, reason
@@ -83,45 +101,42 @@ local function walk(self, world, player)
 		self.retry_ = 10
 		return 0, "wait"
 	end
-	if dir ~= 0 and cat_ahead(world, x, y, dir) and routes:ledge(segment, -dir) then
-		self.leg_ = nil
-		self.retreat_, self.avoid_ = -dir, segment
-		return -dir, "retreat"
-	end
-	return dir, reason
+	return steer(self, world, routes, segment, x, dir, reason)
 end
 
--- The first sideways input during a rise locks the direction. Release the
--- stick past empty openings and take the last opening if none has an item.
+-- Forecast the landing time for each actual opening once per ascent.
+-- Recheck threats just before the one input that locks the direction.
 local function rise(self, world, player)
 	if player:rise_aim_dir() ~= 0 then return 0, "committed" end
-	local house = world:layout()
-	local shaft = layout.rise_shaft_view(house, player:shaft_idx(), world:trampolines())
-	local exit = self.leg_ and self.leg_.flight
-	if exit and exit.shaft == player:shaft_idx() and player:uy() >= exit.uy then
-		if not flight.can_aim(player, exit.uy) then return 0, "rise" end
-		if not cat_ahead(world, player:wx(), exit.uy, exit.side) then return exit.side, "exit" end
-		self.leg_ = nil
+	if not self.exits_ then
+		self.exits_, self.elapsed_ = flight.exits(world, player), 0
 	end
-	for y = shaft.bottom_floor_uy, shaft.top_floor_uy, -cat_rules.kFloorSpacing do
-		if flight.can_aim(player, y) then
-			local dir, distance
-			for side = -1, 1, 2 do
-				local i = layout.find_exit_floor_segment(house, shaft, side, y)
-				local segment = house.floors[i + 1]
-				local last = y == shaft.top_floor_uy
-				if segment and (last or segment ~= self.avoid_) and not cat_ahead(world, player:wx(), y, side) then
-					local dx = nearest_item(world, segment, player:wx())
-					if dx and (not distance or abs(dx) < distance) then
-						dir, distance = side, abs(dx)
-					elseif not dir and last then
-						dir = side
-					end
+	local elapsed = self.elapsed_
+	self.elapsed_ = elapsed + dt
+	local plan = self.leg_ and self.leg_.flight
+	local urgent = danger.shaft_risk(world, player, 0.35)
+	local best, distance, fallback, longest
+	for _, exit in ipairs(self.exits_) do
+		if exit.aim_sec and abs(exit.aim_sec - elapsed) < dt / 2 then
+			local arrival = exit.duration_sec - elapsed
+			local safe = danger.safe_time(world, exit.segment, exit.wx, exit.side, arrival)
+			if danger.shared_exit(world, exit, arrival) then safe = 0 end
+			local last = exit.uy == self.exits_[#self.exits_].uy
+			local must_leave = urgent or (last and world:trampolines()[exit.shaft + 1]:bounce_count() >= 3)
+			if safe >= 0.5 then
+				if plan and plan.uy == exit.uy and plan.side == exit.side then return exit.side, "exit" end
+				local dx = nearest_item(world, exit.segment, player:wx())
+				if urgent or last or (dx and exit.segment ~= self.avoid_) then
+					local cost = dx and abs(dx) or math.huge
+					if not best or cost < distance then best, distance = exit, cost end
 				end
+			elseif must_leave and (not fallback or safe > longest) then
+				fallback, longest = exit, safe
 			end
-			if dir then return dir, "exit" end
 		end
 	end
+	if best and (urgent or not plan or best.uy <= plan.uy or fallback) then return best.side, "exit" end
+	if fallback then return fallback.side, "exit" end
 	return 0, "rise"
 end
 
@@ -136,10 +151,14 @@ function Controls:current(world)
 		self.last_dir_ = input.move_x
 		if Routes.should_open(world, p, input.move_x) then
 			input.action_door, self.reason = true, "open"
+			-- Allow the swing to displace a cat before turning away.
+			self.check_ = reaction_steps
 		end
 	else
 		self.retreat_, self.airborne_ = nil, true
-		if p:state() == "trampoline_rise" then
+		if p:state() ~= "trampoline_rise" then
+			self.exits_ = nil
+		else
 			input.move_x, self.reason = rise(self, world, p)
 		end
 	end

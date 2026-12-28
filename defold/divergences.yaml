@@ -1524,3 +1524,29 @@ divergences:
       เทียบกับ D086–D087 ในสำเนาทดสอบ พบการตัดสินใจต่างจากเดิมใน idle ที่ 3509
       และ scores-stay ของ D002 ที่ 8133 เวลาถึง Top 5 เปลี่ยนตามการเล่น
       ใช้ปุ่มปกติและคงการเลือกทิศครั้งเดียวระหว่างเด้งขึ้น
+
+  - id: D089
+    date: 2026-12-28
+    title: เดโมประเมินเวลาพบศัตรูและเลือกทางหนี
+    why: >-
+      แมพปี้ประเมินการสวนทาง ไล่หลัง และแมวที่กำลังลงมาปิดปล่อง
+      ใช้ความเร็วปัจจุบัน ช่วงฟื้นตัว และเวลาลงพื้นก่อนเลือกทางออก
+      ถอย รอ หรือปล่อยผ่านชั้นที่เสี่ยงด้วยปุ่มปกติ
+    files:
+      - defold/mappy/scenes/demo_controls.lua
+      - defold/mappy/scenes/demo_danger.lua
+      - tests/defold_demo_danger_check.lua
+    intent:
+      - {case: idle, from_step: 3370}
+    still:
+      - demo-3400
+      - demo-3526
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - demo-4700
+    test: tests/defold_demo_danger_check.lua
+    other: >-
+      เทียบกับผล D088 ในสำเนาแยก เริ่มถอยใน idle ที่ 3370 และ
+      scores-stay ของ D002 ที่ 7994 โดยใช้กฎการชนและความเร็วเดิม

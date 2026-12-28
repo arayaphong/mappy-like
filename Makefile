@@ -52,6 +52,7 @@ test-defold:
 	luajit tests/defold_demo_rounds_check.lua
 	luajit tests/defold_demo_controls_check.lua
 	luajit tests/defold_demo_routes_check.lua
+	luajit tests/defold_demo_goal_check.lua
 	luajit tests/defold_demo_check.lua
 	luajit tests/defold_motion_check.lua
 	luajit tests/defold_cat_ai_check.lua

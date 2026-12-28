@@ -25,7 +25,7 @@ local function step(w, controller)
 	return input
 end
 
--- Stay on the current segment even if a closer pickup lies across a shaft.
+-- D088: the short hop is faster than walking all the way to the far end.
 do
 	local w, c = setup(1, 308, 240, false)
 	local pickups = w:items():items()
@@ -34,7 +34,8 @@ do
 		if item.def.wx == 339 then item.def.wx = 390 end
 	end
 	local p = w:mappy()
-	assert(c:current(w).move_x == 1 and c.reason == "item")
+	assert(c:current(w).move_x == -1 and c.reason == "route")
+	assert(c.goal_.target.def.wx == 275)
 	assert(p:wx() == 308 and not p:facing_right())
 end
 

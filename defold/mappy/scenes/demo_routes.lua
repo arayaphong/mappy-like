@@ -21,8 +21,8 @@ function Routes.new(house)
 		end
 	end
 	return setmetatable({
-		house = house, edges = edges, connections = {},
-		springs = {}, doors = {}, traps = {},
+		house = house, edges = edges, connections = {}, flights = {},
+		springs = {}, doors = {}, blocking = {}, traps = {},
 	}, Routes)
 end
 
@@ -48,6 +48,7 @@ local function walk(self, from, dir, target)
 	p:spawn(from.wx, y, from.right, 0)
 	probe.mappy_, probe.layout_ = p, self.house
 	probe.camera_, probe.door_timer_ = w:camera():copy(), w:door_timer():copy()
+	probe.camera_:unlock()
 	probe.camera_:follow(from.wx)
 	local row, traps = {}, {}
 	probe.doors_, probe.trap_floors_ = row, traps
@@ -119,6 +120,11 @@ end
 -- A broken upper spring can change the exits from every takeoff in
 -- that column. A moving panel affects its own floor and nearby landings.
 local function invalidate(self, y, x, radius)
+	if x then
+		for shaft in pairs(self.flights) do
+			if abs(shaft.actor_center_wx - x) <= radius then self.flights[shaft] = nil end
+		end
+	end
 	for segment in pairs(self.connections) do
 		local sides = self.edges[segment]
 		if segment.uy == y
@@ -131,18 +137,27 @@ end
 
 local function refresh(self, w)
 	for i, tr in ipairs(w:trampolines()) do
+		-- The hop takes longer than an active dip. An ordinary bounce
+		-- cannot change the exits until the next contact could tear it.
 		local count = tr:bounce_count()
-		if self.springs[i] ~= count or tr:bouncer() ~= 0 then
+		if count < 3 then count = count == 2 and tr:bouncer() ~= 0 and 2 or 0 end
+		if self.springs[i] ~= count then
 			invalidate(self, nil, self.house.shafts[i].actor_center_wx, 3)
-			self.springs[i] = tr:bouncer() == 0 and count or nil
+			self.springs[i] = count
 		end
 	end
 	for i, door in ipairs(w:doors()) do
 		local state = door:is_closed() and "closed" or door:is_open() and "open" or "moving"
 		if door:is_power() then state = state .. "_power" end
 		if self.doors[i] ~= state or door:is_opening() or door:is_closing() then
-			invalidate(self, door:floor_uy(), door:hinge_wx(), 40)
+			invalidate(self, door:floor_uy())
 			self.doors[i] = state
+		end
+		-- Only a shut ordinary door can interrupt a landing (mappy_shaft).
+		local blocks = not door:is_power() and door:mappy_swing_frame() == 0
+		if self.blocking[i] ~= blocks then
+			invalidate(self, nil, door:hinge_wx(), 40)
+			self.blocking[i] = blocks
 		end
 	end
 	for i, trap in ipairs(w:trap_floors()) do
@@ -155,7 +170,8 @@ end
 
 -- Only cache edges starting at a fixed landing. Never reuse a run-up
 -- from the player's previous position. A failed crossing is cached too.
-local function connections(self, node, flights)
+local function connections(self, node)
+	local flights = self.flights
 	local segment = node.segment
 	local stored = self.connections[segment]
 	if not stored then
@@ -184,10 +200,10 @@ end
 -- Dijkstra from the actual pose. Search once per decision and query any
 -- number of destinations before advancing the world. Flight after a hop
 -- depends on the shaft and takeoff level, not on the length of the run-up.
-function Routes:search(world)
+local function begin(self, world, avoid_dir)
 	assert(world:layout() == self.house)
 	refresh(self, world)
-	self.world = world
+	self.world, self.avoid_dir = world, avoid_dir
 	self.probe = self.probe or World.new()
 	self.nodes, self.arrivals = {}, {}
 	for _, f in ipairs(self.house.floors) do self.arrivals[f] = {} end
@@ -201,37 +217,73 @@ function Routes:search(world)
 	elseif player:is_visible() then
 		offer(self, start, { dir = 0, duration_sec = 0 }, flight.exits(world, player))
 	end
-	local flights = {}
+end
+
+local function expand(self)
 	local node = cheapest(self.nodes)
-	while node do
-		node.done = true
-		for _, link in ipairs(connections(self, node, flights)) do
+	if not node then return false end
+	node.done = true
+	for _, link in ipairs(connections(self, node)) do
+		if node.parent or link.walk.dir ~= self.avoid_dir then
 			offer(self, node, link.walk, link.exits)
 		end
-		node = cheapest(self.nodes)
 	end
+	return true
+end
+
+-- Spread the first search over the entrance. Keep only reusable landing
+-- connections. The first real decision always starts from the live pose.
+function Routes:prepare(world)
+	if self.prepared then return end
+	if not self.warming then
+		begin(self, world)
+		self.warming = true
+	end
+	for _ = 1, 2 do
+		if not expand(self) then
+			self.warming, self.prepared = nil, true
+			break
+		end
+	end
+end
+
+function Routes:search(world, avoid_dir)
+	self.warming = nil
+	begin(self, world, avoid_dir)
+	while expand(self) do end
 	return self
 end
 
-function Routes:to(wx, uy)
+-- Item positions are fixed within a layout. Cache the final walk from
+-- each landing together with its other connections, never from a live pose.
+local function approach(self, node, wx, item)
+	local dir = wx == node.wx and 0 or (wx < node.wx and -1 or 1)
+	if not node.parent and dir == self.avoid_dir then return end
+	if not item or not node.flight then return walk(self, node, dir, wx) end
+	local links = self.connections[node.segment][node.right]
+	if links[item] == nil then links[item] = walk(self, node, dir, wx) or false end
+	return links[item]
+end
+
+function Routes:to(wx, uy, item)
 	local best, tail, cost
 	for _, node in ipairs(self.nodes) do
 		local f = node.segment
 		if not node.replaced and f.uy == uy and wx >= f.x_min and wx <= f.x_max and (not cost or node.duration_sec < cost) then
-			local dir = wx == node.wx and 0 or (wx < node.wx and -1 or 1)
-			local leg = walk(self, node, dir, wx)
+			local leg = approach(self, node, wx, item)
 			if leg and (not cost or node.duration_sec + leg.duration_sec < cost) then
 				best, tail, cost = node, leg, node.duration_sec + leg.duration_sec
 			end
 		end
 	end
 	if not best then return end
+	local destination = best.segment
 	local legs = { { walk = tail } }
 	while best.parent do
 		table.insert(legs, 1, { walk = best.walk, flight = best.flight })
 		best = best.parent
 	end
-	return { duration_sec = cost, legs = legs }
+	return { duration_sec = cost, legs = legs, destination = destination }
 end
 
 return Routes

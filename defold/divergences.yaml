@@ -1498,3 +1498,29 @@ divergences:
       ใช้กฎขอบปล่อง การเลือกทิศและการกดประตูร่วมกับเดโม D086
       ตรวจเส้นทางด้วยการส่งปุ่มให้เกมจริงในฉากที่ไม่มีแมวทั้ง 12 ด่าน
       ยังใช้การเลือกของแบบ D086 จึงไม่เปลี่ยนผลอ้างอิงภาพและการเล่น
+
+  - id: D088
+    date: 2026-12-28
+    title: เดโมเลือกของตามเวลาเดินทางและทางออกหลังเก็บ
+    why: >-
+      ให้แมพปี้วางแผนข้ามชั้นและเลือกทิศออกจากปล่องตามเป้าหมาย
+      ประเมินใหม่หลังลงพื้นหรือเก็บของ หาทางอื่นเมื่อเดินติดหรือวนซ้ำ
+    files:
+      - defold/mappy/scenes/demo_controls.lua
+      - defold/mappy/scenes/demo_routes.lua
+      - defold/mappy/scenes/demo_goal.lua
+      - defold/mappy/scenes/play/entry.lua
+      - tests/defold_demo_goal_check.lua
+    intent:
+      - {case: idle, from_step: 3509}
+    still:
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - demo-4700
+    test: tests/defold_demo_goal_check.lua
+    other: >-
+      เทียบกับ D086–D087 ในสำเนาทดสอบ พบการตัดสินใจต่างจากเดิมใน idle ที่ 3509
+      และ scores-stay ของ D002 ที่ 8133 เวลาถึง Top 5 เปลี่ยนตามการเล่น
+      ใช้ปุ่มปกติและคงการเลือกทิศครั้งเดียวระหว่างเด้งขึ้น

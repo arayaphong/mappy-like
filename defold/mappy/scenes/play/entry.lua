@@ -64,6 +64,7 @@ function M.step_demo_entry(self, remaining)
 		w:mappy():spawn(411.0, 240.0, false, 0)
 		w:mappy():set_pose_override(0)
 	end
+	if w:mappy():is_on_floor() then self.demo_controls_:routes(w):prepare(w) end
 	if reached(kDemoMappyStandStep) then
 		w:mappy():set_pose_override(1)
 	end

@@ -57,6 +57,7 @@ test-defold: defold
 	node tools/meowky-3d/check.mjs --defold
 	luajit tests/defold_gosenzo_check.lua
 	luajit tests/defold_bonus_check.lua
+	luajit tests/defold_bonus_course_check.lua
 	luajit tests/defold_bonus_view_check.lua
 	luajit tests/defold_last_item_check.lua
 	luajit tests/defold_restart_check.lua

@@ -1,4 +1,5 @@
--- Bonus course, movement, phase changes and scoring for rounds 3, 7, 11, 15, ...
+-- Bonus movement, phase changes and scoring for rounds 3, 7, 11, 15, ...
+local course = require "mappy.scenes.bonus.course"
 local rules = require "mappy.scenes.bonus.rules"
 local view = require "mappy.scenes.bonus.view"
 local bonus_hud = require "mappy.scenes.bonus.hud"
@@ -8,43 +9,14 @@ local hud_lib = require "mappy.core.hud"
 local rumble = require "mappy.core.rumble_events"
 local numeric = require "mappy.support.numeric"
 local Camera = require "mappy.world.camera"
-local trampoline_mod = require "mappy.world.trampoline"
+local TrampolineDipPath = require("mappy.world.trampoline").TrampolineDipPath
 
 local kSimStepSec, kTimeEpsilon = constants.kSimStepSec, constants.kTimeEpsilon
-local clamp, idiv, lround = numeric.clamp, numeric.idiv, numeric.lround
+local clamp, lround = numeric.clamp, numeric.lround
 local floor, abs, min, max = math.floor, math.abs, math.min, math.max
-local Trampoline, TrampolineDipPath = trampoline_mod.Trampoline, trampoline_mod.TrampolineDipPath
-
-local kShaftCenterWx = { [0] = 28.0, 76.0, 124.0, 172.0, 220.0, 268.0, 316.0, 364.0, 412.0 }
 
 local kBonusCamRightStopWx = 337.0
 local kBonusCamMaxScrollPx = 232.0
-
--- Each trampoline has a shaft index and a world position (wx, uy).
-local kBonusTrampolines = {
-	{ 8, 400.0, 245.0 }, { 7, 352.0, 245.0 }, { 6, 304.0, 245.0 }, { 5, 256.0, 245.0 },
-	{ 4, 208.0, 245.0 }, { 3, 160.0, 245.0 }, { 2, 112.0, 245.0 }, { 1, 64.0, 245.0 },
-	{ 8, 400.0, 141.0 }, { 5, 256.0, 157.0 }, { 2, 112.0, 173.0 }, { 0, 16.0, 125.0 },
-}
-
-local kCommonBalloons = {
-	{ 20.0, 208.0 }, { 412.0, 40.0 }, { 408.0, 152.0 }, { 340.0, 152.0 },
-	{ 268.0, 168.0 }, { 196.0, 176.0 }, { 24.0, 32.0 }, { 76.0, 48.0 },
-}
-
-local function bonus_course_variant(round_number)
-	local cycle = max(0, idiv(round_number - 3, 4))
-	return cycle % 4
-end
-
-local kFirstSetBalloons = {
-	{ 364.0, 64.0 }, { 312.0, 48.0 }, { 264.0, 64.0 }, { 220.0, 48.0 },
-	{ 168.0, 40.0 }, { 156.0, 96.0 }, { 128.0, 64.0 }, { 32.0, 56.0 },
-}
-local kSecondSetBalloons = {
-	{ 364.0, 40.0 }, { 320.0, 72.0 }, { 272.0, 40.0 }, { 232.0, 88.0 },
-	{ 176.0, 64.0 }, { 120.0, 40.0 }, { 124.0, 184.0 }, { 76.0, 120.0 },
-}
 
 -- 0-based by step: kLeapArc[i + 1]. A leap goes from the middle of a shaft to the middle of the next;
 -- a rebound uses only the heights of its table.
@@ -59,21 +31,13 @@ local kWallReboundArc = {
 	{ 0.0, 0.0 }, { -2.0, 0.0 }, { -4.0, 0.0 }, { -6.0, 0.0 }, { -8.0, 1.0 }, { -10.0, 2.0 }, { -12.0, 4.0 },
 }
 local kCeilingBounceDy = { -2.0, -3.0, -4.0, -5.0, -5.0, -5.0, -5.0, -4.0, -3.0, -2.0, 0.0 }
-local kCeilingMeetUy = 40.0
-local kTrampolineContactDy = 21.0
 local kTrampolineLandPoints = 10
 local kTearFirstDy = 3.0
 local kTearSecondDy = 2.0
 local kShaftSpeedPxPerSec = 2.0 / kSimStepSec
-local kMovedBalloon3 = { 220.0, 56.0 }
 
 local kPreStartNudgeSec = 95.0 * kSimStepSec
 local kGoroCallSpacingSteps = 38
-local kGoroStartWx = kShaftCenterWx[0]
-local kGoroStartUy = 208.0
-local kCeilingUnderside = 29
-local kShaftBottom = 256
-local kLedgeX, kLedgeY = 3, 224
 local kBonusPlayMusicSec = 2216.0 * kSimStepSec
 local kEndPauseSec = 46.0 * kSimStepSec
 local kEndPauseAfterFallSec = 46.0 * kSimStepSec
@@ -87,77 +51,6 @@ local kBalloonHitDxLow = -8.0
 local kBalloonHitDxHigh = 7.0
 local kGoroBalloonHitDxLow = -16.0
 local kGoroBalloonHitDxHigh = 15.0
-
-local function is_wall_column(col)
-	return col >= 1 and col <= 55 and col % 6 == 1
-end
-
-local function wall_gap_open_at_row(col, row)
-	if col == 7 then
-		return (row >= 6 and row <= 10) or (row >= 18 and row <= 26)
-	elseif col == 13 then
-		return row >= 22 and row <= 26
-	elseif col == 19 then
-		return row >= 6 and row <= 14
-	elseif col == 25 then
-		return row >= 14 and row <= 22
-	elseif col == 31 then
-		return (row >= 6 and row <= 14) or (row >= 18 and row <= 22)
-	elseif col == 37 then
-		return row >= 10 and row <= 14
-	elseif col == 43 then
-		return row >= 14 and row <= 22
-	elseif col == 49 then
-		return (row >= 6 and row <= 10) or (row >= 22 and row <= 26)
-	end
-	return false
-end
-
-local function wall_anchor_at_row(col, row)
-	if col == 1 or col == 7 then
-		return row == 12 or row == 13
-	elseif col == 13 or col == 19 then
-		return row == 18 or row == 19
-	elseif col == 31 or col == 37 then
-		return row == 16 or row == 17
-	elseif col == 49 or col == 55 then
-		return row == 14 or row == 15
-	end
-	return false
-end
-
-local function cell_blocks_upper(col, row)
-	if not is_wall_column(col) or row < 2 or row > 26 then
-		return false
-	end
-	return not wall_gap_open_at_row(col, row) and not wall_anchor_at_row(col, row)
-end
-
-local function cell_blocks_lower(col, row)
-	if col < 0 or col > 55 or row < 1 or row > 31 then
-		return false
-	end
-	if row == 1 and col >= 1 and col <= 55 then
-		return true
-	end
-	if is_wall_column(col) then
-		return not wall_gap_open_at_row(col, row)
-	end
-	if col == 0 or col == 2 or col == 6 then
-		return row >= 28
-	end
-	if col >= 8 and col <= 54 and (col % 6 == 0 or col % 6 == 2) then
-		return row >= 29
-	end
-	return false
-end
-
-local function is_leap_blocked_by_wall(wx, uy, dir)
-	local x_check = floor(wx + 1e-6) + (dir > 0 and 15 or 0)
-	local col = idiv(x_check, 8)
-	local row = idiv(floor(uy + 1e-6) - 16, 8)
-	return cell_blocks_upper(col, row) or cell_blocks_lower(col, row + 1)
-end
 
 local function push(list, v)
 	list[#list + 1] = v
@@ -190,10 +83,10 @@ function BonusRoundScene.new()
 		phase_sec_ = 0.0,
 		play_elapsed_sec_ = 0.0,
 		play_remaining_sec_ = 0.0,
-		shaft_idx_ = 8,
+		shaft_idx_ = course.kStartShaft,
 		active_tramp_idx_ = 0,
-		mappy_wx_ = 412.0,
-		mappy_uy_ = 96.0,
+		mappy_wx_ = course.kStartWx,
+		mappy_uy_ = course.kStartUy,
 		mappy_facing_right_ = false,
 		state_sec_ = 0.0,
 		ceil_base_uy_ = 36.0,
@@ -204,15 +97,15 @@ function BonusRoundScene.new()
 		tear_steps_left_ = -1,
 		fall_start_pending_ = false,
 		play_step_accum_sec_ = 0.0,
-		arc_origin_wx_ = 412.0,
+		arc_origin_wx_ = course.kStartWx,
 		arc_origin_uy_ = 120.0,
 		arc_dir_ = -1,
-		leap_from_wx_ = 412.0,
+		leap_from_wx_ = course.kStartWx,
 		arc_step_ = 0,
 		prestart_nudged_ = false,
 		scene_sec_ = 0.0,
-		goro_wx_ = 28.0,
-		goro_uy_ = 208.0,
+		goro_wx_ = course.kGoroStartWx,
+		goro_uy_ = course.kGoroStartUy,
 		goro_step_accum_sec_ = 0.0,
 		goro_step_ = 0,
 		goro_motion_ = "rise",
@@ -318,29 +211,15 @@ function BonusRoundScene:note_buttons(door, start1)
 end
 
 function BonusRoundScene:setup_course()
-	self.trampolines_ = {}
-	for _, def in ipairs(kBonusTrampolines) do
-		push(self.trampolines_, Trampoline.new(def[2] + 6.0, def[3], 28.0))
-	end
-	self.balloons_ = {}
-	for i, p in ipairs(kCommonBalloons) do
-		push(self.balloons_, { wx = p[1], uy = p[2], is_goro = (i == 1), popped = false, first_frame = 0 })
-	end
-	local variant = bonus_course_variant(self.course_round_)
-	if variant >= 2 then
-		self.balloons_[4].wx = kMovedBalloon3[1]
-		self.balloons_[4].uy = kMovedBalloon3[2]
-	end
-	for _, p in ipairs((variant == 0) and kFirstSetBalloons or kSecondSetBalloons) do
-		push(self.balloons_, { wx = p[1], uy = p[2], is_goro = false, popped = false, first_frame = 1 })
-	end
+	self.trampolines_ = course.new_trampolines()
+	self.balloons_ = course.new_balloons(self.course_round_)
 
-	self.shaft_idx_ = 8
+	self.shaft_idx_ = course.kStartShaft
 	self.active_tramp_idx_ = 0
-	self.mappy_wx_ = kShaftCenterWx[self.shaft_idx_]
-	self.mappy_uy_ = 96.0
-	self.goro_wx_ = kGoroStartWx
-	self.goro_uy_ = kGoroStartUy
+	self.mappy_wx_ = course.kStartWx
+	self.mappy_uy_ = course.kStartUy
+	self.goro_wx_ = course.kGoroStartWx
+	self.goro_uy_ = course.kGoroStartUy
 	self.mappy_facing_right_ = false
 	self.mappy_state_ = "shaft_fall"
 	self.state_sec_ = 0.0
@@ -355,8 +234,8 @@ function BonusRoundScene:setup_course()
 	self.arc_origin_uy_ = self.mappy_uy_
 	self.arc_dir_ = -1
 	self.arc_step_ = 0
-	self.camera_:reset(232.0)
-	self.camera_:lock_at(232.0)
+	self.camera_:reset(kBonusCamMaxScrollPx)
+	self.camera_:lock_at(kBonusCamMaxScrollPx)
 end
 
 function BonusRoundScene:award_points(points)
@@ -412,7 +291,7 @@ function BonusRoundScene:advance_pose()
 end
 
 function BonusRoundScene:sync_shaft_idx()
-	self.shaft_idx_ = clamp(lround((self.mappy_wx_ - 28.0) / 48.0), 0, 8)
+	self.shaft_idx_ = course.shaft_index(self.mappy_wx_)
 end
 
 function BonusRoundScene:start_shaft_fall_from_arc()
@@ -468,41 +347,29 @@ function BonusRoundScene:step_mappy_motion(dt_sec)
 			self.mappy_uy_ = self.mappy_uy_ + kShaftSpeedPxPerSec * dt_sec
 			self:advance_pose()
 		end
-		local mappy_col = idiv(floor(self.mappy_wx_ + 8.0 + 1e-6), 8)
-		local mappy_row = idiv(floor(self.mappy_uy_ + 1e-6), 8)
-		for ti, tr in ipairs(self.trampolines_) do
-			if not tr:is_broken() then
-				local def = kBonusTrampolines[ti]
-				local tramp_col = idiv(numeric.trunc(def[2]), 8)
-				local tramp_row = idiv(numeric.trunc(def[3] - kTrampolineContactDy), 8)
-				if mappy_row == tramp_row and mappy_col >= tramp_col and mappy_col <= tramp_col + 3 then
-					self:award_points(kTrampolineLandPoints)
-					self.anim_count_ = prev_anim_count
-					self.mappy_pose_ = prev_pose
-					if tr:bounce_count() >= 3 then
-						push(self.pending_rumble_, rumble.TrampolineBreak)
-						self.active_tramp_idx_ = ti - 1
-						self.mappy_state_ = "trampoline_dip"
-						self.state_sec_ = 0.0
-						self.tear_steps_left_ = 1
-						self.mappy_uy_ = self.mappy_uy_ + kTearFirstDy
-						return
-					end
-					push(self.pending_rumble_, rumble.trampoline_rumble_for_bounce_count(tr:bounce_count()))
-					self.active_tramp_idx_ = ti - 1
-					self.mappy_state_ = "trampoline_dip"
-					self.state_sec_ = 0.0
-					self.dip_path_:begin(tr, false)
-					local step = self.dip_path_:step(tr, true, self.mappy_uy_)
-					self.mappy_uy_ = step.uy
-					if step.ended then
-						self:begin_rise()
-					end
-					return
-				end
+		local tr, index = course.landing(self.trampolines_, self.mappy_wx_, self.mappy_uy_)
+		if tr then
+			self:award_points(kTrampolineLandPoints)
+			self.anim_count_, self.mappy_pose_ = prev_anim_count, prev_pose
+			self.active_tramp_idx_ = index
+			self.mappy_state_ = "trampoline_dip"
+			self.state_sec_ = 0.0
+			if tr:bounce_count() >= 3 then
+				push(self.pending_rumble_, rumble.TrampolineBreak)
+				self.tear_steps_left_ = 1
+				self.mappy_uy_ = self.mappy_uy_ + kTearFirstDy
+				return
 			end
+			push(self.pending_rumble_, rumble.trampoline_rumble_for_bounce_count(tr:bounce_count()))
+			self.dip_path_:begin(tr, false)
+			local step = self.dip_path_:step(tr, true, self.mappy_uy_)
+			self.mappy_uy_ = step.uy
+			if step.ended then
+				self:begin_rise()
+			end
+			return
 		end
-		if self.mappy_uy_ >= kShaftBottom then
+		if self.mappy_uy_ >= course.kShaftBottom then
 			self.mappy_pose_ = 4
 			push(self.next_step_sfx_, "stop:bgm_bonus_play")
 			self.phase_ = "bonus_end_pause"
@@ -531,7 +398,7 @@ function BonusRoundScene:step_mappy_motion(dt_sec)
 		end
 	elseif st == "trampoline_rise" then
 		self.state_sec_ = self.state_sec_ + dt_sec
-		if self.mappy_uy_ <= kCeilingMeetUy + 1e-6 then
+		if self.mappy_uy_ <= course.kCeilingMeetUy + 1e-6 then
 			self.ceil_base_uy_ = self.mappy_uy_
 			self.ceiling_step_ = 0
 			self.mappy_uy_ = self.ceil_base_uy_ + kCeilingBounceDy[1]
@@ -563,7 +430,7 @@ function BonusRoundScene:step_mappy_motion(dt_sec)
 		end
 		self.mappy_uy_ = self.ceil_base_uy_ + kCeilingBounceDy[self.ceiling_step_ + 1]
 	elseif st == "leap_arc" then
-		if is_leap_blocked_by_wall(self.mappy_wx_, self.mappy_uy_, self.arc_dir_) then
+		if course.leap_blocked(self.mappy_wx_, self.mappy_uy_, self.arc_dir_) then
 			self.arc_origin_wx_ = self.mappy_wx_
 			self.arc_origin_uy_ = self.mappy_uy_
 			self.arc_step_ = 0
@@ -581,7 +448,7 @@ function BonusRoundScene:step_mappy_motion(dt_sec)
 			self:start_shaft_fall_from_arc()
 			return
 		end
-		if self.mappy_wx_ <= 5.0 or self.mappy_wx_ >= 435.0 then
+		if course.at_outer_edge(self.mappy_wx_) then
 			self.arc_origin_wx_ = self.mappy_wx_
 			self.arc_origin_uy_ = self.mappy_uy_
 			self.arc_step_ = 0
@@ -612,8 +479,8 @@ function BonusRoundScene:start_goro_run()
 	self.camera_:set_scroll(1)
 	self.goro_step_ = 0
 	self.goro_step_accum_sec_ = 0.0
-	self.goro_wx_ = kGoroStartWx
-	self.goro_uy_ = kGoroStartUy
+	self.goro_wx_ = course.kGoroStartWx
+	self.goro_uy_ = course.kGoroStartUy
 	self.goro_motion_ = "rise"
 	self.arc_origin_wx_, self.arc_origin_uy_ = self.mappy_wx_, self.mappy_uy_
 	self.mappy_state_ = "leap_arc"
@@ -628,8 +495,8 @@ function BonusRoundScene:step_goro_run()
 	local gs = self.goro_step_
 	if gs <= rules.kLandingSteps then
 		local t = gs / rules.kLandingSteps
-		self.mappy_wx_ = self.arc_origin_wx_ + (kLedgeX - self.arc_origin_wx_) * t
-		self.mappy_uy_ = self.arc_origin_uy_ + (kLedgeY - self.arc_origin_uy_) * t - 40 * t * (1 - t)
+		self.mappy_wx_ = self.arc_origin_wx_ + (course.kLedgeWx - self.arc_origin_wx_) * t
+		self.mappy_uy_ = self.arc_origin_uy_ + (course.kLedgeUy - self.arc_origin_uy_) * t - 40 * t * (1 - t)
 		if gs == rules.kLandingSteps then
 			self.mappy_state_ = "on_floor"
 			self.mappy_pose_ = 1
@@ -642,10 +509,9 @@ function BonusRoundScene:step_goro_run()
 		if gs % kGoroCallSpacingSteps == 0 then
 			push(self.pending_sfx_, "sfx_bonus_goro")
 		end
-		local cap = self.trampolines_[#kBonusTrampolines] -- shaft zero
-		local top = cap:is_broken() and kCeilingUnderside or cap:uy() + 1
+		local top, broken = course.goro_limit(self.trampolines_)
 		self.goro_uy_ = max(top, self.goro_uy_ - dy)
-		if cap:is_broken() then
+		if broken then
 			for _, b in ipairs(self.balloons_) do
 				if not b.popped and not b.is_goro and abs(b.wx - self.goro_wx_) < 16
 					and abs(b.uy - self.goro_uy_) <= kBalloonHitDy then
@@ -657,8 +523,8 @@ function BonusRoundScene:step_goro_run()
 		end
 		if self.goro_uy_ <= top then self.goro_motion_ = "fall" end
 	else
-		self.goro_uy_ = min(kShaftBottom, self.goro_uy_ + dy)
-		if self.goro_uy_ >= kShaftBottom then
+		self.goro_uy_ = min(course.kShaftBottom, self.goro_uy_ + dy)
+		if self.goro_uy_ >= course.kShaftBottom then
 			if self.play_remaining_sec_ > 0 then
 				push(self.pending_sfx_, "stop:bgm_bonus_play")
 				self.play_remaining_sec_ = 0

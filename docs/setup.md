@@ -60,10 +60,10 @@ python3 -c "import PIL, yaml; print(PIL.__version__, yaml.__version__)"
 ```bash
 git clone https://github.com/arayaphong/mappy-like.git
 cd mappy-like
-git switch main
+git switch defold
 ```
 
-พัฒนาเกม Defold บน `main` เท่านั้น
+พัฒนาและทดสอบบนสาขา `defold` แล้ว merge ไป `main` เมื่อเจ้าของงานอนุมัติ
 
 ### แพ็กเกจเพิ่มสำหรับ Defold
 
@@ -136,10 +136,30 @@ MAPPY_FRAMES=7800 timeout -s KILL 300 tools/mame/run mappy -rompath . \
 
 ## 5. บิลด์และทดสอบ
 
+<a id="rebuild"></a>
+
+### บิลด์ Release ใหม่
+
+หลังเตรียมสื่อเกมตามข้อ 4 แล้ว เรียก `./rebuild.sh` ที่รากโปรเจกต์เพื่อเลือกจากเมนู หรือระบุเป้าหมายในคำสั่งได้เลย
+
+| คำสั่ง | ผลบิลด์ที่ความละเอียด 1× |
+| --- | --- |
+| `./rebuild.sh android` | `build/defold-bundle/arm64-android/Mappy/Mappy.apk` |
+| `./rebuild.sh linux` | `build/defold-bundle/x86_64-linux/Mappy/Mappy.x86_64` เก็บทั้งโฟลเดอร์ `Mappy/` เมื่อย้ายเครื่อง |
+| `./rebuild.sh web` | `build/defold-bundle/wasm-web/mappy.html` เปิดจากดิสก์ได้โดยตรง |
+| `./rebuild.sh all` | ทั้งสามรายการข้างต้น |
+
+ค่าเริ่มต้นคือ 1× เพิ่ม `--2x` หรือ `--4x` เพื่อเปลี่ยนความละเอียด เช่น `./rebuild.sh web --4x` จะได้ `build/defold-4x/wasm-web/mappy.html` รุ่น 2× อยู่ใต้ `build/defold-2x/` ใช้ `./rebuild.sh --help` เพื่อดูวิธีเรียก
+
+สคริปต์ตรวจสื่อเกมและสร้างแอตลาสด้วยขั้นตอนเดิม ล้างเฉพาะไฟล์คอมไพล์ของ Bob ตามแพลตฟอร์มและความละเอียดที่เลือก แล้วแทนที่ชุด Release ของแต่ละแพลตฟอร์มเมื่อบิลด์และตรวจผ่านแล้ว เก็บสื่อใน `assets/local/` กุญแจ Android และแคชเอนจินไว้ใช้ซ้ำได้
+
+APK เป็นรุ่น Release สำหรับทดลองบน ARM64 ลงนามด้วยกุญแจ debug ที่ Bob สร้างในโฟลเดอร์โปรเจกต์ของความละเอียดนั้น การติดตั้งทับต้องใช้กุญแจเดียวกัน ครั้งแรกหรือเมื่อส่วนสั่นเปลี่ยน ต้องเชื่อมต่อ `build.defold.com` เพื่อสร้างเอนจิน Android ตามข้อ 6
+
+### บิลด์สำหรับพัฒนาและตรวจหน่วยความจำ
+
 ```bash
 make defold
 make test-defold-allocations
-tools/defold/bundle.sh wasm-web
 ```
 
 <a id="reference-images"></a>

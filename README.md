@@ -20,6 +20,7 @@ Follow [Linux setup](docs/setup.md) and place an authorized `mappy.zip` at the r
 The build uses the NAMCO logo and 21 WAV files in `assets/local/game/`.
 
 ```sh
+bash tools/defold/setup-defold.sh
 npm ci
 make rip-assets
 make check-assets
@@ -39,17 +40,19 @@ The preparation step leaves the tracked font and data untouched.
 
 ## Defold บน Linux
 
-ใช้สาขา `main` พัฒนาและทดสอบเกมใน [defold/](defold/README.md) เท่านั้น เมื่อติดตั้งแพ็กเกจและเตรียมภาพกับเสียงแล้ว ให้รันจากรากโปรเจกต์
+พัฒนาและทดสอบเกมใน [defold/](defold/README.md) บนสาขา `defold` แล้วค่อย merge งานที่ผ่านการตรวจไปยัง `main` เมื่อติดตั้งเครื่องมือและเตรียมภาพกับเสียงตาม[คู่มือ](docs/setup.md) แล้ว ให้รัน [rebuild.sh](rebuild.sh) จากรากโปรเจกต์
 
 ```bash
-bash tools/defold/setup-defold.sh
-make defold
-tools/defold/bundle.sh wasm-web
+./rebuild.sh            # เลือกจากเมนู
+./rebuild.sh android    # APK สำหรับ ARM64
+./rebuild.sh linux      # Linux x86-64
+./rebuild.sh web        # เว็บไฟล์เดียว
+./rebuild.sh all        # ทั้งสามแพลตฟอร์ม
 ```
 
-เมื่อต้องการรัน `make test-defold` ให้เตรียม[ภาพอ้างอิง](docs/setup.md#reference-images) เพิ่มด้วย `make rip-reference-assets` ตรวจซ้ำด้วย `make check-reference-assets` ได้โดยไม่ต้องใช้ ZIP หรือ MAME สำหรับ Act Lab และหน้าเทียบภาพที่ไม่เปิดเกม ใช้เฉพาะชุดอ้างอิงได้เลย
+แต่ละคำสั่งสร้าง Release และแสดงพาธไฟล์เมื่อเสร็จ ค่าเริ่มต้นคือ 1× เลือก 2× หรือ 4× ได้ เช่น `./rebuild.sh web --4x` ดู[ตำแหน่งไฟล์และการเซ็น APK](docs/setup.md#rebuild)
 
-เปิด `build/defold-bundle/wasm-web/mappy.html` เพื่อเล่นบนเว็บ หรือใช้ `tools/defold/bundle.sh arm64-android` สำหรับ Android
+เมื่อต้องการรัน `make test-defold` ให้เตรียม[ภาพอ้างอิง](docs/setup.md#reference-images) เพิ่มด้วย `make rip-reference-assets` ตรวจซ้ำด้วย `make check-reference-assets` ได้โดยไม่ต้องใช้ ZIP หรือ MAME สำหรับ Act Lab และหน้าเทียบภาพที่ไม่เปิดเกม ใช้เฉพาะชุดอ้างอิงได้เลย
 
 - [การติดตั้งและบิลด์](docs/setup.md)
 - [เป้าหมายและลำดับงาน](docs/roadmap.md)

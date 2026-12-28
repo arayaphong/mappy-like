@@ -4,9 +4,11 @@
 
 [D060 วัดเฟรมและเวลาวาดโมเดล 3D บน Android และ Linux ที่ 1×, 2× และ 4×](../tools/defold/profile/README.md)
 
-โปรเจกต์หลักอยู่ใน `defold/` บนสาขา `main` ดู [โครงสร้างระบบ](../docs/defold-port-plan.md)
+โปรเจกต์หลักอยู่ใน `defold/` พัฒนาบนสาขา `defold` แล้ว merge ไป `main` ดู [โครงสร้างระบบ](../docs/defold-port-plan.md)
 
 **ก่อนบิลด์ครั้งแรกหลัง checkout** ทำตาม[ขั้นตอนตั้งค่า](../docs/setup.md) วางไฟล์ `mappy.zip` ที่คุณมีสิทธิ์ใช้ที่ราก repository แล้วรัน `npm ci` และ `make rip-assets` จากราก repository ก่อนใช้คำสั่งด้านล่าง รวมถึงก่อนสร้างไฟล์สำหรับ Editor ดู[ต้นฉบับภาพและโมเดล](../assets/README.md) สื่อที่ดึงจาก ZIP อยู่เฉพาะในเครื่องใต้ `assets/local/` สำหรับ `make test-defold` และการตรวจภาพเปิดเครื่องให้เตรียม[ภาพอ้างอิงสำหรับทดสอบ](../docs/setup.md#reference-images) เพิ่มด้วย `make rip-reference-assets`
+
+สร้าง Release ด้วย [`./rebuild.sh`](../rebuild.sh) เลือก Android, Linux หรือเว็บจากเมนู ดู[ตัวอย่างคำสั่งและตำแหน่งไฟล์](../docs/setup.md#rebuild)
 
 ```bash
 tools/defold/build.sh                 # บิลด์จากโลโก้ NAMCO และเสียง 21 ไฟล์ พร้อมฟอนต์และ TSV ใน Git

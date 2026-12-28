@@ -60,16 +60,27 @@ end
 -- When cats are descending on both sides, the nearer escape can
 -- close before a direct collision shows up on the walking line.
 local function entry_time(world, shaft, y, side)
-	if not shaft or shaft.bottom_floor_uy ~= y or world:trampolines()[shaft.id + 1]:is_broken() then return math.huge end
+	if not shaft or shaft.bottom_floor_uy < y or shaft.top_floor_uy > y
+		or world:trampolines()[shaft.id + 1]:is_broken() then return math.huge end
 	local earliest = math.huge
 	for _, cat in ipairs(world:cats()) do
 		local state = cat:state()
 		if cat.shaft_idx_ == shaft.id then
+			local speed = cat.shaft_speed_px_per_sec_
+			-- A falling cat must reach the spring and rise back to this floor.
+			local up = (shaft.bottom_floor_uy - y) / speed
 			if state == "shaft_fall" then
-				local fall = max(0, y - cat:uy()) / cat.shaft_speed_px_per_sec_
-				earliest = min(earliest, fall + motion.kBounceDurationSec)
-			elseif state == "trampoline_dip" or (state == "trampoline_rise" and cat:uy() >= y) then
-				earliest = min(earliest, motion.kBounceDurationSec)
+				local fall = max(0, shaft.bottom_floor_uy - cat:uy()) / speed
+				earliest = min(earliest, fall + up + motion.kBounceDurationSec)
+			elseif state == "trampoline_dip" then
+				earliest = min(earliest, up + motion.kBounceDurationSec)
+			elseif state == "trampoline_rise" then
+				-- Beyond one floor an uncommitted cat can leave through an
+				-- intermediate opening. Recheck it on the next decision.
+				local gap = cat:uy() - y
+				if gap >= 0 and gap <= rules.kFloorSpacing then
+					earliest = min(earliest, gap / speed + motion.kBounceDurationSec)
+				end
 			elseif state == "bounce_to_floor" and cat.catch_floor_uy_ == y and cat.arc_dir_ == side then
 				earliest = min(earliest, motion.kBounceDurationSec - cat.state_sec_)
 			end

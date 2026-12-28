@@ -56,6 +56,7 @@ test-defold:
 	luajit tests/defold_demo_danger_check.lua
 	luajit tests/defold_demo_doors_check.lua
 	luajit tests/defold_demo_tactics_check.lua
+	luajit tests/defold_demo_rate_check.lua
 	luajit tests/defold_demo_check.lua
 	luajit tests/defold_motion_check.lua
 	luajit tests/defold_cat_ai_check.lua

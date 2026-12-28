@@ -80,6 +80,24 @@ do
 	assert(not danger.closing_in(w, routes, f, 350, -1))
 end
 
+-- D092: a short upper corridor can close from both sides. A cat
+-- still a floor away could take an earlier exit. Once it rises closer
+-- the player must retreat before the other side of the corridor closes.
+do
+	local w, c, f = setup(145, 176, 8)
+	local routes = c:routes(w)
+	local near, far = routes:ledge(f, -1), routes:ledge(f, 1)
+	local rising = spawn(w, near.actor_center_wx, 212, 1)
+	rising.state_, rising.shaft_idx_ = "trampoline_rise", near.id
+	local falling = spawn(w, far.actor_center_wx, 164, -1)
+	falling.state_, falling.shaft_idx_ = "shaft_fall", far.id
+	assert(not danger.closing_in(w, routes, f, 145, 1))
+	rising.uy_ = 200
+	assert(danger.closing_in(w, routes, f, 145, 1))
+	falling.state_, falling.catch_floor_uy_, falling.arc_dir_ = "bounce_to_floor", 176, 1
+	assert(not danger.closing_in(w, routes, f, 145, 1))
+end
+
 -- With no gap in either direction, wait rather than walking straight
 -- into a cat. There is no immunity or forced escape when the gap closes.
 do

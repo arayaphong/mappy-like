@@ -57,6 +57,7 @@ To use a local MAME 0.289 binary offline, run
 
 - [การติดตั้งและบิลด์](docs/setup.md)
 - [เป้าหมายและลำดับงาน](docs/roadmap.md)
+- [แผน D094–D112 ปรับสมดุลชีวิต คอมโบ และไอเท็มช่วยเหลือที่ 4×](docs/defold-balance-and-powerups.md)
 - [แผน D086–D092 เดโมแมพปี้เล่นเองในแมนชั่น](docs/defold-demo-ai.md)
 - [การทดสอบและบันทึกการเปลี่ยนพฤติกรรม](docs/defold-divergences.md)
 - [คลังความรู้](knowledge/README.md)

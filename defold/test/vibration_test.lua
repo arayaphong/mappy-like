@@ -10,9 +10,10 @@ local M = {}
 
 local function run(check, assets)
 	local got = {}
-	vibrate = nil
+	vibrate, html5 = nil, nil
 	vibration.play({ rumble.DoorHitMappy }) -- no extension: nothing, and no error
-	vibrate = { start = function(ms) got[#got + 1] = ms end }
+	local phone = { start = function(ms) got[#got + 1] = ms end }
+	vibrate = phone
 	vibration.play({})
 	check(#got == 0, "vibration: none without an event")
 	vibration.play({ rumble.TrampolineBounce1, rumble.DoorHitMappy })
@@ -24,13 +25,30 @@ local function run(check, assets)
 	check(#pulses == 1 and pulses[1].label == rumble.spec_for(rumble.DoorHitMappy).label,
 		"gamepad: one pulse, door takes precedence")
 
-	local function step(ctx, i)
-		headless_runner.advance(ctx, i)
-		local events = {}
-		ctx.session:drain_rumble(events)
-		local before = #got
+	local scripts = {}
+	local browser = { run = function(js) scripts[#scripts + 1] = js end }
+	html5 = browser
+	vibration.play({ rumble.TrampolineBreak })
+	check(#got == 2 and #scripts == 0, "vibration: native output takes precedence")
+	vibrate = nil
+	vibration.play({})
+	vibration.play({ rumble.TrampolineBounce2, rumble.DoorHitMappy })
+	vibration.play({ rumble.TrampolineBreak })
+	check(#scripts == 2 and scripts[1]:find("navigator.vibrate(115)", 1, true)
+		and scripts[2] == scripts[1], "web: one 115 ms pulse per step with events")
+	html5 = { run = function() error("vibration denied") end }
+	vibration.play({ rumble.TrampolineBounce3 })
+	html5 = browser
+
+	local function play_outputs(session)
+		local events, before, web_before = {}, #got, #scripts
+		session:drain_rumble(events)
+		vibrate = phone
+		vibration.play(events)
+		vibrate = nil
 		vibration.play(events)
 		vibration.play(events, pad)
+		assert(#got - before == #scripts - web_before, "phone and browser pulse counts differ")
 		return #got - before
 	end
 	local function open(scene)
@@ -40,7 +58,10 @@ local function run(check, assets)
 	end
 
 	local demo, count = open("demo-play"), 0
-	for i = 0, 1500 do count = count + step(demo, i) end
+	for i = 0, 1500 do
+		headless_runner.advance(demo, i)
+		count = count + play_outputs(demo.session)
+	end
 	check(count == 0 and #pulses == 1, "vibration: none in the demo")
 
 	-- Walking left from the start leads to a trampoline.
@@ -50,11 +71,7 @@ local function run(check, assets)
 		local ev = control_events.step_events()
 		ev.p1_input.move_x = -1
 		session:step(constants.kSimStepSec, ev)
-		local events, before = {}, #got
-		session:drain_rumble(events)
-		vibration.play(events)
-		vibration.play(events, pad)
-		return #got - before
+		return play_outputs(session)
 	end
 	local bounced = 0
 	for _ = 1, 1500 do
@@ -67,9 +84,9 @@ local function run(check, assets)
 end
 
 function M.run(check, assets)
-	local real = vibrate
+	local real, browser = vibrate, html5
 	run(check, assets)
-	vibrate = real
+	vibrate, html5 = real, browser
 end
 
 return M

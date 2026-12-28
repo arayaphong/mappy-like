@@ -1615,3 +1615,17 @@ divergences:
       ลำดับ idle และ scores-stay ของชุดทดสอบไม่เปลี่ยนจาก D091
       ภาพ demo-4700 ใช้ seed 14 ซึ่งถูกจับช้าลงในด่าน 8
       ตรวจการตัดสินใจที่ 30, 60 และ 120 Hz ด้วย tests/defold_demo_rate_check.lua
+
+  - id: D093
+    date: 2026-12-28
+    title: เว็บส่งแรงสั่นให้มือถือเมื่อเด้งแทรมโปลีน แทรมโปลีนขาด หรือโดนประตูฟาด
+    why: ใช้เหตุการณ์และระยะเวลาเดียวกับ Android APK ในเบราว์เซอร์ที่รองรับการสั่น
+    files:
+      - defold/main/vibration.lua
+      - defold/main/game_loop.lua
+      - defold/test/vibration_test.lua
+      - tests/defold_input_check.lua
+    test: defold/test/vibration_test.lua
+    other: >-
+      ตรวจการระงับแรงสั่นเมื่อเสียโฟกัสใน tests/defold_input_check.lua
+      ไม่เปลี่ยนกฎเกม ภาพ เสียง หรือลำดับเหตุการณ์เดโม

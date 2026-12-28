@@ -80,6 +80,19 @@ local function check_reuse()
 	game.update(state, step)
 	assert(ticks == 4 and table.concat(sounds) == "ab" and vibrations == 1)
 	vibrate = nil
+
+	-- A lost-focus step must drain its pulse without falling back to the browser.
+	html5 = { run = function() vibrations = vibrations + 1 end }
+	state.rumble_muted = true
+	pulses[1] = 0
+	game.update(state, step)
+	state.rumble_muted = false
+	game.update(state, step)
+	assert(vibrations == 1)
+	pulses[1] = 0
+	game.update(state, step)
+	assert(vibrations == 2)
+	html5 = nil
 end
 check_reuse()
 

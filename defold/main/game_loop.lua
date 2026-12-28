@@ -247,7 +247,7 @@ local function game_frame(self, dt)
 			end
 			local rumble_events = buf.rumble
 			session:drain_rumble(rumble_events)
-			vibration.play(rumble_events, not self.rumble_muted and self.gamepad)
+			if not self.rumble_muted then vibration.play(rumble_events, self.gamepad) end
 			for i = #rumble_events, 1, -1 do rumble_events[i] = nil end
 			if session:is_attract_cycle_finished() then
 				restart_attract(self)

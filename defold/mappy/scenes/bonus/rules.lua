@@ -4,6 +4,7 @@ local M = {}
 
 M.kBonusCamLeftStopWx = 105.0
 M.kShaftSpeedPxPerSec = 2.0 / kSimStepSec
+M.kBalloonHitDy = 8.0
 M.kIntroTotalSec = 256.0 * kSimStepSec
 M.kPreStartSec = 157.0 * kSimStepSec
 M.kLandingSteps = 24

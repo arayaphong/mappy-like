@@ -1,7 +1,8 @@
 -- Bonus phases, contacts and scoring for rounds 3, 7, 11, 15, ...
 local course = require "mappy.scenes.bonus.course"
 local rules = require "mappy.scenes.bonus.rules"
-local motion = require "mappy.scenes.bonus.mappy_motion"
+local mappy_motion = require "mappy.scenes.bonus.mappy_motion"
+local goro_motion = require "mappy.scenes.bonus.goro_motion"
 local view = require "mappy.scenes.bonus.view"
 local bonus_hud = require "mappy.scenes.bonus.hud"
 local event_queue = require "mappy.core.event_queue"
@@ -26,7 +27,6 @@ local kSecretComplete = 6
 local kSecretRound = 11
 local kTallyEndStep = 580
 
-local kBalloonHitDy = 8.0
 local kBalloonHitDxLow = -8.0
 local kBalloonHitDxHigh = 7.0
 local kGoroBalloonHitDxLow = -16.0
@@ -46,11 +46,11 @@ BonusRoundScene.mappy_motion = view.mappy_motion
 BonusRoundScene.tally_step = bonus_hud.tally_step
 BonusRoundScene.label_1up_visible = bonus_hud.label_1up_visible
 BonusRoundScene.emit_tally = bonus_hud.emit_tally
-BonusRoundScene.begin_rise = motion.begin_rise
-BonusRoundScene.advance_pose = motion.advance_pose
-BonusRoundScene.sync_shaft_idx = motion.sync_shaft_idx
-BonusRoundScene.start_shaft_fall_from_arc = motion.start_shaft_fall_from_arc
-BonusRoundScene.scroll_camera_for_move = motion.scroll_camera_for_move
+BonusRoundScene.begin_rise = mappy_motion.begin_rise
+BonusRoundScene.advance_pose = mappy_motion.advance_pose
+BonusRoundScene.sync_shaft_idx = mappy_motion.sync_shaft_idx
+BonusRoundScene.start_shaft_fall_from_arc = mappy_motion.start_shaft_fall_from_arc
+BonusRoundScene.scroll_camera_for_move = mappy_motion.scroll_camera_for_move
 
 function BonusRoundScene.new()
 	return setmetatable({
@@ -199,9 +199,8 @@ function BonusRoundScene:setup_course()
 	self.trampolines_ = course.new_trampolines()
 	self.balloons_ = course.new_balloons(self.course_round_)
 
-	motion.reset(self)
-	self.goro_wx_ = course.kGoroStartWx
-	self.goro_uy_ = course.kGoroStartUy
+	mappy_motion.reset(self)
+	goro_motion.reset_position(self)
 	self.play_step_accum_sec_ = 0.0
 end
 
@@ -223,7 +222,7 @@ function BonusRoundScene:check_balloon_pops()
 			local dx = b.wx - self.mappy_wx_
 			local dx_low = b.is_goro and kGoroBalloonHitDxLow or kBalloonHitDxLow
 			local dx_high = b.is_goro and kGoroBalloonHitDxHigh or kBalloonHitDxHigh
-			if not (abs(dy) > kBalloonHitDy + 1e-6 or dx < dx_low - 1e-6 or dx >= dx_high + 1.0 - 1e-6) then
+			if not (abs(dy) > rules.kBalloonHitDy + 1e-6 or dx < dx_low - 1e-6 or dx >= dx_high + 1.0 - 1e-6) then
 				b.popped = true
 				push(self.pending_sfx_, "sfx_item")
 				if b.is_goro then
@@ -233,7 +232,7 @@ function BonusRoundScene:check_balloon_pops()
 					return
 				end
 				self.red_popped_ = self.red_popped_ + 1
-				motion.on_red_balloon(self)
+				mappy_motion.on_red_balloon(self)
 				return
 			end
 		end
@@ -253,7 +252,7 @@ function BonusRoundScene:step_mappy(dt_sec)
 end
 
 function BonusRoundScene:step_mappy_motion(dt_sec)
-	local result, prior_bounces = motion.step(self, dt_sec)
+	local result, prior_bounces = mappy_motion.step(self, dt_sec)
 	if result == "landed" then
 		self:award_points(kTrampolineLandPoints)
 		push(self.pending_rumble_, rumble.trampoline_rumble_for_bounce_count(prior_bounces))
@@ -265,18 +264,21 @@ function BonusRoundScene:step_mappy_motion(dt_sec)
 	end
 end
 
+-- The music can end before or during the reveal, or be stopped at the bottom.
+local function stop_reveal_music(self)
+	self.play_remaining_sec_ = 0
+	push(self.pending_sfx_, "stop:bgm_bonus_play")
+end
+
 function BonusRoundScene:start_goro_run()
 	if self.play_remaining_sec_ <= kTimeEpsilon then
-		self.play_remaining_sec_ = 0
-		push(self.pending_sfx_, "stop:bgm_bonus_play")
+		stop_reveal_music(self)
 	end
 	self.camera_:set_scroll(1)
 	self.goro_step_ = 0
 	self.goro_step_accum_sec_ = 0.0
-	self.goro_wx_ = course.kGoroStartWx
-	self.goro_uy_ = course.kGoroStartUy
-	self.goro_motion_ = "rise"
-	motion.start_ledge_jump(self)
+	goro_motion.start(self)
+	mappy_motion.start_ledge_jump(self)
 	push(self.pending_sfx_, "sfx_bonus_goro")
 	self.phase_ = "bonus_goro_reveal"
 	self.phase_sec_ = 0.0
@@ -284,38 +286,24 @@ end
 
 function BonusRoundScene:step_goro_run()
 	self.goro_step_ = self.goro_step_ + 1
-	local gs = self.goro_step_
-	motion.step_ledge_jump(self, gs)
+	mappy_motion.step_ledge_jump(self, self.goro_step_)
 
-	local dy = rules.kShaftSpeedPxPerSec * kSimStepSec
-	if self.goro_motion_ == "rise" then
-		if gs % kGoroCallSpacingSteps == 0 then
+	local movement, popped = goro_motion.step(self)
+	if movement == "rise" then
+		if self.goro_step_ % kGoroCallSpacingSteps == 0 then
 			push(self.pending_sfx_, "sfx_bonus_goro")
 		end
-		local top, broken = course.goro_limit(self.trampolines_)
-		self.goro_uy_ = max(top, self.goro_uy_ - dy)
-		if broken then
-			for _, b in ipairs(self.balloons_) do
-				if not b.popped and not b.is_goro and abs(b.wx - self.goro_wx_) < 16
-					and abs(b.uy - self.goro_uy_) <= kBalloonHitDy then
-					b.popped = true
-					self.red_popped_ = self.red_popped_ + 1
-					push(self.pending_sfx_, "sfx_item")
-				end
-			end
+		self.red_popped_ = self.red_popped_ + popped
+		for _ = 1, popped do
+			push(self.pending_sfx_, "sfx_item")
 		end
-		if self.goro_uy_ <= top then self.goro_motion_ = "fall" end
-	else
-		self.goro_uy_ = min(course.kShaftBottom, self.goro_uy_ + dy)
-		if self.goro_uy_ >= course.kShaftBottom then
-			if self.play_remaining_sec_ > 0 then
-				push(self.pending_sfx_, "stop:bgm_bonus_play")
-				self.play_remaining_sec_ = 0
-			end
-			self.phase_ = "bonus_end_pause"
-			self.phase_sec_ = 0.0
-			self.end_pause_sec_ = kEndPauseSec
+	elseif movement == "fell_out" then
+		if self.play_remaining_sec_ > 0 then
+			stop_reveal_music(self)
 		end
+		self.phase_ = "bonus_end_pause"
+		self.phase_sec_ = 0.0
+		self.end_pause_sec_ = kEndPauseSec
 	end
 end
 
@@ -368,7 +356,7 @@ function BonusRoundScene:advance_phase(remaining)
 		remaining = remaining - step_dt
 		if not self.prestart_nudged_ and self.phase_sec_ + kTimeEpsilon >= kPreStartNudgeSec then
 			self.prestart_nudged_ = true
-			motion.nudge(self)
+			mappy_motion.nudge(self)
 		end
 		if self.phase_sec_ + kTimeEpsilon >= rules.kPreStartSec then
 			self.camera_:unlock()
@@ -414,8 +402,7 @@ function BonusRoundScene:advance_phase(remaining)
 		if self.play_remaining_sec_ > 0 then
 			self.play_remaining_sec_ = self.play_remaining_sec_ - step_dt
 			if self.play_remaining_sec_ <= kTimeEpsilon then
-				self.play_remaining_sec_ = 0
-				push(self.pending_sfx_, "stop:bgm_bonus_play")
+				stop_reveal_music(self)
 			end
 		end
 		self.goro_step_accum_sec_ = self.goro_step_accum_sec_ + step_dt

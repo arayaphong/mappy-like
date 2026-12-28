@@ -29,6 +29,7 @@ REQUIRED = {
     "/mappy/app/game_session.luac", "/touch/touch.gui_scriptc",
     "/mappy/scenes/boot_self_test_scene.luac", "/mappy/scenes/sprite_test_scene.luac",
     "/mappy/scenes/demo_rounds.luac", "/mappy/scenes/demo_controls.luac",
+    "/mappy/scenes/demo_routes.luac", "/mappy/scenes/demo_flight.luac",
 }
 
 

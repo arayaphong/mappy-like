@@ -2,6 +2,8 @@
 local player_input = require("mappy.core.control_events").player_input
 local layout = require "mappy.world.mansion_layout"
 local cat_rules = require "mappy.world.cat_rules"
+local Routes = require "mappy.scenes.demo_routes"
+local flight = require "mappy.scenes.demo_flight"
 local abs = math.abs
 
 local Controls = {}
@@ -23,9 +25,11 @@ local function nearest_item(world, segment, x)
 	return nearest
 end
 
-local function has_exit(house, segment, dir)
-	local edge = dir < 0 and segment.x_min or segment.x_max
-	return layout.find_ledge_shaft(house, edge, segment.uy, dir, 0) ~= nil
+function Controls:routes(world)
+	if not self.routes_ or self.routes_.house ~= world:layout() then
+		self.routes_ = Routes.new(world:layout())
+	end
+	return self.routes_
 end
 
 local function cat_ahead(world, x, y, dir)
@@ -51,11 +55,11 @@ local function walk(self, world, player)
 	if dx then
 		dir = dx < 0 and -1 or 1
 		reason = "item"
-	elseif not has_exit(house, segment, dir) then
+	elseif not self:routes(world):ledge(segment, dir) then
 		dir = -dir
 	end
 
-	if cat_ahead(world, x, y, dir) and has_exit(house, segment, -dir) then
+	if cat_ahead(world, x, y, dir) and self:routes(world):ledge(segment, -dir) then
 		self.retreat_, self.avoid_ = -dir, segment
 		return -dir, "retreat"
 	end
@@ -69,8 +73,7 @@ local function rise(self, world, player)
 	local house = world:layout()
 	local shaft = layout.rise_shaft_view(house, player:shaft_idx(), world:trampolines())
 	for y = shaft.bottom_floor_uy, shaft.top_floor_uy, -cat_rules.kFloorSpacing do
-		local gap = player:uy() - y
-		if gap >= 0 and gap <= 16 then
+		if flight.can_aim(player, y) then
 			local dir, distance
 			for side = -1, 1, 2 do
 				local i = layout.find_exit_floor_segment(house, shaft, side, y)
@@ -96,12 +99,8 @@ function Controls:current(world)
 	input.move_x, input.action_door, self.reason = 0, false, "wait"
 	if p:is_on_floor() then
 		input.move_x, self.reason = walk(self, world, p)
-		-- Press before reaching a closed hinge. A press uses the previous facing.
-		if input.move_x ~= 0 and p:facing_right() == (input.move_x > 0) then
-			local door = world:doors()[world:door_for_press(p:facing_right()) + 1]
-			if door and door:is_closed() and abs(door:hinge_wx() - p:wx()) <= 36 then
-				input.action_door, self.reason = true, "open"
-			end
+		if Routes.should_open(world, p, input.move_x) then
+			input.action_door, self.reason = true, "open"
 		end
 	else
 		self.retreat_ = nil

@@ -26,6 +26,7 @@ def main():
         layout = (project / "generated/atlas_map.lua").read_text()
         assert '["ui/namco_logo"]' in layout and '["ui/neon"]' in layout
         assert '["ui/mappy_logo"]' not in layout and '["sprites/mappy"]' not in layout
+        assert '["sprites/goro_signs"]' in layout and '["sprites/goro"]' not in layout
         # Timers wrap the renderer modules in memory. The staged game code must
         # stay byte-for-byte identical, including on a failed probe.
         files = [Path("main/drawlist_renderer.lua")]

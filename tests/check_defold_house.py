@@ -46,10 +46,8 @@ def check_signs(sheets, layout, atlas):
 
     signs = ROOT / "tools/house-svg/signs"
     placards = render_svg(signs / "goro-score.svg")
-    assert Image.open(io.BytesIO(base64.b64decode(sheets.pop("sprites/goro_signs")))).convert("RGBA") == placards
-    goro = Image.new("RGBA", (13 * 16, 16))
-    goro.paste(placards, (11*16, 0))
-    check_atlas_image(layout, atlas, "sprites/goro", goro)
+    assert placards.size == (32, 16)
+    check_static_sheet(sheets, layout, atlas, "sprites/goro_signs", placards)
     # Only the offscreen grip has a paw. The loose placard keeps its bare staff.
     assert placards.crop((0, 0, 16, 8)) == placards.crop((16, 0, 32, 8))
     assert placards.getpixel((7, 14))[3] and not placards.getpixel((23, 14))[3]
@@ -151,7 +149,7 @@ def main():
     neon = Image.open(io.BytesIO(base64.b64decode(sheets.pop("ui/neon")))).convert("RGBA")
     layout = (GENERATED / "atlas_map.lua").read_text()
     for unused in ("house/trap_floor", "house/door_normal", "house/door_power", "house/door_power_open",
-                   "sprites/gosenzo", "sprites/meowky", "ui/mappy_logo"):
+                   "sprites/goro", "sprites/gosenzo", "sprites/meowky", "ui/mappy_logo"):
         assert f'["{unused}"]' not in layout, unused
     atlas = Image.open(GENERATED / "atlas.png").convert("RGBA")
     check_scores(sheets, layout, atlas)

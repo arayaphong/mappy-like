@@ -59,7 +59,8 @@ SVG_SIZES = {
     "bonus_stage": (480, 256), "credit_roof": (216, 40), "top5_roof": (216, 40),
     "roof": (480, 40), "roof_blue": (480, 40), "roof_green": (480, 40),
     "sprites/item_scores": (80, 16), "sprites/multipliers": (240, 16),
-    "sprites/wave_scores": (576, 16), "ui/life_badge": (16, 16),
+    "sprites/wave_scores": (576, 16), "sprites/goro_signs": (32, 16),
+    "ui/life_badge": (16, 16),
     "ui/round_rose": (8, 16), "ui/round_five": (16, 16), "ui/round_ten": (16, 16),
     "ui/music_note": (16, 16), "ui/game_over": (32, 16), "ui/hurry": (96, 16),
 }
@@ -140,14 +141,6 @@ def apply_svg_art(images, scale):
             raise SyncError(f"Invalid or empty pickup SVG frame {index}")
         items.paste(frame, (index * cell, 0))
     images["sprites/items"] = items
-
-    # Preserve the frame indices used by replay commands. Only the two detached
-    # placards are drawn from this strip. Goro himself uses a model.
-    signs = Image.open(io.BytesIO(base64.b64decode(sheets.pop("sprites/goro_signs"), validate=True))).convert("RGBA")
-    if signs.size != (2 * cell, cell) or not signs.getbbox():
-        raise SyncError("Expected two 16x16 signs at the end of Goro's strip")
-    images["sprites/goro"] = Image.new("RGBA", (13 * cell, cell))
-    images["sprites/goro"].paste(signs, (11 * cell, 0))
 
     if sheets.keys() != SVG_SIZES.keys():
         raise SyncError(f"Unexpected or missing SVG sheets: {sorted(sheets.keys() ^ SVG_SIZES.keys())}")

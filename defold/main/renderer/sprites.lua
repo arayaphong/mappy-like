@@ -71,9 +71,18 @@ function Sprites.draw(batch, cmd, offset, missing)
 		trap_panel(batch, cmd)
 		return false
 	end
-	local img = atlas.images[cmd.image]
+
+	-- Replays address the original strips. Only the renderer translates
+	-- the score frames to the separate SVG sheets in the atlas.
+	local image, frame = cmd.image, cmd.frame_index or 0
+	if image == "sprites/goro" and (frame == 11 or frame == 12) then
+		image, frame = "sprites/goro_signs", frame - 11
+	elseif image == "sprites/bell" and frame == 2 then
+		image, frame = "sprites/score_1000", 0
+	end
+	local img = atlas.images[image]
 	if not img then
-		local key = tostring(cmd.image)
+		local key = tostring(image)
 		if not missing[key] then
 			missing[key] = true
 			print("drawlist_renderer: nothing to draw for image " .. key)
@@ -85,17 +94,11 @@ function Sprites.draw(batch, cmd, offset, missing)
 	local src_y = cmd.src_y or 0
 	local src_w = (frame_w > 0) and frame_w or img.w
 	local src_h = ((cmd.src_h or 0) > 0) and cmd.src_h or (img.h - src_y)
-	local src_x = (frame_w > 0) and ((cmd.frame_index or 0) * frame_w) or 0
+	local src_x = (frame_w > 0) and frame * frame_w or 0
 	if img.frames then
-		if cmd.image == "sprites/bell" and cmd.frame_index == 2 then
-			-- The score used to share the bell strip. It never swings.
-			img = atlas.images["sprites/score_1000"]
-			src_x, src_h = 0, img.h
-		else
-			src_x, src_y = motion_cell(img, cmd, offset)
-			moving = not cmd.motion_held
-			src_h = img.frame_h
-		end
+		src_x, src_y = motion_cell(img, cmd, offset)
+		moving = not cmd.motion_held
+		src_h = img.frame_h
 	end
 	local rel_w = ((cmd.rel_w or 0) > 0) and cmd.rel_w or (src_w / REF_W)
 	local rel_h = ((cmd.rel_h or 0) > 0) and cmd.rel_h or (src_h / REF_H)

@@ -337,8 +337,8 @@ local function check_refresh()
 end
 check_refresh()
 
--- D037: render the half-step between two poses and wrap across rows and cycles.
-local function check_motion_art()
+-- Check the atlas cells used for motion and detached score signs.
+local function check_sprite_cells()
 	local atlas = require "generated.atlas_map"
 	local dt = require("mappy.core.constants").kSimStepSec
 	local r, mesh, list = Renderer.new(URLS), {}, dc.reusable_draw_list()
@@ -388,8 +388,18 @@ local function check_motion_art()
 	assert(not score.motion_sec and not score.motion_held)
 	list.sprites[1] = score
 	cell("sprites/score_1000", 16, 16, 0, 0.5, false)
+	assert(score.image == "sprites/bell" and score.frame_index == 2)
+
+	-- D081: the offscreen grip and loose sign occupy cells 0 and 1.
+	-- Reuse the same replay command across a seek in both directions.
+	score.image = "sprites/goro"
+	for _, frame in ipairs({11, 12, 11}) do
+		score.frame_index = frame
+		cell("sprites/goro_signs", 16, 16, frame - 11, 0.5, false)
+		assert(score.image == "sprites/goro" and score.frame_index == frame)
+	end
 end
-check_motion_art()
+check_sprite_cells()
 
 -- D014: a reused slot must forget crop/flip information, while other pictures
 -- and standalone commands stay independent. Clearing twice is common in scenes.

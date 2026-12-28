@@ -479,6 +479,8 @@ layer1_state_machines:
     suite: 5
     title: "Closed state machine ของ Mappy ในรอบโบนัส (ผูกตรงกับ BonusRoundScene::MappyState)"
     actor_file: defold/mappy/scenes/bonus_round_scene.lua
+    state_modules:
+      - defold/mappy/scenes/bonus/mappy_motion.lua
     state_field: mappy_state_
     excluded_states:
       - {state: on_floor, reason: "D021 landing after bonus_playing, covered by defold_bonus_check.lua"}

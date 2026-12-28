@@ -1,6 +1,6 @@
 name: scores-stay
 divergence: D002
-purpose: after a game of 34000 points, PUSH START left alone goes back to the title at step 5015, and every attract screen (title, starring, how-to, demo, top 5) shows 1UP 34000 and HIGH SCORE 34000; 1UP goes to 00 only when a new game starts (step 10100)
+purpose: after a game of 34000 points, PUSH START left alone returns to the title at step 5015. Keep 1UP and HIGH SCORE at 34000 through the live demo and the return to credit at step 9900. Reset only 1UP when starting a new game at step 10100.
 steps: 4300-10400
 poke: "700:hud=34000,0,0"
 inputs:

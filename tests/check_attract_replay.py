@@ -82,12 +82,9 @@ def verify():
     compare(header, reference, board)
     print(f"[ok] idle: {before:,} pre-demo and {top5_length:,} Top 5 steps matched the original scenes")
 
-    # The full seeded trace is checked again by make test-defold once approved.
-    lock = ROOT / "tests/intent-defold/idle.intent.jsonl.gz"
-    if lock.exists():
-        locked_header, locked = ib.read_baseline_gz(lock)
-        compare(locked_header, locked, actual[:FRAME_COUNT])
-        print(f"[ok] idle: {FRAME_COUNT:,} steps matched the accepted Defold trace")
+    locked_header, locked = ib.read_baseline_gz(ROOT / "tests/intent-defold/idle.intent.jsonl.gz")
+    compare(locked_header, locked, actual[:FRAME_COUNT])
+    print(f"[ok] idle: {FRAME_COUNT:,} steps matched the accepted Defold trace")
 
 
 if __name__ == "__main__":

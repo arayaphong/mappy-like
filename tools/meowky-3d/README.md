@@ -19,7 +19,7 @@ node tools/meowky-3d/check.mjs --defold
 
 ## สร้างเว็บ
 
-เตรียมภาพและเสียงด้วย `make rip-assets` ตาม[คู่มือตั้งค่า](../../docs/setup.md) ใช้ Node.js, npm และ LuaJIT รันจากรากโปรเจกต์
+เตรียมไฟล์เกมด้วย `make rip-assets` และเตรียม[ภาพอ้างอิง](../../docs/setup.md#reference-images) สำหรับเว็บเปรียบเทียบ ใช้ Node.js, npm และ LuaJIT รันจากรากโปรเจกต์
 
 ```sh
 make check-assets

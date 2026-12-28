@@ -4,7 +4,7 @@
 
 ## สร้างเว็บ
 
-ใช้ Node.js, npm และ LuaJIT หลังเตรียมภาพด้วย [ขั้นตอนตั้งค่า](../../docs/setup.md) แล้วรันจากรากโปรเจกต์
+ใช้ Node.js, npm และ LuaJIT หลังเตรียมไฟล์เกมและ[ภาพอ้างอิง](../../docs/setup.md#reference-images) แล้วรันจากรากโปรเจกต์
 
 ```sh
 make check-assets

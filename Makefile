@@ -29,10 +29,12 @@ test-defold-allocations:
 
 # The still pictures and the on-screen controls need a display server to draw into, so they run
 # only where xvfb-run (and, for the pictures, ImageMagick's import) exists.
-test-defold: defold
+# This suite also renders the test-only start-up parade (D001).
+test-defold:
+	tools/defold/build.sh --boot-sprites
 	python3 tests/check_defold_house.py
 	python3 tests/check_runtime_assets.py
-	python3 tests/check_defold_support.py
+	python3 tests/check_defold_support.py --no-build
 	python3 tests/check_defold_drawlist.py
 	python3 tests/check_defold_profile.py
 	luajit tests/defold_input_check.lua

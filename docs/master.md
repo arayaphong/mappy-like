@@ -122,7 +122,8 @@ MAPPY_FRAMES=7800 timeout -s KILL 300 tools/mame/run mappy -rompath . \
 | `tools/master-replay.py` | โปรแกรมแทนที่ส่งภาพของ master เป็น trace (เสียงเงียบ) แทรกความผิดได้ รับ `--input` แต่ไม่ใช้ |
 | `tools/timeline-sheet.py NAME` | สร้างตาราง timeline และภาพตัวอย่างจาก `NAME.timeline.yaml` |
 | `tools/rom-probe.py {dasm,trace,watch,ram}` | รัน MAME ด้วย `-debug -debugger none` และ `tools/mame/probe.lua` เพื่อถอดคำสั่ง บันทึก trace เฝ้าดู RAM และถ่ายค่า RAM รายเฟรม เก็บผลดิบนอก Git ใน `build/probe/` และตรวจภาพเฟรมท้ายเทียบกับ master อัตโนมัติ `watch --poke FRAME:ADDR=VAL` ตั้งค่าไบต์ก่อนเฟรมนั้นเพื่อพาเกมไปยังสถานะที่ master ไปไม่ถึง (ตรวจภาพเทียบ master เฉพาะเฟรมก่อนตั้งค่า) |
-| `tools/asset-rip.py [--update]` | ถอดเฉพาะ assets ที่ใช้งานจริงแยกเป็นหมวดหมู่ใน `assets/` (`sprites/{mappy,goro,meowky,items,item_scores,multipliers}.png`, `ui/{mappy_logo,namco_logo}.png`, `house/{roof,walls,beam,foundation,foundation_caps,door_normal,door_power,door_power_open}.png`, `data/boot_sprite_test.tsv`) เทียบ SHA-256 กับ `tests/masters/assets.sha256` และเก็บไฟล์อ้างอิงดิบที่ยังไม่ได้ใช้ (`sprites.png`, `tiles.png`, `palette.json`, `waveforms.wav`) แยกไว้นอก Git ใน `tmp/` |
+| `tools/asset-rip.py --namco-only` | ดึงเฉพาะ `ui/namco_logo.png` และตรวจ SHA-256 สำหรับบิลด์เกม |
+| `tools/asset-rip.py [--update]` | สร้างภาพอ้างอิง 48 ไฟล์และข้อมูล TSV เทียบกับ `tests/masters/assets.sha256` โดยโหมดเต็มยังมีไฟล์ดิบใน `tmp/` ดู[วิธีแยกผลลัพธ์สำหรับทดสอบ](setup.md#reference-images) |
 | `tools/sound-cut.py [--update]` | ตัดเสียงประกอบและเพลงจากสัญญาณ Namco 15XX ของ MAME master (`192 kHz` -> `48 kHz` 16-bit mono WAV) ไว้ใน `assets/audio/` (`sfx_trampoline.wav`, `sfx_microwave.wav`, `sfx_item.wav`) และตรวจ SHA-256 กับ `tests/masters/sounds.sha256` |
 
 ## ชุดทดสอบ

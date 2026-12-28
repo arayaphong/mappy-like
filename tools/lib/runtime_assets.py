@@ -8,6 +8,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets"
+NAMCO_LOGO = Path("ui/namco_logo.png")
 FONT = ASSETS / "fonts/mappy.ttf"
 FONT_SHA256 = "573adfb2e555a2b0a0fa33fb465fa6c180e70f832c5e4d7c3230264a5f54c116"
 MASTERS = ROOT / "tests/masters"
@@ -17,22 +18,17 @@ class AssetError(Exception):
     pass
 
 
-def manifest():
-    expected = {}
-    for filename, suffix in (("assets.sha256", ".png"), ("sounds.sha256", ".wav")):
-        entries = {}
-        for line in (MASTERS / filename).read_text().splitlines():
-            if not line.strip() or line.startswith(("#", "mame ")):
-                continue
-            digest, name = line.split()
-            path = Path(name)
-            if path.is_absolute() or ".." in path.parts or path in expected or path in entries:
-                raise AssetError(f"Invalid path in {filename}: {name}")
-            entries[path] = digest
-        if not any(path.suffix == suffix for path in entries):
-            raise AssetError(f"No {suffix} entries in {filename}")
-        expected.update(entries)
-    return expected
+def recorded(filename):
+    entries = {}
+    for line in (MASTERS / filename).read_text().splitlines():
+        if not line.strip() or line.startswith(("#", "mame ")):
+            continue
+        value, name = line.split()
+        path = Path(name)
+        if path.is_absolute() or ".." in path.parts or path in entries:
+            raise AssetError(f"Invalid path in {filename}: {name}")
+        entries[path] = value
+    return entries
 
 
 def digest(path):
@@ -44,13 +40,34 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def check_font():
+def manifest():
+    """Check Git inputs in place. Only the returned media can be staged or installed."""
     if not FONT.is_file() or digest(FONT) != FONT_SHA256:
         raise AssetError(f"Restore {FONT.relative_to(ROOT)} from Git")
+    artwork = recorded("assets.sha256")
+    if NAMCO_LOGO not in artwork:
+        raise AssetError(f"Missing {NAMCO_LOGO} in assets.sha256")
+    for path, value in artwork.items():
+        if path.suffix == ".tsv":
+            source = ASSETS / path
+            if not source.is_file() or digest(source) != value:
+                raise AssetError(f"Restore {source.relative_to(ROOT)} from Git")
+    sounds = recorded("sounds.sha256")
+    if len(sounds) != 21 or any(p.parent != Path("audio") or p.suffix != ".wav" for p in sounds):
+        raise AssetError("Expected 21 audio WAV files in sounds.sha256")
+    return {NAMCO_LOGO: artwork[NAMCO_LOGO], **sounds}
+
+
+def reference_image(name):
+    """Only test builds request an original sprite sheet."""
+    path = ASSETS / name
+    expected = recorded("assets.sha256").get(Path(name))
+    if not expected or not path.is_file() or digest(path) != expected:
+        raise AssetError(f"Missing or invalid test reference assets/{name} (see docs/setup.md)")
+    return path
 
 
 def check(directory=ASSETS):
-    check_font()
     expected = manifest()
     missing = [p for p in expected if not (directory / p).is_file()]
     if missing:
@@ -58,21 +75,20 @@ def check(directory=ASSETS):
     for path, value in expected.items():
         if digest(directory / path) != value:
             raise AssetError(f"Checksum mismatch: {path}")
-    return [p for p in expected if p.suffix in (".png", ".wav")]
+    return list(expected)
 
 
 def prepare():
     if not (ROOT / "mappy.zip").is_file():
         raise AssetError("Missing local mappy.zip at the repository root (see docs/setup.md)")
-    check_font()
+    manifest()
     from mame_binary import resolve
     mame = resolve()
     # Both tools verify their output. Do not overwrite tracked fonts or TSV files.
-    manifest()
     with tempfile.TemporaryDirectory(dir=ASSETS, prefix=".rip-") as temp:
         stage = Path(temp)
-        for tool in ("asset-rip.py", "sound-cut.py"):
-            subprocess.run([sys.executable, ROOT / "tools" / tool, "--out-dir", stage, "--mame", mame],
+        for tool, options in (("asset-rip.py", ["--namco-only"]), ("sound-cut.py", ["--mame", mame])):
+            subprocess.run([sys.executable, ROOT / "tools" / tool, "--out-dir", stage, *options],
                            cwd=ROOT, check=True)
         for path in check(stage):
             target = ASSETS / path

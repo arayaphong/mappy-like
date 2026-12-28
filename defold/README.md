@@ -6,10 +6,10 @@
 
 โปรเจกต์หลักอยู่ใน `defold/` บนสาขา `main` ดู [โครงสร้างระบบ](../docs/defold-port-plan.md)
 
-**ก่อนบิลด์ครั้งแรกหลัง checkout** ทำตาม[ขั้นตอนตั้งค่า](../docs/setup.md) วางไฟล์ `mappy.zip` ที่คุณมีสิทธิ์ใช้ที่ราก repository แล้วรัน `npm ci --prefix tools/house-svg` ตามด้วย `npm ci --prefix tools/meowky-3d` และ `make rip-assets` จากราก repository ก่อนใช้คำสั่งด้านล่าง รวมถึงก่อนสร้างไฟล์สำหรับ Editor ภาพและเสียงใน `assets/` อยู่เฉพาะในเครื่อง
+**ก่อนบิลด์ครั้งแรกหลัง checkout** ทำตาม[ขั้นตอนตั้งค่า](../docs/setup.md) วางไฟล์ `mappy.zip` ที่คุณมีสิทธิ์ใช้ที่ราก repository แล้วรัน `npm ci --prefix tools/house-svg` ตามด้วย `npm ci --prefix tools/meowky-3d` และ `make rip-assets` จากราก repository ก่อนใช้คำสั่งด้านล่าง รวมถึงก่อนสร้างไฟล์สำหรับ Editor ภาพและเสียงใน `assets/` อยู่เฉพาะในเครื่อง สำหรับ `make test-defold` และการตรวจภาพเปิดเครื่องให้เตรียม[ภาพอ้างอิงสำหรับทดสอบ](../docs/setup.md#reference-images) เพิ่มด้วย
 
 ```bash
-tools/defold/build.sh                 # sync assets แล้ว build ทั้งเกมและตัวรันทดสอบ
+tools/defold/build.sh                 # บิลด์จากโลโก้ NAMCO และเสียง 21 ไฟล์ พร้อมฟอนต์และ TSV ใน Git
 python3 tests/check_defold_support.py # เทสต์หน่วยของ mappy/support/
 python3 tests/check_defold_profile.py # ตรวจชุดวัด D060 ที่ 60 และ 120 Hz ด้วยนาฬิกาจำลอง
 python3 tests/check_defold_schema.py  # เทียบชนิดข้อมูลกับผลที่บันทึกจาก Defold
@@ -18,6 +18,7 @@ python3 tools/defold/progress.py      # สเต็ปที่ตรงแล�
 MAPPY_DEFOLD_LUAJIT=1 python3 tools/intent-check.py verify idle --program tools/defold/mappy-headless  # รันใน luajit ไม่ต้อง build
 python3 tests/check_defold_pause.py   # ตรวจลำดับคำสั่งของเมนูพัก
 python3 tests/check_defold_touch.py   # ปุ่มบนจอสัมผัสในหน้าต่างเกมจริง (ต้องมี xvfb-run)
+tools/defold/build.sh --boot-sprites      # สำหรับตรวจภาพเปิดเครื่องด้วยภาพอ้างอิง
 python3 tools/defold/still-diff.py --set  # ตรวจภาพนิ่ง 86 ภาพกับ SHA-256
 "$DEFOLD_DIR/dmengine" defold/build/default/game.projectc   # เล่นในหน้าต่าง
 make test-defold-allocations         # D018 ตรวจการจัดสรร 3 ฉากและตำแหน่งปุ่ม พร้อมทดสอบตัวตรวจ
@@ -33,7 +34,7 @@ tools/defold/bundle.sh arm64-android  # APK ของ Android: build/defold-bund
 ```
 
 - `divergences.yaml` ทะเบียนความต่างที่ตั้งใจจาก baseline ทุกการเปลี่ยนวิธีเล่น ภาพ หรือเสียงต้องลงที่นี่ ดู [docs/defold-divergences.md](../docs/defold-divergences.md)
-- `generated/` สร้างโดย `tools/defold/sync-assets.py` และอยู่นอก Git ถ้าเปิดด้วย editor ให้รัน `build.sh` (หรือ `sync-assets.py`) ก่อน
+- `generated/` สร้างโดย `tools/defold/sync-assets.py` และอยู่นอก Git ถ้าเปิดด้วย Editor ให้รัน `python3 tools/defold/sync-assets.py` จากรากโปรเจกต์ก่อน โดยเฉพาะหลังรันชุดทดสอบเต็มที่เพิ่มภาพเปิดเครื่องไว้ชั่วคราว
 - `mappy/` ลอจิกของเกมเป็น Lua ล้วน แยกเป็น `core/`, `app/`, `scenes/`, `world/` และ `support/` ห้ามเรียก API ของเอนจินในส่วนนี้
 - `main/game.script` เป็นทางเข้าเกมสำหรับ editor และ Release ใช้ `main/game_loop.lua` ร่วมกับตัวทดสอบในหน้าต่าง เมื่อบิลด์ด้วย `tools/defold/bundle.sh` จะตรวจรายการทรัพยากรของ Bob ด้วย `tests/check_defold_release.py` ทุกแพลตฟอร์ม โดยเก็บฉากเปิดเครื่องและเดโมของเกมไว้
 - `tools/defold/build.sh` สร้าง collection กับ GUI สำหรับทดสอบใน `generated/` จากไฟล์จริงของเกม และเลือก `test/window.script` ผ่าน `window-test.settings` เฉพาะบิลด์ `build/default/` ตัวนี้รับ `mappy.args_file` สำหรับภาพนิ่งกับการจำลองสัมผัส ส่วน `main/headless.script` ใช้ `headless.settings` สำหรับ `build/headless/` ทั้งสองเรียกตัวรันรีเพลย์ได้ และใช้ `test/fixtures.lua` เมื่อต้องจัดสถานะเกมตามเคส

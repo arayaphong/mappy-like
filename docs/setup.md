@@ -97,9 +97,16 @@ make rip-assets
 make check-assets
 ```
 
-คำสั่ง npm ใน `tools/meowky-3d` ติดตั้ง Three.js เพื่อสร้างโมเดล[แมปปี้](../tools/mappy-3d/README.md)  [โกโร่](../tools/goro-3d/README.md) และ[เหมียวกี้](../tools/meowky-3d/README.md) ที่เกมใช้ ส่วนคำสั่งใน `tools/house-svg` ติดตั้ง resvg สำหรับสร้างพื้นผิว[เหรียญโกเซ็นโซ่](../tools/gosenzo-3d/README.md) [ป้ายคะแนนที่แยกจากโกโร่](../tools/house-svg/signs/goro-score.svg) ภาพคฤหาสน์ ของสะสม [ป้ายคะแนนและไอคอน SVG023–030](../tools/house-svg/README.md) [ป้าย GAME OVER และ HURRY](../tools/house-svg/README.md#ป้าย-svg032033) ป้ายนีออน และ[แอนิเมชัน SVG019–022](../tools/msvg/README.md) ตอนบิลด์ ส่วน `make rip-assets` เรียกเครื่องมือเดิมทั้งสองตัวในพื้นที่ชั่วคราว ตรวจผลกับ `tests/masters/assets.sha256` และ `tests/masters/sounds.sha256` แล้วนำเฉพาะภาพ PNG และเสียง WAV มาใช้ ฟอนต์และ TSV เดิมจะไม่ถูกเขียนทับ ใช้ `make check-assets` ตรวจซ้ำได้โดยไม่ต้องเรียก MAME
+คำสั่ง npm ใน `tools/meowky-3d` ติดตั้ง Three.js เพื่อสร้างโมเดล[แมปปี้](../tools/mappy-3d/README.md)  [โกโร่](../tools/goro-3d/README.md) และ[เหมียวกี้](../tools/meowky-3d/README.md) ที่เกมใช้ ส่วนคำสั่งใน `tools/house-svg` ติดตั้ง resvg สำหรับสร้างพื้นผิว[เหรียญโกเซ็นโซ่](../tools/gosenzo-3d/README.md) [ป้ายคะแนนที่แยกจากโกโร่](../tools/house-svg/signs/goro-score.svg) ภาพคฤหาสน์ ของสะสม [ป้ายคะแนนและไอคอน SVG023–030](../tools/house-svg/README.md) [ป้าย GAME OVER และ HURRY](../tools/house-svg/README.md#ป้าย-svg032033) ป้ายนีออน และ[แอนิเมชัน SVG019–022](../tools/msvg/README.md) ตอนบิลด์
 
-ถ้าไฟล์ขาดหรือไม่ตรงกับรายการอ้างอิง ให้แก้ต้นเหตุแล้วเตรียม assets อีกครั้ง สคริปต์บิลด์จะหยุดก่อนสร้างผลลัพธ์ใหม่ ไม่ดาวน์โหลดข้อมูลเกมเอง สำหรับ Defold ไปข้อ 8 ต่อได้เลย ข้อ 5 เป็นการสร้างภาพอ้างอิงสำหรับทดสอบ
+`make rip-assets` เตรียมสื่อเกม 22 ไฟล์ในพื้นที่ชั่วคราว ตรวจ SHA-256 แล้วจึงนำไปไว้ใน `assets/`
+
+- `ui/namco_logo.png` ดึงจาก ZIP โดยตรงด้วย `tools/asset-rip.py --namco-only`
+- `audio/*.wav` เสียง 21 ไฟล์จาก `tools/sound-cut.py` โดยใช้ MAME รุ่นที่กำหนด
+
+`make check-assets` ตรวจโลโก้และเสียงกับ `tests/masters/assets.sha256` และ `tests/masters/sounds.sha256` พร้อมตรวจฟอนต์และ TSV ที่เก็บใน Git คำสั่งนี้และการบิลด์หลังเตรียมไฟล์แล้วทำงานได้โดยไม่มี ZIP หรือ MAME ไฟล์ภาพอ้างอิงจากการเตรียมชุดเก่าจะยังอยู่ในเครื่องและไม่มีผลต่อบิลด์เกม
+
+ถ้าโลโก้หรือเสียงขาดหรือไม่ตรงกับรายการอ้างอิง ให้แก้ต้นเหตุแล้วรัน `make rip-assets` อีกครั้ง หากฟอนต์หรือ TSV เปลี่ยน ให้ตรวจสำเนาใน Git ก่อน สคริปต์บิลด์จะหยุดเมื่อไฟล์ที่จำเป็นไม่ผ่านการตรวจ
 
 บน Linux x86-64 ต้องมี Python 3, Pillow, make และ `dpkg-deb` (แพ็กเกจ `dpkg`) ครั้งแรกจะดาวน์โหลด MAME 0.289 และไลบรารีจาก Debian ประมาณ 120 MB ตรวจ SHA-256 ทุกแพ็กเกจตาม `third_party/mame-linux-amd64.sha256` ก่อนแตกไฟล์ใน `build/mame-bin/` ใช้พื้นที่ประมาณ 540 MiB ไม่ติดตั้งลงระบบ ไม่ต้องใช้ sudo ครั้งต่อไปใช้แคชเดิมได้ หากลบแคชจะดาวน์โหลดใหม่เมื่อเรียก MAME อีกครั้ง
 
@@ -130,12 +137,25 @@ MAPPY_FRAMES=7800 timeout -s KILL 300 tools/mame/run mappy -rompath . \
 
 ```bash
 make defold
-make test-defold
 make test-defold-allocations
 tools/defold/bundle.sh wasm-web
 ```
 
-คำสั่งทดสอบใช้ชุดข้อมูลอ้างอิงใน Git ดู [หลักการตรวจ](defold-divergences.md) และ [เครื่องมือสำหรับศึกษาต้นฉบับ](master.md) แยกต่างหาก
+<a id="reference-images"></a>
+
+### ภาพอ้างอิงสำหรับทดสอบและเปรียบเทียบ
+
+บิลด์เกมและเว็บใช้สื่อจากข้อ 4 ได้ทันที ส่วน `make test-defold` ใช้ภาพอ้างอิงอีกสองไฟล์ ได้แก่ `assets/sprites/mappy.png` สำหรับทดสอบฉากเปิดเครื่อง และ `assets/house/trap_floor.png` สำหรับตรวจสีพื้นกับดัก เว็บเปรียบเทียบและ Act Lab ใช้ภาพอ้างอิงอื่นด้วย
+
+ถ้ามีภาพจากการเตรียมชุดเดิมครบแล้ว ให้ใช้ต่อได้เลย หากยังไม่มี ให้ใช้เครื่องมืออ้างอิงเดิมจากรากโปรเจกต์ใน Bash โดยแยกผลลัพธ์ไว้ใน `build/` แล้วคัดลอกเฉพาะโฟลเดอร์ภาพ เพื่อคง TSV ใน Git ไว้
+
+```bash
+python3 tools/asset-rip.py --out-dir build/reference --tmp-dir build/reference/raw
+cp -R build/reference/{house,sprites,ui} assets/
+make test-defold
+```
+
+ดู [หลักการตรวจ](defold-divergences.md) และ [เครื่องมือสำหรับศึกษาต้นฉบับ](master.md)
 
 ## 6. เครื่องมือ Defold
 

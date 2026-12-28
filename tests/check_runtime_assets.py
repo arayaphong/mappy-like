@@ -43,10 +43,16 @@ def main():
         font = assets / "fonts/mappy.ttf"
         font.parent.mkdir(parents=True)
         shutil.copyfile(ROOT / font.relative_to(root), font)
+        data = assets / "data/demo.tsv"
+        data.parent.mkdir()
+        data.write_bytes(b"tracked")
         pixel = b"rgba8 1x1\n" + bytes(4)
         (masters / "assets.sha256").write_text(
-            f"{sha256(pixel).hexdigest()}  ui/test.png\n")
-        (masters / "sounds.sha256").write_text(f"{sha256(b'test').hexdigest()}  audio/test.wav\n")
+            f"{sha256(pixel).hexdigest()}  ui/namco_logo.png\n"
+            f"{sha256(pixel).hexdigest()}  ui/mappy_logo.png\n"
+            f"{sha256(data.read_bytes()).hexdigest()}  data/demo.tsv\n")
+        (masters / "sounds.sha256").write_text("".join(
+            f"{sha256(b'test').hexdigest()}  audio/test{i}.wav\n" for i in range(21)))
 
         binary = root / "local mame"
         env = dict(os.environ, MAME_BIN=str(binary))
@@ -73,35 +79,57 @@ test "$SDL_VIDEODRIVER" = dummy && test "$4" = "path with spaces"
         env.pop("SDL_VIDEODRIVER", None)
         run("tools/mame/run", "mappy", "-video", "none", "path with spaces")
         stub = "import sys, pathlib\nout = pathlib.Path(sys.argv[sys.argv.index('--out-dir') + 1])\n"
-        stub += "import os\nassert sys.argv[sys.argv.index('--mame') + 1] == os.environ['MAME_BIN']\n"
         (root / "tools/asset-rip.py").write_text(stub + """
 from PIL import Image
+assert "--namco-only" in sys.argv and "--mame" not in sys.argv
 (out / "ui").mkdir()
-Image.new("RGBA", (1, 1)).save(out / "ui/test.png")
+Image.new("RGBA", (1, 1)).save(out / "ui/namco_logo.png")
 (out / "fonts").mkdir()
 (out / "fonts/mappy.ttf").write_bytes(b"ignore")
+(out / "data").mkdir()
+(out / "data/demo.tsv").write_bytes(b"ignore")
 """)
         sound = root / "tools/sound-cut.py"
         sound.write_text("raise SystemExit(2)")
         run("make", "rip-assets", error="sound-cut.py")
-        assert not (assets / "ui/test.png").exists()
+        logo = assets / "ui/namco_logo.png"
+        assert not logo.exists()
         assert not list(assets.glob(".rip-*"))
         sound.write_text(stub + """
+import os
+assert sys.argv[sys.argv.index("--mame") + 1] == os.environ["MAME_BIN"]
 (out / "audio").mkdir()
-(out / "audio/test.wav").write_bytes(b"test")
+for i in range(21):
+    (out / f"audio/test{i}.wav").write_bytes(b"test")
 """)
-        stamp = font.stat().st_mtime_ns
+        stamp = (font.stat().st_mtime_ns, data.stat().st_mtime_ns)
         run("make", "rip-assets")
-        assert font.stat().st_mtime_ns == stamp
+        assert (font.stat().st_mtime_ns, data.stat().st_mtime_ns) == stamp
+        assert list(assets.rglob("*.png")) == [logo]
+        assert len(list(assets.rglob("*.wav"))) == 21
         run("make", "check-assets")
-        (assets / "audio/test.wav").write_bytes(b"broken")
-        run("make", "check-assets", error="audio/test.wav")
-        (assets / "audio/test.wav").unlink()
-        run("python3", "tools/defold/sync-assets.py", error="audio/test.wav")
+        reference = assets / "ui/mappy_logo.png"
+        reference.write_bytes(b"unrelated")
+        run("make", "rip-assets")
+        assert reference.read_bytes() == b"unrelated"
+        original = logo.read_bytes()
+        from PIL import Image
+        Image.new("RGBA", (1, 1), "red").save(logo)
+        run("make", "check-assets", error="Checksum mismatch: ui/namco_logo.png")
+        logo.unlink()
+        run("make", "check-assets", error="ui/namco_logo.png")
+        run("make", "rip-assets")
+        assert logo.read_bytes() == original
+        (assets / "audio/test0.wav").write_bytes(b"broken")
+        run("make", "check-assets", error="audio/test0.wav")
+        (assets / "audio/test0.wav").unlink()
+        run("python3", "tools/defold/sync-assets.py", error="audio/test0.wav")
         assert not (root / "defold/generated").exists()
+        data.write_bytes(b"broken")
+        run("make", "check-assets", error="Restore assets/data/demo.tsv")
         font.write_bytes(b"broken")
         run("make", "check-assets", error="Restore assets/fonts/mappy.ttf")
-    print("ok: missing, partial and corrupt assets rejected, staged install preserves tracked font")
+    print("ok: NAMCO + 21 sounds, missing or corrupt inputs rejected, font, TSV and references preserved")
 
 
 if __name__ == "__main__":

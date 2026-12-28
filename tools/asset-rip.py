@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """asset-rip: extract upright graphics, palette, waveforms and keyframe boot-sprite steps.
 
-    python3 tools/asset-rip.py              extract to assets/ and check digests
+    python3 tools/asset-rip.py --namco-only extract only the logo used by the game
+    python3 tools/asset-rip.py              extract all reference files and check digests
     python3 tools/asset-rip.py --update     extract and record digests in tests/masters/assets.sha256
 
-Active runtime assets for `Defold` are written to grouped folders in `assets/` (the tracked Mappy Arcade font is independent of this tool):
+The full reference set is written to grouped folders in `assets/` (the tracked Mappy Arcade font is independent of this tool):
   sprites/mappy.png          320 x 16 RGBA full Mappy animation sheet (20 frames of 16x16)
   sprites/microwave.png      48 x 32 RGBA microwave wave ($32 over $33) in its 3 colours
   sprites/goro.png           208 x 16 RGBA full Goro (boss cat) sheet (13 frames of 16x16, 10-12 the item bonus)
@@ -71,6 +72,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "lib"))
 
 from master import MASTERS, Master, MasterError, mame_revision  # noqa: E402
+from runtime_assets import NAMCO_LOGO  # noqa: E402
 
 MAME = ROOT / "tools" / "mame" / "run"
 ASSETS_DIR = ROOT / "assets"
@@ -1402,6 +1404,19 @@ def build_wave_scores_strip(sprites, rgb_list, sprite_lut):
     return concat_strips_16(strips)
 
 
+def write_namco(out_dir, roms, tiles, rgb_list, char_lut):
+    logo = build_namco_logo(tiles, rgb_list, char_lut, roms["mpx_3.1d"])
+    write_rgba_png(out_dir / NAMCO_LOGO, *logo)
+
+
+def rip_namco(rom_dir, out_dir):
+    """Runtime only. No sprite sheets, reference dumps, data recording or MAME trace."""
+    roms = read_romset(rom_dir / "mappy.zip")
+    rgb_list, _, char_lut, _ = decode_palette(roms["mp1-5.5b"], roms["mp1-6.4c"], roms["mp1-7.5k"])
+    write_namco(out_dir, roms, decode_tiles_upright(roms["mp1_5.3b"]), rgb_list, char_lut)
+    return {NAMCO_LOGO.as_posix(): asset_digest(out_dir / NAMCO_LOGO)}
+
+
 def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     roms = read_romset(Path(rom_dir) / "mappy.zip")
     out_dir = Path(out_dir)
@@ -1415,7 +1430,7 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     sprites = decode_sprites_upright(roms["mp1_6.3m"], roms["mp1_7.3n"])
     tiles = decode_tiles_upright(roms["mp1_5.3b"])
 
-    # Active runtime assets in grouped subdirectories of assets/:
+    # Complete reference set, including images now replaced by generated art.
     mw, mh, m_rgba = build_anim_strip(sprites, MAPPY_ANIM_SPRITES, rgb_list, sprite_lut)
     write_rgba_png(out_dir / "sprites/mappy.png", mw, mh, m_rgba)
 
@@ -1428,8 +1443,7 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
     lw, lh, l_rgba = build_mappy_logo(sprites, rgb_list, sprite_lut, roms["mpx_3.1d"])
     write_rgba_png(out_dir / "ui/mappy_logo.png", lw, lh, l_rgba)
 
-    nw, nh, n_rgba = build_namco_logo(tiles, rgb_list, char_lut, roms["mpx_3.1d"])
-    write_rgba_png(out_dir / "ui/namco_logo.png", nw, nh, n_rgba)
+    write_namco(out_dir, roms, tiles, rgb_list, char_lut)
 
     rr_w, rr_h, rr_rgba = build_round_rose(tiles, rgb_list, char_lut)
     write_rgba_png(out_dir / "ui/round_rose.png", rr_w, rr_h, rr_rgba)
@@ -1616,7 +1630,9 @@ def rip_all(rom_dir, out_dir, mame_bin, masters_dir=MASTERS, tmp_dir=TMP_DIR):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--update", action="store_true",
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--namco-only", action="store_true", help="extract and verify just the runtime logo")
+    action.add_argument("--update", action="store_true",
                         help="record generated SHA-256 digests in tests/masters/assets.sha256")
     parser.add_argument("--rom-path", type=Path, default=ROOT)
     parser.add_argument("--out-dir", type=Path, default=ASSETS_DIR)
@@ -1628,17 +1644,22 @@ def main():
 
     try:
         mame_rev = mame_revision()
-        digests = rip_all(args.rom_path, args.out_dir, args.mame, args.masters, args.tmp_dir)
+        if args.namco_only:
+            digests = rip_namco(args.rom_path, args.out_dir)
+        else:
+            digests = rip_all(args.rom_path, args.out_dir, args.mame, args.masters, args.tmp_dir)
         for name, digest in sorted(digests.items()):
             size = (args.out_dir / name).stat().st_size
             print(f"  {name:22s} {size:8d} B  {digest[:16]}…")
 
-        if args.update or not args.digests.exists():
+        if args.update or (not args.namco_only and not args.digests.exists()):
             write_recorded_digests(args.digests, mame_rev, digests)
             print(f"Recorded {args.digests}")
             return 0
 
         rec_rev, rec_digests = load_recorded_digests(args.digests)
+        if args.namco_only:
+            rec_digests = {k: v for k, v in rec_digests.items() if k == NAMCO_LOGO.as_posix()}
         if rec_rev != mame_rev:
             print(f"Differs from {args.digests}: MAME {mame_rev}, recorded {rec_rev}", file=sys.stderr)
             return 1

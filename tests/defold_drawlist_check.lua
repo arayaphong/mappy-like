@@ -101,6 +101,7 @@ end
 local pictures, all_writes, new_writes = 0, 0, 0
 local function check(renderer, kept, list, what)
 	all_writes = all_writes + draw(renderer, kept, list)
+	assert(not next(renderer.missing), what .. ": missing image " .. tostring(next(renderer.missing)))
 	local player_visible = Renderer.shown.player
 	local goro_visible, goro_first = Renderer.shown.goro, Renderer.shown.goro_first
 	local cats_visible, cats_first = Renderer.shown.meowky, Renderer.shown.meowky_first
@@ -490,6 +491,20 @@ check_trap()
 local function check_title()
 	local atlas = require "generated.atlas_map"
 	local sign = atlas.images["ui/neon"]
+	assert(not atlas.images["ui/mappy_logo"], "the curtain must not depend on a logo texture")
+	local function check_rect(batch, start, x, y, w, h)
+		local p = start * 3
+		assert(batch.pos[p + 1] == x and batch.pos[p + 2] == y)
+		assert(batch.pos[p + 7] == x + w and batch.pos[p + 8] == y + h)
+		for i = start, start + 5 do
+			local u, v = batch.uv[i * 2 + 1] * atlas.width, (1 - batch.uv[i * 2 + 2]) * atlas.height
+			assert(u >= atlas.white.x and u <= atlas.white.x + 1)
+			assert(v >= atlas.white.y and v <= atlas.white.y + 1)
+			local c = i * 4
+			assert(batch.col[c + 1] == 0 and batch.col[c + 2] == 0
+				and batch.col[c + 3] == 0 and batch.col[c + 4] == 1)
+		end
+	end
 	local dt = require("mappy.core.constants").kSimStepSec
 	local ev = require("mappy.core.control_events").step_events()
 	local list, r, mesh = dc.reusable_draw_list(), Renderer.new(URLS), {}
@@ -526,7 +541,11 @@ local function check_title()
 				assert(y == anchor, "logo at step " .. step)
 				-- Recover the unclipped origin from the actual quad and its atlas crop.
 				local batch = r.batches.neon
-				local mask_vertices = Renderer.shown.neon == "front" and 6 or 0
+				local mask_vertices = Renderer.shown.neon == "front" and 12 or 0
+				if mask_vertices > 0 then
+					check_rect(batch, 0, 25, anchor, 176, 32)
+					check_rect(batch, 6, 25, anchor + 32, 160, 16)
+				end
 				if anchor < 278 and anchor + 63 > 34 then
 					assert(batch.count == mask_vertices + 6)
 					local p, t = mask_vertices * 3, mask_vertices * 2
@@ -578,10 +597,13 @@ local function check_player()
 	assert(mesh.player.name == clips[6].name and not r.interpolating)
 	assert(draw(r, mesh, list, 1) == 0, "held pose changed")
 	assert(mesh.player.placement[2] == 96, "M06 starts at walking height")
-	local cat = { image = "sprites/meowky", frame_w = 16, rel_x = 0, rel_y = 0 }
-	list.sprites = { score, actor, cat, score }
+	local cat = { image = "sprites/meowky", meowky_act = 1, motion_sec = 0, rel_x = 0, rel_y = 0 }
+	local sign = { image = "sprites/goro", frame_index = 11, frame_w = 16, rel_x = 0, rel_y = 0 }
+	list.sprites = { score, actor, cat, sign, score }
 	draw(r, mesh, list, 1)
-	assert(r.batches.actors.count == 12 and r.batches.after_player.count == 6, "catcher obscures M06")
+	assert(Renderer.shown.meowky_first and r.meowkies.used == 1, "catcher obscures M06")
+	assert(r.batches.actors.count == 6 and r.batches.after_meowky.count == 6
+		and r.batches.after_player.count == 6, "detached sign behind M06, score in front")
 	actor.motion_sec = (clips[6].ticks + 1) * dt
 	draw(r, mesh, list, 1)
 	assert(mesh.player.cursor > 0.9999 and mesh.player.cursor < 1, "hold the final pose without ending playback")

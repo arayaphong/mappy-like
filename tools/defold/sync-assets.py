@@ -46,11 +46,27 @@ OUT = ROOT / "defold" / "generated"
 sys.path.insert(0, str(ROOT / "tools/lib"))
 import runtime_assets  # noqa: E402
 
-IMAGE_DIRS = ("sprites", "house", "ui")
 AUDIO_DIR = ASSETS / "audio"
 FONT = runtime_assets.FONT
 PAD = 2            # empty pixels around every packed piece, so nearest sampling never bleeds
 ATLAS_W = 1024
+
+# Logical dimensions consumed by Lua. Validate the generated sheets even on
+# machines with no reference PNGs. Names without a prefix come from house-svg.
+SVG_SIZES = {
+    "beam": (40, 8), "walls": (16, 208), "extra_tiles": (64, 8),
+    "foundation": (384, 16), "foundation_caps": (16, 16),
+    "bonus_stage": (480, 256), "credit_roof": (216, 40), "top5_roof": (216, 40),
+    "roof": (480, 40), "roof_blue": (480, 40), "roof_green": (480, 40),
+    "sprites/item_scores": (80, 16), "sprites/multipliers": (240, 16),
+    "sprites/wave_scores": (576, 16), "ui/life_badge": (16, 16),
+    "ui/round_rose": (8, 16), "ui/round_five": (16, 16), "ui/round_ten": (16, 16),
+    "ui/music_note": (16, 16), "ui/game_over": (32, 16), "ui/hurry": (96, 16),
+}
+for tone in ("red", "blue", "green"):
+    for style in ("attic", "bell", "twin"):
+        SVG_SIZES[f"roof_{style}_{tone}"] = (480, 40)
+    SVG_SIZES[f"roof_twin_{tone}_top"] = (480, 8)
 
 
 class SyncError(Exception):
@@ -116,7 +132,7 @@ def apply_svg_art(images, scale):
     frames = sheets.pop("sprites/items", [])
     cell = 16 * scale
     items = Image.new("RGBA", (5 * cell, cell))
-    if len(frames) != 5 or items.size != images["sprites/items"].size:
+    if len(frames) != 5:
         raise SyncError("Expected five 16x16 pickup frames")
     for index, data in enumerate(frames):
         frame = Image.open(io.BytesIO(base64.b64decode(data, validate=True))).convert("RGBA")
@@ -125,24 +141,22 @@ def apply_svg_art(images, scale):
         items.paste(frame, (index * cell, 0))
     images["sprites/items"] = items
 
-    # G06 carries a 3D placard. Only the two detached signs still use this strip.
+    # Preserve the frame indices used by replay commands. Only the two detached
+    # placards are drawn from this strip. Goro himself uses a model.
     signs = Image.open(io.BytesIO(base64.b64decode(sheets.pop("sprites/goro_signs"), validate=True))).convert("RGBA")
-    if signs.size != (2 * cell, cell) or images["sprites/goro"].size != (13 * cell, cell):
+    if signs.size != (2 * cell, cell) or not signs.getbbox():
         raise SyncError("Expected two 16x16 signs at the end of Goro's strip")
+    images["sprites/goro"] = Image.new("RGBA", (13 * cell, cell))
     images["sprites/goro"].paste(signs, (11 * cell, 0))
 
-    original = {"door_normal", "door_power", "door_power_open"}
-    required = {key.split("/")[1] for key in images if key.startswith("house/")} - original
-    required.update(("sprites/item_scores", "sprites/multipliers", "sprites/wave_scores"))
-    required.update(("ui/life_badge", "ui/round_rose", "ui/round_five", "ui/round_ten", "ui/music_note"))
-    required.update(("ui/game_over", "ui/hurry"))
-    if set(sheets) != required:
-        raise SyncError(f"Unexpected or missing SVG sheets: {sorted(set(sheets) ^ required)}")
+    if sheets.keys() != SVG_SIZES.keys():
+        raise SyncError(f"Unexpected or missing SVG sheets: {sorted(sheets.keys() ^ SVG_SIZES.keys())}")
     for name, data in sheets.items():
         key = name if "/" in name else "house/" + name
         sheet = Image.open(io.BytesIO(base64.b64decode(data, validate=True))).convert("RGBA")
-        if sheet.size != images[key].size or not sheet.getbbox():
-            raise SyncError(f"Invalid or empty SVG sheet: {key}, expected {images[key].size}")
+        expected = tuple(n * scale for n in SVG_SIZES[name])
+        if sheet.size != expected or not sheet.getbbox():
+            raise SyncError(f"Invalid or empty SVG sheet: {key}, expected {expected}")
         images[key] = sheet
 
 
@@ -174,22 +188,27 @@ def build_gosenzo():
     return changed
 
 
-def build(render_scale=1):
-    image_paths = sorted(p for d in IMAGE_DIRS for p in (ASSETS / d).glob("*.png"))
+def build(render_scale=1, boot_sprites=False):
     try:
         media = runtime_assets.check()
     except (runtime_assets.AssetError, OSError) as exc:
         raise SyncError(f"{exc}. Run make rip-assets from the repository root (see docs/setup.md).") from exc
     expected = {ASSETS / p for p in media}
-    unexpected = (set(image_paths) | set(AUDIO_DIR.glob("*.wav"))) - expected
+    unexpected = set(AUDIO_DIR.glob("*.wav")) - expected
     if unexpected:
         raise SyncError(f"Unlisted asset: {min(unexpected)}")
 
-    images = {p.relative_to(ASSETS).with_suffix("").as_posix(): Image.open(p).convert("RGBA")
-              for p in image_paths if p != ASSETS / "house/trap_floor.png"}
+    # Reference PNGs left by an earlier checkout must never change a game build.
+    images = {"ui/namco_logo": Image.open(ASSETS / runtime_assets.NAMCO_LOGO).convert("RGBA")}
+    if boot_sprites:
+        # Only the window test exercises the original start-up parade (D001).
+        try:
+            path = runtime_assets.reference_image("sprites/mappy.png")
+        except (runtime_assets.AssetError, OSError) as exc:
+            raise SyncError(str(exc)) from exc
+        images["sprites/mappy"] = Image.open(path).convert("RGBA")
 
-    # Keep the original artwork (notably the boot test and namco logo) pixel-exact.
-    # Vector sheets replace their placeholders at the target resolution below.
+    # Keep original artwork pixel-exact. Vector sheets render at the target resolution.
     def scaled(pair):
         return pair[0] * render_scale, pair[1] * render_scale
 
@@ -219,7 +238,7 @@ def build(render_scale=1):
 
     lines = [
         "-- Generated by tools/defold/sync-assets.py from assets/: do not edit.",
-        "-- Where each image of assets/ sits on atlas.png (pixels, top-left origin).",
+        "-- Sheet positions on atlas.png (game units, top-left origin).",
         "return {",
         f"\twidth = {ATLAS_W},",
         f"\theight = {height},",
@@ -393,6 +412,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--quiet", action="store_true", help="print nothing unless something fails")
     ap.add_argument("--skip-gamepads", action="store_true", help="skip bob.jar for Lua-only tests")
+    ap.add_argument("--boot-sprites", action="store_true", help="include the start-up parade for window tests")
     ap.add_argument("--render-scale", type=int, choices=(1, 2, 4), default=1,
                     help="atlas texels per game unit (default: 1)")
     ap.add_argument("--output-dir", type=Path, default=OUT,
@@ -405,7 +425,7 @@ def main():
             ap.error("--output-dir already contains audio or data outside a generated atlas")
     OUT = args.output_dir
     try:
-        n_images, n_sounds, size, changed = build(args.render_scale)
+        n_images, n_sounds, size, changed = build(args.render_scale, args.boot_sprites)
         if not args.skip_gamepads:
             changed |= build_gamepads()
     except SyncError as exc:

@@ -13,7 +13,7 @@ local trap_fill = {
 }
 local black = { r = 0, g = 0, b = 0 }
 
-local function trap_band(batch, x, y, w, h, c)
+local function solid_rect(batch, x, y, w, h, c)
 	batch:quad(x, y, x + w, y + h, atlas.white.x, atlas.white.y, 1, 1,
 		false, false, c.r, c.g, c.b, 255)
 end
@@ -22,20 +22,19 @@ local function trap_panel(batch, cmd)
 	local x, y = lround(cmd.rel_x * REF_W), lround(cmd.rel_y * REF_H)
 	local frame, w = cmd.frame_index, cmd.frame_w
 	if frame == 10 then
-		trap_band(batch, x, y, w, 8, black)
+		solid_rect(batch, x, y, w, 8, black)
 		return
 	end
 	local rim, fill = colors.kGreen, trap_fill[frame + 1]
 	if frame == 8 then rim, fill = colors.kCyan, colors.kOrange end
-	trap_band(batch, x, y, w, 1, rim)
-	trap_band(batch, x, y + 1, w, 3, fill)
-	trap_band(batch, x, y + 4, w, 1, rim)
+	solid_rect(batch, x, y, w, 1, rim)
+	solid_rect(batch, x, y + 1, w, 3, fill)
+	solid_rect(batch, x, y + 4, w, 1, rim)
 end
 
 -- The 224x72 artwork is centred on the old sign's anchor offset (84, 27).
 -- Keep its glow inside the stage, behind the heading and above CREDIT.
 function Sprites.neon(batch, cmd)
-	local mask = atlas.images[cmd.image]
 	local x, y = lround(cmd.rel_x * REF_W), lround(cmd.rel_y * REF_H)
 	local sign = atlas.images["ui/neon"]
 	local left, top = x - 28, y - 9
@@ -45,8 +44,9 @@ function Sprites.neon(batch, cmd)
 		-- Keep the original silhouette over the cast, even in letter openings.
 		-- The descending glow ends at the reveal edge. On return it stops above Mappy.
 		if y >= 64 then first = y else last = math.min(last, 90) end
-		batch:quad(x, y, x + mask.w, y + mask.h, mask.x, mask.y, mask.w, mask.h,
-			false, false, 0, 0, 0, 255)
+		-- Opaque 176x48 curtain with a 16x16 opening at the bottom right.
+		solid_rect(batch, x, y, 176, 32, black)
+		solid_rect(batch, x, y + 32, 160, 16, black)
 	end
 	if first < last then
 		batch:quad(left, first, left + sign.w, last, sign.x, sign.y + first - top, sign.w, last - first,

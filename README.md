@@ -16,8 +16,8 @@ use. It does not download game data.
 ### First build after checkout
 
 Git includes [Mappy Arcade](assets/fonts/mappy.ttf) and the TSV
-files in `assets/`. Game images and audio are
-local build inputs. Follow [Linux setup](docs/setup.md) for the dependencies
+files in `assets/`. The local game inputs are `assets/ui/namco_logo.png`
+and 21 WAV files in `assets/audio/`. Follow [Linux setup](docs/setup.md) for the dependencies
 including Node.js and npm for SVG rendering and GLB generation, and provide your own authorized `mappy.zip` in the repository root.
 
 ```sh
@@ -43,9 +43,11 @@ The preparation step leaves the tracked font and data untouched.
 
 ```bash
 bash tools/defold/setup-defold.sh
-make test-defold
+make defold
 tools/defold/bundle.sh wasm-web
 ```
+
+ชุดทดสอบเต็ม `make test-defold` และเว็บเทียบภาพใช้[ภาพอ้างอิงเพิ่มเติม](docs/setup.md#reference-images) แยกจากการบิลด์เกม
 
 เปิด `build/defold-bundle/wasm-web/mappy.html` เพื่อเล่นบนเว็บ หรือใช้ `tools/defold/bundle.sh arm64-android` สำหรับ Android
 

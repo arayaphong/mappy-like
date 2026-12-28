@@ -12,7 +12,6 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATED = ROOT / "defold/generated"
-ORIGINALS = {"door_normal", "door_power", "door_power_open"}
 sys.path.insert(0, str(ROOT / "tools/defold"))
 import motion_svg  # noqa: E402
 
@@ -48,7 +47,7 @@ def check_signs(sheets, layout, atlas):
     signs = ROOT / "tools/house-svg/signs"
     placards = render_svg(signs / "goro-score.svg")
     assert Image.open(io.BytesIO(base64.b64decode(sheets.pop("sprites/goro_signs")))).convert("RGBA") == placards
-    goro = Image.open(ROOT / "assets/sprites/goro.png").convert("RGBA")
+    goro = Image.new("RGBA", (13 * 16, 16))
     goro.paste(placards, (11*16, 0))
     check_atlas_image(layout, atlas, "sprites/goro", goro)
     # Only the offscreen grip has a paw. The loose placard keeps its bare staff.
@@ -150,30 +149,24 @@ def main():
     ]))
     items = sheets.pop("sprites/items")
     neon = Image.open(io.BytesIO(base64.b64decode(sheets.pop("ui/neon")))).convert("RGBA")
-    sources = {p.stem: p for p in (ROOT / "assets/house").glob("*.png")}
-    sources.pop("trap_floor")
     layout = (GENERATED / "atlas_map.lua").read_text()
-    assert "house/trap_floor" not in layout
+    for unused in ("house/trap_floor", "house/door_normal", "house/door_power", "house/door_power_open",
+                   "sprites/gosenzo", "sprites/meowky", "ui/mappy_logo"):
+        assert f'["{unused}"]' not in layout, unused
     atlas = Image.open(GENERATED / "atlas.png").convert("RGBA")
     check_scores(sheets, layout, atlas)
     check_hud(sheets, layout, atlas)
     check_signs(sheets, layout, atlas)
-    assert len(sheets) == 23 and set(sheets) == sources.keys() - ORIGINALS
+    assert len(sheets) == 23 and set(sheets) == set(re.findall(r'\["house/([^"]+)"\]', layout))
     check_motion(layout, atlas)
     entry = re.search(r'\["ui/neon"\] = \{ x = (\d+), y = (\d+), w = 224, h = 72', layout)
     assert entry and neon.size == (1344, 432)
     x, y = map(int, entry.groups())
     assert atlas.crop((x, y, x+224, y+72)) == neon.resize((224, 72), Image.Resampling.BOX)
     print("ok: neon sign baked into the atlas at 224x72")
-    for name, source in sources.items():
-        if name not in ORIGINALS:
-            source = io.BytesIO(base64.b64decode(sheets[name]))
-        expected = Image.open(source).convert("RGBA")
-        entry = re.search(r'\["house/' + re.escape(name) +
-                          r'"\] = \{ x = (\d+), y = (\d+), w = (\d+), h = (\d+)', layout)
-        assert entry, name
-        x, y, w, h = map(int, entry.groups())
-        assert atlas.crop((x, y, x+w, y+h)) == expected, name
+    for name, data in sheets.items():
+        expected = Image.open(io.BytesIO(base64.b64decode(data))).convert("RGBA")
+        check_atlas_image(layout, atlas, "house/" + name, expected)
     entry = re.search(r'\["sprites/items"\] = \{ x = (\d+), y = (\d+), w = 80, h = 16', layout)
     assert entry and len(items) == 5
     x, y = map(int, entry.groups())
@@ -184,7 +177,7 @@ def main():
         left = x + i * 16
         assert atlas.crop((left, y, left+16, y+16)) == expected, name
     print("ok: SVG013–017 in score order, 16x16 each")
-    print("ok: atlas matches 23 rendered SVG sheets and 3 door sheets, no trap sprite")
+    print("ok: 23 house sheets match the SVGs, no door, trap or curtain sprite")
 
 
 if __name__ == "__main__":

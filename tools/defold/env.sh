@@ -36,6 +36,8 @@ prepare_defold_project() {
         DEFOLD_BUNDLES="$root/build/defold-${scale}x"
         DEFOLD_PROJECT="$DEFOLD_BUNDLES/project"
         stage_defold_project "$root" "$DEFOLD_PROJECT" "$scale" with-tests
+    elif [[ ${2:-} == --boot-sprites ]]; then
+        python3 "$root/tools/defold/sync-assets.py" --boot-sprites
     else
         python3 "$root/tools/defold/sync-assets.py" --quiet
     fi

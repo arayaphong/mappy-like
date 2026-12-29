@@ -39,7 +39,7 @@ local function new_game()
 end
 
 local function restart(s, sounds)
-	assert(s:can_pause())
+	assert(s:can_end_game())
 	s:end_current_game()
 	return begin_play(s, sounds)
 end

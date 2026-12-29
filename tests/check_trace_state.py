@@ -188,31 +188,6 @@ def check_single_player_and_menu_controls():
         check(not start_opened and door_opened,
               f"start1 does not open doors in Play while p1_button does (start_opened={start_opened}, door_opened={door_opened})")
 
-        # 3. Bonus Round 11 secret sequence: door x3 -> start1 x3 shows secret text; 7th press cancels it.
-        secret_ok_seq = [
-            "440 p1_button press", "443 p1_button release",
-            "446 p1_button press", "449 p1_button release",
-            "452 p1_button press", "455 p1_button release",
-            "460 start1 press", "463 start1 release",
-            "466 start1 press", "469 start1 release",
-            "472 start1 press", "475 start1 release",
-        ]
-        secret_cancel_seq = secret_ok_seq + ["480 start1 press", "483 start1 release"]
-
-        def has_secret_text(rows):
-            for r in rows:
-                if r["state"].get("bonus_phase") == "bonus_tally":
-                    texts = {t["text"] for t in r["draw"]["fg_texts"]}
-                    if "© 1983 NAMCO" in texts and "ALL RIGHTS RESERVED" in texts:
-                        return True
-            return False
-
-        ok_rows = run_trace(secret_ok_seq, 2020, ("--scene", "bonus", "--round", "11"), trace_intent=True)
-        cancel_rows = run_trace(secret_cancel_seq, 2020, ("--scene", "bonus", "--round", "11"), trace_intent=True)
-        check(has_secret_text(ok_rows) and not has_secret_text(cancel_rows),
-              f"bonus round 11 secret triggers on door x3 + start1 x3 and cancels on 7th press "
-              f"(ok={has_secret_text(ok_rows)}, cancel={has_secret_text(cancel_rows)})")
-
 
 def main():
     global DEFOLD_BIN

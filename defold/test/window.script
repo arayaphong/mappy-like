@@ -63,7 +63,7 @@ local function init_still(self, args)
 	end
 	self.session = ctx.session
 	if args.still_pause then
-		self.pause_menu:open()
+		self.pause_menu:open(ctx.session:can_end_game())
 		local down = pause_lib.input()
 		down.down_pressed = true
 		for _ = 1, whole_int(args.still_pause) or 0 do

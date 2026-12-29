@@ -179,10 +179,6 @@ function M.emit_tally(self, out)
 		put_stage_text(f, 11, 27, c.kOrange, "TOTAL")
 		put_stage_text(f, 17, 27, c.kIceWhite, "=")
 	end
-	if self.show_secret_text_ and t >= rules.kTallyAwardStep then
-		put_stage_text(f, 7, 31, c.kIceWhite, "\194\169 1983 NAMCO")
-		put_stage_text(f, 4, 33, c.kIceWhite, "ALL RIGHTS RESERVED")
-	end
 	if t >= kTallyTotalPointsStep then
 		if total >= 10000 then
 			put_stage_text(f, 19, 27, c.kGreen, "10000")

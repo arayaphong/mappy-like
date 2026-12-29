@@ -1,4 +1,4 @@
--- Ending the program when the player asks for it (QUIT in the pause menu, Esc or Back on the title).
+-- Ending the program when the player asks for it (QUIT in the pause menu).
 
 local M = {}
 

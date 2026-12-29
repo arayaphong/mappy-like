@@ -1641,3 +1641,25 @@ divergences:
     other: >-
       ตรวจการระงับแรงสั่นเมื่อเสียโฟกัสใน tests/defold_input_check.lua
       ไม่เปลี่ยนกฎเกม ภาพ เสียง หรือลำดับเหตุการณ์เดโม
+
+  - id: D094
+    date: 2026-12-29
+    title: MENU, Esc และ Back ใช้เปิดหรือปิดเมนูได้ทุกหน้า และตัดลำดับปุ่มพิเศษในด่านโบนัส
+    why: >-
+      เจ้าของงานให้ปุ่ม MENU เรียกเมนูอย่างเดียว ไม่แทน Start
+      และให้หน้าไตเติลกับเดโมเปิดเมนูได้
+    files:
+      - defold/main/controls.lua
+      - defold/main/game_loop.lua
+      - defold/mappy/app/game_session.lua
+      - defold/mappy/app/pause_menu.lua
+      - defold/mappy/scenes/bonus/hud.lua
+      - defold/mappy/scenes/bonus_round_scene.lua
+      - defold/mappy/scenes/play_scene.lua
+      - defold/mappy/support/touch_controls.lua
+    test: tests/check_defold_touch.py
+    other: >-
+      นอกช่วงเล่นเมนูมี RESUME กับ QUIT และออกจากเกมด้วย QUIT เท่านั้น
+      เมนูสามแถวระหว่างเล่นตรงกับฐานใน check_defold_pause.py
+      เทสปุ่มเพิ่มเติมอยู่ใน tests/defold_input_check.lua
+      ลำดับเหตุการณ์ใน tests/intent/ ไม่เปลี่ยน

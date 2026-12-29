@@ -23,8 +23,6 @@ local kBonusPlayMusicSec = 2216.0 * kSimStepSec
 local kEndPauseSec = 46.0 * kSimStepSec
 local kEndPauseAfterFallSec = 46.0 * kSimStepSec
 
-local kSecretComplete = 6
-local kSecretRound = 11
 local kTallyEndStep = 580
 
 local kBalloonHitDxLow = -8.0
@@ -100,8 +98,6 @@ function BonusRoundScene.new()
 		goro_count_ = 0,
 		is_perfect_ = false,
 		tally_awarded_ = false,
-		show_secret_text_ = false,
-		secret_count_ = 0,
 		tally_music_started_ = false,
 		end_pause_sec_ = 0.0,
 		total_bonus_pts_ = 0,
@@ -126,9 +122,6 @@ function BonusRoundScene:round_number() return self.course_round_ end
 function BonusRoundScene:camera_scroll_px() return self.camera_:scroll_px() end
 function BonusRoundScene:trampolines() return self.trampolines_ end
 function BonusRoundScene:elapsed_sec() return self.scene_sec_ end
-function BonusRoundScene:is_awaiting_secret_start()
-	return self.phase_ == "bonus_playing" and self.secret_count_ >= 3 and self.secret_count_ < 6
-end
 
 function BonusRoundScene:start_bonus(round_number, score_1up, high_score, reserve_lives, bonus_lives_given)
 	local hud = hud_lib.hud_state()
@@ -170,29 +163,6 @@ end
 
 function BonusRoundScene:set_player_controls(raw_input)
 	self.live_move_x_ = raw_input.move_x
-end
-
-function BonusRoundScene:note_buttons(door, start1)
-	if self.phase_ ~= "bonus_playing" then
-		return
-	end
-	if self.secret_count_ >= kSecretComplete then
-		if door or start1 then
-			self.secret_count_ = 0
-		end
-		return
-	end
-	local expected, unexpected
-	if self.secret_count_ < 3 then
-		expected, unexpected = door, start1
-	else
-		expected, unexpected = start1, door
-	end
-	if expected and not unexpected then
-		self.secret_count_ = self.secret_count_ + 1
-	elseif door or start1 then
-		self.secret_count_ = 0
-	end
 end
 
 function BonusRoundScene:setup_course()
@@ -312,7 +282,6 @@ function BonusRoundScene:start_tally()
 	self.phase_sec_ = 0.0
 	self.tally_awarded_ = false
 	self.tally_music_started_ = false
-	self.show_secret_text_ = (self.secret_count_ == kSecretComplete and self.course_round_ == kSecretRound)
 	self.is_perfect_ = (self.red_popped_ == 15 and self.goro_popped_)
 	self.total_bonus_pts_ = self.red_popped_ * rules.kRedBalloonPoints
 		+ self.goro_count_ * rules.kGoroBalloonPoints
@@ -366,7 +335,6 @@ function BonusRoundScene:advance_phase(remaining)
 			self.phase_sec_ = 0.0
 			self.play_elapsed_sec_ = 0.0
 			self.play_step_accum_sec_ = 0.0
-			self.secret_count_ = 0
 			self.play_remaining_sec_ = kBonusPlayMusicSec
 		end
 	elseif p == "bonus_playing" then

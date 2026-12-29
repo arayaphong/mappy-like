@@ -26,7 +26,7 @@ local function check_action(key, start, frames, pause)
 		action_names = { [key] = key }, draw_list = dc.frame_draw_list(), prev_pause = {},
 		pause_menu = { is_open = function() return paused end, selected = no, handle_input = noop,
 			append_draw_commands = noop },
-		session = { in_attract_mode = no, should_start_open_pause = no, step = count,
+		session = { in_attract_mode = no, can_end_game = no, step = count,
 			drain_sfx = noop, drain_rumble = noop, is_attract_cycle_finished = no,
 			collect_draw_commands = noop },
 		renderer = { frame = noop },
@@ -61,7 +61,7 @@ local function check_reuse()
 		draw_list = dc.reusable_draw_list(), pause_menu = { is_open = no, append_draw_commands = noop },
 		audio = { dispatch = function(_, cmd) table.insert(sounds, cmd) end },
 		renderer = { frame = noop },
-		session = { in_attract_mode = no, should_start_open_pause = no, is_attract_cycle_finished = no,
+		session = { in_attract_mode = no, can_end_game = no, is_attract_cycle_finished = no,
 			collect_draw_commands = noop,
 			step = function(_, _, ev)
 				ticks = ticks + 1
@@ -194,7 +194,7 @@ loop.setup(s)
 loop.start(s, "assets")
 local doors, starts, movement = 0, 0, 0
 s.session = {
-	in_attract_mode = no, should_start_open_pause = no, is_attract_cycle_finished = no,
+	in_attract_mode = no, can_end_game = no, is_attract_cycle_finished = no,
 	drain_sfx = noop, drain_rumble = noop, collect_draw_commands = noop,
 	step = function(_, _, ev)
 		if ev.p1_door_pressed then doors = doors + 1 end
@@ -245,21 +245,22 @@ screen.update(state)
 assert(touch.held.door and state.fingers[2])
 print("ok: action presses at 120 Hz, pause, safe area and focus changes")
 
--- A quick quit-key press can span two input events or arrive as one.
+-- A quick menu-key press can span two input events or arrive as one. The key toggles the menu
+-- on every screen and never quits by itself.
 local quit = require "main.quit"
 local original_quit = quit.now
 local exits = 0
 quit.now = function() exits = exits + 1 end
-local function check_quit(key, combined)
-	local playing = true
+local function check_menu_key(key, combined)
+	local playing, steps = true, 0
 	local w = {}
 	loop.setup(w)
 	loop.start(w, "assets")
 	w.renderer.frame = noop
 	w.audio.set_paused = noop
 	w.session = {
-		can_pause = function() return playing end, should_start_open_pause = no,
-		collect_draw_commands = noop, in_attract_mode = no, step = noop,
+		can_end_game = function() return playing end,
+		collect_draw_commands = noop, in_attract_mode = no, step = function() steps = steps + 1 end,
 		drain_sfx = noop, drain_rumble = noop, is_attract_cycle_finished = no,
 	}
 	local function tap()
@@ -276,23 +277,73 @@ local function check_quit(key, combined)
 	tick()
 	assert(not w.pause_menu:is_open(), key .. " tap lost in pause")
 	playing = false
-	local before = exits
 	tap()
 	listener(w, window.WINDOW_EVENT_FOCUS_LOST)
 	listener(w, window.WINDOW_EVENT_FOCUS_GAINED)
 	tick()
-	assert(exits == before, key .. " survived focus loss")
+	assert(not w.pause_menu:is_open(), key .. " survived focus loss")
 	tap()
 	tick()
-	assert(exits == before + 1, key .. " should quit exactly once")
+	assert(w.pause_menu:is_open(), key .. " tap lost outside play")
+	local frozen = steps
+	tick()
+	assert(steps == frozen, "the screen moved on behind the menu")
+	tap()
+	tick()
+	assert(not w.pause_menu:is_open() and exits == 0, key .. " must not quit")
+	-- Two rows here: one move down is QUIT.
+	tap()
+	tick()
+	game.on_input(w, "key_down", { pressed = true, released = false })
+	tick()
+	game.on_input(w, "key_down", { released = true })
+	game.on_input(w, "key_enter", { pressed = true, released = true })
+	tick()
+	assert(exits == 1, "QUIT must quit exactly once")
+	exits = 0
 end
 touch:clear()
 for _, key in ipairs({ "key_back", "key_esc" }) do
-	check_quit(key, false)
-	check_quit(key, true)
+	check_menu_key(key, false)
+	check_menu_key(key, true)
 end
 quit.now = original_quit
-print("ok: Esc and Back taps in play, pause and title, including focus loss")
+print("ok: Esc and Back open and close the menu on every screen, QUIT quits, focus loss cancels")
+
+-- MENU on the screen opens the menu on the title without starting a game. Closing it, or
+-- choosing RESUME with the door, sends nothing to the title.
+do
+	local w, started, stepped, paused = {}, 0, 0, nil
+	loop.setup(w)
+	loop.start(w, "assets")
+	w.renderer.frame = noop
+	w.audio.set_paused = function(_, on) paused = on end
+	w.session = {
+		can_end_game = no, collect_draw_commands = noop, in_attract_mode = function() return true end,
+		drain_sfx = noop, drain_rumble = noop, is_attract_cycle_finished = no,
+		step = function(_, _, ev)
+			stepped = stepped + 1
+			if ev.start1_pressed or ev.p1_door_pressed then started = started + 1 end
+		end,
+	}
+	local function button(name)
+		touch:press(name)
+		game.update(w, step)
+		touch:release(name)
+		for _ = 1, 6 do game.update(w, step) end
+	end
+	button("menu")
+	assert(w.pause_menu:is_open() and paused == true and stepped == 0)
+	button("menu")
+	assert(not w.pause_menu:is_open() and paused == false and stepped > 0)
+	button("menu")
+	button("door")
+	assert(not w.pause_menu:is_open() and started == 0)
+	button("door")
+	assert(started == 1, "the door still starts from the title")
+	touch:clear()
+end
+print("ok: the MENU button only opens and closes the menu")
 
 -- Simulate SDL, not the gamepad driver: Defold slot 0 is SDL device 1.
 local function check_rumble()

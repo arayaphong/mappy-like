@@ -1,4 +1,4 @@
--- Held keys and gamepad state -> ControlState, the quit key and pause-menu up/down.
+-- Held keys and gamepad state -> ControlState, the menu key and pause-menu up/down.
 -- The bindings are fixed for now (agreed with the owner 2026-12-22), in BINDINGS below: the one
 -- place an options menu of the game will change later. The Defold game reads no joystick.ini and
 -- has none of development shortcuts (reset, next scene, attract loop on/off).
@@ -10,8 +10,8 @@ local M = {}
 
 -- Function -> actions of input/game.input_binding that hold it. Holding two actions of one
 -- function and releasing one keeps the function held.
---   p1_left / p1_right  walk          p1_button  door          start1  start, pause menu
---   quit                Esc, or Back on an Android phone: pause menu during play, cancel in the menu, quit in attract
+--   p1_left / p1_right  walk          p1_button  door          start1  start, pause menu during play
+--   menu                Esc, or Back on an Android phone: opens and closes the menu on every screen
 --   menu_up / menu_down move in the pause menu (walking left/right moves it too)
 -- pad_lstick_* are the left stick's directions, with the deadzone below.
 M.BINDINGS = {
@@ -20,7 +20,7 @@ M.BINDINGS = {
 		p1_right = { "key_right", "key_d" },
 		p1_button = { "key_space", "key_z", "key_lctrl" },
 		start1 = { "key_1", "key_enter", "key_kp_enter" },
-		quit = { "key_esc", "key_back" },
+		menu = { "key_esc", "key_back" },
 		menu_up = { "key_up", "key_kp_8", "key_w" },
 		menu_down = { "key_down", "key_kp_2", "key_s" },
 	},
@@ -29,7 +29,7 @@ M.BINDINGS = {
 		p1_right = { "pad_right", "pad_lstick_right" },
 		p1_button = { "pad_a" },
 		start1 = { "pad_start" },
-		quit = {},
+		menu = {},
 		menu_up = { "pad_up", "pad_lstick_up" },
 		menu_down = { "pad_down", "pad_lstick_down" },
 	},
@@ -38,12 +38,12 @@ M.BINDINGS = {
 -- A press and release may arrive together, before the first evaluation.
 local TAP = {}
 for _, bindings in pairs(M.BINDINGS) do
-	for _, fn in ipairs({ "start1", "p1_button", "quit" }) do
+	for _, fn in ipairs({ "start1", "p1_button", "menu" }) do
 		for _, name in ipairs(bindings[fn]) do TAP[name] = true end
 	end
 end
 
-local FUNCTIONS = { "p1_left", "p1_right", "p1_button", "start1", "quit", "menu_up", "menu_down" }
+local FUNCTIONS = { "p1_left", "p1_right", "p1_button", "start1", "menu", "menu_up", "menu_down" }
 local CONTROL = { p1_left = true, p1_right = true, p1_button = true, start1 = true }
 local STICK = { pad_lstick_left = true, pad_lstick_right = true, pad_lstick_up = true, pad_lstick_down = true }
 
@@ -127,7 +127,7 @@ local function evaluate_device(self, bindings, out)
 	return out
 end
 
--- Returns keyboard and gamepad evaluations, each { controls, quit, menu_up, menu_down }.
+-- Returns keyboard and gamepad evaluations, each { controls, menu, menu_up, menu_down }.
 function Controls:evaluate(kb, joy)
 	return evaluate_device(self, M.BINDINGS.keyboard, kb), evaluate_device(self, M.BINDINGS.gamepad, joy)
 end

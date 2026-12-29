@@ -124,9 +124,6 @@ function PlayScene:name_entry_due() return self.world_:hud().score_1up >= self.h
 function PlayScene:final_hud() return self.world_:hud() end
 function PlayScene:in_bonus_round() return self.phase_ == "bonus_round" end
 function PlayScene:is_game_over_phase() return self.phase_ == "game_over" end
-function PlayScene:is_awaiting_bonus_secret_start()
-	return self.phase_ == "bonus_round" and self.bonus_scene_:is_awaiting_secret_start()
-end
 function PlayScene:world() return self.world_ end
 function PlayScene:bonus_scene() return self.bonus_scene_ end
 function PlayScene:hurry_stage() return self.hurry_stage_ end
@@ -304,12 +301,6 @@ function PlayScene:set_player_controls(raw_input, door_pressed_edge)
 	end
 	if self.phase_ == "bonus_round" then
 		self.bonus_scene_:set_player_controls(raw_input)
-	end
-end
-
-function PlayScene:note_buttons(door, start1)
-	if self.phase_ == "bonus_round" then
-		self.bonus_scene_:note_buttons(door, start1)
 	end
 end
 

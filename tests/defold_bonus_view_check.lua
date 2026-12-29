@@ -65,7 +65,6 @@ assert(scene:phase_name() == "bonus_playing" and not out.sprites[1].motion_held)
 
 -- One landing earns 10 points. The tally now starts on a 1UP blink boundary.
 for i = 1, 13 do
-	if i <= 6 then scene:note_buttons(i <= 3, i > 3) end
 	scene:advance(dt)
 end
 assert(scene:score_1up() == 10000)
@@ -93,9 +92,9 @@ assert(shows("TOTAL") and not shows("10000", 27))
 tally_at(444)
 assert(shows("10000", 27) and shows("10000", 1))
 tally_at(485)
-assert(not shows("ALL RIGHTS RESERVED") and badges("ui/life_badge") == 2)
+assert(badges("ui/life_badge") == 2)
 tally_at(486)
-assert(shows("ALL RIGHTS RESERVED") and out.fg_texts[2].text == "20000")
+assert(out.fg_texts[2].text == "20000")
 assert(scene:score_1up() == 20000 and badges("ui/life_badge") == 3)
 tally_at(576)
 assert(badges("ui/round_rose") == 1)

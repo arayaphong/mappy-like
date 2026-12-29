@@ -9,10 +9,10 @@ and the engine's own picking, and the test reads back what the game got.
 - a press anywhere in the stick area sets a new neutral centre, dragging walks relative to it,
   and another finger cannot move that centre;
 - walking and opening doors with two fingers, each let go on its own, and very short taps;
-- MENU is Start and opens the pause menu; the stick moves in it and the door chooses;
+- MENU only opens and closes the menu, on every screen; the stick moves in it and the door chooses;
 - touching the picture does nothing on the title, on PUSH START and in the pause menu;
-- Esc and the phone's Back key quit on the title and toggle the pause menu in play, and
-  QUIT in the menu closes the game: both end the process at once, as on Android (main/quit.lua);
+- Esc and the phone's Back key toggle the menu on the title and in play, and only QUIT in the
+  menu closes the game. It ends the process at once, as on Android (main/quit.lua);
 - turning the phone lets go of everything and moves the controls.
 
     python3 tests/check_defold_touch.py [--no-build]
@@ -145,12 +145,35 @@ def start_script(name, layout, mouse):
     s.tap("stick", -EDGE, mouse=mouse)
     s.want("the stick does not start", "attract")
     s.tap("menu", mouse=mouse)
-    s.want("MENU leaves the title", "credit")
+    s.want("MENU opens the menu on the title", "attract", "menu0", "-")
+    s.tap("picture", 112, 132, mouse=mouse)
+    s.want("which takes no touch on the picture", "attract", "menu0", "-")
+    s.swipe(0, EDGE)
+    s.want("QUIT is the second row", "attract", "menu2")
+    s.swipe(0, EDGE)
+    s.want("and RESUME follows it", "attract", "menu0")
+    s.tap("menu", mouse=mouse)
+    s.want("MENU closes it", "attract", "-", "-")
+    s.wait(4)
+    s.tap("menu", mouse=mouse)
+    s.wait(4)
+    s.tap("door", mouse=mouse)
+    s.want("the door chooses RESUME and starts nothing", "attract", "-", "-")
+    s.wait(4)
+    s.tap("door", mouse=mouse)
+    s.want("the door leaves the title", "credit")
     s.wait(75)  # PUSH START slides in
     s.tap("picture", 112, 92, mouse=mouse)
     s.want("PUSH START takes no touch on the picture", "credit", "-", "-")
     s.tap("menu", mouse=mouse)
-    s.want("MENU starts the game", "story_intro")
+    s.want("MENU opens the menu on PUSH START", "credit", "menu0", "-")
+    s.tap("menu", mouse=mouse)
+    s.want("and closes it", "credit", "-", "-")
+    s.wait(4)
+    s.tap("door", mouse=mouse)
+    s.want("the door starts the game", "story_intro")
+    s.tap("menu", mouse=mouse)
+    s.want("the menu opens over the story too", "story_intro", "menu0", "-")
     return s
 
 
@@ -245,7 +268,15 @@ def play_script(name, layout):
     s.tap("menu")
     s.want("the menu again", menu="menu0")
     s.tap("menu")
-    s.want("MENU chooses too", "play", "-", "-")
+    s.want("MENU closes it", "play", "-", "-")
+    s.wait(4)
+    s.tap("menu")
+    s.wait(4)
+    s.swipe(0, -EDGE)
+    s.want("up from RESUME is QUIT", "play", "menu2")
+    s.tap("menu")
+    s.want("MENU on QUIT still only closes it", "play", "-", "-")
+    s.wait(4)
     s.tap("menu")
     s.wait(4)
     s.swipe(0, EDGE)
@@ -278,9 +309,17 @@ def key(s, name, how="tap"):
 
 
 def quit_key_scripts(action, label):
-    title = Script(f"{label} on the title", UPRIGHT, quits=True)
+    title = Script(f"{label} on the title, then QUIT", UPRIGHT, quits=True)
     title.want("opens on the title", "attract", "-", "-")
     key(title, action)
+    title.want(f"short {label} opens the menu", "attract", "menu0")
+    key(title, action)
+    title.want(f"short {label} closes it", "attract", "-")
+    key(title, action)
+    title.wait(4)
+    title.swipe(0, EDGE)
+    title.want("on QUIT", "attract", "menu2")
+    title.tap("door")
     title.wait(60)
     play = Script(f"{label} in play, then QUIT", UPRIGHT, scene="play", quits=True)
     play.want("in the game", "play", "-", "-")

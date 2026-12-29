@@ -6646,7 +6646,7 @@ variables:
       - from: any
         to: 0
         when: "Bonus play starts (music $404B on)"
-        defold: "BonusRoundScene (secret_count_ = 0 when play starts)"
+        defold: "none: removed from Defold by the owner's decision (D094)"
         writer_pcs: ["$B2FD"]
         decided_at: []
         confidence: partial
@@ -6655,7 +6655,7 @@ variables:
       - from: n
         to: n+1
         when: "The press expected next: $1375 bit 0 (P1 door button) while 0-2, $1375 bit 2 (1P start) while 3-5, $1377 bit 2 (2P start) while 6-9"
-        defold: "BonusRoundScene::note_buttons"
+        defold: "none: removed from Defold by the owner's decision (D094)"
         writer_pcs: ["$B327"]
         decided_at: ["$B306", "$B30A", "$B30E", "$B31C", "$B325"]
         confidence: partial
@@ -6664,7 +6664,7 @@ variables:
       - from: n
         to: 0
         when: "Another press of the door button or a start (bits 0/2 of $1375 | $1377), or the count past 9"
-        defold: "BonusRoundScene::note_buttons"
+        defold: "none: removed from Defold by the owner's decision (D094)"
         writer_pcs: ["$B338"]
         decided_at: ["$B310", "$B336"]
         confidence: partial
@@ -6673,7 +6673,7 @@ variables:
       - from: any
         to: 0
         when: "EARNINGS, 486 frames in: after the check of $B630 (9 on round index $0A prints the text)"
-        defold: "BonusRoundScene::start_tally (show_secret_text_), secret_count_ cleared when play starts"
+        defold: "none: removed from Defold by the owner's decision (D094)"
         writer_pcs: ["$B673"]
         decided_at: ["$B635", "$B63B"]
         confidence: partial
@@ -6684,8 +6684,8 @@ variables:
     evidence: ["$B2FD", "$B303-$B338", "$B630-$B673 (2.13b)"]
     defold:
       object: BonusRoundScene
-      property: secret_count_
-      note: "BonusRoundScene::note_buttons with the door button and start edges from GameSession; the text shows on round 11 (bonus.secret_text)"
+      property: null
+      note: "none: removed from Defold by the owner's decision (D094)"
     params: []
 
   - id: flow.round
@@ -7533,8 +7533,8 @@ draw_rules:
     evidence: ["$B630-$B673", "bonus-secret.inputs on coin-start, round index set to $0A (round 11) at 1900: the sequence complete: 3621, pixel-identical in historical captures (--round 11 and the same presses)"]
     defold:
       object: BonusRoundScene
-      property: note_buttons()
-      note: "secret_count_ from the door button and the start buttons in play; show_secret_text_ at the start of the tally"
+      property: null
+      note: "none: removed from Defold by the owner's decision (D094)"
     params: []
 
   - id: bonus.balloon_sprites

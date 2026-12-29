@@ -33,11 +33,23 @@ def main():
             page.evaluate(tap, mode)
             page.wait_for_timeout(1000)
             assert cover.is_hidden(), f"{mode} Escape survived focus loss"
+        # QUIT is the second row of the menu. Without the menu these keys only start a game.
+        def down_enter():
+            for key in ("ArrowDown", "Enter"):
+                page.keyboard.press(key, delay=100)
+                page.wait_for_timeout(300)
+
+        down_enter()
+        page.wait_for_timeout(1000)
+        assert cover.is_hidden(), "a cancelled Escape opened the menu"
         page.evaluate(tap, "tap")
+        page.wait_for_timeout(500)
+        assert cover.is_hidden(), "Escape quit without the menu"
+        down_enter()
         cover.wait_for(state="visible", timeout=5000)
         assert "จบเกมแล้ว" in cover.inner_text(), cover.inner_text()
         browser.close()
-    print("ok: web Escape cancelled on blur, next same-frame tap quits the title")
+    print("ok: web Escape cancelled on blur, next same-frame tap opens the menu, QUIT quits")
 
 
 if __name__ == "__main__":

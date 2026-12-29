@@ -56,6 +56,7 @@ local function held(t, dt, menu_open)
 	for _, n in ipairs({ "p1_left", "p1_right", "p1_button", "start1" }) do
 		if got.controls[n] then names[#names + 1] = n end
 	end
+	if got.menu then names[#names + 1] = "menu" end
 	if got.menu_up then names[#names + 1] = "up" end
 	if got.menu_down then names[#names + 1] = "down" end
 	return table.concat(names, " ")
@@ -124,11 +125,11 @@ local function test_controls(check)
 	want("p1_button", "it stays down a moment", 0.04)
 	want("", "and ends")
 	t:press("menu")
-	want("start1", "MENU is Start", 1)
-	want("start1", "for as long as it is held", 1)
+	want("menu", "MENU is not Start", 1)
+	want("menu", "for as long as it is held", 1)
 	push(1, 0)
 	t:press("door")
-	want("p1_right p1_button start1", "all at once")
+	want("p1_right p1_button menu", "all at once")
 	t:clear()
 	want("", "cleared")
 end

@@ -1,6 +1,6 @@
 -- What the on-screen controls hold, as one more device next to keyboard and gamepad
 -- (main/controls.lua): the stick walks and moves in the pause menu, the door button is the door,
--- MENU is Start. touch/touch.gui_script feeds it.
+-- MENU only opens and closes the menu. touch/touch.gui_script feeds it.
 
 local ce = require "mappy.core.control_events"
 
@@ -63,7 +63,7 @@ end
 
 function Touch:release(name) self.held[name] = false end
 
--- { controls, quit, menu_up, menu_down }, like the devices of main/controls.lua. In the menu only
+-- { controls, menu, menu_up, menu_down }, like the devices of main/controls.lua. In the menu only
 -- the stick's stronger way counts, so that a slanted push does not go up and down at once.
 function Touch:evaluate(dt, menu_open, out)
 	local function button(name)
@@ -85,8 +85,8 @@ function Touch:evaluate(dt, menu_open, out)
 	out = out or { controls = ce.control_state() }
 	local controls = out.controls
 	controls.p1_left, controls.p1_right = left, right
-	controls.p1_button, controls.start1 = button("door"), button("menu")
-	out.quit, out.menu_up, out.menu_down = false, up, down
+	controls.p1_button, controls.start1 = button("door"), false
+	out.menu, out.menu_up, out.menu_down = button("menu"), up, down
 	return out
 end
 

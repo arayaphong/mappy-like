@@ -1,6 +1,6 @@
 -- Windowed game: the loop of the Defold game.
 -- Fixed 0.0165 s simulation steps from the frame time, keyboard and gamepad (main/controls.lua),
--- sounds (main/audio.lua), the pause menu (Esc, or Start during play) and the draw list on the
+-- sounds (main/audio.lua), the pause menu (Esc or MENU on every screen, Start during play) and the draw list on the
 -- mesh renderer. On a touch screen there are an L-stick, a door and a MENU button
 -- (touch/touch.gui_script); touching the picture itself does nothing. development
 -- shortcuts (R reset, N/Tab next scene, L attract loop on/off) are left out on purpose; the attract sequence always loops.
@@ -40,7 +40,7 @@ end
 function M.reset_input_state(self)
 	self.controls:clear()
 	self.prev_keys = ce.control_state()
-	self.prev_quit = false
+	self.prev_menu = false
 	self.prev_raw_start1 = false
 	self.prev_raw_door = false
 	self.pending_start, self.pending_door = false, false
@@ -139,9 +139,9 @@ local function game_frame(self, dt)
 	local buf = self.buffers
 	local kb, joy = self.controls:evaluate(buf.kb, buf.joy)
 	local screen = touch.controls:evaluate(dt, self.pause_menu:is_open(), buf.screen)
-	local curr_quit = kb.quit or joy.quit
-	local quit_pressed = curr_quit and not self.prev_quit
-	self.prev_quit = curr_quit
+	local curr_menu = kb.menu or joy.menu or screen.menu
+	local menu_pressed = curr_menu and not self.prev_menu
+	self.prev_menu = curr_menu
 
 	local curr_keys = ce.combine_control_states(kb.controls, joy.controls, buf.current)
 	ce.combine_control_states(curr_keys, screen.controls, curr_keys)
@@ -155,7 +155,7 @@ local function game_frame(self, dt)
 	local curr_menu_up = curr_keys.p1_left or kb.menu_up or joy.menu_up or screen.menu_up
 	local curr_menu_down = curr_keys.p1_right or kb.menu_down or joy.menu_down or screen.menu_down
 	local curr_confirm = curr_keys.p1_button or curr_keys.start1
-	local curr_cancel = curr_quit
+	local curr_cancel = curr_menu
 
 	local session = self.session
 	if self.pause_menu:is_open() then
@@ -184,13 +184,9 @@ local function game_frame(self, dt)
 		end
 	else
 		local start_open = not self.prev_raw_start1 and curr_keys.start1 and not self.suppress_start1
-			and session:should_start_open_pause()
-		local esc_open = quit_pressed and session:can_pause()
-		if quit_pressed and not session:can_pause() then
-			quit.now(self.direct_quit)
-			return
-		elseif start_open or esc_open then
-			self.pause_menu:open()
+			and session:can_end_game()
+		if start_open or menu_pressed then
+			self.pause_menu:open(session:can_end_game())
 			if self.gamepad then self.gamepad:stop() end
 			self.audio:set_paused(true)
 			note_pause_keys(self.prev_pause, curr_menu_up, curr_menu_down, curr_confirm, curr_cancel)

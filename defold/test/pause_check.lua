@@ -32,7 +32,7 @@ function M.run(seq)
 	for line in seq:gmatch("[^\n]+") do
 		local action
 		if line == "open" then
-			menu:open()
+			menu:open(true)
 			action = "open"
 		else
 			local u, d, c, x = line:match("^(%d) (%d) (%d) (%d)$")

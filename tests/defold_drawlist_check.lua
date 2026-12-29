@@ -920,7 +920,7 @@ for _, run in ipairs({ { round = 1, last = 5900 }, { round = 1, scene = "play", 
 			ctx.session:collect_draw_commands(list)
 			if step % 100 >= 90 then
 				local menu = PauseMenu.new()
-				menu:open()
+				menu:open(ctx.session:can_end_game())
 				menu:append_draw_commands(list)
 			end
 			check(renderer, kept, list, string.format("round %d %s step %d", run.round, run.scene or "start", step))

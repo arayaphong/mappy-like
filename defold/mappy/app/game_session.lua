@@ -214,7 +214,6 @@ function GameSession:step(dt_sec, ev)
 	elseif mode == Mode.Play then
 		local ps = self.play_scene_
 		ps:set_player_controls(ev.p1_input, ev.p1_door_pressed)
-		ps:note_buttons(ev.p1_door_pressed, ev.start1_pressed)
 		local rem = ps:advance(dt_sec)
 		self.high_score_ = max(self.high_score_, ps:high_score())
 		if ps:is_finished() then
@@ -294,12 +293,8 @@ function GameSession:mode_index() return self.mode_ end
 function GameSession:mode_name() return MODE_NAMES[self.mode_] or "unknown" end
 function GameSession:play_scene() return self.play_scene_ end
 
-function GameSession:can_pause()
+function GameSession:can_end_game()
 	return self.mode_ == Mode.Play and not self.play_scene_:is_game_over_phase()
-end
-
-function GameSession:should_start_open_pause()
-	return self:can_pause() and not self.play_scene_:is_awaiting_bonus_secret_start()
 end
 
 function GameSession:end_current_game()

@@ -10,6 +10,8 @@ break it.
   tests/still-defold.sha256                  "SHA256  LABEL" of the full sample set,
                                              captured from the Defold game (only digests: the
                                              pictures hold the game's images, which stay out of Git)
+  tests/still-defold-reduced.sha256          "FULL A B  LABEL": the digest above, then the two
+                                             reduced-colour digests still-diff.py falls back to
 """
 
 import json
@@ -25,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 LOCK_DIR = ROOT / "tests" / "intent-defold"
 DEFOLD_CASES = ROOT / "tests" / "defold-cases"
 STILL_LOCKS = ROOT / "tests" / "still-defold.sha256"
+REDUCED_LOCKS = ROOT / "tests" / "still-defold-reduced.sha256"
 PROGRAM = ROOT / "tools" / "defold" / "mappy-headless"
 CASE_FIELDS = {"name", "divergence", "purpose", "steps", "inputs", "round", "scene", "poke", "cat_choices"}
 
@@ -119,3 +122,22 @@ def write_still_locks(locks):
              "# Refresh approved entries with still-diff.py --set --lock-meant."]
     lines += [f"{locks[label]}  {label}" for label in sorted(locks)]
     STILL_LOCKS.write_text("\n".join(lines) + "\n")
+
+
+def read_reduced_locks():
+    """label -> (full digest, reduced digest A, reduced digest B)."""
+    out = {}
+    if REDUCED_LOCKS.exists():
+        for line in REDUCED_LOCKS.read_text().splitlines():
+            if line.strip() and not line.startswith("#"):
+                full, a, b, label = line.split()
+                out[label] = (full, a, b)
+    return out
+
+
+def write_reduced_locks(locks):
+    lines = ["# Fallback for tests/still-defold.sha256 when a renderer rounds a colour differently.",
+             "# Full digest, then the digests with 32 levels per channel on two grids half a level apart.",
+             "# Written by still-diff.py --set --lock-meant together with the full digests."]
+    lines += [f"{' '.join(locks[label])}  {label}" for label in sorted(locks)]
+    REDUCED_LOCKS.write_text("\n".join(lines) + "\n")

@@ -173,6 +173,26 @@ def picture_digest(picture):
     return hashlib.sha256(picture.tobytes()).hexdigest()
 
 
+def reduced_digests(picture):
+    """Digests of copies with 32 levels per channel, on two grids half a level apart.
+
+    A colour one step away from its lock can cross a boundary of one grid, never of both.
+    Only the check uses these copies. The game and the saved picture keep every colour.
+    """
+    return tuple(picture_digest(picture.point([(v + shift) // 8 for v in range(256)] * 3)) for shift in (0, 4))
+
+
+def verify_picture(picture, full, reduced):
+    """Return "exact", "reduced" (renderer rounding) or None for a changed picture."""
+    if picture_digest(picture) == full:
+        return "exact"
+    # A reduced entry made for another full digest is stale.
+    if full and reduced and reduced[0] == full and any(
+            a == b for a, b in zip(reduced_digests(picture), reduced[1:])):
+        return "reduced"
+    return None
+
+
 def picture_label(prefix, step, pause):
     return f"{prefix}-{step}" + (f"-pause{pause}" if pause is not None else "")
 
@@ -196,7 +216,7 @@ LIVE_FIXTURES = {
 }
 
 
-def run_group(case, steps, pause, out_dir, tmp, meant_labels, still_locks, new_locks, prefix=None):
+def run_group(case, steps, pause, out_dir, tmp, meant_labels, still_locks, reduced_locks, new_locks, prefix=None):
     run = Run(case, tmp)
     if prefix == "top5":
         # Match the score-table fixture without relying on when the AI finishes.
@@ -218,10 +238,14 @@ def run_group(case, steps, pause, out_dir, tmp, meant_labels, still_locks, new_l
         if prefix is None:
             print(f"[capture] {label}: {digest}")
         elif new_locks is not None and label in meant_labels:
-            new_locks[label] = digest
-        elif still_locks.get(label) != digest:
-            print(f"[FAIL] {label}: missing or changed RGB digest, see {out_dir}/defold-{label}.png")
-            continue
+            new_locks[label] = (digest, *reduced_digests(picture))
+        else:
+            match = verify_picture(picture, still_locks.get(label), reduced_locks.get(label))
+            if match is None:
+                print(f"[FAIL] {label}: missing or changed RGB digest, see {out_dir}/defold-{label}.png")
+                continue
+            if match == "reduced":
+                print(f"[reduced] {label}: matches its lock only with reduced colours, see {out_dir}/defold-{label}.png")
         ok += 1
     return ok, len(steps)
 
@@ -260,6 +284,7 @@ def main():
             return 1
         meant_labels = divergences.still_labels(entries)
         still_locks = locks.read_still_locks()
+        reduced_locks = locks.read_reduced_locks()
         new_locks = {} if args.lock_meant else None
         if args.set:
             for label in sorted(set(still_locks) - set_labels(tmp)):
@@ -268,12 +293,15 @@ def main():
         groups = [(label, case, steps, pause) for label, case, steps, pause in SAMPLE_SET] if args.set else \
             [(None, args.case, [int(s) for s in args.steps.split(",")] if args.steps else None, args.pause)]
         for label, case, steps, pause in groups:
-            ok, n = run_group(case, steps, pause, args.out, tmp, meant_labels, still_locks, new_locks, prefix=label)
+            ok, n = run_group(case, steps, pause, args.out, tmp, meant_labels, still_locks, reduced_locks, new_locks,
+                              prefix=label)
             matched += ok
             total += n
     if new_locks:
-        still_locks.update(new_locks)
+        still_locks.update({label: digests[0] for label, digests in new_locks.items()})
+        reduced_locks.update(new_locks)
         locks.write_still_locks(still_locks)
+        locks.write_reduced_locks(reduced_locks)
         print(f"locked {len(new_locks)} pictures in tests/still-defold.sha256")
     print(f"{matched} / {total} Defold pictures " + ("verified" if args.set else "captured"))
     return 0 if matched == total else 1

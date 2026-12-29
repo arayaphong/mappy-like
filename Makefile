@@ -38,6 +38,7 @@ test-defold-allocations:
 test-defold:
 	python3 tests/check_defold_java.py
 	python3 tests/check_defold_rebuild.py
+	python3 tests/check_defold_still_verify.py
 	tools/defold/build.sh --boot-sprites
 	python3 tests/check_defold_house.py
 	python3 tests/check_runtime_assets.py

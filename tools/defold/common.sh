@@ -10,27 +10,40 @@ defold_default_dir() {
     fi
 }
 
-find_java25() {
-    if [ -n "${DEFOLD_JAVA:-}" ] && "$DEFOLD_JAVA" -version >/dev/null 2>&1; then
-        case "$("$DEFOLD_JAVA" -version 2>&1 | head -1)" in
-            *\"25\"*|*\"25.*) printf '%s\n' "$DEFOLD_JAVA"; return ;;
+# Bash 3.2 (macOS) runs everything below, with no external command except java itself.
+is_java25() {
+    local output line
+    output=$("$1" -version 2>&1) || return 1
+    while IFS= read -r line; do
+        case "$line" in
+            # The JVM echoes JAVA_TOOL_OPTIONS and _JAVA_OPTIONS before the version.
+            "Picked up "*) ;;
+            *' version "25"'*|*' version "25.'*) return 0 ;;
         esac
-    fi
+    done <<< "$output"
+    return 1
+}
 
+# Print the first Java 25: DEFOLD_JAVA, PATH, JAVA_HOME, then the usual install folders.
+find_java25() {
     local candidate
-    while IFS= read -r candidate; do
-        case "$("$candidate" -version 2>&1 | head -1)" in
-            *\"25\"*|*\"25.*)
-                printf '%s\n' "$candidate"
-                return
-                ;;
-        esac
-    done < <(
-        {
-            command -v java 2>/dev/null || true
-            find /usr/lib/jvm -path '*/bin/java' -type f 2>/dev/null || true
-        } | awk '!seen[$0]++'
-    )
+    for candidate in \
+        "${DEFOLD_JAVA:-}" \
+        "$(type -P java || true)" \
+        "${JAVA_HOME:+$JAVA_HOME/bin/java}" \
+        /usr/lib/jvm/*/bin/java \
+        /usr/lib64/jvm/*/bin/java \
+        /usr/local/openjdk*/bin/java \
+        /Library/Java/JavaVirtualMachines/*/Contents/Home/bin/java \
+        /opt/homebrew/opt/openjdk*/bin/java \
+        /usr/local/opt/openjdk*/bin/java
+    do
+        # An unmatched pattern stays as text, which cannot run either.
+        if [ -n "$candidate" ] && is_java25 "$candidate"; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+    done
 }
 
 run_as_root() {

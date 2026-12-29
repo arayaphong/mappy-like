@@ -36,6 +36,7 @@ test-defold-allocations:
 # only where xvfb-run (and, for the pictures, ImageMagick's import) exists.
 # This suite also renders the test-only start-up parade (D001).
 test-defold:
+	python3 tests/check_defold_java.py
 	python3 tests/check_defold_rebuild.py
 	tools/defold/build.sh --boot-sprites
 	python3 tests/check_defold_house.py

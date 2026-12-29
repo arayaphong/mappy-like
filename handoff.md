@@ -19,6 +19,27 @@
 
 ## บันทึก
 
+### 2026-12-29: แก้การค้นหา Java 25 ให้ใช้ได้ข้าม distro
+
+**สาขาและ commit ล่าสุด** `claude/sweet-cannon-eg1kug` ที่ `a30793c` ก่อนลงบันทึกนี้
+
+**ทำอะไรไป** แก้ `find_java25` ใน [common.sh](tools/defold/common.sh) ให้ข้ามบรรทัด `Picked up …` และใช้คำสั่งในตัว bash ล้วน ไม่พึ่ง `find`, `awk` หรือ `head` ค้นตามลำดับ `DEFOLD_JAVA`, `PATH`, `JAVA_HOME` แล้วจึงโฟลเดอร์ติดตั้งทั่วไปของ Linux, FreeBSD และ macOS แก้ [setup.sh](tools/defold/setup.sh) ให้ติดตั้ง JDK เมื่อพบ Java 25 ที่ไม่มี `jarsigner` เพราะ environment นี้ติดตั้งแบบ JRE เพิ่ม [check_defold_java.py](tests/check_defold_java.py) ใน `make test-defold`
+
+**ตรวจแล้ว**
+
+- เทสใหม่ผ่าน ครอบคลุมรูปแบบเลขรุ่น ข้อความจาก JVM ลำดับค้นหา และพาธที่มีช่องว่าง
+- รันการค้นหาใน container ที่ตั้ง `JAVA_TOOL_OPTIONS` ใช้ Java จริงบน Ubuntu 26.04, RHEL 10 และ Amazon Linux 2023 ใช้ Java จำลองบน Fedora 45, Arch, openSUSE Leap 16.1, Debian 13 และ Alpine (bash 3.2 กับ 4.4) พบ Java 25 ทุกตัว
+- `setup-defold.sh` และ `./rebuild.sh linux` ผ่านใน container นี้โดยไม่ตั้ง `DEFOLD_JAVA` กรณี JRE ตรวจด้วย `apt-get` จำลอง
+- `check_defold_rebuild.py` และ `check_runtime_assets.py` ผ่าน
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ** ยังไม่ได้รันบน macOS, FreeBSD หรือ Windows จริง ไม่ได้รัน `make test-defold` ทั้งชุดซ้ำ ภาพ `gosenzo-1537` ยังไม่ตรงกับล็อกตามรายการก่อนหน้า
+
+**ข้อควรรู้** แก้เฉพาะการค้นหา Java ส่วน `setup.sh` ยังดาวน์โหลดเอนจิน Linux x86-64 และการบิลด์ทดสอบยังรองรับเฉพาะ Linux
+
+**งานถัดไป** หาสาเหตุของ `gosenzo-1537`
+
+— ลายเซ็น Claude ผ่าน Claude Code บนเว็บ, 2026-12-29, https://claude.ai/code/session_01LBrBzkvtKxfHuP7BEJzY6t
+
 ### 2026-12-29: เตรียม container ใหม่ด้วย `mappy.zip` และรันชุดทดสอบเป็นค่าตั้งต้น
 
 **สาขาและ commit ล่าสุด** `claude/sweet-cannon-eg1kug` ที่ `a204ca1` ตรงกับ `origin/development` ก่อนลงบันทึกนี้

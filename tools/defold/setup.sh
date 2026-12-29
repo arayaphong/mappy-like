@@ -11,7 +11,9 @@ SHA1=6e41e89fcfe6b560631b4387edbe3740c398f73c
 DIR=$(defold_default_dir)
 BASE=https://d.defold.com/archive/stable/$SHA1
 
-if [ -z "$(find_java25)" ]; then
+JAVA=$(find_java25 || true)
+# A Java 25 runtime without jarsigner still needs the JDK package.
+if [ -z "$JAVA" ] || [ ! -x "${JAVA%/java}/jarsigner" ]; then
     if command -v apt-get >/dev/null; then
         run_as_root apt-get update -qq
         run_as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-25-jdk-headless

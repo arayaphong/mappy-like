@@ -57,6 +57,62 @@ local function walking()
 	end
 end
 
+-- Rounds 12-14 have a floor that runs on to both outer walls. Measured in the original (round 12,
+-- whose x is one less than here): 430.75, 432.125, 433.5, 433.5 turned, 432.125; and 8.75, 7.5,
+-- 7.5 turned, 8.75.
+local function outer_walls()
+	for round = 12, 14 do
+		local house = layout.make_round_layout(round)
+		for _, kind in ipairs({ "meowky", "goro" }) do
+			for _, dir in ipairs({ -1, 1 }) do
+				local cat, ctx = actor(dir > 0 and 420.5 or 21.75, dir, kind)
+				ctx.layout, cat.uy_ = house, 144
+				local at = 0
+				repeat
+					local x = cat:wx()
+					cat:update_live(dt, ctx)
+					at = at + 1
+					if cat:move_dir() == -dir then assert(cat:wx() == x, "one step still at the wall") end
+				until cat:move_dir() == -dir or at > 60
+				local wx = cat:wx()
+				assert(dir > 0 and wx >= 434 and wx < 435.5 or dir < 0 and wx < 9 and wx >= 7.5,
+					("round %d %s turned at %g"):format(round, kind, wx))
+				assert(cat:state() == "walk" and cat.waiting_for_rise_ and cat.obstacle_floor_uy_ == 144)
+				if kind == "goro" then
+					assert(cat.ai_goal_ == "patrol" and cat.patrol_hdir_ == -dir)
+				else
+					assert(cat.ai_goal_ == "avoid_obstacle_floor" and cat.escape_dir_ == dir)
+				end
+				cat:update_live(dt, ctx)
+				assert((cat:wx() - wx) * dir < 0, "walks back at once")
+			end
+		end
+	end
+end
+
+-- Goro leaves a shaft with an item already in reach. He walks on and hides behind it.
+local function landing_near_item()
+	for _, dir in ipairs({ -1, 1 }) do
+		local cat, ctx = actor(200, dir, "goro")
+		ctx.items = { { def = { wx = 200 + dir * 10, uy = 112 }, collected = false } }
+		cat.state_, cat.patrol_hdir_ = "idle", dir
+		for _ = 1, 12 do cat:update_live(dt, ctx) end
+		assert(cat.ai_goal_ == "hiding_behind_item" and cat:is_sitting(), "Goro stands near the item")
+	end
+end
+
+-- A bell hits a cat at the top of its hop, above the top floor. It drops down that shaft
+-- after the stun and never walks on through the air.
+local function bell_over_top_floor()
+	local cat, ctx = actor(19.875, -1, "goro")
+	ctx.layout, ctx.trampolines = layout.make_round_layout(8), {}
+	cat.uy_, cat.state_, cat.shaft_idx_ = 41, "hop_off_ledge", 0
+	assert(cat:hit_by_bell())
+	for _ = 1, 211 do cat:update_live(dt, ctx) end
+	assert(cat:state() == "shaft_fall", "after the bell: " .. cat:state())
+	near(cat:wx(), ctx.layout.shafts[1].actor_center_wx + 2)
+end
+
 local function opening(dir, frame, left, right)
 	for _, x in ipairs({ left - 0.01, left, right + 0.99, right + 1 }) do
 		local cat, ctx = actor(x, dir)
@@ -200,5 +256,8 @@ for _, dir in ipairs({ -1, 1 }) do
 	ledge(dir, 112, true)
 end
 knock_and_recover()
+outer_walls()
+landing_near_item()
+bell_over_top_floor()
 tutorial()
 print("ok: D073 cat walks, door swings and scores, knockback, ledges, recovery and tutorial")

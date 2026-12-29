@@ -1765,7 +1765,7 @@ variables:
       - from: left
         to: right
         when: "A cat walking left meets tile $1D, $8A or $8B ahead; byte 27 is set to 3 and byte 31 to its y (the cat brain reads them)"
-        defold: CatActor (turns at a closed door)
+        defold: CatActor (turns at a closed Power Door or the outer wall)
         writer_pcs: ["$E5DA", "$E5DE", "$E5E3"]
         decided_at: ["$E576", "$E593", "$E597", "$E5D6"]
         confidence: verified
@@ -1774,7 +1774,7 @@ variables:
       - from: right
         to: left
         when: "Same walking right: byte 13 = 8, byte 27 = 2, byte 31 = y"
-        defold: CatActor (turns at a closed door)
+        defold: CatActor (turns at a closed Power Door or the outer wall)
         writer_pcs: ["$E740", "$E744", "$E749"]
         decided_at: ["$E6DC", "$E6F9", "$E6FD", "$E73C"]
         confidence: verified

@@ -270,6 +270,8 @@ function CatActor:hit_by_bell()
 		return false
 	end
 	freeze_pose(self, "bell")
+	self.bell_in_shaft_ = st == "hop_off_ledge" or st == "bounce_to_floor" or st == "wall_rebound"
+		or st == "aimed_rise" or rules.is_floating(st)
 	self.state_ = "bell_stunned"
 	self.state_sec_ = 0.0
 	self.waiting_door_idx_ = -1
@@ -439,6 +441,12 @@ function CatActor:step_live_physics(dt_sec, ctx)
 				self:begin_shaft_fall(center_wx, self.uy_)
 				return
 			end
+		end
+		-- A hop from the top floor can be hit above every floor its shaft serves.
+		local own = self.bell_in_shaft_ and ctx.layout.shafts[self.shaft_idx_ + 1]
+		if own then
+			self:begin_shaft_fall(own.actor_center_wx + kCatLayoutOffsetX, self.uy_)
+			return
 		end
 		self.state_ = "walk"
 		self.state_sec_ = 0.0

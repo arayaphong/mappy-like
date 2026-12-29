@@ -228,22 +228,26 @@ function M.goro_surprised_tick(self, dt_sec)
 	end
 end
 
+local function start_patrol_walk(self)
+	self.move_dir_ = self.patrol_hdir_
+	self.facing_right_ = (self.move_dir_ > 0)
+	self.state_ = "walk"
+	self.state_sec_ = 0.0
+end
+
 local function patrol(self, ctx)
 	if self.state_ == "idle" or self.state_ == "walk" then
 		if not self.waiting_for_rise_ then
 			if scan_goro_items(self, ctx.items) == "nearby" then
 				self.behind_items_ = true
 				self.ai_goal_ = "approach_item"
+				-- He can land from a shaft already near the item: walk on towards it.
+				if self.state_ == "idle" then start_patrol_walk(self) end
 				return
 			end
 			self:check_catch_mappy(ctx)
 		end
-		if self.state_ == "idle" then
-			self.move_dir_ = self.patrol_hdir_
-			self.facing_right_ = (self.move_dir_ > 0)
-			self.state_ = "walk"
-			self.state_sec_ = 0.0
-		end
+		if self.state_ == "idle" then start_patrol_walk(self) end
 	elseif self.state_ == "trampoline_rise" then
 		if self.waiting_for_ceil_dip_ then
 			return

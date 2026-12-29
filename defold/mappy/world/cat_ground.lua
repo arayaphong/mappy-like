@@ -10,6 +10,7 @@ local kSimStepSec = constants.kSimStepSec
 local kCatLayoutOffsetX = rules.kCatLayoutOffsetX
 local floor, abs, min = math.floor, math.abs, math.min
 local arshift = bit.arshift
+local kLeftWallTurnWx, kRightWallTurnWx = 8, 434
 local M = {}
 
 local kKnockbackDx = {
@@ -115,7 +116,7 @@ local function closing_hits(d, wx, whole_wx, dir, shut_dir)
 	return in_shut_swing(whole_wx, dir, origin)
 end
 
-local function turn_at_power_door(self, dt_sec)
+local function turn_back(self, dt_sec)
 	self:advance_walk_anim(dt_sec)
 	local blocked_dir = self.move_dir_
 	self.move_dir_ = -blocked_dir
@@ -134,7 +135,7 @@ local function walk_into_door(self, dt_sec, ctx)
 			local opened_now = false
 			if d:is_closed() and touches_hinge(probe, hinge) then
 				if d:is_power() then
-					turn_at_power_door(self, dt_sec)
+					turn_back(self, dt_sec)
 					return true
 				end
 				if self.waiting_door_idx_ < 0 then
@@ -163,6 +164,14 @@ local function walk_into_door(self, dt_sec, ctx)
 	return false
 end
 
+-- A floor that runs on to the outer wall has no shaft to hop into. The cat stops for
+-- one step with its front at the wall, then walks back, as at a closed Power Door.
+local function faces_outer_wall(self)
+	local whole_wx = floor(self.wx_ + 1e-6)
+	if self.move_dir_ < 0 then return whole_wx <= kLeftWallTurnWx end
+	return whole_wx >= kRightWallTurnWx
+end
+
 -- Walking looks up the floor after the step. Knockback can skip over an
 -- entire ledge, so use its starting floor and probe at the edge itself.
 local function reached_edge(self, house, knocked)
@@ -187,6 +196,10 @@ function M.step_walk(self, dt_sec, ctx)
 		return
 	end
 	self.facing_right_ = self.move_dir_ > 0
+	if faces_outer_wall(self) then
+		turn_back(self, dt_sec)
+		return
+	end
 	if walk_into_door(self, dt_sec, ctx) then return end
 
 	self.wx_ = self.wx_ + self.move_dir_ * self.walk_speed_px_per_sec_ * dt_sec

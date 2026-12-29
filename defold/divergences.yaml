@@ -1663,3 +1663,24 @@ divergences:
       เมนูสามแถวระหว่างเล่นตรงกับฐานใน check_defold_pause.py
       เทสปุ่มเพิ่มเติมอยู่ใน tests/defold_input_check.lua
       ลำดับเหตุการณ์ใน tests/intent/ ไม่เปลี่ยน
+
+  - id: D095
+    date: 2026-12-29
+    title: แมวไม่ค้างที่กำแพงหรือข้างของ และไม่เดินลอยออกนอกจอหลังโดนระฆัง
+    why: >-
+      เจ้าของงานเจอโกโร่ยืนนิ่งที่ขอบขวา ต้นฉบับให้แมวกลับตัวที่กำแพง ($E5D3, $E739)
+      เดินต่อเมื่อลงชั้นใกล้ของ ($E4E8) และตกปล่องหลังหายมึนระฆัง ($EDC1)
+    files:
+      - defold/mappy/world/cat_actor.lua
+      - defold/mappy/world/cat_ai.lua
+      - defold/mappy/world/cat_ground.lua
+      - tools/defold/still-diff.py
+    intent:
+      - {case: idle, from_step: 4751}
+    still:
+      - demo-4700
+    test: tests/defold_cat_ground_check.lua
+    other: >-
+      กำแพงมีผลที่ชั้น 144 ของรอบ 12–14 วัดจุดกลับตัวจาก MAME ในรอบ 12
+      เดโม idle และ scores-stay ของ D002 เคยมีโกโร่เดินลอยจาก y 41 ออกนอกบ้าน
+      ภาพ demo-4700 เปลี่ยนเป็น seed 22 เพราะ seed 14 ผ่านด่าน 8 แล้ว

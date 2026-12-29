@@ -137,8 +137,8 @@ def defold_picture(run, step, pause, tmp, size=NATIVE, *, unfiltered=False, frac
     lines = [("still_step", step), ("still_ready", ready), ("input", run.input), ("assets", ROOT / "assets"),
              ("boot_scenes", 1)]  # steps count from the boot scenes (divergence D001)
     if run.after_catch:
-        # D091: the default demo clears. Seed 14 still ends in a catch on round 8.
-        lines.append(("demo_seed", 14))
+        # The default demo clears. Seed 22 ends in a catch on round 8 (D095).
+        lines.append(("demo_seed", 22))
         lines.append(("still_after_demo_catch", 1))
     if run.cat_choices:
         lines.append(("cat_choices", run.cat_choices))

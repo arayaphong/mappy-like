@@ -1774,3 +1774,91 @@ divergences:
     files:
       - defold/mappy/world/mappy_ground.lua
     test: tests/defold_behavior_scenes_check.lua
+
+  - id: D102
+    date: 2026-12-30
+    title: แมปปี้ โกโร่ และเหมียวกี้มีเท้าใหญ่ขึ้นและยกเท้าสูงขึ้นขณะเดิน
+    why: >-
+      เท้าเดิมเล็กจนมองไม่เห็นว่าก้าว เจ้าของงานเลือกขนาดจากหน้าเทียบก่อนและหลังแล้วสั่งให้ใช้กับเกม
+      ความเร็วเดิน การชน และระยะก้าวคงเดิม
+    files:
+      - assets/models/mappy/model.mjs
+      - assets/models/mappy/motion.mjs
+      - assets/models/mappy/seated.mjs
+      - assets/models/goro/model.mjs
+      - assets/models/goro/motion.mjs
+      - assets/models/meowky/model.mjs
+      - assets/models/meowky/motion.mjs
+    still:
+      - title-starring-1100
+      - title-sign-820
+      - title-sign-865
+      - title-sign-889
+      - title-sign-972
+      - title-sign-1041
+      - title-sign-1125
+      - title-sign-1210
+      - title-sign-1269
+      - title-sign-1277
+      - title-sign-1340
+      - howto-1739
+      - howto-1745
+      - howto-1981
+      - howto-2197
+      - howto-2500
+      - howto-2800
+      - howto-3100
+      - demo-3400
+      - demo-3526
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - demo-4700
+      - play-1695
+      - play-2360
+      - play-3025
+      - torn-trampoline-2001
+      - door-opening-1980
+      - door-opening-2196
+      - door-opening-3528
+      - door-opening-4203
+      - door-closing-1407
+      - bonus-1695
+      - bonus-2360
+      - balloon-goro-2400
+      - bell-drop-1660
+      - power-wave-2253
+      - power-wave-4260
+      - item-score-2618
+      - item-score-2825
+      - item-score-3015
+      - wave-score-4485
+      - round-icons-1695
+      - hurry-1093
+      - hurry-1097
+      - hurry-1101
+      - mappy-door-hit-1514
+      - mappy-caught-1660
+      - mappy-caught-1783
+      - mappy-caught-1880
+      - goro-walk-1820
+      - goro-walk-1822
+      - goro-door-1603
+      - goro-door-1607
+      - goro-door-3705
+      - goro-hide-3540
+      - goro-sign-3638
+      - goro-bonus-2640
+      - gosenzo-1506
+      - gosenzo-1533
+      - gosenzo-1537
+      - gosenzo-1714
+      - gosenzo-1718
+      - gosenzo-1828
+      - name-entry-2862
+      - name-entry-3198
+      - pause-1500-pause0
+      - pause-1500-pause1
+      - pause-1500-pause2
+    test: tests/check_defold_density.py

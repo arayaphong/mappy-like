@@ -86,7 +86,8 @@ function airborne(b,id,t,n){
     b.Mouth.scale.y=1.06
     for(const s of [-1,1]){
       reach(b,s,true,5.65*s,5.65+1.07*arc,-.71)
-      airborneBoot(b,s,s*(2.81+.45*arc),2.62+.54*arc,.24,PI-s*.27)
+      // Kick both boots out behind him so the coat never covers them.
+      airborneBoot(b,s,s*(3.6+.5*arc),2.1+.45*arc,1.6,PI-s*1.2)
       b['Ear'+s].rotation.z=s*.08*arc
     }
   }else{

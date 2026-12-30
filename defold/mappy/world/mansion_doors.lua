@@ -49,8 +49,8 @@ end
 local function in_opening_swing(cat, door, dir)
 	if not cat:is_active() or cat:is_swept() then return false end
 	if abs(cat:uy() - door:floor_uy()) >= 6.0 then return false end
-	-- The walking update handles live cats moving against the opening leaf.
-	if cat:is_live_ai() and cat:is_walking() and cat:move_dir() == -dir then return false end
+	-- A live cat that stands, or walks against the opening leaf, meets it in its own update.
+	if cat:is_live_ai() and (not cat:is_walking() or cat:move_dir() == -dir) then return false end
 	local x, origin = cat:wx(), door:wx()
 	if dir > 0 then return x >= origin - 4.0 and x <= origin + 24.0 end
 	return x >= origin - 2.0 and x <= origin + 28.0
@@ -82,6 +82,14 @@ local function knock_on_close(world, door)
 	world:add_door_knock_bonus(knocked)
 end
 
+local function knock_standing(world, door)
+	local knocked = 0
+	for _, cat in ipairs(world.cats_) do
+		if cat:knock_by_open_press(door) then knocked = knocked + 1 end
+	end
+	world:add_door_knock_bonus(knocked)
+end
+
 local function open(door, world)
 	if not door:open() then return false end
 	door:set_mappy_request()
@@ -101,7 +109,10 @@ end
 -- to receive hits or points. A moving door keeps its current swing.
 local function toggle(door, world)
 	if door:is_closed() then
-		if open(door, world) and door:mappy_request_pending() then door:take_last_beat() end
+		if open(door, world) and door:mappy_request_pending() then
+			door:take_last_beat()
+			if world then knock_standing(world, door) end
+		end
 	elseif door:is_open() and door:close() then
 		door:set_mappy_request()
 		door:take_last_beat()
@@ -115,7 +126,12 @@ function M.press_door(world, index)
 	for _, other in ipairs(world.doors_) do
 		other:set_last_mappy_press(other == door)
 	end
-	toggle(door, world)
+	local knocked = door:claim_from_cat()
+	if knocked then
+		world:add_door_knock_bonus(knocked)
+	else
+		toggle(door, world)
+	end
 end
 
 function M.predict_knock(world, facing_right)

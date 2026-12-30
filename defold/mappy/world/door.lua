@@ -199,6 +199,8 @@ function Door.new(wx, uy, is_power, opens_right, timer)
 		fired_microwave_ = false,
 		power_leaf_ = false,
 		mappy_request_ = false,
+		claim_steps_ = 0,
+		cats_knocked_by_own_push_ = 0,
 		last_mappy_press_ = false,
 		press_beat_taken_ = false,
 		progress_before_ = 0.0,
@@ -283,6 +285,19 @@ function Door:took_press_beat() return self.press_beat_taken_ end
 function Door:is_open() return not self.closing_ and self.progress_ >= 3.0 end
 function Door:mappy_request_pending() return self.mappy_request_ and (self:is_opening() or self.closing_) end
 function Door:set_mappy_request() self.mappy_request_ = true end
+-- When Mappy and a cat open a door together the original takes Mappy's press, since he moves
+-- first. Our cats run one step ahead of him, so his press may also come a step later.
+function Door:note_cat_opened()
+	self.claim_steps_, self.cats_knocked_by_own_push_ = 2, 0
+end
+function Door:note_cat_knocked_itself() self.cats_knocked_by_own_push_ = self.cats_knocked_by_own_push_ + 1 end
+-- The number of cats whose knock is Mappy's now, or nil when the door is not his to claim.
+function Door:claim_from_cat()
+	if self.claim_steps_ == 0 then return nil end
+	self.claim_steps_ = 0
+	self:set_mappy_request()
+	return self.cats_knocked_by_own_push_
+end
 function Door:last_mappy_press() return self.last_mappy_press_ end
 function Door:set_last_mappy_press(last) self.last_mappy_press_ = last end
 function Door:is_power() return self.is_power_ end
@@ -298,6 +313,13 @@ function Door:shut_beats()
 		closing, p = self.closing_before_, self.progress_before_
 	end
 	return closing and 3 - trunc(p + 0.5) or 0
+end
+-- The same for a leaf on its way open.
+function Door:open_beats()
+	if not self.opening_ then return 0 end
+	local p = self.progress_
+	if self.moved_by_beat_ and self.timer_:beats() > self.timer_:beats_before_step() then p = self.progress_before_ end
+	return p < 3.0 and trunc(p + 0.5) or 0
 end
 function Door:opens_right() return self.opens_right_ end
 function Door:wx() return self.wx_ end
@@ -355,6 +377,7 @@ function Door:update(dt_sec, events)
 	if dt_sec <= 0.0 then
 		return ev
 	end
+	if self.claim_steps_ > 0 then self.claim_steps_ = self.claim_steps_ - 1 end
 	local press_beat = self.press_beat_taken_
 	self.press_beat_taken_ = false
 	self.progress_before_ = self.progress_

@@ -72,9 +72,9 @@ function M.hit_by_door(self, dir, walked_in)
 	ai.avoid_obstacle(self, self.uy_, -self.knock_dir_, self.patrol_hdir_)
 end
 
--- A cat that stands in front of a shutting door, facing the leaf, is in its swing. Goro turns left
+-- A cat that stands in front of a moving door, facing the leaf, is in its swing. Goro turns left
 -- as soon as he has stopped, so then only a door that opens right can catch him.
-local function stands_in_shut_swing(self, d, reach)
+local function stands_in_swing(self, d, reach)
 	if d:is_power() or abs(d:floor_uy() - self.uy_) > 2.0 then return false end
 	local shut_dir = d:opens_right() and -1 or 1
 	local dir = self.facing_right_ and 1 or -1
@@ -82,22 +82,31 @@ local function stands_in_shut_swing(self, d, reach)
 	return dir == shut_dir and in_shut_swing(floor(self.wx_ + 1e-6), shut_dir, d:hinge_wx(), reach), shut_dir
 end
 
--- The leaf of a spent Power Door hits from its first beat, others as soon as Mappy presses.
--- A cat can also come to a stop while the door shuts. The half shut leaf reaches less far.
+-- A shutting leaf hits as soon as Mappy presses, one of a spent Power Door from its first beat.
+-- A cat can also come to a stop while the door shuts. An opening leaf hits when it gets to the cat,
+-- and pushes the cat the other way. The half open leaf reaches less far.
+local function meet_swing(self, d, open_beats, shut_beats)
+	if open_beats == 0 and shut_beats == 0 then return false end
+	local half = open_beats == 1 or shut_beats == 2
+	local reach = half and (d:opens_right() and 8.0 or 16.0) or kShutReach
+	local hit, shut_dir = stands_in_swing(self, d, reach)
+	if hit then self:hit_by_door(open_beats > 0 and -shut_dir or shut_dir, true) end
+	return hit
+end
+
 function M.step_stand(self, ctx)
 	for _, d in ipairs(ctx.doors) do
-		local beats = d:shut_beats()
-		if beats > 0 then
-			local reach = beats == 2 and (d:opens_right() and 8.0 or 16.0) or kShutReach
-			local hit, shut_dir = stands_in_shut_swing(self, d, reach)
-			if hit then
-				if d:mappy_request_pending() then ctx.door_knock_bonus_out = ctx.door_knock_bonus_out + 1 end
-				self:hit_by_door(shut_dir, true)
-				return
-			end
+		if meet_swing(self, d, d:open_beats(), d:shut_beats()) then
+			if d:mappy_request_pending() then ctx.door_knock_bonus_out = ctx.door_knock_bonus_out + 1 end
+			return
 		end
 	end
 	self.stood_last_step_ = true
+end
+
+-- A door whose press took the beat just gone has already swung once.
+function M.knock_by_open_press(self, d)
+	return self.control_mode_ == "live" and self.state_ == "idle" and d:took_press_beat() and meet_swing(self, d, 1, 0)
 end
 
 -- A cat already in the swing at the previous step takes the first knock
@@ -106,7 +115,7 @@ function M.knock_by_shut_press(self, d)
 	if self.control_mode_ ~= "live" then return 0 end
 	if self.state_ == "idle" then
 		local waits_for_beat = d:shows_spent_leaf()
-		if waits_for_beat and not d:took_press_beat() or not stands_in_shut_swing(self, d) then return 0 end
+		if waits_for_beat and not d:took_press_beat() or not stands_in_swing(self, d) then return 0 end
 		self:hit_by_door(d:opens_right() and -1 or 1, waits_for_beat)
 		return rules.kKnockScoreNow
 	end
@@ -184,6 +193,7 @@ local function walk_into_door(self, dt_sec, ctx)
 				end
 				if self.waiting_door_idx_ < 0 then
 					opened_now = d:open()
+					if opened_now then d:note_cat_opened() end
 					self.waiting_door_idx_ = i - 1
 				end
 			end
@@ -199,7 +209,11 @@ local function walk_into_door(self, dt_sec, ctx)
 				end
 			end
 			if knock_dir then
-				if score then ctx.door_knock_bonus_out = ctx.door_knock_bonus_out + 1 end
+				if score then
+					ctx.door_knock_bonus_out = ctx.door_knock_bonus_out + 1
+				elseif opened_now then
+					d:note_cat_knocked_itself()
+				end
 				self:hit_by_door(knock_dir, true)
 				return true
 			end

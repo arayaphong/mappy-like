@@ -42,6 +42,7 @@ CatActor.update_goro_ai = ai.update_goro_ai
 CatActor.goro_surprised_tick = ai.goro_surprised_tick
 CatActor.hit_by_door = ground.hit_by_door
 CatActor.knock_by_shut_press = ground.knock_by_shut_press
+CatActor.knock_by_open_press = ground.knock_by_open_press
 CatActor.step_walk = ground.step_walk
 CatActor.begin_hop_off_ledge = shaft.begin_hop_off_ledge
 CatActor.begin_shaft_fall = shaft.begin_shaft_fall

@@ -5,7 +5,7 @@ local constants = require "mappy.core.constants"
 local draw_commands = require "mappy.core.draw_commands"
 
 local kRefW = constants.kRefW
-local abs = math.abs
+local abs, floor = math.abs, math.floor
 
 local kReachUy = 44.0
 local kReachHalfWidth = 4.0
@@ -62,9 +62,10 @@ function Bell:step(mappy_wx, mappy_uy)
 	end
 end
 
+-- The cat counts by whole pixels, as in the original.
 function Bell:hits(cat_wx, cat_uy)
-	return self.dropped_ and abs(self.uy_ - cat_uy) <= kHitHalfSize + 1e-6
-		and abs(self.wx_ - cat_wx) <= kHitHalfSize + 1e-6
+	return self.dropped_ and abs(self.uy_ - floor(cat_uy + 1e-6)) <= kHitHalfSize
+		and abs(self.wx_ - floor(cat_wx + 1e-6)) <= kHitHalfSize
 end
 
 function Bell:state() return self.state_ end

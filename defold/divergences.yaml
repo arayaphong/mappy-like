@@ -1706,3 +1706,23 @@ divergences:
     other: >-
       scores-stay ของ D002 เปลี่ยนตั้งแต่จังหวะ 8343 เพราะเดโมมีโกโร่ถูกคลื่นพัด
       เคสอื่นใน tests/intent/ ไม่เปลี่ยน
+
+  - id: D097
+    date: 2026-12-30
+    title: ประตูเปิดฟาดแมวที่ยืนนิ่งตามจังหวะบาน ระฆังโดนแมวตามพิกเซลเต็ม และ Mappy ได้คะแนนเมื่อกดพร้อมแมวผลัก
+    why: >-
+      เจ้าของงานดูคลิปเทียบแล้วสั่งแก้ให้เหมือนต้นฉบับ แมวที่ยืนนิ่งโดนประตูเปิดเฉพาะเมื่อหันหน้าเข้าหาบาน
+      และบานเหวี่ยงมาถึง ($E53C) ระฆังเทียบตำแหน่งแมวเป็นพิกเซลเต็ม ($CDC0)
+      ประตูที่ Mappy กดในเฟรมเดียวกับที่แมวผลักเป็นของ Mappy ($EFFE)
+    files:
+      - defold/mappy/world/bell.lua
+      - defold/mappy/world/cat_actor.lua
+      - defold/mappy/world/cat_ground.lua
+      - defold/mappy/world/door.lua
+      - defold/mappy/world/mansion_doors.lua
+    intent:
+      - {case: idle, from_step: 4546}
+    test: tests/defold_cat_behaviors_check.lua
+    other: >-
+      scores-stay ของ D002 เปลี่ยนตั้งแต่จังหวะ 9170 เพราะระฆังในเดโมโดนเหมียวกี้เร็วขึ้น
+      เคสอื่นใน tests/intent/ ไม่เปลี่ยน

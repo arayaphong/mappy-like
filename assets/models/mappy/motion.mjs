@@ -41,7 +41,7 @@ function floor(b,t,idle){
     b['Ear'+s].rotation.z=s*(.05*breath+.02)
     if(idle){
       b['Eye'+s].scale.y=1-.96*max(0,cos(cycle-4.32))**142
-      reach(b,s,false,1.15*s+.48,1.11,s*1.26).rotation.y=-.93
+      reach(b,s,false,1.55*s+.48,1.11,s*1.55).rotation.y=-.93
     }else{
       // At one pixel per tick, a planted boot travels four pixels across
       // the centred camera before swinging back through its own lane.
@@ -49,7 +49,7 @@ function floor(b,t,idle){
       const u=max(0,(phase-4)/4)
       const lift=sin(PI*u)
       const x=phase-2-8*ease(u)+.47
-      const foot=reach(b,s,false,x,1.11+1.13*lift,s*1.32)
+      const foot=reach(b,s,false,x,1.11+1.75*lift,s*1.65)
       foot.rotation.y=-1.19
       foot.rotateX(.41*lift*cos(PI*u))
     }
@@ -76,7 +76,7 @@ function airborne(b,id,t,n){
     b.Mouth.scale.y=1.1+.16*wave
     for(const s of [-1,1]){
       reach(b,s,true,s*(5.76-.17*wave),5.02+1.19*wave,.34).rotation.z=-s*.27*wave
-      airborneBoot(b,s,s*(3.13+.34*wave),2.12+.27*wave,.89,s*.42)
+      airborneBoot(b,s,s*(3.13+.34*wave),2.72+.27*wave,.89,s*.42)
       b['Ear'+s].rotation.z=s*.072*wave
     }
   }else if(back){
@@ -86,7 +86,7 @@ function airborne(b,id,t,n){
     b.Mouth.scale.y=1.06
     for(const s of [-1,1]){
       reach(b,s,true,5.65*s,5.65+1.07*arc,-.71)
-      airborneBoot(b,s,s*(2.81+.45*arc),2.08+.54*arc,.24,PI-s*.27)
+      airborneBoot(b,s,s*(2.81+.45*arc),2.62+.54*arc,.24,PI-s*.27)
       b['Ear'+s].rotation.z=s*.08*arc
     }
   }else{
@@ -95,8 +95,8 @@ function airborne(b,id,t,n){
     b.Mouth.scale.y=1.2+.2*arc
     reach(b,-1,true,-5.65,6.09+arc,-.62).rotation.z=.42+.11*arc
     reach(b,1,true,5.02+.26*arc,5.16+1.04*arc,1.75)
-    airborneBoot(b,-1,-3.31-.96*arc,2.16+.51*arc,-.79,-1.17)
-    airborneBoot(b,1,4.02+.91*arc,2.34+.43*arc,1.05,-1.22)
+    airborneBoot(b,-1,-3.31-.96*arc,2.72+.51*arc,-.79,-1.17)
+    airborneBoot(b,1,4.02+.91*arc,2.9+.43*arc,1.05,-1.22)
     b.Cap.rotation.z=.07*arc
   }
 }

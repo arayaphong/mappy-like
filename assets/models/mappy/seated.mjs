@@ -8,7 +8,7 @@ export const poses=[
   // Hands and boots in world space. Each boot has a pitch, splay and floor clearance.
   {face:0,stance:'stand',height:8,roll:0,head:[-.12,0,0],cap:0,
     hands:[[-4.93,4.52,.81],[4.93,4.52,.81]],
-    boots:[[1.32,.18,0,.08,0],[1.32,.18,0,.08,0]]},
+    boots:[[1.72,.18,0,.08,0],[1.72,.18,0,.08,0]]},
   {face:0,stance:'drop',height:7.08,roll:0,head:[-.29,0,.035],cap:.55,
     hands:[[-5.13,7.68,1.69],[5.13,7.68,1.69]],
     boots:[[2.36,2.56,-.72,.36,.35],[2.36,2.56,-.72,.36,.35]]},

@@ -45,10 +45,11 @@ function limbs({joint,oval},body,s){
   const leg=joint('Leg'+s,body,s*1.36,3.05,0)
   oval(leg,0x1245c7,[s*1.36,2.15,0],[.91,1.62,.92],{power:.81})
   const foot=joint('Boot'+s,body,s*1.36,1.11,0)
-  oval(foot,leather,[s*1.36,1.57,0],[1.01,.91,1.03],{power:.69})
-  oval(foot,0xe07843,[s*1.36,2.09,0],[1.11,.26,1.11],{power:.58})
-  oval(foot,0xc75c35,[s*1.36,1.02,.49],[1.26,.78,1.69],{power:.76,cols:24,rows:14})
-  oval(foot,0x612839,[s*1.36,.33,.47],[1.27,.33,1.71],{power:.58,cols:24,rows:12})
+  // Oversized toes keep each step readable at game size. The sole stays at y=0.
+  oval(foot,leather,[s*1.36,1.70,0],[1.16,.96,1.18],{power:.69})
+  oval(foot,0xe07843,[s*1.36,2.27,0],[1.27,.29,1.27],{power:.58})
+  oval(foot,0xc75c35,[s*1.36,1.30,.62],[1.62,1.06,2.10],{power:.76,cols:24,rows:14})
+  oval(foot,0x612839,[s*1.36,.40,.60],[1.64,.40,2.13],{power:.58,cols:24,rows:12})
 }
 
 export function model({features}={}){

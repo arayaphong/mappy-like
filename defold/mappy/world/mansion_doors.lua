@@ -49,20 +49,19 @@ end
 local function in_opening_swing(cat, door, dir)
 	if not cat:is_active() or cat:is_swept() then return false end
 	if abs(cat:uy() - door:floor_uy()) >= 6.0 then return false end
-	-- A live cat that stands, or walks against the opening leaf, meets it in its own update.
-	if cat:is_live_ai() and (not cat:is_walking() or cat:move_dir() == -dir) then return false end
 	local x, origin = cat:wx(), door:wx()
 	if dir > 0 then return x >= origin - 4.0 and x <= origin + 24.0 end
 	return x >= origin - 2.0 and x <= origin + 28.0
 end
 
+-- For scripted cats. A live cat that faces the opening leaf meets it in its own update, and one
+-- that faces away is left alone.
 function M.knock_cats_at_door(world, door, dir)
 	local knocked = 0
 	for _, cat in ipairs(world.cats_) do
-		if in_opening_swing(cat, door, dir) then
-			local knockable = cat:is_knockable()
-			if knockable then knocked = knocked + 1 end
-			if knockable or not cat:is_live_ai() then cat:hit_by_door(dir) end
+		if not cat:is_live_ai() and in_opening_swing(cat, door, dir) then
+			if cat:is_knockable() then knocked = knocked + 1 end
+			cat:hit_by_door(dir)
 		end
 	end
 	world:add_door_knock_bonus(knocked)

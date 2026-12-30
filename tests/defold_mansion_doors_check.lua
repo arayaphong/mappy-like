@@ -100,12 +100,15 @@ end
 local function opening(dir)
 	local w = world(door(96, 104, false, dir > 0))
 	local left, right = dir > 0 and 92 or 94, dir > 0 and 120 or 124
+	w:spawn_cat("meowky", left, 112, dir < 0)
+	w:spawn_cat("goro", right, 112, dir > 0)
+	w:spawn_cat("meowky", 100, 112, dir < 0)
+	w:spawn_cat("meowky", left - 0.25, 112, dir > 0)
+	w:spawn_cat("meowky", right + 0.25, 112, dir > 0)
+	w:spawn_cat("meowky", 100, 118, dir > 0)
+	-- Live cats walk on when the leaf opens behind them, and meet one that opens towards them later.
 	w:spawn_live_cat("meowky", "chaser", left, 112, dir)
 	w:spawn_live_cat("goro", "patrol", right, 112, dir)
-	w:spawn_cat("meowky", 100, 112, dir < 0)
-	w:spawn_live_cat("meowky", "chaser", left - 0.25, 112, dir)
-	w:spawn_live_cat("meowky", "chaser", right + 0.25, 112, dir)
-	w:spawn_live_cat("meowky", "chaser", 100, 118, dir)
 	w:spawn_live_cat("meowky", "chaser", 100, 112, -dir)
 	w:press_door(0)
 	for i, cat in ipairs(w:cats()) do

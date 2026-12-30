@@ -14,7 +14,7 @@ function walkFoot(body,leg,foot,side,t) {
   const u=Math.max(0,phase/4-1)
   const lift=sin(PI*u)
   const x=.875*(phase-2-8*u*u*(3-2*u))
-  const ankle=new T.Vector3(x+.08+side*.2,ankleHeight+.68*lift,side*1.12)
+  const ankle=new T.Vector3(x+.08+side*.2,ankleHeight+1.15*lift,side*1.34)
   const inverse=body.quaternion.clone().invert()
   ankle.sub(body.position).applyQuaternion(inverse)
 
@@ -104,7 +104,7 @@ function pose(b,act,t,n) {
     } else {
       // Stagger the raised paws in the side view, including the two kick extremes.
       leg.rotation.set(-1.43+s*.315+.06*rock,0,s*.23)
-      leg.position.z+=.51-s*.46
+      leg.position.z+=.60-s*.90
       leg.position.y+=.18-s*.08
       foot.rotation.x=.67+s*.05
       arm.rotation.set(-1.70-s*.17,0,s*.14)

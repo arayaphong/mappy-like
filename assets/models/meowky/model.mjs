@@ -5,7 +5,8 @@ const {cos,sin,PI,sqrt,abs,pow}=Math
 const pink=0xe956f4, paw=0xffdf3f, orange=0xff952f
 const sides=[-1,1]
 export const tailRadius=.555
-const ankleY=1.06, pawY=.825, pawRadiusY=.767
+// Oversized feet keep each step readable at game size.
+const ankleY=1.06, pawY=1.078, pawRadiusY=1.02
 export const ankleHeight=ankleY-pawY+pawRadiusY
 const sq=(x,n)=>Math.sign(x)*pow(abs(x),n)
 
@@ -62,7 +63,7 @@ export function model() {
     const leg=joint('Leg'+s,root,1.14*s,3.17,0)
     const ankle=joint('Foot'+s,leg,1.14*s,ankleY,0)
     oval(leg,pink,[1.14*s,2.27,0],[.832,1.52,.86],{power:.89,shade:.23})
-    oval(ankle,paw,[1.14*s,pawY,.43],[.94,pawRadiusY,1.37],{cols:24,rows:16,power:.88})
+    oval(ankle,paw,[1.14*s,pawY,.58],[1.24,pawRadiusY,1.80],{cols:24,rows:16,power:.88})
   }
 
   // The striped tail bends continuously between its three joints.

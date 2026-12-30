@@ -59,7 +59,6 @@ To use a local MAME 0.289 binary offline, run
 - [เป้าหมายและลำดับงาน](docs/roadmap.md)
 - [แผน D086–D092 เดโมแมพปี้เล่นเองในแมนชั่น](docs/defold-demo-ai.md)
 - [การทดสอบและบันทึกการเปลี่ยนพฤติกรรม](docs/defold-divergences.md)
-- [คู่มือทำ test case ก่อนเขียนเกมใหม่ จากบั๊กจริงของโปรเจกต์นี้](docs/reimplementation-testing.md)
 - [คลังความรู้](knowledge/README.md)
 - [แมนชั่น ของสะสม ป้ายคะแนน ไอคอนแถบสถานะ และป้าย GAME OVER กับ HURRY แบบ SVG](tools/house-svg/README.md)
 - [ลูกโป่ง ระฆัง ป้ายคะแนน และคลื่น Power Door ใน Defold](tools/msvg/README.md)

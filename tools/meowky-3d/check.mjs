@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 import {Vector3} from 'three'
 import {loadRig} from '../../assets/models/shared/rig.mjs'
 import {tailRadius} from '../../assets/models/meowky/model.mjs'
-import {walkSamples} from '../../assets/models/meowky/motion.mjs'
+import {walkSamples,walkStride} from '../../assets/models/meowky/motion.mjs'
 
 const defold=process.argv.includes('--defold')
 const file=defold ? 'defold/generated/meowky.glb' : 'build/web-preview/meowky/meowky.glb'
@@ -35,7 +35,7 @@ function checkWalk(action,ticks,secondsPerTick) {
   const feet=[-1,1].map(side=>{
     const name='Foot'+side
     const vertices=names.flatMap((joint,i)=>joint===name ? [i] : [])
-    return {joint:scene.getObjectByName(name),vertices,offset:side<0 ? 0 : 4}
+    return {joint:scene.getObjectByName(name),vertices,offset:side<0 ? 0 : walkStride/2}
   })
   for(let i=0;i<ticks*walkSamples*2;i++){
     const t=i/(walkSamples*2)
@@ -49,8 +49,8 @@ function checkWalk(action,ticks,secondsPerTick) {
         mesh.getVertexPosition(j,point).applyMatrix4(mesh.matrixWorld)
         bottom=Math.min(bottom,point.y)
       }
-      const phase=(t+foot.offset)%8
-      if(phase<=4){
+      const phase=(t+foot.offset)%walkStride
+      if(phase<=walkStride/2){
         assert(Math.abs(bottom)<epsilon,'MK01 missing floor contact on '+at)
         const planted=foot.joint.getWorldPosition(point).x-.875*t
         if(foot.planted!==undefined) assert(Math.abs(foot.planted-planted)<epsilon,'MK01 sliding '+at)

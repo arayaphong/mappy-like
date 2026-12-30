@@ -6,15 +6,20 @@ const {sin,cos,PI}=Math
 const turn=2*PI
 // Resolve the curved ankle path between keys to within .001 game pixel.
 export const walkSamples=8
+// One stride of both legs, in ticks. The 24-tick walk clip holds two.
+export const walkStride=12
 
 function walkFoot(body,leg,foot,side,t) {
-  // Alternate four ticks of support with four ticks of swing. The camera
+  // Alternate six ticks of support with six ticks of swing. The camera
   // follows the cat, so the ground moves right by 7/8 pixel per tick.
-  const phase=(t+(side<0 ? 0 : 4))%8
-  const u=Math.max(0,phase/4-1)
-  const lift=sin(PI*u)
-  const x=.875*(phase-2-8*u*u*(3-2*u))
-  const ankle=new T.Vector3(x+.08+side*.2,ankleHeight+1.15*lift,side*1.34)
+  const phase=(t+(side<0 ? 0 : walkStride/2))%walkStride
+  const u=Math.max(0,phase/(walkStride/2)-1)
+  // Swing from the hip: flick up behind, pass low, then kick up in front.
+  const wave=sin(turn*u), behind=u<.5
+  const lift=.5*sin(PI*u)+(behind ? 2.1 : 2.4)*wave*wave
+  const pitch=behind ? 1.35*wave**3 : -1.3*wave*wave
+  const x=.875*(phase-walkStride/4-walkStride*u*u*(3-2*u))+(behind ? 1.7 : 3.0)*wave*sin(PI*u)
+  const ankle=new T.Vector3(x+.08+side*.2,ankleHeight+lift,side*(1.34+(behind ? .85*wave*wave : 0)))
   const inverse=body.quaternion.clone().invert()
   ankle.sub(body.position).applyQuaternion(inverse)
 
@@ -23,7 +28,7 @@ function walkFoot(body,leg,foot,side,t) {
   const direction=ankle.clone().sub(leg.position).normalize()
   leg.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),direction)
   leg.position.copy(ankle).sub(foot.position.clone().applyQuaternion(leg.quaternion))
-  foot.quaternion.setFromEuler(new T.Euler(.22*sin(turn*u),-1.39,0,'YXZ'))
+  foot.quaternion.setFromEuler(new T.Euler(pitch,-1.39,0,'YXZ'))
   foot.quaternion.premultiply(inverse).premultiply(leg.quaternion.clone().invert())
 }
 
@@ -53,14 +58,14 @@ function lieDown(b,rock) {
 
 function pose(b,act,t,n) {
   const walk=act===0, air=act===1, leap=act===2, down=act===3
-  const phase=turn*t/8
+  const phase=turn*t/(walk ? walkStride : 8)
   const stride=walk ? -cos(phase) : cos(phase), swing=walk ? -sin(phase) : sin(phase), pulse=sin(phase*2)
   const arc=sin(PI*t/n)
   const rock=sin(2*turn*t/n)
   const body=b.Body
   if(walk) {
     body.rotation.set(.085+.018*pulse,-1.39+.061*swing,-.04*stride,'YXZ')
-    body.position.set(-.18,4.57+.15*swing*swing,0)
+    body.position.set(-.18,4.57+.15*swing*swing-0.35*stride*stride,0)
     b.Head.rotation.set(-.082-.032*pulse,.63-.048*swing,.038*stride)
     b.Curl.rotation.x=.14*swing
     b.Tail.rotation.x=.08*stride

@@ -115,10 +115,11 @@ def check_goro_hold():
 
 def check_meowky_walk():
     # D053: two cats walk in opposite directions, one tick out of phase.
-    # These four pairs span all eight phases, including both handovers.
+    # Each pair holds the first and last step of one paw's support, and the
+    # two pairs cover both paws of the 12-tick stride.
     y = 192 * SCALE
     planted = {}
-    for step in (1862, 1864, 1866, 1868):
+    for step in (1862, 1867, 1868, 1873):
         picture = native("wave-clear", step)
         for x in (136, 190):
             sole = picture[y-1, span(x, x+14)]
@@ -127,11 +128,11 @@ def check_meowky_walk():
                 print(f"[FAIL] MK01 floor contact at step {step}, x={x}")
                 return 1
             # D054: the camera stays still. Compare the same paw at
-            # touchdown and mid-stance. The rightward cat puts both paws
-            # down on the first frame of each pair, leading with the rightmost.
+            # both ends of its support. Where two paws are down, the rightmost
+            # is the one that stays through the pair.
             pixels = np.flatnonzero(sole.any(axis=1))
             contact = np.split(pixels, np.flatnonzero(np.diff(pixels) > 1) + 1)[-1]
-            if step in (1862, 1866):
+            if step in (1862, 1868):
                 planted[x] = contact.mean()
             elif abs(contact.mean() - planted[x]) > 0.5:
                 print(f"[FAIL] MK01 planted paw slid at step {step}, x={x}")

@@ -20,8 +20,8 @@ const playable = () => !!current && animated(current)
 
 function updateLink() {
   const hash = '#' + character.key + '-' + current.code.toLowerCase()
-  if (location.protocol === 'file:' || location.protocol === 'about:') {
-    // An opaque file origin only allows fragment navigation.
+  if (!location.protocol.startsWith('http')) {
+    // Files, blobs and embedded pages only allow fragment navigation.
     if (location.hash !== hash) location.hash = hash
     return
   }

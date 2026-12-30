@@ -68,12 +68,17 @@ void main() {
   gl_FragColor=vec4(color,1.);
 }`
 
-export async function createGosenzo(canvas, url) {
-  const gl=canvas.getContext('webgl',{alpha:true,antialias:true,preserveDrawingBuffer:true})
-  if (!gl) throw Error('WebGL unavailable')
+async function download(url) {
   const response=await fetch(url)
   if (!response.ok) throw Error('Model unavailable')
-  const data=await response.arrayBuffer()
+  return response.arrayBuffer()
+}
+
+// The model is a URL, or the bytes of a GLB embedded in the page.
+export async function createGosenzo(canvas, model) {
+  const gl=canvas.getContext('webgl',{alpha:true,antialias:true,preserveDrawingBuffer:true})
+  if (!gl) throw Error('WebGL unavailable')
+  const data=model instanceof ArrayBuffer ? model : await download(model)
   const length=new DataView(data).getUint32(12,true)
   const gltf=JSON.parse(new TextDecoder().decode(new Uint8Array(data,20,length)))
   function view(i) {

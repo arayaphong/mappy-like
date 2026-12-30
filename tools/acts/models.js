@@ -4,6 +4,11 @@ import {createGosenzo} from '../gosenzo-3d/renderer.js'
 
 const factories = {mappy:createMappy, goro:createGoro, meowky:createMeowky, gosenzo:createGosenzo}
 
+// A file viewer may forbid fetch, even for data inside the page itself.
+function embedded(url) {
+  return Uint8Array.from(atob(url.slice(url.indexOf(',')+1)), c => c.charCodeAt(0)).buffer
+}
+
 export function create(character, redraw) {
   const canvas = document.getElementById('model-'+character.key)
   let yaw = 0, pitch = 0, drag
@@ -11,7 +16,7 @@ export function create(character, redraw) {
   // Each model owns one context. Only initialise it on the first request.
   function load() {
     if (!loading) {
-      loading = factories[character.key](canvas, character.glb).then(draw => {
+      loading = factories[character.key](canvas, embedded(character.glb)).then(draw => {
         render = draw
       })
     }

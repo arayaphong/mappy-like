@@ -7,7 +7,8 @@ export const createMeowky=(canvas,url)=>createActor(canvas,url,'meowky')
 export const createGoro=(canvas,url)=>createActor(canvas,url,'goro')
 export const createMappy=(canvas,url)=>createActor(canvas,url,'mappy')
 
-async function createActor(canvas,url,kind){
+// The model is a URL, or the bytes of a GLB embedded in the page.
+async function createActor(canvas,model,kind){
   const scene=new T.Scene(),pivot=new T.Group()
   const camera=new T.OrthographicCamera(-8,8,8,-8,.1,100)
   camera.position.set(0,0,32)
@@ -33,7 +34,8 @@ async function createActor(canvas,url,kind){
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true})
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
-  const glb=await new GLTFLoader().loadAsync(url)
+  const loader=new GLTFLoader()
+  const glb=await (model instanceof ArrayBuffer ? loader.parseAsync(model,'') : loader.loadAsync(model))
   const character=glb.scene
   character.traverse(n=>{if(n.isMesh)n.castShadow=n.receiveShadow=true})
   pivot.add(character)

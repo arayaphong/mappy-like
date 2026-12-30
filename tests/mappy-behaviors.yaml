@@ -74,10 +74,13 @@
 - {name: mappy-press-other-door, rows: [], round: 2, steps: 45, mappy: {x: 369, y: 224, do: stand, faces: left, press: [4]}}
 - {name: mappy-power-door-on-standing-left, rows: [], round: 2, steps: 45, mappy: {x: 96, y: 224, do: stand, faces: left, press: [4]}}
 - {name: mappy-power-door-on-standing-right, rows: [], round: 2, steps: 45, mappy: {x: 348, y: 224, do: stand, faces: right, press: [4]}}
-- {name: mappy-diff-door-on-standing, rows: [], round: 2, steps: 45, mappy: {x: 240, y: 224, do: stand, faces: left, press: [4]}, known_difference: "A door opening towards a standing Mappy 8-22 pixels away throws him one beat (3 steps) later in the original."}
-- {name: mappy-diff-walks-into-opening-door, rows: [], round: 2, steps: 60, mappy: {x: 254, y: 224, do: left, stick: {1: left}, press: [14]}, known_difference: "Walking into a door that opens towards him: ours throws him up to 3 steps later."}
-- {name: mappy-diff-walks-into-opening-power-door-left, rows: [MAPPY-E599T], round: 2, steps: 60, mappy: {x: 110, y: 224, do: left, stick: {1: left}, press: [26]}, known_difference: "As mappy-diff-walks-into-opening-door, for a Power Door."}
-- {name: mappy-diff-walks-into-opening-power-door-right, rows: [MAPPY-E6FBT], round: 2, steps: 60, mappy: {x: 338, y: 224, do: right, stick: {1: right}, press: [20]}, known_difference: "As mappy-diff-walks-into-opening-door, for a Power Door that opens left."}
+- {name: mappy-door-on-standing, rows: [], round: 2, steps: 45, mappy: {x: 240, y: 224, do: stand, faces: left, press: [4]}}
+- {name: mappy-walks-into-opening-door, rows: [], round: 2, steps: 60, mappy: {x: 254, y: 224, do: left, stick: {1: left}, press: [14]}}
+- {name: mappy-walks-into-opening-power-door-left, rows: [MAPPY-E599T], round: 2, steps: 60, mappy: {x: 110, y: 224, do: left, stick: {1: left}, press: [26]}}
+- {name: mappy-walks-into-opening-power-door-right, rows: [MAPPY-E6FBT], round: 2, steps: 60, mappy: {x: 338, y: 224, do: right, stick: {1: right}, press: [20]}}
+- {name: mappy-slips-past-power-door, rows: [], round: 2, steps: 60, mappy: {x: 322, y: 224, do: right, stick: {1: right}, press: [19]}}
+- {name: mappy-press-held-at-door, rows: [], round: 2, steps: 60, mappy: {x: 254, y: 224, do: left, stick: {1: left}, press: [28]}}
+- {name: mappy-turns-at-opening-door, rows: [], round: 5, steps: 30, mappy: {x: 351, y: 224, do: stand, faces: left, stick: {4: right}}, events: {1: [[open, 368, 224]]}}
 - {name: mappy-shuts-door-from-doorway, rows: [], round: 2, lead: 30, steps: 60, mappy: {x: 254, y: 224, do: left, stick: {1: left}, press: [30]}, events: {-28: [[open, 224, 224]]}}
 - {name: mappy-diff-lands-on-torn, rows: [], round: 2, steps: 260, mappy: {x: 12, y: 150, do: fall, stick: {66: right, 111: left, 141: none}}, events: {1: [[wear, 12, 160, 3]]}, known_difference: "Hopping back onto a trampoline he tore: the original lets him fall evenly. Ours tears it again, 3 pixels lower."}
 - {name: mappy-diff-torn-lost-depth, rows: [], round: 12, steps: 60, mappy: {x: 100, y: 180, do: fall}, events: {1: [[wear, 100, 192, 3]]}, known_difference: "Falling out between trampoline and ground: the original goes on to the bottom of the screen. Ours stops at the lowest floor's height."}

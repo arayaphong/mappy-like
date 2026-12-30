@@ -67,46 +67,39 @@ local function same_floor(self, d)
 	return abs(d:floor_uy() - self.uy_) < 6.0
 end
 
-local function in_swing_range(d, dir, centre, front, hinge)
-	local ahead = (rules.door_column(d:wx()) - centre) * dir
-	local left = d:opens_right() and hinge or hinge - 2
-	return (ahead >= 0 and ahead <= 2) or (front >= left and front <= left + 2)
+-- How many columns the leaf covers beyond the hinge, for a Mappy who stands still. Half open, a leaf
+-- that opens right does not count its outer column.
+local function standing_reach(d, swing)
+	if swing == 0 then return 0 end
+	if swing == 1 or swing == 5 then return d:opens_right() and 0 or 1 end
+	return 2
+end
+
+-- What a door that moves does to him. ahead: columns from the hinge to his front, the way it opens.
+local function door_push(d, dir, standing, ahead)
+	local swing, opens = d:mappy_swing_frame(), d:opens_right() and 1 or -1
+	if standing then
+		if opens == dir or ahead > standing_reach(d, swing) or d:shows_power_leaf() then return 0 end
+		return swing <= 2 and -dir or dir
+	end
+	-- A walker passes under the leaf from its second beat until its last.
+	if ahead > 1 then return 0 end
+	if swing == 5 then return -opens end
+	return opens == -dir and swing <= 1 and ahead <= swing and -dir or 0
 end
 
 -- A standing preview substitutes only the pressed door. Any other swinging
 -- door still participates in the same order as on the live step.
-function M.door_knock_dir(self, doors, standing, preview_index, preview_door)
-	local dir = self.facing_right_ and 1 or -1
-	local centre = rules.door_column(self.wx_ + 1.0 + 8.0)
+function M.door_knock_dir(self, doors, walk_dir, preview_index, preview_door)
+	local standing = walk_dir == 0
+	local dir = standing and (self.facing_right_ and 1 or -1) or walk_dir
 	local front = rules.front_column(floor(self.wx_ + 1.0 + 1e-6), dir)
 	for i, door in ipairs(doors) do
 		local d = i == preview_index and preview_door or door
-		if same_floor(self, d) then
-			local hinge = rules.door_column(d:hinge_wx())
-			local opens = d:opens_right() and 1 or -1
-			local swing = d:mappy_swing_frame()
-			if not standing and d:mappy_sees_closing() and swing == 5 then
-				if front == hinge or front == hinge + opens then
-					return -opens
-				end
-			elseif opens == -dir and in_swing_range(d, dir, centre, front, hinge) then
-				if standing then
-					if not d:shows_power_leaf() and (d:is_opening() or d:is_closing())
-						and (swing >= 1 or front == hinge) then
-						return swing <= 2 and -dir or dir
-					end
-				elseif d:is_opening() and swing <= 1 then
-					-- An opening leaf tests one pixel farther along the x axis.
-					-- The second contact takes effect on the next step, even if
-					-- the player turns or another door would hit immediately.
-					local probe = rules.front_column(floor(self.wx_ + 2.0 + 1e-6), dir)
-					if probe == hinge or (swing >= 1 and probe == hinge + opens) then
-						if swing == 0 then return -dir end
-						self.opening_knock_dir_ = -dir
-						return 0
-					end
-				end
-			end
+		if same_floor(self, d) and d:mappy_sees_moving() then
+			local ahead = (front - rules.door_column(d:hinge_wx())) * (d:opens_right() and 1 or -1)
+			local push = ahead >= 0 and door_push(d, dir, standing, ahead) or 0
+			if push ~= 0 then return push end
 		end
 	end
 	return 0
@@ -115,7 +108,6 @@ end
 function M.begin_door_knock(self)
 	self.state_ = "door_knockback"
 	self.state_sec_ = 0.0
-	self.opening_knock_dir_ = 0
 	self.knock_origin_wx_ = self.wx_
 	self.moving_visual_ = false
 	self.facing_right_ = self.knock_dir_ < 0
@@ -126,7 +118,27 @@ function M.can_be_knocked_by_press(self)
 	return self.state_ == "on_floor" and not self.moving_visual_
 end
 
+-- The original presses before he moves, so a door right in front that opens towards a walker throws
+-- him from where the step began.
+function M.walker_press_push(self, d)
+	if self.state_ ~= "on_floor" or not self.moving_visual_ or not same_floor(self, d)
+		or not d:mappy_request_pending() or not d:mappy_sees_moving() then
+		return 0
+	end
+	local dir = self.walk_dir_
+	local front = rules.front_column(floor(self.step_from_wx_ + 1.0 + 1e-6), dir)
+	return front == rules.door_column(d:hinge_wx()) and door_push(d, dir, false, 0) or 0
+end
+
 function M.knock_after_door_press(self, doors)
+	for _, d in ipairs(doors) do
+		local push = self:walker_press_push(d)
+		if push ~= 0 then
+			self.wx_, self.knock_dir_ = self.step_from_wx_, push
+			self:begin_door_knock()
+			return
+		end
+	end
 	if self.state_ == "on_floor" and self.moving_visual_ and self.door_held_col_ >= 0 then
 		for _, d in ipairs(doors) do
 			if same_floor(self, d) and d:mappy_request_pending()
@@ -140,7 +152,7 @@ function M.knock_after_door_press(self, doors)
 		return
 	end
 	if not self:can_be_knocked_by_press() then return end
-	self.knock_dir_ = self:door_knock_dir(doors, true)
+	self.knock_dir_ = self:door_knock_dir(doors, 0)
 	if self.knock_dir_ ~= 0 then self:begin_door_knock() end
 end
 
@@ -215,11 +227,8 @@ local function walk_to(self, layout, dir, next_wx)
 end
 
 function M.step_walk(self, dt_sec, dir, layout, doors, trampolines)
-	-- Contact uses the facing from before this step's input.
-	self.knock_dir_ = self.opening_knock_dir_
-	if self.knock_dir_ == 0 then
-		self.knock_dir_ = self:door_knock_dir(doors, dir == 0)
-	end
+	-- A turn counts at once.
+	self.knock_dir_ = self:door_knock_dir(doors, dir)
 	if self.knock_dir_ ~= 0 then
 		self:begin_door_knock()
 		return
@@ -230,6 +239,7 @@ function M.step_walk(self, dt_sec, dir, layout, doors, trampolines)
 		return
 	end
 	self.facing_right_ = (dir > 0)
+	self.step_from_wx_ = self.wx_
 	self.moving_visual_ = true
 	-- A fresh spawn establishes the first planted pose at clip time zero.
 	self.walk_from_wx_ = self.walk_steps_ > 0 and self.wx_ or nil

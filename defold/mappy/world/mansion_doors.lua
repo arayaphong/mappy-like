@@ -138,13 +138,13 @@ end
 
 function M.predict_knock(world, facing_right)
 	local player = world.mappy_
-	if not player:can_be_knocked_by_press() then return 0 end
 	local i = world:door_for_press(facing_right) + 1
 	local door = world.doors_[i]
 	if not door then return 0 end
 	local preview = door:copy()
 	toggle(preview)
-	return player:door_knock_dir(world.doors_, true, i, preview)
+	if not player:can_be_knocked_by_press() then return player:walker_press_push(preview) end
+	return player:door_knock_dir(world.doors_, 0, i, preview)
 end
 
 function M.apply_press(world, facing_right)

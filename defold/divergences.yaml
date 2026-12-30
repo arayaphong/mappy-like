@@ -1749,3 +1749,18 @@ divergences:
     files:
       - defold/mappy/world/mappy_shaft.lua
     test: tests/defold_behavior_scenes_check.lua
+
+  - id: D100
+    date: 2026-12-30
+    title: ประตูที่ขยับฟาด Mappy ตามที่บานเหวี่ยงมาถึง ทั้งตอนยืน เดิน และกดปุ่มตอนชิดประตู
+    why: >-
+      เจ้าของงานดูคลิปเทียบแล้วสั่งแก้ให้เหมือนต้นฉบับ ตอนยืน บานฟาดเมื่อกว้างถึงตัว ($E51E)
+      ตอนเดินฟาดเฉพาะสองช่วงแรกที่เปิดเข้าหาและช่วงสุดท้ายที่ปิด ช่วงอื่นเดินผ่านได้ ($E5A2, $E708)
+      หันเข้าหาบานหรือกดเมื่อชิดบานที่เปิดเข้าหาแล้วโดนในจังหวะนั้น
+    files:
+      - defold/mappy/scenes/demo_doors.lua
+      - defold/mappy/world/door.lua
+      - defold/mappy/world/mansion_doors.lua
+      - defold/mappy/world/mappy_actor.lua
+      - defold/mappy/world/mappy_ground.lua
+    test: tests/defold_behavior_scenes_check.lua

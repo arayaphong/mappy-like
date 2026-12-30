@@ -26,6 +26,7 @@ MappyActor.set_walk_anim = ground.set_walk_anim
 MappyActor.finish_walk_step = ground.finish_walk_step
 MappyActor.find_floor_segment_at = ground.find_floor_segment_at
 MappyActor.can_be_knocked_by_press = ground.can_be_knocked_by_press
+MappyActor.walker_press_push = ground.walker_press_push
 MappyActor.knock_after_door_press = ground.knock_after_door_press
 MappyActor.door_knock_dir = ground.door_knock_dir
 MappyActor.begin_door_knock = ground.begin_door_knock
@@ -53,6 +54,7 @@ function MappyActor.new()
 		knock_origin_wx_ = 0.0,
 		knock_dir_ = 0,
 		door_held_col_ = -1,
+		step_from_wx_ = 0.0,
 		door_held_next_wx_ = 0.0,
 		ceiling_pose_count_ = 0,
 		rise_aim_taken_now_ = false,
@@ -97,7 +99,6 @@ function MappyActor:reset()
 	self.uy_ = 240.0
 	self.facing_right_ = true
 	self.knock_hop_ = false
-	self.opening_knock_dir_ = 0
 	self.floor_index_ = 0
 	self:set_walk_anim(0, 0)
 	self.state_sec_ = 0.0

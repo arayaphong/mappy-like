@@ -69,10 +69,12 @@ local function held_step(dir)
 		d:set_mappy_request()
 		p:knock_after_door_press({ d })
 		p:finish_walk_step(cam)
-		assert(p:is_on_floor() and p:wx() == (release and x + dir or x))
+		-- A door that opens towards him throws him instead.
+		assert(p:is_on_floor() == release and p:thrown_dir() == (release and 0 or -dir))
+		assert(p:wx() == (release and x + dir or x))
 		assert(p.previous_walk_x_ == (release and x - 20 or nil))
 		assert(math.abs(p.walk_sec_ - (release and dt or 0)) < 1e-9)
-		check_rumble(p, false)
+		check_rumble(p, not release)
 	end
 end
 
@@ -81,18 +83,18 @@ local function standing(dir)
 	local p = player(right and 96 or 82, dir)
 	local closed, preview = door(right), door(right)
 	assert(preview:open())
-	assert(p:door_knock_dir({ closed }, true, 1, preview) == -dir)
+	assert(p:door_knock_dir({ closed }, 0, 1, preview) == -dir)
 	preview.progress_ = 2
-	assert(p:door_knock_dir({ preview }, true) == -dir)
-	assert(p:door_knock_dir({ closing(right, 2), closed }, true, 2, preview) == dir)
-	assert(p:door_knock_dir({ closing(right, 3, true) }, true) == 0)
-	assert(p:door_knock_dir({ closing(right, 3) }, true) == dir)
+	assert(p:door_knock_dir({ preview }, 0) == -dir)
+	assert(p:door_knock_dir({ closing(right, 2), closed }, 0, 2, preview) == dir)
+	assert(p:door_knock_dir({ closing(right, 3, true) }, 0) == 0)
+	assert(p:door_knock_dir({ closing(right, 3) }, 0) == dir)
 	-- The opening leaf of a Power Door leaves him alone.
 	local power = door(right, 0, true)
 	assert(power:open())
 	power.progress_ = 2
-	assert(p:door_knock_dir({ power }, true) == 0)
-	assert(closed:is_closed() and p:is_on_floor() and p.opening_knock_dir_ == 0)
+	assert(p:door_knock_dir({ power }, 0) == 0)
+	assert(closed:is_closed() and p:is_on_floor())
 	check_rumble(p, false)
 	p:knock_after_door_press({ preview })
 	assert(p:thrown_dir() == -dir)
@@ -100,37 +102,41 @@ local function standing(dir)
 end
 
 local function moving(dir)
-	local x = dir < 0 and 94 or 79
+	local x = dir < 0 and 100 or 80
 	for _, height in ipairs({ -6, -5.99, 5.99, 6 }) do
-		local p, house = player(x, dir)
+		local p, house = player(x, -dir)
 		local d = door(dir < 0, height)
 		assert(d:open())
-		step(p, house, -dir, { d }) -- The old facing still determines the hit.
+		step(p, house, dir, { d }) -- A turn counts at once.
 		local hit = math.abs(height) < 6
 		assert(p:thrown_dir() == (hit and -dir or 0))
-		assert(p:wx() == (hit and x or x - dir))
+		assert(p:wx() == (hit and x or x + dir))
 		check_rumble(p, hit)
 	end
 
-	-- A deferred contact wins over another door that could hit immediately.
-	local p, house = player(x, dir)
-	local first, second = door(dir < 0), door(dir < 0)
-	assert(first:open() and second:open())
-	first.progress_ = 1
-	step(p, house, dir, { first, second })
-	assert(p:is_on_floor() and p:wx() == x + dir and p.opening_knock_dir_ == -dir)
-	check_rumble(p, false)
-	step(p, house, -dir)
-	assert(p:thrown_dir() == -dir and p:wx() == x + dir and p.opening_knock_dir_ == 0)
-	check_rumble(p, true)
-
-	-- The leaf beside the hinge only catches a walker on swing 1.
+	-- Shut, the door touches him at the hinge. The first beat brings the leaf one column out. From
+	-- the second beat he walks under it.
 	for swing = 0, 2 do
-		local m = player(dir < 0 and 102 or 78, dir)
-		first.progress_ = swing
-		assert(m:door_knock_dir({ first }, false) == 0)
-		assert(m.opening_knock_dir_ == (swing == 1 and -dir or 0))
+		for column = 0, 2 do
+			local d = door(dir < 0)
+			assert(d:open())
+			d.progress_ = swing
+			local m = player(x - dir * 8 * column, dir)
+			local hit = swing < 2 and column <= swing
+			assert(m:door_knock_dir({ d }, dir) == (hit and -dir or 0))
+		end
 	end
+
+	-- The press comes before his step: a door that opens towards him throws him from where he was.
+	local p, house = player(x, dir)
+	local d = door(dir < 0)
+	step(p, house, dir, { d })
+	assert(d:open())
+	d:set_mappy_request()
+	assert(p:walker_press_push(d) == -dir)
+	p:knock_after_door_press({ d })
+	assert(p:thrown_dir() == -dir and p:wx() == x)
+	check_rumble(p, true)
 
 	-- Closing contact still sees the previous swing on the beat it closes.
 	for _, opens in ipairs({ -1, 1 }) do
@@ -140,7 +146,7 @@ local function moving(dir)
 		for offset = -1, 2 do
 			local m = player(hinge_x + offset * opens * 8, dir)
 			local touch = offset == 0 or offset == 1
-			assert(m:door_knock_dir({ d }, false) == (touch and -opens or 0))
+			assert(m:door_knock_dir({ d }, dir) == (touch and -opens or 0))
 		end
 	end
 end

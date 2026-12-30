@@ -46,7 +46,7 @@ local function safe_swing(world, door, player, move)
 		player:update(dt, input, world:layout(), row, world:trampolines())
 		if not d:is_opening() and not d:is_closing() then break end
 	end
-	return player:state() ~= "door_knockback" and player.opening_knock_dir_ == 0
+	return player:state() ~= "door_knockback"
 end
 
 -- Model a walker continuing in its current direction through the swing.

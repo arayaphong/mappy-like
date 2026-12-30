@@ -275,6 +275,13 @@ function Door:mappy_swing_frame()
 	return p
 end
 
+-- Mappy moves before the doors, so he still meets the leaf as its last beat left it.
+function Door:mappy_sees_moving()
+	local swing = self:mappy_swing_frame()
+	if swing == 0 then return self.opening_ end
+	return swing ~= 3 or self.closing_
+end
+
 function Door:has_swung_shut() return self.closing_ and self.progress_ < 3.0 - 1e-6 end
 
 function Door:takes_shut_step_now()

@@ -9,7 +9,7 @@ code makes (docs/behavior-matrix.md). This tool keeps it honest:
     python3 tools/behavior-report.py report            the counters, and build/behaviors/report.csv
     python3 tools/behavior-report.py collect [NAME..]  trace the cases of tests/cases/ on MAME and
                                                        note which task ran each decision
-    python3 tools/behavior-report.py points            list the points of a chapter
+    python3 tools/behavior-report.py points            list the points of the chapters
 
 Nobody writes "tested" by hand: the report adds these columns itself:
 
@@ -54,9 +54,10 @@ SCENES = ROOT / "tests/cat-behaviors.yaml"
 SCENE_TEST = "tests/defold_cat_behaviors_check.lua"
 NONE = "ไม่มี"
 SAME = "ไม่เปลี่ยน"
-OBJECT_NAMES = {"goro": "โกโร่", "meowky": "เหมียวกี้"}
-# Tasks that run an object's code: brain, movement and drawing, the 1000 sign.
-TASK_ENTRIES = {"goro": (0xC395, 0xC57B, 0xC5DB), "meowky": (0xC1E1, 0xC328)}
+OBJECT_NAMES = {"goro": "โกโร่", "meowky": "เหมียวกี้", "mappy": "Mappy"}
+CHAPTERS = ("cats", "mappy")
+# Tasks that run an object's code: brain, movement and drawing, the 1000 sign; Mappy's lever and movement.
+TASK_ENTRIES = {"goro": (0xC395, 0xC57B, 0xC5DB), "meowky": (0xC1E1, 0xC328), "mappy": (0xC029, 0xC04B)}
 TASK_TABLE, TASKS = 0xD020, 26
 IRQ, JUMP_TABLES = 0xFF01, (0xE94E,)
 
@@ -323,7 +324,7 @@ def seen_running(cmap, ran, obj, point, facts):
     tasks = [f"{e:04X}" for e in TASK_ENTRIES[obj]]
     if facts["outside"]:
         hits = [v for (task, p), v in ran.items() if p == point]
-        yes = "unsure"
+        yes = "yes" if obj == "mappy" else "unsure"   # there is one Mappy; a cat could be either kind
     elif facts["how"].startswith("#"):
         base = cmap.romap.ins[facts["pc"] - 3]
         entry = table.u16(int(base["operand"][2:], 16) + 2 * int(facts["how"][1:]))
@@ -373,7 +374,11 @@ def load_scenes(rows):
 
 def open_chapter():
     _cov, cmap = code_map()
-    points, scopes = chapter_points(cmap, "cats")
+    points, scopes = {}, {}
+    for name in CHAPTERS:
+        more, scope = chapter_points(cmap, name)
+        points.update(more)
+        scopes.update(scope)
     rows = load_rows()
     return cmap, points, scopes, rows
 
@@ -433,8 +438,8 @@ def cmd_report(_args):
     print("anchors")
     game = {b for b in cmap.branches}
     here = {p["pc"] for p in points.values() if p["how"] in "TF"}
-    print(f"  decisions: {sum(k in have for k in points)}/{len(points)} points of this chapter have a row; "
-          f"{len(here)}/{len(game)} branches of the whole game belong to it")
+    print(f"  decisions: {sum(k in have for k in points)}/{len(points)} points of the chapters have a row; "
+          f"{len(here)}/{len(game)} branches of the whole game belong to them")
     states = yaml.safe_load(STATES.read_text())
     names = {v.get("object") for v in states["variables"]}
     print(f"  objects: {', '.join(sorted({r['object'] for r in rows}))}" + (f" (states.yaml lists {len(names)})" if names else ""))

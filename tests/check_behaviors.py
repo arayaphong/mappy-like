@@ -45,6 +45,8 @@ def main():
     broken("an impossible row needs a reason", "without a reason", "GORO-E576F", kind="impossible", note="")
     broken("a way the kind byte rules out cannot be a behaviour", "not `impossible`", "GORO-E8D4F", kind="behaviour")
 
+    broken("Mappy's rows are checked too: a hidden sound", "the code writes $4048", "MAPPY-F02BF", sound=report.NONE)
+    broken("a way only cats go cannot be Mappy's", "not `impossible`", "MAPPY-E5D6F", kind="behaviour")
     broken("a left out row needs a reason", "without a reason", "GORO-F23AF", note="")
 
     outcomes = report.read_ran(["x C395 C398", "e C395 C398T 12", "j C57B E94E E9B0 40", "e C395 C398T 99", "stats 5 2 0"])

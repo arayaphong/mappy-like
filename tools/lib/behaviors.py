@@ -15,8 +15,6 @@ sound writes in it. A point is `impossible` when the kind byte alone rules it ou
 
 import re
 
-OBJECTS = ("goro", "meowky")
-
 # Struct bytes of an actor (offset from its base) that the display task or the sprite shows.
 DRAW_FIELDS = {0x0A: "tile", 0x0B: "colour", 0x0C: "mirror", 0x19: "sprite slot"}
 
@@ -52,10 +50,29 @@ SCOPES = {
             0xEE11: "sign struct", 0xEE23: "sign struct", 0xEEB9: "sign struct", 0xEECB: "sign struct",
         },
     },
+    # Mappy's task, his lever and button, and the walking and shaft code he shares with the cats.
+    "mappy": {
+        "objects": {"mappy": {"kind": 0x00, "entries": [0xC029, 0xC04B]}},
+        "shared_entries": [0xE4D8, 0xE4DE, 0xE82D],
+        "own_entries": {"mappy": []},
+        "stop": {0xF263},
+        "picture_stores": {
+            **dict.fromkeys((0xC0C4, 0xC0D9, 0xC0DC, 0xC0E1, 0xC0E6), "sprite"),
+            **dict.fromkeys((0xEC14, 0xEC23, 0xEC37, 0xEC45), "trampoline drawn again"),
+        },
+        "other_stores": {
+            0xEF6F: "door request", 0xEFB8: "door request", 0xF02F: "item taken",
+            0xE900: "trampoline wear", 0xEC2B: "trampoline wear",
+            0xE9C9: "bounce owner", 0xE9CD: "bounce phase", 0xEA02: "bounce owner",
+            0xEA19: "bounce phase", 0xEA1D: "bounce owner",
+            0xF21C: "trap floor marks", 0xF21F: "trap floor opens", 0xF221: "trap floor marks",
+            0xF228: "trap floor marks", 0xF231: "trap floor marks",
+        },
+    },
 }
 
-# Routines of other objects that change a cat: every decision in these ranges is in the chapter too,
-# told apart by the cat found there. `calls` False: helpers they call belong to their own chapter.
+# Routines of other objects that change an actor: every decision in these ranges is in the chapter
+# too, told apart by the actor found there. `calls` False: helpers they call belong to their own chapter.
 OUTSIDE = {
     "cats": [
         (0xC8B2, 0xC8F2, "microwave hits a cat"),
@@ -63,6 +80,9 @@ OUTSIDE = {
         (0xADAE, 0xADD5, "round clear parks the cats"),
         (0xAE47, 0xAE66, "Mappy caught parks the cats"),
         (0xACC9, 0xAD21, "hurry-up adds cats and speed"),
+    ],
+    "mappy": [
+        (0xAE6F, 0xAEC3, "Mappy caught waits and spins"),
     ],
 }
 

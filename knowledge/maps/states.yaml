@@ -1526,7 +1526,7 @@ variables:
       - from: "any"
         to: "$FF"
         when: "The demo script ends ($A8F7): the screen cleared and the view at $FF (draw rule flow.demo_script)"
-        defold: "DemoScript"
+        defold: "none: D086 replaced the script with DemoControls"
         writer_pcs: ["$A8FF"]
         decided_at: []
         confidence: verified
@@ -6054,7 +6054,7 @@ variables:
       - from: "any"
         to: "the script input ($08, $02 or 0)"
         when: "Demo script: an input with bit 0 clear goes to the lever for its frame count (draw rule flow.demo_script)"
-        defold: "DemoScript"
+        defold: "none: D086 replaced the script with DemoControls"
         writer_pcs: ["$A833"]
         decided_at: []
         confidence: verified
@@ -6100,7 +6100,7 @@ variables:
       - from: "any"
         to: "$00"
         when: "Task 2, while the button override is on: the button is handed to the player's button slot and cleared (draw rule flow.demo_script)"
-        defold: "DemoScript"
+        defold: "none: D086 replaced the script with DemoControls"
         writer_pcs: ["$C025"]
         decided_at: []
         confidence: verified
@@ -6118,7 +6118,7 @@ variables:
       - from: "$00"
         to: "$01"
         when: "Demo script: an input with bit 0 set is the button (draw rule flow.demo_script)"
-        defold: "DemoScript"
+        defold: "none: D086 replaced the script with DemoControls"
         writer_pcs: ["$A838"]
         decided_at: []
         confidence: verified
@@ -7906,9 +7906,9 @@ draw_rules:
     confidence: verified
     evidence: ["$A81A-$A8FF", "$C013-$C025", "idle 3767-5186 ($A833), 4611 ($A838), 5534 ($A8FF)", "pixel-identical in historical captures from 3641 to 6311 with the master's cat picks (tests/masters/idle.cat-choices)"]
     defold:
-      object: DemoScript
+      object: DemoControls
       property: null
-      note: "Loaded from assets/data/demo_play_inputs.tsv (tools/asset-rip.py); PlayScene feeds it to MansionWorld as the lever and button after kDemoScriptDelaySec, the same path as the keyboard in a game"
+      note: "Not a script (D086): the demo picks a mansion at random and DemoControls chooses the lever and button each step from what Mappy sees; PlayScene feeds them to MansionWorld by the same path as the keyboard in a game"
     params: []
 
   - id: flow.demo_caught

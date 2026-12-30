@@ -1,0 +1,80 @@
+# Cat scenes for the behaviour matrix (docs/behavior-matrix.md). tools/cat-behaviors.py measure runs
+# them in the original; tests/defold_cat_behaviors_check.lua plays the same scenes in our game.
+#   rows      outcomes of knowledge/maps/behaviors.csv that the original must take in the scene
+#   cats      where each cat starts, in the original's coordinates (ours are +1, +16). waits: the
+#             cat has met an obstacle; heads: the way Goro was going; climbs: he goes up;
+#             mind: false for a cat that takes no decisions
+#   events    {step: [[press|open, hinge x, floor y], [hole, x, y], [tear, x, y], [bell, x, y],
+#             [throw_mappy, side], [aim, side], [aim_floor, y], [clear]]}
+#   lead      steps the house runs before the cats appear, for events with a negative step
+#   known_difference   our game differs here; the test then asks for the difference, so the field
+#             must go when the game is put right. These rows do not count as tested.
+- {name: wall-left-goro, rows: [GORO-E576T], round: 12, steps: 40, cats: [{kind: goro, x: 20, y: 128, do: left}]}
+- {name: wall-right-goro, rows: [GORO-E6DCT], round: 12, steps: 40, cats: [{kind: goro, x: 420, y: 128, do: right}]}
+- {name: wall-left-meowky, rows: [MEOWKY-E576T], round: 12, steps: 40, cats: [{kind: meowky, x: 20, y: 128, do: left}]}
+- {name: wall-right-meowky, rows: [MEOWKY-E6DCT], round: 12, steps: 40, cats: [{kind: meowky, x: 420, y: 128, do: right}]}
+- {name: attic-right-goro, rows: [GORO-E6CBT], round: 5, steps: 60, cats: [{kind: goro, x: 240, y: 32, do: right}]}
+- {name: attic-right-meowky, rows: [MEOWKY-E6CBT], round: 5, steps: 60, cats: [{kind: meowky, x: 240, y: 32, do: right}]}
+- {name: attic-left-meowky, rows: [MEOWKY-E567T], round: 5, steps: 60, cats: [{kind: meowky, x: 190, y: 32, do: left}]}
+- {name: attic-stand-meowky, rows: [MEOWKY-E507T, MEOWKY-E52BT], round: 5, steps: 60, cats: [{kind: meowky, x: 220, y: 32, do: stand, waits: true}]}
+- {name: ledge-right-goro, rows: [GORO-E79DT], round: 2, steps: 60, cats: [{kind: goro, x: 262, y: 224, do: right}]}
+- {name: ledge-right-goro-r5, rows: [GORO-E79DT], round: 5, steps: 60, cats: [{kind: goro, x: 180, y: 224, do: right}]}
+- {name: power-door-right-goro, rows: [GORO-E6FBT], round: 12, steps: 60, cats: [{kind: goro, x: 140, y: 128, do: right}]}
+- {name: door-shuts-ahead-goro, rows: [GORO-E71CF, GORO-EC59F], round: 2, steps: 330, cats: [{kind: goro, x: 40, y: 160, do: right}], events: {1: [[open, 80, 160]], 20: [[press, 80, 160]]}, known_difference: "A knock that ends on the edge of a shaft: the original stands out the stun and hops in. Ours skips the stun and hops at once."}
+- {name: door-shuts-behind-goro, rows: [GORO-EC59F], round: 2, steps: 90, cats: [{kind: goro, x: 345, y: 160, do: left}], events: {1: [[open, 312, 160]], 18: [[press, 312, 160]]}}
+- {name: door-shuts-behind-goro-long, rows: [GORO-EC59F], round: 2, steps: 130, cats: [{kind: goro, x: 345, y: 160, do: left}], events: {1: [[open, 312, 160]], 18: [[press, 312, 160]]}, known_difference: "Goro knocked from behind goes on the way he was heading after the next rise. Ours turns him back."}
+- {name: two-doors-goro, rows: [GORO-ECC7T], round: 2, steps: 60, cats: [{kind: goro, x: 100, y: 160, do: left}], events: {9: [[press, 224, 224]]}}
+- {name: mappy-asks-first-meowky, rows: [MEOWKY-F002F], round: 2, steps: 60, cats: [{kind: meowky, x: 195, y: 128, do: right}], events: {15: [[press, 224, 128]]}, known_difference: "Mappy presses a door just as a cat pushes it: the original takes it as his, so the cat it knocks scores 50. Ours gives the door to the cat, no points."}
+- {name: stand-door-left-left-meowky, rows: [MEOWKY-E544T], round: 12, lead: 60, steps: 40, cats: [{kind: meowky, x: 172, y: 128, do: stand, faces: left, waits: true}], events: {-55: [[press, 168, 128]], -5: [[press, 168, 128]]}}
+- {name: stand-door-left-right-meowky, rows: [MEOWKY-E54BF], round: 12, lead: 60, steps: 40, cats: [{kind: meowky, x: 146, y: 128, do: stand, faces: right, waits: true}], events: {-55: [[press, 168, 128]], -5: [[press, 168, 128]]}, known_difference: "A door that shuts on a standing cat knocks it. Ours knocks only walking cats."}
+- {name: stand-door-right-right-meowky, rows: [MEOWKY-E54BT, MEOWKY-E514T], round: 12, lead: 60, steps: 40, cats: [{kind: meowky, x: 156, y: 224, do: stand, faces: right, waits: true}], events: {-55: [[press, 168, 224]], -5: [[press, 168, 224]]}}
+- {name: stand-door-left-left-goro, rows: [GORO-E544T], round: 12, lead: 60, steps: 40, cats: [{kind: goro, x: 172, y: 128, do: stand, faces: left}], events: {-55: [[press, 168, 128]], -5: [[press, 168, 128]]}}
+- {name: stand-door-left-right-goro, rows: [GORO-E54BF], round: 12, lead: 60, steps: 40, cats: [{kind: goro, x: 146, y: 128, do: stand, faces: right}], events: {-55: [[press, 168, 128]], -5: [[press, 168, 128]]}, known_difference: "A door that shuts on a standing cat knocks it. Ours knocks only walking cats."}
+- {name: stand-door-right-right-goro, rows: [GORO-E54BT], round: 12, lead: 60, steps: 40, cats: [{kind: goro, x: 156, y: 224, do: stand, faces: right}], events: {-55: [[press, 168, 224]], -5: [[press, 168, 224]]}}
+- {name: stand-used-door-meowky, rows: [MEOWKY-E544F, MEOWKY-E524F, MEOWKY-E514T], round: 12, lead: 200, steps: 80, cats: [{kind: meowky, x: 300, y: 96, do: stand, waits: true}], events: {-198: [[press, 280, 96]], 10: [[press, 280, 96]], 60: [[press, 280, 96]]}, known_difference: "A door that shuts on a standing cat knocks it. Ours knocks only walking cats."}
+- {name: wave-takes-standing-goro, rows: [GORO-C60CT], round: 12, steps: 130, cats: [{kind: goro, x: 320, y: 64, do: left}], events: {1: [[hole, 304, 64]], 50: [[press, 280, 96]]}, known_difference: "The wave carries cats at its own speed, which grows with the round. Ours always carries them at 1.25 pixels a step."}
+- {name: wave-takes-standing-meowky, rows: [MEOWKY-E524F, MEOWKY-E520T], round: 12, steps: 80, cats: [{kind: meowky, x: 300, y: 96, do: stand, waits: true}], events: {5: [[press, 280, 96]]}, known_difference: "The wave carries cats at its own speed, which grows with the round. Ours always carries them at 1.25 pixels a step."}
+- {name: thrown-mappy-left-goro, rows: [GORO-C4D0T, GORO-EC96T, GORO-ECBAT], round: 2, steps: 60, mappy: [250, 160], cats: [{kind: goro, x: 230, y: 160, do: right}], events: {1: [[throw_mappy, -1]]}}
+- {name: thrown-mappy-right-goro, rows: [GORO-C4D4F, GORO-EC96T, GORO-ECBAT], round: 2, steps: 60, mappy: [215, 160], cats: [{kind: goro, x: 235, y: 160, do: left}], events: {1: [[throw_mappy, 1]]}}
+- {name: knock-left-ledge-goro, rows: [GORO-ECE6T], round: 2, steps: 60, cats: [{kind: goro, x: 180, y: 160, do: knock-left}]}
+- {name: knock-left-ledge-top-goro, rows: [GORO-ECE6T], round: 2, steps: 60, cats: [{kind: goro, x: 180, y: 64, do: knock-left}]}
+- {name: knock-left-ledge-bottom-goro, rows: [GORO-ECEET], round: 2, steps: 60, cats: [{kind: goro, x: 180, y: 224, do: knock-left}]}
+- {name: knock-left-ledge-goro-r12, rows: [GORO-ECEET], round: 12, steps: 60, cats: [{kind: goro, x: 130, y: 192, do: knock-left}]}
+- {name: knock-right-edge-goro, rows: [GORO-ECFBT], round: 2, steps: 260, cats: [{kind: goro, x: 255, y: 224, do: knock-right}], known_difference: "A knock that ends on the edge of a shaft: the original stands out the stun and hops in. Ours walks on across the shaft."}
+- {name: knock-right-edge-meowky, rows: [], round: 2, steps: 330, cats: [{kind: meowky, x: 255, y: 224, do: knock-right}], known_difference: "A knock that ends on the edge of a shaft: the original stands out the stun and hops in. Ours walks on across the shaft."}
+- {name: knock-over-hole-goro, rows: [], round: 12, steps: 100, cats: [{kind: goro, x: 330, y: 64, do: knock-left}], events: {1: [[hole, 304, 64]]}}
+- {name: knock-over-trap-meowky, rows: [], round: 12, steps: 100, cats: [{kind: meowky, x: 330, y: 64, do: knock-left}]}
+- {name: falls-out-goro, rows: [GORO-E853F, GORO-E915T], round: 2, steps: 420, cats: [{kind: goro, x: 148, y: 200, do: fall}], events: {1: [[tear, 148, 224]]}, known_difference: "Goro resting after the chimney sits 1.5 pixels lower in the original until he gets up."}
+- {name: falls-out-meowky, rows: [MEOWKY-E853F], round: 2, steps: 150, cats: [{kind: meowky, x: 148, y: 200, do: fall}], events: {1: [[tear, 148, 224]]}}
+- {name: falls-out-goro-start, rows: [GORO-E853F], round: 2, steps: 40, cats: [{kind: goro, x: 148, y: 200, do: fall}], events: {1: [[tear, 148, 224]]}}
+- {name: torn-in-dip-goro, rows: [GORO-E9C4F], round: 2, steps: 34, cats: [{kind: goro, x: 148, y: 214, do: fall}], events: {7: [[tear, 148, 224]]}}
+- {name: torn-in-dip-meowky, rows: [MEOWKY-E9C4F], round: 2, steps: 60, cats: [{kind: meowky, x: 148, y: 214, do: fall}], events: {7: [[tear, 148, 224]]}}
+- {name: two-on-trampoline-same-step, rows: [GORO-E9AET], round: 2, steps: 45, cats: [{kind: goro, x: 148, y: 211.9375, do: fall}, {kind: meowky, x: 149, y: 214, do: fall}]}
+- {name: two-on-trampoline-next-step, rows: [GORO-E99ET], round: 2, steps: 45, cats: [{kind: goro, x: 148, y: 209.875, do: fall}, {kind: meowky, x: 149, y: 214, do: fall}]}
+- {name: two-on-trampoline-4, rows: [GORO-E94E-4], round: 2, steps: 45, cats: [{kind: goro, x: 148, y: 201.625, do: fall}, {kind: meowky, x: 149, y: 214, do: fall}]}
+- {name: rise-under-roof-goro, rows: [GORO-EA33T], round: 8, steps: 330, cats: [{kind: goro, x: 400, y: 64, do: right, climbs: true}]}
+- {name: bottom-exit-down-goro, rows: [GORO-C523F], round: 2, steps: 250, cats: [{kind: goro, x: 12, y: 230, do: rise, heads: left}], events: {1: [[aim_floor, 224]]}}
+- {name: between-floors-goro, rows: [GORO-EB1FF], round: 2, steps: 80, cats: [{kind: goro, x: 148, y: 150, do: rise}], events: {1: [[aim_floor, 92]]}}
+- {name: attic-edge-left-goro, rows: [GORO-EBDET, GORO-EA33T], round: 8, steps: 330, cats: [{kind: goro, x: 12, y: 60, do: rise, heads: left, climbs: true}], events: {1: [[aim_floor, 32]]}, known_difference: "From an outer shaft towards the outer wall in the attic: the original goes out to the wall and turns there. Ours turns after five pixels."}
+- {name: attic-edge-right-goro, rows: [GORO-EBE4T, GORO-EA33T], round: 8, steps: 330, cats: [{kind: goro, x: 428, y: 60, do: rise, heads: right, climbs: true}], events: {1: [[aim_floor, 32]]}, known_difference: "From an outer shaft towards the outer wall in the attic: the original goes out to the wall and turns there. Ours turns after five pixels."}
+- {name: attic-edge-left-meowky, rows: [MEOWKY-EBDET, MEOWKY-EB4FT, MEOWKY-EA4CT], round: 5, steps: 80, mappy: [12, 32], cats: [{kind: meowky, x: 13, y: 60, do: rise}], known_difference: "From an outer shaft towards the outer wall in the attic: the original goes out to the wall and turns there. Ours turns after five pixels."}
+- {name: attic-edge-right-meowky, rows: [MEOWKY-EBE4T, MEOWKY-EB4FT, MEOWKY-EA4CT], round: 5, steps: 80, mappy: [430, 32], cats: [{kind: meowky, x: 428, y: 60, do: rise}], known_difference: "From an outer shaft towards the outer wall in the attic: the original goes out to the wall and turns there. Ours turns after five pixels."}
+- {name: over-attic-goro, rows: [GORO-EB03F], round: 8, steps: 80, cats: [{kind: goro, x: 12, y: 80, do: rise}], events: {1: [[aim_floor, 26]]}, known_difference: "A cat that aims for an exit above the attic floor: the original hops there and falls back. Ours bounces off the ceiling."}
+- {name: hole-right-goro, rows: [GORO-E7D6F], round: 12, steps: 200, cats: [{kind: goro, x: 285, y: 64, do: right}], events: {1: [[hole, 304, 64]]}}
+- {name: hole-right-meowky, rows: [MEOWKY-E7D6F], round: 12, steps: 230, cats: [{kind: meowky, x: 285, y: 64, do: right}], events: {1: [[hole, 304, 64]]}}
+- {name: hole-right-meowky-wakes, rows: [MEOWKY-EEFDT], round: 12, steps: 330, cats: [{kind: meowky, x: 285, y: 64, do: right}], events: {1: [[hole, 304, 64]]}, known_difference: "After the stun of a trap landing ours walks one step earlier than the original."}
+- {name: hole-left-low-meowky, rows: [MEOWKY-EEC1F], round: 12, steps: 240, cats: [{kind: meowky, x: 80, y: 160, do: left}], events: {1: [[hole, 48, 160]]}}
+- {name: hole-after-knock-meowky, rows: [MEOWKY-E4EAT, MEOWKY-E52BT], round: 12, steps: 400, cats: [{kind: meowky, x: 330, y: 64, do: left, waits: true}], events: {1: [[hole, 304, 64]]}, known_difference: "A Meowky knocked by a door that then drops through a trap floor: the original's stands still for good after the stun. Ours walks on."}
+- {name: hole-opens-late-goro, rows: [GORO-E8C3T], round: 12, steps: 60, cats: [{kind: goro, x: 299.5, y: 64, do: left}], events: {4: [[hole, 304, 64]]}}
+- {name: hole-opens-late-meowky, rows: [MEOWKY-E8C3T], round: 12, steps: 60, cats: [{kind: meowky, x: 299, y: 64, do: left}], events: {4: [[hole, 304, 64]]}}
+- {name: bell-right-goro, rows: [GORO-EDDEF, GORO-EE31F, GORO-EE31T, GORO-EE50F, GORO-EE19T], round: 8, steps: 215, cats: [{kind: goro, x: 428, y: 100, do: rise}], events: {1: [[bell, 427, 40]]}}
+- {name: bell-right-goro-wakes, rows: [GORO-EE50T], round: 8, steps: 260, cats: [{kind: goro, x: 428, y: 100, do: rise}], events: {1: [[bell, 427, 40]]}, known_difference: "After a bell in a shaft the original falls from where the bell pushed the cat. Ours starts from the middle of the shaft, one step later."}
+- {name: bell-left-goro, rows: [GORO-EE19F], round: 8, steps: 260, cats: [{kind: goro, x: 12, y: 64, do: fall}], events: {1: [[bell, 11, 32]]}, known_difference: "The original compares whole pixels when a bell lands on a cat, ours compares fractions, so the bell takes the cat a step later or misses."}
+- {name: bell-left-meowky, rows: [MEOWKY-EE19F, MEOWKY-EE50T], round: 8, steps: 300, cats: [{kind: meowky, x: 12, y: 64, do: fall}], events: {1: [[bell, 11, 32]]}, known_difference: "The original compares whole pixels when a bell lands on a cat, ours compares fractions, so the bell takes the cat a step later or misses."}
+- {name: bell-edge-goro, rows: [GORO-EE50T], round: 8, steps: 300, cats: [{kind: goro, x: 30, y: 192, do: left}], events: {1: [[bell, 11, 180]]}, known_difference: "The original compares whole pixels when a bell lands on a cat, ours compares fractions, so the bell takes the cat a step later or misses."}
+- {name: bell-edge-meowky, rows: [MEOWKY-EE50T], round: 8, steps: 300, cats: [{kind: meowky, x: 30, y: 192, do: left}], events: {1: [[bell, 11, 180]]}, known_difference: "The original compares whole pixels when a bell lands on a cat, ours compares fractions, so the bell takes the cat a step later or misses."}
+- {name: over-attic-meowky, rows: [MEOWKY-EB03F], round: 8, steps: 60, cats: [{kind: meowky, x: 12, y: 40, do: rise, mind: false}], events: {7: [[aim, 1]]}, known_difference: "A cat that aims for an exit above the attic floor: the original hops there and falls back. Ours bounces off the ceiling."}
+- {name: door-opens-right-goro, rows: [GORO-E71CT], round: 5, steps: 70, cats: [{kind: goro, x: 85, y: 64, do: right}]}
+- {name: stand-used-door-goro, rows: [GORO-E524F, GORO-E544F], round: 12, lead: 200, steps: 150, cats: [{kind: goro, x: 306, y: 64, do: left}], events: {-198: [[press, 280, 96]], 1: [[hole, 304, 64]], 40: [[press, 280, 96]], 90: [[press, 280, 96]]}, known_difference: "A door that shuts on a standing cat knocks it. Ours knocks only walking cats."}
+- {name: round-clear-parks-cats, rows: [MEOWKY-ADCAT], round: 2, steps: 90, cats: [{kind: meowky, x: 260, y: 160, do: left}, {kind: meowky, x: 335, y: 64, do: right}], events: {3: [[press, 368, 64]], 30: [[clear]]}}
+- {name: stands-by-closed-door-meowky, rows: [MEOWKY-E520T], round: 12, steps: 60, cats: [{kind: meowky, x: 306, y: 96, do: stand, waits: true}]}

@@ -7,6 +7,7 @@ The matrix must pass, and the checker must notice each way a row can go wrong.
 """
 
 import importlib.util
+import subprocess
 import sys
 from pathlib import Path
 
@@ -44,12 +45,23 @@ def main():
     broken("an impossible row needs a reason", "without a reason", "GORO-E576F", kind="impossible", note="")
     broken("a way the kind byte rules out cannot be a behaviour", "not `impossible`", "GORO-E8D4F", kind="behaviour")
 
+    broken("a left out row needs a reason", "without a reason", "GORO-F23AF", note="")
+
     outcomes = report.read_ran(["x C395 C398", "e C395 C398T 12", "j C57B E94E E9B0 40", "e C395 C398T 99", "stats 5 2 0"])
     check(outcomes == ({("C395", "C398")}, {("C395", "C398T"): 12, ("C57B", "E94E>E9B0"): 40}, [5, 2, 0]),
           "trace lines are read, the first frame kept")
     _ran, shifted, _stats = report.read_ran(["e A B 415", "stats 1 10 0", "e A C 901", "stats 1 5 0"], [(410, 429), (900, 904)])
     check(shifted == {("A", "B"): 424, ("A", "C"): 900}, "frames without an interrupt at the start of a segment are added back")
     check(report.load_tests(rows) is not None, "tests/behaviors.yaml names only rows and files that exist")
+    tests, differs, taken = report.load_scenes(rows)
+    check(set(tests) | set(differs) == taken, "the cat scenes name only rows that can happen")
+    try:
+        report.load_scenes([dict(r, kind="impossible") if r["id"] == "GORO-E576T" else r for r in rows])
+        check(False, "a scene for an impossible row is noticed")
+    except report.BehaviorError as e:
+        check("GORO-E576T" in str(e), "a scene for an impossible row is noticed")
+    run = subprocess.run([sys.executable, str(ROOT / "tools/cat-behaviors.py"), "check"], text=True, capture_output=True)
+    check(run.returncode == 0, "the measured cat tracks belong to the scenes " + run.stdout.strip())
     print(f"{len(failures)} failures")
     return 1 if failures else 0
 

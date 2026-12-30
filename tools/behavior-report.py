@@ -49,7 +49,9 @@ BUILD = ROOT / "build" / "behaviors"
 READER = ROOT / "tools" / "lib" / "actor-trace.lua"
 
 COLUMNS = ["id", "object", "state", "input", "condition", "point", "next", "picture", "sound", "kind", "note"]
-KINDS = {"behaviour", "mechanism", "impossible"}
+KINDS = {"behaviour", "mechanism", "impossible", "left_out"}
+SCENES = ROOT / "tests/cat-behaviors.yaml"
+SCENE_TEST = "tests/defold_cat_behaviors_check.lua"
 NONE = "ไม่มี"
 SAME = "ไม่เปลี่ยน"
 OBJECT_NAMES = {"goro": "โกโร่", "meowky": "เหมียวกี้"}
@@ -283,6 +285,8 @@ def check_rows(rows, points, scopes):
             if not r["note"]:
                 errors.append(f"{where}: impossible without a reason")
             continue
+        if r["kind"] == "left_out" and not r["note"]:
+            errors.append(f"{where}: left out of our game without a reason")
         if not facts["possible"]:
             errors.append(f"{where}: the kind byte rules this out, but the row is not `impossible`")
         for what, empty in (("picture", SAME), ("sound", NONE)):
@@ -336,7 +340,8 @@ def seen_running(cmap, ran, obj, point, facts):
 
 
 def load_tests(rows):
-    """{row id: test} from tests/behaviors.yaml; a name that is not a row or a file is an error."""
+    """{row id: test} from tests/behaviors.yaml; a name that is not a row or a file is an error.
+    The cat scenes name their own rows (load_scenes)."""
     if not TESTS.exists():
         return {}
     out, ids = {}, {r["id"] for r in rows}
@@ -348,6 +353,22 @@ def load_tests(rows):
                 raise BehaviorError(f"{TESTS.name}: {name} is not a row")
             out[name] = test
     return out
+
+
+def load_scenes(rows):
+    """({row id: test}, {row id: difference}, row ids the original took) from the measured cat scenes.
+    A scene where our game is known to differ proves the row for the original, not for our game."""
+    tests, differs, taken, ids = {}, {}, set(), {r["id"] for r in rows if r["kind"] not in ("impossible", "left_out")}
+    for scene in yaml.safe_load(SCENES.read_text()):
+        for name in scene["rows"]:
+            if name not in ids:
+                raise BehaviorError(f"{SCENES.name}: {scene['name']}: {name} is not a row that can happen")
+            taken.add(name)
+            if scene.get("known_difference"):
+                differs.setdefault(name, scene["known_difference"])
+            else:
+                tests.setdefault(name, f"{SCENE_TEST}::{scene['name']}")
+    return tests, differs, taken
 
 
 def open_chapter():
@@ -386,6 +407,8 @@ def cmd_report(_args):
     cmap, points, scopes, rows = open_chapter()
     errors = check_rows(rows, points, scopes)
     ran, tests = load_ran(), load_tests(rows)
+    scene_tests, differs, taken = load_scenes(rows)
+    tests = {**scene_tests, **tests}
     if not ran:
         raise BehaviorError("no tests/cases/behaviors.cov: run behavior-report.py collect")
     objects = {v: k for k, v in OBJECT_NAMES.items()}
@@ -396,10 +419,13 @@ def cmd_report(_args):
         got, where = seen_running(cmap, ran, *key, points[key]) if key in points else ("no", "")
         if r["kind"] == "impossible":
             got, where = "", ""
-        table.append(dict(r, original_ran=got, seen_in=where, our_test=tests.get(r["id"], "")))
+        elif got == "no" and r["id"] in taken:
+            got = "scene"
+        table.append(dict(r, original_ran=got, seen_in=where, our_test=tests.get(r["id"], ""),
+                          difference=differs.get(r["id"], "")))
     out = BUILD / "report.csv"
     with open(out, "w", encoding="utf-8-sig", newline="") as f:
-        w = csv.DictWriter(f, COLUMNS + ["original_ran", "seen_in", "our_test"], lineterminator="\n")
+        w = csv.DictWriter(f, COLUMNS + ["original_ran", "seen_in", "our_test", "difference"], lineterminator="\n")
         w.writeheader()
         w.writerows(table)
 
@@ -430,9 +456,11 @@ def cmd_report(_args):
         for kind in ("behaviour", "mechanism"):
             mine = [r for r in table if r["object"] == obj and r["kind"] == kind]
             c = Counter(r["original_ran"] for r in mine)
-            print(f"  {obj} {kind}: {len(mine)}; original ran {c['yes']}, unsure {c['unsure']}, not seen {c['no']}; "
-                  f"our tests {sum(bool(r['our_test']) for r in mine)}")
-        print(f"  {obj} impossible: {sum(r['object'] == obj and r['kind'] == 'impossible' for r in table)}")
+            print(f"  {obj} {kind}: {len(mine)}; original ran {c['yes']}, only in a scene {c['scene']}, unsure {c['unsure']}, not seen {c['no']}; "
+                  f"our tests {sum(bool(r['our_test']) for r in mine)}, "
+                  f"known to differ {sum(bool(r['difference']) for r in mine)}")
+        for kind in ("impossible", "left_out"):
+            print(f"  {obj} {kind}: {sum(r['object'] == obj and r['kind'] == kind for r in table)}")
     print(f"errors: {len(errors)}" + (" (behavior-report.py check)" if errors else ""))
     print(out.relative_to(ROOT))
     return 1 if errors else 0

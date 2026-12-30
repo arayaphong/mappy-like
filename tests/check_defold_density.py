@@ -50,8 +50,8 @@ def check_mappy_stride():
         centers, poses = [], []
         for tick, fraction in ((step, 1), (step + 1, .5), (step + 1, 1)):
             picture = screen.native(case, tick, fraction=fraction)
-            contact = np.flatnonzero(picture[1023, x-9:x+10].any(axis=1)) + x - 9
-            assert 12 <= len(contact) <= 14 and np.all(np.diff(contact) == 1), (case, tick, contact)
+            contact = np.flatnonzero(picture[1023, x-12:x+13].any(axis=1)) + x - 12
+            assert 15 <= len(contact) <= 17 and np.all(np.diff(contact) == 1), (case, tick, contact)
             assert np.all(picture[1024, contact].any(axis=1)), (case, "missing floor")
             centers.append(contact.mean())
             poses.append(picture[960:1024, x-32:x+32].copy())

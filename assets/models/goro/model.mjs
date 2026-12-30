@@ -147,10 +147,12 @@ export function model({defold=false}={}){
     const leg=joint('Leg'+s,body,2.41*s,2.58,0)
     oval(leg,red,[s*3.44,2.58,0],[1.87,1.14,1.31],{shade:.30})
     const foot=joint('Foot'+s,body,s*4.64,2.58,0)
-    oval(foot,pink,[s*4.64,2.58,0],[1.34,1.46,1.01],{power:.84,cols:24,rows:14})
-    oval(foot,0xe62b43,[s*4.64,2.31,.93],[.78,.73,.16],{power:.83})
+    // Oversized feet keep each step readable at game size. They grow away
+    // from the pads, so the sole stays where the motion plants it.
+    oval(foot,pink,[s*4.64,2.58,-.27],[1.74,1.92,1.28],{power:.84,cols:24,rows:14})
+    oval(foot,0xe62b43,[s*4.64,2.22,.93],[1.02,.96,.16],{power:.83})
     for(const i of [-1,0,1])
-      oval(foot,0xe43852,[s*4.64+i*.55,3.30-.12*abs(i),.91-.016*abs(i)],[.208,.212,.119],tiny)
+      oval(foot,0xe43852,[s*4.64+i*.72,3.53-.16*abs(i),.91-.016*abs(i)],[.275,.28,.119],tiny)
   }
   tail(tools,body)
   sculptSign(tools,root,defold)

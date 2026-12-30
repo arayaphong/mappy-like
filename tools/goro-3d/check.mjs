@@ -61,10 +61,10 @@ function checkSidestep(action, ticks){
       assert(Math.min(...rightPaw.map(worldY))>Math.max(...tail.map(worldY))+.1,
         'G02 paw touches tail at '+t)
     }
-    assert(width>3 && width<8,'G02 stride width at '+t)
+    assert(width>3 && width<8.5,'G02 stride width at '+t)
     for(const name of ['Body','Head'])
       assert(bone(name).getWorldDirection(vec()).z>1-eps,'G02 facing at '+t)
-    if(beat===0 || beat===5.75) assert(width<3.5,'G02 closed stance at '+t)
+    if(beat===0 || beat===5.75) assert(width<3.6,'G02 closed stance at '+t)
     if(beat===2.75) assert(width>7,'G02 open stance at '+t)
     for(const [side,foot] of [[-1,left],[1,right]]){
       const hand=bone('Hand'+side)

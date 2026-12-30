@@ -44,14 +44,14 @@ function sidestep(b,t,n) {
     const v=u-.75*skew
     const advance=v*v*(3-2*v)
     const lift=sin(PI*(u+.27*skew))**2
-    const reachX=1.56+s*(stride*(phase-advance)-body.position.x)
+    const reachX=1.77+s*(stride*(phase-advance)-body.position.x)
     // Roll the sole towards the viewer while the foot is out at the side.
     // Reverse this timing on the lead foot so neither sole opens under the belly.
     const swing=s<0 ? 1-u : u
     const edge=Math.max(0,Math.min(1,swing/.19,(.85-swing)/.28))
     const open=edge*edge*(3-2*edge)
     const foot=b['Foot'+s]
-    const height=1.09+.85*lift+.90*open
+    const height=1.09+.85*lift+1.15*open
     reach(b['Leg'+s],foot,s,reachX,height-rise,2,2.23)
     foot.rotation.z=-s*.36*open
     foot.rotateX(PI/2*(1-open))
@@ -123,24 +123,24 @@ function pose(b,id,t,n) {
     const step=(x,y,z)=>reach(leg,foot,s,x,y,z,2.23)
     const ear=b['Ear'+s]
     if (sit || sign) {
-      step(2.69,1.68,2.71)
+      step(2.86,2.22,2.86)
       if (sign && s<0) {
         paw(6.90,9.22,1.73)
         hand.rotation.z=.10
       } else {
-        paw(3.51,3.53+.065*breath,2.39)
+        paw(3.66,4.02+.065*breath,2.39)
         hand.rotation.z=.23*s
       }
       ear.rotation.z=s*(.026*breath+.115*max(0,sin(cycle*2))**12)
     } else if (air) {
       paw(6.55,7.46-.99*stride,.71)
       hand.rotation.z=s*.16*stride
-      step(5.08+.43*stride,1.95-.21*stride,.25+s*.63*sway)
+      step(5.24+.43*stride,2.42-.21*stride,.25+s*.63*sway)
       foot.rotation.set(.22,s*.87,-s*.24)
       ear.rotation.z=s*.103*sway
     } else if (leap) {
       paw(6.50,7.69+.41*bounce,.77)
-      step(s<0?4.92:4.44,2.15+.32*bounce,s<0?2.46:-2.02)
+      step(s<0?5.02:4.66,2.62+.32*bounce,s<0?2.46:-2.02)
       // The rear leg extends equally far sideways and back. Face its
       // sole along that diagonal while the lead sole faces the viewer.
       foot.rotation.set(-.12*s,s<0?-.23:3*PI/4,.12*s)
@@ -149,7 +149,7 @@ function pose(b,id,t,n) {
       paw(6.48,7.18+.16*sin(6*cycle),.33)
       // The pads face forward with the chest, away from the viewer.
       hand.rotation.y=PI
-      step(5.67,1.68,.42)
+      step(5.72,2.22,.42)
       foot.rotation.y=s*1.31
       ear.rotation.z=.11*s*sin(5*cycle)
     }

@@ -34,7 +34,7 @@ def check_goro_stride():
         for tick, fraction in ((step, 1), (step + 1, .5), (step + 1, 1)):
             picture = screen.native(case, tick, fraction=fraction)
             contact = np.flatnonzero(picture[floor-1, x-10:x+10].any(axis=1)) + x - 10
-            assert 5 <= len(contact) <= 7 and np.all(np.diff(contact) == 1), (case, tick, contact)
+            assert 7 <= len(contact) <= 9 and np.all(np.diff(contact) == 1), (case, tick, contact)
             assert np.all(picture[floor, contact] == picture[floor, x]), (case, "floor obscured")
             centers.append(contact.mean())
             poses.append(picture[floor-64:floor, x-32:x+16].copy())

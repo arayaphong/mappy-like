@@ -23,8 +23,11 @@ function look(b,yaw,roll=0){
   for(const s of [-1,1]) b['Iris'+s].rotation.y=yaw*.48
 }
 
+// One stride of both legs, in ticks. The 24-tick walk clip holds two.
+export const walkStride=12
+
 function floor(b,t,idle){
-  const cycle=tau*t/(idle?144:8)
+  const cycle=tau*t/(idle?144:walkStride)
   const swing=idle?0:cos(cycle)
   const breath=sin(cycle)
   const bob=idle ? .093*breath : .16*breath**2
@@ -33,7 +36,12 @@ function floor(b,t,idle){
   b.Coat.position.y+=bob*.69
   b.Mouth.scale.y=.8+.1*breath
   b.Cap.rotation.x=.02*breath
-  const baton=reach(b,-1,true,-5.16+.65*swing,5.46+bob-.41*swing,-.73)
+  // Lift the baton clear of each boot as it kicks out in front.
+  const kick=s=>{
+    const u=(t/walkStride+(s<0?0:.5))%1*2-1
+    return idle || u<.5 ? 0 : sin(tau*u)**2
+  }
+  const baton=reach(b,-1,true,-5.16+.65*swing,5.46+bob-.41*swing+1.7*kick(-1)+.9*kick(1),-.73)
   baton.rotation.z=.22-.18*swing
   const near=reach(b,1,true,3.07-1.24*swing,5.02+bob+.72*swing,2.39)
   near.rotation.z=.21+.33*swing
@@ -43,15 +51,18 @@ function floor(b,t,idle){
       b['Eye'+s].scale.y=1-.96*max(0,cos(cycle-4.32))**142
       reach(b,s,false,1.55*s+.48,1.11,s*1.55).rotation.y=-.93
     }else{
-      // At one pixel per tick, a planted boot travels four pixels across
-      // the centred camera before swinging back through its own lane.
-      const phase=(t+(s<0?0:4))%8
-      const u=max(0,(phase-4)/4)
-      const lift=sin(PI*u)
-      const x=phase-2-8*ease(u)+.47
-      const foot=reach(b,s,false,x,1.11+1.75*lift,s*1.65)
+      // At one pixel per tick, a planted boot travels six pixels across
+      // the centred camera. Then the leg swings from the hip: flick up
+      // behind, pass low, and kick out straight in front.
+      const half=walkStride/2
+      const phase=(t+(s<0?0:half))%walkStride
+      const u=max(0,phase/half-1)
+      const wave=sin(tau*u), behind=u<.5
+      const lift=.5*sin(PI*u)+(behind ? 1.9 : 1.8)*wave*wave
+      const x=phase-half/2-walkStride*ease(u)+.47+(behind ? 2.3 : 5.2)*wave*sin(PI*u)
+      const foot=reach(b,s,false,x,1.11+lift,s*(1.65+(behind ? .3*wave*wave : 0)),1.94+.62*wave*wave)
       foot.rotation.y=-1.19
-      foot.rotateX(.41*lift*cos(PI*u))
+      foot.rotateX(behind ? 1.3*wave**3 : -1.3*wave*wave)
     }
   }
 }

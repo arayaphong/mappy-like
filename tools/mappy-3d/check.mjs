@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs'
 import {loadRig} from '../../assets/models/shared/rig.mjs'
 import {vec} from '../../assets/models/shared/sculpture.mjs'
 import {mappySteps,deathBeats} from '../../assets/models/mappy/timing.mjs'
+import {walkStride} from '../../assets/models/mappy/motion.mjs'
 
 const {mappy,stepMs}=JSON.parse(execFileSync('luajit',['tools/acts/sample.lua']))
 const ticks=mappySteps(mappy), {still}=deathBeats(mappy[5])
@@ -94,7 +95,7 @@ for(const [id,clip] of animations.entries()){
     if(id===1){
       for(const s of [-1,1]){
         const foot=get('Boot'+s).getWorldPosition(point)
-        const down=(t+(s<0?0:4))%8<4
+        const down=(t+(s<0?0:walkStride/2))%walkStride<walkStride/2
         assert.equal(foot.y<1.11+eps,down,at+' alternate feet')
         if(!down) planted.delete(s)
         else if(planted.has(s)) close(foot.x-t,planted.get(s),at+' sliding boot')

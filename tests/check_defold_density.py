@@ -46,7 +46,7 @@ def check_goro_stride():
 def check_mappy_stride():
     # D056: follow one planted sole with a stationary camera, including a
     # frame between simulation ticks. The upper body should keep moving.
-    for case, step, x in (("wave-clear", 1001, 704), ("replay-pilot-r8-tramps", 1517, 559)):
+    for case, step, x in (("wave-clear", 1001, 704), ("replay-pilot-r8-tramps", 1517, 571)):
         centers, poses = [], []
         for tick, fraction in ((step, 1), (step + 1, .5), (step + 1, 1)):
             picture = screen.native(case, tick, fraction=fraction)

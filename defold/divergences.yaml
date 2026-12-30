@@ -1702,7 +1702,7 @@ divergences:
     still:
       - demo-3800
       - demo-4201
-    test: tests/defold_cat_behaviors_check.lua
+    test: tests/defold_behavior_scenes_check.lua
     other: >-
       scores-stay ของ D002 เปลี่ยนตั้งแต่จังหวะ 8343 เพราะเดโมมีโกโร่ถูกคลื่นพัด
       เคสอื่นใน tests/intent/ ไม่เปลี่ยน
@@ -1722,7 +1722,7 @@ divergences:
       - defold/mappy/world/mansion_doors.lua
     intent:
       - {case: idle, from_step: 4546}
-    test: tests/defold_cat_behaviors_check.lua
+    test: tests/defold_behavior_scenes_check.lua
     other: >-
       scores-stay ของ D002 เปลี่ยนตั้งแต่จังหวะ 9170 เพราะระฆังในเดโมโดนเหมียวกี้เร็วขึ้น
       เคสอื่นใน tests/intent/ ไม่เปลี่ยน

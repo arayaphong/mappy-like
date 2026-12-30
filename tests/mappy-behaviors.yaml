@@ -1,0 +1,88 @@
+# Mappy scenes for the behaviour matrix (docs/behavior-matrix.md). tools/behavior-scenes.py measure runs
+# them in the original; tests/defold_behavior_scenes_check.lua plays the same scenes in our game. Both
+# compare his place, his state, the view, the points, and what happens to doors, trampolines and traps.
+#   mappy     where he starts, in the original's coordinates (ours are -1, +16). do: stand, left, right,
+#             fall, rise, knock-left or knock-right; faces: his side when he stands;
+#             stick: {step: left|right|none}, held until the next entry; press: the steps he presses
+#             the door button in
+#   events    as in tests/cat-behaviors.yaml, with [wear, x, y, times] for a trampoline used that often
+#   rows, cats, lead, known_difference   as in tests/cat-behaviors.yaml
+# Rows are listed where the scene shows their effect. Pose cadence shows in no place or state, so
+# those rows are not listed. The scenes named mappy-diff-* wait for a decision.
+- {name: mappy-wall-left, rows: [MAPPY-E576T, MAPPY-E5EET, MAPPY-E572T], round: 12, steps: 40, mappy: {x: 20, y: 128, do: left, stick: {1: left}}}
+- {name: mappy-wall-right, rows: [MAPPY-E6DCT, MAPPY-E6D6T], round: 12, steps: 40, mappy: {x: 416, y: 128, do: right, stick: {1: right}}}
+- {name: mappy-walk-turn-items, rows: [MAPPY-C06FT, MAPPY-C08BT, MAPPY-E599F, MAPPY-E612F, MAPPY-F149T, MAPPY-E4EEF, MAPPY-E4EET, MAPPY-E632T, MAPPY-E636F, MAPPY-E60BT, MAPPY-E65FT, MAPPY-E778F, MAPPY-E778T, MAPPY-E799T, MAPPY-F02BF, MAPPY-EF0EF], round: 2, steps: 200, mappy: {x: 320, y: 224, do: right, stick: {1: right, 30: left}}}
+- {name: mappy-walk-items-top, rows: [], round: 2, steps: 60, mappy: {x: 180, y: 160, do: right, stick: {1: right}}}
+- {name: mappy-attic-stand, rows: [MAPPY-E507T, MAPPY-E4EAT], round: 5, steps: 30, mappy: {x: 220, y: 32, do: stand}}
+- {name: mappy-attic-left, rows: [MAPPY-E567T], round: 5, steps: 60, mappy: {x: 190, y: 32, do: left, stick: {1: left}}}
+- {name: mappy-attic-right, rows: [MAPPY-E6CBT], round: 5, steps: 60, mappy: {x: 240, y: 32, do: right, stick: {1: right}}}
+- {name: mappy-hop-left, rows: [MAPPY-E636T, MAPPY-E7FFT, MAPPY-E827T, MAPPY-E92BF, MAPPY-E99EF, MAPPY-E9B6F, MAPPY-E89FF], round: 2, steps: 60, mappy: {x: 170, y: 224, do: left, stick: {1: left}}}
+- {name: mappy-hop-right-upper, rows: [MAPPY-E795T, MAPPY-E7FFF, MAPPY-E8B5T], round: 2, steps: 60, mappy: {x: 126, y: 192, do: right, stick: {1: right}}}
+- {name: mappy-fall, rows: [MAPPY-E94E-0, MAPPY-E9FAT, MAPPY-EA80F], round: 2, steps: 130, mappy: {x: 148, y: 150, do: fall}}
+- {name: mappy-hop-and-bounce-three-times, rows: [MAPPY-EA39T, MAPPY-EA71F, MAPPY-EA71T], round: 2, steps: 500, mappy: {x: 165, y: 224, do: left, stick: {1: left, 12: none}}}
+- {name: mappy-ceiling, rows: [MAPPY-EA39T, MAPPY-EA71F, MAPPY-EA71T], round: 2, steps: 130, mappy: {x: 148, y: 100, do: rise}}
+- {name: mappy-exit-left, rows: [MAPPY-EAACT, MAPPY-EA80T, MAPPY-EAC5T, MAPPY-EB1BT, MAPPY-EB60T, MAPPY-EBFBT, MAPPY-EC29F, MAPPY-F1C4F], round: 2, steps: 80, mappy: {x: 148, y: 224, do: rise, stick: {5: left}}}
+- {name: mappy-exit-right, rows: [MAPPY-EAACF, MAPPY-EB15T, MAPPY-EBE9F], round: 2, steps: 80, mappy: {x: 148, y: 224, do: rise, stick: {5: right}}}
+- {name: mappy-exit-into-wall, rows: [MAPPY-EB5CT, MAPPY-EBC1T, MAPPY-F142T, MAPPY-EB1FF], round: 5, steps: 52, mappy: {x: 428, y: 231, do: rise, stick: {7: right}}}
+- {name: mappy-exit-into-shut-door, rows: [MAPPY-EB58T], round: 5, steps: 67, mappy: {x: 428, y: 231, do: rise, stick: {22: left}}}
+- {name: mappy-wear-heals-on-floor, rows: [], round: 2, steps: 120, mappy: {x: 148, y: 205, do: fall, stick: {20: right}}, events: {1: [[wear, 148, 224, 2]]}}
+- {name: mappy-wear-fourth-landing-tears, rows: [MAPPY-E853T, MAPPY-AE9CF, MAPPY-AE7DT], round: 2, steps: 150, mappy: {x: 148, y: 205, do: fall}, events: {1: [[wear, 148, 224, 3]]}}
+- {name: mappy-wear-tears-on-hop, rows: [], round: 2, steps: 60, mappy: {x: 165, y: 224, do: left, stick: {1: left}}, events: {1: [[wear, 148, 224, 3]]}}
+- {name: mappy-lower-trampoline-catches, rows: [MAPPY-E89FT, MAPPY-EA48T], round: 2, steps: 450, mappy: {x: 12, y: 150, do: fall}, events: {1: [[wear, 12, 160, 3]]}}
+- {name: mappy-torn-stack-of-three, rows: [MAPPY-E89FT, MAPPY-E943F], round: 8, steps: 60, mappy: {x: 220, y: 91, do: fall}, events: {1: [[wear, 220, 96, 3]]}}
+- {name: mappy-torn-stack-lowest, rows: [MAPPY-E8D0T], round: 8, steps: 60, mappy: {x: 220, y: 156, do: fall}, events: {1: [[wear, 220, 160, 3]]}}
+- {name: mappy-rise-under-upper-trampoline, rows: [MAPPY-EA4CF], round: 2, steps: 200, mappy: {x: 12, y: 224, do: rise}}
+- {name: mappy-door-press-right, rows: [MAPPY-E6FFT, MAPPY-E71CT, MAPPY-E75BF, MAPPY-E75BT, MAPPY-E772T], round: 2, steps: 60, mappy: {x: 50, y: 224, do: right, stick: {1: right}, press: [18]}}
+- {name: mappy-door-press-thrown, rows: [MAPPY-C05EF, MAPPY-C05ET, MAPPY-E514T, MAPPY-E52BT, MAPPY-E544F, MAPPY-EC59T, MAPPY-EC8FT, MAPPY-ECF6F, MAPPY-ED01T, MAPPY-EFAET, MAPPY-EFB4F, MAPPY-F167T, MAPPY-F16DT, MAPPY-EF07F], round: 2, steps: 45, mappy: {x: 87, y: 224, do: stand, faces: left, press: [4]}}
+- {name: mappy-door-press-thrown-right-side, rows: [MAPPY-E520T, MAPPY-E54BF, MAPPY-EC64F], round: 2, steps: 45, mappy: {x: 201, y: 128, do: stand, faces: right, press: [4]}}
+- {name: mappy-door-press-standing-left-door, rows: [MAPPY-E524F, MAPPY-E54BT], round: 2, steps: 45, mappy: {x: 66, y: 224, do: stand, faces: right, press: [4]}}
+- {name: mappy-door-power-opens-ahead-left, rows: [MAPPY-E595T, MAPPY-E5B6T], round: 2, steps: 60, mappy: {x: 398, y: 224, do: left, stick: {1: left}, press: [26]}}
+- {name: mappy-door-shuts-while-walking-right, rows: [MAPPY-E6F3T, MAPPY-E710T, MAPPY-E714T, MAPPY-E79DT, MAPPY-EC64T, MAPPY-EF6BF, MAPPY-EF6BT, MAPPY-F16DF], round: 2, lead: 30, steps: 60, mappy: {x: 338, y: 224, do: right, stick: {1: right}, press: [2]}, events: {-28: [[open, 368, 224]]}}
+- {name: mappy-door-shuts-while-walking-left, rows: [MAPPY-E58DT, MAPPY-E5AAT, MAPPY-E5AET, MAPPY-E605T, MAPPY-EC59F, MAPPY-F13CT], round: 2, lead: 30, steps: 60, mappy: {x: 110, y: 224, do: left, stick: {1: left}, press: [10]}, events: {-28: [[open, 80, 224]]}}
+- {name: mappy-door-shuts-ahead-left, rows: [MAPPY-E5B6F], round: 2, lead: 30, steps: 60, mappy: {x: 254, y: 128, do: left, stick: {1: left}, press: [18]}, events: {-28: [[open, 224, 128]]}}
+- {name: mappy-door-shuts-ahead-right, rows: [MAPPY-E71CF], round: 2, lead: 30, steps: 60, mappy: {x: 194, y: 224, do: right, stick: {1: right}, press: [10]}, events: {-28: [[open, 224, 224]]}}
+- {name: mappy-door-shuts-early-ahead-right, rows: [MAPPY-E6FFF], round: 2, lead: 30, steps: 60, mappy: {x: 194, y: 224, do: right, stick: {1: right}, press: [2]}, events: {-28: [[open, 224, 224]]}}
+- {name: mappy-door-at-hinge-left, rows: [MAPPY-E544T], round: 2, steps: 8, mappy: {x: 229, y: 128, do: stand, faces: left, press: [3]}}
+- {name: mappy-door-press-while-moving, rows: [], round: 2, steps: 40, mappy: {x: 200, y: 224, do: stand, faces: right, press: [3, 6, 9, 16, 22]}}
+- {name: mappy-door-none-in-reach-right, rows: [MAPPY-EF32F, MAPPY-EF65T], round: 2, steps: 8, mappy: {x: 216, y: 224, do: stand, faces: right, press: [3]}}
+- {name: mappy-door-none-in-reach-left, rows: [MAPPY-EF86F, MAPPY-EFB4T], round: 2, steps: 8, mappy: {x: 148, y: 64, do: stand, faces: left, press: [3]}}
+- {name: mappy-thrown-to-ledge-right, rows: [MAPPY-ECF2T], round: 2, steps: 50, mappy: {x: 117, y: 192, do: knock-right}}
+- {name: mappy-thrown-to-ledge-left, rows: [MAPPY-ECE6T], round: 2, steps: 50, mappy: {x: 179, y: 192, do: knock-left}}
+- {name: mappy-thrown-off-bottom-left, rows: [MAPPY-ECEET], round: 12, steps: 50, mappy: {x: 251, y: 224, do: knock-left}}
+- {name: mappy-trap-step-back, rows: [MAPPY-E677F, MAPPY-E8C3F, MAPPY-E8C8T, MAPPY-F1EDT, MAPPY-F1F2T, MAPPY-F1FCT, MAPPY-F211F, MAPPY-F211T, MAPPY-F21AF], round: 12, steps: 120, mappy: {x: 285, y: 64, do: right, stick: {1: right, 40: left}}}
+- {name: mappy-trap-step-back-right, rows: [MAPPY-E7D6F], round: 12, steps: 120, mappy: {x: 320, y: 64, do: left, stick: {1: left, 40: right}}}
+- {name: mappy-trap-lower, rows: [MAPPY-F21AT], round: 12, steps: 80, mappy: {x: 30, y: 160, do: right, stick: {1: right}}}
+- {name: mappy-joins-cat-bounce-2, rows: [MAPPY-E94E-2], round: 2, steps: 60, mappy: {x: 148, y: 206, do: fall}, cats: [{kind: meowky, x: 148, y: 214, do: fall}]}
+- {name: mappy-joins-cat-bounce-3, rows: [MAPPY-E94E-3], round: 2, steps: 60, mappy: {x: 148, y: 204, do: fall}, cats: [{kind: meowky, x: 148, y: 214, do: fall}]}
+- {name: mappy-joins-cat-bounce-4, rows: [MAPPY-E94E-4], round: 2, steps: 60, mappy: {x: 148, y: 202, do: fall}, cats: [{kind: meowky, x: 148, y: 214, do: fall}]}
+- {name: mappy-joins-cat-bounce-5, rows: [MAPPY-E94E-5], round: 2, steps: 60, mappy: {x: 148, y: 200, do: fall}, cats: [{kind: meowky, x: 148, y: 214, do: fall}]}
+- {name: mappy-joins-cat-bounce-6, rows: [MAPPY-E94E-6], round: 2, steps: 60, mappy: {x: 148, y: 198, do: fall}, cats: [{kind: meowky, x: 148, y: 214, do: fall}]}
+- {name: mappy-joins-cat-bounce-7, rows: [MAPPY-E94E-7], round: 2, steps: 60, mappy: {x: 148, y: 196, do: fall}, cats: [{kind: meowky, x: 148, y: 214, do: fall}]}
+- {name: mappy-joins-cat-bounce-8, rows: [MAPPY-E94E-8], round: 2, steps: 60, mappy: {x: 148, y: 194, do: fall}, cats: [{kind: meowky, x: 148, y: 214, do: fall}]}
+- {name: mappy-joins-cat-bounce-9, rows: [MAPPY-E94E-9], round: 2, steps: 60, mappy: {x: 148, y: 192, do: fall}, cats: [{kind: meowky, x: 148, y: 214, do: fall}]}
+- {name: mappy-bounce-just-after-cat, rows: [MAPPY-E9AET], round: 2, steps: 60, mappy: {x: 148, y: 210, do: fall}, cats: [{kind: meowky, x: 148, y: 214, do: fall}]}
+- {name: mappy-cat-joins-his-bounce, rows: [], round: 2, steps: 60, mappy: {x: 148, y: 214, do: fall}, cats: [{kind: meowky, x: 148, y: 206, do: fall}]}
+- {name: mappy-caught-by-meowky, rows: [MAPPY-E62ET], round: 2, steps: 40, mappy: {x: 200, y: 160, do: left, stick: {1: left}}, cats: [{kind: meowky, x: 172, y: 160, do: right, mind: false}]}
+- {name: mappy-caught-by-goro, rows: [], round: 2, steps: 60, mappy: {x: 200, y: 160, do: stand}, cats: [{kind: goro, x: 172, y: 160, do: right}]}
+- {name: mappy-diff-thrown-right-off-bottom, rows: [MAPPY-ECFBT], round: 2, steps: 60, mappy: {x: 117, y: 224, do: knock-right}, known_difference: "Thrown right onto the lip beside a bottom trampoline: the original stands him there. Ours sends him into the shaft."}
+- {name: mappy-diff-thrown-right-off-bottom-r5, rows: [MAPPY-ECFBT], round: 5, steps: 60, mappy: {x: 291, y: 160, do: knock-right}, known_difference: "As mappy-diff-thrown-right-off-bottom, on the middle floor of round 5, whose trampoline is its own."}
+- {name: mappy-diff-torn-over-solid-floor-r12, rows: [MAPPY-AE7DT], round: 12, steps: 200, mappy: {x: 428, y: 80, do: fall}, events: {1: [[wear, 428, 96, 3]]}, known_difference: "A torn upper trampoline over a solid floor: the original loses him there. Ours drops him through the floor to the trampoline below."}
+- {name: mappy-diff-torn-over-solid-floor-r5, rows: [MAPPY-AE7DT], round: 5, steps: 200, mappy: {x: 220, y: 80, do: fall}, events: {1: [[wear, 220, 96, 3]]}, known_difference: "As mappy-diff-torn-over-solid-floor-r12, in the middle shaft of round 5."}
+- {name: mappy-diff-press-in-doorway-right, rows: [], round: 2, steps: 8, mappy: {x: 214, y: 224, do: stand, faces: right, press: [3]}, known_difference: "Facing right in the doorway: the original wants him 12 pixels or more before the hinge. Ours lets him press from 9."}
+- {name: mappy-diff-press-in-doorway-left, rows: [], round: 2, steps: 8, mappy: {x: 226, y: 224, do: stand, faces: left, press: [3]}, known_difference: "Facing left in the doorway: the original wants him 5 pixels or more past the hinge. Ours lets him press at once."}
+- {name: mappy-diff-press-other-door, rows: [], round: 2, steps: 45, mappy: {x: 369, y: 224, do: stand, faces: left, press: [4]}, known_difference: "In the doorway of one door the original presses the next one in the row. Ours presses the door he stands in."}
+- {name: mappy-diff-power-door-on-standing-left, rows: [], round: 2, steps: 45, mappy: {x: 96, y: 224, do: stand, faces: left, press: [4]}, known_difference: "A Power Door opening towards a standing Mappy 8-22 pixels away: the original never throws him. Ours does."}
+- {name: mappy-diff-power-door-on-standing-right, rows: [], round: 2, steps: 45, mappy: {x: 348, y: 224, do: stand, faces: right, press: [4]}, known_difference: "As mappy-diff-power-door-on-standing-left, for a door that opens left."}
+- {name: mappy-diff-door-on-standing, rows: [], round: 2, steps: 45, mappy: {x: 240, y: 224, do: stand, faces: left, press: [4]}, known_difference: "A door opening towards a standing Mappy 8-22 pixels away throws him one beat (3 steps) later in the original."}
+- {name: mappy-diff-walks-into-opening-door, rows: [], round: 2, steps: 60, mappy: {x: 254, y: 224, do: left, stick: {1: left}, press: [14]}, known_difference: "Walking into a door that opens towards him: ours throws him up to 3 steps later."}
+- {name: mappy-diff-walks-into-opening-power-door-left, rows: [MAPPY-E599T], round: 2, steps: 60, mappy: {x: 110, y: 224, do: left, stick: {1: left}, press: [26]}, known_difference: "As mappy-diff-walks-into-opening-door, for a Power Door."}
+- {name: mappy-diff-walks-into-opening-power-door-right, rows: [MAPPY-E6FBT], round: 2, steps: 60, mappy: {x: 338, y: 224, do: right, stick: {1: right}, press: [20]}, known_difference: "As mappy-diff-walks-into-opening-door, for a Power Door that opens left."}
+- {name: mappy-diff-shuts-door-from-doorway, rows: [], round: 2, lead: 30, steps: 60, mappy: {x: 254, y: 224, do: left, stick: {1: left}, press: [30]}, events: {-28: [[open, 224, 224]]}, known_difference: "Pressing while he walks through an open door: the original leaves the door and he walks on. Ours shuts it and throws him."}
+- {name: mappy-diff-lands-on-torn, rows: [], round: 2, steps: 260, mappy: {x: 12, y: 150, do: fall, stick: {66: right, 111: left, 141: none}}, events: {1: [[wear, 12, 160, 3]]}, known_difference: "Hopping back onto a trampoline he tore: the original lets him fall evenly. Ours tears it again, 3 pixels lower."}
+- {name: mappy-diff-torn-lost-depth, rows: [], round: 12, steps: 60, mappy: {x: 100, y: 180, do: fall}, events: {1: [[wear, 100, 192, 3]]}, known_difference: "Falling out between trampoline and ground: the original goes on to the bottom of the screen. Ours stops at the lowest floor's height."}
+- {name: mappy-diff-steer-last-step, rows: [], round: 2, steps: 52, mappy: {x: 148, y: 231, do: rise, stick: {7: left}}, known_difference: "Steering in the last step for a floor: the original has just passed the floor. Ours still leaves the shaft there."}
+- {name: mappy-diff-attic-ceiling, rows: [MAPPY-EA33T], round: 5, steps: 146, mappy: {x: 12, y: 231, do: rise, stick: {101: left}}, known_difference: "In the shafts of the attic houses ours turns under the ceiling one step earlier, 2 pixels lower. Attic differences stay by decision."}
+- {name: mappy-diff-attic-steer, rows: [MAPPY-EA4CT, MAPPY-EB03F], round: 8, steps: 60, mappy: {x: 12, y: 30, do: rise, stick: {2: left}}, known_difference: "Steering above the attic floor: ours has already turned. Attic differences stay by decision."}
+- {name: mappy-diff-shaft-centre, rows: [], round: 12, steps: 60, mappy: {x: 122, y: 128, do: knock-left}, known_difference: "Thrown into a shaft the original keeps him up to 4 pixels off its centre. Ours glides to the centre."}
+- {name: mappy-diff-wall-pixel, rows: [], round: 12, steps: 40, mappy: {x: 420, y: 128, do: right, stick: {1: right}}, known_difference: "The right wall stops him up to a pixel earlier in the original, by the fraction he walks with."}
+- {name: mappy-diff-lands-with-cat-bounce, rows: [MAPPY-E99ET], round: 2, steps: 60, mappy: {x: 148, y: 208, do: fall}, cats: [{kind: meowky, x: 148, y: 214, do: fall}], known_difference: "Landing in the step a cat's bounce begins: one step and one pixel apart."}

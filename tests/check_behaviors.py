@@ -56,14 +56,14 @@ def main():
     check(shifted == {("A", "B"): 424, ("A", "C"): 900}, "frames without an interrupt at the start of a segment are added back")
     check(report.load_tests(rows) is not None, "tests/behaviors.yaml names only rows and files that exist")
     tests, differs, taken = report.load_scenes(rows)
-    check(set(tests) | set(differs) == taken, "the cat scenes name only rows that can happen")
+    check(set(tests) | set(differs) == taken, "the scenes name only rows that can happen")
     try:
         report.load_scenes([dict(r, kind="impossible") if r["id"] == "GORO-E576T" else r for r in rows])
         check(False, "a scene for an impossible row is noticed")
     except report.BehaviorError as e:
         check("GORO-E576T" in str(e), "a scene for an impossible row is noticed")
-    run = subprocess.run([sys.executable, str(ROOT / "tools/cat-behaviors.py"), "check"], text=True, capture_output=True)
-    check(run.returncode == 0, "the measured cat tracks belong to the scenes " + run.stdout.strip())
+    run = subprocess.run([sys.executable, str(ROOT / "tools/behavior-scenes.py"), "check"], text=True, capture_output=True)
+    check(run.returncode == 0, "the measured tracks belong to the scenes " + run.stdout.strip())
     print(f"{len(failures)} failures")
     return 1 if failures else 0
 

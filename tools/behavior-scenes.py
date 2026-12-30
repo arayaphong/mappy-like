@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Run small cat scenes in the original and keep where the cats went, for the tests of our game.
+"""Run small scenes of Mappy and the cats in the original and keep where they went, for the tests
+of our game.
 
-  tools/cat-behaviors.py measure [NAME ...]   run the scenes of tests/cat-behaviors.yaml in
-                                              MAME, check that each one takes the outcomes of the
-                                              behaviour matrix it is listed for, and write
-                                              tests/masters/cat-behaviors.lua
-  tools/cat-behaviors.py compare [NAME ...]   print the original and our game side by side
-  tools/cat-behaviors.py check                the stored tracks belong to the scenes (no MAME)
+  tools/behavior-scenes.py measure [NAME ...]   run the scenes of tests/cat-behaviors.yaml and
+                                                tests/mappy-behaviors.yaml in MAME, check that each
+                                                one takes the outcomes of the behaviour matrix it is
+                                                listed for, and write tests/masters/*-behaviors.lua
+  tools/behavior-scenes.py compare [NAME ...]   print the original and our game side by side
+  tools/behavior-scenes.py check                the stored tracks belong to the scenes (no MAME)
 
-A scene starts from a poked position, so it can hold a cat that a normal game rarely shows. The
-stored tracks are only positions, states, points and score signs; tests/defold_cat_behaviors_check.lua replays them.
+A scene starts from a poked position, so it can hold one that a normal game rarely shows. The stored
+tracks are only positions, states, points and score signs, and for Mappy what he did to the doors,
+trampolines and trap floors; tests/defold_behavior_scenes_check.lua replays them.
 See docs/behavior-matrix.md.
 """
 
@@ -28,15 +30,18 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-CASES = ROOT / "tests/cat-behaviors.yaml"
-TRACKS = ROOT / "tests/masters/cat-behaviors.lua"
-CACHE = ROOT / "build/cat-behaviors"
-CHECK = ROOT / "tests/defold_cat_behaviors_check.lua"
+CASES = {name: ROOT / f"tests/{name}-behaviors.yaml" for name in ("cat", "mappy")}
+TRACKS = {name: ROOT / f"tests/masters/{name}-behaviors.lua" for name in CASES}
+CACHE = ROOT / "build/behavior-scenes"
+CHECK = ROOT / "tests/defold_behavior_scenes_check.lua"
 
 START = 1900            # the frame that runs a scene's first step, plus its lead; play begins at 1893
 ROUND_POKE = {2: "2031=00,2032=01", 5: "2031=03,2032=01", 8: "2031=06,2032=01", 12: "2031=0A,2032=01"}
 GORO, MEOWKY = 0x2200, 0x2230
-MAPPY, DOORS = 0x2000, 0x20E0
+MAPPY, DOORS, TRAMPOLINES, TRAPS, CAUGHT = 0x2000, 0x20E0, 0x20A0, 0x21C0, 0x2033
+SCROLL = 0x1389  # counts down from 255 as the view moves right
+STICK = {"left": 8, "right": 2, "none": 0}
+TRAP_PLACES = {12: [(304, 64), (48, 160)]}
 # How a cat starts: state, direction bits, facing bits, the routine that runs next.
 STARTS = {"left": (1, 8, 0, 0xE4E8), "right": (2, 2, 2, 0xE4E8), "stand": (0, 0, 0, 0xE4E8),
           "fall": (5, 0, 0, 0xE846), "rise": (7, 0, 0, 0xEA2C),
@@ -59,8 +64,10 @@ def _load(name, filename):
     return module
 
 
-def load_scenes(path=CASES):
-    scenes = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+def load_scenes():
+    """All scenes, each with the file it is from."""
+    scenes = [dict(s, file=name) for name, path in CASES.items()
+              for s in yaml.safe_load(path.read_text(encoding="utf-8"))]
     seen = set()
     for s in scenes:
         if s["name"] in seen:
@@ -71,10 +78,15 @@ def load_scenes(path=CASES):
     return scenes
 
 
+def plays_mappy(scene):
+    """Whether Mappy acts in the scene. In a cat's scene he only stands somewhere."""
+    return isinstance(scene.get("mappy"), dict)
+
+
 def cat_bases(scene):
     """The original's slot of each cat of the scene, in order. Unused slots are switched off."""
     bases, meowkies = [], 0
-    for cat in scene["cats"]:
+    for cat in scene.get("cats", []):
         if cat["kind"] == "goro":
             bases.append(GORO)
         else:
@@ -89,7 +101,7 @@ def bytes_at(addr, *values):
 
 def house(number):
     """The doors (hinge x, floor y) and trampolines (shaft x, floor y) of a round, in the order of
-    the original's tables: doors by floor then from the right, trampolines from the right."""
+    the original's tables: doors as in our layout, trampolines from the right."""
     text = subprocess.run(["luajit", "-e", """
         package.path = "defold/?.lua;" .. package.path
         local h = require("mappy.world.mansion_layout").make_round_layout(tonumber(arg and arg[1] or ROUND))
@@ -99,7 +111,7 @@ def house(number):
     rows = [line.split() for line in text.splitlines()]
     doors = [(int(x), int(y)) for kind, x, y in rows if kind == "door"]
     shafts = [(int(x), int(y)) for kind, x, y in rows if kind == "shaft"]
-    return sorted(doors, key=lambda d: (d[1], -d[0])), sorted(shafts, key=lambda d: (-d[0], d[1]))
+    return doors, sorted(shafts, key=lambda d: (-d[0], d[1]))
 
 
 def event_poke(scene, event):
@@ -113,13 +125,12 @@ def event_poke(scene, event):
         # As Mappy's button does it: a request, with the door he uses and the last one he pressed.
         return ",".join([bytes_at(door, 1), bytes_at(MAPPY + 0x12, door >> 8, door & 0xFF),
                          bytes_at(MAPPY + 0x1E, 1), bytes_at(0x13DA, door >> 8, door & 0xFF)])
-    if what == "tear":
-        x, y = args
+    if what in ("tear", "wear"):
+        x, y, count = *args[:2], 4 if what == "tear" else args[2]
         at = next(i for i, (sx, sy) in enumerate(shafts) if sx == x and sy >= y)
-        return bytes_at(0x20A0 + 8 * at + 2, 4)
+        return bytes_at(TRAMPOLINES + 8 * at + 2, count)
     if what == "hole":
-        traps = {12: [(304, 64), (48, 160)]}[scene["round"]]
-        return bytes_at(0x21C0 + 0x10 * traps.index(tuple(args)), 1)
+        return bytes_at(TRAPS + 0x10 * TRAP_PLACES[scene["round"]].index(tuple(args)), 1)
     if what == "bell":
         x, y = args
         bell = 0x21A0 if x > 200 else 0x21B0
@@ -160,6 +171,17 @@ def place(base, cat):
     return out
 
 
+def place_mappy(mappy):
+    state, _direction, facing, routine = STARTS[mappy["do"]]
+    facing = {"left": 0, "right": 2}[mappy["faces"]] if "faces" in mappy else facing
+    x, y = round(mappy["x"] * 256), round(mappy["y"] * 256)
+    return [bytes_at(MAPPY, state, x >> 16 & 0xFF, x >> 8 & 0xFF, x & 0xFF, y >> 8, y & 0xFF),
+            bytes_at(MAPPY + 0xC, facing), bytes_at(MAPPY + 0xE, routine >> 8, routine & 0xFF),
+            bytes_at(MAPPY + 0x2A, 0),
+            bytes_at(SCROLL, 255 - min(max(int(mappy["x"]) - 105, 0), 231), 0),
+            "1440=01,1405=00,1441=01,1442=01"]  # the attract mode's own hand on the stick and button
+
+
 def start_of(scene):
     return START + scene.get("lead", 0)
 
@@ -180,9 +202,15 @@ def pokes(scene):
         out[1894] = ["1445=00,2200=0D,2201=01,2202=80,2204=20"]
     elif start != START:
         first.append("1445=01")
-    for base, cat in zip(bases, scene["cats"]):
+    for base, cat in zip(bases, scene.get("cats", [])):
         first.extend(place(base, cat))
-    if "mappy" in scene:
+    if plays_mappy(scene):
+        first.extend(place_mappy(scene["mappy"]))
+        for step, side in scene["mappy"].get("stick", {}).items():
+            out.setdefault(start + step - 1, []).append(f"1405={STICK[side]:02X}")
+        for step in scene["mappy"].get("press", []):
+            out.setdefault(start + step - 1, []).append("1408=01")
+    elif "mappy" in scene:
         x, y = scene["mappy"]
         first.append(bytes_at(MAPPY + 1, x >> 8, x & 0xFF, 0, y))
     for step, events in (scene.get("events") or {}).items():
@@ -195,16 +223,18 @@ def pokes(scene):
 
 
 def track(scene):
-    """([per cat [(x, y, group), ...]], scores [[step, points so far]], signs [[from, to, x, y]]) for
-    the scene's steps, in the original's coordinates."""
+    """([per actor [(x, y, group), ...]], scores [[step, points so far]], signs [[from, to, x, y]],
+    log [[step, text]]) for the scene's steps, in the original's coordinates. If Mappy acts in the
+    scene he comes first, then the view: how far it is scrolled. Both end when he is caught or lost.
+    Only his scenes have a log."""
     probe = _load("rom_probe", "rom-probe.py")
     first, last = start_of(scene) - 1, start_of(scene) + scene["steps"] - 1
-    with tempfile.TemporaryDirectory(prefix="cat-behaviors-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="behavior-scenes-") as tmp:
         out = Path(tmp) / "ram.tsv"
         cov = _load("coverage_report", "coverage-report.py")
         probe.run_mame_probe({
             "PROBE_POKE": ";".join(pokes(scene)), "PROBE_MODE": "ram", "PROBE_CPU": "maincpu",
-            "PROBE_RANGES": probe.normalize_ranges("2000:2440,1150:1168,1490:14B8"), "PROBE_FROM": first, "PROBE_TO": last,
+            "PROBE_RANGES": probe.normalize_ranges("2000:2440,1150:1168,1389:138A,1490:14B8"), "PROBE_FROM": first, "PROBE_TO": last,
             "PROBE_STEP": 1, "PROBE_FRAMES": "", "PROBE_OUT": str(out),
             "PROBE_INPUT": cov.inputs_path("coin-start"), "PROBE_VERIFY_RASTER": "", "PROBE_VERIFY_FRAME": last})
         frames = {}
@@ -215,17 +245,46 @@ def track(scene):
                 frames.setdefault(int(f[1]), {}).update(
                     {start + i: b for i, b in enumerate(bytes.fromhex(f[4]))})
     cats = []
-    for base in cat_bases(scene):
+    for base in ([MAPPY] if plays_mappy(scene) else []) + cat_bases(scene):
         path = []
         for k in range(first + 1, last + 1):
             m = frames[k]
+            if base == MAPPY and m[CAUGHT]:
+                break
             x = (m[base + 1] << 8 | m[base + 2]) - (0x10000 if m[base + 1] > 127 else 0) + m[base + 3] / 256
             group = GROUPS.get(m[base], f"{m[base]:02X}")
             if m[base] == 0xB and REBOUND_MOVES <= (m[base + 0x10] << 8 | m[base + 0x11]) < KNOCK_MOVES:
                 group = "exit"  # a rebound to the left shares its number with a knock
             path.append((x, m[base + 4] + m[base + 5] / 256, group))
         cats.append(path)
-    return cats, *score_and_signs(frames, first, last)
+    if plays_mappy(scene):
+        cats.insert(1, [(255 - frames[first + k][SCROLL], 0, "view") for k in range(1, len(cats[0]) + 1)])
+    return cats, *score_and_signs(frames, first, last), house_log(scene, frames, first, last) if plays_mappy(scene) else []
+
+
+def house_log(scene, frames, first, last):
+    """What happened in the house: doors that start, stay open or shut, the wear of the trampolines,
+    trap floors that open, and Mappy's end."""
+    doors, shafts = house(scene["round"])
+    log = []
+
+    def note(k, before, now, text):
+        if before != now:
+            log.append([k - first, text])
+    for k in range(first + 2, last + 1):  # the first step holds the scene's own changes
+        old, m = frames[k - 1], frames[k]
+        for i, (x, y) in enumerate(doors):
+            at = DOORS + 8 * i
+            note(k, bool(old[at]), bool(m[at]), f"door {x},{y} " + (
+                "moves" if m[at] else "open" if m[at + 1] == 3 else "shut"))
+        for i, (x, y) in enumerate(shafts):
+            at = TRAMPOLINES + 8 * i + 2
+            note(k, old[at], m[at], f"wear {x},{y} {m[at]}")
+        for i, (x, y) in enumerate(TRAP_PLACES.get(scene["round"], [])):
+            at = TRAPS + 0x10 * i
+            note(k, bool(old[at]), True if m[at] else bool(old[at]), f"hole {x},{y}")
+        note(k, bool(old[CAUGHT]), bool(m[CAUGHT]), "caught")
+    return log
 
 
 def score_and_signs(frames, first, last):
@@ -258,7 +317,7 @@ def outcomes(scene, report, cov, plan):
 
 def missing_rows(scene, taken, report, cmap):
     """The scene's rows whose outcome the original did not take."""
-    tasks = {"GORO": {"C57B", "C395", "C5DB"}, "MEOWKY": {"C328", "C1E1"}}
+    tasks = {"GORO": {"C57B", "C395", "C5DB"}, "MEOWKY": {"C328", "C1E1"}, "MAPPY": {"C04B", "C029"}}
     out = []
     for row in scene["rows"]:
         who, point = row.split("-", 1)
@@ -311,19 +370,22 @@ def pack(path):
 
 def scene_key(scene):
     """Changes with anything in the scene or in how it is poked."""
-    return hashlib.sha256(json.dumps([scene, pokes(scene)], sort_keys=True).encode()).hexdigest()[:16]
+    own = {k: v for k, v in scene.items() if k != "file"}
+    return hashlib.sha256(json.dumps([own, pokes(scene)], sort_keys=True).encode()).hexdigest()[:16]
 
 
-def write_tracks(scenes, tracks, path=TRACKS):
-    lines = ["-- Generated by tools/cat-behaviors.py measure from tests/cat-behaviors.yaml.",
+def write_tracks(scenes, tracks, path):
+    lines = [f"-- Generated by tools/behavior-scenes.py measure from tests/{path.stem}.yaml.",
              "-- Tracks are the original's: STATE@X,Y sets the place, DX,DYxN moves by it N times.", "return {"]
     for s in scenes:
         if s["name"] not in tracks:
             continue
-        fields = {k: v for k, v in s.items() if k not in ("poke", "note")}
+        fields = {k: v for k, v in s.items() if k not in ("poke", "note", "file")}
         fields["source"] = scene_key(s)
-        cats, scores, signs = tracks[s["name"]]
+        cats, scores, signs, log = tracks[s["name"]]
         fields.update(scores=scores, signs=signs, tracks=[pack(p) for p in cats])
+        if plays_mappy(s):
+            fields["log"] = log
         lines.append("\t" + lua_value(fields) + ",")
     lines.append("}")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -343,7 +405,7 @@ def run_all(scenes):
 
     def one(scene):
         # MAME takes seconds a scene, so what it did is kept until the scene's pokes change.
-        key = hashlib.sha256(json.dumps([3, pokes(scene), scene["steps"], cat_bases(scene)]).encode()).hexdigest()
+        key = hashlib.sha256(json.dumps([6, pokes(scene), scene["steps"], cat_bases(scene)]).encode()).hexdigest()
         kept = CACHE / f"{scene['name']}.json"
         if kept.exists() and (old := json.loads(kept.read_text()))["key"] == key:
             seen, taken = old["seen"], {tuple(t) for t in old["taken"]}
@@ -369,17 +431,20 @@ def cmd_measure(args):
     if args.names:
         print("ok (nothing written: measure without names writes the file)")
         return 0
-    write_tracks(scenes, {n: t for n, (t, _) in got.items()})
-    print(f"wrote {TRACKS.relative_to(ROOT)} ({len(got)} scenes)")
+    for name, path in TRACKS.items():
+        mine = [s for s in scenes if s["file"] == name]
+        write_tracks(mine, {n: t for n, (t, _) in got.items()}, path)
+        print(f"wrote {path.relative_to(ROOT)} ({len(mine)} scenes)")
     return 0
 
 
 def cmd_check(_args):
     scenes = load_scenes()
-    stored = re.findall(r'name = "([^"]+)".*?source = "([0-9a-f]+)"', TRACKS.read_text(encoding="utf-8"))
-    if stored != [(s["name"], scene_key(s)) for s in scenes]:
-        print("tests/masters/cat-behaviors.lua is older than its scenes: run tools/cat-behaviors.py measure")
-        return 1
+    for name, path in TRACKS.items():
+        stored = re.findall(r'name = "([^"]+)".*?source = "([0-9a-f]+)"', path.read_text(encoding="utf-8"))
+        if stored != [(s["name"], scene_key(s)) for s in scenes if s["file"] == name]:
+            print(f"{path.relative_to(ROOT)} is older than its scenes: run tools/behavior-scenes.py measure")
+            return 1
     print(f"ok {len(scenes)} scenes match their tracks")
     return 0
 
@@ -387,7 +452,7 @@ def cmd_check(_args):
 def cmd_compare(args):
     scenes = select(load_scenes(), args.names)
     got = run_all(scenes)
-    with tempfile.TemporaryDirectory(prefix="cat-behaviors-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="behavior-scenes-") as tmp:
         file = Path(tmp) / "tracks.lua"
         write_tracks(scenes, {n: t for n, (t, _) in got.items()}, file)
         for s in scenes:
@@ -415,7 +480,7 @@ def main():
     try:
         return args.func(args)
     except SceneError as e:
-        print(f"cat-behaviors.py: {e}", file=sys.stderr)
+        print(f"behavior-scenes.py: {e}", file=sys.stderr)
         return 2
 
 

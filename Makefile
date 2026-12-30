@@ -70,7 +70,7 @@ test-defold:
 	luajit tests/defold_mansion_doors_check.lua
 	luajit tests/defold_mansion_wave_check.lua
 	luajit tests/defold_mansion_cats_check.lua
-	luajit tests/defold_cat_behaviors_check.lua
+	luajit tests/defold_behavior_scenes_check.lua
 	node tools/mappy-3d/check.mjs --defold
 	luajit tests/defold_goro_check.lua
 	node tools/goro-3d/check.mjs --defold

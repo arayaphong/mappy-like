@@ -50,8 +50,8 @@ READER = ROOT / "tools" / "lib" / "actor-trace.lua"
 
 COLUMNS = ["id", "object", "state", "input", "condition", "point", "next", "picture", "sound", "kind", "note"]
 KINDS = {"behaviour", "mechanism", "impossible", "left_out"}
-SCENES = ROOT / "tests/cat-behaviors.yaml"
-SCENE_TEST = "tests/defold_cat_behaviors_check.lua"
+SCENES = [ROOT / "tests/cat-behaviors.yaml", ROOT / "tests/mappy-behaviors.yaml"]
+SCENE_TEST = "tests/defold_behavior_scenes_check.lua"
 NONE = "ไม่มี"
 SAME = "ไม่เปลี่ยน"
 OBJECT_NAMES = {"goro": "โกโร่", "meowky": "เหมียวกี้", "mappy": "Mappy"}
@@ -357,13 +357,13 @@ def load_tests(rows):
 
 
 def load_scenes(rows):
-    """({row id: test}, {row id: difference}, row ids the original took) from the measured cat scenes.
+    """({row id: test}, {row id: difference}, row ids the original took) from the measured scenes.
     A scene where our game is known to differ proves the row for the original, not for our game."""
     tests, differs, taken, ids = {}, {}, set(), {r["id"] for r in rows if r["kind"] not in ("impossible", "left_out")}
-    for scene in yaml.safe_load(SCENES.read_text()):
+    for path, scene in ((path, scene) for path in SCENES for scene in yaml.safe_load(path.read_text())):
         for name in scene["rows"]:
             if name not in ids:
-                raise BehaviorError(f"{SCENES.name}: {scene['name']}: {name} is not a row that can happen")
+                raise BehaviorError(f"{path.name}: {scene['name']}: {name} is not a row that can happen")
             taken.add(name)
             if scene.get("known_difference"):
                 differs.setdefault(name, scene["known_difference"])

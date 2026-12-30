@@ -1,5 +1,5 @@
-# Cat scenes for the behaviour matrix (docs/behavior-matrix.md). tools/cat-behaviors.py measure runs
-# them in the original; tests/defold_cat_behaviors_check.lua plays the same scenes in our game.
+# Cat scenes for the behaviour matrix (docs/behavior-matrix.md). tools/behavior-scenes.py measure runs
+# them in the original; tests/defold_behavior_scenes_check.lua plays the same scenes in our game.
 #   rows      outcomes of knowledge/maps/behaviors.csv that the original must take in the scene
 #   cats      where each cat starts, in the original's coordinates (ours are +1, +16). waits: the
 #             cat has met an obstacle; heads: the way Goro was going; climbs: he goes up,

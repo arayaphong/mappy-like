@@ -1764,3 +1764,13 @@ divergences:
       - defold/mappy/world/mappy_actor.lua
       - defold/mappy/world/mappy_ground.lua
     test: tests/defold_behavior_scenes_check.lua
+
+  - id: D101
+    date: 2026-12-30
+    title: Mappy ที่กระเด็นขวาแล้วหมดแรงตรงพิกเซลขอบปล่องพอดียืนที่ขอบ ไม่ตก
+    why: >-
+      เจ้าของงานดูคลิปเทียบแล้วสั่งแก้ข้อนี้ข้อเดียว ต้นฉบับเทียบขอบเป็นพิกเซลเต็ม ($F09A)
+      ส่วนกระเด็นซ้ายผ่านขอบที่ช้าไปหนึ่งจังหวะคงไว้
+    files:
+      - defold/mappy/world/mappy_ground.lua
+    test: tests/defold_behavior_scenes_check.lua

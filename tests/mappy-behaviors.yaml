@@ -67,6 +67,7 @@
 - {name: mappy-caught-by-goro, rows: [], round: 2, steps: 60, mappy: {x: 200, y: 160, do: stand}, cats: [{kind: goro, x: 172, y: 160, do: right}]}
 - {name: mappy-thrown-right-off-bottom, rows: [MAPPY-ECFBT], round: 2, steps: 60, mappy: {x: 117, y: 224, do: knock-right}}
 - {name: mappy-thrown-right-off-bottom-r5, rows: [MAPPY-ECFBT], round: 5, steps: 60, mappy: {x: 291, y: 160, do: knock-right}}
+- {name: mappy-thrown-right-ends-on-upper-lip, rows: [], round: 2, steps: 60, mappy: {x: 375.5, y: 160, do: knock-right}}
 - {name: mappy-own-rule-torn-over-solid-floor-r12, rows: [MAPPY-AE7DT], round: 12, steps: 200, mappy: {x: 428, y: 80, do: fall}, events: {1: [[wear, 428, 96, 3]]}, known_difference: "Our own rule, D099: the original loses him on the solid floor under a torn upper trampoline. Ours lets him fall on to the trampoline below."}
 - {name: mappy-own-rule-torn-over-solid-floor-r5, rows: [MAPPY-AE7DT], round: 5, steps: 200, mappy: {x: 220, y: 80, do: fall}, events: {1: [[wear, 220, 96, 3]]}, known_difference: "Our own rule, D099: the original loses him on the solid floor under a torn upper trampoline. Ours lets him fall on to the trampoline below."}
 - {name: mappy-press-in-doorway-right, rows: [], round: 2, steps: 8, mappy: {x: 214, y: 224, do: stand, faces: right, press: [3]}}
@@ -90,3 +91,4 @@
 - {name: mappy-diff-shaft-centre, rows: [], round: 12, steps: 60, mappy: {x: 122, y: 128, do: knock-left}, known_difference: "Thrown into a shaft the original keeps him up to 4 pixels off its centre. Ours glides to the centre."}
 - {name: mappy-diff-wall-pixel, rows: [], round: 12, steps: 40, mappy: {x: 420, y: 128, do: right, stick: {1: right}}, known_difference: "The right wall stops him up to a pixel earlier in the original, by the fraction he walks with."}
 - {name: mappy-diff-lands-with-cat-bounce, rows: [MAPPY-E99ET], round: 2, steps: 60, mappy: {x: 148, y: 208, do: fall}, cats: [{kind: meowky, x: 148, y: 214, do: fall}], known_difference: "Landing in the step a cat's bounce begins: one step and one pixel apart."}
+- {name: mappy-diff-thrown-left-over-edge, rows: [], round: 8, steps: 60, mappy: {x: 51.75, y: 224, do: knock-left}, known_difference: "Thrown left past the edge with a fraction of a pixel left: ours hops one step later, 3 pixels further. Left as it is by the owner."}

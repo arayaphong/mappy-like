@@ -210,7 +210,7 @@ local function walk_to(self, layout, dir, next_wx)
 			-- A door can leave him standing on the lip itself.
 			local lip = abs(s.bottom_floor_uy - self.uy_) <= 2.0 and kLipPx or 0.0
 			if dir > 0 and s.has_left_floors
-				and self.wx_ <= s.left_ledge_wx + lip + 1e-6 and whole >= s.left_ledge_wx - 1e-6 then
+				and floor(self.wx_ + 1e-6) <= s.left_ledge_wx + lip and whole >= s.left_ledge_wx - 1e-6 then
 				return leave_floor(self, s, next_wx, 1)
 			end
 		end
@@ -277,7 +277,8 @@ local function knocked_off(s, dir, from, wx, last)
 		return wx <= s.right_ledge_wx + 1e-6
 	end
 	if dir > 0 and s.has_left_floors and from < s.left_ledge_wx - 1e-6 then
-		if last then return wx > s.left_ledge_wx + 1e-6 end
+		-- To the right only a whole pixel past the edge counts then.
+		if last then return floor(wx + 1e-6) > s.left_ledge_wx end
 		return wx >= s.left_ledge_wx - 1e-6
 	end
 	return false

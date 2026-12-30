@@ -161,13 +161,15 @@ local function ledges(dir)
 	assert(p.arc_origin_wx_ == p:wx() and p.arc_dir_ == dir and not p.knock_hop_)
 
 	-- Middle sample on the lip, last sample beyond it, last sample on it.
-	for _, distance in ipairs({ 8, 37.75, 38 }) do
+	-- To the right the last sample cannot get a whole pixel past the edge, so the one before it
+	-- lands on the edge instead. upper_lip() has the last one.
+	for _, distance in ipairs({ 8, dir < 0 and 37.75 or 37, 38 }) do
 		local x = edge - distance * dir
 		p = player(x, dir)
 		p.knock_dir_ = dir
 		p:begin_door_knock()
 		assert(p:thrown_lead_wx() == x + dir and p:wx() == x)
-		local steps = distance == 8 and 2 or 14
+		local steps = distance == 8 and 2 or distance == 37 and 13 or 14
 		for i = 1, steps do
 			local lead = p:thrown_lead_wx()
 			local from = p:wx()
@@ -208,6 +210,19 @@ local function lip()
 	end
 end
 
+-- A throw to the right that ends within the edge's own pixel leaves him standing on an upper floor
+-- too, and he still hops in when he walks on.
+local function upper_lip()
+	local p, house = player(96 - 37.5, 1)
+	house.shafts = { layout.shaft_def(0, 98, 261, 28, 112, true, 96, true, 128) }
+	p.knock_dir_ = 1
+	p:begin_door_knock()
+	for _ = 1, 15 do step(p, house, 0) end
+	assert(p:state() == "on_floor" and p:wx() == 96.5)
+	step(p, house, 1)
+	assert(p:state() == "hop_off_ledge" and p:wx() == 97.5)
+end
+
 local function floor_limit(dir)
 	local edge = dir < 0 and 32 or 128
 	local p, house = player(edge - dir * 0.25, dir)
@@ -227,6 +242,7 @@ for _, dir in ipairs({ -1, 1 }) do
 end
 
 lip()
+upper_lip()
 
 local p, house = player(442.25, -1)
 p:set_position(442.25, 240)

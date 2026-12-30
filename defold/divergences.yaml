@@ -1862,3 +1862,43 @@ divergences:
       - pause-1500-pause1
       - pause-1500-pause2
     test: tests/check_defold_density.py
+
+  - id: D103
+    date: 2026-12-30
+    title: แมปปี้และเหมียวกี้ตวัดขาไปหลังแล้วเตะขึ้นด้านหน้า ก้าวยาวขึ้น
+    why: >-
+      ก้าวเดิมสั้นพอกับความยาวเท้า จึงดูเหมือนสไลด์มากกว่าเดิน เจ้าของงานเลือกท่าจากหน้าเทียบแล้วสั่งให้ใช้ในเกม
+      หนึ่งก้าวของแมปปี้ยาวขึ้นจาก 4 เป็น 6 พิกเซลเกม และของเหมียวกี้จาก 3.5 เป็น 5.25 พิกเซลเกม
+      ความเร็วเดินและการชนคงเดิม โกโร่ยังใช้ท่าเดินของ D102
+    files:
+      - assets/models/mappy/motion.mjs
+      - assets/models/meowky/motion.mjs
+    still:
+      - howto-2500
+      - demo-3400
+      - demo-3800
+      - demo-4015
+      - demo-4022
+      - demo-4201
+      - demo-4700
+      - play-1695
+      - play-2360
+      - play-3025
+      - door-opening-3528
+      - door-opening-4203
+      - door-closing-1407
+      - item-score-2618
+      - item-score-2825
+      - wave-score-4485
+      - mappy-door-hit-1514
+      - mappy-caught-1660
+      - goro-walk-1820
+      - goro-walk-1822
+      - goro-door-1603
+      - goro-door-1607
+      - goro-door-3705
+      - gosenzo-1506
+      - gosenzo-1533
+      - gosenzo-1537
+      - gosenzo-1828
+    test: tests/check_defold_density.py

@@ -2,7 +2,8 @@
 # them in the original; tests/defold_cat_behaviors_check.lua plays the same scenes in our game.
 #   rows      outcomes of knowledge/maps/behaviors.csv that the original must take in the scene
 #   cats      where each cat starts, in the original's coordinates (ours are +1, +16). waits: the
-#             cat has met an obstacle; heads: the way Goro was going; climbs: he goes up;
+#             cat has met an obstacle; heads: the way Goro was going; climbs: he goes up,
+#             as the original's always does on the bottom floor ($C3CC-$C3D7);
 #             mind: false for a cat that takes no decisions
 #   events    {step: [[press|open, hinge x, floor y], [hole, x, y], [tear, x, y], [bell, x, y],
 #             [throw_mappy, side], [aim, side], [aim_floor, y], [clear]]}
@@ -20,7 +21,7 @@
 - {name: ledge-right-goro, rows: [GORO-E79DT], round: 2, steps: 60, cats: [{kind: goro, x: 262, y: 224, do: right}]}
 - {name: ledge-right-goro-r5, rows: [GORO-E79DT], round: 5, steps: 60, cats: [{kind: goro, x: 180, y: 224, do: right}]}
 - {name: power-door-right-goro, rows: [GORO-E6FBT], round: 12, steps: 60, cats: [{kind: goro, x: 140, y: 128, do: right}]}
-- {name: door-shuts-ahead-goro, rows: [GORO-E71CF, GORO-EC59F], round: 2, steps: 330, cats: [{kind: goro, x: 40, y: 160, do: right}], events: {1: [[open, 80, 160]], 20: [[press, 80, 160]]}, known_difference: "A knock that ends on the edge of a shaft: the original stands out the stun and hops in. Ours skips the stun and hops at once."}
+- {name: door-shuts-ahead-goro, rows: [GORO-E71CF, GORO-EC59F], round: 2, steps: 330, cats: [{kind: goro, x: 40, y: 160, do: right}], events: {1: [[open, 80, 160]], 20: [[press, 80, 160]]}}
 - {name: door-shuts-behind-goro, rows: [GORO-EC59F], round: 2, steps: 90, cats: [{kind: goro, x: 345, y: 160, do: left}], events: {1: [[open, 312, 160]], 18: [[press, 312, 160]]}}
 - {name: door-shuts-behind-goro-long, rows: [GORO-EC59F], round: 2, steps: 130, cats: [{kind: goro, x: 345, y: 160, do: left}], events: {1: [[open, 312, 160]], 18: [[press, 312, 160]]}, known_difference: "Goro knocked from behind goes on the way he was heading after the next rise. Ours turns him back."}
 - {name: two-doors-goro, rows: [GORO-ECC7T], round: 2, steps: 60, cats: [{kind: goro, x: 100, y: 160, do: left}], events: {9: [[press, 224, 224]]}}
@@ -40,8 +41,10 @@
 - {name: knock-left-ledge-top-goro, rows: [GORO-ECE6T], round: 2, steps: 60, cats: [{kind: goro, x: 180, y: 64, do: knock-left}]}
 - {name: knock-left-ledge-bottom-goro, rows: [GORO-ECEET], round: 2, steps: 60, cats: [{kind: goro, x: 180, y: 224, do: knock-left}]}
 - {name: knock-left-ledge-goro-r12, rows: [GORO-ECEET], round: 12, steps: 60, cats: [{kind: goro, x: 130, y: 192, do: knock-left}]}
-- {name: knock-right-edge-goro, rows: [GORO-ECFBT], round: 2, steps: 260, cats: [{kind: goro, x: 255, y: 224, do: knock-right}], known_difference: "A knock that ends on the edge of a shaft: the original stands out the stun and hops in. Ours walks on across the shaft."}
-- {name: knock-right-edge-meowky, rows: [], round: 2, steps: 330, cats: [{kind: meowky, x: 255, y: 224, do: knock-right}], known_difference: "A knock that ends on the edge of a shaft: the original stands out the stun and hops in. Ours walks on across the shaft."}
+- {name: knock-right-edge-goro, rows: [GORO-ECFBT], round: 2, steps: 260, cats: [{kind: goro, x: 255, y: 224, do: knock-right, climbs: true}]}
+- {name: knock-right-edge-meowky, rows: [], round: 2, steps: 330, cats: [{kind: meowky, x: 255, y: 224, do: knock-right}]}
+- {name: knock-left-ends-on-edge-goro, rows: [], round: 2, steps: 330, cats: [{kind: goro, x: 345, y: 224, do: knock-left, climbs: true}]}
+- {name: knock-left-ends-on-edge-meowky, rows: [], round: 2, steps: 330, cats: [{kind: meowky, x: 201, y: 160, do: knock-left}]}
 - {name: knock-over-hole-goro, rows: [], round: 12, steps: 100, cats: [{kind: goro, x: 330, y: 64, do: knock-left}], events: {1: [[hole, 304, 64]]}}
 - {name: knock-over-trap-meowky, rows: [], round: 12, steps: 100, cats: [{kind: meowky, x: 330, y: 64, do: knock-left}]}
 - {name: falls-out-goro, rows: [GORO-E853F, GORO-E915T], round: 2, steps: 420, cats: [{kind: goro, x: 148, y: 200, do: fall}], events: {1: [[tear, 148, 224]]}, known_difference: "Goro resting after the chimney sits 1.5 pixels lower in the original until he gets up."}

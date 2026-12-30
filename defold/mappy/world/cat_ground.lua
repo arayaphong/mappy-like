@@ -13,6 +13,10 @@ local arshift = bit.arshift
 local kLeftWallTurnWx, kRightWallTurnWx = 8, 434
 local M = {}
 
+-- A knock can leave a cat this far past the end of its floor: its longest step, then the first step
+-- of the walk that takes the cat into the shaft.
+local kPastLedgePx = 9.0
+
 local kKnockbackDx = {
 	0.0, 1.0, 8.0, 12.0, 16.0, 20.0, 24.0, 28.0,
 	30.0, 32.0, 34.0, 35.0, 36.0, 37.0, 38.0,
@@ -181,7 +185,7 @@ local function reached_edge(self, house, knocked)
 	for _, fl in ipairs(house.floors) do
 		if abs(fl.uy - y) <= 2.0 then
 			local left, right = fl.x_min + kCatLayoutOffsetX, fl.x_max + kCatLayoutOffsetX
-			if from >= left - 2.0 and from <= right + 2.0 then
+			if from >= left - 2.0 and from <= right + (dir > 0 and kPastLedgePx or 2.0) then
 				if dir < 0 and floor(x + 1e-6) <= left then return left, left, right end
 				if dir > 0 and x + (knocked and 0.0 or 1e-6) >= right then return right, left, right end
 				return
@@ -207,7 +211,7 @@ function M.step_walk(self, dt_sec, ctx)
 	self:advance_walk_anim(dt_sec)
 	local edge, left, right = reached_edge(self, ctx.layout, false)
 	if not edge then return end
-	local sh = layout.find_ledge_shaft(ctx.layout, self.wx_, self.uy_, self.move_dir_, kCatLayoutOffsetX)
+	local sh = layout.find_ledge_shaft(ctx.layout, edge, self.uy_, self.move_dir_, kCatLayoutOffsetX)
 	if sh then
 		self:begin_hop_off_ledge(sh, self.move_dir_)
 	else
@@ -261,13 +265,15 @@ function M.step_knockback(self, dt_sec, ctx)
 		end
 	end
 
+	-- A knock that ends on the edge leaves the cat stunned there. It hops in when it walks again.
+	local spent = self.state_sec_ + 1e-9 >= rules.kKnockbackDurationSec
 	local edge = reached_edge(self, ctx.layout, true)
 	if edge then
 		local sh = layout.find_ledge_shaft(ctx.layout, edge, self.uy_, dir, kCatLayoutOffsetX)
 		-- On the bottom floor a rightward knock stops over the ledge.
 		if not sh then
 			self.wx_ = edge
-		elseif not (dir > 0 and abs(sh.bottom_floor_uy - self.uy_) <= 2.0) then
+		elseif not spent and not (dir > 0 and abs(sh.bottom_floor_uy - self.uy_) <= 2.0) then
 			self.move_dir_ = dir
 			self:begin_hop_off_ledge(sh, dir)
 			self.anim_flip_ = false
@@ -276,7 +282,7 @@ function M.step_knockback(self, dt_sec, ctx)
 			return
 		end
 	end
-	if edge or self.state_sec_ + 1e-9 >= rules.kKnockbackDurationSec then stun(self) end
+	if edge or spent then stun(self) end
 end
 
 function M.step_recovery(self, dt_sec, game_over)

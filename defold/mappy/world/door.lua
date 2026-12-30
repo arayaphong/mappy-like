@@ -302,7 +302,12 @@ function Door:last_mappy_press() return self.last_mappy_press_ end
 function Door:set_last_mappy_press(last) self.last_mappy_press_ = last end
 function Door:is_power() return self.is_power_ end
 function Door:power_spent() return self.fired_microwave_ or (self.was_power_ and not self.is_power_) end
-function Door:shows_power_open_leaf() return self.power_leaf_ and self:mappy_swing_frame() == 3 end
+-- The leaf of a Power Door from its first beat of opening until its first beat of closing. It never
+-- throws a Mappy who stands still.
+function Door:shows_power_leaf()
+	local swing = self:mappy_swing_frame()
+	return (self.is_power_ or (self.power_leaf_ and self.closing_)) and swing >= 1 and swing <= 3
+end
 -- The open leaf of a Power Door that has sent its wave, until the first beat of its closing.
 function Door:shows_spent_leaf() return self.power_leaf_ and not self:has_swung_shut() end
 -- Beats the leaf has taken towards shut, 0 to 2, as the cats see it: a beat of this very step has

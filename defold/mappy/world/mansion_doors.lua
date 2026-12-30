@@ -5,6 +5,7 @@ local layout = require "mappy.world.mansion_layout"
 local kRefW = require("mappy.core.constants").kRefW
 local floor, abs = math.floor, math.abs
 local kDoorKnockPoints = 50
+local kPressAheadPx, kPressBehindPx = 12.0, 5.0
 local M = {}
 
 function M.load(world, previous)
@@ -25,16 +26,18 @@ function M.door_for_press(world, facing_right)
 	local edge = world.camera_:scroll_px() - 1.0
 	local left = floor(edge / 8.0 + 1e-6) * 8.0
 	local right = floor((edge + (kRefW - 1.0)) / 8.0 + 1e-6) * 8.0 - 8.0
-	local x, y = player:wx(), player:uy()
+	local y = player:uy()
+	-- Whole pixels, counted from the edge of his picture. In the doorway itself he is too near.
+	local x = floor(player:wx() + 1.0 + 1e-6)
 	local best, nearest = #world.doors_, nil
 	for i, door in ipairs(world.doors_) do
 		if abs(door:floor_uy() - y) < 6.0 then
 			local hinge = door:hinge_wx()
 			if facing_right then
-				if hinge >= x + 10.0 and hinge <= right + 1e-6 and (not nearest or hinge < nearest) then
+				if hinge >= x + kPressAheadPx and hinge <= right + 1e-6 and (not nearest or hinge < nearest) then
 					best, nearest = i - 1, hinge
 				end
-			elseif hinge <= x + 4.0 and hinge >= left - 1e-6 and (not nearest or hinge > nearest) then
+			elseif hinge <= x - kPressBehindPx and hinge >= left - 1e-6 and (not nearest or hinge > nearest) then
 				best, nearest = i - 1, hinge
 			end
 		end

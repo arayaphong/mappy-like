@@ -17,6 +17,7 @@ local kDoorKnockDx = {
 	30.0, 32.0, 34.0, 35.0, 36.0, 37.0, 38.0,
 }
 local kDoorKnockDxSize = #kDoorKnockDx
+local kLipPx = 8.0
 
 function M.walk_anim_step(self)
 	self.walk_steps_ = self.walk_steps_ + 1
@@ -90,7 +91,7 @@ function M.door_knock_dir(self, doors, standing, preview_index, preview_door)
 				end
 			elseif opens == -dir and in_swing_range(d, dir, centre, front, hinge) then
 				if standing then
-					if not d:shows_power_open_leaf() and (d:is_opening() or d:is_closing())
+					if not d:shows_power_leaf() and (d:is_opening() or d:is_closing())
 						and (swing >= 1 or front == hinge) then
 						return swing <= 2 and -dir or dir
 					end
@@ -194,8 +195,10 @@ local function walk_to(self, layout, dir, next_wx)
 				and self.wx_ >= s.right_ledge_wx - 1e-6 and whole <= s.right_ledge_wx + 1e-6 then
 				return leave_floor(self, s, next_wx, -1)
 			end
+			-- A door can leave him standing on the lip itself.
+			local lip = abs(s.bottom_floor_uy - self.uy_) <= 2.0 and kLipPx or 0.0
 			if dir > 0 and s.has_left_floors
-				and self.wx_ <= s.left_ledge_wx + 1e-6 and whole >= s.left_ledge_wx - 1e-6 then
+				and self.wx_ <= s.left_ledge_wx + lip + 1e-6 and whole >= s.left_ledge_wx - 1e-6 then
 				return leave_floor(self, s, next_wx, 1)
 			end
 		end
@@ -270,6 +273,15 @@ local function knocked_off(s, dir, from, wx, last)
 	return false
 end
 
+local function stand_after_knock(self)
+	self.state_ = "on_floor"
+	self.state_sec_ = 0.0
+	self.moving_visual_ = false
+	self.walk_pose_ = rules.kStandPose
+	self.walk_steps_ = 1
+	reset_stride(self, 0.0)
+end
+
 -- Return true only when normal input should resume in this same update.
 function M.step_knockback(self, dt_sec, layout)
 	self.state_sec_ = self.state_sec_ + dt_sec
@@ -277,17 +289,17 @@ function M.step_knockback(self, dt_sec, layout)
 	local from = self.wx_
 	self.wx_ = knock_wx(self, step)
 	if step >= kDoorKnockDxSize then
-		self.state_ = "on_floor"
-		self.state_sec_ = 0.0
-		self.moving_visual_ = false
-		self.walk_pose_ = rules.kStandPose
-		self.walk_steps_ = 1
-		reset_stride(self, 0.0)
+		stand_after_knock(self)
 		return true
 	end
 	local last = step == kDoorKnockDxSize - 1
 	for _, s in ipairs(layout.shafts) do
 		if shaft_serves_floor(s, self.uy_) and knocked_off(s, self.knock_dir_, from, self.wx_, last) then
+			-- Thrown right beside a trampoline of this very floor he comes to a stand on its lip.
+			if self.knock_dir_ > 0 and abs(s.bottom_floor_uy - self.uy_) <= 2.0 then
+				stand_after_knock(self)
+				break
+			end
 			self.facing_right_ = false
 			self.knock_hop_ = true
 			leave_floor(self, s, self.wx_, self.knock_dir_)

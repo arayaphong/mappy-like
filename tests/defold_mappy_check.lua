@@ -103,7 +103,7 @@ advance(s, -1)
 stride(s, .375, .375, 6, 6)
 
 -- A moving door can release a blocked step after the floor update.
-for dir, x in pairs({[-1]=381.875, [1]=62}) do
+for dir, x in pairs({[-1]=381.875, [1]=57}) do
 	s, w = start(x, 240, 8)
 	local m = w:mappy()
 	m:set_facing_right(dir > 0)

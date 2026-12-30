@@ -17,7 +17,7 @@ function M.run(check, assets)
 			wrong[what] = (wrong[what] or 0) + 1
 		end
 	end
-	for _, round in ipairs({ 1, 2, 5, 8 }) do
+	for _, round in ipairs({ 1, 2, 4, 5, 6, 8 }) do
 		local s = GameSession.new()
 		local ok, err = s:init(assets or "assets", false)
 		check(ok, "doors: game data: " .. tostring(err))

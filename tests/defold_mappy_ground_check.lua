@@ -87,6 +87,11 @@ local function standing(dir)
 	assert(p:door_knock_dir({ closing(right, 2), closed }, true, 2, preview) == dir)
 	assert(p:door_knock_dir({ closing(right, 3, true) }, true) == 0)
 	assert(p:door_knock_dir({ closing(right, 3) }, true) == dir)
+	-- The opening leaf of a Power Door leaves him alone.
+	local power = door(right, 0, true)
+	assert(power:open())
+	power.progress_ = 2
+	assert(p:door_knock_dir({ power }, true) == 0)
 	assert(closed:is_closed() and p:is_on_floor() and p.opening_knock_dir_ == 0)
 	check_rumble(p, false)
 	p:knock_after_door_press({ preview })
@@ -179,6 +184,24 @@ local function ledges(dir)
 	end
 end
 
+-- Thrown right beside a trampoline of this floor he stands on its lip, up to a few pixels over the
+-- edge, and hops in when he walks on.
+local function lip()
+	for _, over in ipairs({ 0, 3 }) do
+		local p, house = player(96 - 8 + over, 1)
+		house.floors = { layout.floor_segment(0, 112, 0, 96) }
+		house.shafts = { layout.shaft_def(0, 98, 261, 28, 112, true, 96, true, 128) }
+		house.shafts[1].bottom_floor_uy = 112
+		p.knock_dir_ = 1
+		p:begin_door_knock()
+		step(p, house, 0)
+		step(p, house, 0)
+		assert(p:state() == "on_floor" and p:wx() == 96 + over)
+		step(p, house, 1)
+		assert(p:state() == "hop_off_ledge" and p:wx() == 97 + over)
+	end
+end
+
 local function floor_limit(dir)
 	local edge = dir < 0 and 32 or 128
 	local p, house = player(edge - dir * 0.25, dir)
@@ -196,6 +219,8 @@ for _, dir in ipairs({ -1, 1 }) do
 	moving(dir)
 	ledges(dir)
 end
+
+lip()
 
 local p, house = player(442.25, -1)
 p:set_position(442.25, 240)

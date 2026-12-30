@@ -19,12 +19,16 @@ local function world(...)
 end
 
 local function selection()
-	-- Hinges at 104 and 110 are on the two inclusive edges of the player's reach.
-	local w = world(door(160, 104), door(94, 104, false, false), door(110, 104),
-		door(104, 104), door(109, 104), door(105, 104), door(103, 110))
+	-- Hinges at 96 and 113 are on the two inclusive edges of the player's reach. Those between are
+	-- too near: he stands in their doorway.
+	local w = world(door(160, 104), door(97, 104, false, false), door(113, 104),
+		door(96, 104), door(112, 104), door(97, 104), door(95, 110))
 	assert(w:door_for_press(true) == 1 and w:door_for_press(false) == 3)
-	w:mappy():spawn(100.25, 112, true, 0)
+	w:mappy():spawn(101, 112, true, 0)
 	assert(w:door_for_press(true) == 0)
+	-- Only his whole pixel counts.
+	w:mappy():spawn(100.75, 112, true, 0)
+	assert(w:door_for_press(true) == 1 and w:door_for_press(false) == 3)
 	w:mappy():spawn(99.75, 112, true, 0)
 	assert(w:door_for_press(false) == #w:doors())
 	w = world(door(8, 104), door(216, 104))
@@ -84,8 +88,8 @@ end
 
 -- The selected door is nearer, but a different moving leaf can still hit Mappy.
 local function overlapping_swings()
-	local w = world(door(96, 104, false, false), door(108, 104))
-	w:mappy():spawn(98, 112, true, 0)
+	local w = world(door(96, 104, false, false), door(116, 104))
+	w:mappy():spawn(100, 112, true, 0)
 	w:open_door(0)
 	w:unfreeze_before_mappy_step()
 	assert(w:door_for_press(true) == 1)

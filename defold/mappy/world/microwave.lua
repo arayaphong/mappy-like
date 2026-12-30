@@ -60,6 +60,9 @@ function MicrowaveBeam:reset()
 end
 
 function MicrowaveBeam:set_speed(v) self.speed_px_per_sec_ = v end
+function MicrowaveBeam:speed_px_per_sec()
+	return self.speed_px_per_sec_ > 0.0 and self.speed_px_per_sec_ or kBeamSpeedPxPerSec
+end
 function MicrowaveBeam:is_active() return self.active_ end
 function MicrowaveBeam:is_score_active() return self.score_active_ end
 function MicrowaveBeam:dir() return self.dir_ end
@@ -86,7 +89,7 @@ function MicrowaveBeam:update(dt_sec, scroll_px, events)
 		return res
 	end
 	if self.active_ then
-		local v = (self.speed_px_per_sec_ > 0.0) and self.speed_px_per_sec_ or kBeamSpeedPxPerSec
+		local v = self:speed_px_per_sec()
 		if self.at_right_edge_ then
 			self.at_right_edge_ = false
 			self.active_ = false
@@ -178,7 +181,7 @@ function MicrowaveBeam:hits_cat(cat_wx, cat_uy, scroll_px, live_cat)
 	if not live_cat then
 		return cat_uy >= self.uy_ - 12.0 and cat_uy <= self.uy_ + 28.0 and abs(self.wx_ - cat_wx) <= 13.0
 	end
-	local v = (self.speed_px_per_sec_ > 0.0) and self.speed_px_per_sec_ or kBeamSpeedPxPerSec
+	local v = self:speed_px_per_sec()
 	local wave_x = floor(self.wx_ + self.dir_ * v * kSimStepSec - 1.0 + 1e-6)
 	local cat_x = floor(cat_wx - 1.0 + 1e-6)
 	return cat_uy >= self.uy_ - 12.0 - 1e-6 and cat_uy <= self.uy_ + 28.0 + 1e-6 and abs(wave_x - cat_x) <= 15.0

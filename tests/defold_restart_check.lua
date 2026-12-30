@@ -87,7 +87,7 @@ local function check_score(interrupt)
 	w:award_points(25000)
 	-- Stop between knocking two cats down and crediting them on the next step.
 	w.pending_cat_knock_bonus_ = 2
-	w:cats()[2]:sweep_by_microwave(1)
+	w:cats()[2]:sweep_by_microwave(1, 1.25 / require("mappy.core.constants").kSimStepSec)
 	w:resolve_microwave({ beam_finished = true })
 	assert(w:hud().score_1up == 25000)
 	if interrupt then w = restart(s) end

@@ -47,7 +47,7 @@ for _, kind in ipairs({ "goro", "meowky" }) do
 	-- The bell retains the dark sample. A wave picks the visible body,
 	-- even when the actor has never been drawn during this blink.
 	assert(bell:hit_by_bell())
-	wave:sweep_by_microwave(-1)
+	wave:sweep_by_microwave(-1, 1.25 / require("mappy.core.constants").kSimStepSec)
 	local stopped, swept = picture(bell), picture(wave)
 	assert(stopped.frame_index == 9 and swept.frame_index == 6)
 	for _, cmd in ipairs({ stopped, swept }) do

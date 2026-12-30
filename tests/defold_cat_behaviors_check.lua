@@ -14,7 +14,7 @@ local mode = arg[3]
 -- Our places are one pixel right of the original's and 16 below: its screen has two rows of
 -- characters above the house that ours does not count.
 local kRight, kDown = 1, 16
--- The original's door clock beats on steps 2, 5, 8 and so on of a scene.
+-- The original's door clock beats on the second step of a scene, its lead included, then every third.
 local kDoorBeat = 1
 local kOneStep = 2.5
 local kStill = { move_x = 0, action_door = false }
@@ -50,6 +50,8 @@ local function add_cat(w, def)
 	end
 	if def.waits then ai.avoid_obstacle(cat, y, 1) end
 	if def["do"] == "knock-left" or def["do"] == "knock-right" then
+		-- As in the original's scenes, Goro was walking towards the door that knocks him.
+		if not def.heads then cat.patrol_hdir_ = def["do"] == "knock-left" and 1 or -1 end
 		cat:hit_by_door(def["do"] == "knock-right" and 1 or -1, true)
 		cat.state_sec_ = -dt
 	elseif def["do"] == "fall" then
@@ -121,7 +123,7 @@ local function play(scene, step_done)
 	w:mappy():spawn(mappy[1] - 1, mappy[2] + kDown, false)
 	w:camera():follow(w:mappy():wx())
 	w:door_timer():set_running(true)
-	w:advance_timers((kDoorBeat + (scene.lead or 0) * 2 % 3) * dt)
+	w:advance_timers(kDoorBeat * dt)
 	local cats, events = {}, scene.events or {}
 	for k = 1 - (scene.lead or 0), scene.steps do
 		if k == 1 then

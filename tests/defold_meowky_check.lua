@@ -104,7 +104,7 @@ assert(cat:hit_by_bell())
 for _ = 1, 5 do cat:update_live(dt, ctx) end
 assert(expect(picture(), 1, 1, true).meowky_right)
 cat = saved
-cat:sweep_by_microwave(-1)
+cat:sweep_by_microwave(-1, 1.25 / require("mappy.core.constants").kSimStepSec)
 for _ = 1, 5 do cat:update_live(dt, ctx) end
 assert(expect(picture(), 1, 1, true).meowky_right)
 

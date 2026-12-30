@@ -164,7 +164,7 @@ local function context_reset()
 	w:step(dt, idle)
 	assert(w:hud().score_1up == 1000 and w:is_mappy_caught())
 	w:clear_catch()
-	cat:sweep_by_microwave(1)
+	cat:sweep_by_microwave(1, 1.25 / require("mappy.core.constants").kSimStepSec)
 	function cat:update_live(_, ctx) check(ctx, 0) end
 	w:step_microwave_only(dt)
 	function cat:update_game_over(_, ctx) check(ctx, 100) end

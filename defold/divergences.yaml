@@ -1684,3 +1684,25 @@ divergences:
       กำแพงมีผลที่ชั้น 144 ของรอบ 12–14 วัดจุดกลับตัวจาก MAME ในรอบ 12
       เดโม idle และ scores-stay ของ D002 เคยมีโกโร่เดินลอยจาก y 41 ออกนอกบ้าน
       ภาพ demo-4700 เปลี่ยนเป็น seed 22 เพราะ seed 14 ผ่านด่าน 8 แล้ว
+
+  - id: D096
+    date: 2026-12-30
+    title: คลื่นพัดแมวเร็วเท่าคลื่น ประตูฟาดแมวที่ยืนนิ่ง และโกโร่ไปต่อทางเดิมหลังโดนฟาด
+    why: >-
+      เจ้าของงานดูคลิปเทียบแล้วสั่งแก้ให้เหมือนต้นฉบับ ความเร็วที่พัดแมวมาจากคลื่น ($ED61)
+      แมวที่ยืนหันหน้าเข้าหาบานที่กำลังปิดโดนฟาด ($E53C) และโดนฟาดไม่เปลี่ยนทิศที่โกโร่จำไว้ ($C4F3)
+    files:
+      - defold/mappy/world/cat_actor.lua
+      - defold/mappy/world/cat_ground.lua
+      - defold/mappy/world/door.lua
+      - defold/mappy/world/mansion_wave.lua
+      - defold/mappy/world/microwave.lua
+    intent:
+      - {case: idle, from_step: 3719}
+    still:
+      - demo-3800
+      - demo-4201
+    test: tests/defold_cat_behaviors_check.lua
+    other: >-
+      scores-stay ของ D002 เปลี่ยนตั้งแต่จังหวะ 8343 เพราะเดโมมีโกโร่ถูกคลื่นพัด
+      เคสอื่นใน tests/intent/ ไม่เปลี่ยน

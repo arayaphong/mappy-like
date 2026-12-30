@@ -116,7 +116,7 @@ assert(cat:hit_by_bell())
 for _ = 1, 5 do cat:update_live(dt, ctx) end
 assert(expect(picture(), 2, 1, true).goro_right)
 cat = saved
-cat:sweep_by_microwave(-1)
+cat:sweep_by_microwave(-1, 1.25 / require("mappy.core.constants").kSimStepSec)
 for _ = 1, 5 do cat:update_live(dt, ctx) end
 assert(expect(picture(), 2, 1, true).goro_right)
 
@@ -171,7 +171,7 @@ assert(not picture() and #out.sprites == 1 and not out.sprites[1].goro_sign)
 cam:lock_unclamped(0)
 cat:update_live(dt, ctx)
 expect(picture(), 6, 1)
-cat:sweep_by_microwave(1)
+cat:sweep_by_microwave(1, 1.25 / require("mappy.core.constants").kSimStepSec)
 expect(picture(), 1, 0, true)
 assert(out.sprites[1].frame_index == 12 and not out.sprites[1].goro_sign)
 

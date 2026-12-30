@@ -21,7 +21,6 @@ local kMeowkyWalkSpeedPxPerSec = constants.kMeowkyWalkSpeedPxPerSec
 local kMeowkyShaftSpeedPxPerSec = 1.875 / kSimStepSec
 local kGoroWalkSpeedPxPerSec = constants.kGoroWalkSpeedPxPerSec
 local kGoroShaftSpeedPxPerSec = 2.0 / kSimStepSec
-local kWaveCarrySpeedPxPerSec = 1.25 / kSimStepSec
 
 local kScriptedSweepDurationSec = 83.0 * kSimStepSec
 local kBellStunSec = 211.0 * kSimStepSec
@@ -68,6 +67,7 @@ function CatActor.new()
 		step_start_wx_ = 0.0,
 		prev_step_start_wx_ = 0.0,
 		step_start_walking_ = false,
+		stood_last_step_ = false,
 		prev_step_start_walking_ = false,
 		rebound_out_steps_ = 5,
 		ceil_from_plain_rise_ = false,
@@ -216,7 +216,8 @@ local function freeze_pose(self, cause)
 	self.frozen_frame_, self.frozen_act_, self.frozen_sec_, self.frozen_right_ = cat_draw.frozen_pose(self, cause)
 end
 
-function CatActor:sweep_by_microwave(dir)
+-- speed: the wave's own, so the cat stays in front of it in every round.
+function CatActor:sweep_by_microwave(dir, speed)
 	local st = self.state_
 	if st == "inactive" or self:is_swept() or st == "bell_stunned" or st == "trap_stunned" then
 		return
@@ -224,6 +225,7 @@ function CatActor:sweep_by_microwave(dir)
 	freeze_pose(self, "wave")
 	self.frozen_flip_ = self.facing_right_
 	self.move_dir_ = (dir >= 0) and 1 or -1
+	self.sweep_speed_px_per_sec_ = speed
 	self.state_sec_ = 0.0
 	self.behind_items_ = false
 	self.sitting_pose_ = false
@@ -246,7 +248,7 @@ function CatActor:enter_chimney_wait(slot_index, chimney_timer, restarts_cooldow
 		return
 	end
 	if self.state_ == "swept_by_wave" then
-		self.wx_ = self.wx_ - self.move_dir_ * kWaveCarrySpeedPxPerSec * kSimStepSec
+		self.wx_ = self.wx_ - self.move_dir_ * self.sweep_speed_px_per_sec_ * kSimStepSec
 	end
 	self.state_ = "chimney_wait"
 	self.state_sec_ = 0.0
@@ -312,7 +314,7 @@ function CatActor:update_scripted(dt_sec)
 		if self.state_sec_ + kTimeEpsilon >= kScriptedSweepDurationSec then
 			self.state_ = "inactive"
 		else
-			local step = floor(self.state_sec_ * kWaveCarrySpeedPxPerSec + 1e-6)
+			local step = floor(self.state_sec_ * self.sweep_speed_px_per_sec_ + 1e-6)
 			self.wx_ = self.sweep_start_wx_ + self.move_dir_ * step
 		end
 	end
@@ -362,7 +364,9 @@ function CatActor:step_live_physics(dt_sec, ctx)
 	end
 
 	local st = self.state_
-	if st == "inactive" or st == "idle" then
+	if st == "idle" then return ground.step_stand(self, ctx) end
+	self.stood_last_step_ = false
+	if st == "inactive" then
 		return
 	elseif st == "chimney_wait" then
 		self.state_sec_ = self.state_sec_ + dt_sec
@@ -388,7 +392,7 @@ function CatActor:step_live_physics(dt_sec, ctx)
 	elseif st == "swept_by_wave" then
 		self.state_sec_ = self.state_sec_ + dt_sec
 		if self.state_sec_ > kSimStepSec + 1e-9 then
-			self.wx_ = self.wx_ + self.move_dir_ * kWaveCarrySpeedPxPerSec * dt_sec
+			self.wx_ = self.wx_ + self.move_dir_ * self.sweep_speed_px_per_sec_ * dt_sec
 		end
 	elseif st == "door_knockback" then
 		ground.step_knockback(self, dt_sec, ctx)

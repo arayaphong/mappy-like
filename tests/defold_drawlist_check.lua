@@ -747,7 +747,7 @@ local function check_roof_entry(round, kind, wave)
 	end
 	assert(picture())
 	if wave then
-		cat:sweep_by_microwave(1)
+		cat:sweep_by_microwave(1, 1.25 / require("mappy.core.constants").kSimStepSec)
 		cat:enter_chimney_wait(0, timer)
 		assert(not picture(), "cat visible while queued")
 		for _ = 1, 150 do

@@ -39,7 +39,7 @@ function M.resolve_microwave(world, events)
 		for _, cat in ipairs(world.cats_) do
 			if cat:is_active() and not cat:is_swept()
 				and beam:hits_cat(cat:wx(), cat:uy(), scroll, cat:is_live_ai()) then
-				cat:sweep_by_microwave(beam:dir())
+				cat:sweep_by_microwave(beam:dir(), beam:speed_px_per_sec())
 			end
 		end
 	end

@@ -1,0 +1,3080 @@
+# What each task of the original ran in the compared frames of tests/cases/, on MAME.
+# Addresses, case names and frames only. Regenerate: python3 tools/behavior-report.py collect
+# e TASK POINT CASES FIRST_CASE FRAME; x TASK addresses run
+case bonus-life-20000 47bdff251caa653e8ec378444912248d4118c75d12f364c10e5d7efb0c447600
+case bonus-life-70000 d1599199dfacbe264ea38bb164024b26ab199d68001e0e2f9ab0d85f9086cd96
+case bonus-perfect a103550e1b13f741aad0f812bca8286d32890b8720d046da790b520d93bfe1a5
+case bonus-pop5 9cfaac05bfdb72b95ca8e2e6080a46f5e62362f4918d2b6293f549f9572f1431
+case bonus-r11 2772cb5ab4773af49af4b02a09241efb990571330c685f3ff2a8da08097dae8a
+case bonus-r15 56b86ea27cd6d4b3755cc6e8e45af9609f2a0b9383ae2f2d3333a59c681bcbc3
+case bonus-r3 cf56682a52d7244d3a501df7f62342ae66d1dd8fa43372df027f14c62018e4e3
+case bonus-secret-r11 070bbc433b02499d2335b00d12d7d65a2b266720e837abb36e0bf65a0e89f20d
+case bonus-secret c653bc86e0690dcf1c6f93ea629f4d96f6131fd5daa175c835b55c69b0acc9be
+case bonus-steer f7b888ddcb3ae85c49b99aa3a520530858419b69eb037879a9e2ab1b26eb8226
+case coin-start 3d9a8092f035bc4212d111e498da1d0b7968dda025af1f417fbe085457be6de4
+case door-rebound ad02fd1b023e266f087ade2a8ad6218708849042abd05872b7be1eadf15647c5
+case game-over-credit 93ab6d6e0b883563e76f70d6e526b5f23415e78707d583fe675df193e1f61c66
+case game-over-rank3 e62366fd10e3c27b15bf8bf7b254c505bdd49d1e12e2aee0a5dc58c8c5084107
+case game-over 77757933bed36ad8e0c8f849990e3707db7edfbf74a6b34b5a2b05bccf93f5e2
+case hurry 12965aa7f9a70536d18630e279ff38b8e93bea96943494ace0e063144e426366
+case idle 445cdec162d7fc456ace3ec8344c9205c1e6f6a888fcf6c8f92c23b523864141
+case name-entry-credit 4e4153a4036853df87bd56723b1ec8f89d8d5eb7011b378a952826788b8777a0
+case name-entry-rank1 c2c9486a6650168e5a30132328dacebd30616c1cec2bbbbd80e4e922b33a6760
+case name-entry-tail 81deb1e4a3c77aeb5445a4d58144045987afa8b7f2af7ae5c0e43f3a3600431f
+case name-entry 9806782b7b04d8750de1a1a418d3363567688999520a44dd7c7047bc306f32b2
+case r12-cat-catch d1a2518ac74f395950d662bc5ecfa735f314d3760f62ed6e75ac1a6bf8acf7ba
+case replay-pilot-r1-caught-shaft 4d4fea0ca5c61390320af9ae93ba39022f50524cbe7d5cabba18786edd4a00a6
+case replay-pilot-r1-fall-rise-direct d8d77766980cb2caf75e372b5af9c343461d887e19d1323af2d22cd90b658390
+case replay-pilot-r1-hop-fallthrough 4a980470e7e1a2fdd3fd9c1bf28bd42d7c274743ecec007aec67b3fd01770e96
+case replay-pilot-r12-floor-trap 647228904ba86f16ee73d8b08c93211595fa89626fb01358fc033d6d87811540
+case replay-pilot-r12-knock-trap d97f8f8dcb5bdcb88b02cb4e6931a8eb8ed96fc881174b1cc43d62d884560ee5
+case replay-pilot-r2-fallthrough 1271898feb4f5df790447dd9fa0d2129f9be8ddfbb3a010b6556903ccf2f1d0c
+case replay-pilot-r2-ft-rise-direct 0df5b5c186377aa4cd117a7009ca56a5680bde7c7f3f6502ab249af99f3b7bf4
+case replay-pilot-r8-knock-hop c5d20baedb280652bc2ee342f710fd066f4483dc188abc933349fc419646daf7
+case replay-pilot-r8-tramps 8f877a07a445819871226c26a6f39383f8998daf9af43cab307d7ee564cc34d5
+case replay-pilot-s2-goro-mw 39a89e9166bec052ca767d3c57ee7efc0caf6e2d2baa5d45f8cb61ae194405b6
+case replay-pilot-s3-goro-catch 5d9b831d7ea2953c411be5d8f0380ef37a2890878868262aba88b7945e1f91ec
+case replay-pilot-s4-gosenzo-ceil c275ddcd223d568df54d5e50116ba4ab610c6704b05e7d98e7ec628897546833
+case replay-pilot-s4-gosenzo-chase 7425eebfd1c9072b7ee12fc578e6714e89d61a81ce8592929e8072c8adf5bbe6
+case replay-pilot-s4-gosenzo-door e550eb01d07ea28fb32f5dc2ecabbdaf58ca804e32f0087252faafdecb1ee2ec
+case replay-pilot-s4-gosenzo-stand 876697bd08a16204def39050f58e5df8fb6c133c973f3b062238e40f929cf843
+case replay-pilot-s5-bell 0d862446aec333c36277489df789436f82cd8c3552183deb74d9726756f21aa9
+case replay-pilot-s5-bonus-goro 5770477d138ecf03242d07c75e206a4312caa4883ac2a657d0b01df7df224a53
+case replay-pilot-s5-trap-close 55cbfe2e74f8ae35c14411fe558a181eb106facef0db59b55af647510433d31d
+case replay-pilot-tramp-guards 48d94b8cc7dc857d6ca704a9005da2ab09e4bc22a19d815474aedd342b67de6a
+case replay-s3-p 1c4c9c97a3ce3e786135c84b4bd55e9dbb323506ac806c5bb369999a2de40451
+case replay-search-name-entry-12500-r2 4a2eae0bc5cc3e01b89afb8e45960fefd6617ef7e6f2d5538745be11c12b217f
+case replay-search-name-entry-2500-r1 1f7fa680e6c5b13f000b3ae7897c453206cfa2bd1c604610c59740e68fe98ced
+case replay-search-name-entry-6500-r3 cd27ffd98388e746e1ca93ec8112c3909ebb9ae05f5b8829f33a720a077bbd81
+case replay-search-r1-w2 63d240cf16222c636af9510395da72c345cb8c2b20a08c604dc201d74fd25475
+case replay-search-r1 a1a3b01cef432fc3c7e34eff6eb1ca6827286860d56c7744dd779a5b8d67ed35
+case replay-wander e27dc0f62eba5d22a3bf686211468f6e9a6b6f3a5ebf5bf82666b89d3f1923a5
+case round12 368c7c5d6d05b927e1eaef4137043faeafef5c2fddc9f1161c22dbff6941984f
+case round8 933d6980ce511a09a7c4c5b7e0e235ecace07f037d0899f39641b2b093ae13ec
+case states-bonus-steer 73cf62b3b84406737bacff8a0e7ccbc80bac93eb0e10007d3661b561ec16262e
+case states-door-rebound 2a17fa7de7eacc058667b9c9cd8573d2283510bc634192c02e457002ec73f44e
+case states-name-entry 38543adb3f67dba54bf826a8644cd47595eb9d9b18a16b825f7533a7dea4a58a
+case ten-credits 3ac4af0b3202f7d09fc2b552e7fc0ff65bd0a283a978b1baa11afc28582aae0f
+case top5-big 5ad8bdd320078288078ac5978902894e575ce931018e51f2ee73212dd5baa187
+case two-player 9e27f711aa03f5e8c296f3074df1caa48b46e39e4e03b58655a542e1b434d667
+case wave-clear 451d93e04e3b221fcae73222cc58a76be4198a60928ba9af3415c44d0f85a644
+e 0000 A012F 35 bonus-secret 788
+e 0000 A012T 35 bonus-secret 788
+e 0000 A024F 56 bonus-life-20000 1440
+e 0000 A024T 53 bonus-life-20000 1440
+e 0000 A02BF 56 bonus-life-20000 1440
+e 0000 A038T 56 bonus-life-20000 1440
+e 0000 A048T 56 bonus-life-20000 1440
+e 0000 A05BF 57 bonus-life-20000 1440
+e 0000 A979T 1 top5-big 5520
+e 0000 A98AF 1 top5-big 5520
+e 0000 A991F 1 top5-big 5520
+e 0000 AC80T 16 bonus-life-20000 1440
+e 0000 AD92F 17 bonus-life-20000 1440
+e 0000 AD98F 17 bonus-life-20000 1440
+e 0000 AD98T 1 r12-cat-catch 1913
+e 0000 AE4BT 1 r12-cat-catch 1913
+e 0000 AFCAT 1 name-entry-tail 13955
+e 0000 AFD0F 1 name-entry-tail 13955
+e 0000 AFDDF 1 name-entry-tail 13955
+e 0000 B308T 4 bonus-life-20000 2130
+e 0000 B325T 4 bonus-life-20000 2130
+e 0000 B336T 4 bonus-life-20000 2130
+e 0000 B33DF 4 bonus-life-20000 2130
+e 0000 B341F 4 bonus-life-20000 2130
+e 0000 B346F 4 bonus-life-20000 2130
+e 0000 BBE2F 1 name-entry-credit 15065
+e 0000 D0A1F 4 door-rebound 1890
+e 0000 D0A1T 1 bonus-steer 2118
+e 0000 E1B5F 21 bonus-perfect 3777
+e 0000 E1B5T 21 bonus-perfect 3777
+e 0000 E1BAF 21 bonus-perfect 3777
+e 0000 E1BAT 21 bonus-perfect 3777
+e 0000 E1C4F 21 bonus-perfect 3777
+e 0000 E1C4T 21 bonus-perfect 3777
+e 0000 E1F0F 22 bonus-perfect 3777
+e 0000 E1F0T 22 bonus-perfect 3777
+e 0000 E1F5F 22 bonus-perfect 3777
+e 0000 E1F5T 22 bonus-perfect 3777
+e 0000 E1FFF 21 bonus-perfect 3777
+e 0000 E1FFT 22 bonus-perfect 3778
+e 0000 E20EF 22 bonus-perfect 3778
+e 0000 E20ET 22 bonus-perfect 3778
+e 0000 E21FF 22 bonus-perfect 3778
+e 0000 E21FT 22 bonus-perfect 3778
+e 0000 E224F 22 bonus-perfect 3778
+e 0000 E224T 22 bonus-perfect 3778
+e 0000 E237F 22 bonus-perfect 3778
+e 0000 E237T 6 bonus-r11 3274
+e 0000 E23EF 22 bonus-perfect 3778
+e 0000 E23ET 22 bonus-perfect 3778
+e 0000 E245F 22 bonus-perfect 3778
+e 0000 E245T 6 bonus-r11 3274
+e 0000 E24CF 22 bonus-perfect 3778
+e 0000 E24CT 22 bonus-perfect 3778
+e 0000 E254F 15 bonus-perfect 3778
+e 0000 E254T 7 bonus-r11 3274
+e 0000 E259F 1 bonus-r15 3327
+e 0000 E259T 6 bonus-r11 3274
+e 0000 E261F 6 bonus-r11 3274
+e 0000 E275F 6 bonus-r11 3274
+e 0000 E275T 6 bonus-r11 3274
+e 0000 E283T 22 bonus-perfect 3778
+e 0000 E2AEF 22 bonus-perfect 3778
+e 0000 E2AET 22 bonus-perfect 3778
+e 0000 E2C0F 22 bonus-perfect 3778
+e 0000 E2C0T 22 bonus-perfect 3778
+e 0000 E2C6F 22 bonus-perfect 3778
+e 0000 E2C6T 22 bonus-perfect 3778
+e 0000 E2D4F 22 bonus-perfect 3778
+e 0000 E2D4T 22 bonus-perfect 3778
+e 0000 E2D8F 22 bonus-perfect 3778
+e 0000 E2D8T 22 bonus-perfect 3778
+e 0000 E2ECF 22 bonus-perfect 3778
+e 0000 E2ECT 22 bonus-perfect 3778
+e 0000 E306F 22 bonus-perfect 3778
+e 0000 E306T 22 bonus-perfect 3778
+e 0000 F366F 36 bonus-secret 782
+e 0000 F366T 36 bonus-secret 782
+e 0000 F380F 35 bonus-secret 780
+e 0000 F380T 35 bonus-secret 780
+e 0000 F3B2F 36 bonus-secret 769
+e 0000 F3B2T 36 bonus-secret 769
+e 0000 F3B9F 35 bonus-secret 773
+e 0000 F3B9T 35 bonus-secret 773
+e 0000 F3C7F 35 bonus-secret 779
+e 0000 F3C7T 35 bonus-secret 779
+e 0000 F3D4F 35 bonus-secret 780
+e 0000 F3D4T 35 bonus-secret 780
+e 0000 F40FT 35 bonus-secret 780
+e 0000 F440T 35 bonus-secret 780
+e 0000 F641T 35 bonus-secret 769
+e 0000 F653T 35 bonus-secret 769
+e 0000 F665T 35 bonus-secret 769
+e 0000 F67FF 35 bonus-secret 769
+e 0000 F67FT 35 bonus-secret 769
+e 0000 F68FF 35 bonus-secret 769
+e 0000 F694F 35 bonus-secret 769
+e 0000 F694T 35 bonus-secret 769
+e 0000 F698F 35 bonus-secret 769
+e 0000 F698T 35 bonus-secret 769
+e 0000 F6B1F 35 bonus-secret 769
+e 0000 F6B1T 35 bonus-secret 769
+e 0000 F6BEF 35 bonus-secret 769
+e 0000 F6BET 35 bonus-secret 769
+e 0000 F6CEF 35 bonus-secret 769
+e 0000 F6CET 35 bonus-secret 769
+e 0000 F6DEF 35 bonus-secret 769
+e 0000 F6DET 35 bonus-secret 769
+e 0000 F6F7T 35 bonus-secret 769
+e 0000 F723F 35 bonus-secret 769
+e 0000 F723T 35 bonus-secret 769
+e 0000 F727F 35 bonus-secret 769
+e 0000 F733F 35 bonus-secret 769
+e 0000 F733T 35 bonus-secret 769
+e 0000 F737F 35 bonus-secret 769
+e 0000 F743F 35 bonus-secret 769
+e 0000 F743T 35 bonus-secret 769
+e 0000 F747F 35 bonus-secret 769
+e 0000 F759F 35 bonus-secret 769
+e 0000 F759T 35 bonus-secret 769
+e 0000 F75DT 35 bonus-secret 769
+e 0000 F79CF 35 bonus-secret 773
+e 0000 F79CT 35 bonus-secret 769
+e 0000 F7B5F 35 bonus-secret 773
+e 0000 F7B5T 35 bonus-secret 773
+e 0000 F7C5F 35 bonus-secret 773
+e 0000 F7C5T 35 bonus-secret 773
+e 0000 F7D7F 35 bonus-secret 775
+e 0000 F7D7T 35 bonus-secret 773
+e 0000 F7E5F 35 bonus-secret 775
+e 0000 F7EAF 35 bonus-secret 775
+e 0000 F7EAT 35 bonus-secret 775
+e 0000 F7F8F 35 bonus-secret 775
+e 0000 F7FDF 35 bonus-secret 775
+e 0000 F7FDT 35 bonus-secret 775
+e 0000 F812F 35 bonus-secret 775
+e 0000 F812T 35 bonus-secret 775
+e 0000 F822F 35 bonus-secret 777
+e 0000 F822T 35 bonus-secret 775
+e 0000 F82EF 35 bonus-secret 777
+e 0000 F82ET 35 bonus-secret 777
+e 0000 F842F 35 bonus-secret 779
+e 0000 F842T 35 bonus-secret 777
+e 0000 F86DF 35 bonus-secret 779
+e 0000 F86DT 35 bonus-secret 779
+e 0000 F875F 35 bonus-secret 779
+e 0000 F875T 35 bonus-secret 779
+e 0000 F881F 35 bonus-secret 779
+e 0000 F881T 35 bonus-secret 779
+e 0000 F889F 35 bonus-secret 779
+e 0000 F889T 35 bonus-secret 779
+e 0000 F895F 35 bonus-secret 779
+e 0000 F895T 35 bonus-secret 779
+e 0000 F89DF 35 bonus-secret 779
+e 0000 F89DT 35 bonus-secret 779
+e 0000 F8A9F 35 bonus-secret 779
+e 0000 F8A9T 35 bonus-secret 779
+e 0000 F8B1F 35 bonus-secret 779
+e 0000 F8B1T 35 bonus-secret 779
+e 0000 F911F 35 bonus-secret 779
+e 0000 F911T 35 bonus-secret 779
+e 0000 F919F 35 bonus-secret 780
+e 0000 F919T 35 bonus-secret 779
+e 0000 F93BT 35 bonus-secret 780
+e 0000 F9C1F 35 bonus-secret 780
+e 0000 F9C9F 35 bonus-secret 780
+e 0000 FB48F 35 bonus-secret 780
+e 0000 FB58F 35 bonus-secret 780
+e 0000 FB70F 35 bonus-secret 780
+e 0000 FB80F 35 bonus-secret 780
+e 0000 FB97F 35 bonus-secret 780
+e 0000 FBB1T 35 bonus-secret 780
+e 0000 FBB8F 35 bonus-secret 780
+e 0000 FBC5T 35 bonus-secret 780
+e 0000 FBE6F 35 bonus-secret 780
+e 0000 FBEDT 35 bonus-secret 780
+e 0000 FC1CF 35 bonus-secret 780
+e 0000 FC2CF 35 bonus-secret 780
+e 0000 FC39T 35 bonus-secret 780
+e 0000 FC4DF 35 bonus-secret 782
+e 0000 FC4DT 35 bonus-secret 780
+e 0000 FC5AF 35 bonus-secret 784
+e 0000 FC5AT 35 bonus-secret 782
+e 0000 FC69F 35 bonus-secret 784
+e 0000 FC69T 35 bonus-secret 784
+e 0000 FC83F 35 bonus-secret 786
+e 0000 FC83T 35 bonus-secret 784
+e 0000 FC9DF 35 bonus-secret 788
+e 0000 FC9DT 35 bonus-secret 786
+e 0000 FCA7F 35 bonus-secret 788
+e 0000 FCA7T 35 bonus-secret 788
+e 0000 FD5DF 35 bonus-secret 769
+e 0000 FD5DT 35 bonus-secret 769
+e 0000 FD68F 35 bonus-secret 769
+e 0000 FD6DF 35 bonus-secret 769
+e 0000 FD6DT 35 bonus-secret 769
+e 0000 FD71F 35 bonus-secret 769
+e 0000 FD71T 35 bonus-secret 769
+e 0000 FD7CF 35 bonus-secret 769
+e 0000 FD7CT 35 bonus-secret 769
+e 0000 FD81F 35 bonus-secret 769
+e 0000 FD81T 35 bonus-secret 769
+e 0000 FDB1T 35 bonus-secret 780
+e 0000 FDF4T 35 bonus-secret 780
+e 0000 FE06T 35 bonus-secret 780
+e 0000 FE43T 35 bonus-secret 780
+e 0000 FE54T 35 bonus-secret 780
+e 0000 FE5FF 35 bonus-secret 780
+e 0000 FE87T 35 bonus-secret 780
+e 0000 FE99F 35 bonus-secret 780
+e 0000 FEB0F 35 bonus-secret 780
+e 0000 FEB0T 35 bonus-secret 780
+e A098 A05BF 35 bonus-secret 789
+e A098 A0A9F 35 bonus-secret 789
+e A098 A0A9T 35 bonus-secret 789
+e A098 A0B2F 35 bonus-secret 789
+e A098 A0B2T 35 bonus-secret 789
+e A098 A0BBF 35 bonus-secret 789
+e A098 A0BBT 35 bonus-secret 789
+e A098 A0E5F 35 bonus-secret 789
+e A098 A0E5T 35 bonus-secret 789
+e A098 A116F 35 bonus-secret 789
+e A098 A116T 35 bonus-secret 789
+e A098 A135T 35 bonus-secret 789
+e A098 A144F 35 bonus-secret 789
+e A098 A144T 35 bonus-secret 789
+e A098 BC43F 35 bonus-secret 789
+e A098 BC43T 35 bonus-secret 789
+e A098 E00CF 35 bonus-secret 789
+e A098 E00CT 35 bonus-secret 789
+e A098 E018F 35 bonus-secret 789
+e A098 E018T 35 bonus-secret 789
+e A098 E021T 35 bonus-secret 789
+e A098 E03ET 35 bonus-secret 789
+e A098 F380F 35 bonus-secret 789
+e A098 F380T 35 bonus-secret 789
+e A098 F3C7F 35 bonus-secret 789
+e A098 F3C7T 35 bonus-secret 789
+e C000 A05BF 57 bonus-life-20000 1440
+e C000 C003F 53 bonus-life-20000 1440
+e C000 C003T 52 bonus-perfect 3712
+e C013 A05BF 57 bonus-life-20000 1440
+e C013 C016F 53 bonus-life-20000 1440
+e C013 C016T 39 bonus-secret 789
+e C029 A05BF 57 bonus-life-20000 1440
+e C029 C02CF 57 bonus-life-20000 1440
+e C04B A05BF 57 bonus-life-20000 1440
+e C04B C04EF 56 bonus-life-20000 3089
+e C04B C04ET 52 bonus-life-20000 1440
+e C04B C057F 21 bonus-secret 1409
+e C04B C057T 52 bonus-life-20000 1440
+e C04B C05EF 21 bonus-secret 1415
+e C04B C05ET 21 bonus-secret 1409
+e C04B C06FF 51 bonus-life-20000 1440
+e C04B C06FT 44 bonus-life-20000 2130
+e C04B C07DF 51 bonus-life-20000 1440
+e C04B C07DT 35 bonus-secret 876
+e C04B C085F 51 bonus-life-20000 1440
+e C04B C085T 10 idle 2036
+e C04B C08BF 51 bonus-life-20000 1440
+e C04B C08BT 19 bonus-steer 2361
+e C04B C092T 35 bonus-secret 876
+e C04B C0A5T 51 bonus-life-20000 1440
+e C04B C0B8T 10 idle 2036
+e C04B C0CCT 52 bonus-life-20000 1440
+e C04B E4DBT 46 bonus-perfect 3902
+e C04B E4EAF 36 bonus-secret 877
+e C04B E4EAT 50 bonus-life-20000 1440
+e C04B E4EEF 26 door-rebound 1896
+e C04B E4EET 35 bonus-secret 877
+e C04B E4FAT 50 bonus-life-20000 1440
+e C04B E507F 50 bonus-life-20000 1440
+e C04B E514F 46 bonus-life-20000 1440
+e C04B E514T 26 bonus-perfect 3903
+e C04B E51CF 46 bonus-life-20000 1440
+e C04B E520F 10 name-entry 1832
+e C04B E520T 46 bonus-life-20000 1440
+e C04B E524F 6 name-entry 3767
+e C04B E524T 9 name-entry 1832
+e C04B E52BT 50 bonus-life-20000 1440
+e C04B E540F 7 name-entry 3719
+e C04B E540T 7 name-entry 1832
+e C04B E544F 5 name-entry 3719
+e C04B E544T 2 replay-pilot-s5-trap-close 2077
+e C04B E54BF 7 name-entry 1832
+e C04B E54BT 2 replay-search-name-entry-12500-r2 13343
+e C04B E559F 25 bonus-secret 1403
+e C04B E559T 33 bonus-secret 877
+e C04B E55FF 25 bonus-secret 1403
+e C04B E567F 25 bonus-secret 1403
+e C04B E572F 18 idle 4629
+e C04B E572T 25 bonus-secret 1403
+e C04B E576F 18 idle 4629
+e C04B E583F 18 idle 4629
+e C04B E587F 18 idle 4629
+e C04B E587T 9 name-entry 1722
+e C04B E58DF 11 name-entry 3701
+e C04B E58DT 15 idle 4629
+e C04B E595F 9 name-entry 3701
+e C04B E595T 2 replay-pilot-r2-fallthrough 1904
+e C04B E599F 9 name-entry 4996
+e C04B E599T 5 name-entry 3701
+e C04B E5A0F 9 name-entry 1722
+e C04B E5A6F 9 name-entry 1724
+e C04B E5A6T 9 name-entry 1722
+e C04B E5AAF 5 name-entry 4159
+e C04B E5AAT 9 name-entry 1724
+e C04B E5AEF 9 name-entry 1722
+e C04B E5AET 1 replay-search-name-entry-12500-r2 13313
+e C04B E5B6F 5 name-entry 4159
+e C04B E5B6T 9 name-entry 1722
+e C04B E5D6T 7 name-entry 3701
+e C04B E5EET 11 name-entry 3701
+e C04B E5F4F 33 bonus-secret 1077
+e C04B E5F4T 35 bonus-secret 877
+e C04B E5FDF 35 bonus-secret 877
+e C04B E605F 35 bonus-secret 877
+e C04B E605T 33 bonus-secret 971
+e C04B E60BF 34 bonus-secret 877
+e C04B E60BT 34 bonus-secret 1077
+e C04B E612F 15 idle 2606
+e C04B E612T 33 bonus-secret 877
+e C04B E626F 35 bonus-secret 877
+e C04B E62AF 35 bonus-secret 877
+e C04B E62EF 35 bonus-secret 877
+e C04B E62ET 9 idle 2049
+e C04B E632F 33 bonus-secret 1179
+e C04B E632T 35 bonus-secret 877
+e C04B E636F 17 bonus-secret 1403
+e C04B E636T 33 bonus-secret 1179
+e C04B E643F 35 bonus-secret 877
+e C04B E643T 35 bonus-secret 878
+e C04B E65AF 33 bonus-secret 1179
+e C04B E65FF 32 bonus-secret 1179
+e C04B E65FT 11 idle 2049
+e C04B E68DT 2 replay-pilot-r12-floor-trap 1973
+e C04B E692T 2 replay-pilot-r12-floor-trap 1973
+e C04B E69CF 2 replay-pilot-r12-floor-trap 1973
+e C04B E6A6T 2 replay-pilot-r12-floor-trap 1973
+e C04B E6C3F 26 door-rebound 1896
+e C04B E6CBF 26 door-rebound 1896
+e C04B E6D6F 10 idle 2527
+e C04B E6D6T 26 door-rebound 1896
+e C04B E6DCF 10 idle 2527
+e C04B E6E9F 10 idle 2527
+e C04B E6EDF 10 idle 2527
+e C04B E6EDT 6 name-entry 3823
+e C04B E6F3F 7 name-entry 4917
+e C04B E6F3T 10 idle 2527
+e C04B E6FBF 3 replay-s3-p 1531
+e C04B E6FBT 5 name-entry 4917
+e C04B E6FFF 3 replay-s3-p 1531
+e C04B E706F 6 name-entry 3823
+e C04B E70CF 6 name-entry 3823
+e C04B E70CT 5 name-entry 5655
+e C04B E710F 6 name-entry 4028
+e C04B E710T 6 name-entry 3823
+e C04B E714F 5 name-entry 5655
+e C04B E714T 6 name-entry 4028
+e C04B E71CF 1 replay-search-r1 9699
+e C04B E71CT 5 name-entry 5655
+e C04B E73CT 5 name-entry 4917
+e C04B E75BF 7 name-entry 4917
+e C04B E75BT 6 name-entry 4918
+e C04B E761F 8 idle 2986
+e C04B E761T 26 door-rebound 1896
+e C04B E76AF 26 door-rebound 1896
+e C04B E772F 26 door-rebound 1896
+e C04B E772T 7 idle 2492
+e C04B E778F 16 idle 2567
+e C04B E778T 24 door-rebound 1896
+e C04B E791F 26 door-rebound 1896
+e C04B E791T 2 replay-pilot-r12-floor-trap 1973
+e C04B E795F 26 door-rebound 1896
+e C04B E795T 8 idle 4068
+e C04B E799F 19 door-rebound 1921
+e C04B E799T 26 door-rebound 1896
+e C04B E79DT 19 door-rebound 1921
+e C04B E7AAF 23 door-rebound 1896
+e C04B E7AAT 26 door-rebound 1897
+e C04B E7D6F 2 replay-pilot-r12-floor-trap 1973
+e C04B E7E8T 35 bonus-secret 1179
+e C04B E7FFF 19 door-rebound 1921
+e C04B E7FFT 33 bonus-secret 1179
+e C04B E816T 35 bonus-secret 1179
+e C04B E827F 35 bonus-secret 1180
+e C04B E827T 35 bonus-secret 1200
+e C04B E84EF 10 bonus-life-20000 3088
+e C04B E84ET 44 bonus-life-20000 2175
+e C04B E853T 10 bonus-life-20000 3088
+e C04B E87AF 43 bonus-life-20000 2198
+e C04B E87AT 31 bonus-life-20000 2175
+e C04B E883F 41 bonus-life-20000 2202
+e C04B E883T 26 bonus-life-20000 2198
+e C04B E88FF 24 bonus-life-20000 2202
+e C04B E88FT 41 bonus-life-20000 2210
+e C04B E895F 31 bonus-life-20000 2175
+e C04B E895T 31 bonus-life-20000 2175
+e C04B E89FF 41 bonus-life-20000 2210
+e C04B E89FT 5 bonus-life-20000 2613
+e C04B E8ADF 31 bonus-life-20000 2175
+e C04B E8ADT 2 replay-pilot-r12-floor-trap 1987
+e C04B E8B1F 31 bonus-life-20000 2175
+e C04B E8B1T 1 replay-pilot-r8-tramps 2387
+e C04B E8B5T 31 bonus-life-20000 2175
+e C04B E8BAF 2 replay-pilot-r12-floor-trap 1987
+e C04B E8BAT 1 replay-pilot-r8-tramps 2387
+e C04B E8C3F 2 replay-pilot-r12-floor-trap 1987
+e C04B E8C8T 2 replay-pilot-r12-floor-trap 1987
+e C04B E8D0T 1 replay-pilot-r8-tramps 2387
+e C04B E8E8F 31 bonus-life-20000 2175
+e C04B E8E8T 31 bonus-life-20000 2177
+e C04B E92BF 41 bonus-life-20000 2210
+e C04B E93DF 41 bonus-life-20000 2210
+e C04B E943F 14 bonus-life-20000 2410
+e C04B E943T 41 bonus-life-20000 2210
+e C04B E94E>E990 41 bonus-life-20000 2210
+e C04B E94E>E9B0 8 name-entry 1602
+e C04B E94E>E9DC 6 name-entry 7039
+e C04B E94E>E9E7 4 name-entry 7522
+e C04B E94E>E9F2 4 name-entry 8239
+e C04B E99EF 42 bonus-life-20000 2130
+e C04B E9AEF 42 bonus-life-20000 2131
+e C04B E9B6F 42 bonus-life-20000 2131
+e C04B E9FAT 42 bonus-life-20000 2131
+e C04B EA33F 42 bonus-life-20000 2134
+e C04B EA33T 7 bonus-life-20000 2259
+e C04B EA39F 42 bonus-life-20000 2134
+e C04B EA39T 9 idle 4227
+e C04B EA40T 42 bonus-life-20000 2134
+e C04B EA48F 2 replay-pilot-r8-tramps 2147
+e C04B EA48T 42 bonus-life-20000 2134
+e C04B EA4CF 1 replay-pilot-r8-tramps 2147
+e C04B EA4CT 1 replay-pilot-s5-bell 2046
+e C04B EA71F 17 bonus-life-20000 2259
+e C04B EA71T 17 bonus-life-20000 2270
+e C04B EA80F 27 bonus-life-20000 2134
+e C04B EA80T 36 bonus-secret 1206
+e C04B EA90F 27 bonus-life-20000 2134
+e C04B EA90T 27 bonus-life-20000 2136
+e C04B EAA4F 2 bonus-steer 2134
+e C04B EAA4T 35 bonus-secret 1206
+e C04B EAA8F 2 bonus-steer 2134
+e C04B EAACF 14 bonus-steer 2165
+e C04B EAACT 35 bonus-secret 1206
+e C04B EAC0F 36 bonus-secret 1206
+e C04B EAC5F 32 bonus-secret 1206
+e C04B EAC5T 18 bonus-steer 2134
+e C04B EAD1F 2 bonus-steer 2134
+e C04B EAD1T 35 bonus-secret 1206
+e C04B EAEEF 35 bonus-secret 1206
+e C04B EAEET 2 bonus-steer 2134
+e C04B EAFBF 2 door-rebound 2008
+e C04B EAFBT 34 bonus-secret 1207
+e C04B EAFFF 2 door-rebound 2008
+e C04B EB03T 2 door-rebound 2008
+e C04B EB0CT 34 bonus-secret 1207
+e C04B EB15F 35 bonus-secret 1213
+e C04B EB15T 35 bonus-secret 1207
+e C04B EB1BF 10 idle 3943
+e C04B EB1BT 35 bonus-secret 1213
+e C04B EB1FF 9 idle 3943
+e C04B EB1FT 5 name-entry 9544
+e C04B EB29F 35 bonus-secret 1207
+e C04B EB49F 35 bonus-secret 1214
+e C04B EB49T 2 bonus-steer 2135
+e C04B EB4FF 35 bonus-secret 1214
+e C04B EB58F 36 bonus-secret 1214
+e C04B EB58T 1 door-rebound 2021
+e C04B EB5CF 36 bonus-secret 1214
+e C04B EB5CT 11 bonus-steer 2142
+e C04B EB60F 2 bonus-steer 2135
+e C04B EB60T 35 bonus-secret 1214
+e C04B EB66F 2 bonus-steer 2135
+e C04B EB6AT 2 bonus-steer 2135
+e C04B EB9FF 1 bonus-steer 2142
+e C04B EB9FT 11 door-rebound 2021
+e C04B EBBBF 12 bonus-steer 2143
+e C04B EBBBT 12 bonus-steer 2148
+e C04B EBC1T 12 bonus-steer 2148
+e C04B EBD6F 36 bonus-secret 1214
+e C04B EBD6T 34 bonus-secret 1233
+e C04B EBDEF 36 bonus-secret 1214
+e C04B EBE4F 36 bonus-secret 1214
+e C04B EBE9F 33 bonus-secret 1233
+e C04B EBE9T 2 bonus-steer 2232
+e C04B EBFBT 33 bonus-secret 1233
+e C04B EC1AF 33 bonus-secret 1233
+e C04B EC1AT 33 bonus-secret 1233
+e C04B EC29F 33 bonus-secret 1233
+e C04B EC29T 33 bonus-secret 1233
+e C04B EC3DF 33 bonus-secret 1233
+e C04B EC3DT 33 bonus-secret 1233
+e C04B EC4BF 33 bonus-secret 1233
+e C04B EC4BT 33 bonus-secret 1233
+e C04B EC59F 5 name-entry 3770
+e C04B EC59T 5 name-entry 3719
+e C04B EC64F 7 name-entry 1832
+e C04B EC64T 8 name-entry 2007
+e C04B EC8FT 8 name-entry 1832
+e C04B ECB5T 8 name-entry 1832
+e C04B ECDDF 8 name-entry 1833
+e C04B ECDDT 8 name-entry 1846
+e C04B ECE6F 8 name-entry 1833
+e C04B ECE6T 2 name-entry 9226
+e C04B ECEAT 8 name-entry 1833
+e C04B ECF2F 8 name-entry 1833
+e C04B ECF2T 1 replay-pilot-r8-knock-hop 1974
+e C04B ECF6F 8 name-entry 1833
+e C04B ED01T 8 name-entry 1846
+e C04B EF07F 44 bonus-life-20000 2130
+e C04B EF07T 51 bonus-life-20000 1440
+e C04B EF0EF 51 bonus-life-20000 1440
+e C04B EF0ET 21 bonus-secret 1408
+e C04B EF1DF 10 idle 2605
+e C04B EF1DT 20 bonus-secret 1408
+e C04B EF26F 10 idle 2605
+e C04B EF26T 10 idle 2605
+e C04B EF32F 3 replay-search-name-entry-12500-r2 13019
+e C04B EF32T 10 idle 2605
+e C04B EF3BF 10 idle 2605
+e C04B EF3BT 9 name-entry 1815
+e C04B EF65F 10 idle 2605
+e C04B EF65T 2 replay-search-name-entry-12500-r2 13019
+e C04B EF6BF 9 idle 2605
+e C04B EF6BT 9 idle 2605
+e C04B EF80F 18 bonus-secret 1408
+e C04B EF80T 20 bonus-secret 1408
+e C04B EF86F 1 replay-search-r1-w2 8171
+e C04B EF86T 18 bonus-secret 1408
+e C04B EFAEF 20 bonus-secret 1408
+e C04B EFAET 6 idle 4611
+e C04B EFB4F 20 bonus-secret 1408
+e C04B EFB4T 1 replay-search-r1-w2 8171
+e C04B EFBFF 20 bonus-secret 1408
+e C04B EFBFT 21 bonus-secret 1408
+e C04B F010F 34 bonus-secret 876
+e C04B F010T 50 bonus-life-20000 1440
+e C04B F018F 50 bonus-life-20000 1440
+e C04B F018T 14 idle 2919
+e C04B F01EF 50 bonus-life-20000 1440
+e C04B F01ET 50 bonus-life-20000 1440
+e C04B F02BF 13 idle 2918
+e C04B F02BT 50 bonus-life-20000 1440
+e C04B F03BF 50 bonus-life-20000 1440
+e C04B F03BT 50 bonus-life-20000 1440
+e C04B F049F 36 bonus-secret 1214
+e C04B F049T 50 bonus-life-20000 1440
+e C04B F04DT 36 bonus-secret 1214
+e C04B F056F 50 bonus-life-20000 1440
+e C04B F056T 35 bonus-secret 1258
+e C04B F05CF 36 bonus-secret 1214
+e C04B F05CT 25 bonus-secret 1403
+e C04B F060F 36 bonus-secret 1214
+e C04B F060T 26 door-rebound 1896
+e C04B F064F 35 bonus-secret 1214
+e C04B F064T 14 bonus-steer 2166
+e C04B F073F 13 idle 2037
+e C04B F073T 51 bonus-life-20000 1440
+e C04B F09EF 36 bonus-secret 877
+e C04B F09ET 44 bonus-life-20000 2175
+e C04B F0A2F 26 door-rebound 1896
+e C04B F0A2T 35 bonus-secret 877
+e C04B F0BDF 34 bonus-secret 877
+e C04B F0BDT 44 bonus-life-20000 2175
+e C04B F0DCT 45 bonus-life-20000 2175
+e C04B F0F6F 9 idle 2152
+e C04B F0F6T 42 bonus-life-20000 2134
+e C04B F125F 36 bonus-secret 1180
+e C04B F125T 22 bonus-steer 2143
+e C04B F12BF 1 replay-pilot-s5-bonus-goro 2377
+e C04B F12BT 36 bonus-secret 1180
+e C04B F134F 36 bonus-secret 1180
+e C04B F13CF 36 bonus-secret 1180
+e C04B F13CT 8 idle 2050
+e C04B F142F 14 bonus-steer 2361
+e C04B F142T 36 bonus-secret 1180
+e C04B F149F 1 replay-pilot-s5-bonus-goro 2987
+e C04B F149T 14 bonus-steer 2361
+e C04B F156F 5 name-entry 4166
+e C04B F156T 22 bonus-steer 2143
+e C04B F15FF 22 bonus-steer 2143
+e C04B F167F 22 bonus-steer 2143
+e C04B F167T 7 idle 2158
+e C04B F16DF 21 bonus-steer 2143
+e C04B F16DT 12 bonus-steer 2415
+e C04B F186F 36 bonus-secret 1181
+e C04B F186T 36 bonus-secret 1180
+e C04B F19BF 51 bonus-life-20000 1440
+e C04B F19BT 37 bonus-secret 1258
+e C04B F1AAF 50 bonus-life-20000 1440
+e C04B F1AAT 36 bonus-secret 1214
+e C04B F1B7F 51 bonus-life-20000 1440
+e C04B F1B7T 28 bonus-perfect 3903
+e C04B F1BDF 51 bonus-life-20000 1440
+e C04B F1BDT 51 bonus-life-20000 1440
+e C04B F1C4F 48 bonus-life-20000 1440
+e C04B F1C4T 51 bonus-life-20000 1440
+e C04B F1D6T 36 bonus-secret 877
+e C04B F1DFF 36 bonus-secret 877
+e C04B F1DFT 3 replay-pilot-r12-floor-trap 1905
+e C04B F1E4T 3 replay-pilot-r12-floor-trap 1905
+e C04B F1EDF 3 replay-pilot-r12-floor-trap 1905
+e C04B F1EDT 3 replay-pilot-r12-floor-trap 1943
+e C04B F1F2F 3 replay-pilot-r12-floor-trap 1905
+e C04B F1F2T 3 replay-pilot-r12-floor-trap 1929
+e C04B F1FCF 3 replay-pilot-r12-floor-trap 1905
+e C04B F1FCT 3 replay-pilot-r12-floor-trap 1936
+e C04B F207F 3 replay-pilot-r12-floor-trap 1905
+e C04B F207T 3 replay-pilot-r12-floor-trap 1905
+e C04B F211F 3 replay-pilot-r12-floor-trap 1905
+e C04B F211T 3 replay-pilot-r12-floor-trap 1942
+e C04B F21AF 3 replay-pilot-r12-floor-trap 1905
+e C04B F268F 33 bonus-secret 1201
+e C04B F268T 26 bonus-life-20000 2210
+e C04B F26DT 26 bonus-life-20000 2210
+e C04B F298F 26 bonus-life-20000 2210
+e C04B F29AF 1 bonus-life-20000 2210
+e C04B F29AT 25 bonus-r11 2129
+e C04B F2A0F 1 bonus-life-20000 2210
+e C04B F2BAF 1 bonus-life-20000 2210
+e C04B F2BAT 1 bonus-life-20000 2210
+e C04B F2C4F 1 bonus-life-20000 2210
+e C04B F2C8F 1 bonus-life-20000 2210
+e C04B F2CFT 1 bonus-life-20000 2210
+e C04B F2E3F 1 bonus-life-20000 2210
+e C04B F2E3T 1 bonus-life-20000 2210
+e C04B F2F9T 26 bonus-life-20000 2210
+e C04B F303F 26 bonus-life-20000 2210
+e C04B F305F 26 bonus-life-20000 2210
+e C0EA A05BF 57 bonus-life-20000 1440
+e C0EA C0EDF 57 bonus-life-20000 2130
+e C0EA C0EDT 50 bonus-life-20000 1440
+e C0EA C0F5F 50 bonus-life-20000 1440
+e C0EA C0F5T 8 idle 2918
+e C0EA C0FCF 8 idle 2918
+e C0EA C0FCT 7 idle 3419
+e C108 A05BF 57 bonus-life-20000 1440
+e C108 C117F 53 bonus-perfect 3136
+e C108 C117T 57 bonus-life-20000 1440
+e C123 A05BF 57 bonus-life-20000 1440
+e C123 C126F 57 bonus-life-20000 1440
+e C123 C126T 5 hurry 1600
+e C123 C131F 4 hurry 1631
+e C123 C131T 5 hurry 1600
+e C123 C13AF 5 hurry 1601
+e C123 C13AT 5 hurry 1600
+e C123 C13EF 5 hurry 1601
+e C123 C13ET 3 replay-pilot-s4-gosenzo-ceil 1857
+e C123 C147F 2 replay-pilot-s4-gosenzo-ceil 2007
+e C123 C147T 5 hurry 1601
+e C123 C14EF 1 replay-pilot-s4-gosenzo-ceil 2089
+e C123 C14ET 2 replay-pilot-s4-gosenzo-ceil 2007
+e C123 C155T 1 replay-pilot-s4-gosenzo-ceil 2089
+e C123 C15DF 1 replay-pilot-s4-gosenzo-chase 2087
+e C123 C15DT 2 replay-pilot-s4-gosenzo-ceil 2007
+e C123 C169F 1 replay-pilot-s4-gosenzo-door 1605
+e C123 C169T 2 replay-pilot-s4-gosenzo-ceil 1857
+e C123 C172F 2 replay-pilot-s4-gosenzo-ceil 1856
+e C123 C172T 5 hurry 1600
+e C123 C178T 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 C18DF 5 hurry 1600
+e C123 C193F 5 hurry 1600
+e C123 C197F 5 hurry 1600
+e C123 C19DF 5 hurry 1600
+e C123 C1CDF 5 hurry 1601
+e C123 C1CDT 2 replay-pilot-s4-gosenzo-ceil 2001
+e C123 C1DBF 3 replay-pilot-s4-gosenzo-ceil 2001
+e C123 C1DBT 2 replay-pilot-s4-gosenzo-chase 2237
+e C123 E4EAF 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 E4EAT 4 hurry 1631
+e C123 E4EEF 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 E4FAF 4 hurry 1631
+e C123 E6C3F 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 E6CBF 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 E6D6F 2 replay-pilot-s4-gosenzo-chase 2147
+e C123 E6D6T 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 E6DCF 2 replay-pilot-s4-gosenzo-chase 2147
+e C123 E6E9T 2 replay-pilot-s4-gosenzo-chase 2147
+e C123 E727F 2 replay-pilot-s4-gosenzo-chase 2147
+e C123 E72BF 2 replay-pilot-s4-gosenzo-chase 2147
+e C123 E72BT 1 replay-pilot-s4-gosenzo-chase 2149
+e C123 E731F 2 replay-pilot-s4-gosenzo-chase 2147
+e C123 E761F 2 replay-pilot-s4-gosenzo-ceil 1887
+e C123 E761T 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 E76AT 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 E791F 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 E795F 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 E795T 2 replay-pilot-s4-gosenzo-ceil 1906
+e C123 E799T 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 E7AAF 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 E7AAT 3 replay-pilot-s4-gosenzo-ceil 1857
+e C123 E7E8T 2 replay-pilot-s4-gosenzo-ceil 1906
+e C123 E7FFF 2 replay-pilot-s4-gosenzo-ceil 1906
+e C123 E816T 2 replay-pilot-s4-gosenzo-ceil 1906
+e C123 E827F 2 replay-pilot-s4-gosenzo-ceil 1907
+e C123 E827T 2 replay-pilot-s4-gosenzo-ceil 1927
+e C123 E84ET 5 hurry 1601
+e C123 E87AF 2 replay-pilot-s4-gosenzo-ceil 1942
+e C123 E87AT 5 hurry 1601
+e C123 E883F 2 replay-pilot-s4-gosenzo-ceil 2002
+e C123 E883T 2 replay-pilot-s4-gosenzo-ceil 1942
+e C123 E88FF 2 replay-pilot-s4-gosenzo-ceil 2002
+e C123 E88FT 2 replay-pilot-s4-gosenzo-ceil 2002
+e C123 E895F 5 hurry 1601
+e C123 E895T 5 hurry 1601
+e C123 E89FF 2 replay-pilot-s4-gosenzo-ceil 2002
+e C123 E8ADF 5 hurry 1601
+e C123 E8B1F 5 hurry 1601
+e C123 E8B1T 4 hurry 1630
+e C123 E8B5T 5 hurry 1601
+e C123 E8BAT 4 hurry 1630
+e C123 E8D0F 4 hurry 1630
+e C123 E8D4F 4 hurry 1630
+e C123 E8E8F 5 hurry 1602
+e C123 E8E8T 5 hurry 1601
+e C123 E92BT 2 replay-pilot-s4-gosenzo-ceil 2002
+e C123 E93DT 2 replay-pilot-s4-gosenzo-ceil 2002
+e C123 E94E>E990 2 replay-pilot-s4-gosenzo-ceil 2002
+e C123 E99EF 2 replay-pilot-s4-gosenzo-ceil 2003
+e C123 E9AEF 2 replay-pilot-s4-gosenzo-ceil 2004
+e C123 E9B6T 2 replay-pilot-s4-gosenzo-ceil 2004
+e C123 E9BEF 2 replay-pilot-s4-gosenzo-ceil 2004
+e C123 E9C4T 2 replay-pilot-s4-gosenzo-ceil 2004
+e C123 E9FAF 2 replay-pilot-s4-gosenzo-ceil 2004
+e C123 EA33F 2 replay-pilot-s4-gosenzo-ceil 2007
+e C123 EA39F 2 replay-pilot-s4-gosenzo-ceil 2007
+e C123 EA39T 1 replay-pilot-s4-gosenzo-ceil 2088
+e C123 EA40T 2 replay-pilot-s4-gosenzo-ceil 2007
+e C123 EA48T 2 replay-pilot-s4-gosenzo-ceil 2007
+e C123 EA71F 1 replay-pilot-s4-gosenzo-ceil 2088
+e C123 EA71T 1 replay-pilot-s4-gosenzo-ceil 2099
+e C123 EA80F 2 replay-pilot-s4-gosenzo-ceil 2007
+e C123 EA80T 1 replay-pilot-s4-gosenzo-chase 2087
+e C123 EA90F 2 replay-pilot-s4-gosenzo-ceil 2007
+e C123 EA90T 2 replay-pilot-s4-gosenzo-ceil 2008
+e C123 EAA4T 1 replay-pilot-s4-gosenzo-chase 2087
+e C123 EAACF 1 replay-pilot-s4-gosenzo-chase 2087
+e C123 EAC0T 1 replay-pilot-s4-gosenzo-chase 2087
+e C123 EAD1T 1 replay-pilot-s4-gosenzo-chase 2087
+e C123 EAEEF 1 replay-pilot-s4-gosenzo-chase 2087
+e C123 EAFBT 1 replay-pilot-s4-gosenzo-chase 2088
+e C123 EB0CT 1 replay-pilot-s4-gosenzo-chase 2088
+e C123 EB15F 1 replay-pilot-s4-gosenzo-chase 2088
+e C123 EB1BF 1 replay-pilot-s4-gosenzo-chase 2088
+e C123 EB1FT 1 replay-pilot-s4-gosenzo-chase 2088
+e C123 EB49F 1 replay-pilot-s4-gosenzo-chase 2089
+e C123 EB4FF 1 replay-pilot-s4-gosenzo-chase 2089
+e C123 EB58F 1 replay-pilot-s4-gosenzo-chase 2089
+e C123 EB5CF 1 replay-pilot-s4-gosenzo-chase 2089
+e C123 EB60T 1 replay-pilot-s4-gosenzo-chase 2089
+e C123 EBD6F 1 replay-pilot-s4-gosenzo-chase 2089
+e C123 EBD6T 1 replay-pilot-s4-gosenzo-chase 2108
+e C123 EBDEF 1 replay-pilot-s4-gosenzo-chase 2089
+e C123 EBE4F 1 replay-pilot-s4-gosenzo-chase 2089
+e C123 EBE9F 1 replay-pilot-s4-gosenzo-chase 2108
+e C123 EBFBF 1 replay-pilot-s4-gosenzo-chase 2108
+e C123 F049F 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 F04DT 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 F05CF 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 F060F 1 replay-pilot-s4-gosenzo-chase 2089
+e C123 F060T 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 F064T 1 replay-pilot-s4-gosenzo-chase 2089
+e C123 F073F 2 replay-pilot-s4-gosenzo-ceil 1856
+e C123 F073T 3 replay-pilot-s4-gosenzo-ceil 1875
+e C123 F09EF 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 F09ET 5 hurry 1601
+e C123 F0A2F 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 F0BDF 5 hurry 1601
+e C123 F0BDT 3 replay-pilot-s4-gosenzo-ceil 1885
+e C123 F0DCT 5 hurry 1601
+e C123 F0F6T 2 replay-pilot-s4-gosenzo-ceil 2007
+e C123 F125T 2 replay-pilot-s4-gosenzo-ceil 1907
+e C123 F156T 2 replay-pilot-s4-gosenzo-ceil 1907
+e C123 F15FT 2 replay-pilot-s4-gosenzo-ceil 1907
+e C123 F186F 2 replay-pilot-s4-gosenzo-ceil 1908
+e C123 F186T 2 replay-pilot-s4-gosenzo-ceil 1907
+e C123 F19BT 2 replay-pilot-s4-gosenzo-chase 2089
+e C123 F1AAF 2 replay-pilot-s4-gosenzo-chase 2147
+e C123 F1AAT 1 replay-pilot-s4-gosenzo-chase 2089
+e C123 F1B7F 2 replay-pilot-s4-gosenzo-chase 2089
+e C123 F1B7T 2 replay-pilot-s4-gosenzo-chase 2147
+e C123 F1BDF 2 replay-pilot-s4-gosenzo-chase 2089
+e C123 F1BDT 1 replay-pilot-s4-gosenzo-chase 2089
+e C123 F1C4F 1 replay-pilot-s4-gosenzo-chase 2089
+e C123 F1C4T 1 replay-pilot-s4-gosenzo-chase 2089
+e C123 F1D6F 3 replay-pilot-s4-gosenzo-ceil 1856
+e C123 F23AT 5 hurry 1600
+e C123 F24DT 5 hurry 1600
+e C1E1 A05BF 57 bonus-life-20000 1440
+e C1E1 C1E4F 57 bonus-life-20000 2130
+e C1E1 C1E4T 50 bonus-life-20000 1440
+e C1E1 C1F1F 50 bonus-life-20000 1440
+e C1E1 C1F1T 50 bonus-life-20000 1440
+e C1E1 C1F9F 38 bonus-perfect 4005
+e C1E1 C1F9T 50 bonus-life-20000 1440
+e C1E1 C20AF 47 bonus-life-20000 1440
+e C1E1 C20AT 50 bonus-life-20000 1440
+e C1E1 C20FF 43 bonus-r11 3401
+e C1E1 C20FT 47 bonus-life-20000 1440
+e C1E1 C225T 50 bonus-life-20000 1440
+e C1E1 C22AF 50 bonus-life-20000 1440
+e C1E1 C22AT 47 bonus-perfect 3902
+e C1E1 C22EF 49 bonus-life-20000 1440
+e C1E1 C22ET 50 bonus-life-20000 1440
+e C1E1 C232F 49 bonus-life-20000 1440
+e C1E1 C232T 41 bonus-perfect 3977
+e C1E1 C239F 41 bonus-perfect 4023
+e C1E1 C239T 39 bonus-perfect 3977
+e C1E1 C240F 50 bonus-life-20000 1440
+e C1E1 C240T 38 bonus-perfect 3904
+e C1E1 C247T 38 bonus-perfect 3904
+e C1E1 C259F 38 bonus-perfect 3904
+e C1E1 C259T 24 bonus-perfect 4077
+e C1E1 C260F 24 bonus-perfect 4077
+e C1E1 C260T 2 replay-search-name-entry-12500-r2 13092
+e C1E1 C264F 5 name-entry 3727
+e C1E1 C264T 24 bonus-perfect 4077
+e C1E1 C27CF 47 bonus-perfect 3902
+e C1E1 C27CT 47 bonus-perfect 3902
+e C1E1 C280F 42 bonus-perfect 3903
+e C1E1 C280T 47 bonus-perfect 3902
+e C1E1 C287F 47 bonus-perfect 3902
+e C1E1 C287T 47 bonus-perfect 3902
+e C1E1 C28CF 23 bonus-perfect 3902
+e C1E1 C28CT 40 bonus-r11 3398
+e C1E1 C294F 34 bonus-perfect 4034
+e C1E1 C294T 47 bonus-perfect 3902
+e C1E1 C2A5F 43 bonus-r11 3401
+e C1E1 C2A5T 9 name-entry 7260
+e C1E1 C2AEF 21 bonus-r11 3402
+e C1E1 C2AET 47 bonus-life-20000 1440
+e C1E1 C2B6F 47 bonus-life-20000 1440
+e C1E1 C2B6T 22 door-rebound 1949
+e C1E1 C2BDF 14 door-rebound 1949
+e C1E1 C2BDT 17 idle 4659
+e C1E1 C2C1F 1 wave-clear 5712
+e C1E1 C2C1T 14 door-rebound 1949
+e C1E1 C2C8F 12 name-entry 2117
+e C1E1 C2C8T 12 idle 4659
+e C1E1 C2DBF 17 idle 4660
+e C1E1 C2DBT 18 idle 4697
+e C1E1 C2E9F 15 name-entry 1787
+e C1E1 C2E9T 9 idle 4697
+e C1E1 C2F4F 9 name-entry 7261
+e C1E1 C2F4T 7 name-entry 7323
+e C1E1 C2FEF 7 name-entry 7324
+e C1E1 C2FET 7 name-entry 7327
+e C1E1 C309F 7 name-entry 7328
+e C1E1 C309T 7 name-entry 7381
+e C328 A05BF 57 bonus-life-20000 1440
+e C328 C32BF 57 bonus-life-20000 2130
+e C328 C32BT 51 bonus-life-20000 1440
+e C328 C335F 51 bonus-life-20000 1440
+e C328 C335T 51 bonus-life-20000 1440
+e C328 C33BF 42 bonus-r11 3408
+e C328 C33BT 51 bonus-life-20000 1440
+e C328 C342F 42 bonus-r11 3415
+e C328 C342T 42 bonus-r11 3408
+e C328 C357F 51 bonus-life-20000 1440
+e C328 C357T 9 bonus-secret 3625
+e C328 C35DF 51 bonus-life-20000 1440
+e C328 C35DT 50 bonus-life-20000 1440
+e C328 C361F 51 bonus-life-20000 1440
+e C328 C361T 32 bonus-secret 950
+e C328 C367F 51 bonus-life-20000 1440
+e C328 C367T 27 bonus-secret 3356
+e C328 E4DBF 31 bonus-perfect 3839
+e C328 E4DBT 48 bonus-perfect 3902
+e C328 E4EAF 51 bonus-life-20000 1440
+e C328 E4EEF 50 bonus-life-20000 1440
+e C328 E4EET 47 bonus-perfect 3903
+e C328 E559F 35 bonus-perfect 3903
+e C328 E559T 33 bonus-secret 877
+e C328 E55FF 33 bonus-perfect 3903
+e C328 E55FT 10 bonus-secret 3356
+e C328 E567F 33 bonus-perfect 3903
+e C328 E572F 14 idle 2389
+e C328 E572T 33 bonus-perfect 3903
+e C328 E576F 14 idle 2389
+e C328 E583F 14 idle 2389
+e C328 E587F 13 idle 4572
+e C328 E587T 10 idle 2389
+e C328 E58DF 9 idle 4572
+e C328 E58DT 9 name-entry 1807
+e C328 E595F 5 name-entry 5861
+e C328 E595T 9 idle 4572
+e C328 E599T 5 name-entry 5861
+e C328 E5A0T 10 idle 2389
+e C328 E5AEF 7 name-entry 1815
+e C328 E5AET 8 idle 2389
+e C328 E5B6F 6 name-entry 1817
+e C328 E5B6T 7 name-entry 1815
+e C328 E5D6F 9 idle 4572
+e C328 E5F4F 43 bonus-perfect 3977
+e C328 E5F4T 47 bonus-perfect 3903
+e C328 E5FDT 47 bonus-perfect 3903
+e C328 E626F 47 bonus-perfect 3903
+e C328 E626T 11 bonus-secret 3356
+e C328 E62AF 47 bonus-perfect 3903
+e C328 E62EF 47 bonus-perfect 3903
+e C328 E62ET 30 bonus-perfect 3999
+e C328 E632F 25 bonus-perfect 3950
+e C328 E632T 47 bonus-perfect 3903
+e C328 E636F 23 bonus-perfect 4057
+e C328 E636T 16 bonus-perfect 3950
+e C328 E643F 47 bonus-perfect 3903
+e C328 E643T 47 bonus-perfect 3904
+e C328 E65AT 31 bonus-perfect 3950
+e C328 E677F 1 replay-pilot-s5-trap-close 2079
+e C328 E677T 10 bonus-secret 3356
+e C328 E68DF 11 bonus-secret 3356
+e C328 E68DT 2 replay-pilot-s5-trap-close 2079
+e C328 E692T 2 replay-pilot-s5-trap-close 2079
+e C328 E69CF 1 round12 3538
+e C328 E69CT 1 replay-pilot-s5-trap-close 2079
+e C328 E6A6F 1 round12 3538
+e C328 E6B1F 1 round12 3538
+e C328 E6B1T 1 round12 3538
+e C328 E6C3F 50 bonus-life-20000 1440
+e C328 E6C3T 12 bonus-secret 3356
+e C328 E6CBF 50 bonus-life-20000 1440
+e C328 E6D6F 42 bonus-r11 3400
+e C328 E6D6T 50 bonus-life-20000 1440
+e C328 E6DCF 42 bonus-r11 3400
+e C328 E6E9F 42 bonus-r11 3400
+e C328 E6EDF 21 bonus-r11 3400
+e C328 E6EDT 41 bonus-r11 3407
+e C328 E6F3F 10 bonus-r11 3400
+e C328 E6F3T 20 bonus-r11 3415
+e C328 E6FBF 6 bonus-r11 3400
+e C328 E6FBT 4 bonus-r15 3558
+e C328 E6FFT 6 bonus-r11 3400
+e C328 E706T 41 bonus-r11 3407
+e C328 E714F 10 bonus-r11 3407
+e C328 E714T 38 bonus-secret 1424
+e C328 E71CF 3 name-entry 8664
+e C328 E71CT 10 bonus-r11 3407
+e C328 E73CF 10 bonus-r11 3400
+e C328 E761F 44 bonus-perfect 4067
+e C328 E761T 50 bonus-life-20000 1440
+e C328 E76AT 50 bonus-life-20000 1440
+e C328 E791F 50 bonus-life-20000 1440
+e C328 E791T 12 bonus-secret 3356
+e C328 E795F 47 bonus-perfect 3903
+e C328 E795T 49 bonus-life-20000 1440
+e C328 E799F 28 bonus-secret 3562
+e C328 E799T 47 bonus-perfect 3903
+e C328 E79DF 11 bonus-secret 3562
+e C328 E79DT 24 door-rebound 1904
+e C328 E7AAF 47 bonus-perfect 3903
+e C328 E7AAT 47 bonus-perfect 3904
+e C328 E7D6T 12 bonus-secret 3356
+e C328 E7E8T 49 bonus-life-20000 1440
+e C328 E7FFF 49 bonus-life-20000 1440
+e C328 E7FFT 34 bonus-perfect 3950
+e C328 E816T 49 bonus-life-20000 1440
+e C328 E827F 49 bonus-life-20000 1440
+e C328 E827T 43 bonus-perfect 3950
+e C328 E84ET 43 bonus-perfect 3951
+e C328 E87AF 42 bonus-perfect 3965
+e C328 E87AT 43 bonus-perfect 3951
+e C328 E883F 41 bonus-perfect 3965
+e C328 E883T 42 bonus-perfect 3965
+e C328 E88FF 41 bonus-perfect 3965
+e C328 E88FT 41 bonus-perfect 3972
+e C328 E895F 43 bonus-perfect 3951
+e C328 E895T 43 bonus-perfect 3951
+e C328 E89FF 41 bonus-perfect 3972
+e C328 E89FT 4 replay-pilot-r2-fallthrough 2578
+e C328 E8ADF 43 bonus-perfect 3951
+e C328 E8ADT 1 replay-pilot-s5-trap-close 2093
+e C328 E8B1F 43 bonus-perfect 3951
+e C328 E8B1T 8 idle 5022
+e C328 E8B5T 43 bonus-perfect 3951
+e C328 E8BAF 1 replay-pilot-s5-trap-close 2093
+e C328 E8BAT 8 idle 5022
+e C328 E8C3F 1 replay-pilot-s5-trap-close 2093
+e C328 E8C8F 1 replay-pilot-s5-trap-close 2093
+e C328 E8D0F 8 idle 5022
+e C328 E8D4F 8 idle 5022
+e C328 E8E8F 43 bonus-perfect 3952
+e C328 E8E8T 43 bonus-perfect 3951
+e C328 E92BT 41 bonus-perfect 3972
+e C328 E93DT 41 bonus-perfect 3972
+e C328 E94E>E968 4 replay-pilot-r2-fallthrough 2741
+e C328 E94E>E97C 1 wave-clear 5660
+e C328 E94E>E990 41 bonus-perfect 3972
+e C328 E94E>E9B0 3 name-entry 9282
+e C328 E94E>E9D1 8 game-over-rank3 2126
+e C328 E94E>E9DC 8 name-entry 2138
+e C328 E94E>E9E7 5 name-entry 6509
+e C328 E94E>E9F2 5 name-entry 8062
+e C328 E99EF 41 bonus-perfect 3973
+e C328 E99ET 6 bonus-r15 3541
+e C328 E9AEF 41 bonus-perfect 3974
+e C328 E9AET 9 idle 4214
+e C328 E9B6T 41 bonus-perfect 3974
+e C328 E9BEF 41 bonus-perfect 3974
+e C328 E9BET 6 name-entry 9282
+e C328 E9C4T 41 bonus-perfect 3974
+e C328 E9FAF 41 bonus-perfect 3974
+e C328 EA33F 41 bonus-perfect 3977
+e C328 EA33T 5 game-over-rank3 2008
+e C328 EA39F 41 bonus-perfect 3977
+e C328 EA39T 3 replay-pilot-r12-knock-trap 2015
+e C328 EA40T 41 bonus-perfect 3977
+e C328 EA48F 6 name-entry 7259
+e C328 EA48T 41 bonus-perfect 3977
+e C328 EA4CF 6 name-entry 7259
+e C328 EA71F 14 game-over-rank3 2008
+e C328 EA71T 13 game-over-rank3 2019
+e C328 EA80F 41 bonus-perfect 4023
+e C328 EA80T 40 bonus-perfect 3977
+e C328 EA90F 41 bonus-perfect 4024
+e C328 EA90T 41 bonus-perfect 4023
+e C328 EAA4T 40 bonus-perfect 3977
+e C328 EAACF 40 bonus-perfect 3977
+e C328 EAACT 35 bonus-perfect 4034
+e C328 EAC0T 40 bonus-perfect 3977
+e C328 EAD1T 40 bonus-perfect 3977
+e C328 EAEEF 40 bonus-perfect 3977
+e C328 EAFBF 13 bonus-perfect 3978
+e C328 EAFBT 27 bonus-secret 1522
+e C328 EAFFF 12 bonus-perfect 3978
+e C328 EAFFT 1 bonus-r15 3506
+e C328 EB03T 12 bonus-perfect 3978
+e C328 EB0CT 28 bonus-r15 3506
+e C328 EB15F 40 bonus-perfect 3984
+e C328 EB15T 40 bonus-perfect 3978
+e C328 EB1BF 20 bonus-r15 3529
+e C328 EB1BT 40 bonus-perfect 3984
+e C328 EB1FF 18 door-rebound 2006
+e C328 EB1FT 7 bonus-r15 3529
+e C328 EB29F 40 bonus-perfect 3978
+e C328 EB49F 40 bonus-perfect 3985
+e C328 EB4FF 40 bonus-perfect 3985
+e C328 EB58F 40 bonus-perfect 3985
+e C328 EB58T 2 replay-pilot-r8-tramps 2152
+e C328 EB5CF 40 bonus-perfect 3985
+e C328 EB5CT 6 door-rebound 2072
+e C328 EB60T 40 bonus-perfect 3985
+e C328 EB9FT 8 door-rebound 2072
+e C328 EBBBF 8 door-rebound 2073
+e C328 EBBBT 8 door-rebound 2077
+e C328 EBC1F 8 door-rebound 2077
+e C328 EBD6F 40 bonus-perfect 3985
+e C328 EBD6T 39 bonus-perfect 4004
+e C328 EBDEF 40 bonus-perfect 3985
+e C328 EBE4F 40 bonus-perfect 3985
+e C328 EBE9F 39 bonus-perfect 4004
+e C328 EBFBF 39 bonus-perfect 4004
+e C328 EC59F 3 name-entry 8664
+e C328 EC59T 8 idle 2389
+e C328 EC64F 38 bonus-secret 1424
+e C328 EC64T 7 bonus-secret 2280
+e C328 EC8FF 5 name-entry 3727
+e C328 EC8FT 39 bonus-secret 1424
+e C328 EC96F 5 name-entry 3727
+e C328 ECB5F 39 bonus-secret 1424
+e C328 ECBAF 39 bonus-secret 1424
+e C328 ECBAT 5 name-entry 3727
+e C328 ECBEF 9 bonus-secret 2280
+e C328 ECBET 39 bonus-secret 1424
+e C328 ECC7F 8 bonus-secret 2280
+e C328 ECC7T 3 replay-pilot-r8-knock-hop 1914
+e C328 ECDDF 39 bonus-secret 1425
+e C328 ECDDT 37 bonus-secret 1438
+e C328 ECE6F 39 bonus-secret 1425
+e C328 ECE6T 7 name-entry 2040
+e C328 ECEAF 10 door-rebound 1922
+e C328 ECEAT 39 bonus-secret 1425
+e C328 ECEEF 5 name-entry 3731
+e C328 ECEET 5 door-rebound 1922
+e C328 ECF2F 39 bonus-secret 1425
+e C328 ECF2T 5 name-entry 4052
+e C328 ECF6F 39 bonus-secret 1425
+e C328 ECF6T 5 name-entry 3731
+e C328 ECFBT 5 name-entry 3731
+e C328 ED01F 37 bonus-secret 1438
+e C328 ED0FF 45 bonus-life-20000 1440
+e C328 ED0FT 23 bonus-secret 3521
+e C328 ED15F 23 bonus-secret 3521
+e C328 ED22F 23 bonus-secret 3522
+e C328 ED22T 19 bonus-secret 3566
+e C328 ED29F 23 bonus-secret 3523
+e C328 ED29T 23 bonus-secret 3522
+e C328 ED68F 7 idle 2630
+e C328 ED68T 7 idle 4855
+e C328 ED6CF 7 idle 2630
+e C328 ED6CT 6 idle 4635
+e C328 ED72F 5 name-entry 4992
+e C328 ED72T 7 idle 2630
+e C328 ED7CF 4 idle 4749
+e C328 ED7CT 6 idle 4635
+e C328 EDAFF 12 hurry 1578
+e C328 EDAFT 12 hurry 1579
+e C328 EDB8F 12 hurry 1579
+e C328 EDB8T 9 hurry 1678
+e C328 EDDET 1 replay-pilot-s5-bell 2069
+e C328 EE19T 1 replay-pilot-s5-bell 2069
+e C328 EE31F 1 replay-pilot-s5-bell 2070
+e C328 EE31T 1 replay-pilot-s5-bell 2099
+e C328 EE50F 1 replay-pilot-s5-bell 2100
+e C328 EE5FT 1 replay-pilot-s5-trap-close 2093
+e C328 EE83T 1 replay-pilot-s5-trap-close 2093
+e C328 EEC1T 1 replay-pilot-s5-trap-close 2093
+e C328 EEDEF 1 replay-pilot-s5-trap-close 2094
+e C328 EEDET 1 replay-pilot-s5-trap-close 2123
+e C328 EEFDF 1 replay-pilot-s5-trap-close 2124
+e C328 EFDCF 51 bonus-life-20000 1440
+e C328 EFDCT 39 bonus-secret 1424
+e C328 EFE0F 51 bonus-life-20000 1440
+e C328 EFE0T 13 bonus-r11 3407
+e C328 EFF1F 42 bonus-r11 3407
+e C328 EFF1T 42 bonus-r11 3407
+e C328 EFF7T 42 bonus-r11 3407
+e C328 F002T 42 bonus-r11 3407
+e C328 F049F 51 bonus-life-20000 1440
+e C328 F049T 48 bonus-perfect 3839
+e C328 F04DF 14 hurry 1578
+e C328 F04DT 51 bonus-life-20000 1440
+e C328 F056F 48 bonus-perfect 3839
+e C328 F056T 38 bonus-perfect 4005
+e C328 F05CF 50 bonus-life-20000 1440
+e C328 F05CT 47 bonus-perfect 3903
+e C328 F060F 49 bonus-life-20000 1440
+e C328 F060T 50 bonus-life-20000 1440
+e C328 F064F 49 bonus-life-20000 1440
+e C328 F064T 49 bonus-life-20000 1440
+e C328 F073F 51 bonus-life-20000 1440
+e C328 F073T 50 bonus-life-20000 1440
+e C328 F09EF 51 bonus-life-20000 1440
+e C328 F09ET 43 bonus-perfect 3951
+e C328 F0A2F 50 bonus-life-20000 1440
+e C328 F0A2T 48 bonus-perfect 3903
+e C328 F0BDF 48 bonus-perfect 3903
+e C328 F0BDT 50 bonus-life-20000 1440
+e C328 F0DCT 51 bonus-life-20000 1440
+e C328 F0F6F 32 bonus-perfect 3977
+e C328 F0F6T 41 bonus-perfect 4031
+e C328 F125F 45 bonus-perfect 3951
+e C328 F125T 49 bonus-life-20000 1440
+e C328 F12BF 1 replay-pilot-s5-trap-close 2079
+e C328 F12BT 45 bonus-perfect 3951
+e C328 F134T 45 bonus-perfect 3951
+e C328 F156F 5 name-entry 3609
+e C328 F156T 49 bonus-life-20000 1440
+e C328 F15FT 49 bonus-life-20000 1440
+e C328 F186F 49 bonus-life-20000 1442
+e C328 F186T 49 bonus-life-20000 1440
+e C328 F19BF 37 bonus-perfect 4037
+e C328 F19BT 46 bonus-perfect 3985
+e C328 F1AAF 43 bonus-r11 3400
+e C328 F1AAT 40 bonus-perfect 3985
+e C328 F1B7F 46 bonus-perfect 3985
+e C328 F1B7T 43 bonus-r11 3400
+e C328 F1BDF 46 bonus-perfect 3985
+e C328 F1BDT 42 bonus-perfect 3985
+e C328 F1C4F 42 bonus-perfect 3985
+e C328 F1C4T 42 bonus-perfect 3985
+e C328 F1D6F 48 bonus-perfect 3903
+e C328 F23AT 51 bonus-life-20000 1440
+e C328 F24DT 51 bonus-life-20000 1440
+e C328 F268T 10 bonus-secret 2280
+e C328 F26DT 10 bonus-secret 2280
+e C328 F298F 10 bonus-secret 2280
+e C328 F29AT 10 bonus-secret 2280
+e C328 F2F9T 10 bonus-secret 2280
+e C328 F303F 10 bonus-secret 2280
+e C328 F305F 10 bonus-secret 2280
+e C395 A05BF 57 bonus-life-20000 1440
+e C395 C398F 57 bonus-life-20000 2130
+e C395 C398T 50 bonus-life-20000 1440
+e C395 C3A3F 15 idle 4135
+e C395 C3A3T 50 bonus-life-20000 1440
+e C395 C3BAF 14 idle 4135
+e C395 C3BAT 1 replay-pilot-r8-tramps 2325
+e C395 C3BEF 5 name-entry 5976
+e C395 C3BET 14 idle 4135
+e C395 C3C6F 1 replay-pilot-r8-tramps 2325
+e C395 C3CEF 14 idle 4135
+e C395 C3CET 6 name-entry 3367
+e C395 C3E1F 45 bonus-life-20000 1440
+e C395 C3E1T 47 bonus-perfect 3902
+e C395 C3E6F 36 bonus-secret 1414
+e C395 C3E6T 45 bonus-life-20000 1440
+e C395 C3F7F 17 idle 3980
+e C395 C3F7T 47 bonus-perfect 3902
+e C395 C3FBF 17 idle 3980
+e C395 C3FBT 10 idle 4428
+e C395 C403F 10 idle 4428
+e C395 C403T 9 idle 4480
+e C395 C413F 47 bonus-perfect 3905
+e C395 C413T 47 bonus-perfect 3902
+e C395 C42CF 47 bonus-perfect 3906
+e C395 C42CT 13 idle 4154
+e C395 C44BF 7 idle 4272
+e C395 C44BT 13 idle 4155
+e C395 C458F 5 name-entry 3998
+e C395 C458T 7 idle 4272
+e C395 C47BF 16 idle 4155
+e C395 C47BT 13 idle 4274
+e C395 C48FF 12 idle 4275
+e C395 C48FT 13 idle 4291
+e C395 C4B0F 47 bonus-perfect 3902
+e C395 C4B0T 9 name-entry 1773
+e C395 C4B7T 9 name-entry 1773
+e C395 C4C9F 9 name-entry 1773
+e C395 C4C9T 1 replay-pilot-s3-goro-catch 1414
+e C395 C4D0F 1 replay-pilot-s3-goro-catch 1414
+e C395 C4D4T 1 replay-pilot-s3-goro-catch 1414
+e C395 C4F0F 45 bonus-life-20000 1440
+e C395 C4F0T 28 bonus-secret 1552
+e C395 C4F8F 27 bonus-secret 1552
+e C395 C4F8T 7 name-entry 2138
+e C395 C50DF 3 name-entry 8742
+e C395 C50DT 27 bonus-secret 1553
+e C395 C51BF 5 name-entry 3586
+e C395 C51BT 27 bonus-secret 1553
+e C395 C523T 27 bonus-secret 1553
+e C395 C529F 27 bonus-secret 1553
+e C395 C529T 17 idle 3979
+e C395 C53CF 47 bonus-perfect 3902
+e C395 C53CT 12 idle 4135
+e C395 C542F 47 bonus-perfect 3902
+e C395 C542T 31 bonus-perfect 3917
+e C395 C54FF 47 bonus-perfect 3905
+e C395 C54FT 47 bonus-perfect 3902
+e C395 C558F 47 bonus-perfect 3905
+e C395 C558T 31 bonus-perfect 3917
+e C395 C56AF 31 bonus-perfect 3917
+e C395 C56AT 31 bonus-perfect 3917
+e C395 F268T 8 name-entry 3998
+e C395 F26DT 8 name-entry 3998
+e C395 F298F 8 name-entry 3998
+e C395 F29AT 8 name-entry 3998
+e C395 F2F9T 8 name-entry 3998
+e C395 F303F 8 name-entry 3998
+e C395 F305F 8 name-entry 3998
+e C57B A05BF 57 bonus-life-20000 1440
+e C57B C57EF 55 bonus-life-20000 3089
+e C57B C57ET 53 bonus-life-20000 1440
+e C57B C587F 21 bonus-perfect 3911
+e C57B C587T 53 bonus-life-20000 1440
+e C57B C58EF 21 bonus-perfect 3919
+e C57B C58ET 21 bonus-perfect 3911
+e C57B C5A3F 53 bonus-life-20000 1440
+e C57B C5A9F 52 bonus-life-20000 1440
+e C57B C5A9T 41 bonus-life-20000 2130
+e C57B C5ADF 52 bonus-life-20000 1440
+e C57B C5ADT 32 bonus-secret 1045
+e C57B C5B3F 52 bonus-life-20000 1440
+e C57B C5B3T 16 game-over-rank3 2325
+e C57B E4DBF 31 bonus-perfect 3839
+e C57B E4DBT 48 bonus-perfect 3902
+e C57B E4EAF 52 bonus-life-20000 1440
+e C57B E4EAT 29 bonus-life-20000 2130
+e C57B E4EEF 46 bonus-life-20000 1440
+e C57B E4EET 49 bonus-perfect 3903
+e C57B E4FAT 29 bonus-life-20000 2130
+e C57B E507F 26 bonus-life-20000 2130
+e C57B E507T 3 game-over-rank3 2325
+e C57B E514F 13 bonus-life-20000 2130
+e C57B E514T 13 idle 4154
+e C57B E51CF 13 bonus-life-20000 2130
+e C57B E520T 13 bonus-life-20000 2130
+e C57B E52BF 29 bonus-life-20000 2130
+e C57B E533T 29 bonus-life-20000 2130
+e C57B E559F 48 bonus-perfect 3903
+e C57B E559T 33 bonus-secret 877
+e C57B E55FF 47 bonus-perfect 3903
+e C57B E55FT 2 game-over-rank3 2551
+e C57B E567F 47 bonus-perfect 3903
+e C57B E567T 1 replay-pilot-r8-tramps 2325
+e C57B E572F 43 bonus-perfect 3910
+e C57B E572T 47 bonus-perfect 3903
+e C57B E576F 43 bonus-perfect 3910
+e C57B E583F 43 bonus-perfect 3910
+e C57B E587F 43 bonus-perfect 3919
+e C57B E587T 21 bonus-perfect 3910
+e C57B E58DF 36 bonus-secret 1413
+e C57B E58DT 21 bonus-perfect 3919
+e C57B E595F 6 name-entry 5735
+e C57B E595T 36 bonus-secret 1413
+e C57B E599T 6 name-entry 5735
+e C57B E5A0T 21 bonus-perfect 3910
+e C57B E5AEF 21 bonus-perfect 3910
+e C57B E5AET 6 name-entry 2799
+e C57B E5B6F 6 name-entry 1817
+e C57B E5B6T 21 bonus-perfect 3910
+e C57B E5D6F 36 bonus-secret 1413
+e C57B E5F4F 38 bonus-perfect 4008
+e C57B E5F4T 49 bonus-perfect 3903
+e C57B E5FDT 49 bonus-perfect 3903
+e C57B E626F 49 bonus-perfect 3903
+e C57B E626T 3 replay-pilot-r12-floor-trap 1949
+e C57B E62AF 49 bonus-perfect 3903
+e C57B E62AT 1 name-entry-tail 14914
+e C57B E62EF 49 bonus-perfect 3903
+e C57B E62ET 22 bonus-perfect 4024
+e C57B E632F 9 name-entry 3558
+e C57B E632T 49 bonus-perfect 3903
+e C57B E636F 9 name-entry 6557
+e C57B E636T 5 name-entry 3558
+e C57B E643F 49 bonus-perfect 3903
+e C57B E643T 49 bonus-perfect 3904
+e C57B E65AT 23 bonus-perfect 4024
+e C57B E677F 3 replay-pilot-r12-floor-trap 1949
+e C57B E68DT 3 replay-pilot-r12-floor-trap 1949
+e C57B E692T 3 replay-pilot-r12-floor-trap 1949
+e C57B E69CT 3 replay-pilot-r12-floor-trap 1949
+e C57B E6C3F 45 bonus-life-20000 1440
+e C57B E6C3T 2 game-over-rank3 2619
+e C57B E6CBF 45 bonus-life-20000 1440
+e C57B E6D6F 5 name-entry 3520
+e C57B E6D6T 45 bonus-life-20000 1440
+e C57B E6DCF 5 name-entry 3520
+e C57B E6E9F 5 name-entry 3520
+e C57B E6EDF 5 name-entry 3520
+e C57B E6EDT 5 name-entry 4105
+e C57B E6F3F 5 name-entry 3520
+e C57B E6F3T 5 name-entry 3733
+e C57B E6FBF 5 name-entry 3520
+e C57B E6FFT 5 name-entry 3520
+e C57B E706T 5 name-entry 4105
+e C57B E714T 5 name-entry 4105
+e C57B E73CF 5 name-entry 3520
+e C57B E761F 5 name-entry 4572
+e C57B E761T 46 bonus-life-20000 1440
+e C57B E76AT 46 bonus-life-20000 1440
+e C57B E791F 46 bonus-life-20000 1440
+e C57B E795F 46 bonus-life-20000 1440
+e C57B E795T 29 bonus-secret 1451
+e C57B E799T 46 bonus-life-20000 1440
+e C57B E7AAF 46 bonus-life-20000 1440
+e C57B E7AAT 46 bonus-life-20000 1441
+e C57B E7E8F 41 bonus-perfect 4024
+e C57B E7FFF 29 bonus-secret 1451
+e C57B E7FFT 23 bonus-perfect 4024
+e C57B E816F 41 bonus-perfect 4024
+e C57B E827F 41 bonus-perfect 4025
+e C57B E827T 40 bonus-perfect 4045
+e C57B E84ET 42 bonus-perfect 4046
+e C57B E87AF 42 bonus-perfect 4059
+e C57B E87AT 42 bonus-perfect 4046
+e C57B E883F 39 bonus-perfect 4059
+e C57B E883T 41 bonus-perfect 4059
+e C57B E88FF 20 bonus-r15 2537
+e C57B E88FT 36 bonus-perfect 4059
+e C57B E895F 41 bonus-perfect 4046
+e C57B E895T 42 bonus-perfect 4046
+e C57B E89FF 36 bonus-perfect 4059
+e C57B E89FT 1 replay-pilot-r2-ft-rise-direct 1974
+e C57B E8ADF 42 bonus-perfect 4046
+e C57B E8ADT 3 replay-pilot-r12-floor-trap 1962
+e C57B E8B1F 42 bonus-perfect 4046
+e C57B E8B1T 1 idle 5052
+e C57B E8B5T 42 bonus-perfect 4046
+e C57B E8BAF 3 replay-pilot-r12-floor-trap 1962
+e C57B E8BAT 1 idle 5052
+e C57B E8C3F 3 replay-pilot-r12-floor-trap 1962
+e C57B E8C8F 3 replay-pilot-r12-floor-trap 1962
+e C57B E8D0F 1 idle 5052
+e C57B E8D4T 1 idle 5052
+e C57B E8E8F 42 bonus-perfect 4047
+e C57B E8E8T 42 bonus-perfect 4046
+e C57B E915F 1 idle 5053
+e C57B E92BT 36 bonus-perfect 4059
+e C57B E93DT 36 bonus-perfect 4059
+e C57B E94E>E968 1 replay-pilot-r2-ft-rise-direct 2036
+e C57B E94E>E97C 6 name-entry 1693
+e C57B E94E>E990 23 bonus-perfect 4059
+e C57B E94E>E9D1 2 replay-pilot-r2-fallthrough 2353
+e C57B E94E>E9E7 4 name-entry 6736
+e C57B E94E>E9F2 23 bonus-secret 1551
+e C57B E99EF 23 bonus-perfect 4060
+e C57B E9AEF 23 bonus-perfect 4061
+e C57B E9B6T 24 bonus-perfect 4061
+e C57B E9BEF 23 bonus-perfect 4061
+e C57B E9BET 1 replay-pilot-r2-ft-rise-direct 2038
+e C57B E9C4T 23 bonus-perfect 4061
+e C57B E9FAF 36 bonus-perfect 4061
+e C57B EA33F 38 bonus-perfect 4064
+e C57B EA39F 38 bonus-perfect 4064
+e C57B EA39T 2 name-entry 11128
+e C57B EA40F 38 bonus-perfect 4064
+e C57B EA44F 36 bonus-perfect 4064
+e C57B EA44T 3 bonus-r11 2501
+e C57B EA48F 4 name-entry 8739
+e C57B EA48T 36 bonus-perfect 4064
+e C57B EA4CF 3 name-entry 8739
+e C57B EA4CT 2 replay-pilot-r8-tramps 2106
+e C57B EA71F 3 name-entry 8739
+e C57B EA71T 3 name-entry 8750
+e C57B EA80F 38 bonus-perfect 4064
+e C57B EA80T 18 bonus-r15 2501
+e C57B EA90F 38 bonus-perfect 4064
+e C57B EA90T 38 bonus-perfect 4066
+e C57B EAA4F 1 bonus-r15 2501
+e C57B EAA4T 17 idle 3979
+e C57B EAA8F 1 bonus-r15 2501
+e C57B EAACF 17 bonus-r15 2501
+e C57B EAACT 15 idle 4113
+e C57B EAC0T 18 bonus-r15 2501
+e C57B EAD1F 1 bonus-r15 2501
+e C57B EAD1T 17 idle 3979
+e C57B EAEEF 17 idle 3979
+e C57B EAEET 1 bonus-r15 2501
+e C57B EAFBF 1 replay-pilot-r8-tramps 2303
+e C57B EAFBT 16 idle 3980
+e C57B EAFFF 1 replay-pilot-r8-tramps 2303
+e C57B EB03T 1 replay-pilot-r8-tramps 2303
+e C57B EB0CT 16 idle 3980
+e C57B EB15F 17 idle 3981
+e C57B EB15T 16 idle 3980
+e C57B EB1BF 2 name-entry 8794
+e C57B EB1BT 17 idle 3981
+e C57B EB1FT 2 name-entry 8794
+e C57B EB29F 16 idle 3980
+e C57B EB49F 17 idle 3982
+e C57B EB49T 1 bonus-r15 2502
+e C57B EB4FF 16 idle 3982
+e C57B EB4FT 1 replay-pilot-r8-tramps 2305
+e C57B EB58F 17 bonus-r15 2502
+e C57B EB58T 6 name-entry 6809
+e C57B EB5CF 17 bonus-r15 2502
+e C57B EB5CT 15 idle 3987
+e C57B EB60F 1 bonus-r15 2502
+e C57B EB60T 16 idle 3982
+e C57B EB66F 1 bonus-r15 2502
+e C57B EB6AT 1 bonus-r15 2502
+e C57B EB9FT 15 idle 3987
+e C57B EBBBF 15 idle 3988
+e C57B EBBBT 15 idle 3992
+e C57B EBC1F 15 idle 3992
+e C57B EBD6F 18 bonus-r15 2502
+e C57B EBD6T 16 bonus-r15 2525
+e C57B EBDEF 18 bonus-r15 2502
+e C57B EBE4F 18 bonus-r15 2502
+e C57B EBE9F 15 idle 4134
+e C57B EBE9T 1 bonus-r15 2525
+e C57B EBFBF 15 idle 4134
+e C57B EC59T 6 name-entry 2799
+e C57B EC64F 5 name-entry 4105
+e C57B EC64T 6 name-entry 1817
+e C57B EC8FT 6 name-entry 1817
+e C57B ECB5F 6 name-entry 1817
+e C57B ECBAF 6 name-entry 1817
+e C57B ECBEF 6 name-entry 1817
+e C57B ECBET 6 name-entry 2799
+e C57B ECC7F 6 name-entry 1817
+e C57B ECDDF 6 name-entry 1818
+e C57B ECDDT 6 name-entry 1831
+e C57B ECE6F 6 name-entry 1818
+e C57B ECEAT 6 name-entry 1818
+e C57B ECF2F 6 name-entry 1818
+e C57B ECF2T 2 name-entry 10565
+e C57B ECF6F 6 name-entry 1818
+e C57B ED01F 6 name-entry 1831
+e C57B ED0FF 6 name-entry 1832
+e C57B ED0FT 6 name-entry 2011
+e C57B ED15F 6 name-entry 2011
+e C57B ED22F 6 name-entry 2012
+e C57B ED22T 6 name-entry 2056
+e C57B ED29F 6 name-entry 2013
+e C57B ED29T 6 name-entry 2012
+e C57B ED68F 2 idle 4668
+e C57B ED68T 2 idle 4855
+e C57B ED6CF 1 replay-pilot-s2-goro-mw 1449
+e C57B ED6CT 1 idle 4668
+e C57B ED72F 1 replay-pilot-s2-goro-mw 1489
+e C57B ED72T 1 replay-pilot-s2-goro-mw 1449
+e C57B ED7CF 1 idle 4754
+e C57B ED7CT 1 idle 4668
+e C57B EDAFF 2 idle 4857
+e C57B EDAFT 2 idle 4889
+e C57B EDB8F 2 idle 4889
+e C57B EDB8T 1 idle 5021
+e C57B EE5FT 3 replay-pilot-r12-floor-trap 1962
+e C57B EE83F 3 replay-pilot-r12-floor-trap 1962
+e C57B EFDCF 53 bonus-life-20000 1440
+e C57B EFDCT 20 bonus-perfect 3910
+e C57B EFE0F 53 bonus-life-20000 1440
+e C57B EFE0T 6 name-entry 2799
+e C57B EFF1F 11 idle 4288
+e C57B EFF1T 21 bonus-perfect 3910
+e C57B EFF7T 11 idle 4288
+e C57B F002F 5 name-entry 4105
+e C57B F002T 21 bonus-perfect 3910
+e C57B F049F 52 bonus-life-20000 1440
+e C57B F049T 53 bonus-life-20000 2130
+e C57B F04DF 2 idle 4667
+e C57B F04DT 52 bonus-life-20000 1440
+e C57B F056F 53 bonus-life-20000 2130
+e C57B F056T 7 name-entry 3367
+e C57B F05CF 50 bonus-life-20000 1440
+e C57B F05CT 49 bonus-perfect 3903
+e C57B F060F 45 bonus-perfect 4025
+e C57B F060T 46 bonus-life-20000 1440
+e C57B F064F 45 bonus-perfect 4025
+e C57B F064T 38 bonus-perfect 4060
+e C57B F073F 45 bonus-life-20000 2130
+e C57B F073T 51 bonus-life-20000 1440
+e C57B F09EF 52 bonus-life-20000 1440
+e C57B F09ET 42 bonus-perfect 4046
+e C57B F0A2F 46 bonus-life-20000 1440
+e C57B F0A2T 49 bonus-perfect 3903
+e C57B F0BDF 40 bonus-perfect 4017
+e C57B F0BDT 51 bonus-life-20000 1440
+e C57B F0DCT 52 bonus-life-20000 1440
+e C57B F0F6F 12 bonus-perfect 4064
+e C57B F0F6T 33 bonus-r15 3591
+e C57B F125F 27 bonus-perfect 4025
+e C57B F125T 30 bonus-r15 2502
+e C57B F12BT 27 bonus-perfect 4025
+e C57B F134T 27 bonus-perfect 4025
+e C57B F156T 30 bonus-r15 2502
+e C57B F15FT 30 bonus-r15 2502
+e C57B F186F 41 bonus-perfect 4026
+e C57B F186T 41 bonus-perfect 4025
+e C57B F19BF 48 bonus-life-20000 2130
+e C57B F19BT 17 bonus-r15 2502
+e C57B F1AAF 48 bonus-life-20000 2130
+e C57B F1AAT 18 bonus-r15 2502
+e C57B F1B7F 35 bonus-life-20000 2130
+e C57B F1B7T 43 bonus-perfect 3910
+e C57B F1BDF 35 bonus-life-20000 2130
+e C57B F1BDT 35 bonus-life-20000 2130
+e C57B F1C4F 35 bonus-life-20000 2130
+e C57B F1C4T 35 bonus-life-20000 2130
+e C57B F1D6F 52 bonus-life-20000 1440
+e C57B F23AT 52 bonus-life-20000 1440
+e C57B F24DT 52 bonus-life-20000 1440
+e C57B F268T 6 name-entry 1817
+e C57B F26DT 6 name-entry 1817
+e C57B F298F 6 name-entry 1817
+e C57B F29AT 6 name-entry 1817
+e C57B F2F9T 6 name-entry 1817
+e C57B F303F 6 name-entry 1817
+e C57B F305F 6 name-entry 1817
+e C5DB A05BF 57 bonus-life-20000 1440
+e C5DB C5DEF 57 bonus-life-20000 1440
+e C5DB C5DET 8 name-entry 3998
+e C5DB C5F0F 8 name-entry 3998
+e C5DB C5F0T 6 name-entry 4087
+e C5DB C60CF 8 name-entry 3998
+e C5DB F23AT 8 name-entry 3998
+e C5DB F24DT 8 name-entry 3998
+e C638 A05BF 57 bonus-life-20000 1440
+e C638 C63BF 55 bonus-life-20000 3089
+e C638 C63BT 51 bonus-life-20000 1440
+e C638 C643F 51 bonus-life-20000 1440
+e C638 C643T 50 bonus-life-20000 2131
+e C638 C647F 51 bonus-life-20000 1440
+e C638 C647T 51 bonus-life-20000 1440
+e C638 C652F 50 bonus-life-20000 2133
+e C638 C652T 50 bonus-life-20000 2131
+e C638 C676F 50 bonus-life-20000 2131
+e C638 C676T 50 bonus-life-20000 2131
+e C638 C686F 50 bonus-life-20000 2131
+e C638 C686T 50 bonus-life-20000 2131
+e C638 C68EF 50 bonus-life-20000 2140
+e C638 C68ET 50 bonus-life-20000 2131
+e C638 C694F 42 bonus-life-20000 2140
+e C638 C694T 41 bonus-perfect 3983
+e C638 C6AEF 42 bonus-life-20000 2140
+e C638 C6AET 42 bonus-life-20000 2140
+e C638 C6BCF 42 bonus-life-20000 2140
+e C638 C6BCT 42 bonus-life-20000 2140
+e C6DB A05BF 57 bonus-life-20000 1440
+e C6DB C6DEF 57 bonus-life-20000 2130
+e C6DB C6DET 50 bonus-life-20000 1440
+e C6DB C6E8F 50 bonus-life-20000 1440
+e C6DB C6E8T 50 bonus-life-20000 1441
+e C6DB C6F6F 50 bonus-life-20000 1441
+e C6DB C6F6T 46 bonus-perfect 3912
+e C6DB C6FAF 50 bonus-life-20000 1441
+e C6DB C6FAT 50 bonus-life-20000 1441
+e C6DB C715F 50 bonus-life-20000 1441
+e C6DB C715T 50 bonus-life-20000 1441
+e C6DB C71EF 44 bonus-perfect 3912
+e C6DB C71ET 14 bonus-r11 3408
+e C6DB C736F 11 idle 2607
+e C6DB C736T 46 bonus-perfect 3912
+e C6DB C740F 11 idle 2607
+e C6DB C740T 6 idle 4611
+e C6DB C750F 11 idle 2613
+e C6DB C750T 11 idle 2607
+e C6DB C772F 11 idle 2613
+e C6DB C772T 6 idle 4617
+e C6DB C7A1F 46 bonus-perfect 3912
+e C6DB C7A1T 46 bonus-perfect 3918
+e C6DB C7A5F 9 bonus-secret 2248
+e C6DB C7A5T 46 bonus-perfect 3912
+e C6DB C7CFF 46 bonus-perfect 3912
+e C6DB C7CFT 46 bonus-perfect 3912
+e C6DB C7D9F 46 bonus-perfect 3912
+e C6DB C7D9T 46 bonus-perfect 3912
+e C7E5 A05BF 57 bonus-life-20000 1440
+e C7E5 C7E8F 52 bonus-perfect 4079
+e C7E5 C7E8T 50 bonus-life-20000 1440
+e C7E5 C7EET 50 bonus-life-20000 1440
+e C7E5 C803F 50 bonus-life-20000 2130
+e C7E5 C803T 50 bonus-life-20000 1440
+e C7E5 F3C7F 50 bonus-life-20000 2130
+e C7E5 F3C7T 50 bonus-life-20000 2130
+e C81A A05BF 57 bonus-life-20000 1440
+e C81A C81DF 57 bonus-life-20000 2130
+e C81A C81DT 50 bonus-life-20000 1440
+e C81A C828F 50 bonus-life-20000 1440
+e C81A C828T 11 idle 2613
+e C81A C852T 11 idle 2613
+e C81A C86FF 50 bonus-life-20000 1440
+e C81A C86FT 50 bonus-life-20000 1440
+e C81A C88EF 6 idle 4618
+e C81A C88ET 11 idle 2614
+e C81A C89DF 11 idle 2614
+e C81A C8A2F 11 idle 2614
+e C81A C8A8F 11 idle 2614
+e C81A C8A8T 11 idle 2726
+e C81A C8B0F 11 idle 2614
+e C81A C8B0T 6 idle 4853
+e C81A C8B9F 1 idle 2614
+e C81A C8B9T 11 idle 2614
+e C81A C8BFF 11 idle 2614
+e C81A C8BFT 11 idle 2614
+e C81A C8C5F 11 idle 4618
+e C81A C8C5T 11 idle 2614
+e C81A C8CAF 11 idle 2614
+e C81A C8CAT 8 idle 2629
+e C81A C8D4F 10 idle 2614
+e C81A C8D4T 11 idle 4618
+e C81A C8E1F 7 idle 2628
+e C81A C8E1T 10 idle 2614
+e C81A C914F 8 idle 4855
+e C81A C914T 9 name-entry 6582
+e C81A C921F 2 idle 4855
+e C81A C921T 6 name-entry 3845
+e C81A C936F 6 idle 4855
+e C81A C936T 7 name-entry 5042
+e C81A C94DF 1 idle 4855
+e C81A C94DT 5 name-entry 3845
+e C81A C96AT 6 idle 4855
+e C81A C97AF 6 idle 4856
+e C81A C980F 6 idle 4856
+e C81A C980T 6 idle 4923
+e C81A C98FF 1 replay-pilot-s2-goro-mw 1535
+e C81A C98FT 6 name-entry 5042
+e C81A C9B8T 7 name-entry 5042
+e C81A C9C9F 7 name-entry 5043
+e C81A C9C9T 7 name-entry 5110
+e C81A C9D8F 11 idle 2614
+e C81A C9D8T 8 idle 4618
+e C81A C9DEF 11 idle 4894
+e C81A C9DET 11 idle 2614
+e C81A C9E8F 8 idle 4758
+e C81A C9E8T 8 idle 4618
+e C81A C9F6F 11 idle 2625
+e C81A C9F6T 11 idle 2614
+e C81A F23AT 11 idle 2613
+e C81A F24DT 11 idle 2613
+e C81A F268F 1 idle 4855
+e C81A F268T 7 name-entry 3845
+e C81A F26DT 7 name-entry 3845
+e C81A F298F 7 name-entry 3845
+e C81A F29AT 7 name-entry 3845
+e C81A F2F9T 7 name-entry 3845
+e C81A F303F 7 name-entry 3845
+e C81A F305F 7 name-entry 3845
+e CA00 A05BF 57 bonus-life-20000 1440
+e CA00 CA03F 57 bonus-life-20000 2130
+e CA00 CA03T 50 bonus-life-20000 1440
+e CA00 CA14F 8 idle 4859
+e CA00 CA14T 50 bonus-life-20000 1440
+e CA00 CA39F 50 bonus-life-20000 1440
+e CA00 CA39T 50 bonus-life-20000 1440
+e CA00 CA3FF 50 bonus-life-20000 1440
+e CA00 CA3FT 8 idle 4855
+e CA00 CA44F 6 idle 4855
+e CA00 CA44T 7 name-entry 5042
+e CA00 CA52F 6 idle 4856
+e CA00 CA52T 6 idle 4858
+e CA00 CA5AF 6 idle 4859
+e CA00 CA5AT 6 idle 4923
+e CA00 CA73F 2 replay-search-name-entry-12500-r2 13404
+e CA00 CA73T 6 idle 4923
+e CA00 CA81F 6 idle 4923
+e CA00 CA87F 6 idle 4923
+e CA00 CA87T 6 idle 4928
+e CA00 CA96T 7 name-entry 5043
+e CA00 CA9DF 7 name-entry 5044
+e CA00 CA9DT 7 name-entry 5110
+e CA00 CAB5T 7 name-entry 5110
+e CA00 CAC4F 7 name-entry 5115
+e CA00 CAC4T 7 name-entry 5110
+e CA00 F23AT 8 idle 4859
+e CA00 F24DT 8 idle 4859
+e CAD6 A05BF 57 bonus-life-20000 1440
+e CAD6 CAD9F 57 bonus-life-20000 2130
+e CAD6 CAD9T 50 bonus-life-20000 1440
+e CAD6 CAEAF 2 idle 4863
+e CAD6 CAEAT 50 bonus-life-20000 1440
+e CAD6 CB0FF 50 bonus-life-20000 1440
+e CAD6 CB0FT 50 bonus-life-20000 1440
+e CAD6 CB15F 50 bonus-life-20000 1440
+e CAD6 CB15T 2 idle 4855
+e CAD6 CB1DF 2 idle 4855
+e CAD6 CB1DT 2 idle 4859
+e CAD6 CB22F 1 idle 4859
+e CAD6 CB22T 1 replay-pilot-s2-goro-mw 1537
+e CAD6 CB31F 1 idle 4860
+e CAD6 CB31T 1 idle 4862
+e CAD6 CB3AF 1 idle 4863
+e CAD6 CB3AT 1 idle 4928
+e CAD6 CB54T 1 idle 4928
+e CAD6 CB62F 1 idle 4928
+e CAD6 CB68F 1 idle 4928
+e CAD6 CB68T 1 idle 4934
+e CAD6 CB78T 1 replay-pilot-s2-goro-mw 1538
+e CAD6 CB80F 1 replay-pilot-s2-goro-mw 1539
+e CAD6 CB80T 1 replay-pilot-s2-goro-mw 1622
+e CAD6 CB99T 1 replay-pilot-s2-goro-mw 1622
+e CAD6 CBA8F 1 replay-pilot-s2-goro-mw 1627
+e CAD6 CBA8T 1 replay-pilot-s2-goro-mw 1622
+e CAD6 F23AT 2 idle 4863
+e CAD6 F24DT 2 idle 4863
+e CBBA A05BF 57 bonus-life-20000 1440
+e CBBA CBBDF 56 bonus-life-20000 2130
+e CBBA CBBDT 50 bonus-life-20000 1440
+e CBBA CBC8F 50 bonus-life-20000 1440
+e CBBA CBC8T 14 idle 2918
+e CBBA CBCCF 13 idle 2918
+e CBBA CBCCT 50 bonus-life-20000 1440
+e CBBA CBD6F 13 idle 2918
+e CBBA CBD6T 13 idle 2922
+e CBBA CBE6F 14 idle 2919
+e CBBA CBE6T 13 idle 2918
+e CBBA CBEAF 14 idle 3039
+e CBBA CBEAT 14 idle 2919
+e CBBA CBF1F 14 idle 3038
+e CBBA CBF1T 14 idle 2919
+e CBBA CBFFF 13 idle 2918
+e CBBA CBFFT 2 idle 3062
+e CBBA CC0BF 8 idle 3014
+e CBBA CC0BT 13 idle 2918
+e CBBA CC19F 8 idle 3014
+e CBBA CC19T 1 replay-s3-p 1525
+e CBBA CC42F 13 idle 3275
+e CBBA CC42T 8 idle 2918
+e CBBA CC46F 5 name-entry 3264
+e CBBA CC46T 13 idle 3275
+e CBBA CC87F 8 idle 3014
+e CBBA CC87T 13 idle 2918
+e CBBA CC8BF 8 idle 3014
+e CBBA CC8BT 2 idle 3062
+e CBBA CCA5F 50 bonus-life-20000 1440
+e CBBA CCA5T 50 bonus-life-20000 1440
+e CBBA CCADF 50 bonus-life-20000 1440
+e CBBA CCADT 12 idle 2851
+e CBBA CCC9F 50 bonus-life-20000 1440
+e CBBA CCC9T 50 bonus-life-20000 1440
+e CBBA F23AT 50 bonus-life-20000 1440
+e CBBA F24DT 50 bonus-life-20000 1440
+e CBBA F268F 1 idle 2918
+e CBBA F268T 12 name-entry 1471
+e CBBA F26DT 12 name-entry 1471
+e CBBA F298F 12 name-entry 1471
+e CBBA F29AT 12 name-entry 1471
+e CBBA F2F9T 12 name-entry 1471
+e CBBA F303F 12 name-entry 1471
+e CBBA F305F 12 name-entry 1471
+e CCD3 A05BF 57 bonus-life-20000 1440
+e CCD3 CCD6F 56 bonus-life-20000 2130
+e CCD3 CCD6T 50 bonus-life-20000 1440
+e CCD3 CCE1F 9 idle 3014
+e CCD3 CCE1T 50 bonus-life-20000 1440
+e CCD3 CCE8F 9 idle 3134
+e CCD3 CCE8T 9 idle 3014
+e CCD3 CCFAF 9 idle 3014
+e CCD3 CD02F 9 idle 3014
+e CCD3 CD02T 7 idle 3322
+e CCD3 CD18F 9 idle 3014
+e CCD3 CD18T 9 idle 3015
+e CCD3 F23AT 9 idle 3014
+e CCD3 F24DT 9 idle 3014
+e CD22 A05BF 57 bonus-life-20000 1440
+e CD22 CD25F 56 bonus-life-20000 2130
+e CD22 CD25T 50 bonus-life-20000 1440
+e CD22 CD2EF 49 bonus-life-20000 1440
+e CD22 CD2ET 12 bonus-r11 3274
+e CD22 CD33F 7 bonus-r11 3274
+e CD22 CD33T 5 door-rebound 1890
+e CD22 CD37F 1 bonus-r15 3327
+e CD22 CD37T 6 bonus-r11 3274
+e CD22 CD46F 1 replay-pilot-s5-bell 2105
+e CD22 CD46T 5 door-rebound 1890
+e CD22 CD6DF 5 door-rebound 1890
+e CD22 CD6DT 5 door-rebound 1890
+e CD22 CD7CF 1 replay-pilot-s5-bell 2049
+e CD22 CD7CT 5 door-rebound 1890
+e CD22 CD89F 1 replay-pilot-s5-bell 2049
+e CD22 CD89T 1 replay-pilot-s5-bell 2049
+e CD22 CD91F 5 door-rebound 1890
+e CD22 CD91T 5 door-rebound 1947
+e CD22 CDA9F 1 replay-pilot-s5-bell 2050
+e CD22 CDA9T 1 replay-pilot-s5-bell 2104
+e CD22 CDB2T 1 replay-pilot-s5-bell 2050
+e CD22 CDB9F 1 replay-pilot-s5-bell 2050
+e CD22 CDB9T 1 replay-pilot-s5-bell 2050
+e CD22 CDBEF 1 replay-pilot-s5-bell 2050
+e CD22 CDBET 1 replay-pilot-s5-bell 2069
+e CD22 CDC8F 1 replay-pilot-s5-bell 2065
+e CD22 CDC8T 1 replay-pilot-s5-bell 2050
+e CD22 CDD5F 1 replay-pilot-s5-bell 2068
+e CD22 CDD5T 1 replay-pilot-s5-bell 2065
+e CD22 CDF2F 11 bonus-r11 3274
+e CD22 CDF2T 2 replay-pilot-s5-bell 2069
+e CD22 CDFDF 2 replay-pilot-s5-bell 2069
+e CD22 CDFDT 2 replay-pilot-s5-bell 2069
+e CD22 CE16F 2 replay-pilot-s5-bell 2069
+e CD22 CE16T 2 replay-pilot-s5-bell 2069
+e CD22 F23AT 6 door-rebound 1890
+e CD22 F24DT 6 door-rebound 1890
+e CE19 A05BF 57 bonus-life-20000 1440
+e CE19 CE1CF 57 bonus-life-20000 2130
+e CE19 CE1CT 50 bonus-life-20000 1440
+e CE19 CE25F 50 bonus-life-20000 1440
+e CE19 CE25T 7 bonus-r11 3398
+e CE19 CE2AF 1 bonus-r15 3451
+e CE19 CE2AT 6 bonus-r11 3398
+e CE19 CE39F 6 bonus-r11 3398
+e CE19 CE39T 6 bonus-r11 3398
+e CE19 CE3EF 6 bonus-r11 3398
+e CE19 CE3ET 3 replay-pilot-r12-floor-trap 1942
+e CE19 CE67F 3 replay-pilot-r12-floor-trap 1943
+e CE19 CE67T 1 replay-pilot-s5-trap-close 2122
+e CE80 A05BF 57 bonus-life-20000 1440
+e CE80 CE83F 56 bonus-life-20000 1440
+e CE80 CE83T 10 bonus-life-20000 2130
+e CE80 CE88F 10 bonus-life-20000 2130
+e CE80 CE88T 6 bonus-perfect 3258
+e CE80 CE8FF 10 bonus-life-20000 2130
+e CE80 CE99F 7 bonus-life-20000 2449
+e CE80 CE99T 10 bonus-life-20000 2130
+e CE80 CEA6F 7 bonus-life-20000 2449
+e CE80 CEA6T 1 replay-pilot-s5-bonus-goro 3029
+e CE80 CEACF 10 bonus-life-20000 2130
+e CE80 CEACT 9 bonus-life-20000 2174
+e CE80 CEB6F 8 bonus-life-20000 2145
+e CE80 CEB6T 10 bonus-life-20000 2130
+e CE80 CEC3F 8 bonus-life-20000 2145
+e CE80 CEC3T 7 bonus-life-20000 2173
+e CE80 CEC9F 10 bonus-life-20000 2130
+e CE80 CEC9T 10 bonus-life-20000 2130
+e CE80 CEDBF 1 replay-pilot-s5-bonus-goro 3029
+e CE80 CEDBT 7 bonus-life-20000 2173
+e CE80 CEF2F 7 bonus-life-20000 2173
+e CE80 CEF2T 6 bonus-life-20000 2421
+e CE80 CF01F 10 bonus-life-20000 2130
+e CE80 CF01T 9 bonus-life-20000 2173
+e CE80 CF0CF 10 bonus-life-20000 2130
+e CE80 CF0CT 10 bonus-life-20000 2130
+e CE80 CF14F 10 bonus-life-20000 2130
+e CE80 CF14T 1 replay-pilot-s5-bonus-goro 2348
+e CE80 CF2AF 7 bonus-perfect 3362
+e CE80 CF2AT 10 bonus-life-20000 2130
+e CE80 CF2FT 7 bonus-perfect 3362
+e CE80 CF57F 10 bonus-life-20000 2130
+e CE80 CF57T 8 bonus-perfect 3258
+e CE80 CF5FF 8 bonus-life-20000 2158
+e CE80 CF5FT 10 bonus-life-20000 2130
+e CE80 CF67F 8 bonus-life-20000 2158
+e CE80 CF67T 8 bonus-life-20000 2158
+e CE80 CF77F 10 bonus-life-20000 2130
+e CE80 CF77T 10 bonus-life-20000 2130
+e CE80 F23AT 10 bonus-life-20000 2130
+e CE80 F24DT 10 bonus-life-20000 2130
+e CF81 A05BF 57 bonus-life-20000 1440
+e CF81 CF84F 57 bonus-life-20000 1440
+e CF81 CF84T 49 bonus-life-20000 2210
+e CF81 CF8DT 49 bonus-life-20000 2210
+e CF81 CFA2F 49 bonus-life-20000 2210
+e CF81 CFA2T 21 bonus-life-20000 2210
+e CF81 CFACF 49 bonus-life-20000 2210
+e CF81 CFACT 43 bonus-r11 2129
+e CF81 CFB0F 49 bonus-life-20000 2210
+e CF81 CFB0T 14 bonus-pop5 3620
+e CF81 CFB7T 49 bonus-life-20000 2210
+e CF81 CFCBF 49 bonus-life-20000 2210
+e CF81 CFCBT 18 bonus-life-20000 2210
+e CFD0 A024F 57 bonus-life-20000 1441
+e CFD0 A024T 57 bonus-life-20000 1440
+e CFD0 A02BF 57 bonus-life-20000 1441
+e CFD0 A038T 57 bonus-life-20000 1441
+e CFD0 A048F 33 bonus-secret 870
+e CFD0 A048T 57 bonus-life-20000 1441
+e CFD0 A05BF 57 bonus-life-20000 1441
+e CFD0 A05BT 57 bonus-life-20000 1440
+e CFD0 A06FF 57 bonus-life-20000 1449
+e CFD0 A06FT 57 bonus-life-20000 1440
+e CFD0 A07FF 55 bonus-life-20000 1440
+e CFD0 A07FT 40 bonus-secret 789
+e CFD0 A089F 54 bonus-life-20000 2130
+e CFD0 A089T 55 bonus-life-20000 1440
+e CFD0 A135F 2 game-over-credit 3810
+e CFD0 A135T 6 bonus-secret 3810
+e CFD0 A144F 6 bonus-secret 3810
+e CFD0 A144T 6 bonus-secret 3810
+e CFD0 A1A1F 38 bonus-secret 802
+e CFD0 A1A1T 39 bonus-secret 801
+e CFD0 A1C3F 7 bonus-secret 3854
+e CFD0 A1C3T 7 bonus-secret 3854
+e CFD0 A21FF 3 idle 1142
+e CFD0 A21FT 3 idle 1016
+e CFD0 A2BBF 3 idle 1211
+e CFD0 A2BBT 3 idle 1203
+e CFD0 A2F2F 2 idle 1230
+e CFD0 A2F2T 3 idle 1212
+e CFD0 A319F 2 idle 1299
+e CFD0 A319T 2 idle 1291
+e CFD0 A352F 2 idle 1382
+e CFD0 A352T 2 idle 1360
+e CFD0 A379F 2 idle 1451
+e CFD0 A379T 2 idle 1443
+e CFD0 A3B4F 2 idle 1535
+e CFD0 A3B4T 2 idle 1512
+e CFD0 A3DAF 2 idle 1611
+e CFD0 A3DAT 2 idle 1596
+e CFD0 A3F2F 2 idle 1672
+e CFD0 A3F2T 2 idle 1672
+e CFD0 A3FEF 2 idle 1706
+e CFD0 A3FET 2 idle 1673
+e CFD0 A421F 1 idle 1941
+e CFD0 A421T 1 idle 1918
+e CFD0 A446F 3 idle 1203
+e CFD0 A446T 3 idle 1203
+e CFD0 A501F 1 idle 2102
+e CFD0 A501T 1 idle 2037
+e CFD0 A52CF 1 idle 2178
+e CFD0 A52CT 1 idle 2149
+e CFD0 A58CF 1 idle 2331
+e CFD0 A58CT 1 idle 2331
+e CFD0 A5D4F 1 idle 2332
+e CFD0 A5D8F 1 idle 2390
+e CFD0 A5D8T 1 idle 2332
+e CFD0 A628F 1 idle 2604
+e CFD0 A628T 1 idle 2493
+e CFD0 A64DF 1 idle 2606
+e CFD0 A67BF 1 idle 2728
+e CFD0 A67BT 1 idle 2608
+e CFD0 A6D3F 1 idle 3166
+e CFD0 A6D3T 1 idle 2873
+e CFD0 A6E8F 1 idle 3192
+e CFD0 A6E8T 1 idle 3167
+e CFD0 A6FBF 1 idle 3420
+e CFD0 A6FBT 1 idle 3193
+e CFD0 A81DF 1 idle 3767
+e CFD0 A81DT 1 idle 3768
+e CFD0 A82BF 1 idle 3767
+e CFD0 A831F 1 idle 3767
+e CFD0 A831T 1 idle 4611
+e CFD0 A842F 1 idle 5265
+e CFD0 A842T 1 idle 3767
+e CFD0 A861F 1 idle 5367
+e CFD0 A861T 1 idle 5439
+e CFD0 A877F 1 idle 5440
+e CFD0 A877T 1 idle 5471
+e CFD0 A87BF 1 idle 5442
+e CFD0 A87BT 1 idle 5440
+e CFD0 A916F 2 idle 5684
+e CFD0 A916T 2 idle 5567
+e CFD0 A934F 2 idle 5759
+e CFD0 A934T 2 idle 5685
+e CFD0 A942F 2 idle 5759
+e CFD0 A942T 2 idle 5759
+e CFD0 A94FF 2 idle 6059
+e CFD0 A94FT 2 idle 5759
+e CFD0 A962F 2 idle 6238
+e CFD0 A962T 2 idle 6121
+e CFD0 A979F 8 bonus-secret 3853
+e CFD0 A979T 39 bonus-secret 803
+e CFD0 A98AF 39 bonus-secret 803
+e CFD0 A98AT 34 bonus-secret 805
+e CFD0 A991F 39 bonus-secret 803
+e CFD0 A9DEF 36 bonus-secret 808
+e CFD0 A9E8F 36 bonus-secret 808
+e CFD0 A9F2T 36 bonus-secret 808
+e CFD0 AA33F 36 bonus-secret 809
+e CFD0 AA33T 36 bonus-secret 866
+e CFD0 AA5EF 36 bonus-secret 866
+e CFD0 AA6BF 2 ten-credits 867
+e CFD0 AA6BT 34 bonus-secret 867
+e CFD0 AA81F 36 bonus-secret 867
+e CFD0 AA81T 33 bonus-secret 870
+e CFD0 AA8CT 33 bonus-secret 870
+e CFD0 AAE0F 33 bonus-secret 870
+e CFD0 AAE0T 33 bonus-secret 870
+e CFD0 AAEAF 33 bonus-secret 870
+e CFD0 AAEAT 33 bonus-secret 870
+e CFD0 AB08F 1 replay-search-name-entry-6500-r3 6862
+e CFD0 AB08T 37 bonus-secret 871
+e CFD0 AB11F 37 bonus-secret 871
+e CFD0 AB11T 37 bonus-secret 871
+e CFD0 AB2FF 37 bonus-secret 872
+e CFD0 AB2FT 37 bonus-secret 872
+e CFD0 AB72F 29 bonus-perfect 3714
+e CFD0 AB72T 29 bonus-perfect 3714
+e CFD0 AB83F 15 bonus-secret 1874
+e CFD0 AB83T 22 bonus-perfect 3715
+e CFD0 ABBAT 29 bonus-perfect 3715
+e CFD0 ABD3F 7 bonus-r11 3211
+e CFD0 ABD3T 22 bonus-perfect 3715
+e CFD0 AC80F 7 hurry 1450
+e CFD0 AC80T 49 bonus-life-20000 1441
+e CFD0 ACC3F 7 hurry 1451
+e CFD0 ACC3T 7 hurry 1577
+e CFD0 ACCCT 7 hurry 1578
+e CFD0 ACD6F 7 hurry 1578
+e CFD0 ACD6T 7 hurry 1578
+e CFD0 AD00F 7 hurry 1578
+e CFD0 AD00T 7 hurry 1578
+e CFD0 AD09F 7 hurry 1578
+e CFD0 AD09T 7 hurry 1578
+e CFD0 AD0EF 7 hurry 1578
+e CFD0 AD4BF 5 hurry 1600
+e CFD0 AD4BT 7 hurry 1579
+e CFD0 AD5AF 5 hurry 1600
+e CFD0 AD5AT 5 hurry 1600
+e CFD0 AD92F 49 bonus-life-20000 1441
+e CFD0 AD92T 23 bonus-r11 1450
+e CFD0 AD98F 49 bonus-life-20000 1441
+e CFD0 AD98T 31 bonus-perfect 4078
+e CFD0 ADB2F 1 wave-clear 5030
+e CFD0 ADB2T 22 bonus-r11 1450
+e CFD0 ADC0F 1 wave-clear 5030
+e CFD0 ADC0T 1 wave-clear 5030
+e CFD0 ADC6F 1 wave-clear 5030
+e CFD0 ADCAF 1 wave-clear 5030
+e CFD0 ADCEF 1 wave-clear 5030
+e CFD0 ADCET 1 wave-clear 5030
+e CFD0 ADDEF 1 wave-clear 5031
+e CFD0 ADDET 1 wave-clear 5121
+e CFD0 ADECF 1 wave-clear 5122
+e CFD0 ADECT 23 bonus-r11 1451
+e CFD0 AE0EF 22 bonus-r11 1554
+e CFD0 AE0ET 22 bonus-r11 1682
+e CFD0 AE25F 17 name-entry 6232
+e CFD0 AE25T 5 bonus-r11 1703
+e CFD0 AE4BF 3 replay-pilot-s4-gosenzo-chase 2238
+e CFD0 AE4BT 29 bonus-perfect 4078
+e CFD0 AE59F 3 replay-pilot-s4-gosenzo-chase 2238
+e CFD0 AE59T 3 replay-pilot-s4-gosenzo-chase 2238
+e CFD0 AE5FF 3 replay-pilot-s4-gosenzo-chase 2238
+e CFD0 AE6FF 2 replay-search-name-entry-6500-r3 6556
+e CFD0 AE6FT 2 replay-search-name-entry-6500-r3 6569
+e CFD0 AE7DF 1 replay-search-r1 8484
+e CFD0 AE7DT 30 bonus-perfect 4079
+e CFD0 AE9CF 21 bonus-r11 3537
+e CFD0 AE9CT 20 bonus-r11 3609
+e CFD0 AEB2F 20 bonus-r11 3610
+e CFD0 AEB2T 20 bonus-r11 3641
+e CFD0 AEB6F 20 bonus-r11 3612
+e CFD0 AEB6T 20 bonus-r11 3610
+e CFD0 AEC3F 20 bonus-r11 3642
+e CFD0 AEC3T 20 bonus-r11 3665
+e CFD0 AED4F 15 bonus-secret 1868
+e CFD0 AED4T 12 bonus-secret 3354
+e CFD0 AEE1F 15 bonus-secret 1869
+e CFD0 AEF4F 15 bonus-secret 1869
+e CFD0 AF74F 12 bonus-secret 3356
+e CFD0 AF74T 12 bonus-secret 3356
+e CFD0 AFCAF 12 bonus-secret 3358
+e CFD0 AFCAT 7 bonus-secret 3777
+e CFD0 AFD0F 7 bonus-secret 3777
+e CFD0 AFDDF 7 bonus-secret 3777
+e CFD0 AFFBF 8 bonus-secret 3809
+e CFD0 B00ET 8 bonus-secret 3809
+e CFD0 B08EF 5 bonus-r11 1753
+e CFD0 B08ET 5 bonus-r11 1753
+e CFD0 B0D3F 5 bonus-r11 1801
+e CFD0 B101F 5 bonus-r11 1803
+e CFD0 B101T 5 bonus-r11 1899
+e CFD0 B11CF 5 bonus-r11 1806
+e CFD0 B11CT 5 bonus-r11 1806
+e CFD0 B147F 5 bonus-r11 1962
+e CFD0 B147T 5 bonus-r11 1962
+e CFD0 B156F 5 bonus-r11 1962
+e CFD0 B156T 5 bonus-r11 1962
+e CFD0 B163F 5 bonus-r11 1962
+e CFD0 B163T 5 bonus-r11 1962
+e CFD0 B16FF 5 bonus-r11 1962
+e CFD0 B16FT 5 bonus-r11 1962
+e CFD0 B174F 5 bonus-r11 1962
+e CFD0 B174T 5 bonus-r11 1962
+e CFD0 B191F 5 bonus-r11 1962
+e CFD0 B191T 5 bonus-r11 1962
+e CFD0 B199F 5 bonus-r11 1962
+e CFD0 B199T 5 bonus-r11 1962
+e CFD0 B1A2F 5 bonus-r11 1962
+e CFD0 B1A2T 5 bonus-r11 1962
+e CFD0 B1E9F 5 bonus-r11 1962
+e CFD0 B1E9T 5 bonus-r11 1962
+e CFD0 B1FDF 5 bonus-r11 1963
+e CFD0 B1FDT 5 bonus-r11 1963
+e CFD0 B229F 5 bonus-r11 1964
+e CFD0 B229T 5 bonus-r11 1964
+e CFD0 B264F 5 bonus-r11 1965
+e CFD0 B264T 5 bonus-r11 1965
+e CFD0 B270F 5 bonus-r11 1965
+e CFD0 B270T 5 bonus-r11 1965
+e CFD0 B28FF 3 bonus-r11 1965
+e CFD0 B28FT 2 bonus-r3 1965
+e CFD0 B29DF 5 bonus-r11 1965
+e CFD0 B29DT 5 bonus-r11 1965
+e CFD0 B2B4F 3 bonus-r11 1965
+e CFD0 B2B4T 2 bonus-r3 1965
+e CFD0 B308F 1 bonus-secret-r11 2281
+e CFD0 B308T 10 bonus-life-20000 2131
+e CFD0 B30CF 1 bonus-secret-r11 2341
+e CFD0 B30CT 1 bonus-secret-r11 2281
+e CFD0 B310F 1 bonus-secret-r11 2341
+e CFD0 B31CF 1 bonus-secret-r11 2300
+e CFD0 B31CT 1 bonus-secret-r11 2281
+e CFD0 B325F 1 bonus-secret-r11 2200
+e CFD0 B325T 10 bonus-life-20000 2131
+e CFD0 B336F 1 bonus-secret-r11 2220
+e CFD0 B336T 10 bonus-life-20000 2131
+e CFD0 B33DF 10 bonus-life-20000 2131
+e CFD0 B33DT 3 bonus-r11 2500
+e CFD0 B341F 10 bonus-life-20000 2131
+e CFD0 B341T 5 bonus-life-20000 3089
+e CFD0 B346F 10 bonus-life-20000 2131
+e CFD0 B357F 3 bonus-r11 2500
+e CFD0 B357T 5 bonus-life-20000 3089
+e CFD0 B35EF 3 bonus-r11 2500
+e CFD0 B36DF 2 bonus-r11 2500
+e CFD0 B36DT 1 replay-pilot-s5-bonus-goro 3030
+e CFD0 B371F 2 bonus-r11 2500
+e CFD0 B375F 1 bonus-r15 2500
+e CFD0 B375T 1 bonus-r11 2500
+e CFD0 B387F 1 bonus-r15 2501
+e CFD0 B387T 1 bonus-r15 2527
+e CFD0 B39AF 2 bonus-r11 2501
+e CFD0 B39AT 2 bonus-r11 2527
+e CFD0 B3ADF 2 bonus-r11 2539
+e CFD0 B3ADT 2 bonus-r11 2565
+e CFD0 B3C2F 2 bonus-r11 2585
+e CFD0 B3C2T 3 bonus-r11 2577
+e CFD0 B3C9F 2 bonus-r11 2585
+e CFD0 B3D0F 2 bonus-r11 2585
+e CFD0 B3D4F 1 bonus-r15 2638
+e CFD0 B3D4T 1 bonus-r11 2585
+e CFD0 B3DBF 1 bonus-r15 2638
+e CFD0 B3E7F 1 bonus-r11 2585
+e CFD0 B3F9F 3 bonus-r11 2577
+e CFD0 B3F9T 1 replay-pilot-s5-bonus-goro 3057
+e CFD0 B437F 6 bonus-perfect 3258
+e CFD0 B437T 6 bonus-perfect 3258
+e CFD0 B46BF 3 bonus-perfect 3280
+e CFD0 B46BT 3 bonus-pop5 3280
+e CFD0 B473F 1 bonus-perfect 3280
+e CFD0 B473T 5 bonus-pop5 3280
+e CFD0 B4ACF 2 bonus-perfect 3301
+e CFD0 B4ACT 4 bonus-r11 2797
+e CFD0 B525F 3 bonus-perfect 3394
+e CFD0 B525T 3 bonus-pop5 3394
+e CFD0 B550F 3 bonus-perfect 3415
+e CFD0 B550T 3 bonus-pop5 3415
+e CFD0 B59AF 5 bonus-pop5 3497
+e CFD0 B59AT 1 bonus-perfect 3497
+e CFD0 B5A2F 1 bonus-perfect 3497
+e CFD0 B5F3F 1 bonus-perfect 3579
+e CFD0 B5F3T 5 bonus-pop5 3579
+e CFD0 B60CF 3 bonus-pop5 3579
+e CFD0 B60CT 2 bonus-r3 3579
+e CFD0 B635F 1 bonus-secret-r11 3621
+e CFD0 B635T 5 bonus-perfect 3621
+e CFD0 B63BF 1 bonus-secret-r11 3621
+e CFD0 B64BF 1 bonus-secret-r11 3621
+e CFD0 B64BT 1 bonus-secret-r11 3621
+e CFD0 B661F 1 bonus-secret-r11 3621
+e CFD0 B661T 1 bonus-secret-r11 3621
+e CFD0 B737T 43 bonus-perfect 3713
+e CFD0 B743F 7 bonus-secret 1872
+e CFD0 B743T 42 bonus-perfect 3713
+e CFD0 B74AF 33 bonus-secret 874
+e CFD0 B74AT 22 bonus-perfect 3713
+e CFD0 B76AF 33 bonus-secret 875
+e CFD0 B76AT 33 bonus-secret 875
+e CFD0 B7FCF 33 bonus-secret 877
+e CFD0 B7FCT 32 bonus-secret 969
+e CFD0 B80CF 32 bonus-secret 970
+e CFD0 B80CT 32 bonus-secret 996
+e CFD0 B81CF 32 bonus-secret 997
+e CFD0 B81CT 32 bonus-secret 1024
+e CFD0 B82BF 32 bonus-secret 1025
+e CFD0 B82BT 32 bonus-secret 1062
+e CFD0 B836F 32 bonus-secret 1063
+e CFD0 B836T 32 bonus-secret 1078
+e CFD0 B83DF 32 bonus-secret 1078
+e CFD0 B83DT 32 bonus-secret 1101
+e CFD0 B84CF 32 bonus-secret 1102
+e CFD0 B84CT 32 bonus-secret 1131
+e CFD0 B8A2F 32 bonus-secret 1167
+e CFD0 B8A2T 32 bonus-secret 1216
+e CFD0 B8B4F 32 bonus-secret 1217
+e CFD0 B8B4T 32 bonus-secret 1234
+e CFD0 B8D2F 32 bonus-secret 1235
+e CFD0 B8D2T 32 bonus-secret 1258
+e CFD0 B902F 34 bonus-secret 1310
+e CFD0 B902T 34 bonus-secret 1310
+e CFD0 B910F 34 bonus-secret 1310
+e CFD0 B910T 34 bonus-secret 1310
+e CFD0 B967F 7 bonus-secret 3809
+e CFD0 B967T 2 game-over-rank3 2323
+e CFD0 B969F 1 name-entry-tail 13987
+e CFD0 B969T 6 bonus-secret 3809
+e CFD0 B96FT 1 name-entry-tail 13987
+e CFD0 B97EF 3 game-over-rank3 2323
+e CFD0 B97ET 3 game-over-rank3 2323
+e CFD0 B991F 2 game-over-rank3 2323
+e CFD0 B991T 2 game-over-rank3 2323
+e CFD0 B993T 2 game-over-rank3 2323
+e CFD0 B9A5F 2 game-over-rank3 2323
+e CFD0 B9A5T 2 game-over-rank3 2323
+e CFD0 B9B8F 2 game-over-rank3 2323
+e CFD0 B9B8T 2 game-over-rank3 2323
+e CFD0 B9C0F 1 name-entry-rank1 2323
+e CFD0 B9C0T 2 game-over-rank3 2323
+e CFD0 B9F0F 3 game-over-rank3 2324
+e CFD0 B9F0T 3 game-over-rank3 2324
+e CFD0 BA0FF 3 game-over-rank3 2325
+e CFD0 BA0FT 3 game-over-rank3 2325
+e CFD0 BA42F 3 game-over-rank3 2325
+e CFD0 BA42T 2 game-over-rank3 2442
+e CFD0 BA92F 1 game-over-rank3 4342
+e CFD0 BA92T 2 game-over-rank3 2552
+e CFD0 BAA4F 2 game-over-rank3 2559
+e CFD0 BAA4T 2 game-over-rank3 2552
+e CFD0 BAB9F 2 game-over-rank3 2559
+e CFD0 BAB9T 2 game-over-rank3 2559
+e CFD0 BABFF 1 name-entry-tail 14285
+e CFD0 BABFT 2 game-over-rank3 2552
+e CFD0 BADCF 1 name-entry-tail 14285
+e CFD0 BADCT 1 name-entry-tail 14405
+e CFD0 BAEDF 2 game-over-rank3 2566
+e CFD0 BAEDT 2 game-over-rank3 2552
+e CFD0 BAF2F 2 game-over-rank3 2552
+e CFD0 BAF2T 1 name-entry-tail 14265
+e CFD0 BAFDF 1 name-entry-tail 14314
+e CFD0 BAFDT 1 name-entry-tail 14265
+e CFD0 BB04T 1 name-entry-tail 14314
+e CFD0 BB0CF 1 name-entry-tail 14314
+e CFD0 BB0CT 1 name-entry-tail 14331
+e CFD0 BB18T 1 name-entry-tail 14265
+e CFD0 BB20F 1 name-entry-tail 14265
+e CFD0 BB3AF 2 game-over-rank3 4342
+e CFD0 BB3AT 2 game-over-rank3 4342
+e CFD0 BB79F 2 game-over-rank3 4344
+e CFD0 BB79T 1 name-entry-tail 14487
+e CFD0 BB80F 2 game-over-rank3 4344
+e CFD0 BB8EF 1 name-entry-tail 14488
+e CFD0 BB8ET 1 name-entry-tail 14630
+e CFD0 BB9EF 1 name-entry-tail 14631
+e CFD0 BB9ET 1 name-entry-tail 14810
+e CFD0 BBBEF 1 name-entry-tail 14811
+e CFD0 BBBET 1 name-entry-tail 15016
+e CFD0 BBD9F 1 name-entry-tail 15017
+e CFD0 BBD9T 1 name-entry-tail 15046
+e CFD0 BBE2F 2 name-entry-credit 15066
+e CFD0 BBE2T 2 name-entry-credit 15079
+e CFD0 BBEDF 4 game-over-rank3 4343
+e CFD0 BBEDT 4 game-over-rank3 4350
+e CFD0 BC03F 4 game-over-rank3 4350
+e CFD0 BC03T 4 game-over-rank3 4350
+e CFD0 BC0DF 3 game-over-rank3 2325
+e CFD0 BC0DT 2 game-over-rank3 2619
+e CFD0 BC13F 3 game-over-rank3 2325
+e CFD0 BC13T 2 game-over-rank3 2755
+e CFD0 BC43F 53 bonus-perfect 3902
+e CFD0 BC43T 53 bonus-perfect 3902
+e CFD0 BC59F 34 bonus-secret 870
+e CFD0 BC59T 34 bonus-secret 870
+e CFD0 BC64T 34 bonus-secret 870
+e CFD0 BC78T 34 bonus-secret 870
+e CFD0 BC9EF 34 bonus-secret 870
+e CFD0 BC9ET 1 idle 1972
+e CFD0 BCBCF 44 bonus-perfect 3714
+e CFD0 BCBCT 44 bonus-perfect 3714
+e CFD0 BCC2T 44 bonus-perfect 3714
+e CFD0 BD0FF 44 bonus-perfect 3714
+e CFD0 BD0FT 44 bonus-perfect 3714
+e CFD0 BD3FF 44 bonus-perfect 3714
+e CFD0 BD3FT 44 bonus-perfect 3714
+e CFD0 BD4BF 44 bonus-perfect 3714
+e CFD0 BD4BT 44 bonus-perfect 3714
+e CFD0 BD7BF 44 bonus-perfect 3714
+e CFD0 BD7BT 44 bonus-perfect 3714
+e CFD0 BD8DF 44 bonus-perfect 3714
+e CFD0 BD8DT 44 bonus-perfect 3714
+e CFD0 BDA1F 44 bonus-perfect 3714
+e CFD0 BDA1T 44 bonus-perfect 3714
+e CFD0 BDC8F 44 bonus-perfect 3714
+e CFD0 BDC8T 44 bonus-perfect 3714
+e CFD0 BE1FF 43 bonus-perfect 3712
+e CFD0 BE1FT 43 bonus-perfect 3712
+e CFD0 BE2AF 1 idle 1972
+e CFD0 BE2AT 43 bonus-perfect 3712
+e CFD0 BE3BF 43 bonus-perfect 3712
+e CFD0 BE3BT 43 bonus-perfect 3712
+e CFD0 BE6FF 44 bonus-perfect 3712
+e CFD0 BE6FT 44 bonus-perfect 3712
+e CFD0 BE74F 1 idle 1972
+e CFD0 BE74T 44 bonus-perfect 3712
+e CFD0 BE8CF 44 bonus-perfect 3712
+e CFD0 BE8CT 44 bonus-perfect 3712
+e CFD0 BE93F 44 bonus-perfect 3712
+e CFD0 BE93T 44 bonus-perfect 3712
+e CFD0 BEAFF 43 bonus-perfect 3712
+e CFD0 BEAFT 43 bonus-perfect 3712
+e CFD0 BEB4F 1 idle 1972
+e CFD0 BEB4T 43 bonus-perfect 3712
+e CFD0 BECCF 43 bonus-perfect 3712
+e CFD0 BECCT 43 bonus-perfect 3712
+e CFD0 BEE9F 22 bonus-perfect 3712
+e CFD0 BEE9T 43 bonus-perfect 3712
+e CFD0 BEEDF 19 bonus-r11 3208
+e CFD0 BEEDT 22 bonus-perfect 3712
+e CFD0 BF1AF 11 bonus-r11 3208
+e CFD0 BF1AT 38 bonus-perfect 3712
+e CFD0 BF1EF 4 replay-pilot-r8-knock-hop 1703
+e CFD0 BF1ET 7 bonus-r11 3208
+e CFD0 BF2BF 4 replay-pilot-r8-knock-hop 1703
+e CFD0 BF2BT 4 replay-pilot-r8-knock-hop 1703
+e CFD0 BF5DF 38 bonus-perfect 3712
+e CFD0 BF5DT 7 bonus-r11 3208
+e CFD0 BF62F 1 bonus-r15 3261
+e CFD0 BF62T 6 bonus-r11 3208
+e CFD0 BF70F 6 bonus-r11 3208
+e CFD0 BF70T 6 bonus-r11 3208
+e CFD0 CFD5F 57 bonus-life-20000 1440
+e CFD0 CFD5T 36 bonus-secret 789
+e CFD0 CFE0F 7 hurry 1547
+e CFD0 CFE0T 36 bonus-secret 789
+e CFD0 CFEBF 7 hurry 1450
+e CFD0 CFEBT 35 bonus-secret 789
+e CFD0 CFF1F 7 hurry 1450
+e CFD0 CFF1T 7 hurry 1576
+e CFD0 CFFFF 7 hurry 1450
+e CFD0 CFFFT 7 hurry 1451
+e CFD0 D0A1F 53 bonus-life-20000 3090
+e CFD0 D0A1T 53 bonus-perfect 3134
+e CFD0 D0ADF 11 bonus-secret 2613
+e CFD0 D0ADT 37 bonus-secret 872
+e CFD0 D0B2T 37 bonus-secret 872
+e CFD0 D0DFF 37 bonus-secret 872
+e CFD0 D0DFT 33 bonus-secret 872
+e CFD0 E00CF 39 bonus-secret 809
+e CFD0 E00CT 39 bonus-secret 809
+e CFD0 E018F 39 bonus-secret 809
+e CFD0 E018T 39 bonus-secret 809
+e CFD0 E021T 39 bonus-secret 809
+e CFD0 E03EF 1 ten-credits 985
+e CFD0 E03ET 39 bonus-secret 809
+e CFD0 E06CT 45 bonus-perfect 3712
+e CFD0 E084F 45 bonus-perfect 3712
+e CFD0 E084T 45 bonus-perfect 3712
+e CFD0 E090F 7 bonus-r11 3208
+e CFD0 E090T 43 bonus-perfect 3712
+e CFD0 E0B6F 7 bonus-r11 3208
+e CFD0 E0BFF 5 bonus-r15 3261
+e CFD0 E0BFT 44 bonus-perfect 3712
+e CFD0 E0E7F 45 bonus-perfect 3712
+e CFD0 E0E7T 45 bonus-perfect 3712
+e CFD0 E135F 41 bonus-secret 808
+e CFD0 E135T 41 bonus-secret 808
+e CFD0 E14DF 41 bonus-secret 808
+e CFD0 E14DT 41 bonus-secret 808
+e CFD0 E15BF 41 bonus-secret 808
+e CFD0 E15BT 41 bonus-secret 808
+e CFD0 E16BF 41 bonus-secret 808
+e CFD0 E16BT 41 bonus-secret 808
+e CFD0 E1B5F 43 bonus-secret 807
+e CFD0 E1B5T 43 bonus-secret 807
+e CFD0 E1BAF 43 bonus-secret 807
+e CFD0 E1BAT 43 bonus-secret 807
+e CFD0 E1C4F 43 bonus-secret 808
+e CFD0 E1C4T 43 bonus-secret 807
+e CFD0 E1F0F 35 bonus-secret 1133
+e CFD0 E1F0T 35 bonus-secret 1133
+e CFD0 E1F5F 35 bonus-secret 1134
+e CFD0 E1F5T 35 bonus-secret 1133
+e CFD0 E1FFF 35 bonus-secret 1134
+e CFD0 E1FFT 35 bonus-secret 1134
+e CFD0 E20EF 35 bonus-secret 1134
+e CFD0 E20ET 35 bonus-secret 1134
+e CFD0 E21FF 35 bonus-secret 1134
+e CFD0 E21FT 35 bonus-secret 1134
+e CFD0 E224F 35 bonus-secret 1134
+e CFD0 E224T 35 bonus-secret 1134
+e CFD0 E237F 35 bonus-secret 1134
+e CFD0 E237T 1 round12 2351
+e CFD0 E23EF 35 bonus-secret 1134
+e CFD0 E23ET 35 bonus-secret 1134
+e CFD0 E245F 35 bonus-secret 1134
+e CFD0 E245T 1 round12 2351
+e CFD0 E24CF 35 bonus-secret 1134
+e CFD0 E24CT 35 bonus-secret 1134
+e CFD0 E254F 34 bonus-secret 1134
+e CFD0 E254T 1 round12 2351
+e CFD0 E259T 1 round12 2351
+e CFD0 E261F 1 round12 2351
+e CFD0 E275F 1 round12 2351
+e CFD0 E275T 1 round12 2351
+e CFD0 E283T 39 bonus-r11 1962
+e CFD0 E2AEF 39 bonus-r11 1962
+e CFD0 E2AET 39 bonus-r11 1962
+e CFD0 E2C0F 39 bonus-r11 1962
+e CFD0 E2C0T 39 bonus-r11 1962
+e CFD0 E2C6F 39 bonus-r11 1962
+e CFD0 E2C6T 39 bonus-r11 1962
+e CFD0 E2D4F 35 bonus-secret 1134
+e CFD0 E2D4T 35 bonus-secret 1134
+e CFD0 E2D8F 35 bonus-secret 1134
+e CFD0 E2D8T 35 bonus-secret 1134
+e CFD0 E2ECF 35 bonus-secret 1134
+e CFD0 E2ECT 35 bonus-secret 1134
+e CFD0 E306F 35 bonus-secret 1134
+e CFD0 E306T 35 bonus-secret 1134
+e CFD0 E310F 30 bonus-perfect 4079
+e CFD0 E32EF 57 bonus-life-20000 1449
+e CFD0 E32ET 5 name-entry 6790
+e CFD0 E332T 5 name-entry 6790
+e CFD0 E339F 12 bonus-secret 3357
+e CFD0 E339T 12 bonus-secret 3357
+e CFD0 E344T 12 bonus-secret 3357
+e CFD0 E35DF 12 bonus-secret 3357
+e CFD0 E35DT 12 bonus-secret 3357
+e CFD0 E36BF 12 bonus-secret 3357
+e CFD0 E36BT 12 bonus-secret 3357
+e CFD0 E37BF 12 bonus-secret 3357
+e CFD0 E37BT 12 bonus-secret 3357
+e CFD0 E380F 12 bonus-secret 3357
+e CFD0 E380T 12 bonus-secret 3357
+e CFD0 E409F 1 top5-big 5534
+e CFD0 E409T 5 game-over-rank3 2324
+e CFD0 E423F 1 top5-big 5534
+e CFD0 E423T 5 game-over-rank3 2324
+e CFD0 E456F 5 game-over-rank3 2324
+e CFD0 E456T 5 game-over-rank3 2324
+e CFD0 E465F 1 top5-big 5534
+e CFD0 E465T 5 game-over-rank3 2324
+e CFD0 E48AF 5 game-over-rank3 2324
+e CFD0 F23AT 7 hurry 1450
+e CFD0 F24DT 7 hurry 1450
+e CFD0 F268T 6 bonus-perfect 3620
+e CFD0 F26DT 6 bonus-perfect 3620
+e CFD0 F298F 6 bonus-perfect 3620
+e CFD0 F29AT 6 bonus-perfect 3620
+e CFD0 F2F9T 6 bonus-perfect 3620
+e CFD0 F303F 6 bonus-perfect 3620
+e CFD0 F305F 6 bonus-perfect 3620
+e CFD0 F366F 53 bonus-perfect 3135
+e CFD0 F366T 53 bonus-perfect 3135
+e CFD0 F373F 48 bonus-perfect 3136
+e CFD0 F373T 48 bonus-perfect 3136
+e CFD0 F3B2F 52 bonus-perfect 3136
+e CFD0 F3B2T 52 bonus-perfect 3135
+e CFD0 F3B9F 5 bonus-r11 1706
+e CFD0 F3B9T 5 bonus-r11 1706
+e CFD0 F3C7F 50 bonus-perfect 4079
+e CFD0 F3C7T 50 bonus-perfect 4079
+e CFD0 F3D4F 53 bonus-perfect 3137
+e CFD0 F3D4T 53 bonus-perfect 3137
+e CFD0 F40FT 36 bonus-secret 808
+e CFD0 F440T 36 bonus-secret 808
+e CFD0 F4D6F 48 bonus-perfect 3301
+e CFD0 F4D6T 23 bonus-perfect 3301
+e CFD0 F501F 48 bonus-perfect 3301
+e CFD0 F501T 24 bonus-perfect 3301
+e CFD0 FEB0F 12 idle 2269
+e CFD0 FEB0T 12 idle 2269
+x 0000 A000 A004 A007 A00A A00D A010 A012 A014 A016 A018 A01A A01D A01E A021 A024 A026 A029 A02B A02F A030
+x 0000 A033 A036 A038 A03C A03F A042 A045 A048 A056 A059 A05B A05D A05F A061 A063 A065 A976 A979 A985 A988
+x 0000 A98A A98C A98F A991 A993 AC10 AC12 AC15 AC18 AC1A AC7D AC80 AD8B AD8D AD90 AD92 AD96 AD98 AD9C AE2F
+x 0000 AE31 AE34 AE37 AE39 AE3C AE3F AE42 AE44 AE47 AE4B AE72 AFC7 AFCA AFCD AFD0 AFD2 AFD5 AFDA AFDD AFDF
+x 0000 AFE2 AFE5 AFE7 AFEA AFED AFF0 AFF2 B303 B306 B308 B320 B323 B325 B32C B32F B331 B334 B336 B33B B33D
+x 0000 B33F B341 B343 B346 B348 BBDF BBE2 BBE4 D08A D08C D08F D092 D093 D096 D098 D09B D09E D0A1 D0A3 D0A4
+x 0000 D0A7 D0AA E104 E107 E10A E194 E196 E198 E19B E19D E19F E1A0 E1A2 E1A4 E1A6 E1A8 E1AB E1AD E1B1 E1B4
+x 0000 E1B5 E1B7 E1B9 E1BA E1BC E1C0 E1C4 E1C6 E1C7 E1C9 E1CD E1CF E1D1 E1D2 E1D5 E1D8 E1DA E1DC E1DF E1E1
+x 0000 E1E3 E1E4 E1E6 E1E8 E1EA E1EC E1EF E1F0 E1F2 E1F4 E1F5 E1F7 E1FB E1FF E201 E203 E205 E207 E20A E20C
+x 0000 E20E E210 E212 E213 E215 E217 E219 E21B E21E E21F E221 E223 E224 E226 E22A E22C E22E E231 E233 E235
+x 0000 E237 E239 E23B E23E E240 E243 E245 E247 E249 E24C E24E E250 E252 E254 E256 E257 E259 E25B E25C E25F
+x 0000 E261 E263 E265 E267 E26B E26F E272 E275 E277 E278 E27B E27D E27F E281 E283 E28D E28F E291 E292 E294
+x 0000 E298 E299 E29C E29E E2A0 E2A2 E2A4 E2A6 E2AA E2AD E2AE E2B0 E2B4 E2B6 E2B8 E2BA E2BC E2BF E2C0 E2C2
+x 0000 E2C4 E2C6 E2C8 E2C9 E2CB E2CD E2D0 E2D2 E2D4 E2D6 E2D8 E2DA E2DE E2E0 E2E4 E2E6 E2E8 E2EA E2EC E2EE
+x 0000 E2F2 E2F4 E2F8 E2FA E2FC E2FE E300 E302 E304 E306 E308 E309 E30B F35B F35E F361 F363 F366 F368 F376
+x 0000 F379 F37B F37D F380 F382 F3AA F3AD F3AF F3B2 F3B4 F3B5 F3B7 F3B9 F3BB F3BC F3BE F3C1 F3C3 F3C5 F3C7
+x 0000 F3C9 F3CA F3CC F3CE F3D0 F3D2 F3D4 F3D6 F3D7 F3D9 F3DD F3E0 F3EB F3ED F3F0 F3F2 F3F5 F3F7 F3F9 F3FB
+x 0000 F3FE F400 F403 F405 F408 F40A F40D F40F F419 F41C F41D F41E F41F F420 F422 F426 F429 F42B F42F F43C
+x 0000 F43E F440 F44A F44C F44D F44E F44F F450 F452 F456 F458 F45A F45E F641 F64A F64D F650 F653 F65C F65F
+x 0000 F662 F665 F66E F672 F675 F677 F67A F67C F67F F681 F684 F686 F689 F68B F68D F68F F691 F694 F696 F698
+x 0000 F69A F6A0 F6A3 F6A6 F6A9 F6AB F6AE F6B1 F6B3 F6B6 F6B8 F6BB F6BE F6C0 F6C3 F6C6 F6C8 F6CB F6CE F6D0
+x 0000 F6D3 F6D6 F6D8 F6DB F6DE F6E0 F6E2 F6E5 F6E7 F6EA F6EC F6EF F6F1 F6F4 F6F6 F6F7 F701 F703 F706 F708
+x 0000 F70B F70D F710 F712 F715 F717 F71A F71B F71D F720 F723 F725 F727 F729 F72A F72B F72D F730 F733 F735
+x 0000 F737 F739 F73A F73B F73D F740 F743 F745 F747 F749 F74B F74E F751 F754 F757 F759 F75B F75D F768 F76A
+x 0000 F76D F76F F772 F776 F778 F77B F77E F781 F783 F786 F789 F78C F78E F791 F794 F796 F799 F79C F79E F7A1
+x 0000 F7A4 F7A7 F7AA F7AD F7AF F7B1 F7B5 F7B7 F7BA F7BD F7BF F7C1 F7C5 F7C7 F7C9 F7CC F7CF F7D1 F7D4 F7D7
+x 0000 F7D9 F7DC F7DF F7E1 F7E3 F7E5 F7E7 F7EA F7EC F7EF F7F2 F7F4 F7F6 F7F8 F7FA F7FD F7FF F801 F804 F806
+x 0000 F809 F80A F80D F80F F812 F814 F817 F81A F81C F81F F822 F824 F827 F829 F82B F82E F830 F832 F835 F837
+x 0000 F83A F83C F83F F842 F844 F863 F866 F868 F86A F86C F86D F86F F872 F875 F877 F87A F87C F87E F880 F881
+x 0000 F883 F886 F889 F88B F88E F890 F892 F894 F895 F897 F89A F89D F89F F8A2 F8A4 F8A6 F8A8 F8A9 F8AB F8AE
+x 0000 F8B1 F8B3 F8B6 F8B9 F8BC F8BF F8C2 F8C5 F8C8 F8CB F8CE F8D1 F8D4 F8D7 F8DA F8DD F8E0 F8E3 F8E6 F8E9
+x 0000 F8EA F8ED F8F0 F8F2 F8F5 F8F8 F8FB F8FE F901 F904 F907 F90A F90C F90E F911 F913 F916 F919 F91B F91E
+x 0000 F921 F923 F925 F927 F928 F92A F92C F92E F931 F933 F935 F937 F939 F93B F9BE F9C1 F9C3 F9C6 F9C9 F9CD
+x 0000 FA79 FA7C FA7F FA82 FB3E FB41 FB42 FB43 FB45 FB48 FB4A FB4D FB50 FB53 FB55 FB58 FB5A FB5D FB60 FB63
+x 0000 FB66 FB67 FB68 FB69 FB6A FB6B FB6D FB70 FB72 FB75 FB78 FB7B FB7D FB80 FB82 FB85 FB88 FB8B FB8C FB8D
+x 0000 FB8F FB92 FB94 FB97 FB99 FB9C FB9F FBA2 FBA5 FBA6 FBA7 FBA8 FBA9 FBAA FBAC FBAF FBB1 FBB5 FBB8 FBBA
+x 0000 FBBD FBC0 FBC3 FBC5 FBDE FBE1 FBE4 FBE6 FBE8 FBEB FBED FC14 FC17 FC19 FC1C FC1E FC21 FC24 FC27 FC29
+x 0000 FC2C FC2E FC31 FC34 FC37 FC39 FC3E FC3F FC42 FC45 FC47 FC4A FC4D FC4F FC52 FC54 FC57 FC5A FC5C FC5F
+x 0000 FC62 FC64 FC66 FC69 FC6B FC6D FC6F FC71 FC73 FC75 FC78 FC7B FC7D FC80 FC83 FC85 FC87 FC8A FC8D FC90
+x 0000 FC92 FC95 FC97 FC9A FC9D FC9F FCA2 FCA4 FCA7 FCA9 FCAC FD45 FD48 FD4A FD4D FD51 FD54 FD56 FD58 FD5A
+x 0000 FD5D FD5F FD62 FD64 FD66 FD68 FD6A FD6D FD6F FD71 FD73 FD77 FD7A FD7C FD7E FD7F FD81 FD83 FD84 FD86
+x 0000 FD88 FD89 FD8B FD8C FD8D FD90 FD93 FD96 FD99 FD9C FD9D FD9F FDA0 FDA1 FDA2 FDA3 FDA6 FDA8 FDAA FDAD
+x 0000 FDAE FDB1 FDB8 FDBB FDBE FDC1 FDC2 FDC5 FDC8 FDCB FDCC FDCD FDCF FDD2 FDD4 FDD7 FDD9 FDDC FDDF FDE2
+x 0000 FDE3 FDE4 FDE6 FDE9 FDEB FDEE FDF0 FDF2 FDF4 FDFA FDFC FE00 FE02 FE04 FE06 FE0C FE0E FE12 FE16 FE17
+x 0000 FE1A FE1C FE1F FE20 FE23 FE26 FE27 FE2A FE2D FE30 FE33 FE36 FE38 FE3B FE3E FE3F FE41 FE43 FE4C FE4F
+x 0000 FE52 FE54 FE57 FE5A FE5D FE5F FE61 FE86 FE87 FE8E FE91 FE94 FE97 FE98 FE99 FE9B FE9E FEA3 FEA6 FEA9
+x 0000 FEAA FEAC FEAE FEB0 FEB2 FEB3 FEB5 FEB8
+x A098 A059 A05B A05D A05F A061 A063 A065 A098 A09A A09C A09F A0A2 A0A4 A0A6 A0A9 A0AB A0AD A0AF A0B2 A0B4
+x A098 A0B6 A0B8 A0BB A0BD A0C0 A0C3 A0C6 A0C9 A0CC A0CF A0D2 A0D4 A0D7 A0DA A0DD A0E0 A0E2 A0E5 A0E7 A0E8
+x A098 A0EB A0ED A0F0 A0F1 A0F4 A0F7 A0FA A0FD A100 A103 A106 A109 A10C A110 A112 A114 A116 A118 A11B A11D
+x A098 A120 A123 A126 A127 A129 A12C A12F A132 A135 A13A A13D A13F A141 A144 A146 A149 A14C A14F A185 BC3A
+x A098 BC3B BC3D BC40 BC42 BC43 BC45 BC48 D08A D08C D08F D092 E000 E003 E006 E008 E00C E00E E011 E013 E015
+x A098 E018 E01A E01D E01F E021 E02D E030 E033 E036 E039 E03C E03E E04A E04D E04F E051 E053 E055 F376 F379
+x A098 F37B F37D F380 F382 F3C3 F3C5 F3C7 F3C9 F3CA F3CC F3CE
+x C000 A059 A05B A05D A05F A061 A063 A065 C000 C003 C005 C006 C009 C00C C00D C010 C012
+x C013 A059 A05B A05D A05F A061 A063 A065 C013 C016 C018 C019 C01C C01F C020 C023 C025 C028
+x C029 A059 A05B A05D A05F A061 A063 A065 C029 C02C C02E C031 C033 C036 C046 C048 C04A
+x C04B A059 A05B A05D A05F A061 A063 A065 C04B C04E C050 C051 C054 C057 C059 C05C C05E C060 C063 C065 C068
+x C04B C06B C06D C06F C071 C074 C077 C078 C079 C07A C07B C07D C07F C081 C085 C087 C08B C08D C08F C092 C09B
+x C04B C09D C0A0 C0A2 C0A5 C0AE C0B0 C0B3 C0B5 C0B8 C0C0 C0C2 C0C4 C0C7 C0C9 C0CC C0D6 C0D9 C0DC C0DF C0E1
+x C04B C0E4 C0E6 C0E9 E4D8 E4DB E4DE E4E0 E4E2 E4E3 E4E5 E4E8 E4EA E4EC E4EE E4F0 E4F3 E4F5 E4F8 E4FA E503
+x C04B E505 E507 E509 E50C E50F E512 E514 E516 E51A E51C E51E E520 E522 E524 E526 E529 E52B E538 E539 E53B
+x C04B E53C E53E E540 E542 E544 E546 E549 E54B E54D E550 E552 E554 E557 E559 E55D E55F E563 E565 E567 E56B
+x C04B E56E E570 E572 E574 E576 E578 E57B E57E E581 E583 E585 E587 E589 E58B E58D E58F E593 E595 E597 E599
+x C04B E59B E59D E5A0 E5A2 E5A4 E5A6 E5A8 E5AA E5AC E5AE E5B2 E5B4 E5B6 E5B8 E5D3 E5D6 E5E8 E5EA E5EC E5EE
+x C04B E5F0 E5F2 E5F4 E5F6 E5F8 E5FA E5FD E5FF E601 E605 E607 E60B E60D E610 E612 E614 E617 E619 E61C E61F
+x C04B E622 E624 E626 E628 E62A E62C E62E E630 E632 E634 E636 E638 E63B E63E E641 E643 E645 E646 E648 E64B
+x C04B E64D E64E E64F E652 E654 E656 E657 E65A E65C E65F E661 E663 E665 E667 E669 E66C E66F E684 E687 E689
+x C04B E68B E68D E690 E692 E695 E699 E69C E69E E6A0 E6A3 E6A6 E6B4 E6B6 E6B9 E6BA E6BC E6BE E6C1 E6C3 E6C7
+x C04B E6C9 E6CB E6CF E6D2 E6D4 E6D6 E6DA E6DC E6DE E6E1 E6E4 E6E7 E6E9 E6EB E6ED E6EF E6F1 E6F3 E6F5 E6F9
+x C04B E6FB E6FD E6FF E701 E703 E706 E708 E70A E70C E70E E710 E712 E714 E718 E71A E71C E71E E739 E73C E755
+x C04B E757 E759 E75B E75D E75F E761 E763 E765 E767 E76A E76C E76E E772 E774 E778 E77A E77D E77F E782 E784
+x C04B E787 E78A E78D E78F E791 E793 E795 E797 E799 E79B E79D E79F E7A2 E7A5 E7A8 E7AA E7AC E7AD E7AF E7B2
+x C04B E7B4 E7B5 E7B6 E7B9 E7BB E7BD E7BF E7C0 E7C2 E7C5 E7C7 E7CA E7CD E7D0 E7D3 E7D6 E7D8 E7DB E7DD E7E0
+x C04B E7E3 E7E6 E7E8 E7F7 E7F9 E7FB E7FD E7FF E801 E803 E805 E807 E809 E80C E80E E811 E814 E816 E81D E820
+x C04B E823 E825 E827 E829 E82A E82D E82F E831 E833 E835 E837 E838 E83A E83C E83E E841 E843 E846 E848 E84A
+x C04B E84C E84E E850 E853 E865 E868 E86B E86D E86F E872 E875 E877 E87A E87C E87E E881 E883 E885 E886 E887
+x C04B E888 E889 E88A E88B E88C E88D E88F E891 E893 E895 E897 E899 E89B E89D E89F E8A1 E8A4 E8A7 E8AB E8AD
+x C04B E8AF E8B1 E8B3 E8B5 E8B7 E8BA E8BC E8BF E8C1 E8C3 E8C5 E8C8 E8CD E8D0 E8E0 E8E3 E8E6 E8E8 E8EA E8EB
+x C04B E8ED E8EE E8EF E8F1 E8F4 E8F6 E8F7 E8F9 E8FA E8FC E8FE E900 E902 E924 E926 E928 E92B E92D E92F E932
+x C04B E935 E937 E93A E93D E93F E941 E943 E945 E948 E94A E94B E94E E990 E992 E994 E996 E999 E99C E99E E9A0
+x C04B E9A2 E9A4 E9A6 E9A9 E9AC E9AE E9B0 E9B3 E9B6 E9B8 E9BA E9C9 E9CB E9CD E9CF E9DC E9DE E9E0 E9E2 E9E4
+x C04B E9E7 E9E9 E9EB E9ED E9EF E9F2 E9F4 E9F7 E9FA E9FD EA00 EA02 EA04 EA05 EA07 EA09 EA0B EA0E EA10 EA12
+x C04B EA14 EA17 EA19 EA1B EA1D EA1F EA22 EA25 EA27 EA29 EA2C EA2F EA31 EA33 EA35 EA37 EA39 EA3B EA3E EA40
+x C04B EA46 EA48 EA4A EA4C EA4E EA50 EA52 EA54 EA55 EA56 EA57 EA5A EA5C EA5F EA62 EA65 EA67 EA6A EA6D EA6F
+x C04B EA71 EA75 EA77 EA79 EA7C EA7E EA80 EA82 EA84 EA86 EA88 EA8B EA8E EA90 EA92 EA93 EA95 EA96 EA97 EA99
+x C04B EA9C EA9E EA9F EAA1 EAA2 EAA4 EAA6 EAA8 EAAA EAAC EAAE EAB0 EAB2 EAB4 EAB6 EAB7 EAB9 EABB EABD EAC0
+x C04B EAC2 EAC5 EAC7 EAC9 EACB EACD EACF EAD1 EAD3 EAD6 EAD8 EADB EADE EAEC EAEE EAF0 EAF3 EAF5 EAF7 EAF9
+x C04B EAFB EAFD EAFF EB01 EB03 EB0A EB0C EB13 EB15 EB17 EB19 EB1B EB1D EB1F EB21 EB23 EB25 EB27 EB29 EB2B
+x C04B EB34 EB36 EB38 EB3A EB3C EB3F EB41 EB44 EB47 EB49 EB4B EB4D EB4F EB51 EB54 EB56 EB58 EB5A EB5C EB5E
+x C04B EB60 EB62 EB64 EB66 EB68 EB6A EB78 EB7A EB7C EB7E EB80 EB83 EB85 EB87 EB89 EB8B EB8E EB90 EB92 EB94
+x C04B EB97 EB99 EB9B EB9D EB9F EBA1 EBA4 EBA6 EBA9 EBAC EBAE EBB1 EBB4 EBB7 EBB9 EBBB EBBD EBBE EBC1 EBC9
+x C04B EBCC EBCF EBD2 EBD4 EBD6 EBD8 EBDA EBDE EBE0 EBE4 EBE6 EBE7 EBE9 EBED EBEF EBF1 EBF4 EBF6 EBF9 EBFB
+x C04B EC00 EC04 EC06 EC08 EC0B EC0C EC0E EC10 EC12 EC14 EC16 EC19 EC1A EC1C EC1F EC21 EC23 EC25 EC28 EC29
+x C04B EC2B EC2D EC2F EC33 EC35 EC37 EC39 EC3C EC3D EC3F EC43 EC45 EC47 EC4A EC4B EC4D EC4F EC52 EC55 EC57
+x C04B EC59 EC5B EC5D EC60 EC62 EC64 EC66 EC68 EC6A EC6C EC6E EC70 EC72 EC74 EC76 EC78 EC7A EC7C EC7E EC80
+x C04B EC82 EC84 EC87 EC89 EC8C EC8F ECA0 ECA3 ECA5 ECA7 ECAA ECAD ECAF ECB2 ECB5 ECD3 ECD6 ECD9 ECDB ECDD
+x C04B ECDF ECE2 ECE4 ECE6 ECE8 ECEA ECF0 ECF2 ECF4 ECF6 ECF8 ECFE ED01 ED33 ED35 ED38 ED3B ED3E ED40 ED42
+x C04B ED45 ED47 ED4A ED4D EF03 EF05 EF07 EF09 EF0A EF0C EF0E EF10 EF11 EF13 EF14 EF15 EF16 EF17 EF19 EF1B
+x C04B EF1D EF1F EF22 EF24 EF26 EF28 EF2A EF2C EF2E EF32 EF34 EF35 EF37 EF39 EF3B EF3D EF40 EF42 EF45 EF47
+x C04B EF49 EF4C EF4D EF4F EF52 EF55 EF57 EF59 EF5C EF5F EF61 EF65 EF67 EF6B EF6D EF6F EF71 EF74 EF75 EF78
+x C04B EF7A EF7C EF7E EF80 EF82 EF84 EF86 EF88 EF89 EF8C EF8E EF91 EF93 EF95 EF98 EF99 EF9B EF9E EFA0 EFA2
+x C04B EFA5 EFA8 EFAA EFAE EFB0 EFB4 EFB6 EFB8 EFBA EFBC EFBD EFBF EFC1 EFC3 EFC4 EFC6 EFC8 EFC9 EFCB EFCE
+x C04B EFD1 EFD4 F00D F010 F012 F013 F016 F018 F01A F01C F01E F020 F022 F024 F027 F02B F02D F02F F031 F034
+x C04B F036 F037 F039 F03B F03D F03E F040 F042 F044 F046 F047 F049 F04B F04D F050 F052 F054 F056 F058 F05A
+x C04B F05C F05E F060 F062 F064 F066 F068 F06A F06C F06F F071 F073 F075 F077 F078 F07A F07C F07D F080 F083
+x C04B F086 F089 F08C F08E F08F F090 F091 F094 F096 F099 F09A F09C F09E F0A0 F0A2 F0A4 F0A6 F0A8 F0AB F0AD
+x C04B F0AF F0B2 F0B4 F0B6 F0B9 F0BB F0BD F0BF F0C1 F0C2 F0C4 F0C6 F0C7 F0CA F0CD F0D0 F0D3 F0D6 F0D8 F0DA
+x C04B F0DC F0DF F0E0 F0E1 F0E2 F0E4 F0E7 F0E9 F0EC F0ED F0EF F0F2 F0F4 F0F6 F0F8 F0FA F0FB F0FD F0FF F100
+x C04B F102 F105 F108 F10B F10E F110 F112 F113 F114 F115 F118 F11A F11D F11E F121 F123 F125 F127 F129 F12B
+x C04B F12D F12F F131 F134 F136 F138 F13C F13E F142 F144 F147 F149 F14B F14D F150 F152 F154 F156 F158 F15A
+x C04B F15C F15F F161 F163 F167 F169 F16D F16F F171 F173 F176 F178 F17B F17D F17F F181 F183 F186 F188 F189
+x C04B F18B F18E F190 F193 F194 F197 F199 F19B F19D F19F F1A1 F1A3 F1A6 F1A8 F1AA F1AC F1AE F1B0 F1B4 F1B7
+x C04B F1B9 F1BB F1BD F1BF F1C1 F1C3 F1C4 F1C6 F1C7 F1CA F1CC F1CE F1D2 F1D3 F1D6 F1D9 F1DB F1DD F1DF F1E1
+x C04B F1E2 F1E4 F1E7 F1EB F1ED F1EF F1F2 F1F4 F1F6 F1F9 F1FC F1FE F200 F203 F207 F209 F20D F20F F211 F213
+x C04B F216 F218 F21A F21C F21E F21F F221 F223 F224 F226 F228 F22A F22B F22D F22F F231 F233 F263 F266 F268
+x C04B F26A F26B F26D F270 F272 F275 F277 F279 F27C F27E F280 F281 F283 F285 F287 F288 F28A F28C F28E F28F
+x C04B F291 F294 F296 F298 F29A F29C F29E F2A0 F2A2 F2A4 F2A6 F2A8 F2AA F2AC F2AF F2B2 F2B4 F2B6 F2B7 F2B8
+x C04B F2B9 F2BA F2BC F2BE F2C0 F2C2 F2C4 F2C6 F2C8 F2CA F2CC F2CE F2CF F2D2 F2D4 F2D6 F2D7 F2D8 F2D9 F2DA
+x C04B F2DC F2DE F2E0 F2E2 F2E3 F2E5 F2E7 F2EA F2ED F2F0 F2F3 F2F5 F2F7 F2F9 F2FC F2FF F301 F303 F305 F307
+x C0EA A059 A05B A05D A05F A061 A063 A065 C0EA C0ED C0EF C0F0 C0F3 C0F5 C0F7 C0F8 C0FA C0FC C0FE C100 C102
+x C0EA C104 C107
+x C108 A059 A05B A05D A05F A061 A063 A065 C108 C10B C10C C10D C110 C113 C116 C117 C119 C11C C11E C11F C122
+x C123 A059 A05B A05D A05F A061 A063 A065 C123 C126 C128 C129 C12C C12F C131 C133 C136 C138 C13A C13C C13E
+x C123 C140 C143 C145 C147 C149 C14C C14E C150 C152 C155 C159 C15B C15D C15F C161 C163 C165 C167 C169 C16B
+x C123 C16D C16F C172 C174 C176 C178 C17E C180 C182 C185 C188 C18A C18D C18F C193 C195 C197 C199 C19D C19F
+x C123 C1A1 C1A4 C1A6 C1A9 C1AB C1AD C1AF C1B1 C1B3 C1B7 C1BA C1C5 C1C7 C1C9 C1CB C1CD C1CF C1D0 C1D2 C1D4
+x C123 C1D7 C1DB C1DD C1DE C1E0 E4DE E4E0 E4E2 E4E3 E4E5 E4E8 E4EA E4EC E4EE E4F0 E4F3 E4F5 E4F8 E4FA E4FC
+x C123 E4FE E502 E6BA E6BC E6BE E6C1 E6C3 E6C7 E6C9 E6CB E6CF E6D2 E6D4 E6D6 E6DA E6DC E6DE E6E1 E6E4 E6E7
+x C123 E6E9 E721 E725 E727 E729 E72B E72D E72F E731 E733 E735 E737 E75D E75F E761 E763 E765 E767 E76A E78A
+x C123 E78D E78F E791 E793 E795 E797 E799 E79F E7A2 E7A5 E7A8 E7AA E7AC E7AD E7AF E7B2 E7B4 E7B5 E7B6 E7B9
+x C123 E7BB E7BD E7BF E7C0 E7C2 E7C5 E7C7 E7CA E7CD E7E3 E7E6 E7E8 E7F7 E7F9 E7FB E7FD E7FF E801 E803 E805
+x C123 E809 E80C E80E E811 E814 E816 E81D E820 E823 E825 E827 E829 E82A E82D E82F E831 E833 E835 E837 E838
+x C123 E83A E83C E83E E841 E843 E846 E848 E84A E84C E84E E865 E868 E86B E86D E86F E872 E875 E877 E87A E87C
+x C123 E87E E881 E883 E885 E886 E887 E888 E889 E88A E88B E88C E88D E88F E891 E893 E895 E897 E899 E89B E89D
+x C123 E89F E8A1 E8A4 E8A7 E8AB E8AD E8AF E8B1 E8B3 E8B5 E8B7 E8BA E8CD E8D0 E8D2 E8D4 E8D6 E8D8 E8DA E8DD
+x C123 E8E0 E8E3 E8E6 E8E8 E8EA E8EB E8ED E8EE E8EF E8F1 E8F4 E8F6 E8F7 E8F9 E924 E926 E928 E92B E937 E93A
+x C123 E93D E948 E94A E94B E94E E990 E992 E994 E996 E999 E99C E99E E9A0 E9A2 E9A4 E9A6 E9A9 E9AC E9AE E9B0
+x C123 E9B3 E9B6 E9BC E9BE E9C0 E9C2 E9C4 E9C9 E9CB E9CD E9CF E9DC E9DE E9E0 E9E2 E9E4 E9E7 E9E9 E9EB E9ED
+x C123 E9EF E9F2 E9F4 E9F7 E9FA E9FC EA25 EA27 EA29 EA2C EA2F EA31 EA33 EA35 EA37 EA39 EA3B EA3E EA40 EA46
+x C123 EA48 EA4E EA50 EA52 EA54 EA55 EA56 EA57 EA5A EA5C EA5F EA62 EA65 EA67 EA6A EA6D EA6F EA71 EA75 EA77
+x C123 EA79 EA7C EA7E EA80 EA82 EA84 EA86 EA88 EA8B EA8E EA90 EA92 EA93 EA95 EA96 EA97 EA99 EA9C EA9E EA9F
+x C123 EAA1 EAA2 EAA4 EAAA EAAC EAAE EAB0 EAB2 EAB4 EABB EABD EAC0 EACB EACD EACF EAD1 EAD8 EADB EADE EAEC
+x C123 EAEE EAF0 EAF3 EAF5 EAF7 EAF9 EAFB EB0A EB0C EB13 EB15 EB17 EB19 EB1B EB1D EB1F EB3C EB3F EB41 EB44
+x C123 EB47 EB49 EB4B EB4D EB4F EB51 EB54 EB56 EB58 EB5A EB5C EB5E EB60 EBCC EBCF EBD2 EBD4 EBD6 EBD8 EBDA
+x C123 EBDE EBE0 EBE4 EBE6 EBE7 EBE9 EBED EBEF EBF1 EBF4 EBF6 EBF9 EBFB EBFD F042 F044 F046 F047 F049 F04B
+x C123 F04D F050 F05A F05C F05E F060 F062 F064 F06A F06C F06F F071 F073 F075 F077 F078 F07A F07C F07D F080
+x C123 F083 F086 F089 F08C F08E F08F F090 F091 F094 F096 F099 F09A F09C F09E F0A0 F0A2 F0A4 F0A6 F0A8 F0AB
+x C123 F0B4 F0B6 F0B9 F0BB F0BD F0BF F0C1 F0C2 F0C4 F0C6 F0C7 F0CA F0CD F0D0 F0D3 F0D6 F0D8 F0DA F0DC F0DF
+x C123 F0E0 F0E1 F0E2 F0E4 F0E7 F0E9 F0EC F0ED F0EF F0F2 F0F4 F0F6 F0FD F0FF F100 F102 F105 F108 F10B F10E
+x C123 F110 F112 F113 F114 F115 F118 F11A F11D F11E F121 F123 F125 F152 F154 F156 F15A F15C F15F F17D F17F
+x C123 F181 F183 F186 F188 F189 F18B F18E F190 F193 F194 F197 F199 F19B F1A1 F1A3 F1A6 F1A8 F1AA F1AC F1AE
+x C123 F1B0 F1B4 F1B7 F1B9 F1BB F1BD F1BF F1C1 F1C3 F1C4 F1C6 F1C7 F1CA F1CC F1CE F1D2 F1D3 F1D6 F1D8 F234
+x C123 F237 F23A F241 F243 F247 F24A F24D F257 F25A F25E F262
+x C1E1 A059 A05B A05D A05F A061 A063 A065 C1E1 C1E4 C1E6 C1E7 C1EA C1ED C1EF C1F1 C1F3 C1F4 C1F7 C1F9 C1FB
+x C1E1 C1FE C201 C204 C207 C209 C20A C20C C20F C211 C214 C217 C219 C21C C21F C222 C225 C228 C22A C22C C22E
+x C1E1 C230 C232 C234 C235 C237 C239 C23B C23C C23E C240 C242 C243 C245 C247 C24E C250 C252 C255 C259 C25B
+x C1E1 C25C C25E C260 C262 C264 C266 C269 C26B C26E C270 C272 C275 C276 C278 C279 C27C C27E C280 C282 C283
+x C1E1 C285 C286 C287 C289 C28C C28E C290 C292 C294 C296 C298 C29A C29B C29D C29F C2A0 C2A3 C2A5 C2A7 C2AA
+x C1E1 C2AC C2AE C2B0 C2B2 C2B4 C2B6 C2B8 C2B9 C2BB C2BD C2BF C2C1 C2C3 C2C6 C2C8 C2CA C2CC C2CE C2D0 C2D3
+x C1E1 C2D6 C2D8 C2DB C2DD C2DE C2E1 C2E4 C2E7 C2E9 C2EB C2ED C2F0 C2F2 C2F4 C2F6 C2F7 C2FA C2FC C2FE C300
+x C1E1 C301 C304 C306 C309 C30B C30C C30F C312 C315 C318 C31B C31E C321 C322 C324 C327
+x C328 A059 A05B A05D A05F A061 A063 A065 C328 C32B C32D C32E C331 C333 C335 C337 C338 C33B C33D C340 C342
+x C328 C344 C347 C349 C34C C34F C352 C354 C357 C359 C35D C35F C361 C363 C367 C369 C36B C36E C370 C373 C375
+x C328 C377 C379 C37B C37D C381 C384 C386 C38A C38C C38F C392 E4D8 E4DB E4DD E4DE E4E0 E4E2 E4E3 E4E5 E4E8
+x C328 E4EA E4EC E4EE E4F0 E550 E552 E554 E557 E559 E55D E55F E563 E565 E567 E56B E56E E570 E572 E574 E576
+x C328 E578 E57B E57E E581 E583 E585 E587 E589 E58B E58D E58F E593 E595 E597 E599 E59D E5A0 E5AC E5AE E5B2
+x C328 E5B4 E5B6 E5B8 E5D3 E5D6 E5D8 E5DA E5DC E5DE E5E1 E5E3 E5E6 E5F0 E5F2 E5F4 E5F6 E5F8 E5FA E5FD E61F
+x C328 E622 E624 E626 E628 E62A E62C E62E E630 E632 E634 E636 E638 E63B E63E E641 E643 E645 E646 E648 E64B
+x C328 E64D E64E E64F E652 E654 E656 E657 E65A E665 E667 E669 E66C E66F E672 E674 E677 E679 E67C E67E E681
+x C328 E684 E687 E689 E68B E68D E68F E690 E692 E695 E699 E69C E69E E6A0 E6A3 E6A6 E6A8 E6AA E6AD E6B1 E6B3
+x C328 E6B6 E6B9 E6BA E6BC E6BE E6C1 E6C3 E6C7 E6C9 E6CB E6CF E6D2 E6D4 E6D6 E6DA E6DC E6DE E6E1 E6E4 E6E7
+x C328 E6E9 E6EB E6ED E6EF E6F1 E6F3 E6F5 E6F9 E6FB E6FD E6FF E703 E706 E712 E714 E718 E71A E71C E71E E739
+x C328 E73C E73E E740 E742 E744 E747 E749 E74C E75D E75F E761 E763 E765 E767 E76A E78A E78D E78F E791 E793
+x C328 E795 E797 E799 E79B E79D E79F E7A2 E7A5 E7A8 E7AA E7AC E7AD E7AF E7B2 E7B4 E7B5 E7B6 E7B9 E7BB E7BD
+x C328 E7BF E7C0 E7C2 E7C5 E7C7 E7CA E7CD E7D0 E7D3 E7D6 E7E3 E7E6 E7E8 E7F7 E7F9 E7FB E7FD E7FF E801 E803
+x C328 E805 E807 E809 E80C E80E E811 E814 E816 E81D E820 E823 E825 E827 E829 E82A E82D E82F E831 E833 E835
+x C328 E837 E838 E83A E83C E83E E841 E843 E846 E848 E84A E84C E84E E865 E868 E86B E86D E86F E872 E875 E877
+x C328 E87A E87C E87E E881 E883 E885 E886 E887 E888 E889 E88A E88B E88C E88D E88F E891 E893 E895 E897 E899
+x C328 E89B E89D E89F E8A1 E8A4 E8A7 E8AB E8AD E8AF E8B1 E8B3 E8B5 E8B7 E8BA E8BC E8BF E8C1 E8C3 E8C5 E8C8
+x C328 E8CA E8CD E8D0 E8D2 E8D4 E8D6 E8D8 E8DA E8DD E8E0 E8E3 E8E6 E8E8 E8EA E8EB E8ED E8EE E8EF E8F1 E8F4
+x C328 E8F6 E8F7 E8F9 E924 E926 E928 E92B E937 E93A E93D E948 E94A E94B E94E E968 E96A E96C E96E E971 E973
+x C328 E975 E977 E97A E97C E97E E980 E982 E985 E987 E989 E98B E98E E990 E992 E994 E996 E999 E99C E99E E9A0
+x C328 E9A2 E9A4 E9A6 E9A9 E9AC E9AE E9B0 E9B3 E9B6 E9BC E9BE E9C0 E9C2 E9C4 E9C9 E9CB E9CD E9CF E9D1 E9D3
+x C328 E9D5 E9D7 E9D9 E9DC E9DE E9E0 E9E2 E9E4 E9E7 E9E9 E9EB E9ED E9EF E9F2 E9F4 E9F7 E9FA E9FC EA25 EA27
+x C328 EA29 EA2C EA2F EA31 EA33 EA35 EA37 EA39 EA3B EA3E EA40 EA46 EA48 EA4A EA4C EA4E EA50 EA52 EA54 EA55
+x C328 EA56 EA57 EA5A EA5C EA5F EA62 EA65 EA67 EA6A EA6D EA6F EA71 EA75 EA77 EA79 EA7C EA7E EA80 EA82 EA84
+x C328 EA86 EA88 EA8B EA8E EA90 EA92 EA93 EA95 EA96 EA97 EA99 EA9C EA9E EA9F EAA1 EAA2 EAA4 EAAA EAAC EAAE
+x C328 EAB0 EAB2 EAB4 EAB6 EAB7 EAB9 EABB EABD EAC0 EACB EACD EACF EAD1 EAD8 EADB EADE EAEC EAEE EAF0 EAF3
+x C328 EAF5 EAF7 EAF9 EAFB EAFD EAFF EB01 EB03 EB0A EB0C EB13 EB15 EB17 EB19 EB1B EB1D EB1F EB21 EB23 EB25
+x C328 EB27 EB29 EB2B EB34 EB36 EB38 EB3A EB3C EB3F EB41 EB44 EB47 EB49 EB4B EB4D EB4F EB51 EB54 EB56 EB58
+x C328 EB5A EB5C EB5E EB60 EB78 EB7A EB7C EB7E EB80 EB83 EB85 EB87 EB89 EB8B EB8E EB90 EB92 EB94 EB97 EB99
+x C328 EB9B EB9D EB9F EBA6 EBA9 EBAC EBAE EBB1 EBB4 EBB7 EBB9 EBBB EBBD EBBE EBC1 EBC3 EBC5 EBC7 EBC9 EBCC
+x C328 EBCF EBD2 EBD4 EBD6 EBD8 EBDA EBDE EBE0 EBE4 EBE6 EBE7 EBE9 EBED EBEF EBF1 EBF4 EBF6 EBF9 EBFB EBFD
+x C328 EC52 EC55 EC57 EC59 EC5B EC5D EC60 EC62 EC64 EC66 EC68 EC6A EC6C EC6E EC70 EC72 EC74 EC76 EC78 EC7A
+x C328 EC7C EC7E EC80 EC82 EC84 EC87 EC89 EC8C EC8F EC91 EC94 EC96 EC98 EC9A ECA0 ECA3 ECA5 ECA7 ECAA ECAD
+x C328 ECAF ECB2 ECB5 ECB7 ECBA ECBC ECBE ECC0 ECC3 ECC7 ECC9 ECCB ECCE ECD1 ECD3 ECD6 ECD9 ECDB ECDD ECDF
+x C328 ECE2 ECE4 ECE6 ECE8 ECEA ECEC ECEE ECF0 ECF2 ECF4 ECF6 ECF8 ECF9 ECFB ECFE ED01 ED03 ED06 ED09 ED0C
+x C328 ED0F ED11 ED12 ED15 ED17 ED19 ED1C ED1F ED22 ED24 ED27 ED29 ED2B ED2D ED2F ED30 ED32 ED33 ED35 ED38
+x C328 ED3B ED3E ED40 ED42 ED45 ED47 ED4A ED4D ED50 ED52 ED54 ED57 ED58 ED5A ED5C ED5E ED61 ED64 ED66 ED68
+x C328 ED6A ED6C ED6E ED70 ED72 ED74 ED76 ED78 ED7A ED7C ED7E ED80 ED82 ED83 ED85 ED87 ED8A ED8C ED8E ED91
+x C328 ED94 ED97 ED9A ED9D EDA0 EDA2 EDA4 EDA7 EDAA EDAD EDAF EDB1 EDB2 EDB5 EDB8 EDBA EDBB EDBE EDC1 EDC3
+x C328 EDC6 EDC9 EDCC EDCF EDD2 EDD3 EDD4 EDD6 EDD9 EDDC EDDE EDEC EDEE EDF1 EDF4 EDF6 EDF8 EDFA EDFD EE00
+x C328 EE02 EE04 EE06 EE08 EE0C EE0F EE11 EE13 EE15 EE19 EE20 EE23 EE25 EE28 EE2B EE2E EE31 EE33 EE34 EE37
+x C328 EE3A EE3C EE3E EE42 EE45 EE47 EE4A EE4D EE50 EE52 EE56 EE58 EE5A EE5D EE5F EE6B EE6E EE71 EE74 EE77
+x C328 EE78 EE79 EE7B EE7E EE81 EE83 EE90 EE92 EE95 EE98 EE9A EE9C EE9E EEA0 EEA2 EEA5 EEA8 EEAA EEAC EEAE
+x C328 EEB0 EEB4 EEB7 EEB9 EEBB EEBD EEC1 EEC8 EECB EECD EED0 EED3 EED5 EED8 EEDB EEDE EEE0 EEE1 EEE4 EEE7
+x C328 EEE9 EEEB EEEF EEF2 EEF4 EEF7 EEFA EEFD EEFF EFD5 EFD8 EFDA EFDC EFDE EFE0 EFE2 EFE3 EFE5 EFE8 EFEB
+x C328 EFED EFF1 EFF3 EFF5 EFF7 EFFA EFFC EFFE F000 F002 F005 F007 F009 F00C F042 F044 F046 F047 F049 F04B
+x C328 F04D F04F F050 F052 F054 F056 F058 F05A F05C F05E F060 F062 F064 F066 F068 F06A F06C F06F F071 F073
+x C328 F075 F077 F078 F07A F07C F07D F080 F083 F086 F089 F08C F08E F08F F090 F091 F094 F096 F099 F09A F09C
+x C328 F09E F0A0 F0A2 F0A4 F0A6 F0A8 F0AB F0AD F0AF F0B2 F0B4 F0B6 F0B9 F0BB F0BD F0BF F0C1 F0C2 F0C4 F0C6
+x C328 F0C7 F0CA F0CD F0D0 F0D3 F0D6 F0D8 F0DA F0DC F0DF F0E0 F0E1 F0E2 F0E4 F0E7 F0E9 F0EC F0ED F0EF F0F2
+x C328 F0F4 F0F6 F0F8 F0FA F0FB F0FD F0FF F100 F102 F105 F108 F10B F10E F110 F112 F113 F114 F115 F118 F11A
+x C328 F11D F11E F121 F123 F125 F127 F129 F12B F12D F12F F131 F134 F152 F154 F156 F158 F15A F15C F15F F17D
+x C328 F17F F181 F183 F186 F188 F189 F18B F18E F190 F193 F194 F197 F199 F19B F19D F19F F1A1 F1A3 F1A6 F1A8
+x C328 F1AA F1AC F1AE F1B0 F1B4 F1B7 F1B9 F1BB F1BD F1BF F1C1 F1C3 F1C4 F1C6 F1C7 F1CA F1CC F1CE F1D2 F1D3
+x C328 F1D6 F1D8 F234 F237 F23A F241 F243 F247 F24A F24D F257 F25A F25E F262 F263 F266 F268 F26B F26D F270
+x C328 F272 F275 F277 F279 F27C F27E F280 F281 F283 F285 F287 F288 F28A F28C F28E F28F F291 F294 F296 F298
+x C328 F29A F2F5 F2F7 F2F9 F2FC F2FF F301 F303 F305 F307
+x C395 A059 A05B A05D A05F A061 A063 A065 C395 C398 C39A C39B C39E C3A1 C3A3 C3A5 C3A8 C3AB C3AE C3B1 C3B3
+x C395 C3B5 C3B6 C3B8 C3BA C3BC C3BE C3C0 C3C2 C3C4 C3C6 C3C8 C3CA C3CC C3CE C3D0 C3D3 C3D5 C3D7 C3D9 C3DB
+x C395 C3DE C3E0 C3E1 C3E3 C3E6 C3E8 C3EB C3EE C3EF C3F2 C3F3 C3F5 C3F7 C3F9 C3FB C3FD C3FE C400 C403 C405
+x C395 C406 C409 C40B C40D C40E C411 C413 C417 C41A C41E C421 C424 C427 C42A C42C C42E C42F C432 C434 C436
+x C395 C439 C43B C43D C43F C441 C444 C447 C449 C44B C44D C44F C451 C454 C458 C45A C45C C45F C462 C464 C466
+x C395 C469 C46C C46F C472 C475 C478 C47B C47D C47E C481 C484 C486 C488 C48B C48E C48F C491 C492 C495 C499
+x C395 C49C C49F C4A2 C4A5 C4A8 C4AB C4AC C4AE C4B0 C4B2 C4B3 C4B5 C4B7 C4BE C4C0 C4C2 C4C5 C4C9 C4CB C4CC
+x C395 C4CE C4D0 C4D2 C4D4 C4E6 C4E8 C4E9 C4EC C4EE C4F0 C4F2 C4F3 C4F6 C4F8 C4FA C4FD C4FF C502 C505 C508
+x C395 C50B C50D C50F C511 C514 C516 C519 C51B C51D C51F C521 C523 C527 C529 C52B C52C C52E C530 C533 C536
+x C395 C537 C53A C53C C53E C540 C542 C544 C546 C548 C54B C54F C551 C554 C558 C55A C55C C55F C560 C562 C565
+x C395 C566 C568 C56A C56C C56E C570 C571 C574 C575 C577 C57A F263 F266 F268 F26B F26D F270 F272 F275 F277
+x C395 F279 F27C F27E F280 F281 F283 F285 F287 F288 F28A F28C F28E F28F F291 F294 F296 F298 F29A F2F5 F2F7
+x C395 F2F9 F2FC F2FF F301 F303 F305 F307
+x C57B A059 A05B A05D A05F A061 A063 A065 C57B C57E C580 C581 C584 C587 C589 C58C C58E C590 C593 C595 C598
+x C57B C59B C59E C5A0 C5A3 C5A5 C5A9 C5AB C5AD C5AF C5B3 C5B5 C5B7 C5BA C5BC C5BF C5C1 C5C3 C5C5 C5C7 C5C9
+x C57B C5CD C5D0 C5D1 C5D5 C5D7 C5DA E4D8 E4DB E4DD E4DE E4E0 E4E2 E4E3 E4E5 E4E8 E4EA E4EC E4EE E4F0 E4F3
+x C57B E4F5 E4F8 E4FA E503 E505 E507 E509 E50C E50F E512 E514 E516 E51A E51C E51E E520 E526 E529 E52B E52D
+x C57B E52F E531 E533 E536 E538 E539 E53B E550 E552 E554 E557 E559 E55D E55F E563 E565 E567 E56B E56E E570
+x C57B E572 E574 E576 E578 E57B E57E E581 E583 E585 E587 E589 E58B E58D E58F E593 E595 E597 E599 E59D E5A0
+x C57B E5AC E5AE E5B2 E5B4 E5B6 E5B8 E5D3 E5D6 E5D8 E5DA E5DC E5DE E5E1 E5E3 E5E6 E5F0 E5F2 E5F4 E5F6 E5F8
+x C57B E5FA E5FD E61F E622 E624 E626 E628 E62A E62C E62E E630 E632 E634 E636 E638 E63B E63E E641 E643 E645
+x C57B E646 E648 E64B E64D E64E E64F E652 E654 E656 E657 E65A E665 E667 E669 E66C E66F E672 E674 E677 E679
+x C57B E67C E67E E681 E684 E687 E689 E68B E68D E690 E692 E695 E699 E69C E6B6 E6B9 E6BA E6BC E6BE E6C1 E6C3
+x C57B E6C7 E6C9 E6CB E6CF E6D2 E6D4 E6D6 E6DA E6DC E6DE E6E1 E6E4 E6E7 E6E9 E6EB E6ED E6EF E6F1 E6F3 E6F5
+x C57B E6F9 E6FB E6FD E6FF E703 E706 E712 E714 E739 E73C E73E E740 E742 E744 E747 E749 E74C E75D E75F E761
+x C57B E763 E765 E767 E76A E78A E78D E78F E791 E793 E795 E797 E799 E79F E7A2 E7A5 E7A8 E7AA E7AC E7AD E7AF
+x C57B E7B2 E7B4 E7B5 E7B6 E7B9 E7BB E7BD E7BF E7C0 E7C2 E7C5 E7C7 E7CA E7CD E7E3 E7E6 E7E8 E7EA E7ED E7F1
+x C57B E7F4 E7F7 E7F9 E7FB E7FD E7FF E801 E803 E805 E807 E809 E80C E80E E811 E814 E816 E818 E81A E81D E820
+x C57B E823 E825 E827 E829 E82A E82D E82F E831 E833 E835 E837 E838 E83A E83C E83E E841 E843 E846 E848 E84A
+x C57B E84C E84E E865 E868 E86B E86D E86F E872 E875 E877 E87A E87C E87E E881 E883 E885 E886 E887 E888 E889
+x C57B E88A E88B E88C E88D E88F E891 E893 E895 E897 E899 E89B E89D E89F E8A1 E8A4 E8A7 E8AB E8AD E8AF E8B1
+x C57B E8B3 E8B5 E8B7 E8BA E8BC E8BF E8C1 E8C3 E8C5 E8C8 E8CA E8CD E8D0 E8D2 E8D4 E8E0 E8E3 E8E6 E8E8 E8EA
+x C57B E8EB E8ED E8EE E8EF E8F1 E8F4 E8F6 E8F7 E8F9 E905 E907 E909 E90B E90D E910 E913 E915 E917 E924 E926
+x C57B E928 E92B E937 E93A E93D E948 E94A E94B E94E E968 E96A E96C E96E E971 E973 E975 E977 E97A E97C E97E
+x C57B E980 E982 E985 E987 E989 E98B E98E E990 E992 E994 E996 E999 E99C E99E E9A0 E9A2 E9A4 E9A6 E9A9 E9AC
+x C57B E9AE E9B0 E9B3 E9B6 E9BC E9BE E9C0 E9C2 E9C4 E9C9 E9CB E9CD E9CF E9D1 E9D3 E9D5 E9D7 E9D9 E9DC E9DE
+x C57B E9E0 E9E2 E9E4 E9E7 E9E9 E9EB E9ED E9EF E9F2 E9F4 E9F7 E9FA E9FC EA25 EA27 EA29 EA2C EA2F EA31 EA33
+x C57B EA35 EA37 EA39 EA3B EA3E EA40 EA42 EA44 EA46 EA48 EA4A EA4C EA4E EA50 EA52 EA54 EA55 EA56 EA57 EA5A
+x C57B EA5C EA5F EA62 EA65 EA67 EA6A EA6D EA6F EA71 EA75 EA77 EA79 EA7C EA7E EA80 EA82 EA84 EA86 EA88 EA8B
+x C57B EA8E EA90 EA92 EA93 EA95 EA96 EA97 EA99 EA9C EA9E EA9F EAA1 EAA2 EAA4 EAA6 EAA8 EAAA EAAC EAAE EAB0
+x C57B EAB2 EAB4 EAB6 EAB7 EAB9 EABB EABD EAC0 EACB EACD EACF EAD1 EAD3 EAD6 EAD8 EADB EADE EAEC EAEE EAF0
+x C57B EAF3 EAF5 EAF7 EAF9 EAFB EAFD EAFF EB01 EB03 EB0A EB0C EB13 EB15 EB17 EB19 EB1B EB1D EB1F EB21 EB23
+x C57B EB25 EB27 EB29 EB2B EB34 EB36 EB38 EB3A EB3C EB3F EB41 EB44 EB47 EB49 EB4B EB4D EB4F EB51 EB54 EB56
+x C57B EB58 EB5A EB5C EB5E EB60 EB62 EB64 EB66 EB68 EB6A EB78 EB7A EB7C EB7E EB80 EB83 EB85 EB87 EB89 EB8B
+x C57B EB8E EB90 EB92 EB94 EB97 EB99 EB9B EB9D EB9F EBA6 EBA9 EBAC EBAE EBB1 EBB4 EBB7 EBB9 EBBB EBBD EBBE
+x C57B EBC1 EBC3 EBC5 EBC7 EBC9 EBCC EBCF EBD2 EBD4 EBD6 EBD8 EBDA EBDE EBE0 EBE4 EBE6 EBE7 EBE9 EBED EBEF
+x C57B EBF1 EBF4 EBF6 EBF9 EBFB EBFD EC52 EC55 EC57 EC59 EC5D EC60 EC62 EC64 EC66 EC68 EC6A EC6C EC6E EC70
+x C57B EC72 EC74 EC76 EC78 EC7A EC7C EC7E EC80 EC82 EC84 EC87 EC89 EC8C EC8F ECA0 ECA3 ECA5 ECA7 ECAA ECAD
+x C57B ECAF ECB2 ECB5 ECB7 ECBA ECBC ECBE ECC0 ECC3 ECC7 ECC9 ECCB ECCE ECD1 ECD3 ECD6 ECD9 ECDB ECDD ECDF
+x C57B ECE2 ECE4 ECE6 ECE8 ECEA ECF0 ECF2 ECF4 ECF6 ECF8 ECFE ED01 ED03 ED06 ED09 ED0C ED0F ED11 ED12 ED15
+x C57B ED17 ED19 ED1C ED1F ED22 ED24 ED27 ED29 ED2B ED2D ED2F ED30 ED32 ED33 ED35 ED38 ED3B ED3E ED40 ED42
+x C57B ED45 ED47 ED4A ED4D ED50 ED52 ED54 ED57 ED58 ED5A ED5C ED5E ED61 ED64 ED66 ED68 ED6A ED6C ED6E ED70
+x C57B ED72 ED74 ED76 ED78 ED7A ED7C ED7E ED80 ED82 ED83 ED85 ED87 ED8A ED8C ED8E ED91 ED94 ED97 ED9A ED9D
+x C57B EDA0 EDA2 EDA4 EDA7 EDAA EDAD EDAF EDB1 EDB2 EDB5 EDB8 EDBA EDBB EDBE EE56 EE58 EE5A EE5D EE5F EE6B
+x C57B EE6E EE71 EE74 EE77 EE78 EE79 EE7B EE7E EE81 EE83 EE85 EE88 EE8B EE8D EFD5 EFD8 EFDA EFDC EFDE EFE0
+x C57B EFE2 EFE3 EFE5 EFE8 EFEB EFED EFF1 EFF3 EFF5 EFF7 EFFA EFFC EFFE F000 F002 F004 F005 F007 F009 F00C
+x C57B F042 F044 F046 F047 F049 F04B F04D F04F F050 F052 F054 F056 F058 F05A F05C F05E F060 F062 F064 F066
+x C57B F068 F06A F06C F06F F071 F073 F075 F077 F078 F07A F07C F07D F080 F083 F086 F089 F08C F08E F08F F090
+x C57B F091 F094 F096 F099 F09A F09C F09E F0A0 F0A2 F0A4 F0A6 F0A8 F0AB F0AD F0AF F0B2 F0B4 F0B6 F0B9 F0BB
+x C57B F0BD F0BF F0C1 F0C2 F0C4 F0C6 F0C7 F0CA F0CD F0D0 F0D3 F0D6 F0D8 F0DA F0DC F0DF F0E0 F0E1 F0E2 F0E4
+x C57B F0E7 F0E9 F0EC F0ED F0EF F0F2 F0F4 F0F6 F0F8 F0FA F0FB F0FD F0FF F100 F102 F105 F108 F10B F10E F110
+x C57B F112 F113 F114 F115 F118 F11A F11D F11E F121 F123 F125 F127 F129 F12B F12F F131 F134 F152 F154 F156
+x C57B F15A F15C F15F F17D F17F F181 F183 F186 F188 F189 F18B F18E F190 F193 F194 F197 F199 F19B F19D F19F
+x C57B F1A1 F1A3 F1A6 F1A8 F1AA F1AC F1AE F1B0 F1B4 F1B7 F1B9 F1BB F1BD F1BF F1C1 F1C3 F1C4 F1C6 F1C7 F1CA
+x C57B F1CC F1CE F1D2 F1D3 F1D6 F1D8 F234 F237 F23A F241 F243 F247 F24A F24D F257 F25A F25E F262 F263 F266
+x C57B F268 F26B F26D F270 F272 F275 F277 F279 F27C F27E F280 F281 F283 F285 F287 F288 F28A F28C F28E F28F
+x C57B F291 F294 F296 F298 F29A F2F5 F2F7 F2F9 F2FC F2FF F301 F303 F305 F307
+x C5DB A059 A05B A05D A05F A061 A063 A065 C5DB C5DE C5E0 C5E1 C5E4 C5E7 C5EB C5EE C5F0 C5F2 C5F4 C5F7 C5F9
+x C5DB C5FC C5FD C601 C604 C607 C609 C60A C60C C60E C610 C613 C615 C617 C619 C61B C61E C620 C622 C625 C627
+x C5DB C629 C62B F234 F237 F23A F241 F243 F247 F24A F24D F257 F25A F25E F262
+x C638 A059 A05B A05D A05F A061 A063 A065 C638 C63B C63D C63E C641 C643 C645 C647 C649 C64A C64C C64E C650
+x C638 C652 C654 C657 C65A C65C C65D C65E C65F C661 C663 C665 C668 C669 C66B C66C C66E C670 C672 C675 C676
+x C638 C678 C67C C67E C680 C682 C685 C686 C688 C68A C68C C68E C690 C692 C694 C696 C698 C69A C69E C6A2 C6A4
+x C638 C6A6 C6A8 C6AA C6AD C6AE C6B0 C6B4 C6B6 C6B8 C6BB C6BC C6BE C6C0 C6C2 C6C5 C6C7
+x C6DB A059 A05B A05D A05F A061 A063 A065 C6DB C6DE C6E0 C6E1 C6E4 C6E6 C6E8 C6EA C6EB C6EE C6F1 C6F4 C6F6
+x C6DB C6F8 C6FA C6FC C6FF C701 C703 C705 C709 C70D C711 C713 C715 C717 C718 C71A C71C C71E C720 C724 C726
+x C6DB C729 C72B C72F C731 C734 C736 C738 C73A C73D C740 C742 C746 C748 C74C C74E C750 C752 C755 C757 C759
+x C6DB C75A C75C C75E C760 C763 C766 C769 C76A C76B C76C C76D C76F C772 C774 C776 C779 C77B C77D C77F C781
+x C6DB C783 C785 C787 C789 C78A C78B C78D C78E C790 C792 C794 C796 C798 C79B C79D C79F C7A1 C7A3 C7A5 C7A7
+x C6DB C7A9 C7AB C7AD C7B0 C7B2 C7B3 C7B4 C7B5 C7B7 C7B9 C7BB C7BD C7BF C7C1 C7C3 C7C5 C7C7 C7CA C7CE C7CF
+x C6DB C7D1 C7D4 C7D6 C7D8 C7D9 C7DB
+x C7E5 A059 A05B A05D A05F A061 A063 A065 C7E5 C7E8 C7EA C7EB C7EE C7F8 C7FB C7FE C801 C803 C805 C808 C809
+x C7E5 C80B C80D C80F C811 F3C3 F3C5 F3C7 F3C9 F3CA F3CC F3CE
+x C81A A059 A05B A05D A05F A061 A063 A065 C81A C81D C81F C820 C823 C826 C828 C82A C82E C830 C832 C835 C837
+x C81A C839 C83B C83D C83F C841 C845 C847 C84A C84C C84F C852 C867 C869 C86C C86F C871 C872 C874 C876 C878
+x C81A C87A C87C C87E C880 C882 C884 C887 C88A C88C C88E C890 C892 C894 C896 C898 C89B C89D C89F C8A2 C8A4
+x C81A C8A8 C8AA C8AC C8B0 C8B2 C8B5 C8B9 C8BB C8BC C8BF C8C1 C8C3 C8C5 C8C7 C8C8 C8CA C8CC C8CE C8D0 C8D2
+x C81A C8D4 C8D6 C8D8 C8DA C8DD C8E1 C8E3 C8E5 C8E7 C8EA C8ED C8EF C8F2 C8F4 C8F7 C8F9 C8FB C8FD C8FF C902
+x C81A C904 C906 C908 C90A C90D C90F C912 C914 C918 C91A C91C C91F C921 C923 C926 C928 C92B C92C C92D C930
+x C81A C932 C934 C936 C938 C93A C93D C93F C941 C943 C945 C948 C94B C94D C94F C952 C954 C957 C95A C95D C95F
+x C81A C961 C964 C967 C96A C970 C973 C975 C977 C97A C97C C980 C982 C983 C985 C987 C98A C98D C98F C991 C994
+x C81A C996 C999 C99B C99E C9A0 C9A2 C9A4 C9A6 C9A8 C9AA C9AD C9AF C9B2 C9B5 C9B8 C9BE C9C1 C9C3 C9C5 C9C9
+x C81A C9CB C9CC C9CE C9D1 C9D3 C9D4 C9D6 C9D8 C9DA C9DC C9DE C9E0 C9E2 C9E4 C9E6 C9E8 C9EA C9EC C9EE C9F0
+x C81A C9F2 C9F3 C9F4 C9F6 C9F8 C9F9 C9FB C9FD C9FF F042 F044 F046 F234 F237 F23A F241 F243 F247 F24A F24D
+x C81A F257 F25A F25E F262 F263 F266 F268 F26A F26B F26D F270 F272 F275 F277 F279 F27C F27E F280 F281 F283
+x C81A F285 F287 F288 F28A F28C F28E F28F F291 F294 F296 F298 F29A F2F5 F2F7 F2F9 F2FC F2FF F301 F303 F305
+x C81A F307
+x CA00 A059 A05B A05D A05F A061 A063 A065 CA00 CA03 CA05 CA06 CA09 CA0C CA0F CA12 CA14 CA16 CA19 CA1B CA1D
+x CA00 CA1F CA22 CA25 CA28 CA2B CA2D CA31 CA33 CA36 CA39 CA3B CA3C CA3F CA41 CA42 CA44 CA46 CA49 CA4C CA4E
+x CA00 CA52 CA54 CA55 CA58 CA5A CA5C CA5E CA61 CA63 CA66 CA69 CA6A CA6D CA70 CA73 CA75 CA78 CA7B CA7E CA81
+x CA00 CA83 CA87 CA89 CA8B CA8D CA8F CA92 CA96 CA99 CA9B CA9D CA9F CAA1 CAA4 CAA6 CAA9 CAAC CAAD CAAF CAB2
+x CA00 CAB5 CABA CABD CAC0 CAC4 CAC6 CAC9 CACC CACF CAD0 CAD2 CAD5 F234 F237 F23A F241 F243 F247 F24A F24D
+x CA00 F257 F25A F25E F262
+x CAD6 A059 A05B A05D A05F A061 A063 A065 CAD6 CAD9 CADB CADC CADF CAE2 CAE5 CAE8 CAEA CAEC CAEF CAF1 CAF3
+x CAD6 CAF5 CAF8 CAFB CAFE CB01 CB03 CB07 CB09 CB0C CB0F CB11 CB12 CB15 CB17 CB18 CB1B CB1D CB1F CB20 CB22
+x CAD6 CB24 CB27 CB2A CB2D CB31 CB33 CB34 CB37 CB3A CB3C CB3E CB41 CB44 CB47 CB4A CB4B CB4E CB51 CB54 CB59
+x CAD6 CB5C CB5F CB62 CB64 CB68 CB6A CB6C CB6E CB71 CB74 CB78 CB7B CB7D CB80 CB82 CB84 CB87 CB8A CB8D CB90
+x CAD6 CB91 CB93 CB96 CB99 CB9E CBA1 CBA4 CBA8 CBAA CBAD CBB0 CBB3 CBB4 CBB6 CBB9 F234 F237 F23A F241 F243
+x CAD6 F247 F24A F24D F257 F25A F25E F262
+x CBBA A059 A05B A05D A05F A061 A063 A065 CBBA CBBD CBBF CBC0 CBC3 CBC6 CBC8 CBCA CBCC CBD0 CBD2 CBD4 CBD6
+x CBBA CBD8 CBDA CBDD CBDF CBE1 CBE4 CBE6 CBE8 CBEA CBEC CBEF CBF1 CBF5 CBF7 CBF9 CBFC CBFF CC01 CC03 CC06
+x CBBA CC09 CC0B CC0D CC0F CC11 CC13 CC16 CC19 CC1B CC1E CC20 CC23 CC25 CC28 CC2B CC2E CC2F CC31 CC33 CC37
+x CBBA CC39 CC3B CC3E CC40 CC42 CC44 CC46 CC48 CC4A CC4C CC4F CC52 CC54 CC56 CC59 CC5C CC5F CC61 CC63 CC66
+x CBBA CC68 CC69 CC6A CC6D CC6F CC71 CC73 CC75 CC77 CC79 CC7C CC7E CC80 CC82 CC84 CC87 CC89 CC8B CC8D CC90
+x CBBA CC93 CC96 CC98 CC9A CC9C CC9E CCA1 CCA5 CCA7 CCA9 CCAD CCAF CCB1 CCB4 CCB7 CCB9 CCBB CCBD CCBF CCC1
+x CBBA CCC5 CCC7 CCC9 CCCB CCCC CCCE CCD0 F234 F237 F23A F241 F243 F247 F24A F24D F257 F25A F25E F262 F263
+x CBBA F266 F268 F26A F26B F26D F270 F272 F275 F277 F279 F27C F27E F280 F281 F283 F285 F287 F288 F28A F28C
+x CBBA F28E F28F F291 F294 F296 F298 F29A F2F5 F2F7 F2F9 F2FC F2FF F301 F303 F305 F307
+x CCD3 A059 A05B A05D A05F A061 A063 A065 CCD3 CCD6 CCD8 CCD9 CCDC CCDF CCE1 CCE3 CCE6 CCE8 CCEA CCEC CCF0
+x CCD3 CCF1 CCF3 CCF6 CCFA CCFC CCFE CD02 CD04 CD06 CD09 CD0C CD0E CD10 CD12 CD14 CD15 CD16 CD18 CD1A CD1B
+x CCD3 CD1D CD1F CD21 F234 F237 F23A F241 F243 F247 F24A F24D F257 F25A F25E F262
+x CD22 A059 A05B A05D A05F A061 A063 A065 CD22 CD25 CD27 CD28 CD2A CD2C CD2E CD30 CD31 CD33 CD35 CD37 CD3B
+x CD22 CD3C CD3F CD42 CD44 CD46 CD48 CD4C CD4E CD50 CD53 CD55 CD57 CD59 CD5B CD5F CD61 CD64 CD66 CD69 CD6B
+x CD22 CD6D CD71 CD73 CD76 CD78 CD7A CD7C CD7E CD80 CD82 CD85 CD89 CD8B CD8D CD8F CD91 CD93 CD94 CD96 CD98
+x CD22 CD9A CD9C CD9D CD9F CDA1 CDA3 CDA5 CDA7 CDA9 CDAB CDAE CDB2 CDB5 CDB7 CDB9 CDBB CDBC CDBE CDC0 CDC2
+x CD22 CDC4 CDC6 CDC8 CDCA CDCC CDCE CDD1 CDD5 CDD7 CDD9 CDDB CDDE CDE0 CDE3 CDE5 CDE7 CDEA CDEC CDEE CDEF
+x CD22 CDF2 CDF4 CDF5 CDF8 CDFB CDFD CDFF CE03 CE05 CE07 CE0A CE0C CE0F CE11 CE13 CE16 CE18 F234 F237 F23A
+x CD22 F241 F243 F247 F24A F24D F257 F25A F25E F262
+x CE19 A059 A05B A05D A05F A061 A063 A065 CE19 CE1C CE1E CE1F CE21 CE23 CE25 CE27 CE28 CE2A CE2C CE2D CE30
+x CE19 CE33 CE36 CE39 CE3B CE3C CE3E CE40 CE42 CE44 CE45 CE46 CE48 CE4A CE4C CE50 CE54 CE55 CE57 CE59 CE5B
+x CE19 CE5E CE60 CE62 CE65 CE67 CE69 CE6A CE6C CE6F CE71 CE75 CE78 CE7C CE7F F042 F044 F046
+x CE80 A059 A05B A05D A05F A061 A063 A065 CE80 CE83 CE85 CE86 CE88 CE8A CE8D CE8F CE91 CE93 CE95 CE97 CE99
+x CE80 CE9B CE9D CE9F CEA2 CEA6 CEA8 CEAA CEAC CEAE CEB0 CEB2 CEB4 CEB6 CEB8 CEBA CEBC CEBF CEC3 CEC5 CEC7
+x CE80 CEC9 CECB CECD CECF CED1 CED3 CED6 CED9 CEDB CEDD CEE0 CEE4 CEE8 CEEA CEED CEEE CEF0 CEF2 CEF4 CEF7
+x CE80 CEF9 CEFC CEFF CF01 CF03 CF05 CF08 CF0C CF0E CF10 CF14 CF16 CF18 CF1B CF1E CF20 CF22 CF24 CF26 CF2A
+x CE80 CF2C CF2F CF50 CF54 CF57 CF59 CF5B CF5D CF5F CF61 CF63 CF65 CF67 CF69 CF6B CF6D CF6F CF71 CF73 CF75
+x CE80 CF77 CF79 CF7A CF7C CF7E F234 F237 F23A F241 F243 F247 F24A F24D F257 F25A F25E F262
+x CF81 A059 A05B A05D A05F A061 A063 A065 CF81 CF84 CF86 CF87 CF8A CF8D CF94 CF97 CF9A CF9C CF9E CF9F CFA0
+x CF81 CFA1 CFA2 CFA4 CFA6 CFA8 CFAA CFAC CFAE CFB0 CFB2 CFB4 CFB6 CFB7 CFBA CFBC CFBE CFBF CFC0 CFC1 CFC2
+x CF81 CFC4 CFC6 CFC8 CFCA CFCB CFCD CFCE
+x CFD0 A021 A024 A026 A029 A02B A02F A030 A033 A036 A038 A03C A03F A042 A045 A048 A04A A04D A050 A053 A056
+x CFD0 A059 A05B A05D A05F A061 A063 A065 A067 A06A A06D A06F A071 A074 A077 A079 A07C A07F A081 A084 A087
+x CFD0 A089 A08B A08E A091 A093 A096 A12C A12F A132 A135 A137 A13A A13D A13F A141 A144 A146 A149 A14C A14F
+x CFD0 A185 A188 A189 A18C A18E A191 A193 A196 A199 A19C A19E A1A1 A1A3 A1A5 A1A8 A1AB A1AE A1B1 A1B3 A1B6
+x CFD0 A1B8 A1BB A1BE A1C1 A1C3 A1C5 A1C7 A1C9 A1CD A1CF A1D3 A1D5 A1D7 A1D9 A1DC A1DE A1E1 A1E4 A1E7 A1E9
+x CFD0 A1EC A1EF A1F2 A1F4 A1F7 A1FA A1FD A1FF A202 A205 A208 A20A A20D A20F A212 A215 A218 A21A A21D A21F
+x CFD0 A223 A2AE A2B0 A2B3 A2B6 A2B9 A2BB A2BF A2C2 A2C4 A2C6 A2C8 A2CA A2CE A2D0 A2D4 A2D8 A2DC A2DF A2E2
+x CFD0 A2E4 A2E7 A2EA A2ED A2F0 A2F2 A2F6 A2F9 A2FC A2FE A301 A304 A307 A309 A30C A30E A311 A314 A317 A319
+x CFD0 A31D A320 A322 A324 A326 A328 A32C A32E A332 A336 A33A A33D A340 A342 A345 A347 A34A A34D A350 A352
+x CFD0 A356 A359 A35C A35E A361 A364 A367 A369 A36C A36E A371 A374 A377 A379 A37D A380 A382 A384 A386 A388
+x CFD0 A38C A38E A392 A396 A398 A39C A39F A3A2 A3A4 A3A7 A3A9 A3AC A3AF A3B2 A3B4 A3B8 A3BB A3BE A3C0 A3C3
+x CFD0 A3C6 A3C9 A3CB A3CE A3D0 A3D3 A3D5 A3D8 A3DA A3DE A3E0 A3E3 A3E6 A3E8 A3EA A3EC A3EF A3F2 A3F4 A3F7
+x CFD0 A3F9 A3FC A3FE A402 A404 A407 A40A A40D A410 A413 A414 A417 A41A A41C A41F A421 A425 A427 A42A A42D
+x CFD0 A430 A432 A434 A436 A43A A43D A441 A443 A445 A446 A448 A496 A499 A49C A49E A4A1 A4A4 A4A7 A4AA A4AC
+x CFD0 A4AE A4B0 A4B3 A4B5 A4B8 A4BA A4BC A4BF A4C1 A4C4 A4C6 A4C9 A4CB A4CE A4D0 A4D3 A4D5 A4D8 A4DC A4DF
+x CFD0 A4E2 A4E5 A4E7 A4EA A4ED A4F0 A4F2 A4F5 A4F7 A4FA A4FD A4FF A501 A505 A508 A50B A50D A510 A513 A515
+x CFD0 A518 A51A A51D A51F A522 A525 A528 A52A A52C A530 A532 A535 A537 A53A A53D A540 A542 A545 A548 A54A
+x CFD0 A54D A54F A552 A555 A557 A55A A55D A560 A563 A566 A569 A56C A56E A571 A574 A577 A579 A57C A57F A581
+x CFD0 A584 A587 A589 A58C A58E A590 A592 A595 A597 A59A A59C A59F A5A2 A5A5 A5A7 A5AA A5AD A5B0 A5B2 A5B4
+x CFD0 A5B6 A5B9 A5BB A5BE A5C0 A5C2 A5C4 A5C6 A5C9 A5CC A5CF A5D2 A5D4 A5D6 A5D8 A5DC A5DE A5E1 A5E3 A5E6
+x CFD0 A5E8 A5EB A5ED A5F0 A5F3 A5F6 A5F9 A5FB A5FE A600 A603 A606 A609 A60C A60F A612 A615 A617 A61A A61C
+x CFD0 A61F A622 A624 A628 A62C A62E A631 A633 A636 A639 A63C A63E A641 A643 A646 A649 A64B A64D A651 A654
+x CFD0 A657 A659 A65C A65E A661 A663 A666 A669 A66B A66E A670 A673 A676 A679 A67B A67F A682 A685 A688 A68A
+x CFD0 A68D A690 A693 A696 A698 A69B A69E A6A1 A6A4 A6A7 A6AA A6AD A6AF A6B2 A6B5 A6B8 A6BA A6BD A6C0 A6C2
+x CFD0 A6C4 A6C7 A6C9 A6CC A6CF A6D1 A6D3 A6D7 A6D9 A6DC A6DE A6E1 A6E4 A6E6 A6E8 A6EC A6EE A6F1 A6F3 A6F6
+x CFD0 A6F9 A6FB A6FF A702 A704 A707 A70A A70D A70F A712 A715 A718 A71A A71D A720 A723 A725 A728 A72A A72D
+x CFD0 A72F A773 A775 A778 A77B A77E A77F A782 A784 A787 A789 A78C A78E A791 A793 A796 A798 A79B A79D A7A0
+x CFD0 A7A3 A7A6 A7A8 A7AB A7AE A7B1 A7B3 A7B6 A7B9 A7BB A7BE A7C1 A7C4 A7C7 A7C9 A7CA A7CC A7CF A7D3 A7D6
+x CFD0 A7DA A7DC A7DF A7E2 A7E4 A7E7 A7EA A7ED A7F0 A7F3 A7F6 A7F8 A7FB A7FE A800 A803 A806 A809 A80C A80F
+x CFD0 A812 A814 A817 A81A A81D A81F A822 A824 A827 A829 A82B A82F A831 A833 A836 A838 A83B A83D A840 A842
+x CFD0 A846 A848 A84B A84E A850 A853 A856 A858 A85B A85D A85F A861 A863 A864 A866 A868 A86B A86C A86F A871
+x CFD0 A873 A875 A877 A879 A87B A87D A87E A881 A882 A885 A887 A88A A88C A8F7 A8FA A8FD A8FF A902 A905 A907
+x CFD0 A909 A90C A90F A911 A914 A916 A918 A91B A91E A920 A923 A926 A928 A92B A92E A931 A934 A936 A939 A93C
+x CFD0 A93E A941 A942 A944 A947 A949 A94C A94F A951 A953 A955 A958 A95B A95D A960 A962 A964 A966 A968 A96B
+x CFD0 A96D A970 A973 A976 A979 A97B A97E A981 A984 A985 A988 A98A A98C A98F A991 A993 A994 A997 A99A A99C
+x CFD0 A99F A9A2 A9A5 A9A8 A9AB A9AD A9B0 A9B2 A9B5 A9B8 A9BA A9BD A9C0 A9C3 A9C5 A9C8 A9CB A9CE A9D0 A9D3
+x CFD0 A9D6 A9D9 A9DA A9DC A9DE A9E0 A9E3 A9E6 A9E8 A9EA A9ED A9F0 A9F2 AA02 AA05 AA08 AA0A AA0D AA10 AA13
+x CFD0 AA15 AA18 AA1B AA1E AA20 AA23 AA26 AA29 AA2C AA2E AA31 AA33 AA35 AA56 AA58 AA5B AA5E AA60 AA63 AA66
+x CFD0 AA69 AA6B AA6D AA70 AA73 AA75 AA78 AA7B AA7E AA81 AA83 AA84 AA87 AA8A AA8C AAC5 AAC8 AACA AACD AACF
+x CFD0 AAD2 AAD4 AAD6 AAD8 AADB AADD AADF AAE0 AAE2 AAE5 AAE7 AAE9 AAEA AAEC AAEF AAF2 AAF5 AAF7 AAFA AAFD
+x CFD0 AB00 AB02 AB04 AB06 AB08 AB0A AB0C AB0E AB11 AB13 AB16 AB19 AB1C AB1F AB22 AB25 AB27 AB2A AB2C AB2F
+x CFD0 AB31 AB33 AB36 AB39 AB3C AB3E AB41 AB44 AB46 AB48 AB4B AB4D AB50 AB52 AB55 AB58 AB5B AB5E AB61 AB64
+x CFD0 AB67 AB6A AB6C AB6E AB70 AB72 AB74 AB76 AB78 AB7A AB7D AB80 AB83 AB85 AB88 AB8B AB8E AB90 AB93 AB96
+x CFD0 AB97 AB9B AB9D ABA0 ABA2 ABA3 ABA6 ABA9 ABAC ABAF ABB1 ABB4 ABB7 ABBA ABCE ABD1 ABD3 ABD5 ABD6 ABD7
+x CFD0 ABD8 ABD9 ABDB ABDF ABE2 ABE5 ABE7 ABE9 ABED ABEF ABF2 ABF5 ABF8 ABFB ABFE AC01 AC04 AC06 AC09 AC0A
+x CFD0 AC0D AC10 AC12 AC15 AC18 AC1A AC1D AC37 AC3A AC3D AC3F AC42 AC45 AC48 AC4B AC4D AC50 AC52 AC54 AC57
+x CFD0 AC59 AC5C AC5E AC61 AC63 AC66 AC69 AC6C AC6F AC72 AC75 AC77 AC7A AC7D AC80 AC84 AC87 AC8A AC8D AC90
+x CFD0 AC92 AC95 AC97 AC9A AC9C AC9F ACA1 ACA4 ACA7 ACAA ACAD ACAF ACB1 ACB3 ACB5 ACB7 ACBA ACBD ACC0 ACC3
+x CFD0 ACC5 ACC6 ACC9 ACCC ACCF ACD2 ACD4 ACD6 ACD8 ACDB ACDD ACDF ACE2 ACE3 ACE6 ACE9 ACEC ACEE ACF0 ACF3
+x CFD0 ACF5 ACF7 ACFA ACFC ACFF AD00 AD02 AD05 AD07 AD09 AD0B AD0E AD10 AD12 AD15 AD17 AD1A AD21 AD24 AD26
+x CFD0 AD29 AD2C AD2E AD31 AD33 AD36 AD38 AD3B AD3D AD40 AD42 AD45 AD48 AD4B AD4F AD52 AD55 AD57 AD5A AD5C
+x CFD0 AD5F AD62 AD64 AD66 AD69 AD6C AD6E AD71 AD74 AD76 AD78 AD7A AD7D AD80 AD82 AD85 AD88 AD8B AD8D AD90
+x CFD0 AD92 AD96 AD98 AD9C AD9D ADA0 ADA3 ADA5 ADA8 ADAB ADAE ADB2 ADB4 ADB7 ADBA ADBD ADC0 ADC2 ADC4 ADC6
+x CFD0 ADC8 ADCA ADCC ADCE ADD0 ADD2 ADD5 ADD7 ADDA ADDE ADE0 ADE1 ADE4 ADE6 ADE9 ADEC ADEE ADEF ADF2 ADF5
+x CFD0 ADF7 ADFA ADFD AE00 AE02 AE05 AE08 AE0B AE0E AE10 AE11 AE13 AE16 AE18 AE1A AE1C AE1E AE20 AE21 AE23
+x CFD0 AE25 AE29 AE2C AE2F AE31 AE34 AE37 AE39 AE3C AE3F AE42 AE44 AE47 AE4B AE4D AE50 AE53 AE56 AE59 AE5B
+x CFD0 AE5D AE5F AE61 AE63 AE66 AE68 AE6B AE6F AE71 AE72 AE75 AE77 AE7A AE7D AE7F AE80 AE83 AE86 AE88 AE8B
+x CFD0 AE8E AE90 AE93 AE96 AE98 AE9A AE9C AE9E AE9F AEA1 AEA3 AEA6 AEA7 AEAA AEAC AEAE AEB0 AEB2 AEB4 AEB6
+x CFD0 AEB8 AEB9 AEBC AEBD AEC0 AEC3 AEC5 AEC6 AEC8 AECB AECD AECF AED2 AED4 AED6 AED8 AEDB AEDE AEE1 AEE3
+x CFD0 AEE6 AEE9 AEF1 AEF4 AEF6 AF2B AF2D AF30 AF33 AF36 AF39 AF3C AF3E AF41 AF44 AF47 AF4A AF4C AF4F AF52
+x CFD0 AF55 AF58 AF5B AF5D AF60 AF62 AF64 AF66 AF69 AF6C AF6E AF71 AF74 AF76 AF79 AF7B AF7E AF81 AF83 AF84
+x CFD0 AF87 AF8A AF8D AF90 AF93 AF95 AF98 AF9B AF9E AFA0 AFA3 AFA6 AFA9 AFAB AFAD AFAF AFB1 AFB4 AFB6 AFB9
+x CFD0 AFBC AFBF AFC1 AFC4 AFC7 AFCA AFCC AFCD AFD0 AFD2 AFD5 AFDA AFDD AFDF AFE2 AFE5 AFE7 AFEA AFED AFF0
+x CFD0 AFF2 AFF5 AFF8 AFFB AFFD B000 B003 B00B B00E B013 B015 B018 B01B B01E B021 B024 B038 B03A B03D B03F
+x CFD0 B042 B044 B047 B04A B04D B050 B053 B054 B057 B059 B05C B05F B062 B065 B068 B06B B06D B070 B072 B075
+x CFD0 B078 B07B B07D B080 B083 B086 B089 B08B B08E B090 B093 B095 B097 B09A B09C B09E B0A0 B0A2 B0A4 B0A7
+x CFD0 B0AA B0AC B0AF B0B1 B0B4 B0B6 B0B9 B0BC B0BF B0C1 B0C4 B0C7 B0CA B0CC B0CE B0D0 B0D3 B0D5 B0D8 B0DC
+x CFD0 B0E5 B0E9 B0ED B0F0 B0F3 B0F6 B0F8 B0FB B0FE B101 B103 B105 B108 B10B B10D B10E B110 B113 B115 B118
+x CFD0 B11A B11C B11E B120 B122 B125 B128 B12B B12E B12F B132 B135 B137 B13A B13D B140 B142 B144 B146 B147
+x CFD0 B149 B14B B14D B14F B151 B153 B155 B156 B158 B15A B15C B15E B160 B162 B163 B165 B168 B16A B16C B16E
+x CFD0 B16F B171 B174 B176 B179 B17B B17D B180 B181 B184 B187 B189 B18B B18D B190 B191 B193 B196 B199 B19B
+x CFD0 B19E B1A0 B1A2 B1A4 B1A5 B1A6 B1A7 B1A8 B1AA B1AB B1AE B1B0 B1B2 B1B3 B1B4 B1B5 B1B8 B1BB B1BD B1C0
+x CFD0 B1C2 B1C4 B1C6 B1C8 B1CB B1CE B1D1 B1D3 B1D5 B1D8 B1DC B1DE B1E1 B1E5 B1E7 B1E9 B1EB B1ED B1EF B1F2
+x CFD0 B1F5 B1F8 B1FA B1FD B1FF B202 B204 B206 B208 B20B B20D B210 B212 B215 B217 B219 B21B B21E B221 B224
+x CFD0 B226 B229 B22B B22E B231 B233 B235 B237 B23A B23C B23E B241 B244 B246 B249 B24B B24E B250 B253 B256
+x CFD0 B259 B25C B25F B261 B264 B266 B269 B26C B26E B270 B272 B274 B276 B278 B27A B27C B27E B280 B282 B285
+x CFD0 B287 B28A B28C B28D B28F B291 B294 B296 B299 B29B B29D B29F B2A1 B2A3 B2A5 B2A7 B2A9 B2AB B2AD B2AF
+x CFD0 B2B1 B2B2 B2B4 B2B6 B2B9 B2BC B2BE B2C0 B2C2 B2C4 B2C7 B2CA B2CD B2D0 B2D2 B2D5 B2D7 B2DA B2DD B2E0
+x CFD0 B2E2 B2E5 B2E7 B2EA B2ED B2F0 B2F2 B2F5 B2F8 B2FA B2FD B300 B303 B306 B308 B30A B30C B30E B310 B312
+x CFD0 B315 B317 B31A B31C B31E B320 B323 B325 B327 B32A B32C B32F B331 B334 B336 B338 B33B B33D B33F B341
+x CFD0 B343 B346 B348 B349 B34C B34F B352 B355 B357 B35B B35E B362 B365 B368 B36A B36B B36D B36F B371 B373
+x CFD0 B375 B377 B379 B37C B37E B381 B384 B387 B389 B38A B38C B38F B391 B394 B397 B39A B39C B39D B39F B3A2
+x CFD0 B3A4 B3A7 B3AA B3AD B3AF B3B0 B3B2 B3B5 B3B7 B3BA B3BD B3C0 B3C2 B3C4 B3C7 B3C9 B3CB B3CD B3CE B3D0
+x CFD0 B3D2 B3D4 B3D6 B3D9 B3DB B3DD B3E0 B3E2 B3E5 B3E7 B3E9 B3EC B3EE B3F1 B3F4 B3F6 B3F9 B3FB B3FC B3FF
+x CFD0 B401 B404 B407 B40A B40B B40E B411 B413 B416 B419 B41C B41F B421 B424 B426 B429 B42C B42F B432 B434
+x CFD0 B437 B439 B43C B43E B440 B443 B445 B447 B449 B44B B44D B44F B452 B455 B458 B45B B45D B460 B462 B465
+x CFD0 B468 B46B B46D B46E B471 B473 B475 B477 B47A B47C B47F B481 B484 B486 B489 B48B B48E B490 B493 B495
+x CFD0 B498 B49B B49C B49F B4A2 B4A5 B4A7 B4AA B4AC B4AE B4AF B4B0 B4B1 B4B2 B4B4 B4B8 B4BB B4BE B4C0 B4C2
+x CFD0 B4C6 B4C9 B4CB B4CF B4D2 B4D6 B4D9 B4DC B4DF B4E2 B4E5 B4E8 B4EB B4EE B4F0 B4F3 B4F6 B4F8 B4FA B4FC
+x CFD0 B4FF B501 B503 B505 B507 B509 B50B B50D B50F B512 B515 B518 B51A B51D B51F B522 B525 B527 B529 B52C
+x CFD0 B52F B531 B534 B536 B539 B53B B53E B540 B543 B545 B548 B54B B54D B550 B552 B554 B556 B55A B55D B55F
+x CFD0 B563 B566 B56A B56D B571 B573 B576 B579 B57C B57E B581 B583 B585 B587 B58B B58D B590 B593 B595 B598
+x CFD0 B59A B59C B59D B59F B5A2 B5A4 B5A6 B5A9 B5AA B5AD B5AF B5B1 B5B5 B5B8 B5BA B5BE B5C1 B5C5 B5C8 B5CC
+x CFD0 B5CE B5D1 B5D4 B5D7 B5D9 B5DC B5DE B5E0 B5E2 B5E6 B5E8 B5EB B5EE B5F1 B5F3 B5F5 B5F7 B5F9 B5FC B5FF
+x CFD0 B602 B605 B607 B60A B60C B60E B610 B613 B616 B617 B618 B619 B61A B61C B61F B622 B624 B627 B62A B62D
+x CFD0 B630 B633 B635 B637 B639 B63B B63D B640 B643 B645 B647 B649 B64B B64D B64F B653 B656 B658 B65B B65D
+x CFD0 B65F B661 B663 B665 B669 B66C B673 B676 B678 B67B B67D B67F B681 B683 B686 B689 B734 B737 B73E B741
+x CFD0 B743 B745 B748 B74A B74E B750 B753 B756 B759 B75C B75F B762 B764 B767 B76A B76C B76F B772 B774 B777
+x CFD0 B77A B77D B77F B782 B785 B786 B78A B78D B78F B792 B795 B797 B79A B79C B79F B7A2 B7A4 B7A6 B7A8 B7AB
+x CFD0 B7AE B7B2 B7B5 B7B7 B7BA B7BE B7C1 B7C4 B7C7 B7CA B7CD B7CF B7D1 B7D3 B7D6 B7D9 B7DD B7DF B7E2 B7E4
+x CFD0 B7E7 B7EA B7ED B7F0 B7F3 B7F6 B7F9 B7FC B7FE B7FF B801 B803 B806 B809 B80C B80E B80F B811 B813 B816
+x CFD0 B819 B81C B81E B81F B822 B825 B828 B82B B82D B82E B831 B834 B836 B838 B839 B83D B83F B840 B843 B846
+x CFD0 B849 B84C B84E B84F B852 B853 B856 B859 B85C B85E B861 B864 B867 B869 B86C B86F B872 B875 B877 B87A
+x CFD0 B87D B880 B883 B885 B888 B88A B88D B88F B892 B894 B897 B899 B89C B89F B8A2 B8A4 B8A5 B8A7 B8AA B8AC
+x CFD0 B8AF B8B2 B8B4 B8B6 B8B7 B8BA B8BC B8BE B8C0 B8C2 B8C4 B8C7 B8CA B8CD B8CF B8D2 B8D4 B8D5 B8D7 B8D9
+x CFD0 B8DB B8DE B8E0 B8E3 B8E5 B8E8 B8EB B8ED B8F0 B8F2 B8F4 B8F8 B8FA B8FC B8FE B901 B902 B904 B908 B90A
+x CFD0 B90C B90F B910 B912 B914 B917 B919 B91C B91E B920 B923 B925 B927 B92A B92C B92E B930 B932 B935 B938
+x CFD0 B93A B93D B940 B943 B945 B948 B95D B960 B963 B965 B967 B969 B96B B96D B96F B971 B974 B978 B97A B97C
+x CFD0 B97E B980 B982 B985 B988 B98B B98D B98F B991 B993 B99B B99F B9A1 B9A3 B9A5 B9A7 B9A9 B9AB B9AE B9B2
+x CFD0 B9B4 B9B6 B9B8 B9BA B9BC B9C0 B9C2 B9C5 B9C7 B9C9 B9CB B9CE B9D0 B9D2 B9D4 B9D7 B9D9 B9DC B9DE B9E0
+x CFD0 B9E2 B9E5 B9E8 B9EB B9ED B9F0 B9F2 B9F4 B9F6 B9F9 B9FC B9FD BA00 BA03 BA05 BA07 BA09 BA0C BA0F BA11
+x CFD0 BA14 BA17 BA19 BA1B BA1D BA20 BA22 BA24 BA27 BA29 BA2C BA2F BA32 BA35 BA38 BA3B BA3D BA40 BA42 BA44
+x CFD0 BA45 BA47 BA4A BA4D BA50 BA52 BA55 BA57 BA5A BA5D BA60 BA61 BA64 BA67 BA69 BA6C BA6E BA72 BA75 BA77
+x CFD0 BA7A BA7C BA7F BA81 BA84 BA86 BA89 BA8C BA8F BA92 BA94 BA98 BA9C BA9F BAA2 BAA4 BAA6 BAA9 BAAB BAAE
+x CFD0 BAB1 BAB3 BAB6 BAB9 BABB BABD BABF BAC1 BAC4 BAC7 BAC9 BACB BACD BAD0 BAD2 BAD6 BAD9 BADC BADE BAE1
+x CFD0 BAE3 BAE7 BAE8 BAEB BAED BAEF BAF0 BAF2 BAF4 BAF5 BAF8 BAFB BAFD BAFF BB01 BB02 BB04 BB0A BB0C BB0E
+x CFD0 BB10 BB12 BB13 BB15 BB16 BB18 BB1E BB20 BB22 BB24 BB26 BB27 BB2A BB2D BB30 BB32 BB34 BB37 BB3A BB3C
+x CFD0 BB3F BB42 BB43 BB46 BB49 BB4B BB4E BB50 BB53 BB56 BB59 BB5C BB5E BB61 BB63 BB66 BB69 BB6C BB6F BB72
+x CFD0 BB75 BB79 BB7B BB7D BB80 BB82 BB83 BB86 BB89 BB8B BB8E BB90 BB91 BB93 BB96 BB99 BB9B BB9E BBA0 BBA1
+x CFD0 BBA3 BBA6 BBA9 BBAC BBAF BBB1 BBB4 BBB6 BBB9 BBBC BBBE BBC0 BBC1 BBC4 BBC7 BBCA BBCD BBCF BBD2 BBD4
+x CFD0 BBD7 BBD9 BBDB BBDC BBDF BBE2 BBE4 BBE5 BBE8 BBEB BBED BBEF BBF0 BBF3 BBF5 BBF8 BBFB BBFD BC00 BC03
+x CFD0 BC05 BC06 BC09 BC0D BC0F BC13 BC15 BC16 BC19 BC1B BC1E BC34 BC36 BC38 BC3A BC3B BC3D BC40 BC42 BC43
+x CFD0 BC45 BC48 BC49 BC4C BC4F BC52 BC54 BC56 BC59 BC5B BC5E BC61 BC62 BC64 BC6C BC6E BC70 BC72 BC75 BC78
+x CFD0 BC98 BC9B BC9E BCA0 BCA3 BCA5 BCA8 BCAB BCAC BCAE BCB1 BCB4 BCB7 BCB9 BCBC BCBE BCC0 BCC2 BCC6 BCC9
+x CFD0 BCCC BCCE BCCF BCD1 BCD2 BCD3 BCD4 BCD7 BCD9 BCDC BCDF BCE1 BCE3 BCE5 BCE7 BCE8 BCEB BCED BCF0 BCF2
+x CFD0 BCF5 BCF7 BCFA BCFC BCFF BD01 BD04 BD06 BD09 BD0B BD0F BD11 BD14 BD18 BD19 BD1B BD1E BD20 BD23 BD26
+x CFD0 BD29 BD2C BD2F BD32 BD35 BD38 BD3B BD3F BD41 BD42 BD45 BD47 BD4B BD4D BD50 BD53 BD55 BD58 BD5A BD5D
+x CFD0 BD60 BD63 BD66 BD68 BD6B BD6E BD71 BD74 BD77 BD7B BD7D BD7F BD81 BD82 BD85 BD87 BD89 BD8D BD8F BD91
+x CFD0 BD94 BD96 BD9A BD9D BD9F BDA1 BDA3 BDA5 BDA7 BDA9 BDAB BDAE BDB0 BDB3 BDB7 BDB8 BDBA BDBD BDBF BDC2
+x CFD0 BDC4 BDC8 BDCA BDCB BDCD BDD0 BDD2 BDD5 BDD7 BDDA BDDC BDDF BDE1 BDE3 BDE5 BDE7 BDE9 BDEC BDEE BDF0
+x CFD0 BDF3 BDF6 BDF9 BDFC BDFE BE01 BE04 BE06 BE09 BE0C BE0D BE0F BE11 BE14 BE17 BE1A BE1C BE1F BE21 BE24
+x CFD0 BE27 BE2A BE2C BE2F BE31 BE34 BE37 BE39 BE3B BE3D BE3F BE41 BE43 BE46 BE47 BE49 BE4B BE4D BE4F BE51
+x CFD0 BE53 BE56 BE58 BE5A BE5D BE60 BE63 BE64 BE67 BE6A BE6C BE6F BE71 BE74 BE76 BE79 BE7B BE7E BE80 BE82
+x CFD0 BE83 BE85 BE88 BE8A BE8C BE8E BE90 BE92 BE93 BE95 BE97 BE99 BE9B BE9D BE9F BEA1 BEA3 BEA4 BEA7 BEAA
+x CFD0 BEAC BEAF BEB1 BEB4 BEB6 BEB9 BEBB BEBE BEC0 BEC2 BEC3 BEC5 BEC8 BECA BECC BECE BED0 BED2 BED3 BED5
+x CFD0 BED7 BED8 BED9 BEDA BEDB BEDD BEDE BEE0 BEE3 BEE5 BEE7 BEE9 BEEB BEED BEEF BEF1 BEF4 BEF6 BEF8 BEFB
+x CFD0 BEFD BEFF BF01 BF03 BF05 BF06 BF08 BF0A BF0C BF0E BF10 BF12 BF14 BF16 BF18 BF1A BF1C BF1E BF20 BF23
+x CFD0 BF26 BF28 BF2B BF2D BF30 BF33 BF35 BF38 BF3B BF3D BF3F BF42 BF44 BF46 BF49 BF4C BF4E BF51 BF53 BF56
+x CFD0 BF57 BF59 BF5B BF5D BF5F BF60 BF62 BF64 BF65 BF68 BF6B BF6D BF70 BF72 BF75 BF78 BF7A BF7C BF7E BF7F
+x CFD0 BF80 BF82 BF84 BF86 BF88 BF8B BF8E BF90 BF93 CFD0 CFD3 CFD5 CFD7 CFD8 CFDB CFDD CFE0 CFE2 CFE4 CFE6
+x CFD0 CFE8 CFEB CFED CFF1 CFF3 CFF5 CFF7 CFF9 CFFB CFFC CFFD CFFF D001 D002 D004 D006 D008 D00A D00E D010
+x CFD0 D013 D015 D018 D019 D01D D01F D08A D08C D08F D092 D093 D096 D098 D09B D09E D0A1 D0A3 D0A4 D0A7 D0AA
+x CFD0 D0AB D0AD D0AF D0B0 D0B2 D0B6 D0B9 D0BB D0BD D0BF D0C1 D0C5 D0C6 D0C8 D0CC D0CD D0D0 D0D4 D0D5 D0D8
+x CFD0 D0DC D0DE D0DF D0E1 D0E2 D0E4 E000 E003 E006 E008 E00C E00E E011 E013 E015 E018 E01A E01D E01F E021
+x CFD0 E02D E030 E033 E036 E039 E03C E03E E040 E042 E045 E047 E049 E04A E04D E04F E051 E053 E055 E068 E06A
+x CFD0 E06C E06F E070 E073 E076 E079 E07B E07E E080 E084 E086 E089 E08C E08D E08E E08F E090 E092 E094 E096
+x CFD0 E097 E099 E09A E09D E09E E0A1 E0A3 E0A7 E0AB E0AF E0B3 E0B5 E0B6 E0B8 E0BB E0BD E0BF E0C1 E0C3 E0C5
+x CFD0 E0C7 E0C8 E0CA E0CB E0CE E0CF E0D2 E0D4 E0D8 E0DC E0E0 E0E4 E0E6 E0E7 E0E9 E0EA E0EC E0EE E0EF E0F2
+x CFD0 E0F4 E0F8 E0FC E0FE E0FF E101 E104 E107 E10A E10D E110 E114 E117 E11A E11C E11E E11F E123 E125 E128
+x CFD0 E12A E12E E131 E135 E137 E139 E13B E13F E142 E144 E146 E14A E14D E14F E152 E154 E158 E15B E15D E160
+x CFD0 E163 E165 E168 E16B E16D E170 E172 E175 E178 E179 E17B E17C E17E E180 E182 E185 E186 E187 E189 E18A
+x CFD0 E18E E191 E194 E196 E198 E19B E19D E19F E1A0 E1A2 E1A4 E1A6 E1A8 E1AB E1AD E1B1 E1B4 E1B5 E1B7 E1B9
+x CFD0 E1BA E1BC E1C0 E1C4 E1C6 E1C7 E1C9 E1CD E1CF E1D1 E1D2 E1D5 E1D8 E1DA E1DC E1DF E1E1 E1E3 E1E4 E1E6
+x CFD0 E1E8 E1EA E1EC E1EF E1F0 E1F2 E1F4 E1F5 E1F7 E1FB E1FF E201 E203 E205 E207 E20A E20C E20E E210 E212
+x CFD0 E213 E215 E217 E219 E21B E21E E21F E221 E223 E224 E226 E22A E22C E22E E231 E233 E235 E237 E239 E23B
+x CFD0 E23E E240 E243 E245 E247 E249 E24C E24E E250 E252 E254 E256 E257 E259 E25C E25F E261 E263 E265 E267
+x CFD0 E26B E26F E272 E275 E277 E278 E27B E27D E27F E281 E283 E28D E28F E291 E292 E294 E298 E299 E29C E29E
+x CFD0 E2A0 E2A2 E2A4 E2A6 E2AA E2AD E2AE E2B0 E2B4 E2B6 E2B8 E2BA E2BC E2BF E2C0 E2C2 E2C4 E2C6 E2C8 E2C9
+x CFD0 E2CB E2CD E2D0 E2D2 E2D4 E2D6 E2D8 E2DA E2DE E2E0 E2E4 E2E6 E2E8 E2EA E2EC E2EE E2F2 E2F4 E2F8 E2FA
+x CFD0 E2FC E2FE E300 E302 E304 E306 E308 E309 E30B E30D E310 E312 E315 E318 E320 E323 E326 E327 E329 E32B
+x CFD0 E32C E32E E330 E331 E332 E335 E337 E339 E33B E33D E33F E341 E342 E344 E35C E35D E35F E360 E362 E363
+x CFD0 E365 E367 E369 E36B E36D E36F E371 E373 E375 E377 E379 E37B E37D E37F E380 E382 E383 E385 E388 E38B
+x CFD0 E38E E390 E393 E396 E399 E39B E39E E3A1 E3A4 E3A6 E3AA E3AD E3B0 E3B2 E3B5 E3B8 E3BA E3BE E3C1 E3C4
+x CFD0 E3C6 E3C9 E3CC E3CE E3D2 E3D5 E3D8 E3DA E3DD E3E0 E3E2 E3E6 E3E9 E3EC E3EE E3F1 E3F4 E3F6 E3FA E3FD
+x CFD0 E400 E402 E403 E405 E406 E407 E408 E409 E40B E40D E40F E413 E415 E417 E41A E41C E41F E421 E423 E425
+x CFD0 E427 E429 E42D E430 E434 E436 E437 E438 E439 E43A E43C E43E E442 E445 E447 E449 E44B E44D E451 E454
+x CFD0 E456 E458 E45A E45E E461 E463 E465 E467 E469 E46D E470 E472 E473 E474 E475 E476 E478 E47C E47F E481
+x CFD0 E484 E486 E487 E488 E489 E48A E48C E48F E491 E493 E495 E499 E49C E49E E4A0 E4A4 E4A7 E4A9 E4AB E4AF
+x CFD0 E4B2 E4B4 E4B6 E4BA F234 F237 F23A F241 F243 F247 F24A F24D F257 F25A F25E F262 F263 F266 F268 F26B
+x CFD0 F26D F270 F272 F275 F277 F279 F27C F27E F280 F281 F283 F285 F287 F288 F28A F28C F28E F28F F291 F294
+x CFD0 F296 F298 F29A F2F5 F2F7 F2F9 F2FC F2FF F301 F303 F305 F307 F35B F35E F361 F363 F366 F368 F369 F36C
+x CFD0 F36E F370 F373 F375 F383 F386 F389 F38C F38F F392 F395 F397 F39A F39D F3A0 F3A3 F3A6 F3A9 F3AA F3AD
+x CFD0 F3AF F3B2 F3B4 F3B5 F3B7 F3B9 F3BB F3BC F3BE F3C1 F3C3 F3C5 F3C7 F3C9 F3CA F3CC F3CE F3D0 F3D2 F3D4
+x CFD0 F3D6 F3D7 F3D9 F3DD F3E0 F3EB F3ED F3F0 F3F2 F3F5 F3F7 F3F9 F3FB F3FE F400 F403 F405 F408 F40A F40D
+x CFD0 F40F F419 F41C F41D F41E F41F F420 F422 F426 F429 F42B F42F F43C F43E F440 F44A F44C F44D F44E F44F
+x CFD0 F450 F452 F456 F458 F45A F45E F4C7 F4CA F4CD F4D0 F4D3 F4D6 F4D8 F4DB F4DE F4DF F4E2 F4E5 F4E8 F4EB
+x CFD0 F4EE F4F1 F4F2 F4F5 F4F8 F4FB F4FE F501 F503 FEAA FEAC FEAE FEB0 FEB2 FEB3 FEB5 FEB8

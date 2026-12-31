@@ -4,6 +4,8 @@
 
 **สถานะ** ทำครบ D086–D092 และล็อกผลอ้างอิงของ Defold จาก `4da07e3` แล้ว ดู[ผลเปรียบเทียบและรายการ Replay](#d092-results) และ [handoff](../handoff.md)
 
+> **ตั้งแต่ D105** เกมจริงไม่มีหน้า Top 5 และ PUSH START จบเดโมแล้วกลับ Title และกด Door หรือ Start แล้วเข้าหน้าใส่ชื่อหรือ[แผนที่](world-map-plan.md) ลำดับด้านล่างเหลือใช้ใน `GameSession` สำหรับเทส
+
 ## สิ่งที่คนดูจะเห็น
 
 **Title → Starring → How to Play → เดโมหนึ่งด่าน → Top 5 → Title**

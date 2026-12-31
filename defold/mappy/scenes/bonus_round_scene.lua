@@ -151,15 +151,17 @@ function BonusRoundScene:start_bonus(round_number, score_1up, high_score, reserv
 	self.tally_music_started_ = false
 	self.end_pause_sec_ = kEndPauseSec
 	self.total_bonus_pts_ = 0
-	self.perfect_gives_coin_, self.coin_won_ = false, false
+	self.single_round_, self.perfect_gives_coin_, self.coin_won_ = false, false, false
 	self.pending_sfx_ = {}
 	self.next_step_sfx_ = { "bgm_bonus_intro" } -- the tune starts the step after the card is drawn
 	self.pending_rumble_ = {}
 	self:setup_course()
 end
 
--- After start_bonus, on the round map: whether a perfect game gives a gold coin.
-function BonusRoundScene:offer_coin(perfect_gives_coin) self.perfect_gives_coin_ = perfect_gives_coin end
+-- After start_bonus, on the round map: no next round follows, and a perfect game may give a gold coin.
+function BonusRoundScene:play_single(perfect_gives_coin)
+	self.single_round_, self.perfect_gives_coin_ = true, perfect_gives_coin
+end
 
 -- True once, in the step that gives the coin.
 function BonusRoundScene:take_coin()

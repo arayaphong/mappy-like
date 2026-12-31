@@ -175,7 +175,7 @@ function PlayScene:start_single_round(round, how)
 	self.blink_base_sec_ = 0.0
 	if is_bonus_round(round) then
 		self.bonus_scene_:start_bonus(round, 0, high_score, reserve_lives, no_lives_left)
-		self.bonus_scene_:offer_coin(how.perfect_gives_coin)
+		self.bonus_scene_:play_single(how.perfect_gives_coin)
 	elseif not how.with_story then
 		-- The ROUND card, as after a bonus round.
 		self.story_entry_ = false

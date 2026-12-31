@@ -94,6 +94,12 @@ function M.put_stage_text(dst, col, row, color, text)
 	dst[#dst + 1] = dc.text_cmd(text, (col + constants.kStageTextOffsetCells) / kGridCols, row / kGridRows, color, dst)
 end
 
+-- "PLAYER 1  READY!", or the name of the player at the same middle.
+function M.put_ready_text(out, layer, col, row)
+	local name = out.player_name
+	M.put_stage_text(layer, name and col + 3 or col, row, colors.kGreen, name and name .. " READY!" or "PLAYER 1  READY!")
+end
+
 local function hud_image(out, image, x)
 	local cmd = dc.image_cmd(out)
 	cmd.image = image

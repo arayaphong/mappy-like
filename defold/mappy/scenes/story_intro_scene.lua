@@ -57,12 +57,14 @@ function StoryIntroScene:advance(dt_sec)
 	return 0.0
 end
 
+function StoryIntroScene:set_reserve_lives(lives) self.reserve_lives_ = lives end
+
 function StoryIntroScene:collect_draw_commands(out)
 	dc.clear(out)
 	local hud = hud_lib.hud_state()
 	hud.high_score = self.high_score_
 	hud.show_lives = true
-	hud.reserve_lives = 2
+	hud.reserve_lives = self.reserve_lives_ or 2
 	hud.round_number = 1
 	hud_lib.emit_hud(out, hud)
 
@@ -79,7 +81,7 @@ function StoryIntroScene:collect_draw_commands(out)
 	out.bg_images[#out.bg_images + 1] = strip
 
 	hud_lib.put_stage_text(out.bg_texts, 4, 13, c.kYellow, "NOW ON TO THE STORY")
-	hud_lib.put_stage_text(out.bg_texts, 6, 17, c.kGreen, "PLAYER 1  READY!")
+	hud_lib.put_ready_text(out, out.bg_texts, 6, 17)
 
 	if step >= 3 then
 		local walk_sec = self.elapsed_sec_ - kWalkStartSec

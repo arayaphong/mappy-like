@@ -107,6 +107,7 @@ local function start_round(self)
 	-- The story and the walk into the first mansion belong to a player who is new here.
 	if self.round_ == 1 and self.progress_:cleared() == 0 then
 		self.story_intro_scene_:set_high_score(self.progress_:best_score(self.round_))
+		self.story_intro_scene_:set_reserve_lives(self.progress_:start_lives())
 		self.story_intro_scene_:reset()
 		self.mode_ = "story_intro"
 	else

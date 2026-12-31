@@ -2013,3 +2013,23 @@ divergences:
       - ending-makers-900
       - title-no-credit-200
     test: tests/defold_world_map_check.lua
+  - id: D109
+    date: 2026-12-31
+    title: ใช้ชื่อผู้เล่นแทน PLAYER 1 และเลขด่านไม่เปลี่ยนตอนจบด่านโบนัส
+    why: >-
+      เจ้าของงานให้แสดงชื่อที่ใส่ไว้ จึงขึ้น (ชื่อ) READY! และ (ชื่อ) GAME OVER กลางที่เดิม
+      จบด่านโบนัสแล้วกลับแผนที่ ไม่มีด่านถัดไปต่อทันที ไอคอนมุมล่างจึงคงเลขด่านที่เล่น
+      GameSession ยังเป็น PLAYER 1 และเปลี่ยนเลขด่านตามเดิม
+    files:
+      - defold/mappy/app/map_session.lua
+      - defold/mappy/core/hud.lua
+      - defold/mappy/scenes/bonus_round_scene.lua
+      - defold/mappy/scenes/bonus/hud.lua
+      - defold/mappy/scenes/play/view.lua
+      - defold/mappy/scenes/story_intro_scene.lua
+    still:
+      - name-story-160
+      - name-ready-660
+      - name-over-660
+      - bottom-line-280
+    test: tests/defold_world_map_check.lua

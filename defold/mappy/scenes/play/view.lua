@@ -75,7 +75,7 @@ function M.collect_draw_commands(self, out)
 		local round_text = "ROUND " .. tostring(w:hud().round_number)
 		if self.ready_from_ == "caught_and_death" then
 			if self.phase_sec_ + kTimeEpsilon >= kReadyBlankSec then
-				hud_lib.put_stage_text(out.fg_texts, 7, 13, c.kGreen, "PLAYER 1  READY!")
+				hud_lib.put_ready_text(out, out.fg_texts, 7, 13)
 			end
 			if self.phase_sec_ + kTimeEpsilon >= kReadyOnlySec then
 				hud_lib.put_stage_text(out.fg_texts, 11, 17, c.kCream, round_text)
@@ -105,7 +105,10 @@ function M.collect_draw_commands(self, out)
 			return
 		end
 		local shift = (g >= kGameOverViewStep) and 0.0 or -kGameOverViewShiftPx
-		out.fg_texts[#out.fg_texts + 1] = dc.text_cmd("PLAYER 1", (kGameOverTextX + shift) / kRefW, 16.0 / kGridRows, c.kGreen)
+		local name = out.player_name
+		-- Three letters stand over the middle of GAME OVER.
+		local name_x = kGameOverTextX + (name and 24.0 or 0.0)
+		out.fg_texts[#out.fg_texts + 1] = dc.text_cmd(name or "PLAYER 1", (name_x + shift) / kRefW, 16.0 / kGridRows, c.kGreen)
 		out.fg_texts[#out.fg_texts + 1] = dc.text_cmd("GAME OVER", (kGameOverTextX + shift) / kRefW, 18.0 / kGridRows, c.kGreen)
 		if g < kGameOverViewStep then
 			return

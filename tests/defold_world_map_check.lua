@@ -512,6 +512,83 @@ local function check_ending()
 	assert(not seen_ending)
 end
 
+-- The pictures of the bottom line do not lie on each other, and the round is the one played.
+local function check_bottom_line(s, round, lives)
+	local found, list = texts(s)
+	assert(not found["PLAYER 1  READY!"] and not found["PLAYER 1"])
+	local worth, right, left = 0, 0, 224
+	local kWorth = { ["ui/round_rose"] = 1, ["ui/round_five"] = 5, ["ui/round_ten"] = 10 }
+	for _, cmd in ipairs(list.hud_images) do
+		local x = cmd.rel_x * 224
+		if cmd.image == "ui/life_badge" then
+			right = math.max(right, x + 16)
+		else
+			worth, left = worth + kWorth[cmd.image], math.min(left, x)
+		end
+	end
+	assert(worth == round, worth .. " shown in round " .. round)
+	assert(right == lives * 16 and right <= left)
+end
+
+-- A new player goes from the name to the end, one round after another.
+local function check_whole_game()
+	local s, saves = new()
+	push(s)
+	for _ = 1, 4 do step(s, 10) push(s) end
+	until_map(s)
+	local ready, over = false, false
+	for round = 1, 16 do
+		step(s, 200)
+		local progress = s:progress()
+		assert(s:map_scene():round() == round and progress:cleared() == round - 1 and progress:last_open() == round)
+		-- The way on is shut: walking tries each direction.
+		step(s, 60, round % 8 < 4 and 1 or -1)
+		assert(s:map_scene():round() <= round)
+		step(s, 1)
+		while s:map_scene():round() < round or s:map_scene():is_walking() do step(s, 1, round % 8 < 4 and 1 or -1) end
+		local lives = progress:start_lives()
+		if round % 4 ~= 3 then
+			-- Lose all lives first: the same round again, with all lives and no points.
+			local ps = start_round(s)
+			until_phase(s, "active_play")
+			check_bottom_line(s, round, lives)
+			ps:begin_caught()
+			until_phase(s, "respawn_ready")
+			step(s, 5)
+			ready = ready or texts(s)["AAA READY!"]
+			until_phase(s, "active_play")
+			ps:world():hud().reserve_lives = 0
+			ps:begin_caught()
+			until_phase(s, "game_over")
+			step(s, 5)
+			local found = texts(s)
+			over = over or found.AAA and found["GAME OVER"]
+			until_map(s)
+			assert(s:map_scene():round() == round and progress:cleared() == round - 1)
+			ps = start_round(s)
+			until_phase(s, "active_play")
+			local hud = ps:world():hud()
+			assert(hud.score_1up == 0 and hud.reserve_lives == lives and hud.round_number == round)
+			ps:world():award_points(7000)
+			ps:begin_round_clear()
+		else
+			start_round(s)
+		end
+		for _ = 1, 6000 do
+			if not s:in_play_mode() then break end
+			-- Up to the last picture the number stays, also on the card of the bonus round.
+			check_bottom_line(s, round, lives)
+			step(s)
+		end
+		assert(s:mode_name() == (round == 16 and "ending" or "world_map"))
+		assert(progress:cleared() == round and saves.data.cleared == round)
+	end
+	assert(ready and over)
+	until_map(s)
+	-- 12 rounds of 7000, and what the bonus rounds give when nobody steers.
+	assert(s:progress():all_cleared() and s:progress():total_score() >= 84000 and s:progress():start_lives() >= 4)
+end
+
 local function check_attract()
 	local s = new(player(3))
 	local seen = {}
@@ -535,5 +612,6 @@ check_scores()
 check_lives()
 check_coins()
 check_ending()
+check_whole_game()
 check_attract()
-print("ok: name, round map, single rounds, best scores, starting lives, gold coins, saved progress, menu and ending")
+print("ok: name, round map, single rounds, best scores, starting lives, gold coins, saved progress, menu, ending and all sixteen rounds")

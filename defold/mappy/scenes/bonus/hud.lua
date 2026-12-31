@@ -62,7 +62,7 @@ end
 function M.emit_hud(self, out)
 	local hud = hud_lib.copy_hud_state(self.hud_)
 	hud.show_1up_label = self:label_1up_visible()
-	if self.phase_ == "bonus_tally" and self:tally_step() >= kTallyNextRoundStep then
+	if self.phase_ == "bonus_tally" and self:tally_step() >= kTallyNextRoundStep and not self.single_round_ then
 		hud.round_number = min(self.course_round_ + 1, 99)
 	end
 	hud_lib.emit_hud(out, hud)

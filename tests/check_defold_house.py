@@ -107,6 +107,23 @@ def check_scores(sheets, layout, atlas):
     print("ok: SVG023–025 in the atlas, 56 distinct nonempty score frames, 66 ms per colour")
 
 
+def check_world_map(sheets, layout, atlas):
+    # Each house has a locked, an open and a lit picture. All parts must reach their cells.
+    parts = {key: Image.open(io.BytesIO(base64.b64decode(sheets.pop(key)))).convert("RGBA")
+             for key in [k for k in sheets if k.startswith("map/")]}
+    assert len(parts) == 8
+    for key, sheet in parts.items():
+        check_atlas_image(layout, atlas, key, sheet)
+    for key, w, h, count in (("map/houses", 36, 32, 33), ("map/castle", 66, 50, 3), ("map/balloons", 32, 28, 2),
+                             ("map/marks", 22, 12, 5), ("map/road", 8, 8, 6)):
+        sheet = parts[key]
+        cells = [sheet.crop(texels(x, y, x + w, y + h)) for y in range(0, sheet.height // 4, h)
+                 for x in range(0, sheet.width // 4, w)]
+        assert len(cells) == count and len({c.tobytes() for c in cells}) == count, key
+        assert all(c.getbbox() for c in cells), key
+    print("ok: eight map sheets, every house locked, open and lit")
+
+
 def check_motion(layout, atlas):
     # Check the entire packed sheet, including the partial last row of the wave.
     for name, (sheet, count, period) in motion_svg.render().items():
@@ -175,6 +192,7 @@ def main():
     check_scores(sheets, layout, atlas)
     check_hud(sheets, layout, atlas)
     check_signs(sheets, layout, atlas)
+    check_world_map(sheets, layout, atlas)
     assert len(sheets) == 23 and set(sheets) == set(re.findall(r'\["house/([^"]+)"\]', layout))
     check_motion(layout, atlas)
     assert neon.size == (1344, 432)

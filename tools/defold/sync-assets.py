@@ -60,6 +60,8 @@ SVG_SIZES = {
     "ui/life_badge": (16, 16),
     "ui/round_rose": (8, 16), "ui/round_five": (16, 16), "ui/round_ten": (16, 16),
     "ui/music_note": (16, 16), "ui/game_over": (32, 16), "ui/hurry": (96, 16),
+    "map/houses": (396, 96), "map/castle": (198, 50), "map/balloons": (64, 28), "map/marks": (110, 12),
+    "map/road": (48, 8), "map/scenery": (36, 24), "map/badge": (12, 12), "map/panel": (224, 36),
 }
 for tone in ("red", "blue", "green"):
     for style in ("attic", "bell", "twin"):

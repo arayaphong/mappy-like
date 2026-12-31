@@ -19,6 +19,25 @@
 
 ## บันทึก
 
+### 2026-12-31: ปิดงานปรับปรุงกราฟิกตัวละคร (D102–D104)
+
+**สาขาและ commit ล่าสุด** `main`, `development` และ `claude/sweet-cannon-eg1kug` อยู่ที่ `66c6e44` ก่อนลงบันทึกนี้
+
+**ทำอะไรไป** เจ้าของสั่ง fast-forward `development` แล้วรวมเข้า `main` ทั้งสองครั้งเป็น fast-forward 19 commit จาก `0242c01` จากนั้นสั่งปิดงานกราฟิกและใส่แท็กที่ `main` สร้างแท็กแบบมีคำอธิบายชื่อ `graphics-final` ที่ `66c6e44` ในเครื่องนี้แล้ว
+
+**ตรวจแล้ว** `git ls-remote` ยืนยันว่า `main` และ `development` บน GitHub อยู่ที่ `66c6e44` โค้ดชุดนี้ผ่านทุกคำสั่งของ `make test-defold` ในรายการก่อนหน้า
+
+**ยังไม่เสร็จ / ยังไม่ได้ตรวจ**
+- แท็ก `graphics-final` ยังไม่ขึ้น GitHub การ push แท็กจาก session นี้ถูกปฏิเสธด้วย HTTP 403 ทั้งที่ push สาขาได้
+- ยังไม่ได้ลองบนโทรศัพท์จริง และยังไม่ได้บิลด์ APK ของเวอร์ชันนี้
+- บันทึกนี้อยู่บนสาขางานเท่านั้น ยังไม่ได้เข้า `main`
+
+**ข้อควรรู้** `git push` แท็กครั้งแรกตอบ "Everything up-to-date" ทั้งที่ไม่สำเร็จ ให้ยืนยันด้วย `git ls-remote --tags origin` เสมอ
+
+**งานถัดไป** push แท็กจากเครื่องของเจ้าของ: `git fetch origin && git tag -a graphics-final 66c6e44 -m "..." && git push origin graphics-final`
+
+— ลายเซ็น Claude ผ่าน Claude Code บนเว็บ, 2026-12-31, https://claude.ai/code/session_01LBrBzkvtKxfHuP7BEJzY6t
+
 ### 2026-12-31: ใช้โกโร่เท้า B ก้าวกว้างในเกม (แก้ D104)
 
 **สาขาและ commit ล่าสุด** `claude/sweet-cannon-eg1kug` อยู่ที่ `702724d` ก่อนลงบันทึกนี้

@@ -5,7 +5,27 @@ import {setGaze} from './model.mjs'
 
 const {PI,sin,cos,max}=Math, turn=2*PI
 const names=['G01 Sit','G02 Walk','G03 Float','G04 Leap','G05 Door hit','G06 Surprise']
-const walkCycles=5
+export const walkCycles=3
+// Beats of the six-beat step when each foot leaves the floor and lands.
+// All fall on exported keys, .075 beat apart, so no key pair blurs a landing.
+export const stepBeats={lead:[0,2.625],trail:[2.925,5.55]}
+// Angle of the sole while a foot rests on its heel: 0 is flat on the floor,
+// PI/2 faces the viewer.
+export const heelTilt=.9
+const plantedSize=1.15, raisedSize=1.5
+
+// Height of a foot's pivot above its lowest vertex when the sole turns up
+// from the floor by the given angle.
+function heelHeight(mesh) {
+  const {position,skinIndex}=mesh.geometry.attributes
+  const bones=mesh.skeleton.bones, foot=mesh.getObjectByName('Foot1')
+  mesh.updateMatrixWorld(true)
+  const pivot=foot.getWorldPosition(vec()), index=bones.indexOf(foot)
+  const outline=[]
+  for(let j=0;j<position.count;j++)
+    if(skinIndex.getX(j)===index) outline.push([pivot.y-position.getY(j),position.getZ(j)-pivot.z])
+  return angle=>outline.reduce((h,[y,z])=>max(h,y*sin(angle)+z*cos(angle)),0)
+}
 
 // Solve in body space. The foot and mitten keep their shape as a limb
 // reaches towards its target. A paw holding the sign shares its pivot.
@@ -19,7 +39,7 @@ function reach(start,end,side,x,y,z,length) {
 // The six beats are close, reach, plant, lift, draw in and settle.
 // Each foot lands one stride further left in world space. In the centered
 // preview the ground moves right one pixel per tick, even during a plant.
-function sidestep(b,t,n) {
+function sidestep(b,t,n,heel) {
   const stride=n/walkCycles
   const phase=(t/n*walkCycles)%1
   const beat=phase*6
@@ -37,24 +57,24 @@ function sidestep(b,t,n) {
 
   let balance=0
   for(const s of [-1,1]){
-    // Leave a moment with both soles flat at the open and closed stances.
-    const u=Math.min(1,max(0,s<0 ? beat/2.5 : (beat-3)/2.75))
-    // Reach out early, then linger on the other side before drawing in.
-    const skew=s*u*(1-u)
-    const v=u-.75*skew
-    const advance=v*v*(3-2*v)
-    const lift=sin(PI*(u+.27*skew))**2
-    const reachX=1.77+s*(stride*(phase-advance)-body.position.x)
-    // Roll the sole towards the viewer while the foot is out at the side.
-    // Reverse this timing on the lead foot so neither sole opens under the belly.
-    const swing=s<0 ? 1-u : u
-    const edge=Math.max(0,Math.min(1,swing/.19,(.85-swing)/.28))
+    // Leave a moment with both feet planted at the open and closed stances.
+    const [from,to]=s<0 ? stepBeats.lead : stepBeats.trail
+    const u=Math.min(1,max(0,(beat-from)/(to-from)))
+    const advance=u*u*(3-2*u)
+    const lift=sin(PI*u)**2
+    const reachX=1.56+s*(stride*(phase-advance)+.28-body.position.x)
+    // Turn the sole to the viewer for most of the swing. The foot swells as
+    // it comes up and shrinks again before the heel lands wide.
+    const edge=Math.min(1,u/.22,(1-u)/.22)
     const open=edge*edge*(3-2*edge)
+    const angle=heelTilt+(PI/2-heelTilt)*open
+    const size=plantedSize+(raisedSize-plantedSize)*lift
     const foot=b['Foot'+s]
-    const height=1.09+.85*lift+1.15*open
+    const height=size*heel(angle)+lift
     reach(b['Leg'+s],foot,s,reachX,height-rise,2,2.23)
-    foot.rotation.z=-s*.36*open
-    foot.rotateX(PI/2*(1-open))
+    foot.scale.setScalar(size)
+    foot.rotation.z=-s*.30*lift
+    foot.rotateX(PI/2-angle)
     balance+=s*lift
     b['Ear'+s].rotation.z=-.030*weight
   }
@@ -70,7 +90,7 @@ function sidestep(b,t,n) {
   }
 }
 
-function pose(b,id,t,n) {
+function pose(b,id,t,n,heel) {
   const sit=id===0, walk=id===1, air=id===2, leap=id===3, hit=id===4, sign=id===5
   const cycle=turn*t/n, beat=turn*t/8
   const stride=cos(beat), sway=sin(beat)
@@ -78,7 +98,7 @@ function pose(b,id,t,n) {
   const body=b.Body
   setGaze(b,walk)
   if (!sign) b.Sign.scale.setScalar(.00001)
-  if (walk) return sidestep(b,t,n)
+  if (walk) return sidestep(b,t,n,heel)
   if (sit || sign) {
     body.position.y=3.84
     b.Head.position.y+=.095*breath
@@ -158,8 +178,10 @@ function pose(b,id,t,n) {
 
 export function clips(mesh,sequences,stepMs) {
   const ticks=goroSteps(sequences)
-  const samples=[48,48*walkCycles,32,42,80,40]
+  const heel=heelHeight(mesh)
+  // Ten keys per tick for the walk: Defold imports each one at 30 Hz.
+  const samples=[48,10*ticks[1],32,42,80,40]
   return bakeClips(mesh,stepMs,names.map((name,i)=>({
     name,ticks:ticks[i],samples:samples[i],recovery:i===4?sequences[i]:null
-  })),pose,{startPosed:true})
+  })),(b,id,t,n)=>pose(b,id,t,n,heel),{startPosed:true})
 }

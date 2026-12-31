@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs'
 import {loadRig} from '../../assets/models/shared/rig.mjs'
 import {vec} from '../../assets/models/shared/sculpture.mjs'
 import {goroSteps} from '../../assets/models/goro/timing.mjs'
+import {walkCycles,stepBeats,heelTilt} from '../../assets/models/goro/motion.mjs'
 
 const defold=process.argv.includes('--defold')
 const file=defold ? 'defold/generated/goro.glb' : 'build/web-preview/goro/goro.glb'
@@ -20,11 +21,12 @@ const bone=name=>scene.getObjectByName(name)
 
 // Use the heavier influence at the blended rings. The final cap has
 // all its weight in the second slot of the skin.
-const tail=[],rightPaw=[]
+const tail=[],rightPaw=[],soles={'-1':[],1:[]}
 for(let j=0;j<position.count;j++){
   const index=skinWeight.getX(j)>=.5 ? skinIndex.getX(j) : skinIndex.getY(j)
   const name=mesh.skeleton.bones[index].name
   if(name==='Hand1') rightPaw.push(j)
+  if(name.startsWith('Foot')) soles[name.slice(4)].push(j)
   if(name==='Tail' || name==='Curl' || name==='Tip'){
     assert(color.getX(j)>.5 && color.getY(j)<.04 && color.getZ(j)<.04,'Goro red tail')
     tail.push(j)
@@ -35,12 +37,14 @@ const tipY=Math.max(...tail.map(j=>position.getY(j)))
 const cap=tail.filter(j=>position.getY(j)>tipY-.2).map(j=>position.getX(j))
 assert(Math.max(...cap)-Math.min(...cap)>1.2,'Goro rounded tail tip')
 
-// The GLB takes five quick shuffles while the reference sprite takes three.
+// Goro plants his heels with the soles turned up to the viewer, and takes as
+// many steps as the reference sprite.
 // Sample each cycle independently of the sprite cells, including the wrap.
 function checkSidestep(action, ticks){
   const pos=name=>bone(name).getWorldPosition(vec())
   const planted=new Map()
-  const cycles=5, samples=192
+  const cycles=walkCycles, samples=192
+  const worldY=j=>mesh.getVertexPosition(j,point).applyMatrix4(mesh.matrixWorld).y
   const openSince=new Map()
   for(let i=0;i<=cycles*samples;i++){
     const t=ticks*i/(cycles*samples)
@@ -54,24 +58,24 @@ function checkSidestep(action, ticks){
     assert(Math.abs(delta)<1.6,'G02 balance too wide at '+t)
     if(beat===0 || beat===2.75 || beat===5.75)
       assert(Math.abs(delta)<eps,'G02 level paws at '+t)
-    if(beat===1.5 || beat===4)
+    if(beat===1.25 || beat===4.25)
       assert(Math.abs(delta)>1,'G02 missing balance at '+t)
     if(i<samples && i%4===0){
-      const worldY=j=>mesh.getVertexPosition(j,point).applyMatrix4(mesh.matrixWorld).y
       assert(Math.min(...rightPaw.map(worldY))>Math.max(...tail.map(worldY))+.1,
         'G02 paw touches tail at '+t)
     }
-    assert(width>3 && width<8.5,'G02 stride width at '+t)
+    assert(width>2.7 && width<11.4,'G02 stride width at '+t)
     for(const name of ['Body','Head'])
       assert(bone(name).getWorldDirection(vec()).z>1-eps,'G02 facing at '+t)
-    if(beat===0 || beat===5.75) assert(width<3.6,'G02 closed stance at '+t)
-    if(beat===2.75) assert(width>7,'G02 open stance at '+t)
+    if(beat===0 || beat===5.75) assert(width<3.9,'G02 closed stance at '+t)
+    if(beat===2.75) assert(width>10.9,'G02 open stance at '+t)
     for(const [side,foot] of [[-1,left],[1,right]]){
       const hand=bone('Hand'+side)
       const spread=side*(hand.getWorldPosition(vec()).x-body.position.x)
       assert(spread>5.8 && spread<6.6,'G02 arm reach at '+t)
       assert(hand.getWorldDirection(vec()).z<-.95,'G02 palm facing at '+t)
-      const raised=side<0 ? beat>0 && beat<2.5 : beat>3 && beat<5.75
+      const [from,to]=side<0 ? stepBeats.lead : stepBeats.trail
+      const raised=beat>from+eps && beat<to-eps
       const sole=bone('Foot'+side).getWorldDirection(vec())
       // The pad normal is local +Z. Require an uninterrupted front view
       // for at least one 60 Hz display interval, not just at the peak.
@@ -83,18 +87,21 @@ function checkSidestep(action, ticks){
         openSince.delete(side)
       }
       assert(Math.abs(foot.z-2)<eps,'G02 stepped in depth at '+t)
-      assert.equal(foot.y>1.09+eps,raised,'G02 foot lift at '+t)
+      const bottom=soles[side].reduce((y,j)=>Math.min(y,worldY(j)),Infinity)
+      if(raised) assert(bottom>-eps,'G02 foot below the floor at '+t)
+      else assert(Math.abs(bottom)<eps,'G02 heel off the floor at '+t)
       if(raised){
         assert(pos('Hand'+side).y>pos('Hand'+(-side)).y,'G02 hand at '+t)
-        assert(side*body.position.x<0,'G02 weight transfer at '+t)
-        if(beat===1.5 || beat===4){
-          assert(side*(foot.x-body.position.x)>4.35,'G02 foot beside belly at '+t)
+        // The trailing foot lifts just before the weight crosses the middle.
+        assert(side*body.position.x<.03,'G02 weight transfer at '+t)
+        if(beat===1.25 || beat===4.25){
+          assert(bottom>.9,'G02 low step at '+t)
+          assert(side*(foot.x-body.position.x)>3.4,'G02 foot beside belly at '+t)
           assert(sole.z>1-eps,'G02 pads not facing viewer at '+t)
         }
-        if(beat===5) assert(width<5.5 && sole.z>.2 && sole.z<.65,'G02 draw in at '+t)
         planted.delete(side)
       } else {
-        assert(sole.y< -1+eps,'G02 sole off floor at '+t)
+        assert(Math.abs(sole.z-Math.sin(heelTilt))<eps,'G02 sole angle at '+t)
         // Round one moves the centered actor one pixel left per tick.
         const x=foot.x-t
         if(planted.has(side)) assert(Math.abs(planted.get(side)-x)<eps,'G02 sliding at '+t)

@@ -5,10 +5,10 @@ import {setGaze} from './model.mjs'
 
 const {PI,sin,cos,max}=Math, turn=2*PI
 const names=['G01 Sit','G02 Walk','G03 Float','G04 Leap','G05 Door hit','G06 Surprise']
-const walkCycles=5
-// The feet are bigger in the walk alone, most of all at the top of a step.
-export const plantedSize=1.15
-const raisedSize=1.5
+// Four steps put the outer edges of his feet under his paws at full spread.
+export const walkCycles=4
+// The feet are bigger in the walk alone.
+export const walkFootSize=1.2
 
 // Height of a foot's pivot above its lowest vertex when the sole turns up
 // from the floor by the given angle.
@@ -54,13 +54,14 @@ function sidestep(b,t,n,heel) {
   let balance=0
   for(const s of [-1,1]){
     // Leave a moment with both soles flat at the open and closed stances.
-    const u=Math.min(1,max(0,s<0 ? beat/2.5 : (beat-3)/2.75))
+    // Every take-off and landing falls on an exported key, .1 beat apart.
+    const u=Math.min(1,max(0,s<0 ? beat/2.5 : (beat-3)/2.7))
     // Reach out early, then linger on the other side before drawing in.
     const skew=s*u*(1-u)
-    const v=u-.75*skew
+    const v=u-.68*skew
     const advance=v*v*(3-2*v)
     const lift=sin(PI*(u+.27*skew))**2
-    const reachX=2+s*(stride*(phase-advance)-body.position.x)
+    const reachX=2.1+s*(stride*(phase-advance)+.25-body.position.x)
     // Roll the sole towards the viewer while the foot is out at the side.
     // Reverse this timing on the lead foot so neither sole opens under the belly.
     const swing=s<0 ? 1-u : u
@@ -68,12 +69,11 @@ function sidestep(b,t,n,heel) {
     const open=edge*edge*(3-2*edge)
     const foot=b['Foot'+s]
     const angle=PI/2*open
-    const size=plantedSize+(raisedSize-plantedSize)*lift
-    const height=size*heel(angle)+lift
+    const height=walkFootSize*heel(angle)+.85*lift+.32*open
     reach(b['Leg'+s],foot,s,reachX,height-rise,2,2.23)
     foot.rotation.z=-s*.36*open
     foot.rotateX(PI/2-angle)
-    foot.scale.setScalar(size)
+    foot.scale.setScalar(walkFootSize)
     balance+=s*lift
     b['Ear'+s].rotation.z=-.030*weight
   }
@@ -178,7 +178,8 @@ function pose(b,id,t,n,heel) {
 export function clips(mesh,sequences,stepMs) {
   const ticks=goroSteps(sequences)
   const heel=heelHeight(mesh)
-  const samples=[48,48*walkCycles,32,42,80,40]
+  // Ten keys per tick for the walk: Defold imports each one at 30 Hz.
+  const samples=[48,10*ticks[1],32,42,80,40]
   return bakeClips(mesh,stepMs,names.map((name,i)=>({
     name,ticks:ticks[i],samples:samples[i],recovery:i===4?sequences[i]:null
   })),(b,id,t,n)=>pose(b,id,t,n,heel),{startPosed:true})

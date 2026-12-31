@@ -29,7 +29,7 @@ def check_roof_entry():
 def check_goro_stride():
     # D055: the same paw supports Goro in all three samples. Neither camera
     # moves. Whole steps alone miss the round-one judder at faster refreshes.
-    for case, step, x, floor in (("wave-clear", 1861, 538, 768), ("round8", 1501, 553, 384)):
+    for case, step, x, floor in (("wave-clear", 1861, 520, 768), ("round8", 1501, 553, 384)):
         centers, poses = [], []
         for tick, fraction in ((step, 1), (step + 1, .5), (step + 1, 1)):
             picture = screen.native(case, tick, fraction=fraction)

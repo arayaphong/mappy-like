@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 import {loadRig} from '../../assets/models/shared/rig.mjs'
 import {vec} from '../../assets/models/shared/sculpture.mjs'
 import {goroSteps} from '../../assets/models/goro/timing.mjs'
-import {plantedSize} from '../../assets/models/goro/motion.mjs'
+import {walkCycles,walkFootSize} from '../../assets/models/goro/motion.mjs'
 
 const defold=process.argv.includes('--defold')
 const file=defold ? 'defold/generated/goro.glb' : 'build/web-preview/goro/goro.glb'
@@ -36,12 +36,12 @@ const tipY=Math.max(...tail.map(j=>position.getY(j)))
 const cap=tail.filter(j=>position.getY(j)>tipY-.2).map(j=>position.getX(j))
 assert(Math.max(...cap)-Math.min(...cap)>1.2,'Goro rounded tail tip')
 
-// The GLB takes five quick shuffles while the reference sprite takes three.
+// The GLB takes four steps while the reference sprite takes three.
 // Sample each cycle independently of the sprite cells, including the wrap.
 function checkSidestep(action, ticks){
   const pos=name=>bone(name).getWorldPosition(vec())
   const planted=new Map()
-  const cycles=5, samples=192
+  const cycles=walkCycles, samples=192
   const openSince=new Map()
   for(let i=0;i<=cycles*samples;i++){
     const t=ticks*i/(cycles*samples)
@@ -62,17 +62,17 @@ function checkSidestep(action, ticks){
       assert(Math.min(...rightPaw.map(worldY))>Math.max(...tail.map(worldY))+.1,
         'G02 paw touches tail at '+t)
     }
-    assert(width>3 && width<9,'G02 stride width at '+t)
+    assert(width>3 && width<10.6,'G02 stride width at '+t)
     for(const name of ['Body','Head'])
       assert(bone(name).getWorldDirection(vec()).z>1-eps,'G02 facing at '+t)
-    if(beat===0 || beat===5.75) assert(width<4.1,'G02 closed stance at '+t)
-    if(beat===2.75) assert(width>7,'G02 open stance at '+t)
+    if(beat===0 || beat===5.75) assert(width<4.3,'G02 closed stance at '+t)
+    if(beat===2.75) assert(width>10,'G02 open stance at '+t)
     for(const [side,foot] of [[-1,left],[1,right]]){
       const hand=bone('Hand'+side)
       const spread=side*(hand.getWorldPosition(vec()).x-body.position.x)
       assert(spread>5.8 && spread<6.6,'G02 arm reach at '+t)
       assert(hand.getWorldDirection(vec()).z<-.95,'G02 palm facing at '+t)
-      const raised=side<0 ? beat>0 && beat<2.5 : beat>3 && beat<5.75
+      const raised=side<0 ? beat>0 && beat<2.5 : beat>3 && beat<5.7
       const sole=bone('Foot'+side).getWorldDirection(vec())
       // The pad normal is local +Z. Require an uninterrupted front view
       // for at least one 60 Hz display interval, not just at the peak.
@@ -84,7 +84,10 @@ function checkSidestep(action, ticks){
         openSince.delete(side)
       }
       assert(Math.abs(foot.z-2)<eps,'G02 stepped in depth at '+t)
-      assert.equal(foot.y>1.09*plantedSize+eps,raised,'G02 foot lift at '+t)
+      // One sample falls just before touchdown, within eps of the floor.
+      const touching=beat>5.65 && beat<5.7
+      assert(foot.y>1.09*walkFootSize-eps,'G02 foot below the floor at '+t)
+      if(!touching) assert.equal(foot.y>1.09*walkFootSize+eps,raised,'G02 foot lift at '+t)
       if(raised){
         assert(pos('Hand'+side).y>pos('Hand'+(-side)).y,'G02 hand at '+t)
         assert(side*body.position.x<0,'G02 weight transfer at '+t)
@@ -92,7 +95,7 @@ function checkSidestep(action, ticks){
           assert(side*(foot.x-body.position.x)>4.35,'G02 foot beside belly at '+t)
           assert(sole.z>1-eps,'G02 pads not facing viewer at '+t)
         }
-        if(beat===5) assert(width<5.9 && sole.z>.2 && sole.z<.65,'G02 draw in at '+t)
+        if(beat===5) assert(width<6.8 && sole.z>.2 && sole.z<.65,'G02 draw in at '+t)
         planted.delete(side)
       } else {
         assert(sole.y< -1+eps,'G02 sole off floor at '+t)

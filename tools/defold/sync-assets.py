@@ -57,7 +57,7 @@ SVG_SIZES = {
     "roof": (480, 40), "roof_blue": (480, 40), "roof_green": (480, 40),
     "sprites/item_scores": (80, 16), "sprites/multipliers": (240, 16),
     "sprites/wave_scores": (576, 16), "sprites/goro_signs": (32, 16),
-    "ui/life_badge": (16, 16), "ui/extra_badge": (16, 16),
+    "ui/life_badge": (16, 16), "ui/gold_coin": (16, 16),
     "ui/round_rose": (8, 16), "ui/round_five": (16, 16), "ui/round_ten": (16, 16),
     "ui/music_note": (16, 16), "ui/game_over": (32, 16), "ui/hurry": (96, 16),
     "map/houses": (396, 96), "map/castle": (198, 50), "map/balloons": (64, 28), "map/marks": (110, 12),

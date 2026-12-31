@@ -1971,20 +1971,16 @@ divergences:
     test: tests/defold_world_map_check.lua
   - id: D107
     date: 2026-12-31
-    title: ชีวิตพิเศษจากโบนัส PERFECT เลือกใช้เมื่อชีวิตหมด
+    title: เหรียญทองจากโบนัส PERFECT
     why: >-
-      เจ้าของงานให้ PERFECT ครั้งแรกของแต่ละด่านโบนัสได้ชีวิตพิเศษ 1 อัน ทำซ้ำไม่ได้เพิ่ม
-      เก็บแยกจากชีวิตธรรมดาและบันทึกทันทีที่ได้หรือใช้ เมื่อชีวิตธรรมดาหมด เกมถาม USE EXTRA LIFE?
-      YES เล่นต่อจากจุดเดิม NO คือ GAME OVER โดยชีวิตพิเศษยังอยู่ ใช้ได้ 1 ครั้งต่อการเข้าด่านหนึ่งรอบ
-      ตราสีทองแสดงจำนวนที่เหลือ และแทนตราสีน้ำเงินบนด่านโบนัสที่ได้ PERFECT แล้ว
+      เจ้าของงานให้ PERFECT ครั้งแรกของแต่ละด่านโบนัสได้เหรียญทอง 1 เหรียญ ทำซ้ำไม่ได้เพิ่ม บันทึกทันทีที่ได้
+      ตอนแรกเป็นชีวิตพิเศษ เจ้าของเปลี่ยนเป็นเหรียญสำหรับซื้อไอเทม ซึ่งยังไม่ได้ออกแบบ เหรียญจึงยังใช้ทำอะไรไม่ได้
+      เหรียญแสดงในหน้าสรุปโบนัส ในกรอบล่างของแผนที่ และแทนตราสีน้ำเงินบนด่านโบนัสที่ได้ PERFECT แล้ว
     files:
       - defold/mappy/app/map_session.lua
       - defold/mappy/app/progress.lua
-      - defold/mappy/core/hud.lua
       - defold/mappy/scenes/bonus_round_scene.lua
       - defold/mappy/scenes/bonus/hud.lua
-      - defold/mappy/scenes/play/death.lua
-      - defold/mappy/scenes/play/extra_life.lua
       - defold/mappy/scenes/world_map_scene.lua
       - assets/svg/world-map.mjs
     still:
@@ -1992,9 +1988,7 @@ divergences:
       - map-middle-60
       - map-walk-45
       - map-all-clear-10
-      - extra-play-280
-      - extra-ask-630
-      - extra-won-1994
+      - coin-won-1994
     test: tests/defold_world_map_check.lua
   - id: D108
     date: 2026-12-31
@@ -2014,9 +2008,7 @@ divergences:
       - map-middle-60
       - map-walk-45
       - map-all-clear-10
-      - extra-play-280
-      - extra-ask-630
-      - extra-won-1994
+      - coin-won-1994
       - ending-cast-700
       - ending-makers-900
       - title-no-credit-200

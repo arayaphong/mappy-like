@@ -30,8 +30,6 @@ function M.hud_state()
 		score_enabled = true,
 		-- How many of the bonus-life scores have been reached.
 		bonus_lives_given = 0,
-		-- Lives from perfect bonus rounds, kept apart from the others (D107).
-		extra_lives = 0,
 	}
 end
 
@@ -46,7 +44,6 @@ function M.copy_hud_state(h)
 		show_1up_label = h.show_1up_label,
 		score_enabled = h.score_enabled,
 		bonus_lives_given = h.bonus_lives_given,
-		extra_lives = h.extra_lives,
 	}
 end
 
@@ -139,9 +136,6 @@ function M.emit_hud(out, hud)
 		local badge_count = clamp(hud.reserve_lives, 0, 5)
 		for i = 0, badge_count - 1 do
 			hud_image(out, "ui/life_badge", i * 16.0)
-		end
-		for i = 0, hud.extra_lives - 1 do
-			hud_image(out, "ui/extra_badge", (badge_count + i) * 16.0)
 		end
 	elseif hud.show_credit_line and not out.hide_credit then
 		M.put_grid_text(out.fg_texts, 2, 35, colors.kYellow, "CREDIT \226\136\158")

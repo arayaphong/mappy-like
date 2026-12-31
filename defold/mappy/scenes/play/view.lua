@@ -8,7 +8,6 @@ local kRefW, kRefH, kGridRows = constants.kRefW, constants.kRefH, constants.kGri
 local c = constants.colors
 local floor = math.floor
 local steps_of = timing.steps_of
-local extra_life = require "mappy.scenes.play.extra_life"
 local M = {}
 
 local kReadyBlankSec = 2.0 * kSimStepSec
@@ -92,11 +91,6 @@ function M.collect_draw_commands(self, out)
 
 	if p == "respawn_pre_play" and self.phase_sec_ + kTimeEpsilon < kRespawnHouseSec then
 		hud_lib.emit_hud(out, w:hud())
-		return
-	end
-
-	if p == "extra_life_ask" then
-		extra_life.draw(self, out)
 		return
 	end
 

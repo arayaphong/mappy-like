@@ -175,10 +175,10 @@ function M.emit_tally(self, out)
 		end
 		put_stage_text(f, 20, 21, c.kYellow, "000")
 	end
-	if t >= rules.kTallyAwardStep and self.is_perfect_ and self.perfect_gives_life_ then
-		put_stage_text(f, 4, 24, c.kYellow, "EXTRA LIFE")
+	if t >= rules.kTallyAwardStep and self.is_perfect_ and self.perfect_gives_coin_ then
+		put_stage_text(f, 4, 24, c.kYellow, "GOLD COIN")
 		put_stage_text(f, 17, 24, c.kIceWhite, "=")
-		sprite(out, "ui/extra_badge", 0, 0, 166.0, 188.0)
+		sprite(out, "ui/gold_coin", 0, 0, 166.0, 188.0)
 	end
 	if t >= kTallyTotalLineStep then
 		put_stage_text(f, 11, 27, c.kOrange, "TOTAL")

@@ -71,7 +71,19 @@ const road = d => `<g fill="none" stroke-linejoin="round"><path d="${d}" stroke=
 const rounds = [1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14];
 const states = [[false, 'filter="url(#dim)"'], [false, ''], [true, '']]; // locked, open, cleared
 
+// The badge of an extra life: the life badge, gold all over.
+function goldBadge() {
+  let svg = readFileSync(new URL('hud/SVG026-B.svg', import.meta.url), 'utf8');
+  for (const [from, to] of [['#27caff', '#fff3a6'], ['#1876ff', '#ffc41c'], ['#1739cb', '#e78a00'], ['#102d9e', '#7a3400'],
+    ['#8feaff', '#ffffff'], ['#be651b', '#a04a00']]) {
+    if (!svg.includes(from)) throw new Error('goldBadge: no ' + from);
+    svg = svg.replaceAll(from, to);
+  }
+  return svg;
+}
+
 export const worldMap = {
+  'ui/extra_badge': goldBadge(),
   // The empty line under each house keeps it out of the cell below.
   'map/houses': sheet(396, 96, dim + states.map(([lit, extra], row) => rounds.map((round, i) =>
     at(18 + 36 * i, 32 * (row + 1) - 1, mansion(round >> 2, roofs[round & 3], lit), extra)).join('')).join('')),

@@ -252,6 +252,12 @@ local function put_road(out, leg, dist)
 	end
 end
 
+-- The badge of an extra life, also on the bonus round that gave one.
+local function put_gold(out, x, y)
+	local cmd = put(out, out.bg_images, "ui/extra_badge", x, y)
+	cmd.rel_w, cmd.rel_h = 12 / kRefW, 12 / kRefH
+end
+
 local function put_building(self, out, round)
 	local x, y = kStops[round][1], kStops[round][2]
 	local state = round > self.shown_open_ and 0 or round > self.progress_:cleared() and 1 or 2
@@ -265,7 +271,11 @@ local function put_building(self, out, round)
 	end
 	if state == 2 then
 		local badge_x = round == kRounds and x + 34 or is_bonus_round(round) and x - 22 or x + 8
-		put(out, out.bg_images, "map/badge", badge_x, y - 18)
+		if self.progress_:is_perfect(round) then
+			put_gold(out, badge_x, y - 18)
+		else
+			put(out, out.bg_images, "map/badge", badge_x, y - 18)
+		end
 	end
 end
 
@@ -329,7 +339,8 @@ local function put_panel(self, out)
 		place = "BONUS STAGE"
 	end
 	put_text(out, 14, 259, c.kYellow, "ROUND " .. round)
-	put_text(out, 94, 259, c.kCyan, place)
+	put_text(out, 82, 259, c.kCyan, place)
+	for i = 0, self.progress_:extra_lives() - 1 do put_gold(out, 205 - 11 * i, 257) end
 	if self.lives_won_ > 0 and self.news_sec_ > 0 then
 		local bright = floor(self.news_sec_ / kNewsBlinkSec) % 2 == 0
 		put_text(out, 14, 272, bright and c.kYellow or c.kRed, self.lives_won_ .. " MORE LIFE!")

@@ -75,15 +75,19 @@ SAMPLE_SET = [
     ("pause", "replay-wander", [1500], 2),
 ]
 
-# D105: pictures of the round map. label: (player and rounds passed, first scene, input, step).
+# D105-D107: pictures of the round map. label: (player, first scene, input, step, test pokes).
+PUSH_DOOR = "25 p1_button press\n27 p1_button release\n"
 MAP_FIXTURES = {
-    "name-letter": ("new", "player-name", "10 p1_button press\n12 p1_button release\n20 p1_right press\n72 p1_right release\n", 90),
+    "name-letter": ("new", "player-name", "10 p1_button press\n12 p1_button release\n20 p1_right press\n72 p1_right release\n", 90, ""),
     "name-ask": ("new", "player-name", "".join(
-        f"{s} p1_button press\n{s + 2} p1_button release\n" for s in (10, 20, 30)), 50),
-    "map-new": ("ZED:0:0", "world-map", "", 10),
-    "map-middle": ("ZED:6:4010", "world-map", "", 60),
-    "map-walk": ("ZED:6:4010", "world-map", "25 p1_right press\n", 45),
-    "map-all-clear": ("ZED:16:6550", "world-map", "", 10),
+        f"{s} p1_button press\n{s + 2} p1_button release\n" for s in (10, 20, 30)), 50, ""),
+    "map-new": ("ZED:0:0:0", "world-map", "", 10, ""),
+    "map-middle": ("ZED:6:4010:1", "world-map", "", 60, ""),
+    "map-walk": ("ZED:6:4010:1", "world-map", "25 p1_right press\n", 45, ""),
+    "map-all-clear": ("ZED:16:6550:4", "world-map", "", 10, ""),
+    "extra-play": ("ZED:12:4010:2", "world-map", PUSH_DOOR, 280, ""),
+    "extra-ask": ("ZED:12:4010:2", "world-map", PUSH_DOOR, 630, "280:hudpoke=1200,0,0;281:caught=0,0,0"),
+    "extra-won": ("ZED:6:4010:1", "world-map", PUSH_DOOR, 1494 + 500, "1460:pops=16,1,0"),
 }
 SAMPLE_SET += [(label, None, [spec[3]], None) for label, spec in MAP_FIXTURES.items()]
 
@@ -237,7 +241,7 @@ def run_group(case, steps, pause, out_dir, tmp, meant_labels, still_locks, reduc
         # Match the score-table fixture without relying on when the AI finishes.
         run.poke = "4894:top5start=0,0,0"
     if prefix in MAP_FIXTURES:
-        run.world_map, run.scene, events, _ = MAP_FIXTURES[prefix]
+        run.world_map, run.scene, events, _, run.poke = MAP_FIXTURES[prefix]
         run.input.write_text(events)
     steps = steps or run.default_steps()
     ok = 0

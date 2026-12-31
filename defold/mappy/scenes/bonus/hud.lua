@@ -175,6 +175,11 @@ function M.emit_tally(self, out)
 		end
 		put_stage_text(f, 20, 21, c.kYellow, "000")
 	end
+	if t >= rules.kTallyAwardStep and self.is_perfect_ and self.perfect_gives_life_ then
+		put_stage_text(f, 4, 24, c.kYellow, "EXTRA LIFE")
+		put_stage_text(f, 17, 24, c.kIceWhite, "=")
+		sprite(out, "ui/extra_badge", 0, 0, 166.0, 188.0)
+	end
 	if t >= kTallyTotalLineStep then
 		put_stage_text(f, 11, 27, c.kOrange, "TOTAL")
 		put_stage_text(f, 17, 27, c.kIceWhite, "=")

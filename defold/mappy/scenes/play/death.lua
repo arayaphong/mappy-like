@@ -2,6 +2,7 @@
 local constants = require "mappy.core.constants"
 local timing = require "mappy.scenes.play.timing"
 local kSimStepSec, kTimeEpsilon = constants.kSimStepSec, constants.kTimeEpsilon
+local extra_life = require "mappy.scenes.play.extra_life"
 local band, rshift = bit.band, bit.rshift
 local max, min = math.max, math.min
 local M = {}
@@ -28,6 +29,11 @@ function M.begin_caught(self)
 		self.death_tasks_steps_ = 0
 	end
 	self:change_phase("caught_and_death")
+end
+
+function M.begin_game_over(self)
+	self:change_phase("game_over")
+	self:queue_sfx_after(2, "bgm_game_over")
 end
 
 function M.caught_step(self)
@@ -135,9 +141,10 @@ function M.step_caught_and_death(self, remaining)
 		or self.phase_sec_ + kTimeEpsilon >= kDeathTotalSec then
 		if self.death_life_taken_ then
 			self:change_phase("respawn_ready")
+		elseif extra_life.can_ask(self) then
+			extra_life.begin_ask(self)
 		else
-			self:change_phase("game_over")
-			self:queue_sfx_after(2, "bgm_game_over")
+			self:begin_game_over()
 		end
 	end
 	return remaining

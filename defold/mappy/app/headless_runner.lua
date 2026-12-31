@@ -102,7 +102,7 @@ end
 local POKE_KINDS = {
 	goro = -2, reds = -3, hud = -4, hudpoke = -14, clear = -7, pops = -9, top5 = -10,
 	hurry = -8, bonuslife = -12, course = -11, tramp = -15, fall = -16, stand = -17,
-	gos = -19, trapopen = -20, top5start = -21,
+	gos = -19, trapopen = -20, top5start = -21, caught = -22,
 }
 
 function M.parse_test_pokes(spec)
@@ -179,6 +179,8 @@ local function apply_test_poke(session, p)
 		if index >= 0 and index < #floors then
 			floors[index + 1]:open()
 		end
+	elseif p.cat == -22 then
+		ps:begin_caught()
 	elseif p.cat == -7 then
 		fixtures.force_clear(ps, trunc(p.wx))
 	elseif p.cat == -8 then
@@ -640,14 +642,18 @@ end
 -- The headless game setup: cat choices, assets, start round and the
 -- input script. Also used by the windowed game's still mode (main/game.script). Returns ctx or
 -- nil and the error.
--- world_map: "NAME:ROUNDS PASSED:BEST SCORE OF EACH" or "new", for the game with the round map. Nothing is saved.
+-- world_map: "NAME:ROUNDS PASSED:BEST SCORE OF EACH:EXTRA LIVES" or "new", for the game with the round map. Nothing is saved.
 function M.map_session(opts, side_choices)
 	if not opts.world_map then return nil end
-	local name, cleared, score = opts.world_map:match("^(...):(%d+):(%d+)$")
+	local name, cleared, score, extra = opts.world_map:match("^(...):(%d+):(%d+):(%d+)$")
 	if not name then return MapSession.new(nil, nil, side_choices) end
-	local best = {}
-	for round = 1, tonumber(cleared) do best[round] = tonumber(score) end
-	return MapSession.new({ version = 1, name = name, cleared = tonumber(cleared), best = best }, nil, side_choices)
+	local best, perfect = {}, {}
+	for round = 1, tonumber(cleared) do
+		best[round] = tonumber(score)
+		if round % 4 == 3 then perfect[#perfect + 1] = round end
+	end
+	return MapSession.new({ version = 1, name = name, cleared = tonumber(cleared), best = best,
+		perfect = perfect, extra_lives = tonumber(extra) }, nil, side_choices)
 end
 
 function M.open_session(opts, start_round)

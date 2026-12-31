@@ -2,6 +2,7 @@
 package.path = "defold/?.lua;" .. package.path
 local Session = require "mappy.app.map_session"
 local Progress = require "mappy.app.progress"
+local fixtures = require "test.fixtures"
 local Pause = require "mappy.app.pause_menu"
 local controls = require "mappy.core.control_events"
 local draw = require "mappy.core.draw_commands"
@@ -359,6 +360,135 @@ local function check_lives()
 	assert(new(data).lives_ == 4)
 end
 
+-- Plays the bonus round Mappy stands at with every balloon burst, or all but one.
+local function play_bonus(s, perfect, on_card)
+	local bs = start_round(s):bonus_scene()
+	for _ = 1, 6000 do
+		if s:mode_name() == "world_map" then return end
+		if bs:phase_name() == "bonus_end_pause" then fixtures.set_pop_count(bs, perfect and 16 or 15, true) end
+		step(s)
+		if on_card and bs.tally_awarded_ and s:in_play_mode() then on_card() on_card = nil end
+	end
+	error("the bonus round did not end")
+end
+
+local function images(s, name)
+	local _, list = texts(s)
+	local count = 0
+	for _, layer in ipairs { "bg_images", "hud_images", "sprites" } do
+		for _, cmd in ipairs(list[layer]) do if cmd.image == name then count = count + 1 end end
+	end
+	return count
+end
+
+local function until_ask(s)
+	s:play_scene():world():hud().reserve_lives = 0
+	s:play_scene():begin_caught()
+	until_phase(s, "extra_life_ask")
+end
+
+local function check_extra_lives()
+	-- Earned once for each bonus round, and saved in the step that gives it.
+	local s, saves = on_map(2)
+	play_bonus(s, false, function() assert(not texts(s)["EXTRA LIFE"]) end)
+	assert(s:progress():extra_lives() == 0 and not s:progress():is_perfect(3) and s:progress():cleared() == 3)
+	s, saves = on_map(2)
+	play_bonus(s, true, function()
+		assert(texts(s)["EXTRA LIFE"] and saves.count == 1 and saves.data.extra_lives == 1)
+		assert(saves.data.cleared == 2, "won before the round is over")
+		local sounds, heard = {}, false
+		s:drain_sfx(sounds)
+		for _, name in ipairs(sounds) do heard = heard or name == "sfx_extra_life" end
+		assert(heard)
+	end)
+	assert(s:progress():extra_lives() == 1 and s:progress():is_perfect(3) and s.lives_ == 2)
+	step(s, 300)
+	assert(s:map_scene():round() == 4 and images(s, "ui/extra_badge") == 2, "one in the panel, one on the round")
+	step(s, 300, 1)
+	assert(s:map_scene():round() == 3)
+	play_bonus(s, true, function() assert(not texts(s)["EXTRA LIFE"]) end)
+	assert(s:progress():extra_lives() == 1)
+
+	-- The question: YES goes on in the same mansion, once in each visit.
+	local data = player(5)
+	data.perfect, data.extra_lives = { 3 }, 1
+	s, saves = new(data)
+	push(s) step(s, 25)
+	local ps = start_round(s)
+	until_phase(s, "active_play")
+	assert(images(s, "ui/extra_badge") == 1)
+	ps:world():award_points(700)
+	until_ask(s)
+	local found = texts(s)
+	assert(found["USE EXTRA LIFE?"] and found.YES and found.NO and s:menu_kind() == "round")
+	push(s) step(s, 10) push(s) step(s, 25)
+	assert(ps:phase_name() == "extra_life_ask", "a door from before the catch answers nothing")
+	step(s, 2000)
+	assert(ps:phase_name() == "extra_life_ask", "the question waits")
+	step(s, 1, 1) step(s, 3) step(s, 1, -1) step(s, 1)
+	push(s)
+	assert(saves.count == 1 and saves.data.extra_lives == 0 and saves.data.perfect[1] == 3)
+	until_phase(s, "active_play")
+	local hud = ps:world():hud()
+	assert(hud.score_1up == 700 and hud.reserve_lives == 0 and hud.round_number == 6 and images(s, "ui/extra_badge") == 0)
+	ps:begin_caught()
+	until_phase(s, "game_over")
+	until_map(s)
+	assert(s:progress():extra_lives() == 0 and s:progress():best_score(6) == 700 and s.lives_ == 2)
+	-- A perfect game again gives none, also after the first is used.
+	step(s, 25)
+	step(s, 400, 1)
+	assert(s:map_scene():round() == 3)
+	play_bonus(s, true)
+	assert(s:progress():extra_lives() == 0)
+
+	-- NO keeps it. So does MAP. The next visit asks again.
+	data = player(12)
+	data.perfect, data.extra_lives = { 3, 7, 11 }, 3
+	s, saves = new(data)
+	push(s) step(s, 25)
+	ps = start_round(s)
+	until_phase(s, "active_play")
+	until_ask(s)
+	step(s, 40)
+	step(s, 1, 1)
+	push(s)
+	assert(ps:phase_name() == "game_over")
+	until_map(s)
+	assert(s:progress():extra_lives() == 3)
+	start_round(s)
+	until_phase(s, "active_play")
+	until_ask(s)
+	step(s, 40) push(s)
+	until_phase(s, "active_play")
+	assert(s:progress():extra_lives() == 2)
+	-- Two are left, but this visit has had its one.
+	ps:begin_caught()
+	until_phase(s, "game_over")
+	until_map(s)
+	start_round(s)
+	until_phase(s, "active_play")
+	until_ask(s)
+	s:end_current_game()
+	assert(s:mode_name() == "world_map" and s:progress():extra_lives() == 2)
+	assert(new(saves.data):progress():extra_lives() == 2)
+	-- With lives in reserve nothing is asked.
+	start_round(s)
+	until_phase(s, "active_play")
+	ps:begin_caught()
+	until_phase(s, "respawn_ready")
+
+	-- Damaged data cannot make lives out of nothing.
+	data = player(5)
+	data.perfect, data.extra_lives = { 3, 3, 4, 7, "x", 0 / 0 }, 9
+	local p = Progress.new(data)
+	assert(p:extra_lives() == 1 and p:is_perfect(3) and not p:is_perfect(7))
+	data.perfect = nil
+	assert(Progress.new(data):extra_lives() == 0)
+	s:reset_player()
+	assert(s:progress():extra_lives() == 0 and not s:progress():is_perfect(3))
+end
+
 local function check_menu()
 	local press = { up_pressed = false, down_pressed = false, confirm_pressed = true, cancel_pressed = false }
 	local down = { up_pressed = false, down_pressed = true, confirm_pressed = false, cancel_pressed = false }
@@ -399,5 +529,6 @@ check_leaving()
 check_menu()
 check_scores()
 check_lives()
+check_extra_lives()
 check_attract()
-print("ok: name, round map, single rounds, best scores, starting lives, saved progress and menu")
+print("ok: name, round map, single rounds, best scores, starting lives, extra lives, saved progress and menu")

@@ -85,7 +85,12 @@ function MapSession:seek_scene(scene_name)
 end
 
 local function play_round(self, with_story)
-	self.play_scene_:start_single_round(self.round_, self.progress_:best_score(self.round_), self.lives_, with_story)
+	local progress, round = self.progress_, self.round_
+	self.play_scene_:start_single_round(round, {
+		high_score = progress:best_score(round), reserve_lives = self.lives_,
+		extra_lives = progress:extra_lives(), perfect_gives_life = not progress:is_perfect(round),
+		with_story = with_story,
+	})
 	self.mode_ = "play"
 end
 
@@ -168,6 +173,15 @@ function MapSession:step(dt_sec, ev)
 		local ps = self.play_scene_
 		ps:set_player_controls(ev.p1_input, ev.p1_door_pressed)
 		ps:advance(dt_sec)
+		-- Saved at once: closing the game brings a used life not back.
+		local event = ps:take_extra_life_event()
+		if event == "won" then
+			self.progress_:win_extra_life(self.round_)
+			save(self)
+		elseif event == "used" then
+			self.progress_:use_extra_life()
+			save(self)
+		end
 		if ps:is_finished() then leave_round(self, ps:is_round_passed()) end
 	end
 end

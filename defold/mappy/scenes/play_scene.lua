@@ -13,6 +13,7 @@ local timing = require "mappy.scenes.play.timing"
 local entry = require "mappy.scenes.play.entry"
 local active = require "mappy.scenes.play.active"
 local death = require "mappy.scenes.play.death"
+local extra_life = require "mappy.scenes.play.extra_life"
 local rounds = require "mappy.scenes.play.rounds"
 local view = require "mappy.scenes.play.view"
 
@@ -32,6 +33,7 @@ local steps = {
 	respawn_pre_play = entry.step_respawn_pre_play,
 	active_play = active.step_active_play,
 	caught_and_death = death.step_caught_and_death,
+	extra_life_ask = extra_life.step_extra_life_ask,
 	round_clear = rounds.step_round_clear,
 	bonus_round = rounds.step_bonus_round,
 	game_over = death.step_game_over,
@@ -43,6 +45,7 @@ for phase, step in pairs(steps) do
 end
 PlayScene.enter_active_play = active.enter_active_play
 PlayScene.begin_caught = death.begin_caught
+PlayScene.begin_game_over = death.begin_game_over
 PlayScene.caught_step = death.caught_step
 PlayScene.update_caught_pose = death.update_caught_pose
 PlayScene.begin_round_clear = rounds.begin_round_clear
@@ -79,6 +82,7 @@ local function reset_play_state(self)
 	self.clear_fanfare_played_ = false
 	self.finished_ = false
 	self.round_passed_ = false
+	self.extra_lives_, self.extra_life_used_, self.extra_life_event_ = 0, false, nil
 	self.live_move_x_ = 0
 	self.door_pulse_pending_ = false
 end
@@ -162,23 +166,36 @@ function PlayScene:start_new_game(high_score, start_round)
 	self:for_power_doors(function(door) door:set_closed_color_idx(0) end)
 end
 
--- One round from the map, from 0 points. high_score: the best of this round. with_story: with
--- the walk into the mansion. Points give no life here: those of all rounds together do, on the map.
-function PlayScene:start_single_round(round, high_score, reserve_lives, with_story)
+-- One round from the map, from 0 points. how: high_score, the best of this round; reserve_lives;
+-- extra_lives; perfect_gives_life, for a bonus round not yet perfect; with_story, with the walk
+-- into the mansion. Points give no life here: those of all rounds together do, on the map.
+function PlayScene:start_single_round(round, how)
+	local high_score, reserve_lives = how.high_score, how.reserve_lives
 	self:start_new_game(high_score, round)
+	self.extra_lives_ = how.extra_lives
 	self.single_round_ = true
 	local no_lives_left = hud_lib.bonus_life_line_count()
 	local hud = self.world_:hud()
 	hud.reserve_lives, hud.bonus_lives_given = reserve_lives, no_lives_left
+	hud.extra_lives = self.extra_lives_
 	self.blink_base_sec_ = 0.0
 	if is_bonus_round(round) then
 		self.bonus_scene_:start_bonus(round, 0, high_score, reserve_lives, no_lives_left)
-	elseif not with_story then
+		self.bonus_scene_:offer_extra_life(self.extra_lives_, how.perfect_gives_life)
+	elseif not how.with_story then
 		-- The ROUND card, as after a bonus round.
 		self.story_entry_ = false
 		self:change_phase("bonus_round")
 		self:change_phase("respawn_ready")
 	end
+end
+
+-- "won" by a perfect bonus round or "used" in this step, once each. The session keeps the count.
+function PlayScene:take_extra_life_event()
+	local event = self.extra_life_event_
+	if self.phase_ == "bonus_round" then event = self.bonus_scene_:take_extra_life() and "won" or nil end
+	self.extra_life_event_ = nil
+	return event
 end
 
 function PlayScene:reset()
@@ -266,6 +283,7 @@ function PlayScene:setup_round_layout(round_number, score_1up, high_score, reser
 	hud.round_number = round_number
 	hud.reserve_lives = reserve_lives
 	hud.bonus_lives_given = bonus_lives_given or 0
+	hud.extra_lives = self.extra_lives_
 	hud.show_lives = true
 	hud.show_1up_label = true
 	hud.score_enabled = true

@@ -88,6 +88,21 @@ function StarringScene:reset()
 	self.finished_ = false
 end
 
+-- For the ending: the cast without the way there from the title.
+function StarringScene:begin_cast()
+	self:reset()
+	self.scroll_rel_x_ = kScrollEndRelX
+	self.phase_, self.hold_rem_sec_ = P.HoldStarring, 60 * kSimStepSec
+end
+
+function StarringScene:is_cast_over() return self.phase_ >= P.ClearTextFrame end
+
+-- The title, the makers and the year, at rest.
+function StarringScene:show_makers()
+	self:reset()
+	self.scroll_rel_x_ = 0.0
+end
+
 -- A logo slide to target; on arrival: revealed (if given), next phase and its hold.
 local SLIDES = {
 	[P.SlideToGoro] = { kLogoGoroRelY, 3, P.HoldGoro, 60 },

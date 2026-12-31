@@ -58,9 +58,11 @@ local function start_round(s)
 	error("the round did not start")
 end
 
+local seen_ending = false
 local function until_map(s, limit)
 	for _ = 1, limit or 3000 do
 		if s:mode_name() == "world_map" then return end
+		seen_ending = seen_ending or s:mode_name() == "ending"
 		step(s)
 	end
 	error("no way back to the map")
@@ -102,7 +104,7 @@ end
 
 local function check_name()
 	local s, saves = new()
-	assert(not texts(s)["1UP   HIGH SCORE"] and not texts(s)["HIGH SCORE"], "no scores before the map")
+	assert(not texts(s)["1UP   ROUND SCORE"] and not texts(s)["ROUND SCORE"], "no scores before the map")
 	push(s)
 	assert(s:mode_name() == "player_name" and saves.count == 0)
 	local function pick(steps, way)
@@ -119,7 +121,7 @@ local function check_name()
 	step(s, 60)
 	assert(s:mode_name() == "world_map" and s:progress():name() == ".AC")
 	assert(saves.count == 1 and saves.data.name == ".AC" and saves.data.cleared == 0)
-	assert(texts(s)[".AC   HIGH SCORE"])
+	assert(texts(s)[".AC   ROUND SCORE"])
 	-- Holding a direction waits, then runs.
 	s = new()
 	push(s)
@@ -223,6 +225,7 @@ local function check_rounds()
 	assert(s:map_scene():round() == 16)
 	start_round(s)
 	pass_round(s)
+	assert(s:progress():all_cleared() and seen_ending)
 	step(s, 300)
 	assert(s:progress():all_cleared() and s:map_scene():round() == 16 and texts(s)["CLEAR!"])
 end
@@ -509,6 +512,54 @@ local function check_menu()
 	assert(new(saves.data):progress():name() == nil)
 end
 
+local function check_ending()
+	-- The round is saved before the ending, which shows the cast, then the makers, then the map.
+	local s, saves = on_map(15)
+	local ps = start_round(s)
+	until_phase(s, "active_play")
+	assert(texts(s)["ZED   ROUND SCORE"] or texts(s)["ROUND SCORE"])
+	ps:world():award_points(20000)
+	ps:begin_round_clear()
+	for _ = 1, 3000 do
+		if s:mode_name() == "ending" then break end
+		step(s)
+	end
+	assert(s:mode_name() == "ending" and saves.data.cleared == 16 and s:menu_kind() == nil)
+	push(s)
+	assert(s:mode_name() == "ending", "a door from before the end skips nothing")
+	local cast, makers = false, false
+	for _ = 1, 3000 do
+		if s:mode_name() ~= "ending" then break end
+		local found = texts(s)
+		assert(not found["CREDIT \226\136\158"] and not found["ROUND SCORE"] and not found["ZED   ROUND SCORE"])
+		cast = cast or found["BOSS THE BIG BIT"] and found["NAUGHTY FOLKS"]
+		if found["\194\169 1983 NAMCO"] then
+			assert(cast, "the makers come after the cast")
+			makers = found["NAMCO PRESENTS."]
+		end
+		step(s)
+	end
+	assert(cast and makers and s:mode_name() == "world_map" and s:map_scene():round() == 16)
+	-- The lives the total has just brought are told of on the map.
+	assert(s.lives_ == 3 and texts(s)["1 MORE LIFE!"])
+	-- The door skips it, and another round has no ending.
+	start_round(s)
+	until_phase(s, "active_play")
+	s:play_scene():begin_round_clear()
+	for _ = 1, 3000 do
+		if s:mode_name() == "ending" then break end
+		step(s)
+	end
+	step(s, 40)
+	push(s)
+	assert(s:mode_name() == "world_map")
+	seen_ending = false
+	s = on_map(5)
+	start_round(s)
+	pass_round(s)
+	assert(not seen_ending)
+end
+
 local function check_attract()
 	local s = new(player(3))
 	local seen = {}
@@ -516,6 +567,7 @@ local function check_attract()
 		if s:is_attract_cycle_finished() then break end
 		step(s)
 		seen[s.attract_:current_scene_name()] = true
+		assert(not texts(s)["CREDIT \226\136\158"])
 		s:drain_sfx(nil)
 	end
 	assert(s:is_attract_cycle_finished() and seen.title and seen["demo-play"] and not seen.top5)
@@ -530,5 +582,6 @@ check_menu()
 check_scores()
 check_lives()
 check_extra_lives()
+check_ending()
 check_attract()
-print("ok: name, round map, single rounds, best scores, starting lives, extra lives, saved progress and menu")
+print("ok: name, round map, single rounds, best scores, starting lives, extra lives, saved progress, menu and ending")

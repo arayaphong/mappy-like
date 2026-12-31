@@ -6,6 +6,7 @@ local event_queue = require "mappy.core.event_queue"
 local SceneSequence = require("mappy.core.scene").SceneSequence
 local attract_sequence = require "mappy.app.attract_sequence"
 local Progress = require "mappy.app.progress"
+local EndingScene = require "mappy.scenes.ending_scene"
 local PlayScene = require "mappy.scenes.play_scene"
 local PlayerNameScene = require "mappy.scenes.player_name_scene"
 local StoryIntroScene = require "mappy.scenes.story_intro_scene"
@@ -25,6 +26,7 @@ function MapSession.new(saved, save, side_choices)
 		map_scene_ = WorldMapScene.new(progress),
 		story_intro_scene_ = StoryIntroScene.new(),
 		side_choices_ = side_choices,
+		ending_scene_ = EndingScene.new(),
 		play_scene_ = PlayScene.new(side_choices),
 		mode_ = "attract",
 		round_ = progress:last_open(),
@@ -70,6 +72,12 @@ local function open_name(self)
 	self.mode_ = "player_name"
 end
 
+local function open_ending(self, lives_won)
+	self.ending_scene_:reset()
+	self.ending_lives_won_ = lives_won
+	self.mode_ = "ending"
+end
+
 function MapSession:seek_scene(scene_name)
 	leave_demo(self)
 	self.pending_sfx_ = {}
@@ -78,6 +86,9 @@ function MapSession:seek_scene(scene_name)
 		return true
 	elseif scene_name == "world-map" then
 		open_map(self)
+		return true
+	elseif scene_name == "ending" then
+		open_ending(self)
 		return true
 	end
 	self.mode_ = "attract"
@@ -117,7 +128,11 @@ local function leave_round(self, passed)
 	-- A higher total is worth its life at once, also in the game that reached it.
 	self.lives_ = passed and hud.reserve_lives + lives_won or progress:start_lives()
 	silence(self)
-	open_map(self, opens, lives_won)
+	if passed and self.round_ == Progress.kRounds then
+		open_ending(self, lives_won)
+	else
+		open_map(self, opens, lives_won)
+	end
 end
 
 local function step_attract(self, dt_sec, pressed)
@@ -166,6 +181,12 @@ function MapSession:step(dt_sec, ev)
 		step_name(self, dt_sec, ev.p1_input.move_x, pressed)
 	elseif mode == "world_map" then
 		step_map(self, dt_sec, ev.p1_input.move_x, pressed)
+	elseif mode == "ending" then
+		self.ending_scene_:advance(dt_sec, pressed)
+		if self.ending_scene_:is_finished() then
+			silence(self)
+			open_map(self, false, self.ending_lives_won_)
+		end
 	elseif mode == "story_intro" then
 		self.story_intro_scene_:advance(dt_sec)
 		if self.story_intro_scene_:is_finished() then play_round(self, true) end
@@ -190,13 +211,14 @@ local function current_scene(self)
 	local mode = self.mode_
 	return mode == "attract" and self.attract_ or mode == "player_name" and self.name_scene_
 		or mode == "world_map" and self.map_scene_ or mode == "story_intro" and self.story_intro_scene_
-		or self.play_scene_
+		or mode == "ending" and self.ending_scene_ or self.play_scene_
 end
 
 function MapSession:collect_draw_commands(out)
 	out.player_name = self.progress_:name()
-	-- Before the map no round is chosen yet, so there is no score to show.
-	out.hide_scores = self.mode_ == "attract"
+	out.best_label, out.hide_credit = "ROUND SCORE", true
+	-- Before the map no round is chosen yet, and the ending belongs to all of them.
+	out.hide_scores = self.mode_ == "attract" or self.mode_ == "ending"
 	current_scene(self):collect_draw_commands(out)
 end
 
@@ -208,6 +230,7 @@ function MapSession:drain_sfx(out)
 	event_queue.drain(self.pending_sfx_, out)
 	self.name_scene_:drain_sfx(out)
 	self.map_scene_:drain_sfx(out)
+	self.ending_scene_:drain_sfx(out)
 end
 
 function MapSession:drain_rumble(out)

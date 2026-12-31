@@ -1995,3 +1995,28 @@ divergences:
       - extra-ask-630
       - extra-won-1994
     test: tests/defold_world_map_check.lua
+  - id: D108
+    date: 2026-12-31
+    title: เครดิตเดิมขึ้นตอนจบเกม และใช้คำว่า ROUND SCORE แทน HIGH SCORE
+    why: >-
+      เจ้าของงานให้เอาเครดิตเดิมมาแสดงตอนจบเกม ผ่านด่าน 16 แล้วจึงขึ้นหน้า STARRING แนะนำตัวละคร
+      ต่อด้วย NAMCO PRESENTS และ 1983 NAMCO ของหน้าเปิดเรื่อง กดประตูข้ามได้ แล้วกลับแผนที่
+      ป้าย HIGH SCORE เปลี่ยนเป็น ROUND SCORE เพราะเป็นคะแนนสูงสุดของด่านเดียว
+      และเอาบรรทัด CREDIT ∞ ออก เพราะเกมบนแผนที่ไม่มีการหยอดเหรียญ
+    files:
+      - defold/mappy/app/map_session.lua
+      - defold/mappy/core/hud.lua
+      - defold/mappy/scenes/ending_scene.lua
+      - defold/mappy/scenes/starring_scene.lua
+    still:
+      - map-new-10
+      - map-middle-60
+      - map-walk-45
+      - map-all-clear-10
+      - extra-play-280
+      - extra-ask-630
+      - extra-won-1994
+      - ending-cast-700
+      - ending-makers-900
+      - title-no-credit-200
+    test: tests/defold_world_map_check.lua

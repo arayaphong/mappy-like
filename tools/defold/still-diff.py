@@ -88,6 +88,9 @@ MAP_FIXTURES = {
     "extra-play": ("ZED:12:4010:2", "world-map", PUSH_DOOR, 280, ""),
     "extra-ask": ("ZED:12:4010:2", "world-map", PUSH_DOOR, 630, "280:hudpoke=1200,0,0;281:caught=0,0,0"),
     "extra-won": ("ZED:6:4010:1", "world-map", PUSH_DOOR, 1494 + 500, "1460:pops=16,1,0"),
+    "ending-cast": ("ZED:16:6550:4", "ending", "", 700, ""),
+    "ending-makers": ("ZED:16:6550:4", "ending", "", 900, ""),
+    "title-no-credit": ("ZED:6:4010:1", "title", "", 200, ""),
 }
 SAMPLE_SET += [(label, None, [spec[3]], None) for label, spec in MAP_FIXTURES.items()]
 

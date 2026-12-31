@@ -27,7 +27,7 @@ REQUIRED = {
     "/main/renderer/sprites.luac", "/main/renderer/doors.luac", "/main/renderer/trampolines.luac",
     "/main/renderer/ui.luac",
     "/mappy/app/map_session.luac", "/mappy/app/progress.luac", "/main/save_file.luac",
-    "/mappy/scenes/world_map_scene.luac", "/mappy/scenes/player_name_scene.luac", "/mappy/scenes/play/extra_life.luac",
+    "/mappy/scenes/world_map_scene.luac", "/mappy/scenes/player_name_scene.luac", "/mappy/scenes/play/extra_life.luac", "/mappy/scenes/ending_scene.luac",
     "/mappy/app/game_session.luac", "/touch/touch.gui_scriptc",
     "/mappy/scenes/boot_self_test_scene.luac", "/mappy/scenes/sprite_test_scene.luac",
     "/mappy/scenes/demo_rounds.luac", "/mappy/scenes/demo_controls.luac",

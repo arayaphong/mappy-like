@@ -106,10 +106,11 @@ local function hud_image(out, image, x)
 end
 
 local function emit_scores(out, hud)
+	local best_label = out.best_label or "HIGH SCORE"
 	if hud.show_1up_label then
-		M.put_grid_text(out.fg_texts, 3, 0, colors.kRed, (out.player_name or "1UP") .. "   HIGH SCORE")
+		M.put_grid_text(out.fg_texts, 3, 0, colors.kRed, (out.player_name or "1UP") .. "   " .. best_label)
 	else
-		M.put_grid_text(out.fg_texts, 9, 0, colors.kRed, "HIGH SCORE")
+		M.put_grid_text(out.fg_texts, 9, 0, colors.kRed, best_label)
 	end
 
 	local scores = out.shown_scores or hud
@@ -127,7 +128,8 @@ local function emit_scores(out, hud)
 end
 
 -- out.shown_scores, when set, holds the two scores to show in place of hud's (attract screens).
--- out.hide_scores leaves the top line out. out.player_name, when set, stands in place of 1UP.
+-- out.hide_scores leaves the top line out. out.player_name, when set, stands in place of 1UP,
+-- and out.best_label in place of HIGH SCORE. out.hide_credit leaves the CREDIT line out.
 -- The top line ("1UP   HIGH SCORE" and the values) and the bottom line (CREDIT / lives / round flags).
 function M.emit_hud(out, hud)
 	hud = hud or M.hud_state()
@@ -141,7 +143,7 @@ function M.emit_hud(out, hud)
 		for i = 0, hud.extra_lives - 1 do
 			hud_image(out, "ui/extra_badge", (badge_count + i) * 16.0)
 		end
-	elseif hud.show_credit_line then
+	elseif hud.show_credit_line and not out.hide_credit then
 		M.put_grid_text(out.fg_texts, 2, 35, colors.kYellow, "CREDIT \226\136\158")
 	end
 

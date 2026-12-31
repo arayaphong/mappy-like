@@ -30,7 +30,6 @@ function MapSession.new(saved, save, side_choices)
 		play_scene_ = PlayScene.new(side_choices),
 		mode_ = "attract",
 		round_ = progress:last_open(),
-		lives_ = progress:start_lives(),
 		pending_sfx_ = {},
 	}, MapSession)
 end
@@ -63,7 +62,7 @@ local function silence(self) self.pending_sfx_[#self.pending_sfx_ + 1] = "stop_a
 local function save(self) self.save_(self.progress_:data()) end
 
 local function open_map(self, just_passed, lives_won)
-	self.map_scene_:enter(self.round_, self.lives_, just_passed, lives_won)
+	self.map_scene_:enter(self.round_, self.progress_:start_lives(), just_passed, lives_won)
 	self.mode_ = "world_map"
 end
 
@@ -98,7 +97,7 @@ end
 local function play_round(self, with_story)
 	local progress, round = self.progress_, self.round_
 	self.play_scene_:start_single_round(round, {
-		high_score = progress:best_score(round), reserve_lives = self.lives_,
+		high_score = progress:best_score(round), reserve_lives = progress:start_lives(),
 		extra_lives = progress:extra_lives(), perfect_gives_life = not progress:is_perfect(round),
 		with_story = with_story,
 	})
@@ -116,7 +115,7 @@ local function start_round(self)
 	end
 end
 
--- Back to the map. A round left or lost starts over, with the lives of a new game.
+-- Back to the map. Every round starts with all lives: a lost one counts only in its round.
 local function leave_round(self, passed)
 	local progress, hud = self.progress_, self.play_scene_:current_hud()
 	local opens = passed and self.round_ == progress:last_open() and not progress:all_cleared()
@@ -125,8 +124,6 @@ local function leave_round(self, passed)
 	local lives_won = progress:start_lives() - lives_before
 	if passed then progress:pass(self.round_) end
 	if passed or better then save(self) end
-	-- A higher total is worth its life at once, also in the game that reached it.
-	self.lives_ = passed and hud.reserve_lives + lives_won or progress:start_lives()
 	silence(self)
 	if passed and self.round_ == Progress.kRounds then
 		open_ending(self, lives_won)
@@ -267,7 +264,7 @@ end
 -- RESET in the pause menu.
 function MapSession:reset_player()
 	self.progress_:clear()
-	self.round_, self.lives_ = 1, self.progress_:start_lives()
+	self.round_ = 1
 	save(self)
 	silence(self)
 	open_name(self)

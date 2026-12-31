@@ -28,6 +28,25 @@ local function texts(s)
 	return found, list
 end
 
+local function images(s, name)
+	local _, list = texts(s)
+	local count = 0
+	for _, layer in ipairs { "bg_images", "hud_images", "sprites" } do
+		for _, cmd in ipairs(list[layer]) do if cmd.image == name then count = count + 1 end end
+	end
+	return count
+end
+
+-- The badges in the panel of the map. Those on the rounds stand higher.
+local function map_lives(s)
+	local _, list = texts(s)
+	local count = 0
+	for _, cmd in ipairs(list.bg_images) do
+		if cmd.image == "map/badge" and cmd.rel_y * 288 > 260 then count = count + 1 end
+	end
+	return count
+end
+
 local function dt_steps(sec) return math.ceil(sec / dt) end
 
 local function new(saved)
@@ -201,14 +220,14 @@ local function check_rounds()
 	assert(s:map_scene():round() == 1)
 	step(s, 200)
 	assert(s:map_scene():round() == 2 and s:mode_name() == "world_map")
-	-- The lives go on, the score starts again.
+	-- The lives and the score start again.
 	local ps = start_round(s)
 	assert(ps:phase_name() == "respawn_ready" and texts(s)["ROUND 2"])
 	pass_round(s)
 	assert(s:progress():cleared() == 2)
 	step(s, 200)
 	ps = start_round(s)
-	assert(ps:in_bonus_round() and ps:bonus_scene():reserve_lives() == 1 and ps:bonus_scene():score_1up() == 0)
+	assert(ps:in_bonus_round() and ps:bonus_scene():reserve_lives() == 2 and ps:bonus_scene():score_1up() == 0)
 	until_map(s, 6000)
 	assert(s:progress():cleared() == 3, "a bonus round is passed without a perfect game")
 	-- A round played again changes nothing.
@@ -340,7 +359,7 @@ local function check_lives()
 	assert(hud.score_1up == 24000 and hud.reserve_lives == 1)
 	s:play_scene():begin_round_clear()
 	until_map(s)
-	assert(s.lives_ == 2 and texts(s)["1 MORE LIFE!"])
+	assert(map_lives(s) == 3 and texts(s)["1 MORE LIFE!"])
 	local sounds = {}
 	s:drain_sfx(sounds)
 	local heard = {}
@@ -348,19 +367,21 @@ local function check_lives()
 	assert(heard.sfx_extra_life > heard.stop_all, "the sound follows the silence")
 	step(s, dt_steps(5))
 	assert(texts(s)["PUSH DOOR TO PLAY"])
-	-- Leaving or losing gives the lives of a new game.
+	-- The next round starts with all of them.
 	play_for(s, 10)
-	assert(s.lives_ == 3 and not texts(s)["1 MORE LIFE!"])
+	assert(map_lives(s) == 3 and not texts(s)["1 MORE LIFE!"])
 	-- The bonus round gives none either.
 	s = on_map(2)
 	start_round(s)
 	assert(s:play_scene():in_bonus_round() and s:play_scene():bonus_scene():bonus_lives_given() == 2)
 	until_map(s, 6000)
-	assert(s.lives_ == 2)
+	assert(map_lives(s) == 2)
 	-- The next start of the program begins with all of them.
 	local data = player(3)
 	data.best = { 30000, 30000 }
-	assert(new(data).lives_ == 4)
+	s = new(data)
+	push(s)
+	assert(map_lives(s) == 4)
 end
 
 -- Plays the bonus round Mappy stands at with every balloon burst, or all but one.
@@ -373,15 +394,6 @@ local function play_bonus(s, perfect, on_card)
 		if on_card and bs.tally_awarded_ and s:in_play_mode() then on_card() on_card = nil end
 	end
 	error("the bonus round did not end")
-end
-
-local function images(s, name)
-	local _, list = texts(s)
-	local count = 0
-	for _, layer in ipairs { "bg_images", "hud_images", "sprites" } do
-		for _, cmd in ipairs(list[layer]) do if cmd.image == name then count = count + 1 end end
-	end
-	return count
 end
 
 local function until_ask(s)
@@ -404,7 +416,7 @@ local function check_extra_lives()
 		for _, name in ipairs(sounds) do heard = heard or name == "sfx_extra_life" end
 		assert(heard)
 	end)
-	assert(s:progress():extra_lives() == 1 and s:progress():is_perfect(3) and s.lives_ == 2)
+	assert(s:progress():extra_lives() == 1 and s:progress():is_perfect(3) and map_lives(s) == 2)
 	step(s, 300)
 	assert(s:map_scene():round() == 4 and images(s, "ui/extra_badge") == 2, "one in the panel, one on the round")
 	step(s, 300, 1)
@@ -437,7 +449,7 @@ local function check_extra_lives()
 	ps:begin_caught()
 	until_phase(s, "game_over")
 	until_map(s)
-	assert(s:progress():extra_lives() == 0 and s:progress():best_score(6) == 700 and s.lives_ == 2)
+	assert(s:progress():extra_lives() == 0 and s:progress():best_score(6) == 700 and map_lives(s) == 2)
 	-- A perfect game again gives none, also after the first is used.
 	step(s, 25)
 	step(s, 400, 1)
@@ -541,7 +553,7 @@ local function check_ending()
 	end
 	assert(cast and makers and s:mode_name() == "world_map" and s:map_scene():round() == 16)
 	-- The lives the total has just brought are told of on the map.
-	assert(s.lives_ == 3 and texts(s)["1 MORE LIFE!"])
+	assert(map_lives(s) == 3 and texts(s)["1 MORE LIFE!"])
 	-- The door skips it, and another round has no ending.
 	start_round(s)
 	until_phase(s, "active_play")

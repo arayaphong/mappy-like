@@ -640,11 +640,14 @@ end
 -- The headless game setup: cat choices, assets, start round and the
 -- input script. Also used by the windowed game's still mode (main/game.script). Returns ctx or
 -- nil and the error.
--- world_map: "NAME:ROUNDS PASSED" or "new", for the game with the round map. Nothing is saved.
+-- world_map: "NAME:ROUNDS PASSED:BEST SCORE OF EACH" or "new", for the game with the round map. Nothing is saved.
 function M.map_session(opts, side_choices)
 	if not opts.world_map then return nil end
-	local name, cleared = opts.world_map:match("^(...):(%d+)$")
-	return MapSession.new(name and { version = 1, name = name, cleared = tonumber(cleared) }, nil, side_choices)
+	local name, cleared, score = opts.world_map:match("^(...):(%d+):(%d+)$")
+	if not name then return MapSession.new(nil, nil, side_choices) end
+	local best = {}
+	for round = 1, tonumber(cleared) do best[round] = tonumber(score) end
+	return MapSession.new({ version = 1, name = name, cleared = tonumber(cleared), best = best }, nil, side_choices)
 end
 
 function M.open_session(opts, start_round)

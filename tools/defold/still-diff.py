@@ -80,10 +80,10 @@ MAP_FIXTURES = {
     "name-letter": ("new", "player-name", "10 p1_button press\n12 p1_button release\n20 p1_right press\n72 p1_right release\n", 90),
     "name-ask": ("new", "player-name", "".join(
         f"{s} p1_button press\n{s + 2} p1_button release\n" for s in (10, 20, 30)), 50),
-    "map-new": ("ZED:0", "world-map", "", 10),
-    "map-middle": ("ZED:6", "world-map", "", 60),
-    "map-walk": ("ZED:6", "world-map", "25 p1_right press\n", 45),
-    "map-all-clear": ("ZED:16", "world-map", "", 10),
+    "map-new": ("ZED:0:0", "world-map", "", 10),
+    "map-middle": ("ZED:6:4010", "world-map", "", 60),
+    "map-walk": ("ZED:6:4010", "world-map", "25 p1_right press\n", 45),
+    "map-all-clear": ("ZED:16:6550", "world-map", "", 10),
 }
 SAMPLE_SET += [(label, None, [spec[3]], None) for label, spec in MAP_FIXTURES.items()]
 

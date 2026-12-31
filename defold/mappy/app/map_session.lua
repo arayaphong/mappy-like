@@ -11,10 +11,6 @@ local PlayerNameScene = require "mappy.scenes.player_name_scene"
 local StoryIntroScene = require "mappy.scenes.story_intro_scene"
 local WorldMapScene = require "mappy.scenes.world_map_scene"
 
-local max = math.max
-local kStartLives = 2
-local kFirstHighScore = 20000
-
 local MapSession = {}
 MapSession.__index = MapSession
 
@@ -31,10 +27,8 @@ function MapSession.new(saved, save, side_choices)
 		side_choices_ = side_choices,
 		play_scene_ = PlayScene.new(side_choices),
 		mode_ = "attract",
-		high_score_ = kFirstHighScore,
 		round_ = progress:last_open(),
-		lives_ = kStartLives,
-		last_score_ = 0,
+		lives_ = progress:start_lives(),
 		pending_sfx_ = {},
 	}, MapSession)
 end
@@ -66,8 +60,8 @@ end
 local function silence(self) self.pending_sfx_[#self.pending_sfx_ + 1] = "stop_all" end
 local function save(self) self.save_(self.progress_:data()) end
 
-local function open_map(self, just_passed)
-	self.map_scene_:enter(self.round_, self.last_score_, self.high_score_, self.lives_, just_passed)
+local function open_map(self, just_passed, lives_won)
+	self.map_scene_:enter(self.round_, self.lives_, just_passed, lives_won)
 	self.mode_ = "world_map"
 end
 
@@ -91,14 +85,14 @@ function MapSession:seek_scene(scene_name)
 end
 
 local function play_round(self, with_story)
-	self.play_scene_:start_single_round(self.round_, self.high_score_, self.lives_, with_story)
+	self.play_scene_:start_single_round(self.round_, self.progress_:best_score(self.round_), self.lives_, with_story)
 	self.mode_ = "play"
 end
 
 local function start_round(self)
 	-- The story and the walk into the first mansion belong to a player who is new here.
 	if self.round_ == 1 and self.progress_:cleared() == 0 then
-		self.story_intro_scene_:set_high_score(self.high_score_)
+		self.story_intro_scene_:set_high_score(self.progress_:best_score(self.round_))
 		self.story_intro_scene_:reset()
 		self.mode_ = "story_intro"
 	else
@@ -108,17 +102,17 @@ end
 
 -- Back to the map. A round left or lost starts over, with the lives of a new game.
 local function leave_round(self, passed)
-	local hud = self.play_scene_:current_hud()
-	self.last_score_ = hud.score_1up
-	self.high_score_ = max(self.high_score_, self.play_scene_:high_score())
-	self.lives_ = passed and hud.reserve_lives or kStartLives
-	local opens = passed and self.round_ == self.progress_:last_open() and not self.progress_:all_cleared()
-	if passed then
-		self.progress_:pass(self.round_)
-		save(self)
-	end
+	local progress, hud = self.progress_, self.play_scene_:current_hud()
+	local opens = passed and self.round_ == progress:last_open() and not progress:all_cleared()
+	local lives_before = progress:start_lives()
+	local better = progress:record(self.round_, hud.score_1up)
+	local lives_won = progress:start_lives() - lives_before
+	if passed then progress:pass(self.round_) end
+	if passed or better then save(self) end
+	-- A higher total is worth its life at once, also in the game that reached it.
+	self.lives_ = passed and hud.reserve_lives + lives_won or progress:start_lives()
 	silence(self)
-	open_map(self, opens)
+	open_map(self, opens, lives_won)
 end
 
 local function step_attract(self, dt_sec, pressed)
@@ -187,7 +181,8 @@ end
 
 function MapSession:collect_draw_commands(out)
 	out.player_name = self.progress_:name()
-	out.shown_scores = self.mode_ == "attract" and { score_1up = self.last_score_, high_score = self.high_score_ } or nil
+	-- Before the map no round is chosen yet, so there is no score to show.
+	out.hide_scores = self.mode_ == "attract"
 	current_scene(self):collect_draw_commands(out)
 end
 
@@ -235,8 +230,7 @@ end
 -- RESET in the pause menu.
 function MapSession:reset_player()
 	self.progress_:clear()
-	self.round_, self.lives_ = 1, kStartLives
-	self.last_score_, self.high_score_ = 0, kFirstHighScore
+	self.round_, self.lives_ = 1, self.progress_:start_lives()
 	save(self)
 	silence(self)
 	open_name(self)

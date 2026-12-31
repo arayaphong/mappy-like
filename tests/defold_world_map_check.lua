@@ -27,6 +27,8 @@ local function texts(s)
 	return found, list
 end
 
+local function dt_steps(sec) return math.ceil(sec / dt) end
+
 local function new(saved)
 	math.randomseed(2)
 	local s = { count = 0 }
@@ -99,7 +101,7 @@ end
 
 local function check_name()
 	local s, saves = new()
-	assert(texts(s)["1UP   HIGH SCORE"])
+	assert(not texts(s)["1UP   HIGH SCORE"] and not texts(s)["HIGH SCORE"], "no scores before the map")
 	push(s)
 	assert(s:mode_name() == "player_name" and saves.count == 0)
 	local function pick(steps, way)
@@ -234,7 +236,8 @@ local function check_leaving()
 	ps:world():award_points(900)
 	s:end_current_game()
 	assert(s:mode_name() == "world_map" and s:menu_kind() == "map")
-	assert(s:progress():cleared() == 4 and s:map_scene():round() == 5 and saves.count == 0)
+	assert(s:progress():cleared() == 4 and s:map_scene():round() == 5)
+	assert(saves.count == 1 and saves.data.best[5] == 900, "points count when the round is left")
 	ps = start_round(s)
 	until_phase(s, "active_play")
 	local hud = ps:world():hud()
@@ -251,6 +254,109 @@ local function check_leaving()
 	until_map(s)
 	assert(s:progress():cleared() == 4 and s:map_scene():round() == 5)
 	assert(start_round(s):world():hud().reserve_lives == 2)
+end
+
+local function top_line(s)
+	local _, list = texts(s)
+	local found = {}
+	for _, layer in ipairs { "fg_texts" } do
+		for _, cmd in ipairs(list[layer]) do
+			if math.abs(cmd.rel_y - 1 / 36) < 1e-6 then found[#found + 1] = cmd.text end
+		end
+	end
+	return found[1], found[2]
+end
+
+local function play_for(s, points, passed)
+	start_round(s)
+	until_phase(s, "active_play")
+	s:play_scene():world():award_points(points)
+	if passed then
+		s:play_scene():begin_round_clear()
+		until_map(s)
+	else
+		s:end_current_game()
+	end
+end
+
+local function check_scores()
+	local s, saves = on_map(4)
+	assert(top_line(s) == "00" and select(2, top_line(s)) == "00")
+	play_for(s, 5000)
+	assert(saves.data.best[5] == 5000 and s:progress():total_score() == 5000)
+	local total, best = top_line(s)
+	assert(total == "5000" and best == "5000")
+	-- Fewer points change nothing, and nothing is added up.
+	play_for(s, 4000)
+	assert(saves.data.best[5] == 5000 and s:progress():total_score() == 5000)
+	-- In the round: its own points and its own best, which follows once it is beaten.
+	start_round(s)
+	until_phase(s, "active_play")
+	total, best = top_line(s)
+	assert(total == "00" and best == "5000")
+	s:play_scene():world():award_points(6500)
+	total, best = top_line(s)
+	assert(total == "6500" and best == "6500")
+	s:end_current_game()
+	assert(s:progress():total_score() == 6500)
+	-- Another round has its own.
+	step(s, 25)
+	step(s, 1, 1) step(s, 100)
+	assert(s:map_scene():round() == 4)
+	total, best = top_line(s)
+	assert(total == "6500" and best == "00")
+	play_for(s, 100)
+	assert(s:progress():best_score(4) == 100 and s:progress():total_score() == 6600)
+	-- They are there again when the game is opened the next time.
+	assert(new(saves.data):progress():total_score() == 6600)
+	-- An older save without scores and damaged scores start at 0.
+	for _, best_list in ipairs { false, 7, { "x", -5, 0 / 0 } } do
+		local data = player(4)
+		data.best = best_list or nil
+		assert(Progress.new(data):total_score() == 0 and Progress.new(data):cleared() == 4)
+	end
+	s:reset_player()
+	assert(s:progress():total_score() == 0 and Progress.new(saves.data):total_score() == 0)
+end
+
+local function check_lives()
+	for total, lives in pairs { [0] = 2, [19990] = 2, [20000] = 3, [49990] = 3, [50000] = 4, [99990] = 4,
+			[100000] = 5, [900000] = 5 } do
+		local data = player(3)
+		data.best = { total }
+		assert(Progress.new(data):start_lives() == lives, total)
+	end
+	-- No life while playing, one on the map when the total gets there.
+	local s = on_map(4)
+	start_round(s)
+	until_phase(s, "active_play")
+	local hud = s:play_scene():world():hud()
+	hud.reserve_lives = 1
+	for _ = 1, 8 do s:play_scene():world():award_points(3000) end
+	assert(hud.score_1up == 24000 and hud.reserve_lives == 1)
+	s:play_scene():begin_round_clear()
+	until_map(s)
+	assert(s.lives_ == 2 and texts(s)["1 MORE LIFE!"])
+	local sounds = {}
+	s:drain_sfx(sounds)
+	local heard = {}
+	for i, name in ipairs(sounds) do heard[name] = i end
+	assert(heard.sfx_extra_life > heard.stop_all, "the sound follows the silence")
+	step(s, dt_steps(5))
+	assert(texts(s)["PUSH DOOR TO PLAY"])
+	-- Leaving or losing gives the lives of a new game.
+	play_for(s, 10)
+	assert(s.lives_ == 3 and not texts(s)["1 MORE LIFE!"])
+	-- The bonus round gives none either.
+	s = on_map(2)
+	start_round(s)
+	assert(s:play_scene():in_bonus_round() and s:play_scene():bonus_scene():bonus_lives_given() == 2)
+	until_map(s, 6000)
+	assert(s.lives_ == 2)
+	-- The next start of the program begins with all of them.
+	local data = player(3)
+	data.best = { 30000, 30000 }
+	assert(new(data).lives_ == 4)
 end
 
 local function check_menu()
@@ -291,5 +397,7 @@ check_walk()
 check_rounds()
 check_leaving()
 check_menu()
+check_scores()
+check_lives()
 check_attract()
-print("ok: name, round map, single rounds, saved progress and menu")
+print("ok: name, round map, single rounds, best scores, starting lives, saved progress and menu")

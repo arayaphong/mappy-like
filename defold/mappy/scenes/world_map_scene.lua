@@ -11,7 +11,7 @@ local round_difficulty = require "mappy.world.round_difficulty"
 local kSimStepSec, kTimeEpsilon = constants.kSimStepSec, constants.kTimeEpsilon
 local kRefW, kRefH = constants.kRefW, constants.kRefH
 local c = constants.colors
-local abs, floor, max, min = math.abs, math.floor, math.max, math.min
+local abs, floor, min = math.abs, math.floor, math.min
 local idiv = numeric.idiv
 local is_bonus_round = round_difficulty.is_bonus_round
 
@@ -23,6 +23,8 @@ local kOpenDelaySec = 40.0 * kSimStepSec
 local kIdleLimitSec = 30.0
 -- A door still being pushed when the round ends must not start the next one.
 local kQuietSec = 20.0 * kSimStepSec
+-- How long the panel tells of a new life, and how fast it blinks.
+local kNewsSec, kNewsBlinkSec = 4.0, 0.25
 local kLeaveSec = 40.0 * kSimStepSec
 local kDotSpacingPx = 5.0
 local kDark, kWhite = dc.rgb(0x5B, 0x23, 0x18), dc.rgb(0xFF, 0xFF, 0xFF)
@@ -93,7 +95,7 @@ WorldMapScene.__index = WorldMapScene
 
 function WorldMapScene.new(progress)
 	local self = setmetatable({ progress_ = progress, clock_sec_ = 0.0 }, WorldMapScene)
-	self:enter(1, 0, 20000, 2)
+	self:enter(1, 2)
 	return self
 end
 
@@ -102,9 +104,11 @@ function WorldMapScene:round() return self.at_ end
 function WorldMapScene:is_walking() return self.leg_ ~= nil end
 
 -- Mappy stands at round. When the round after it has just opened, he walks on by himself.
-function WorldMapScene:enter(round, score_1up, high_score, reserve_lives, just_passed)
+-- lives_won: lives the total score has just brought.
+function WorldMapScene:enter(round, reserve_lives, just_passed, lives_won)
 	self.at_ = numeric.clamp(round, 1, self.progress_:last_open())
-	self.score_1up_, self.high_score_, self.reserve_lives_ = max(0, score_1up), high_score, reserve_lives
+	self.reserve_lives_ = reserve_lives
+	self.lives_won_, self.news_sec_ = lives_won or 0, kNewsSec
 	self.shown_open_ = self.progress_:last_open()
 	self.opening_sec_ = nil
 	if just_passed and self.at_ < self.shown_open_ then
@@ -116,7 +120,7 @@ function WorldMapScene:enter(round, score_1up, high_score, reserve_lives, just_p
 	self.walked_px_ = 0.0
 	self.held_move_, self.idle_sec_ = 0, 0.0
 	self.leave_sec_, self.quiet_sec_ = nil, kQuietSec
-	self.pending_sfx_ = {}
+	self.pending_sfx_ = self.lives_won_ > 0 and { "sfx_extra_life" } or {}
 end
 
 function WorldMapScene:is_leaving() return self.leave_sec_ ~= nil and self.leave_sec_ <= kTimeEpsilon end
@@ -161,6 +165,7 @@ end
 
 function WorldMapScene:advance(dt_sec, move_x, confirm)
 	self.clock_sec_ = self.clock_sec_ + dt_sec
+	if self.news_sec_ > 0 then self.news_sec_ = self.news_sec_ - dt_sec end
 	if self.leave_sec_ then
 		self.leave_sec_ = self.leave_sec_ - dt_sec
 		return
@@ -325,16 +330,23 @@ local function put_panel(self, out)
 	end
 	put_text(out, 14, 259, c.kYellow, "ROUND " .. round)
 	put_text(out, 94, 259, c.kCyan, place)
-	put_text(out, 14, 272, c.kGreen, "PUSH DOOR TO PLAY")
-	for i = 0, numeric.clamp(self.reserve_lives_, 0, 4) - 1 do
-		put(out, out.bg_images, "map/badge", 202 - 13 * i, 270)
+	if self.lives_won_ > 0 and self.news_sec_ > 0 then
+		local bright = floor(self.news_sec_ / kNewsBlinkSec) % 2 == 0
+		put_text(out, 14, 272, bright and c.kYellow or c.kRed, self.lives_won_ .. " MORE LIFE!")
+	else
+		put_text(out, 14, 272, c.kGreen, "PUSH DOOR TO PLAY")
+	end
+	for i = 0, numeric.clamp(self.reserve_lives_, 0, 5) - 1 do
+		put(out, out.bg_images, "map/badge", 204 - 12 * i, 270)
 	end
 end
 
 function WorldMapScene:collect_draw_commands(out)
 	dc.clear(out)
 	local hud = hud_lib.hud_state()
-	hud.score_1up, hud.high_score, hud.show_credit_line = self.score_1up_, self.high_score_, false
+	-- All rounds together under the name, the best of this round beside it.
+	hud.score_1up, hud.high_score = self.progress_:total_score(), self.progress_:best_score(self.at_)
+	hud.show_credit_line = false
 	hud_lib.emit_hud(out, hud)
 
 	local bg = out.bg_images

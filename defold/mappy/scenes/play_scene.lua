@@ -7,6 +7,7 @@ local round_difficulty = require "mappy.world.round_difficulty"
 local MansionWorld = require "mappy.world.mansion_world"
 local DemoControls = require "mappy.scenes.demo_controls"
 local DemoRounds = require "mappy.scenes.demo_rounds"
+local hud_lib = require "mappy.core.hud"
 local BonusRoundScene = require "mappy.scenes.bonus_round_scene"
 local timing = require "mappy.scenes.play.timing"
 local entry = require "mappy.scenes.play.entry"
@@ -161,14 +162,17 @@ function PlayScene:start_new_game(high_score, start_round)
 	self:for_power_doors(function(door) door:set_closed_color_idx(0) end)
 end
 
--- One round from the map, from 0 points. with_story: with the walk into the mansion.
+-- One round from the map, from 0 points. high_score: the best of this round. with_story: with
+-- the walk into the mansion. Points give no life here: those of all rounds together do, on the map.
 function PlayScene:start_single_round(round, high_score, reserve_lives, with_story)
 	self:start_new_game(high_score, round)
 	self.single_round_ = true
-	self.world_:hud().reserve_lives = reserve_lives
+	local no_lives_left = hud_lib.bonus_life_line_count()
+	local hud = self.world_:hud()
+	hud.reserve_lives, hud.bonus_lives_given = reserve_lives, no_lives_left
 	self.blink_base_sec_ = 0.0
 	if is_bonus_round(round) then
-		self.bonus_scene_:start_bonus(round, 0, high_score, reserve_lives, 0)
+		self.bonus_scene_:start_bonus(round, 0, high_score, reserve_lives, no_lives_left)
 	elseif not with_story then
 		-- The ROUND card, as after a bonus round.
 		self.story_entry_ = false

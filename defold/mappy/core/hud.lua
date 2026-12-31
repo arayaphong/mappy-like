@@ -102,11 +102,7 @@ local function hud_image(out, image, x)
 	out.hud_images[#out.hud_images + 1] = cmd
 end
 
--- out.shown_scores, when set, holds the two scores to show in place of hud's (attract screens).
--- out.player_name, when set, stands in place of 1UP.
--- The top line ("1UP   HIGH SCORE" and the values) and the bottom line (CREDIT / lives / round flags).
-function M.emit_hud(out, hud)
-	hud = hud or M.hud_state()
+local function emit_scores(out, hud)
 	if hud.show_1up_label then
 		M.put_grid_text(out.fg_texts, 3, 0, colors.kRed, (out.player_name or "1UP") .. "   HIGH SCORE")
 	else
@@ -119,12 +115,20 @@ function M.emit_hud(out, hud)
 		M.put_grid_text(out.fg_texts, 5, 1, colors.kCream, "00     20000")
 	else
 		local p1 = (shown_score == 0) and "00" or format("%d", shown_score)
-		local hi = format("%d", scores.high_score)
+		local hi = scores.high_score == 0 and "00" or format("%d", scores.high_score)
 		local p1_col = math.max(0, 7 - #p1)
 		local hi_col = math.max(8, 17 - #hi)
 		M.put_grid_text(out.fg_texts, p1_col, 1, colors.kCream, p1)
 		M.put_grid_text(out.fg_texts, hi_col, 1, colors.kCream, hi)
 	end
+end
+
+-- out.shown_scores, when set, holds the two scores to show in place of hud's (attract screens).
+-- out.hide_scores leaves the top line out. out.player_name, when set, stands in place of 1UP.
+-- The top line ("1UP   HIGH SCORE" and the values) and the bottom line (CREDIT / lives / round flags).
+function M.emit_hud(out, hud)
+	hud = hud or M.hud_state()
+	if not out.hide_scores then emit_scores(out, hud) end
 
 	if hud.show_lives then
 		local badge_count = clamp(hud.reserve_lives, 0, 5)

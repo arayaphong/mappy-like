@@ -1948,3 +1948,23 @@ divergences:
       - map-walk-45
       - map-all-clear-10
     test: tests/defold_world_map_check.lua
+  - id: D106
+    date: 2026-12-31
+    title: คะแนนสูงสุดแยกแต่ละด่าน และชีวิตตั้งต้นตามคะแนนรวม
+    why: >-
+      เจ้าของงานให้ทุกด่านบนแผนที่เริ่มที่ 0 คะแนนและจำคะแนนสูงสุดของตัวเอง ไม่บวกสะสม
+      คะแนนสูงสุดของทุกด่านรวมกันถึง 20,000 / 50,000 / 100,000 แล้วเริ่มด้วยชีวิตสำรอง 3 / 4 / 5 แทน 2
+      จึงไม่ให้ชีวิตเพิ่มระหว่างเล่นที่ 20,000 และ 70,000 คะแนน บนแผนที่แสดงคะแนนรวมใต้ชื่อ
+      หน้าก่อนเข้าแผนที่ไม่แสดงแถบคะแนนเพราะยังไม่ได้เลือกด่าน
+    files:
+      - defold/mappy/app/map_session.lua
+      - defold/mappy/app/progress.lua
+      - defold/mappy/core/hud.lua
+      - defold/mappy/scenes/play_scene.lua
+      - defold/mappy/scenes/world_map_scene.lua
+    still:
+      - map-new-10
+      - map-middle-60
+      - map-walk-45
+      - map-all-clear-10
+    test: tests/defold_world_map_check.lua

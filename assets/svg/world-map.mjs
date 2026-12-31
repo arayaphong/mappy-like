@@ -72,8 +72,9 @@ const rounds = [1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14];
 const states = [[false, 'filter="url(#dim)"'], [false, ''], [true, '']]; // locked, open, cleared
 
 export const worldMap = {
+  // The empty line under each house keeps it out of the cell below.
   'map/houses': sheet(396, 96, dim + states.map(([lit, extra], row) => rounds.map((round, i) =>
-    at(18 + 36 * i, 32 * (row + 1), mansion(round >> 2, roofs[round & 3], lit), extra)).join('')).join('')),
+    at(18 + 36 * i, 32 * (row + 1) - 1, mansion(round >> 2, roofs[round & 3], lit), extra)).join('')).join('')),
   'map/castle': sheet(198, 50, dim + states.map(([lit, extra], i) => at(33 + 66 * i, 50, castle(lit), extra)).join('')),
   'map/balloons': sheet(64, 28, dim + at(14, 28, balloons, 'filter="url(#dim)"') + at(46, 28, balloons)),
   // Locked, then cleared and current, each for one digit and for two.
@@ -85,5 +86,9 @@ export const worldMap = {
   'map/scenery': sheet(36, 24, '<path transform="translate(1.5 0)" d="M12.5 2A11 11 0 1 0 20 19A9.5 9.5 0 0 1 12.5 2Z" fill="#ffe95a"/>'
     + at(30, 24, `<rect x="-.9" y="-3" width="1.8" height="3" fill="${edge}"/><path d="M0-14.5L3.2-9H1.8L4.4-5H2.6L5-2H-5L-2.6-5H-4.4L-1.8-9H-3.2Z" fill="#0a8f2a"/><path d="M0-14.5L-3.2-9H-1.8L-4.4-5H-2.6L-5-2H-1.4Z" fill="#23d04c"/>`)),
   'map/badge': sheet(12, 12, picture('hud/SVG026-B.svg', 0, 0, 12, 12)),
+  // The frame of one letter, still and with the arrows of the letter being chosen.
+  'map/name-box': sheet(72, 44, `<rect x="4" y="5" width="28" height="34" rx="4" fill="#0b0f26" stroke="#3b4270" stroke-width="2"/>`
+    + `<rect x="40" y="5" width="28" height="34" rx="4" fill="#0b0f26" stroke="#ffdf4a" stroke-width="2"/><path d="M37 22l3-3.4v6.8zM71 22l-3-3.4v6.8z" fill="#ffdf4a"/>`),
+  'map/letter': sheet(16, 16, '<rect x=".5" y=".5" width="15" height="15" rx="3" fill="#ff2020"/>'),
   'map/panel': sheet(224, 36, `<rect x="4" y="2" width="216" height="32" fill="#000" stroke="${cream}" stroke-width="3.4"/><rect x="4" y="2" width="216" height="32" fill="none" stroke="${edge}" stroke-width="1.6"/>`),
 };

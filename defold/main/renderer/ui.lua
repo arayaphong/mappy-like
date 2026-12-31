@@ -6,8 +6,8 @@ local atlas = require "generated.atlas_map"
 local UI = {}
 
 -- Keep Defold labels for reuse. The draw list specifies 8-pixel cells even
--- for symbols whose advance in the typeface differs from the digits.
-local function put_label(pool, layer, ch, x, y, c)
+-- for symbols whose advance in the typeface differs from the digits. scale: larger letters.
+local function put_label(pool, layer, ch, x, y, c, scale)
 	local i = pool.used + 1
 	pool.used = i
 	local item = pool[i]
@@ -20,8 +20,12 @@ local function put_label(pool, layer, ch, x, y, c)
 		go.set(item.url, "text", ch)
 		item.ch = ch
 	end
+	if (item.scale or 1) ~= scale then
+		go.set_scale(scale, item.id)
+		item.scale, item.x = scale, nil
+	end
 	if item.x ~= x or item.y ~= y then
-		go.set_position(vmath.vector3(x + 4, REF_H - y - 4, 0), item.id)
+		go.set_position(vmath.vector3(x + 4 * scale, REF_H - y - 4 * scale, 0), item.id)
 		item.x, item.y = x, y
 	end
 	if item.r ~= c.r or item.g ~= c.g or item.b ~= c.b then
@@ -49,9 +53,9 @@ function UI.texts(labels, layer, batch, cmds)
 				local c, w = cmd.color, atlas.white
 				batch:quad(x, y+3, x+8, y+4, w.x, w.y, 1, 1, false, false, c.r, c.g, c.b, 255)
 			elseif ch ~= " " then
-				put_label(pool, layer, ch, x, y, cmd.color)
+				put_label(pool, layer, ch, x, y, cmd.color, cmd.scale or 1)
 			end
-			x = x + 8
+			x = x + 8 * (cmd.scale or 1)
 		end
 	end
 	for i = pool.used + 1, previous do

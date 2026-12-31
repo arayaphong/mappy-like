@@ -297,6 +297,9 @@ function GameSession:can_end_game()
 	return self.mode_ == Mode.Play and not self.play_scene_:is_game_over_phase()
 end
 
+-- What the pause menu offers here (mappy/app/pause_menu.lua).
+function GameSession:menu_kind() return self:can_end_game() end
+
 function GameSession:end_current_game()
 	if self.mode_ ~= Mode.Play then
 		return

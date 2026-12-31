@@ -21,6 +21,9 @@ local kWalkPxPerSec = 2.0 / kSimStepSec
 local kOpenDelaySec = 40.0 * kSimStepSec
 -- Left alone this long, the map goes back to the title.
 local kIdleLimitSec = 30.0
+-- A door still being pushed when the round ends must not start the next one.
+local kQuietSec = 20.0 * kSimStepSec
+local kLeaveSec = 40.0 * kSimStepSec
 local kDotSpacingPx = 5.0
 local kDark, kWhite = dc.rgb(0x5B, 0x23, 0x18), dc.rgb(0xFF, 0xFF, 0xFF)
 
@@ -33,11 +36,11 @@ local kStops = {
 	{ 112, 75 },
 }
 local kTrees = {
-	{ 59, 229 }, { 128, 229 }, { 196, 222 }, { 108, 189 }, { 159, 189 }, { 57, 149 }, { 159, 149 },
+	{ 59, 229 }, { 128, 229 }, { 196, 222 }, { 108, 189 }, { 159, 189 }, { 57, 149 },
 	{ 108, 109 }, { 57, 109 },
 }
 local kStars = {
-	{ 12, 48 }, { 27, 63 }, { 38, 41 }, { 48, 56 }, { 58, 38 }, { 66, 70 }, { 71, 52 }, { 20, 78 }, { 52, 82 },
+	{ 12, 48 }, { 27, 63 }, { 40, 22 }, { 48, 56 }, { 72, 26 }, { 66, 70 }, { 71, 52 }, { 20, 78 }, { 52, 82 },
 	{ 148, 40 }, { 157, 62 }, { 166, 36 }, { 172, 55 }, { 178, 74 }, { 184, 60 }, { 207, 66 }, { 214, 49 }, { 203, 80 },
 }
 
@@ -112,11 +115,11 @@ function WorldMapScene:enter(round, score_1up, high_score, reserve_lives, just_p
 	self.facing_right_ = forward_way(self.at_) > 0
 	self.walked_px_ = 0.0
 	self.held_move_, self.idle_sec_ = 0, 0.0
-	self.selected_ = nil
+	self.leave_sec_, self.quiet_sec_ = nil, kQuietSec
 	self.pending_sfx_ = {}
 end
 
-function WorldMapScene:selected_round() return self.selected_ end
+function WorldMapScene:is_leaving() return self.leave_sec_ ~= nil and self.leave_sec_ <= kTimeEpsilon end
 function WorldMapScene:has_waited_too_long() return self.idle_sec_ + kTimeEpsilon >= kIdleLimitSec end
 
 local function start_walk(self, step)
@@ -158,7 +161,14 @@ end
 
 function WorldMapScene:advance(dt_sec, move_x, confirm)
 	self.clock_sec_ = self.clock_sec_ + dt_sec
-	if self.selected_ then return end
+	if self.leave_sec_ then
+		self.leave_sec_ = self.leave_sec_ - dt_sec
+		return
+	end
+	if self.quiet_sec_ > 0 then
+		self.quiet_sec_ = self.quiet_sec_ - dt_sec
+		confirm = false
+	end
 	if self.opening_sec_ then
 		self.opening_sec_ = self.opening_sec_ - dt_sec
 		if confirm then
@@ -188,7 +198,7 @@ function WorldMapScene:advance(dt_sec, move_x, confirm)
 		return
 	end
 	if confirm then
-		self.selected_ = self.at_
+		self.leave_sec_ = kLeaveSec
 		self.pending_sfx_[#self.pending_sfx_ + 1] = "sfx_coin"
 		return
 	end
@@ -245,7 +255,7 @@ local function put_building(self, out, round)
 	elseif is_bonus_round(round) then
 		put(out, out.bg_images, "map/balloons", x - 14, y - 34, min(state, 1), 32)
 	else
-		local cmd = put(out, out.bg_images, "map/houses", x - 18, y - 38, round_difficulty.normal_round_ordinal(round) - 1, 36)
+		local cmd = put(out, out.bg_images, "map/houses", x - 18, y - 37, round_difficulty.normal_round_ordinal(round) - 1, 36)
 		cmd.src_y, cmd.src_h = state * 32, 32
 	end
 	if state == 2 then
@@ -263,7 +273,7 @@ local function put_mark(self, out, round)
 	local here = round == self.at_ and not self.leg_
 	local wide = round >= 10
 	put(out, out.bg_images, "map/marks", x - 11, y - 6, (wide and 3 or 1) + (here and 1 or 0), 22)
-	out.bg_texts[#out.bg_texts + 1] = dc.text_cmd(tostring(round), (x - (wide and 8 or 4)) / kRefW, (y - 5) / kRefH,
+	out.bg_texts[#out.bg_texts + 1] = dc.text_cmd(tostring(round), (x - (wide and 8 or 4)) / kRefW, (y - 4) / kRefH,
 		here and kWhite or kDark)
 end
 
@@ -309,9 +319,9 @@ local kMansionNames = { [0] = "MANSION A", "MANSION B", "MANSION C", "MANSION D"
 local function put_panel(self, out)
 	put(out, out.bg_images, "map/panel", 0, 251)
 	local round = self.at_
-	local place = round == kRounds and "GORO'S CASTLE" or kMansionNames[idiv(round, 4)]
+	local place = round == kRounds and "GORO CASTLE" or kMansionNames[idiv(round, 4)]
 	if is_bonus_round(round) then
-		place = self.progress_:is_perfect(round) and "BONUS PERFECT" or "BONUS STAGE"
+		place = "BONUS STAGE"
 	end
 	put_text(out, 14, 259, c.kYellow, "ROUND " .. round)
 	put_text(out, 94, 259, c.kCyan, place)
@@ -351,7 +361,8 @@ function WorldMapScene:collect_draw_commands(out)
 		put_mark(self, out, round)
 	end
 	if self.progress_:all_cleared() then
-		put_text(out, 8, 28, c.kYellow, "ALL CLEAR!")
+		put_text(out, 20, 28, c.kYellow, "ALL")
+		put_text(out, 20, 40, c.kYellow, "CLEAR!")
 	else
 		local goro = actor(out, "sprites/goro", 104, 34, self.clock_sec_)
 		goro.goro_act, goro.goro_right = 1, false

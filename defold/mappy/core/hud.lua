@@ -103,11 +103,12 @@ local function hud_image(out, image, x)
 end
 
 -- out.shown_scores, when set, holds the two scores to show in place of hud's (attract screens).
+-- out.player_name, when set, stands in place of 1UP.
 -- The top line ("1UP   HIGH SCORE" and the values) and the bottom line (CREDIT / lives / round flags).
 function M.emit_hud(out, hud)
 	hud = hud or M.hud_state()
 	if hud.show_1up_label then
-		M.put_grid_text(out.fg_texts, 3, 0, colors.kRed, "1UP   HIGH SCORE")
+		M.put_grid_text(out.fg_texts, 3, 0, colors.kRed, (out.player_name or "1UP") .. "   HIGH SCORE")
 	else
 		M.put_grid_text(out.fg_texts, 9, 0, colors.kRed, "HIGH SCORE")
 	end

@@ -111,17 +111,17 @@ def check_world_map(sheets, layout, atlas):
     # Each house has a locked, an open and a lit picture. All parts must reach their cells.
     parts = {key: Image.open(io.BytesIO(base64.b64decode(sheets.pop(key)))).convert("RGBA")
              for key in [k for k in sheets if k.startswith("map/")]}
-    assert len(parts) == 8
+    assert len(parts) == 10
     for key, sheet in parts.items():
         check_atlas_image(layout, atlas, key, sheet)
     for key, w, h, count in (("map/houses", 36, 32, 33), ("map/castle", 66, 50, 3), ("map/balloons", 32, 28, 2),
-                             ("map/marks", 22, 12, 5), ("map/road", 8, 8, 6)):
+                             ("map/marks", 22, 12, 5), ("map/road", 8, 8, 6), ("map/name-box", 36, 44, 2)):
         sheet = parts[key]
         cells = [sheet.crop(texels(x, y, x + w, y + h)) for y in range(0, sheet.height // 4, h)
                  for x in range(0, sheet.width // 4, w)]
         assert len(cells) == count and len({c.tobytes() for c in cells}) == count, key
         assert all(c.getbbox() for c in cells), key
-    print("ok: eight map sheets, every house locked, open and lit")
+    print("ok: ten map sheets, every house locked, open and lit")
 
 
 def check_motion(layout, atlas):

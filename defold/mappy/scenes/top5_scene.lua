@@ -69,10 +69,8 @@ local function image(list, name, frame_index, frame_w, x, y, src_h)
 	list[#list + 1] = cmd
 end
 
--- The TOP 5 board (blue-roof mansion, headings, the five rows) shifted right by dx pixels.
--- row_colors is a 1-based array of 5 colours; skip_name_row (0-based) leaves that row's initials out.
-function M.emit_top5_board(out, entries, dx, row_colors, skip_name_row)
-	skip_name_row = skip_name_row or -1
+-- The empty mansion with the blue roof, shifted right by dx pixels.
+function M.emit_house(out, dx)
 	image(out.fg_images, "house/top5_roof", 0, nil, 3.0 + dx, 24.0)
 	image(out.bg_images, "house/walls", 0, 8, 3.0 + dx, 64.0, 192)
 	image(out.bg_images, "house/walls", 1, 8, 211.0 + dx, 64.0, 192)
@@ -82,6 +80,13 @@ function M.emit_top5_board(out, entries, dx, row_colors, skip_name_row)
 	image(out.bg_images, "house/foundation_caps", 0, 8, -5.0 + dx, 256.0)
 	image(out.bg_images, "house/foundation", 0, 216, 3.0 + dx, 256.0)
 	image(out.bg_images, "house/foundation_caps", 1, 8, 219.0 + dx, 256.0)
+end
+
+-- The TOP 5 board (blue-roof mansion, headings, the five rows) shifted right by dx pixels.
+-- row_colors is a 1-based array of 5 colours; skip_name_row (0-based) leaves that row's initials out.
+function M.emit_top5_board(out, entries, dx, row_colors, skip_name_row)
+	skip_name_row = skip_name_row or -1
+	M.emit_house(out, dx)
 
 	local function put_top5_text(col, row, color, text)
 		out.bg_texts[#out.bg_texts + 1] = dc.text_cmd(text, (3.0 + col * 8.0 + dx) / kRefW, (row * 8.0) / kRefH, color)

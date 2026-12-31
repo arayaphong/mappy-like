@@ -10,6 +10,7 @@ local numeric = require "mappy.support.numeric"
 local J = require "mappy.support.json_out"
 local InputScript = require "mappy.app.input_script"
 local GameSession = require "mappy.app.game_session"
+local MapSession = require "mappy.app.map_session"
 local cat_side_script = require "mappy.world.cat_side_script"
 local fixtures = require "test.fixtures"
 local ce = require "mappy.core.control_events"
@@ -639,6 +640,13 @@ end
 -- The headless game setup: cat choices, assets, start round and the
 -- input script. Also used by the windowed game's still mode (main/game.script). Returns ctx or
 -- nil and the error.
+-- world_map: "NAME:ROUNDS PASSED" or "new", for the game with the round map. Nothing is saved.
+function M.map_session(opts, side_choices)
+	if not opts.world_map then return nil end
+	local name, cleared = opts.world_map:match("^(...):(%d+)$")
+	return MapSession.new(name and { version = 1, name = name, cleared = tonumber(cleared) }, nil, side_choices)
+end
+
 function M.open_session(opts, start_round)
 	-- The game itself seeds from the clock (main/game.script); a test run is the same every time.
 	-- 2: its first picks are those of the baseline runs, so these compare with tests/intent/ whole.
@@ -647,7 +655,8 @@ function M.open_session(opts, start_round)
 	if not ok then
 		return nil, err
 	end
-	local session = GameSession.new(opts.cat_choices and cat_side_script)
+	local sides = opts.cat_choices and cat_side_script
+	local session = M.map_session(opts, sides) or GameSession.new(sides)
 	ok, err = session:init(opts.assets or "assets", opts.boot_scenes ~= nil, tonumber(opts.demo_seed))
 	if not ok then
 		return nil, err

@@ -1923,3 +1923,28 @@ divergences:
       - hurry-1097
       - hurry-1101
     test: tests/check_defold_density.py
+  - id: D105
+    date: 2026-12-31
+    title: เข้าเล่นผ่านหน้าใส่ชื่อและแผนที่ 16 ด่าน
+    why: >-
+      เจ้าของงานไม่ต้องการให้เริ่มจากด่าน 1 ทุกครั้ง ผู้เล่นใส่ชื่อ 3 ตัวอักษรครั้งแรก แล้วเลือกด่านที่เปิดแล้วจากแผนที่
+      ผ่านด่านแล้วด่านถัดไปเปิด ครบ 16 ด่านคือจบเกม ชื่อและด่านที่ผ่านบันทึกลงเครื่อง ชื่อแสดงแทน 1UP
+      เกมจริงใช้ MapSession จึงไม่มีหน้า TOP 5 หน้า PUSH START BUTTON และหน้าใส่ชื่อหลังจบเกม
+      ส่วน GameSession คงลำดับเดิมไว้ให้เทสที่เทียบกับต้นฉบับ เมนูในด่านมี MAP แทน END GAME และแผนที่มี RESET
+      กติกาทั้งหมดอยู่ใน docs/world-map-plan.md
+    files:
+      - defold/mappy/app/map_session.lua
+      - defold/mappy/app/progress.lua
+      - defold/mappy/app/pause_menu.lua
+      - defold/mappy/scenes/player_name_scene.lua
+      - defold/mappy/scenes/world_map_scene.lua
+      - defold/main/save_file.lua
+      - assets/svg/world-map.mjs
+    still:
+      - name-letter-90
+      - name-ask-50
+      - map-new-10
+      - map-middle-60
+      - map-walk-45
+      - map-all-clear-10
+    test: tests/defold_world_map_check.lua

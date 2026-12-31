@@ -63,6 +63,7 @@ end
 function M.text_cmd(text, rel_x, rel_y, color, layer)
 	local cmd = borrow(layer)
 	cmd.text, cmd.rel_x, cmd.rel_y, cmd.color = text or "", rel_x or 0.0, rel_y or 0.0, color or M.rgb()
+	cmd.scale = nil -- 2 doubles the letters.
 	return cmd
 end
 

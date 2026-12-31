@@ -13,7 +13,11 @@ local kClearTotalSec = 253.0 * kSimStepSec
 local kClearBonusTotalSec = 256.0 * kSimStepSec
 
 function M.bonus_round_next(self)
-	return not self.demo_ and is_bonus_round(self.next_round_)
+	return not self.demo_ and not self.single_round_ and is_bonus_round(self.next_round_)
+end
+
+local function pass_single_round(self)
+	self.round_passed_, self.finished_ = true, true
 end
 
 function M.begin_round_clear(self, round)
@@ -66,6 +70,9 @@ function M.step_round_clear(self, remaining)
 		if self.demo_ then
 			self:finish_demo()
 			return remaining
+		elseif self.single_round_ then
+			pass_single_round(self)
+			return remaining
 		end
 		local hud = w:hud()
 		hud.round_number = self.next_round_
@@ -92,6 +99,10 @@ function M.step_bonus_round(self, remaining)
 		hud.high_score = bs:high_score()
 		hud.reserve_lives = bs:reserve_lives()
 		hud.bonus_lives_given = bs:bonus_lives_given()
+		if self.single_round_ then
+			pass_single_round(self)
+			return remaining
+		end
 		hud.round_number = bs:round_number() + 1
 		self.play_elapsed_sec_ = bs:elapsed_sec() + 14.0 * kSimStepSec
 		self.blink_base_sec_ = 0.0

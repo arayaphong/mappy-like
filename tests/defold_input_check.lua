@@ -259,7 +259,7 @@ local function check_menu_key(key, combined)
 	w.renderer.frame = noop
 	w.audio.set_paused = noop
 	w.session = {
-		can_end_game = function() return playing end,
+		can_end_game = function() return playing end, menu_kind = function() return playing end,
 		collect_draw_commands = noop, in_attract_mode = no, step = function() steps = steps + 1 end,
 		drain_sfx = noop, drain_rumble = noop, is_attract_cycle_finished = no,
 	}
@@ -319,7 +319,7 @@ do
 	w.renderer.frame = noop
 	w.audio.set_paused = function(_, on) paused = on end
 	w.session = {
-		can_end_game = no, collect_draw_commands = noop, in_attract_mode = function() return true end,
+		can_end_game = no, menu_kind = no, collect_draw_commands = noop, in_attract_mode = function() return true end,
 		drain_sfx = noop, drain_rumble = noop, is_attract_cycle_finished = no,
 		step = function(_, _, ev)
 			stepped = stepped + 1

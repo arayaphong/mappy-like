@@ -75,6 +75,18 @@ SAMPLE_SET = [
     ("pause", "replay-wander", [1500], 2),
 ]
 
+# D105: pictures of the round map. label: (player and rounds passed, first scene, input, step).
+MAP_FIXTURES = {
+    "name-letter": ("new", "player-name", "10 p1_button press\n12 p1_button release\n20 p1_right press\n72 p1_right release\n", 90),
+    "name-ask": ("new", "player-name", "".join(
+        f"{s} p1_button press\n{s + 2} p1_button release\n" for s in (10, 20, 30)), 50),
+    "map-new": ("ZED:0", "world-map", "", 10),
+    "map-middle": ("ZED:6", "world-map", "", 60),
+    "map-walk": ("ZED:6", "world-map", "25 p1_right press\n", 45),
+    "map-all-clear": ("ZED:16", "world-map", "", 10),
+}
+SAMPLE_SET += [(label, None, [spec[3]], None) for label, spec in MAP_FIXTURES.items()]
+
 CAPTURE_SH = r"""
 set -u
 "$MAPPY_STILL_ENGINE" --config=display.width="$MAPPY_STILL_W" --config=display.height="$MAPPY_STILL_H" \
@@ -106,6 +118,7 @@ class Run:
         self.round = None
         self.segments = None
         self.after_catch = False
+        self.world_map = self.scene = None
         if case_name:
             case = intent_baseline.load_cases_by_names([case_name])[0]
             spec = intent_baseline.build_case_run_spec(case)
@@ -140,6 +153,8 @@ def defold_picture(run, step, pause, tmp, size=NATIVE, *, unfiltered=False, frac
         # The default demo clears. Seed 22 ends in a catch on round 8 (D095).
         lines.append(("demo_seed", 22))
         lines.append(("still_after_demo_catch", 1))
+    if run.world_map:
+        lines += [("world_map", run.world_map), ("scene", run.scene)]
     if run.cat_choices:
         lines.append(("cat_choices", run.cat_choices))
     if run.round:
@@ -221,6 +236,9 @@ def run_group(case, steps, pause, out_dir, tmp, meant_labels, still_locks, reduc
     if prefix == "top5":
         # Match the score-table fixture without relying on when the AI finishes.
         run.poke = "4894:top5start=0,0,0"
+    if prefix in MAP_FIXTURES:
+        run.world_map, run.scene, events, _ = MAP_FIXTURES[prefix]
+        run.input.write_text(events)
     steps = steps or run.default_steps()
     ok = 0
     for step in steps:

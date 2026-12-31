@@ -77,6 +77,7 @@ local function reset_play_state(self)
 	self.clear_cats_hidden_ = false
 	self.clear_fanfare_played_ = false
 	self.finished_ = false
+	self.round_passed_ = false
 	self.live_move_x_ = 0
 	self.door_pulse_pending_ = false
 end
@@ -102,6 +103,7 @@ function PlayScene.new(side_choices)
 	self.clear_parked_ = false
 	self.high_score_cutoff_ = 0x7FFFFFFF
 	self.demo_ = false
+	self.single_round_ = false
 	self.demo_game_over_shown_ = false
 	self.death_shock_step_ = 0
 	return self
@@ -110,6 +112,8 @@ end
 -- Scene interface and accessors.
 function PlayScene:name() return self.demo_ and "demo-play" or "play" end
 function PlayScene:is_finished() return self.finished_ end
+-- A single round ends when it is passed, or like every game when the lives run out.
+function PlayScene:is_round_passed() return self.round_passed_ end
 function PlayScene:reset_timers() self.world_:reset_timers() end
 function PlayScene:advance_timers(dt_sec) self.world_:advance_timers(dt_sec) end
 function PlayScene:is_demo() return self.demo_ end
@@ -137,6 +141,7 @@ function PlayScene:start_new_game(high_score, start_round)
 	local w = self.world_
 	reset_play_state(self)
 	self.demo_ = false
+	self.single_round_ = false
 	self.death_shock_step_ = timing.kDeathShockStep
 	self:set_start_round(start_round)
 	self:setup_round_layout(self.start_round_, 0, high_score, 2)
@@ -154,6 +159,22 @@ function PlayScene:start_new_game(high_score, start_round)
 	self.story_clock_sec_ = 0.0
 	w:items():set_visible(false)
 	self:for_power_doors(function(door) door:set_closed_color_idx(0) end)
+end
+
+-- One round from the map, from 0 points. with_story: with the walk into the mansion.
+function PlayScene:start_single_round(round, high_score, reserve_lives, with_story)
+	self:start_new_game(high_score, round)
+	self.single_round_ = true
+	self.world_:hud().reserve_lives = reserve_lives
+	self.blink_base_sec_ = 0.0
+	if is_bonus_round(round) then
+		self.bonus_scene_:start_bonus(round, 0, high_score, reserve_lives, 0)
+	elseif not with_story then
+		-- The ROUND card, as after a bonus round.
+		self.story_entry_ = false
+		self:change_phase("bonus_round")
+		self:change_phase("respawn_ready")
+	end
 end
 
 function PlayScene:reset()

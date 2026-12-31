@@ -1,9 +1,11 @@
 -- Normal entry for the editor and all release bundles.
 local game = require "main.game_loop"
+local save_file = require "main.save_file"
+local MapSession = require "mappy.app.map_session"
 
 function init(self)
 	game.setup(self)
-	game.start(self)
+	game.start(self, nil, nil, nil, nil, MapSession.new(save_file.load(), save_file.save))
 end
 
 function update(self, dt)

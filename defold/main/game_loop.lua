@@ -83,11 +83,12 @@ function M.setup(self)
 	self.redraw = true
 end
 
-function M.start(self, assets, round, scene, side_choices)
+-- session: the game to run. The test window leaves it out for the order of the original.
+function M.start(self, assets, round, scene, side_choices, session)
 	-- The cats that pick a side at random play differently every time the game is opened.
 	local seed = os.time()
 	math.randomseed(seed)
-	self.session = require("mappy.app.game_session").new(side_choices)
+	self.session = session or require("mappy.app.game_session").new(side_choices)
 	local ok, err = self.session:init(assets, false, seed)
 	if not ok then
 		return fail(err)
@@ -177,6 +178,12 @@ local function game_frame(self, dt)
 			self.suppress_start1 = curr_keys.start1
 			self.suppress_door = curr_keys.p1_button
 			self.sim_accum = 0.0
+		elseif action == pause_lib.Action.Reset then
+			self.audio:stop_all()
+			session:reset_player()
+			self.suppress_start1 = curr_keys.start1
+			self.suppress_door = curr_keys.p1_button
+			self.sim_accum = 0.0
 		elseif action == pause_lib.Action.Quit then
 			self.audio:set_paused(false)
 			quit.now(self.direct_quit)
@@ -186,7 +193,7 @@ local function game_frame(self, dt)
 		local start_open = not self.prev_raw_start1 and curr_keys.start1 and not self.suppress_start1
 			and session:can_end_game()
 		if start_open or menu_pressed then
-			self.pause_menu:open(session:can_end_game())
+			self.pause_menu:open(session:menu_kind())
 			if self.gamepad then self.gamepad:stop() end
 			self.audio:set_paused(true)
 			note_pause_keys(self.prev_pause, curr_menu_up, curr_menu_down, curr_confirm, curr_cancel)

@@ -63,7 +63,7 @@ local function init_still(self, args)
 	end
 	self.session = ctx.session
 	if args.still_pause then
-		self.pause_menu:open(ctx.session:can_end_game())
+		self.pause_menu:open(ctx.session:menu_kind())
 		local down = pause_lib.input()
 		down.down_pressed = true
 		for _ = 1, whole_int(args.still_pause) or 0 do
@@ -86,7 +86,9 @@ function init(self)
 	local ok
 	ok, err = cat_side_script.load(args.cat_choices)
 	if not ok then return fail(err) end
-	game.start(self, args.assets, whole_int(args.round or "1") or 1, args.scene, args.cat_choices and cat_side_script)
+	local sides = args.cat_choices and cat_side_script
+	game.start(self, args.assets, whole_int(args.round or "1") or 1, args.scene, sides,
+		headless_runner.map_session(args, sides))
 	self.touch_script = touch_script.open(args)
 end
 

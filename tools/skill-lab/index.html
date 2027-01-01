@@ -26,7 +26,7 @@ label.s{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:0 8px;margin:6
 label.s input{grid-column:1/-1}output{text-align:right;color:var(--hot);font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--hot)}
 [hidden]{display:none!important}label.c{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-right:18px}input[type=checkbox]{width:20px;height:20px;accent-color:var(--hot)}
-p{margin:6px 0;color:var(--dim)}
+p{margin:6px 0;color:var(--dim)}#clock{font-size:14px;margin:6px 12px 0}#clock b{color:var(--hot)}
 pre{white-space:pre-wrap;background:#0d1126;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:14px/1.5 "Noto Sans Thai",sans-serif;margin:8px 0}
 #copy{background:var(--hot);color:#2a1606;border:0;font-weight:600}
 @media(max-width:820px){main{grid-template-columns:minmax(0,1fr);gap:8px;padding:0 12px 32px}header{padding:10px 12px 6px}h1{font-size:20px}nav{width:100%}nav button{flex:1;padding:0 4px;font-size:13px;gap:4px;justify-content:center}nav img{width:22px;height:22px}.stage{margin:0 -12px;padding:0 0 6px}.stage .bar{padding:0 12px;margin-top:4px;gap:6px}.stage button{padding:0 10px}.bar input[type=range]{flex-basis:90px}}
@@ -34,13 +34,13 @@ pre{white-space:pre-wrap;background:#0d1126;border:1px solid var(--line);border-
 <header><h1>Mappy Skill Lab</h1><nav id="skills"></nav></header>
 <main>
 <div class="stage"><canvas id="c" role="img" aria-label="ตัวอย่างเอฟเฟกต์ skill"></canvas>
-<div class="bar"><button id="play">หยุด</button><input id="scrub" type="range" min="0" max="1000" aria-label="เลื่อนดูทีละจังหวะ"><select id="speed" aria-label="ความเร็ว"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option></select></div></div>
+<div class="bar"><button id="play">หยุด</button><input id="scrub" type="range" min="0" max="1000" aria-label="เลื่อนดูทีละจังหวะ"><select id="speed" aria-label="ความเร็ว"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option></select></div><p id="clock" hidden></p></div>
 <div>
 <section><h2>แบบของเอฟเฟกต์</h2><div class="chips" id="styles"></div><p id="note"></p></section>
 <section><h2>ชุดสี</h2><div class="chips" id="colors"></div></section>
 <section><h2>ปรับละเอียด</h2><div id="sliders"></div><button id="reset">คืนค่าเริ่มต้นของท่านี้</button></section>
 <section><h2>ฉาก</h2><label class="c"><input type="checkbox" id="zoom">ซูมใกล้</label><label class="c"><input type="checkbox" id="goro">ใช้โกโร่แทนเหมียวกี้</label><label class="c" id="pairBox"><input type="checkbox" id="pair">แมวตามมา 2 ตัว</label></section>
-<section><h2>ไอคอนมุมขวาล่าง</h2><label class="c"><input type="checkbox" id="two">ได้รางวัลด่าน 15 (ใช้ได้ 2 ครั้ง)</label><label class="c"><input type="checkbox" id="pop">เด้งเมื่อพร้อมใช้อีกครั้ง</label>
+<section><h2>ไอคอนมุมขวาล่าง</h2><label class="c"><input type="checkbox" id="two">ได้ PERFECT ครบ 4 ด่าน (ใช้ได้ 2 ครั้ง)</label><label class="c"><input type="checkbox" id="pop">เด้งเมื่อพร้อมใช้อีกครั้ง</label>
 <label class="s"><span>ดูไอคอนหลังใช้ไปกี่วินาที</span><output id="restOut"></output><input id="rest" type="range" min="0" max="11" step="0.1"></label></section>
 <section><h2>ค่าที่เลือก</h2><p>คัดลอกแล้ววางในแชต หรือบอกแค่ว่าชอบแบบไหนและอยากปรับอะไร</p><pre id="text"></pre><button id="copy">คัดลอกค่า</button></section>
 </div></main>
@@ -56,16 +56,18 @@ const PALETTES = {
   rainbow:['รุ้งแบบประตูพลัง',['#ffe95a','#3dff6a','#34c8ff','#ff5af0']], gold:['ทอง',['#ffffff','#fff39a','#ffc21a','#d97a00']],
   leaf:['เขียว',['#ffffff','#c8ffd0','#3fe06a','#0c8f32']], pink:['ชมพู',['#ffffff','#ffd0ee','#ff6ac8','#c0188a']]}
 const SKILLS = {
-  bomb:{name:'ระเบิดพลัง', len:2.9, hit:.75, focus:112, colors:['fire','police','rainbow','gold'],
+  bomb:{name:'ระเบิดพลัง', len:4.4, hit:.75, focus:112, colors:['fire','police','rainbow','gold'],
     styles:{wave:['คลื่นโค้ง','แสงระเบิดที่ตัว แล้วคลื่นโค้งวิ่งออกสองข้าง'], flash:['กำแพงแสง','ลำแสงเต็มความสูงชั้นกวาดออกสองข้าง'], sparks:['สะเก็ดพลัง','วงแหวนกระแทกกับสะเก็ดพุ่งไปสุดจอ']},
     values:{burst:['ขนาดแสงที่ตัว',20,8,34,1], thick:['ความหนาของคลื่น',3.5,1,8,.5], time:['เวลาคลื่นถึงขอบจอ (วินาที)',.45,.2,1.2,.05], count:['จำนวนคลื่นหรือสะเก็ด',4,1,8,1], fly:['แมวกระเด็นไกล',42,16,70,2], shake:['จอสั่น',1,0,4,.5], white:['แสงวาบทั้งชั้น',.35,0,1,.05], stars:['ดาวเหนือแมวที่สลบ',3,0,5,1]}},
   run:{name:'อะดรีนาลีน', len:2.7, hit:.8, focus:112, colors:['police','gold','fire','pink'],
     styles:{ghost:['เงาตามตัว','เงาของแมปปี้ตามหลังและเส้นความเร็ว'], bolt:['สายฟ้า','ประกายไฟฟ้าแลบรอบตัวและทางที่วิ่งผ่าน'], flame:['หางพลัง','ลำแสงยาวต่อท้ายตัวเหมือนดาวหาง']},
     values:{speed:['ความเร็วเทียบกับปกติ',2,1.3,3.5,.1], ghosts:['จำนวนเงาหรือประกาย',4,0,9,1], lines:['จำนวนเส้นความเร็ว',5,0,10,1], length:['ความยาวของหาง',44,10,90,2], dust:['ฝุ่นที่เท้า',5,0,10,1], glow:['แสงรอบตัว',.5,0,1,.05], sign:['ขนาดสายฟ้าเหนือหัว',.6,0,1.1,.05]}},
-  luck:{name:'ดอกโคลเวอร์', len:3, hit:.95, focus:72, colors:['leaf','gold','rainbow','pink'],
+  luck:{name:'ดอกโคลเวอร์', get len() { return .95+Math.max(S.luck.v.total, waitOf(S.luck.v)+backOf(S.luck.v))+1.2 }, hit:.95, focus:72, colors:['leaf','gold','rainbow','pink'],
     styles:{charm:['ใบเหนือหัว','ใบโคลเวอร์เรืองแสงเหนือหัว แมวมีประกายตอนหันกลับ'], swirl:['ลมหมุน','ใบไม้หมุนรอบแมวแล้วพัดกลับลงปล่อง'], rain:['โปรยใบโคลเวอร์','ใบเล็กโปรยลงระหว่างแมปปี้กับแมว']},
-    values:{sign:['ขนาดใบเหนือหัว',.65,0,1.2,.05], leaves:['จำนวนใบหรือประกาย',8,0,20,1], size:['ขนาดใบเล็ก',.3,.12,.6,.02], glow:['แสงเรือง',.5,0,1,.05], spin:['ความเร็วหมุน',1,.2,3,.1], turn:['แมวชะงักก่อนหัน (วินาที)',.15,0,.5,.05]}},
+    values:{sign:['ขนาดใบเหนือหัว',.65,0,1.2,.05], leaves:['จำนวนใบหรือประกาย',8,0,20,1], size:['ขนาดใบเล็ก',.3,.12,.6,.02], glow:['แสงเรือง',.5,0,1,.05], spin:['ความเร็วหมุน',1,.2,3,.1], level:['แมวอยู่ชั้นที่ (1 = ล่างสุดของปล่อง)',1,1,6,1], total:['แมวกลับมาเร็วสุดหลังใช้ (วินาที)',3,1,5,.1], blink:['กะพริบกี่ครั้งต่อวินาที',5,0,10,1]}},
 }
+// Time from the hop until a cat is back on the same floor, measured in the game. Then the wait before the hop.
+const BACK = [.89,1.3,1.75,2.2,2.6,3.05], backOf = v => BACK[v.level-1], waitOf = v => Math.max(.3, v.total-backOf(v))
 const KEYS = Object.keys(SKILLS)
 // What the owner chose on 2027-01-01.
 const CHOSEN = {bomb:['flash','fire'], run:['ghost','police'], luck:['charm','rainbow']}
@@ -121,11 +123,13 @@ function bolt(x0, y0, x1, y1, seed, color, width) {
 }
 const inRoom = f => { g.save(); g.beginPath(); g.rect(-4,CEIL+4.6,232,FLOOR-CEIL-4.6); g.clip(); f(); g.restore() }
 const cat = () => S.goro ? 'goro' : 'meowky'
+const STUN = 1.7, BLINK = .74 // The game's stun is longer in the early rounds.
+const blinkOff = (s, n) => n > 0 && Math.floor(s*n*2)%2 === 1
 const PX = 62 // Mappy's walk in the late rounds, units per second.
 
 const SCENES = {
   bomb(t, p, v) {
-    const C = PALETTES[p.color][1], e = t-SKILLS.bomb.hit, mx = 112, cy = FLOOR-13, k = clamp(e/v.time), fade = clamp(1-(e-v.time)/.25)
+    const C = PALETTES[p.color][1], hit = SKILLS.bomb.hit, e = t-hit, mx = 112, cy = FLOOR-13, k = clamp(e/v.time), fade = clamp(1-(e-v.time)/.25)
     beam(6,218,CEIL); beam(6,218,FLOOR); g.drawImage(pics.radio,176,FLOOR-16,16,16)
     if (e >= 0) inRoom(() => {
       if (v.white) { g.globalAlpha = v.white*clamp(1-e/.22); g.fillStyle = C[1]; g.fillRect(0,0,224,STAGE_H); g.globalAlpha = 1 }
@@ -144,10 +148,12 @@ const SCENES = {
       if (b > 1) { starburst(mx,cy,b,14,e*1.4,C[2]); starburst(mx,cy,b*.72,12,-e*2,C[1]); starburst(mx,cy,b*.45,10,e*2,C[0]) }
     })
     for (const side of [-1,1]) {
-      const near = 12, hitAt = near/120*v.time, f = e-hitAt
+      const near = 12, hitAt = near/120*v.time, f = e-hitAt, up = f-STUN-BLINK
       if (f < 0) { const d = near+PX*1.15*Math.max(0,-e); actor(cat()+'-walk', t*2.6, mx+side*d, FLOOR, side<0) }
-      else { const d = near+v.fly*out(clamp(f/.28)), y = FLOOR-5*Math.sin(Math.PI*clamp(f/.28)); actor(cat()+'-hit',0,mx+side*d,y,side<0)
-        for (let i = 0; i < v.stars; i++) { const a = t*5+i*TAU/v.stars; twinkle(mx+side*d+8*Math.cos(a), FLOOR-15+2.4*Math.sin(a), 2, i%2?'#fff':'#ffe95a') } }
+      else { const d = near+v.fly*out(clamp(f/.28)), y = FLOOR-5*Math.sin(Math.PI*clamp(f/.28))
+        if (up >= 0) { actor(cat()+'-walk',t*2.6,mx+side*(d+PX*up),FLOOR,side>0); continue }
+        actor(cat()+'-hit',0,mx+side*d,y,side<0,f > STUN && blinkOff(f-STUN,8) ? .15 : 1)
+        for (let i = 0; i < v.stars; i++) { const a = Math.min(t,hit+hitAt+STUN)*5+i*TAU/v.stars; twinkle(mx+side*d+8*Math.cos(a), FLOOR-15+2.4*Math.sin(a), 2, i%2?'#fff':'#ffe95a') } }
     }
     actor(e > 1.3 ? 'mappy-walk' : 'mappy-idle', t*2.6, mx+Math.max(0,e-1.3)*PX*.25, FLOOR, true)
     return e >= 0 && e < .3 ? v.shake*(1-e/.3) : 0
@@ -175,26 +181,35 @@ const SCENES = {
     return 0
   },
   luck(t, p, v) {
-    const C = PALETTES[p.color][1], hit = SKILLS.luck.hit, e = t-hit, edge = 56, land = 68
-    beam(6,218,CEIL); beam(6,16,FLOOR); beam(edge,218,FLOOR); beam(edge,218,LOW); trampoline(16,edge,LOW+8)
+    const C = PALETTES[p.color][1], hit = SKILLS.luck.hit, e = t-hit, edge = 56, land = 68, edgeR = 174, net = FLOOR+16+32*(v.level-1)
+    beam(6,218,CEIL); beam(6,16,FLOOR); beam(edge,edgeR,FLOOR); beam(212,218,FLOOR); trampoline(16,edge,net); trampoline(edgeR,212,net)
+    if (v.level > 1) { beam(6,16,LOW); beam(edge,edgeR,LOW); beam(212,218,LOW) }
     // From the shaft onto the floor: a climb, then an arc to the landing place.
-    const enter = q => q < .5 ? [36, mix(LOW,FLOOR-7,q/.5)] : [mix(36,land,(q-.5)/.5), FLOOR-7-7*Math.sin(Math.PI*(q-.5)/.5)+7*(q-.5)/.5]
-    const mt = t/.6, far = land+Math.max(0,t-.6)*PX
-    const on = clamp(e*8)*clamp((1.5-e)/.4)
+    const arc = q => [mix(36,land,q), FLOOR-7-7*Math.sin(Math.PI*q)+7*q], enter = q => q < .5 ? [36, mix(FLOOR+14,FLOOR-7,q/.5)] : arc((q-.5)/.5)
+    const stand = waitOf(v), away = backOf(v), on = clamp(e*8)*clamp((1.5-e)/.4)
     // The second cat follows the first from the same shaft; one clover turns both.
     for (const late of S.pair ? [.28,0] : [0]) {
-      const e2 = e-late, ct = (e2+.6)/.6, wait = e2-v.turn, back = wait/.34, fall = wait-.34, lit = clamp(e2*8)*clamp((1.5-e2)/.4)
-      let cx = land, cyy = FLOOR
-      if (ct < 1) { [cx,cyy] = enter(Math.max(0,ct)) } else if (back > 0) { cx = mix(land,36,clamp(back)); cyy = back < 1 ? FLOOR-10*Math.sin(Math.PI*back*.85) : FLOOR-4.5+fall*110 }
+      const e2 = e-late, ct = (e2+.6)/.6, hop = e2-stand, rest = away-hop, lit = clamp(e2*8)*clamp((stand+.5-e2)/.4)
+      let cx = land, cyy = FLOOR, clip = '-walk', phase = 0, right = true, alpha = 1
+      if (ct < 1) { [cx,cyy] = enter(Math.max(0,ct)); clip = ct < .5 ? '-float' : '-leap' }
+      else if (hop < 0) { right = e2 < .12; alpha = e2 > .12 && blinkOff(e2-.12,v.blink) ? .15 : 1 }
+      else if (hop < .3) { const q = hop/.3; cx = mix(land,36,q); cyy = FLOOR-10*Math.sin(Math.PI*q*.85); clip = '-leap'; right = false }
+      else if (rest > .25) { cx = 36; cyy = FLOOR-6+142*Math.min(hop-.3,rest-.25); clip = '-float'; phase = t*3 }
+      else if (rest > 0) { [cx,cyy] = arc(1-rest/.25); clip = '-leap' }
+      else { cx = Math.min(edgeR-6,land-rest*PX*1.1); phase = cx < edgeR-6 ? t*2.8 : 0 }
       const swirl = front => { if (e2 > 0 && p.style === 'swirl') for (let i = 0; i < v.leaves; i++) { const a = t*9*v.spin+i*TAU/v.leaves, r = 12+3*Math.sin(t*6+i); if (Math.sin(a) >= 0 === front) sprite('luck-sign',cx+r*Math.cos(a),cyy-8+5*Math.sin(a)-4*rand(i),v.size*(front?1:.8),a,lit*(front?1:.7)) } }
       if (e2 > 0) glow(cx,cyy-8,16,14,C,v.glow*.7*lit)
       swirl(false)
-      if (ct > 0 && cyy < STAGE_H+20) { if (ct < .5 || fall > 0) actor(cat()+'-float',t*3,cx,cyy,true); else if (ct < 1) actor(cat()+'-leap',0,cx,cyy,true); else if (back > 0) actor(cat()+'-leap',0,cx,cyy,false); else actor(cat()+'-walk',0,cx,cyy,e2 < v.turn*.5) }
+      if (ct > 0 && cyy < STAGE_H+20) actor(cat()+clip,phase,cx,cyy,right,alpha)
       swirl(true)
       if (e2 > 0 && p.style === 'charm') for (let i = 0; i < v.leaves; i++) { const q = (e2*1.3+i/v.leaves)%1, a = rand(i)*TAU; twinkle(cx+Math.cos(a)*(7+9*q),cyy-8+Math.sin(a)*(6+6*q),2.4*(1-q)+.4,C[i%C.length],lit*(1-q*.6)) }
     }
-    let mx = far, my = FLOOR
-    if (mt < 1) { [mx,my] = enter(mt); actor(mt < .5 ? 'mappy-float' : 'mappy-leap',t*3,mx,my,true) } else actor('mappy-walk',t*2.6,mx,my,true)
+    const mt = t/.6, gone = t-.6-(edgeR-land)/PX
+    let mx = land+Math.max(0,t-.6)*PX, my = FLOOR
+    if (mt < 1) { [mx,my] = enter(mt); actor(mt < .5 ? 'mappy-float' : 'mappy-leap',t*3,mx,my,true) }
+    else if (gone < 0) actor('mappy-walk',t*2.6,mx,my,true)
+    else if (gone < .3) actor('mappy-leap',0,mix(edgeR,193,gone/.3),FLOOR-9*Math.sin(Math.PI*gone/.3*.85),true)
+    else { const period = (net-FLOOR+8)/142*2+.5, f = ((gone-.3)%period)/period; actor('mappy-float',t*3,193,mix(net+2,FLOOR-4,(2*f-1)**2),true) }
     if (e > 0) {
       if (p.style === 'rain') inRoom(() => { for (let i = 0; i < v.leaves; i++) { const q = e*(.9+.5*rand(i))-rand(i+5)*.5; if (q > 0 && q < 1.1) sprite('luck-sign',60+rand(i+9)*56+4*Math.sin(t*5+i),CEIL+2+q*30,v.size,t*3*v.spin*(rand(i)-.5)*2,clamp((1.1-q)*4)) } })
       inRoom(() => { const q = clamp(e/.14), y = FLOOR-21.5; glow(mx,y,9,7,C,v.glow*on); sprite('luck-sign',mx,y,v.sign*(.3+.7*q+.25*Math.sin(Math.PI*q)),.25*Math.sin(t*6*v.spin),on) })
@@ -221,6 +236,9 @@ function paint() {
   const probe = S.skill === 'bomb' && e >= 0 && e < .3 ? S.bomb.v.shake*(1-e/.3) : 0
   g.translate(probe*Math.sin(t*150), probe*.5*Math.cos(t*130)); SCENES[S.skill](t, S[S.skill], S[S.skill].v); g.restore()
   const rest = S.rest ?? (e < 0 ? -1 : e); icons(rest)
+  $('clock').hidden = S.skill !== 'luck'
+  if (S.skill === 'luck') { const a = waitOf(S.luck.v), b = backOf(S.luck.v), now = e < 0 ? 0 : e < a ? 1 : e < a+b ? 2 : 3
+    $('clock').innerHTML = ['ลงชั้นพร้อมกัน',`ยืนคิด ${a.toFixed(1)} วิ`,`อยู่ในปล่อง ${b.toFixed(1)} วิ`,`กลับมาเร็วสุด ${(a+b).toFixed(1)} วิ`].map((x,i) => i === now ? `<b>${x}</b>` : x).join(' → ') }
   $('scrub').value = t/skill.len*1000; $('rest').value = Math.max(0,rest); $('restOut').textContent = rest < 0 ? 'พร้อม' : rest.toFixed(1)
 }
 const num = n => String(+n.toFixed(2))

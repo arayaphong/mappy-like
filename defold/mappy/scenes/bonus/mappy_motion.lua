@@ -39,6 +39,7 @@ function M.reset(self)
 	self.arc_origin_uy_ = self.mappy_uy_
 	self.arc_dir_ = -1
 	self.arc_step_ = 0
+	self.leap_top_uy_ = 0.0
 	self.camera_:reset(kBonusCamMaxScrollPx)
 	self.camera_:lock_at(kBonusCamMaxScrollPx)
 end
@@ -172,7 +173,7 @@ end
 
 local function step_rise(self, dt_sec)
 	self.state_sec_ = self.state_sec_ + dt_sec
-	if self.mappy_uy_ <= course.kCeilingMeetUy + 1e-6 then
+	if self.mappy_uy_ <= course.rise_limit(self.trampolines_, self.mappy_wx_, self.mappy_uy_) + 1e-6 then
 		self.ceil_base_uy_ = self.mappy_uy_
 		self.ceiling_step_ = 0
 		self.mappy_uy_ = self.ceil_base_uy_ + kCeilingBounceDy[1]
@@ -186,6 +187,7 @@ local function step_rise(self, dt_sec)
 		self.arc_origin_wx_ = self.mappy_wx_
 		self.arc_origin_uy_ = self.mappy_uy_
 		self.leap_from_wx_ = self.mappy_wx_
+		self.leap_top_uy_ = course.leap_limit(self.trampolines_, self.mappy_wx_, self.mappy_uy_, self.arc_dir_)
 		self.arc_step_ = 0
 		self.mappy_state_ = "leap_arc"
 		self.state_sec_ = 0.0
@@ -221,7 +223,7 @@ local function step_leap(self)
 	end
 	self.arc_step_ = self.arc_step_ + 1
 	self.mappy_wx_ = self.arc_origin_wx_ + self.arc_dir_ * kLeapDx * self.arc_step_
-	self.mappy_uy_ = self.arc_origin_uy_ + kLeapDy[self.arc_step_ + 1]
+	self.mappy_uy_ = max(self.leap_top_uy_, self.arc_origin_uy_ + kLeapDy[self.arc_step_ + 1])
 	self:scroll_camera_for_move(self.arc_dir_, kLeapDx)
 	self:sync_shaft_idx()
 	if self.arc_step_ >= #kLeapDy - 1 then

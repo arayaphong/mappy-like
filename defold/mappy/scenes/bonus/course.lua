@@ -7,6 +7,8 @@ local floor, max = math.floor, math.max
 local M = {}
 local kFirstShaftWx, kShaftSpacing = 28.0, 48.0
 local kCeilingUnderside = 29
+-- The little bounce under a spring then brings his cap right to it.
+local kUnderSpringPx = 7
 
 local function shaft_wx(shaft)
 	return kFirstShaftWx + shaft * kShaftSpacing
@@ -77,6 +79,29 @@ function M.has_spring_below(trampolines, wx, uy, tearing)
 		end
 	end
 	return false
+end
+
+-- The lowest whole spring of a shaft above this height, or the top of the picture.
+local function spring_above(trampolines, shaft, uy)
+	local lowest = 0.0
+	for i, tr in ipairs(trampolines) do
+		if tr:uy() < uy and not tr:is_broken() and M.shaft_index(platforms[i].wx + 6.0) == shaft then
+			lowest = max(lowest, tr:uy())
+		end
+	end
+	return lowest
+end
+
+-- How high Mappy can rise: to the roof, or just under the lowest whole spring over his head.
+-- A torn one lets him through, as in the houses.
+function M.rise_limit(trampolines, wx, uy)
+	return max(M.kCeilingMeetUy, spring_above(trampolines, M.shaft_index(wx), uy) + kUnderSpringPx)
+end
+
+-- A leap to the next shaft stays under the whole springs of both, so this is as high as its arc goes.
+function M.leap_limit(trampolines, wx, uy, dir)
+	local shaft = M.shaft_index(wx)
+	return max(spring_above(trampolines, shaft, uy), spring_above(trampolines, shaft + dir, uy)) + 1.0
 end
 
 function M.goro_limit(trampolines)

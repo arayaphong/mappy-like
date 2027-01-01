@@ -82,6 +82,7 @@ test-defold:
 	luajit tests/defold_bonus_motion_check.lua
 	luajit tests/defold_bonus_goro_check.lua
 	luajit tests/defold_bonus_last_fall_check.lua
+	luajit tests/defold_bonus_upper_check.lua
 	luajit tests/defold_bonus_view_check.lua
 	luajit tests/defold_last_item_check.lua
 	luajit tests/defold_restart_check.lua

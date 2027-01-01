@@ -93,6 +93,7 @@ MAP_FIXTURES = {
     "skill-run-door": ("ZED:12:7000:3", "world-map", PUSH_DOOR, 300, "272:m=312,240,1;272:cat0=306,240,1;272:cat1=320,48,1;272:cat2=340,80,1;272:cat3=340,112,1;272:cat4=340,144,1;272:cat5=20,112,1;272:cat6=20,144,1"),
     "skill-luck": ("ZED:12:7000:3", "world-map", PUSH_DOOR + "292 p1_right press\n", 312,
                    "272:leap=4,240,1;278:leap=4,240,3;286:leap=4,240,4;272:cat0=340,80,1;272:cat3=340,112,1;272:cat4=20,144,1;272:cat5=20,112,1;272:cat6=20,144,1"),
+    "bonus-under": ("ZED:6:4010:1", "world-map", PUSH_DOOR, 758, "740:bonusrise=412,166,0;746:bonusrise=412,166,0"),
     "skill-won": ("ZED:6:4010:1", "world-map", PUSH_DOOR, 1494 + 500, "1460:pops=16,1,0"),
     "skill-burst": ("ZED:12:7000:1", "world-map", PUSH_DOOR, 286, "272:m=320,240,1;272:cat0=314,240,1;272:cat1=338,240,-1"),
     "skill-dazed": ("ZED:12:7000:3", "world-map", PUSH_DOOR, 330, "272:m=320,240,1;272:cat0=314,240,1;272:cat1=338,240,-1"),

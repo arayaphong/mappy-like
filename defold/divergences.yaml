@@ -2166,3 +2166,16 @@ divergences:
     still:
       - skill-luck-312
     test: tests/defold_clover_check.lua
+  - id: D115
+    date: 2027-01-01
+    title: ด่านโบนัส เด้งขึ้นไปไม่ทะลุแทรมโปลีนเส้นบน
+    why: >-
+      เจ้าของงานไม่ให้แมปปี้ที่เด้งจากเส้นล่างทะลุเส้นบน เส้นบนที่ยังไม่ขาดจึงกั้นเหมือนหลังคา หัวชนแล้วร่วงกลับ
+      เส้นที่ขาดแล้วผ่านได้ เหมือนปล่องสองเส้นในด่านปกติ การกระโดดข้ามปล่องใต้เส้นก็ไม่โค้งสูงเกินเส้น
+      การชนจากข้างล่างไม่นับเป็นการเด้ง เส้นจึงไม่เปลี่ยนสีหรือขาด ใช้กับด่านโบนัสทุกโหมด
+    files:
+      - defold/mappy/scenes/bonus/course.lua
+      - defold/mappy/scenes/bonus/mappy_motion.lua
+    still:
+      - bonus-under-758
+    test: tests/defold_bonus_upper_check.lua

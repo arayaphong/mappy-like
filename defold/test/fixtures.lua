@@ -151,4 +151,11 @@ function M.cat_leave_shaft(cat, layout, shaft, uy, dir)
 	cat.state_, cat.state_sec_ = "bounce_to_floor", 0.0
 end
 
+-- Mappy on his way up in a shaft of the bonus round.
+function M.bonus_rise(bonus, wx, uy)
+	bonus.mappy_wx_, bonus.mappy_uy_ = wx, uy
+	bonus:sync_shaft_idx()
+	bonus:begin_rise()
+end
+
 return M

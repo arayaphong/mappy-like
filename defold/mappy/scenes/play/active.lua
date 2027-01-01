@@ -135,7 +135,7 @@ function M.step_active_play(self, remaining)
 		self:begin_round_clear()
 		return remaining
 	end
-	if w:is_catch_settled() and not w:try_burst() then
+	if w:is_catch_settled() and not w:try_skills() then
 		self:begin_caught()
 	elseif self.hurry_stage_ == 0 or self.hurry_stage_ == 2 then
 		advance_hurry(self, step_dt)

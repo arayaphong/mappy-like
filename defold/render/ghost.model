@@ -1,0 +1,8 @@
+mesh: "/generated/mappy.glb"
+skeleton: "/generated/mappy.glb"
+animations: "/generated/mappy.glb"
+materials {
+  name: "MappyFur"
+  material: "/render/ghost.material"
+}
+create_go_bones: false

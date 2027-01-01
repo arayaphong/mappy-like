@@ -9,7 +9,8 @@ M.TrampolineBounce3 = 2 -- yellow -> red (warning)
 M.TrampolineBreak = 3 -- red trampoline tears
 M.DoorHitMappy = 4 -- a moving door knocks Mappy back
 M.PowerBurst = 5 -- the skill that saves a cornered Mappy
-M.Count = 6
+M.Adrenaline = 6 -- the skill that runs Mappy away from a cat
+M.Count = 7
 
 M.kRumbleLowFreq = 36700
 M.kRumbleHighFreq = 45875
@@ -22,6 +23,7 @@ local LABELS = {
 	[3] = "แทรมโปลีนแดงขาด!",
 	[4] = "ประตูฟาดใส่ตัว Mappy!",
 	[5] = "ระเบิดพลัง!",
+	[6] = "อะดรีนาลีน!",
 }
 
 function M.spec_for(ev)
@@ -46,7 +48,7 @@ function M.trampoline_rumble_for_bounce_count(prior_bounce_count)
 	return M.TrampolineBreak
 end
 
-local PRIORITY = { [5] = 6, [4] = 5, [3] = 4, [2] = 3, [1] = 2, [0] = 1 }
+local PRIORITY = { [6] = 7, [5] = 6, [4] = 5, [3] = 4, [2] = 3, [1] = 2, [0] = 1 }
 
 function M.priority(ev)
 	return PRIORITY[ev] or 0

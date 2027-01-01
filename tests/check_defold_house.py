@@ -111,7 +111,7 @@ def check_world_map(sheets, layout, atlas):
     # Each house has a locked, an open and a lit picture. All parts must reach their cells.
     parts = {key: Image.open(io.BytesIO(base64.b64decode(sheets.pop(key)))).convert("RGBA")
              for key in [k for k in sheets if k.startswith("map/") or k.startswith(("fx/", "ui/skills", "ui/charges"))]}
-    assert len(parts) == 19
+    assert len(parts) == 23
     for key, sheet in parts.items():
         check_atlas_image(layout, atlas, key, sheet)
     for key, w, h, count in (("map/houses", 36, 32, 33), ("map/castle", 66, 50, 3), ("map/balloons", 32, 28, 2),

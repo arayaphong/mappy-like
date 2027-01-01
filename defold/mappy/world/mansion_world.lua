@@ -8,6 +8,7 @@ local hazards = require "mappy.world.mansion_hazards"
 local wave = require "mappy.world.mansion_wave"
 local cats = require "mappy.world.mansion_cats"
 local burst = require "mappy.world.burst"
+local adrenaline = require "mappy.world.adrenaline"
 local mansion_layout = require "mappy.world.mansion_layout"
 local MansionStructure = require "mappy.world.mansion_structure"
 local round_difficulty = require "mappy.world.round_difficulty"
@@ -42,7 +43,11 @@ MansionWorld.microwave_busy = wave.microwave_busy
 MansionWorld.resolve_microwave = wave.resolve_microwave
 MansionWorld.make_cat_ctx = cats.make_cat_ctx
 MansionWorld.step_game_over = cats.step_game_over
-MansionWorld.try_burst = burst.try
+
+-- The skills that can undo a settled catch, in the order the owner chose.
+function MansionWorld:try_skills()
+	return adrenaline.try(self) or burst.try(self)
+end
 MansionWorld.step_bells = hazards.step_bells
 MansionWorld.trap_hole_at = hazards.trap_hole_at
 MansionWorld.check_mappy_on_trap_floors = hazards.check_mappy_on_trap_floors
@@ -76,7 +81,7 @@ function MansionWorld.new(side_choices)
 		side_choices_ = side_choices,
 		mappy_caught_ = false,
 		caught_by_cat_ = false,
-		touch_sides_ = {},
+		touch_sides_ = {}, touch_hunting_ = {},
 		items_shown_ = true,
 		catch_grace_enabled_ = false,
 		catch_grace_steps_ = 0,
@@ -119,7 +124,7 @@ function MansionWorld:load(layout)
 	self.mappy_holds_one_step_ = false
 	self.pending_sfx_ = {}
 	self.skills_ = nil
-	self:end_burst()
+	self:end_skills()
 
 	doors.load(self)
 	for _, s in ipairs(l.shafts) do
@@ -147,7 +152,7 @@ function MansionWorld:reset_for_respawn()
 	self.mappy_moves_while_frozen_ = false
 	self.mappy_holds_one_step_ = false
 	self.pending_sfx_ = {}
-	self:end_burst()
+	self:end_skills()
 	if self.skills_ then self.skills_:refill() end
 
 	doors.load(self, self.doors_)
@@ -198,7 +203,10 @@ function MansionWorld:set_hud(h) self.hud_ = h end
 -- Only the game with the round map has skills (mappy/world/skills.lua).
 function MansionWorld:set_skills(skills) self.skills_ = skills end
 function MansionWorld:skills() return self.skills_ end
-function MansionWorld:end_burst() self.burst_ = nil end
+function MansionWorld:end_skills()
+	self.burst_ = nil
+	adrenaline.stop(self)
+end
 function MansionWorld:clear_catch()
 	self.mappy_caught_ = false
 	self.catch_trap_tail_pending_ = false
@@ -317,6 +325,7 @@ function MansionWorld:step(dt_sec, input)
 	local in_catch_grace = cats.take_grace_step(self)
 	local halted = self.mappy_caught_ and not in_catch_grace
 	local mappy = self.mappy_
+	if self.run_ and not halted then input = adrenaline.steer(self, input) end
 
 	if self.frozen_ and self.mappy_moves_while_frozen_ and not self.mappy_caught_ then
 		self.mappy_moves_while_frozen_ = false
@@ -378,6 +387,7 @@ function MansionWorld:step(dt_sec, input)
 	if self.skills_ then
 		self.skills_:step(dt_sec)
 		burst.step(self, dt_sec)
+		adrenaline.step(self, dt_sec)
 	end
 
 	self.items_:step(dt_sec, mappy:wx(), mappy:uy(), mappy:is_on_floor(), self.hud_, self.pending_sfx_)

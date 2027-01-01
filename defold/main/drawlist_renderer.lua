@@ -24,6 +24,7 @@ function Renderer.new(urls)
 	self.player = { url = urls.player }
 	self.goro = { url = urls.goro }
 	self.meowkies = { used = 0 }
+	self.ghosts = { used = 0 }
 	self.gosenzo = { url = urls.gosenzo }
 	self.door_pools = { b = {}, d = {} }
 	self.overlay = { url = urls.rects, count = -1 }
@@ -85,6 +86,9 @@ local function images(self, batch, cmds, offset)
 			-- The G06 model already carries this placard.
 		elseif cmd.image == "fx/burst" then
 			if Effects.draw_burst(batch, cmd, offset) then self.interpolating = true end
+		elseif cmd.image == "fx/run" then
+			if Effects.draw_run(batch, cmd, offset) then self.interpolating = true end
+			shown.ghosts = Actors.draw_ghosts(self.ghosts, cmd, offset)
 		elseif cmd.image == "ui/mappy_logo" then
 			shown.neon = cmd.curtain and "front" or "back"
 			Sprites.neon(layers.neon, cmd)
@@ -109,8 +113,9 @@ function Renderer:frame(draw, fraction)
 	shown.goro, shown.goro_first = false, false
 	shown.meowky, shown.meowky_first = false, false
 	shown.gosenzo, shown.gosenzo_first = false, false
-	local previous = self.meowkies.used
-	self.meowkies.used = 0
+	shown.ghosts = false
+	local cats, ghosts = self.meowkies.used, self.ghosts.used
+	self.meowkies.used, self.ghosts.used = 0, 0
 	self.interpolating = false
 
 	local background = images(self, layers.main, draw.bg_images, offset)
@@ -126,7 +131,8 @@ function Renderer:frame(draw, fraction)
 	layer = images(self, layers.overlay, draw.overlay_images, offset)
 	UI.texts(self.labels, "overlay_text", layer, draw.overlay_texts or empty)
 
-	Actors.retire_meowkies(self.meowkies, previous)
+	Actors.retire(self.meowkies, cats)
+	Actors.retire(self.ghosts, ghosts)
 	Batch.upload_all(layers)
 end
 

@@ -1,5 +1,6 @@
 -- Cat movement and the one-step chance to escape a catch in the mansion.
-local burst = require "mappy.world.burst"
+local ways = require "mappy.world.ways_out"
+local adrenaline = require "mappy.world.adrenaline"
 local M = {}
 local floor, abs = math.floor, math.abs
 local kGoroSurprisePoints = 1000
@@ -24,6 +25,7 @@ function M.make_cat_ctx(world, dt_sec, thrown_dir, thrown_lead_wx, catch_wx, ctx
 	ctx.mappy_thrown_lead_wx = thrown_lead_wx
 	ctx.mappy_catch_wx = catch_wx
 	ctx.mappy_took_rise_aim = false
+	ctx.runaway = adrenaline.is_running(world) and world.run_ or nil
 	ctx.caught_by_cat = false
 	ctx.caught_cat_wx = 0.0
 	ctx.caught_cat_uy = 0.0
@@ -98,7 +100,7 @@ function M.step(world, dt_sec, ctx, parked)
 	if was_caught or not world.mappy_caught_ then return end
 	world.catch_trap_tail_pending_ = true
 	world.caught_by_cat_ = ctx.caught_by_cat
-	burst.note_sides(world)
+	ways.note_sides(world)
 	if world.catch_grace_enabled_ and ctx.caught_by_cat then
 		world.catch_grace_steps_ = 1
 		world.catch_recheck_ = true

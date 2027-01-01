@@ -59,7 +59,7 @@ function PlayScene:change_phase(phase)
 		self.ready_from_ = nil
 	end
 	self.phase_, self.phase_sec_ = phase, 0.0
-	self.world_:end_burst()
+	self.world_:end_skills()
 end
 
 -- Used for a fresh scene and for a restart on the same scene.

@@ -122,8 +122,30 @@ function Actors.draw_gosenzo(coin, cmd, offset)
 	end
 end
 
+-- The shadows behind a run on adrenaline, the nearest first. Each shows the stride of a moment ago.
+function Actors.draw_ghosts(pool, cmd, offset)
+	for i, ghost in ipairs(Effects.ghosts(cmd, offset)) do
+		pool.used = i
+		local rig = pool[i]
+		if not rig then
+			local id = factory.create("#ghost", vmath.vector3(0, 0, -(i - 1) * 20))
+			rig = { url = msg.url(nil, id, "ghost") }
+			pool[i] = rig
+		elseif rig.disabled then
+			msg.post(rig.url, "enable")
+			rig.disabled = false
+		end
+		pose_model(0, rig, ghost, 2, mappy_clips[2], true, cmd.flip_h, 0)
+		if rig.alpha ~= ghost.alpha then
+			go.set(rig.url, "ghost", vmath.vector4(1.5, 1.5, 1.5, ghost.alpha))
+			rig.alpha = ghost.alpha
+		end
+	end
+	return pool.used > 0
+end
+
 -- Hide only the pooled models which stopped being visible on this refresh.
-function Actors.retire_meowkies(pool, previous)
+function Actors.retire(pool, previous)
 	for i = pool.used + 1, previous do
 		msg.post(pool[i].url, "disable")
 		pool[i].disabled = true

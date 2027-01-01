@@ -7,6 +7,7 @@ local ground = require "mappy.world.cat_ground"
 local shaft = require "mappy.world.cat_shaft"
 local cat_draw = require "mappy.world.cat_draw"
 local rules = require "mappy.world.cat_rules"
+local adrenaline = require "mappy.world.adrenaline"
 local numeric = require "mappy.support.numeric"
 local shaft_serves_floor = require("mappy.world.mansion_layout").shaft_serves_floor
 local trampoline_mod = require "mappy.world.trampoline"
@@ -23,6 +24,8 @@ local kGoroWalkSpeedPxPerSec = constants.kGoroWalkSpeedPxPerSec
 local kGoroShaftSpeedPxPerSec = 2.0 / kSimStepSec
 
 local kScriptedSweepDurationSec = 83.0 * kSimStepSec
+local kGoroBusy = { approach_item = true, hiding_behind_item = true, surprised_behind_item = true,
+	leave_item = true, trap_landed = true }
 local kBellStunSec = 211.0 * kSimStepSec
 local kGoroItemHideSec = 120.0 * kSimStepSec
 
@@ -194,6 +197,10 @@ function CatActor:is_walking() return self.state_ == "walk" and self.move_dir_ ~
 function CatActor:is_active() return self.state_ ~= "inactive" end
 function CatActor:is_live_ai() return self.control_mode_ == "live" end
 function CatActor:is_knockable() return self.state_ == "idle" or self.state_ == "walk" end
+-- On its feet and out to catch him. Goro is not while he is busy with an item.
+function CatActor:is_hunting()
+	return self:is_knockable() and not (self:is_goro() and kGoroBusy[self.ai_goal_])
+end
 function CatActor:is_swept() return self.state_ == "swept_by_wave" or self.state_ == "chimney_wait" end
 function CatActor:is_wave_carried() return self.state_ == "swept_by_wave" end
 function CatActor:is_chimney_waiting() return self.state_ == "chimney_wait" end
@@ -348,6 +355,7 @@ function CatActor:check_catch_mappy(ctx)
 		end
 		return
 	end
+	if ctx.runaway and adrenaline.outruns(ctx.runaway, self.wx_ - kCatLayoutOffsetX, self, ctx.mappy_wx) then return end
 	if self:reaches_mappy_at(ctx.mappy_catch_wx, ctx.mappy_uy) then
 		ctx.mappy_caught_out = true
 		ctx.caught_by_cat = true

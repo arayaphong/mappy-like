@@ -1,7 +1,9 @@
 -- The looks that need more than one picture from the atlas: the light of the power burst,
--- and the arc and the stars of a cat knocked by a door or by the burst (D110, D111).
+-- the rush of a run on adrenaline, and the arc and the stars of a cat knocked by a door or by the
+-- burst (D110, D111, D112).
 -- Every picture comes from the age in the command alone, so a pause or a repeat draws the same.
 local constants = require "mappy.core.constants"
+local adrenaline = require "mappy.world.adrenaline"
 local burst = require "mappy.world.burst"
 local rules = require "mappy.world.cat_rules"
 local atlas = require "generated.atlas_map"
@@ -19,6 +21,12 @@ local kFadeSec = 0.25
 local kSparks = 12
 local kLift = 5.0
 local kStars, kStarTurnPerSec = 3, 5.0
+
+local kGhosts, kGhostAlpha, kGhostLagSec = 4, 0.55, 0.12
+local kTailPx, kTailShare = 44.0, 0.8
+local kLines, kDust = 5, 5
+local kRushGlow = 0.4
+local kBolt, kBoltSec = 0.6, 0.45
 
 local function clamp01(v) return max(0.0, min(1.0, v)) end
 
@@ -79,6 +87,65 @@ function M.draw_burst(batch, cmd, offset)
 			local turn = sec * (i == 0 and 1.4 or i == 1 and -2.0 or 2.0)
 			batch:turned_quad(center, cy, r, r * half / kBlast, turn, img.x + 40 * i, img.y, 40, 40)
 		end
+	end
+	return not cmd.motion_held
+end
+
+-- Where he is between two steps, how strong the light still is, and how long the tail has grown.
+local function rush(cmd, offset)
+	if cmd.motion_held then offset = 0 end
+	local x, pose = cmd.walk_x, cmd.run_pose_sec
+	if cmd.walk_prev_x then
+		local part = offset / constants.kSimStepSec
+		x = x + (x - cmd.walk_prev_x) * part
+		pose = pose + (pose - cmd.walk_prev_sec) * part
+	end
+	local left = cmd.run_left_sec and max(0.0, cmd.run_left_sec + offset)
+	local alpha = left and clamp01(1.0 - left / adrenaline.kFadeSec) or clamp01(cmd.motion_sec * 8.0)
+	return x, pose, alpha, min(kTailPx, cmd.run_px)
+end
+
+-- What his shadows are drawn with, for the models.
+function M.ghosts(cmd, offset)
+	local x, pose, alpha, tail = rush(cmd, offset)
+	local dir = cmd.flip_h and 1 or -1
+	local out = {}
+	if alpha <= 0 or tail < 2 then return out end
+	for i = 1, kGhosts do
+		local gx = x - dir * tail * kTailShare * i / kGhosts
+		out[i] = { rel_x = gx / REF_W, rel_y = cmd.rel_y, walk_x = gx, walk_prev_x = gx, motion_held = true,
+			motion_sec = max(0.0, pose - i * kGhostLagSec), alpha = kGhostAlpha * (1.0 - i / (kGhosts + 1)) * alpha }
+	end
+	return out
+end
+
+function M.draw_run(batch, cmd, offset)
+	local x, _, alpha, tail = rush(cmd, offset)
+	local sec = max(0.0, cmd.motion_sec + (cmd.motion_held and 0 or offset))
+	local dir = cmd.flip_h and 1 or -1
+	local middle, bottom = x + 8, cmd.rel_y * REF_H + 16
+	local images = atlas.images
+	local beat = math.floor(sec * 20)
+	for i = 0, kLines - 1 do
+		local w = tail * (0.45 + 0.55 * scatter(i + beat))
+		local y = bottom - 2 - 14 * (i + 0.5) / kLines
+		local front = middle - dir * (5 + 6 * scatter(i + 3))
+		local back = front - dir * w
+		plain(batch, images["fx/streak"], min(front, back), y, max(front, back), y + (i % 2 == 1 and 1.1 or 0.7),
+			dir < 0, alpha)
+	end
+	if not cmd.run_left_sec then
+		for i = 0, kDust - 1 do
+			local q = (sec * 3 + i / kDust) % 1
+			local dx, dy, r = middle - dir * (7 + q * 16), bottom - 1 - q * 4 * scatter(i), 1 + q * 2
+			plain(batch, images["fx/dust"], dx - r, dy - r, dx + r, min(dy + r, bottom), false, alpha * 0.6 * (1 - q))
+		end
+		plain(batch, images["fx/rush"], middle - 15, bottom - 20, middle + 15, bottom + 4, false, alpha * kRushGlow)
+	end
+	if sec < kBoltSec then
+		local size = 8 * kBolt * (1.5 - 0.5 * clamp01(sec / 0.1))
+		local bx, by = middle + dir * 15, bottom - 20
+		plain(batch, images["fx/bolt"], bx - size, by - size, bx + size, by + size, false, clamp01((kBoltSec - sec) / 0.12))
 	end
 	return not cmd.motion_held
 end

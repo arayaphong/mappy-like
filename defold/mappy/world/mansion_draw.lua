@@ -3,6 +3,7 @@
 local dc = require "mappy.core.draw_commands"
 local hud = require "mappy.core.hud"
 local burst = require "mappy.world.burst"
+local adrenaline = require "mappy.world.adrenaline"
 local Camera = require "mappy.world.camera"
 local kRefW = require("mappy.core.constants").kRefW
 local M = {}
@@ -42,6 +43,7 @@ local function emit_sprites(self, out, cam, settled, caught_sec)
 	-- Keep spawn order within each group. A hiding cat goes behind the
 	-- goods even when surprised. A revealed, surprised cat goes behind Mappy.
 	local cats_held = self.frozen_ or settled or caught_sec ~= nil
+	adrenaline.emit_draw(self, out, cam, held)
 	for _, cat in ipairs(self.cats_) do
 		if cat:draws_behind_items() then
 			cat:emit_draw(out, cam, cats_held)

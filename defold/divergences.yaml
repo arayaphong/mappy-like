@@ -2040,12 +2040,13 @@ divergences:
     why: >-
       เจ้าของงานเปลี่ยนเหรียญทองเป็นทักษะถาวรที่ทำงานเอง ได้ตามจำนวนด่านโบนัสที่ PERFECT (docs/skills-plan.md)
       ระเบิดพลังช่วยเมื่อแมวจับได้แล้วและแมปปี้ไม่มีทางไป แมวทุกตัวบนชั้นนั้นที่อยู่ในจอกระเด็นและสลบเท่าโดนประตู ไม่ได้คะแนน
-      พัก 10 วินาที โกเซ็นโซ่ไม่โดน ส่วนอะดรีนาลีนกับดอกโคลเวอร์มีไอคอนแล้วแต่ยังไม่ทำงาน
+      พัก 10 วินาที โกเซ็นโซ่ไม่โดน อะดรีนาลีนอยู่ใน D112 ส่วนดอกโคลเวอร์มีไอคอนแล้วแต่ยังไม่ทำงาน
       ไอคอนอยู่ขวาล่างแทนลูกโป่งบอกด่าน บนแผนที่แทนแถวเหรียญ และด่านโบนัสที่ PERFECT แล้วมีดาวทอง
       GameSession และเดโมไม่มีทักษะ จึงเล่นเหมือนเดิม
     files:
       - defold/mappy/world/skills.lua
       - defold/mappy/world/burst.lua
+      - defold/mappy/world/ways_out.lua
       - defold/mappy/world/mansion_world.lua
       - defold/mappy/world/mansion_cats.lua
       - defold/mappy/world/mansion_draw.lua
@@ -2103,3 +2104,29 @@ divergences:
       - skill-dazed-330
       - skill-twice-330
     test: tests/check_defold_screen.py
+  - id: D112
+    date: 2027-01-01
+    title: อะดรีนาลีน แมปปี้วิ่งหนีลงปล่องเองเมื่อแมวจับได้จากด้านหลัง
+    why: >-
+      ทักษะที่สองที่เจ้าของงานเลือก (docs/skills-plan.md) รอจนแมวจับได้จริงก่อนจึงเปิด การวิ่งปกติที่หนีทันจึงไม่เสียทักษะ
+      เปิดเฉพาะเมื่อทางที่หันหน้าอยู่ไปถึงปล่องได้โดยไม่มีแมวหรือโกเซ็นโซ่ขวาง แล้ววิ่งเร็วสองเท่าหรือเร็วกว่าแมวที่เร็วที่สุด 1.4 เท่า
+      เปิดประตูที่ปิดขวางเองโดยไม่โดนบานฟาด และโดดลงปล่องเอง ผู้เล่นคุมไม่ได้จนพ้นชั้น
+      แมวที่โดดลงมาดักหน้าหลังเปิดยังจับได้ และระเบิดพลังช่วยได้ถ้าพร้อม พื้นกับดักและโกเซ็นโซ่ยังทำให้ตายได้
+      ภาพเป็นเงาตามตัวสีน้ำเงิน เส้นความเร็ว ฝุ่น และสายฟ้าเล็ก GameSession และเดโมไม่มีทักษะ จึงเล่นเหมือนเดิม
+    files:
+      - defold/mappy/world/adrenaline.lua
+      - defold/mappy/world/ways_out.lua
+      - defold/mappy/world/cat_actor.lua
+      - defold/mappy/world/mappy_actor.lua
+      - defold/mappy/world/mappy_ground.lua
+      - defold/mappy/world/mansion_world.lua
+      - defold/main/renderer/effects.lua
+      - defold/main/renderer/actors.lua
+      - defold/main/drawlist_renderer.lua
+      - defold/render/mappy.render_script
+      - defold/render/ghost.fp
+      - assets/svg/skills.mjs
+    still:
+      - skill-run-296
+      - skill-run-door-300
+    test: tests/defold_adrenaline_check.lua

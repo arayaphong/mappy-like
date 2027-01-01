@@ -228,7 +228,9 @@ end
 
 function M.step_walk(self, dt_sec, dir, layout, doors, trampolines)
 	-- A turn counts at once.
-	self.knock_dir_ = self:door_knock_dir(doors, dir)
+	-- Nothing throws him back from a run on adrenaline.
+	local run_speed = self.run_speed_px_per_sec_
+	self.knock_dir_ = run_speed and 0 or self:door_knock_dir(doors, dir)
 	if self.knock_dir_ ~= 0 then
 		self:begin_door_knock()
 		return
@@ -249,7 +251,7 @@ function M.step_walk(self, dt_sec, dir, layout, doors, trampolines)
 		self:walk_anim_step()
 	end
 
-	local next_wx = self.wx_ + dir * self.walk_speed_px_per_sec_ * dt_sec
+	local next_wx = self.wx_ + dir * (run_speed or self.walk_speed_px_per_sec_) * dt_sec
 	next_wx = hold_at_hinge(self, doors, dir, next_wx)
 	if self.entry_ledge_enabled_ and dir < 0 and abs(self.uy_ - layout.bottom_floor_uy) <= 2.0
 		and #layout.shafts > 0 and self.wx_ >= 442.0 - 1e-6 and next_wx <= 442.0 + 1e-6 then
@@ -284,7 +286,7 @@ local function knocked_off(s, dir, from, wx, last)
 	return false
 end
 
-local function stand_after_knock(self)
+function M.stand_after_knock(self)
 	self.state_ = "on_floor"
 	self.state_sec_ = 0.0
 	self.moving_visual_ = false
@@ -300,7 +302,7 @@ function M.step_knockback(self, dt_sec, layout)
 	local from = self.wx_
 	self.wx_ = knock_wx(self, step)
 	if step >= kDoorKnockDxSize then
-		stand_after_knock(self)
+		M.stand_after_knock(self)
 		return true
 	end
 	local last = step == kDoorKnockDxSize - 1
@@ -308,7 +310,7 @@ function M.step_knockback(self, dt_sec, layout)
 		if shaft_serves_floor(s, self.uy_) and knocked_off(s, self.knock_dir_, from, self.wx_, last) then
 			-- Thrown right beside a trampoline of this very floor he comes to a stand on its lip.
 			if self.knock_dir_ > 0 and abs(s.bottom_floor_uy - self.uy_) <= 2.0 then
-				stand_after_knock(self)
+				M.stand_after_knock(self)
 				break
 			end
 			self.facing_right_ = false

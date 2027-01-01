@@ -14,7 +14,7 @@ factory = { create = function(layer, pos) return { layer = layer, pos = pos } en
 msg = {
 	url = function(_, id) return id end,
 	post = function(id, message)
-		assert(id.layer == "#meowky" and (message == "enable" or message == "disable"))
+		assert((id.layer == "#meowky" or id.layer == "#ghost") and (message == "enable" or message == "disable"))
 		id.disabled = message == "disable"
 		writes = writes + 1
 	end,
@@ -26,7 +26,7 @@ model = {
 			meshes[url] = meshes[url] or {}
 			url = meshes[url]
 		else
-			assert(url.layer == "#meowky")
+			assert(url.layer == "#meowky" or url.layer == "#ghost")
 		end
 		url.name, url.cursor = name, opt.offset
 		writes = writes + 1
@@ -682,6 +682,39 @@ local function check_goro()
 end
 check_goro()
 
+-- D112: the shadows trail the run on the same floor, each one older and fainter, and go out
+-- with the light. They need no more than the command.
+local function check_ghosts()
+	for _, right in ipairs { true, false } do
+		local r, mesh, list = Renderer.new(URLS), {}, dc.frame_draw_list()
+		local dir = right and 1 or -1
+		local run = { image = "fx/run", rel_x = 100/224, rel_y = 224/288, flip_h = right, motion_sec = 0.3,
+			run_px = 60, walk_x = 100, run_pose_sec = 1.0 }
+		list.sprites = { run }
+		draw(r, mesh, list)
+		assert(Renderer.shown.ghosts and r.ghosts.used == 4 and r.batches.actors.count > 0 and r.interpolating)
+		for i, rig in ipairs(r.ghosts) do
+			local place = rig.url.placement
+			assert(place[2] == 240 and place[3] == -dir and (place[1] - 108) * dir < 0)
+			if i > 1 then
+				local nearer = r.ghosts[i-1].url
+				assert((place[1] - nearer.placement[1]) * dir < 0 and rig.url.ghost[4] < nearer.ghost[4])
+				assert(rig.url.pos[3] < nearer.pos[3])
+			end
+		end
+		run.run_left_sec = 0.3
+		local strong = r.ghosts[1].url.ghost[4]
+		draw(r, mesh, list)
+		assert(r.ghosts[1].url.ghost[4] < strong)
+		run.run_left_sec = 1.0
+		draw(r, mesh, list)
+		assert(not Renderer.shown.ghosts and r.ghosts.used == 0 and r.ghosts[1].url.disabled)
+		list.sprites = {}
+		draw(r, mesh, list)
+		assert(not Renderer.shown.ghosts)
+	end
+end
+
 -- D047: all seven regular cats plus two HURRY arrivals can share a
 -- screen. Stacking them must preserve independent poses and draw order.
 local function check_meowkies()
@@ -723,6 +756,7 @@ local function check_meowkies()
 	check(r, mesh, list, "Meowky returns")
 	assert(#pool == 9 and pool.used == 1 and not pool[1].url.disabled and not r.interpolating)
 end
+check_ghosts()
 check_meowkies()
 
 -- D058: render both routes through each roof, including the window with a floor.

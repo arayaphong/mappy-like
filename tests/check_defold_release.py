@@ -16,6 +16,7 @@ REQUIRED = {
     "/render/gosenzo.modelc", "/render/gosenzo.materialc", "/render/after_gosenzo.meshc", "/generated/gosenzo.texturec",
     "/render/meowky.modelc", "/render/meowky.materialc", "/render/after_meowky.meshc",
     "/generated/meowky_generated_0.animationsetc", "/generated/meowky.skeletonc", "/generated/meowky_clips.luac",
+    "/render/ghost.factoryc", "/render/ghost.modelc", "/render/ghost.materialc",
     "/render/goro.modelc", "/render/goro.materialc", "/render/after_goro.meshc",
     "/generated/goro_generated_0.animationsetc", "/generated/goro.skeletonc", "/generated/goro_clips.luac",
     "/render/player.modelc", "/render/player.materialc", "/render/after_player.meshc",

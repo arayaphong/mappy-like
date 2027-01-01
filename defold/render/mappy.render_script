@@ -15,6 +15,7 @@ function init(self)
 	self.bg_text = render.predicate({ "bg_text" })
 	self.actors = render.predicate({ "actors" })
 	self.player = render.predicate({ "player" })
+	self.ghost = render.predicate({ "ghost" })
 	self.after_player = render.predicate({ "after_player" })
 	self.goro = render.predicate({ "goro" })
 	self.after_goro = render.predicate({ "after_goro" })
@@ -87,6 +88,22 @@ local function models(self, predicate, projection)
 	render.set_projection(self.projection)
 end
 
+-- The shadows are see-through, so first only their depth, then the nearest side of each.
+local function ghosts(self)
+	render.set_projection(self.meowky_proj)
+	render.set_depth_mask(true)
+	render.clear({[graphics.BUFFER_TYPE_DEPTH_BIT] = 1})
+	render.enable_state(graphics.STATE_DEPTH_TEST)
+	render.set_depth_func(graphics.COMPARE_FUNC_LEQUAL)
+	render.set_color_mask(false, false, false, false)
+	render.draw(self.ghost)
+	render.set_color_mask(true, true, true, true)
+	render.set_depth_mask(false)
+	render.draw(self.ghost)
+	render.disable_state(graphics.STATE_DEPTH_TEST)
+	render.set_projection(self.projection)
+end
+
 function update(self)
 	render.set_depth_mask(false)
 	render.disable_state(graphics.STATE_DEPTH_TEST)
@@ -109,6 +126,7 @@ function update(self)
 	labels(self, self.bg_text)
 	if shown.neon == "back" then neon(self) end
 	render.draw(self.actors)
+	if shown.ghosts then ghosts(self) end
 	-- Each model splits the sprite list at its position in this scene.
 	if shown.goro and shown.goro_first then
 		models(self, self.goro)

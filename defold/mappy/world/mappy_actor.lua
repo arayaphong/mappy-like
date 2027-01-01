@@ -126,6 +126,7 @@ function MappyActor:reset()
 	self.dip_landing_pending_ = false
 	self.entry_ledge_enabled_ = false
 	self.entry_jump_ = false
+	self.run_speed_px_per_sec_ = nil
 	self.pending_rumble_ = {}
 	self.ceiling_base_uy_ = 64.0
 	self.walk_speed_px_per_sec_ = kWalkSpeedPxPerSec
@@ -136,6 +137,16 @@ function MappyActor:set_speeds(walk, shaft)
 	self.walk_speed_px_per_sec_ = walk
 	self.shaft_speed_px_per_sec_ = shaft
 end
+
+function MappyActor:land_from_throw()
+	if self.state_ == "door_knockback" then ground.stand_after_knock(self) end
+end
+
+-- For a run on adrenaline, nil to walk again.
+function MappyActor:set_run_speed(px_per_sec) self.run_speed_px_per_sec_ = px_per_sec end
+function MappyActor:walk_sec() return self.walk_sec_ end
+-- Where his last step started on the picture and in the clip, for drawing between steps.
+function MappyActor:previous_walk() return self.previous_walk_x_, self.previous_walk_sec_ end
 
 function MappyActor:spawn(wx, uy, facing_right, floor_index)
 	local saved_walk = (self.walk_speed_px_per_sec_ > 0.0) and self.walk_speed_px_per_sec_ or kWalkSpeedPxPerSec
@@ -167,6 +178,8 @@ function MappyActor:took_rise_aim_now() return self.rise_aim_taken_now_ end
 function MappyActor:rise_aim_dir() return self.rise_aim_dir_ end
 function MappyActor:is_visible() return self.state_ ~= "hidden" end
 function MappyActor:is_on_floor() return self.state_ == "on_floor" end
+-- Also while a door throws him along it.
+function MappyActor:is_still_on_floor() return self:is_on_floor() or self.state_ == "door_knockback" end
 function MappyActor:in_shaft_for_cats()
 	return self.state_ ~= "on_floor" and not (self.state_ == "wall_rebound" and self.arc_dir_ > 0)
 end

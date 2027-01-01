@@ -208,6 +208,10 @@ function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sf
 	end
 end
 
+function MappyActor:queue_rumble(event)
+	self.pending_rumble_[#self.pending_rumble_ + 1] = event
+end
+
 function MappyActor:drain_rumble(out)
 	event_queue.drain(self.pending_rumble_, out)
 end

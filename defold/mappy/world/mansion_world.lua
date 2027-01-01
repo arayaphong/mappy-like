@@ -7,6 +7,7 @@ local doors = require "mappy.world.mansion_doors"
 local hazards = require "mappy.world.mansion_hazards"
 local wave = require "mappy.world.mansion_wave"
 local cats = require "mappy.world.mansion_cats"
+local burst = require "mappy.world.burst"
 local mansion_layout = require "mappy.world.mansion_layout"
 local MansionStructure = require "mappy.world.mansion_structure"
 local round_difficulty = require "mappy.world.round_difficulty"
@@ -41,6 +42,7 @@ MansionWorld.microwave_busy = wave.microwave_busy
 MansionWorld.resolve_microwave = wave.resolve_microwave
 MansionWorld.make_cat_ctx = cats.make_cat_ctx
 MansionWorld.step_game_over = cats.step_game_over
+MansionWorld.try_burst = burst.try
 MansionWorld.step_bells = hazards.step_bells
 MansionWorld.trap_hole_at = hazards.trap_hole_at
 MansionWorld.check_mappy_on_trap_floors = hazards.check_mappy_on_trap_floors
@@ -73,6 +75,8 @@ function MansionWorld.new(side_choices)
 		hud_ = hud_mod.hud_state(),
 		side_choices_ = side_choices,
 		mappy_caught_ = false,
+		caught_by_cat_ = false,
+		touch_sides_ = {},
 		items_shown_ = true,
 		catch_grace_enabled_ = false,
 		catch_grace_steps_ = 0,
@@ -114,6 +118,8 @@ function MansionWorld:load(layout)
 	self.mappy_moves_while_frozen_ = false
 	self.mappy_holds_one_step_ = false
 	self.pending_sfx_ = {}
+	self.skills_ = nil
+	self:end_burst()
 
 	doors.load(self)
 	for _, s in ipairs(l.shafts) do
@@ -141,6 +147,8 @@ function MansionWorld:reset_for_respawn()
 	self.mappy_moves_while_frozen_ = false
 	self.mappy_holds_one_step_ = false
 	self.pending_sfx_ = {}
+	self:end_burst()
+	if self.skills_ then self.skills_:refill() end
 
 	doors.load(self, self.doors_)
 	for _, s in ipairs(l.shafts) do
@@ -187,6 +195,10 @@ function MansionWorld:items() return self.items_ end
 function MansionWorld:layout() return self.layout_ end
 function MansionWorld:hud() return self.hud_ end
 function MansionWorld:set_hud(h) self.hud_ = h end
+-- Only the game with the round map has skills (mappy/world/skills.lua).
+function MansionWorld:set_skills(skills) self.skills_ = skills end
+function MansionWorld:skills() return self.skills_ end
+function MansionWorld:end_burst() self.burst_ = nil end
 function MansionWorld:clear_catch()
 	self.mappy_caught_ = false
 	self.catch_trap_tail_pending_ = false
@@ -363,6 +375,10 @@ function MansionWorld:step(dt_sec, input)
 	if input.action_door then doors.apply_press(self, pressed_facing_right) end
 	doors.step(self, dt_sec)
 	self:resolve_microwave(mw_res)
+	if self.skills_ then
+		self.skills_:step(dt_sec)
+		burst.step(self, dt_sec)
+	end
 
 	self.items_:step(dt_sec, mappy:wx(), mappy:uy(), mappy:is_on_floor(), self.hud_, self.pending_sfx_)
 	self.items_:step_badge_colour(dt_sec, self.camera_)

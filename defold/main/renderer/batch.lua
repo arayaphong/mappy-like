@@ -106,4 +106,21 @@ function Batch:raw_quad(x0, y0, x1, y1, u0, v0, u1, v1, r, g, b, a)
 	self.count = n + 6
 end
 
+-- A square picture turned about its middle and drawn rx by ry, half sizes.
+function Batch:turned_quad(x, y, rx, ry, turn, sx, sy, sw, sh)
+	local n = self.count
+	self:quad(0, 0, 0, 0, sx, sy, sw, sh, false, false, 255, 255, 255, 255)
+	local c, s = math.cos(turn), math.sin(turn)
+	local pos, p = self.pos, n * 3
+	-- The corners in the order of raw_quad: two triangles from the top left one.
+	local ax, ay = (-c + s) * rx, (-s - c) * ry
+	local bx, by = (c + s) * rx, (s - c) * ry
+	pos[p + 1], pos[p + 2] = x + ax, y + ay
+	pos[p + 4], pos[p + 5] = x + bx, y + by
+	pos[p + 7], pos[p + 8] = x - ax, y - ay
+	pos[p + 10], pos[p + 11] = x + ax, y + ay
+	pos[p + 13], pos[p + 14] = x - ax, y - ay
+	pos[p + 16], pos[p + 17] = x - bx, y - by
+end
+
 return Batch

@@ -414,52 +414,73 @@ local function play_bonus(s, perfect, on_card)
 	error("the bonus round did not end")
 end
 
-local function check_coins()
+local function check_skills()
 	-- Earned once for each bonus round, and saved in the step that gives it.
 	local s, saves = on_map(2)
-	play_bonus(s, false, function() assert(not texts(s)["GOLD COIN"]) end)
-	assert(s:progress():gold_coins() == 0 and not s:progress():is_perfect(3) and s:progress():cleared() == 3)
+	play_bonus(s, false, function() assert(not texts(s)["POWER BURST"] and images(s, "ui/skills") == 0) end)
+	assert(s:progress():skill_count() == 0 and not s:progress():is_perfect(3) and s:progress():cleared() == 3)
 	s, saves = on_map(2)
 	play_bonus(s, true, function()
-		assert(texts(s)["GOLD COIN"] and saves.count == 1 and saves.data.perfect[1] == 3)
+		assert(texts(s)["POWER BURST"] and texts(s)["BLASTS CATS WHEN CORNERED"] and images(s, "ui/skills") == 1 and saves.count == 1 and saves.data.perfect[1] == 3)
 		assert(saves.data.cleared == 2, "won before the round is over")
 		local sounds, heard = {}, false
 		s:drain_sfx(sounds)
 		for _, name in ipairs(sounds) do heard = heard or name == "sfx_coin" end
 		assert(heard)
 	end)
-	assert(s:progress():gold_coins() == 1 and s:progress():is_perfect(3) and map_lives(s) == 2)
+	assert(s:progress():skill_count() == 1 and s:progress():is_perfect(3) and map_lives(s) == 2)
 	step(s, 300)
-	assert(s:map_scene():round() == 4 and images(s, "ui/gold_coin") == 2, "one in the panel, one on the round")
+	assert(s:map_scene():round() == 4 and images(s, "map/skills") == 1 and images(s, "map/star") == 1)
 	step(s, 300, 1)
 	assert(s:map_scene():round() == 3)
-	play_bonus(s, true, function() assert(not texts(s)["GOLD COIN"]) end)
-	assert(s:progress():gold_coins() == 1)
+	play_bonus(s, true, function() assert(not texts(s)["POWER BURST"] and images(s, "ui/skills") == 0) end)
+	assert(s:progress():skill_count() == 1)
 
-	-- A coin is no life: the last one lost is GAME OVER, and the coins stay.
+	-- A skill is no life: the last one lost is GAME OVER, and the skills stay. They take the corner
+	-- of the round flags.
 	local data = player(8)
 	data.perfect = { 3, 7 }
 	s, saves = new(data)
 	push(s) step(s, 25)
 	local ps = start_round(s)
 	until_phase(s, "active_play")
-	assert(images(s, "ui/gold_coin") == 0 and images(s, "ui/life_badge") == 2)
+	assert(images(s, "ui/skills") == 2 and images(s, "ui/life_badge") == 2)
+	assert(images(s, "ui/round_rose") + images(s, "ui/round_five") + images(s, "ui/round_ten") == 0)
+	ps:world():skills():use("burst")
+	ps:world():skills():step(3)
+	assert(images(s, "ui/skills") == 3, "the colour rises over the grey one")
 	ps:world():hud().reserve_lives = 0
 	ps:begin_caught()
 	until_phase(s, "game_over")
 	until_map(s)
-	assert(s:progress():gold_coins() == 2 and images(s, "ui/gold_coin") == 4)
-	assert(new(saves.data or data):progress():gold_coins() == 2)
+	assert(s:progress():skill_count() == 2 and images(s, "map/skills") == 2 and images(s, "map/star") == 2)
+	assert(new(saves.data or data):progress():skill_count() == 2)
 
-	-- Damaged data cannot make coins out of nothing.
+	-- Any order of the rounds gives the same skills; the fourth makes the other three work twice.
+	data = player(14)
+	data.perfect = { 11, 7 }
+	s = new(data)
+	push(s) step(s, 25)
+	assert(images(s, "map/skills") == 2)
+	assert(start_round(s):bonus_scene().perfect_gives_ == "clover")
+	data = player(16)
+	data.perfect = { 15, 7, 3, 11 }
+	s = new(data)
+	push(s) step(s, 25)
+	assert(images(s, "map/skills") == 4 and images(s, "map/star") == 4)
+	start_round(s)
+	until_phase(s, "active_play")
+	assert(images(s, "ui/skills_small") == 3 and images(s, "ui/charges") == 6 and images(s, "ui/skills") == 0)
+
+	-- Damaged data cannot make skills out of nothing.
 	data = player(5)
 	data.perfect = { 3, 3, 4, 7, "x", 0 / 0 }
 	local p = Progress.new(data)
-	assert(p:gold_coins() == 1 and p:is_perfect(3) and not p:is_perfect(7))
+	assert(p:skill_count() == 1 and p:is_perfect(3) and not p:is_perfect(7))
 	data.perfect = nil
-	assert(Progress.new(data):gold_coins() == 0)
+	assert(Progress.new(data):skill_count() == 0)
 	s:reset_player()
-	assert(s:progress():gold_coins() == 0 and not s:progress():is_perfect(3))
+	assert(s:progress():skill_count() == 0 and not s:progress():is_perfect(3))
 end
 
 local function check_menu()
@@ -540,11 +561,13 @@ local function check_bottom_line(s, round, lives)
 		local x = cmd.rel_x * 224
 		if cmd.image == "ui/life_badge" then
 			right = math.max(right, x + 16)
+		elseif kWorth[cmd.image] then
+			worth = worth + kWorth[cmd.image]
 		else
-			worth, left = worth + kWorth[cmd.image], math.min(left, x)
+			left = math.min(left, x)
 		end
 	end
-	assert(worth == round, worth .. " shown in round " .. round)
+	assert(worth == 0, "the skills have the corner of the round flags")
 	assert(right == lives * 16 and right <= left)
 end
 
@@ -629,8 +652,8 @@ check_menu()
 check_scores()
 check_other_top_lines()
 check_lives()
-check_coins()
+check_skills()
 check_ending()
 check_whole_game()
 check_attract()
-print("ok: name, round map, single rounds, best scores, starting lives, gold coins, saved progress, menu, ending and all sixteen rounds")
+print("ok: name, round map, single rounds, best scores, starting lives, skills, saved progress, menu, ending and all sixteen rounds")

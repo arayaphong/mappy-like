@@ -4,6 +4,7 @@
 local constants = require "mappy.core.constants"
 local dc = require "mappy.core.draw_commands"
 local event_queue = require "mappy.core.event_queue"
+local Skills = require "mappy.world.skills"
 local hud_lib = require "mappy.core.hud"
 local numeric = require "mappy.support.numeric"
 local round_difficulty = require "mappy.world.round_difficulty"
@@ -252,12 +253,6 @@ local function put_road(out, leg, dist)
 	end
 end
 
--- A gold coin, also on the bonus round that gave it.
-local function put_coin(out, x, y)
-	local cmd = put(out, out.bg_images, "ui/gold_coin", x, y)
-	cmd.rel_w, cmd.rel_h = 12 / kRefW, 12 / kRefH
-end
-
 local function put_building(self, out, round)
 	local x, y = kStops[round][1], kStops[round][2]
 	local state = round > self.shown_open_ and 0 or round > self.progress_:cleared() and 1 or 2
@@ -272,7 +267,7 @@ local function put_building(self, out, round)
 	if state == 2 then
 		local badge_x = round == kRounds and x + 34 or is_bonus_round(round) and x - 22 or x + 8
 		if self.progress_:is_perfect(round) then
-			put_coin(out, badge_x, y - 18)
+			put(out, out.bg_images, "map/star", badge_x + 1, y - 18)
 		else
 			put(out, out.bg_images, "map/badge", badge_x, y - 18)
 		end
@@ -340,7 +335,10 @@ local function put_panel(self, out)
 	end
 	put_text(out, 14, 259, c.kYellow, "ROUND " .. round)
 	put_text(out, 82, 259, c.kCyan, place)
-	for i = 0, self.progress_:gold_coins() - 1 do put_coin(out, 205 - 11 * i, 257) end
+	local won = self.progress_:skill_count()
+	for i = 1, won do
+		put(out, out.bg_images, "map/skills", 205 - 11 * (won - i), 256.5, hud_lib.skill_cell(Skills.kRewards[i]), 12)
+	end
 	if self.lives_won_ > 0 and self.news_sec_ > 0 then
 		local bright = floor(self.news_sec_ / kNewsBlinkSec) % 2 == 0
 		put_text(out, 14, 272, bright and c.kYellow or c.kRed, self.lives_won_ .. " MORE LIFE!")

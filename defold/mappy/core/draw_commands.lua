@@ -51,6 +51,7 @@ function M.image_cmd(list)
 	cmd.meowky_act, cmd.meowky_right, cmd.meowky_floor_offset = nil, nil, nil
 	cmd.walk_x, cmd.walk_prev_x, cmd.walk_prev_sec = nil, nil, nil
 	cmd.gosenzo_act, cmd.gosenzo_right = nil, nil
+	cmd.daze_sec, cmd.daze_still = nil, nil
 	return cmd
 end
 

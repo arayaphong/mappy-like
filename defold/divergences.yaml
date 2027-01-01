@@ -1974,7 +1974,7 @@ divergences:
     title: เหรียญทองจากโบนัส PERFECT
     why: >-
       เจ้าของงานให้ PERFECT ครั้งแรกของแต่ละด่านโบนัสได้เหรียญทอง 1 เหรียญ ทำซ้ำไม่ได้เพิ่ม บันทึกทันทีที่ได้
-      ตอนแรกเป็นชีวิตพิเศษ เจ้าของเปลี่ยนเป็นเหรียญสำหรับซื้อไอเทม ซึ่งยังไม่ได้ออกแบบ เหรียญจึงยังใช้ทำอะไรไม่ได้
+      ตอนแรกเป็นชีวิตพิเศษ เจ้าของเปลี่ยนเป็นเหรียญสำหรับซื้อไอเทม และต่อมาเป็นทักษะติดตัวใน D110
       เหรียญแสดงในหน้าสรุปโบนัส ในกรอบล่างของแผนที่ และแทนตราสีน้ำเงินบนด่านโบนัสที่ได้ PERFECT แล้ว
     files:
       - defold/mappy/app/map_session.lua
@@ -1988,7 +1988,7 @@ divergences:
       - map-middle-60
       - map-walk-45
       - map-all-clear-10
-      - coin-won-1994
+      - skill-won-1994
     test: tests/defold_world_map_check.lua
   - id: D108
     date: 2026-12-31
@@ -2009,7 +2009,7 @@ divergences:
       - map-middle-60
       - map-walk-45
       - map-all-clear-10
-      - coin-won-1994
+      - skill-won-1994
       - ending-cast-700
       - ending-makers-900
       - title-no-credit-200
@@ -2034,3 +2034,72 @@ divergences:
       - name-over-660
       - bottom-line-280
     test: tests/defold_world_map_check.lua
+  - id: D110
+    date: 2027-01-01
+    title: ทักษะติดตัวแทนเหรียญทอง และระเบิดพลัง
+    why: >-
+      เจ้าของงานเปลี่ยนเหรียญทองเป็นทักษะถาวรที่ทำงานเอง ได้ตามจำนวนด่านโบนัสที่ PERFECT (docs/skills-plan.md)
+      ระเบิดพลังช่วยเมื่อแมวจับได้แล้วและแมปปี้ไม่มีทางไป แมวทุกตัวบนชั้นนั้นที่อยู่ในจอกระเด็นและสลบเท่าโดนประตู ไม่ได้คะแนน
+      พัก 10 วินาที โกเซ็นโซ่ไม่โดน ส่วนอะดรีนาลีนกับดอกโคลเวอร์มีไอคอนแล้วแต่ยังไม่ทำงาน
+      ไอคอนอยู่ขวาล่างแทนลูกโป่งบอกด่าน บนแผนที่แทนแถวเหรียญ และด่านโบนัสที่ PERFECT แล้วมีดาวทอง
+      GameSession และเดโมไม่มีทักษะ จึงเล่นเหมือนเดิม
+    files:
+      - defold/mappy/world/skills.lua
+      - defold/mappy/world/burst.lua
+      - defold/mappy/world/mansion_world.lua
+      - defold/mappy/world/mansion_cats.lua
+      - defold/mappy/world/mansion_draw.lua
+      - defold/mappy/scenes/play/active.lua
+      - defold/mappy/scenes/play_scene.lua
+      - defold/mappy/scenes/bonus_round_scene.lua
+      - defold/mappy/scenes/bonus/hud.lua
+      - defold/mappy/scenes/world_map_scene.lua
+      - defold/mappy/app/map_session.lua
+      - defold/mappy/core/hud.lua
+      - defold/main/renderer/effects.lua
+      - assets/svg/skills.mjs
+    still:
+      - map-middle-60
+      - map-walk-45
+      - map-all-clear-10
+      - name-story-160
+      - name-ready-660
+      - name-over-660
+      - bottom-line-280
+      - skill-won-1994
+      - skill-burst-286
+      - skill-dazed-330
+      - skill-twice-330
+    test: tests/defold_skills_check.lua
+  - id: D111
+    date: 2027-01-01
+    title: แมวที่โดนประตูหรือระเบิดพลังลอยโค้ง แล้วนอนมึนมีดาววน
+    why: >-
+      เจ้าของงานให้แมวที่กระเด็นจากระเบิดพลังและจากประตูใช้ภาพชุดเดียวกัน ตัวลอยโค้งเล็กน้อยตอนกระเด็น
+      แล้วมีดาวสามดวงวนเหนือหัวจนใกล้ฟื้น ดาวหยุดนิ่งเมื่อแมวเริ่มกะพริบ ให้รู้ว่ากำลังจะลุก
+      เปลี่ยนเฉพาะภาพ ระยะ เวลา คะแนน และคำสั่งภาพในผลเล่นซ้ำคงเดิม ใช้กับเดโมและหน้าสอนเล่นด้วย
+      แมวที่โดนกระดิ่ง คลื่น หรือพื้นกับดักใช้ภาพเดิม
+    files:
+      - defold/mappy/world/cat_draw.lua
+      - defold/mappy/core/draw_commands.lua
+      - defold/main/drawlist_renderer.lua
+      - defold/main/renderer/actors.lua
+      - defold/main/renderer/batch.lua
+      - defold/main/renderer/effects.lua
+    still:
+      - howto-1981
+      - howto-2197
+      - door-opening-1980
+      - door-opening-2196
+      - door-closing-1407
+      - goro-walk-1820
+      - goro-walk-1822
+      - goro-door-1607
+      - goro-door-3705
+      - goro-sign-3638
+      - pause-1500-pause0
+      - pause-1500-pause1
+      - pause-1500-pause2
+      - skill-dazed-330
+      - skill-twice-330
+    test: tests/check_defold_screen.py

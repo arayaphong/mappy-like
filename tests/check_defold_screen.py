@@ -147,15 +147,25 @@ def check_meowky_blink():
     for step, visible in ((1905, True), (1906, False), (1910, True)):
         picture = native("wave-clear", step)
         body = picture[span(144, 160), span(167, 183)]
+        # D111: three stars stand still over the head, also while the cat is not shown.
+        stars = body[span(0, 6)].copy()
+        if not stars.any():
+            print(f"[FAIL] no stars over the cat at step {step}")
+            return 1
+        if step == 1905:
+            first_stars = stars
+        elif not np.array_equal(stars, first_stars):
+            print(f"[FAIL] the stars must not move during the blink, step {step}")
+            return 1
         if visible:
             # D051: the tail, back and head each meet the same floor line.
             floor = body[-1]
             contacts = (floor[span(a, b)].any() for a, b in ((0, 3), (4, 7), (10, 14)))
             # At full scale the top ear reaches the ninth row from the floor.
-            if not all(contacts) or body[span(0, 7)].any() or not body[span(7, 8)].any():
+            if not all(contacts) or body[span(6, 7)].any() or not body[span(7, 8)].any():
                 print(f"[FAIL] MK04 must lie flat on the floor at step {step}")
                 return 1
-        elif body.any():
+        elif body[span(6, 16)].any():
             print(f"[FAIL] MK04 still visible during blink at step {step}")
             return 1
     print("[ok] MK04 rests on the floor, blinks and returns")

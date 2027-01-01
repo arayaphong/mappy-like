@@ -151,22 +151,22 @@ function BonusRoundScene:start_bonus(round_number, score_1up, high_score, reserv
 	self.tally_music_started_ = false
 	self.end_pause_sec_ = kEndPauseSec
 	self.total_bonus_pts_ = 0
-	self.single_round_, self.perfect_gives_coin_, self.coin_won_ = false, false, false
+	self.single_round_, self.perfect_gives_, self.skill_won_ = false, nil, false
 	self.pending_sfx_ = {}
 	self.next_step_sfx_ = { "bgm_bonus_intro" } -- the tune starts the step after the card is drawn
 	self.pending_rumble_ = {}
 	self:setup_course()
 end
 
--- After start_bonus, on the round map: no next round follows, and a perfect game may give a gold coin.
-function BonusRoundScene:play_single(perfect_gives_coin)
-	self.single_round_, self.perfect_gives_coin_ = true, perfect_gives_coin
+-- After start_bonus, on the round map: no next round follows, and a perfect game gives the skill named, if any.
+function BonusRoundScene:play_single(perfect_gives)
+	self.single_round_, self.perfect_gives_ = true, perfect_gives
 end
 
--- True once, in the step that gives the coin.
-function BonusRoundScene:take_coin()
-	local won = self.coin_won_
-	self.coin_won_ = false
+-- True once, in the step that gives the skill.
+function BonusRoundScene:take_skill()
+	local won = self.skill_won_
+	self.skill_won_ = false
 	return won
 end
 
@@ -418,8 +418,8 @@ function BonusRoundScene:advance_phase(remaining)
 		if not self.tally_awarded_ and self.phase_sec_ + kTimeEpsilon >= award_sec then
 			self.tally_awarded_ = true
 			self:award_points(self.total_bonus_pts_)
-			if self.is_perfect_ and self.perfect_gives_coin_ then
-				self.coin_won_ = true
+			if self.is_perfect_ and self.perfect_gives_ then
+				self.skill_won_ = true
 				push(self.pending_sfx_, "sfx_coin")
 			end
 		end

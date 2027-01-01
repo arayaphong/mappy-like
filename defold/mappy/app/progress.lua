@@ -79,8 +79,8 @@ end
 
 function Progress:is_perfect(round) return self.perfect_[round] == true end
 
--- One for each perfect bonus round. There is nothing to spend them on yet.
-function Progress:gold_coins()
+-- One for each perfect bonus round, whichever came first (mappy/world/skills.lua).
+function Progress:skill_count()
 	local count = 0
 	for _ in pairs(self.perfect_) do count = count + 1 end
 	return count

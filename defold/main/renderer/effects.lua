@@ -1,0 +1,111 @@
+-- The looks that need more than one picture from the atlas: the light of the power burst,
+-- and the arc and the stars of a cat knocked by a door or by the burst (D110, D111).
+-- Every picture comes from the age in the command alone, so a pause or a repeat draws the same.
+local constants = require "mappy.core.constants"
+local burst = require "mappy.world.burst"
+local rules = require "mappy.world.cat_rules"
+local atlas = require "generated.atlas_map"
+local REF_W, REF_H = constants.kRefW, constants.kRefH
+local cos, sin, pi, max, min = math.cos, math.sin, math.pi, math.max, math.min
+local M = {}
+
+-- From the floor up to the one above.
+local kRoomH = 27.0
+-- The values the owner chose in Skill Lab (tools/skill-lab).
+local kBlast = 20.0
+local kWallW = 34.5
+local kFlash, kFlashSec = 0.35, 0.22
+local kFadeSec = 0.25
+local kSparks = 12
+local kLift = 5.0
+local kStars, kStarTurnPerSec = 3, 5.0
+
+local function clamp01(v) return max(0.0, min(1.0, v)) end
+
+local function ease(t)
+	local left = 1.0 - t
+	return 1.0 - left * left * left
+end
+
+-- The same scattered numbers in every picture, 0..1.
+local function scatter(i)
+	return sin(i * 127.1 + 11.7) * 43758.5453 % 1
+end
+
+local function plain(batch, img, x0, y0, x1, y1, flip, alpha)
+	batch:quad(x0, y0, x1, y1, img.x, img.y, img.w, img.h, flip, false, 255, 255, 255, 255 * alpha)
+end
+
+local function rect(batch, x0, y0, x1, y1, c, alpha)
+	batch:quad(x0, y0, x1, y1, atlas.white.x, atlas.white.y, 1, 1, false, false, c.r, c.g, c.b, 255 * alpha)
+end
+
+local function wall(batch, center, side, sec, top, bottom)
+	local fade = clamp01(1.0 - (sec - burst.kWaveSec) / kFadeSec)
+	if fade <= 0 then return end
+	local front = center + side * burst.reach(sec, burst.width(center, side))
+	local back = front - side * kWallW
+	plain(batch, atlas.images["fx/wall"], min(front, back), top, max(front, back), bottom, side < 0, fade)
+	for i = 1, kSparks do
+		local x = front - side * kWallW * 2.2 * scatter(i)
+		if (x - center) * side > 0 then
+			local y = top + 1 + (kRoomH - 3) * scatter(i + 40)
+			rect(batch, x - 3.5, y, x + 3.5, y + 0.9, i % 2 == 0 and constants.colors.kYellow or constants.colors.kIceWhite,
+				fade * 0.8)
+		end
+	end
+end
+
+function M.draw_burst(batch, cmd, offset)
+	local sec = max(0.0, cmd.motion_sec + (cmd.motion_held and 0 or offset))
+	local center = cmd.rel_x * REF_W
+	local bottom = cmd.rel_y * REF_H + 16
+	local top = bottom - kRoomH
+	if sec < kFlashSec then
+		rect(batch, 0, top, REF_W, bottom, constants.colors.kYellow, kFlash * (1.0 - sec / kFlashSec))
+	end
+	local size = kBlast * ease(clamp01(sec / 0.12)) * clamp01(1.0 - (sec - 0.3) / 0.35)
+	local cy, half = (top + bottom) / 2, kRoomH / 2
+	if size > 1 then
+		local w, h = size * 1.7, min(size * 1.2, half)
+		plain(batch, atlas.images["fx/glow"], center - w, cy - h, center + w, cy + h, false, clamp01(1.1 - sec))
+	end
+	wall(batch, center, -1, sec, top, bottom)
+	wall(batch, center, 1, sec, top, bottom)
+	if size > 1 then
+		local img = atlas.images["fx/blast"]
+		for i = 0, 2 do
+			local r = size * (i == 0 and 1.0 or i == 1 and 0.72 or 0.45)
+			local turn = sec * (i == 0 and 1.4 or i == 1 and -2.0 or 2.0)
+			batch:turned_quad(center, cy, r, r * half / kBlast, turn, img.x + 40 * i, img.y, 40, 40)
+		end
+	end
+	return not cmd.motion_held
+end
+
+local function daze_time(cmd, offset)
+	local still = cmd.daze_still or cmd.motion_held
+	return max(0.0, cmd.daze_sec + (still and 0 or offset))
+end
+
+-- How far above the floor the body is while it flies back.
+function M.lift(cmd, offset)
+	if not cmd.daze_sec then return 0 end
+	local t = daze_time(cmd, offset) / rules.kKnockbackDurationSec
+	return t < 1 and kLift * sin(pi * t) or 0
+end
+
+function M.draw_stars(batch, cmd, offset)
+	local sec = daze_time(cmd, offset)
+	local x = cmd.rel_x * REF_W + 8
+	-- Goro lands sitting up, so his stars turn higher.
+	local y = cmd.rel_y * REF_H + (cmd.goro_act and -2 or 1) - M.lift(cmd, offset)
+	local img = atlas.images["fx/stars"]
+	for i = 0, kStars - 1 do
+		local a = sec * kStarTurnPerSec + i * 2 * pi / kStars
+		local sx, sy = x + 8 * cos(a), y + 2.4 * sin(a)
+		batch:quad(sx - 2, sy - 2, sx + 2, sy + 2, img.x + 4 * (i % 2), img.y, 4, 4, false, false, 255, 255, 255, 255)
+	end
+end
+
+return M

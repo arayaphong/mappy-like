@@ -2,6 +2,7 @@
 -- its own HUD, a capture clock, or a different camera for GAME OVER.
 local dc = require "mappy.core.draw_commands"
 local hud = require "mappy.core.hud"
+local burst = require "mappy.world.burst"
 local Camera = require "mappy.world.camera"
 local kRefW = require("mappy.core.constants").kRefW
 local M = {}
@@ -47,6 +48,7 @@ local function emit_sprites(self, out, cam, settled, caught_sec)
 		end
 	end
 	if self.items_shown_ then self.items_:emit_draw(out, cam) end
+	burst.emit_draw(self, out, cam, cats_held)
 	for _, cat in ipairs(self.cats_) do
 		if not cat:draws_behind_items() and cat:is_surprised() then
 			cat:emit_draw(out, cam, cats_held)
@@ -69,7 +71,7 @@ local function emit_sprites(self, out, cam, settled, caught_sec)
 end
 
 function M.emit_draw(self, out, include_hud, caught_sec)
-	local cam = self.camera_
+	local cam = burst.shaken(self, self.camera_)
 	local settled = self:is_catch_settled()
 	self.structure_:emit_draw(out, cam, self.entry_doorway_open_)
 	for _, trap in ipairs(self.trap_floors_) do

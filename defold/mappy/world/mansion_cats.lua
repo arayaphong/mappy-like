@@ -1,4 +1,5 @@
 -- Cat movement and the one-step chance to escape a catch in the mansion.
+local burst = require "mappy.world.burst"
 local M = {}
 local floor, abs = math.floor, math.abs
 local kGoroSurprisePoints = 1000
@@ -96,6 +97,8 @@ function M.step(world, dt_sec, ctx, parked)
 		mappy:wx(), mappy:uy(), not mappy:is_on_floor(), world.mappy_caught_)
 	if was_caught or not world.mappy_caught_ then return end
 	world.catch_trap_tail_pending_ = true
+	world.caught_by_cat_ = ctx.caught_by_cat
+	burst.note_sides(world)
 	if world.catch_grace_enabled_ and ctx.caught_by_cat then
 		world.catch_grace_steps_ = 1
 		world.catch_recheck_ = true

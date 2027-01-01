@@ -41,6 +41,7 @@ for _, kind in ipairs({ "goro", "meowky" }) do
 	cat:hit_by_door(1, true)
 	for _ = 1, 14 + 180 + 2 do cat:step_live_physics(dt, ctx) end
 	assert(cat:state() == "blinking")
+	-- D111: the stars stop where they are when the blink starts. A bell or a wave has none.
 	local bell, wave = cat:copy(), cat:copy()
 	local dark = picture(cat)
 	assert(dark.frame_index == 9 and not dark.motion_held)
@@ -50,6 +51,7 @@ for _, kind in ipairs({ "goro", "meowky" }) do
 	wave:sweep_by_microwave(-1, 1.25 / require("mappy.core.constants").kSimStepSec)
 	local stopped, swept = picture(bell), picture(wave)
 	assert(stopped.frame_index == 9 and swept.frame_index == 6)
+	assert(dark.daze_sec > 0 and dark.daze_still and not stopped.daze_sec and not swept.daze_sec)
 	for _, cmd in ipairs({ stopped, swept }) do
 		assert(cmd.motion_held and cmd.motion_sec == dark.motion_sec)
 		assert(cmd.goro_act == dark.goro_act and cmd.meowky_act == dark.meowky_act)

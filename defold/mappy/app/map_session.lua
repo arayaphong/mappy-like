@@ -6,6 +6,7 @@ local event_queue = require "mappy.core.event_queue"
 local SceneSequence = require("mappy.core.scene").SceneSequence
 local attract_sequence = require "mappy.app.attract_sequence"
 local Progress = require "mappy.app.progress"
+local Skills = require "mappy.world.skills"
 local EndingScene = require "mappy.scenes.ending_scene"
 local PlayScene = require "mappy.scenes.play_scene"
 local PlayerNameScene = require "mappy.scenes.player_name_scene"
@@ -98,7 +99,8 @@ local function play_round(self, with_story)
 	local progress, round = self.progress_, self.round_
 	self.play_scene_:start_single_round(round, {
 		high_score = progress:best_score(round), reserve_lives = progress:start_lives(),
-		perfect_gives_coin = not progress:is_perfect(round), with_story = with_story,
+		skills = progress:skill_count(), with_story = with_story,
+		perfect_gives = not progress:is_perfect(round) and Skills.kRewards[progress:skill_count() + 1] or nil,
 	})
 	self.mode_ = "play"
 end
@@ -191,7 +193,7 @@ function MapSession:step(dt_sec, ev)
 		local ps = self.play_scene_
 		ps:set_player_controls(ev.p1_input, ev.p1_door_pressed)
 		ps:advance(dt_sec)
-		if ps:take_coin_won() then
+		if ps:take_skill_won() then
 			self.progress_:set_perfect(self.round_)
 			save(self)
 		end
@@ -217,6 +219,8 @@ function MapSession:collect_draw_commands(out)
 		score_1up = self.progress_:total_score(),
 		high_score = mode == "play" and self.play_scene_:current_hud().score_1up or 0,
 	} or nil
+	-- The skills have the corner of the round flags.
+	out.hide_round = mode == "play" or mode == "story_intro"
 	current_scene(self):collect_draw_commands(out)
 end
 

@@ -71,25 +71,7 @@ const road = d => `<g fill="none" stroke-linejoin="round"><path d="${d}" stroke=
 const rounds = [1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14];
 const states = [[false, 'filter="url(#dim)"'], [false, ''], [true, '']]; // locked, open, cleared
 
-// The coin of a perfect bonus round, with the M of Mappy.
-const goldCoin = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 160 160">
-  <defs>
-    <linearGradient id="rim" x2=".5" y2="1"><stop stop-color="#fff39a"/><stop offset=".5" stop-color="#ffc21a"/><stop offset="1" stop-color="#d97a00"/></linearGradient>
-    <radialGradient id="face" cx=".35" cy=".28" r=".8"><stop stop-color="#ffe96b"/><stop offset=".6" stop-color="#ffb70f"/><stop offset="1" stop-color="#ea8f00"/></radialGradient>
-  </defs>
-  <circle cx="80" cy="84" r="73" fill="#8a4300"/>
-  <circle cx="80" cy="78" r="73" fill="url(#rim)"/>
-  <circle cx="80" cy="78" r="56" fill="#b86200"/>
-  <circle cx="80" cy="81" r="54" fill="url(#face)"/>
-  <g fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="17">
-    <path stroke="#9a4c00" d="M53 112V58L80 90L107 58V112"/>
-    <path stroke="#fffbe0" d="M53 106V52L80 84L107 52V106"/>
-  </g>
-  <path fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" d="M17 62Q26 30 56 17"/>
-</svg>`;
-
 export const worldMap = {
-  'ui/gold_coin': goldCoin,
   // The empty line under each house keeps it out of the cell below.
   'map/houses': sheet(396, 96, dim + states.map(([lit, extra], row) => rounds.map((round, i) =>
     at(18 + 36 * i, 32 * (row + 1) - 1, mansion(round >> 2, roofs[round & 3], lit), extra)).join('')).join('')),

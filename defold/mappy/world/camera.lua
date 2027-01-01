@@ -130,6 +130,11 @@ function Camera:follow(target_wx)
 		kPlayerMinScrollPx, max_scroll)
 end
 
+-- Only for a copy that draws one picture.
+function Camera:shift(px)
+	self.scroll_px_, self.player_scroll_px_ = self.scroll_px_ + px, self.player_scroll_px_ + px
+end
+
 function Camera:scroll_px() return self.scroll_px_ end
 function Camera:snapped_scroll_px() return ceil(self.scroll_px_ - kStopEpsPx) end
 function Camera:scroll_rel_x() return self:snapped_scroll_px() / kRefW end

@@ -174,6 +174,19 @@ local function align_roof_entry(cat, cmd, cam, wx, uy)
 	end
 end
 
+-- A cat knocked by a door or by the power burst: seconds since the hit, for the arc of its
+-- flight and the stars over its head. They stop when it starts to blink, soon to get up.
+local function dazed(cat)
+	local st = cat.state_
+	if st == "door_knockback" then
+		return max(0, cat.state_sec_), false
+	elseif st == "stunned" then
+		return rules.kKnockbackDurationSec + cat.state_sec_, false
+	elseif st == "blinking" then
+		return rules.kKnockbackDurationSec + cat.stun_duration_sec_, true
+	end
+end
+
 -- The sign can stay on screen after its owner is out of view.
 local function emit_sign(cat, out, cam)
 	if cat.surprise_sec_ <= kSimStepSec + 1e-9 or cat.surprise_sec_ > rules.kGoroSurpriseSec + 1e-9 then return end
@@ -228,6 +241,7 @@ function M.emit(cat, out, cam, held, game_over)
 	local act, sec, right, hold, rate = cat_motion(cat, frame, held or false, game_over)
 	cmd.motion_sec, cmd.motion_held, cmd.motion_rate = sec, hold, rate
 	local clips = cat.kind_ == "goro" and goro_clips or meowky_clips
+	cmd.daze_sec, cmd.daze_still = dazed(cat)
 	if live and act == clips.walk then
 		-- Keep rel_x on the recorded sprite grid. Only the model uses the
 		-- fractional position and the start of the current step.

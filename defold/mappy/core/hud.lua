@@ -44,6 +44,7 @@ function M.copy_hud_state(h)
 		show_1up_label = h.show_1up_label,
 		score_enabled = h.score_enabled,
 		bonus_lives_given = h.bonus_lives_given,
+		skills = h.skills,
 	}
 end
 
@@ -131,8 +132,52 @@ local function emit_scores(out, hud)
 end
 
 -- out.shown_scores, when set, holds the two scores to show in place of hud's (attract screens).
+local kSkillCells = { burst = 0, adrenaline = 1, clover = 2, double = 3 }
+function M.skill_cell(name) return kSkillCells[name] end
+
+local kSkillPitch = 17.0
+local kSkillBackSec = 0.3
+
+-- One icon of a sheet with the colours above the grey ones; from, to: the rows to show.
+local function skill_icon(out, sheet, size, cell, grey, x, y, from, grown)
+	local cmd = dc.image_cmd(out)
+	cmd.image, cmd.frame_index, cmd.frame_w = sheet, cell, size
+	cmd.src_y, cmd.src_h = (grey and size or 0) + from, size - from
+	local more = size * (grown - 1)
+	cmd.rel_x, cmd.rel_y = (x - more / 2) / kRefW, (y + from - more / 2) / kRefH
+	if more > 0 then cmd.rel_w, cmd.rel_h = (size + more) / kRefW, (size + more) / kRefH end
+	out.hud_images[#out.hud_images + 1] = cmd
+end
+
+-- Grey with the colour rising from the bottom while a skill rests, and a little jump when it is
+-- back. With two charges the icons are smaller, over a dot for each charge.
+local function emit_skills(out, skills)
+	local slots, double = skills:slots(), skills:max_charges() == 2
+	local sheet, size = double and "ui/skills_small" or "ui/skills", double and 14 or 16
+	for i, slot in ipairs(slots) do
+		local center = kRefW - 9.0 - kSkillPitch * (#slots - i)
+		local x, cell = center - size / 2, kSkillCells[slot.name]
+		if slot.charges > 0 then
+			local t = slot.back_sec
+			local grown = t and t < kSkillBackSec and 1 + 0.28 * math.sin(math.pi * t / kSkillBackSec) or 1
+			skill_icon(out, sheet, size, cell, false, x, 272, 0, grown)
+		else
+			skill_icon(out, sheet, size, cell, true, x, 272, 0, 1)
+			local from = size - math.floor(size * skills:rest_share(slot))
+			if from < size then skill_icon(out, sheet, size, cell, false, x, 272, from, 1) end
+		end
+		for dot = 1, double and 2 or 0 do
+			local cmd = dc.image_cmd(out)
+			cmd.image, cmd.frame_index, cmd.frame_w = "ui/charges", dot <= slot.charges and 0 or 1, 3
+			cmd.rel_x, cmd.rel_y = (center - 8 + 5 * dot - 1) / kRefW, 285 / kRefH
+			out.hud_images[#out.hud_images + 1] = cmd
+		end
+	end
+end
+
 -- out.hide_scores leaves the top line out. out.player_name, when set, stands in place of 1UP,
--- and out.best_label in place of HIGH SCORE. out.hide_credit leaves the CREDIT line out.
+-- and out.best_label in place of HIGH SCORE. out.hide_credit leaves the CREDIT line out,
+-- and out.hide_round the round flags.
 -- The top line ("1UP   HIGH SCORE" and the values) and the bottom line (CREDIT / lives / round flags).
 function M.emit_hud(out, hud)
 	hud = hud or M.hud_state()
@@ -147,7 +192,8 @@ function M.emit_hud(out, hud)
 		M.put_grid_text(out.fg_texts, 2, 35, colors.kYellow, "CREDIT \226\136\158")
 	end
 
-	if hud.round_number > 0 then
+	if hud.skills then emit_skills(out, hud.skills) end
+	if hud.round_number > 0 and not out.hide_round then
 		local right_x = 224.0
 		local tens = idiv(hud.round_number, 10)
 		for _ = 1, tens do

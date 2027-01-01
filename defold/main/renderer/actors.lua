@@ -6,6 +6,7 @@ local REF_W, REF_H = constants.kRefW, constants.kRefH
 local mappy_clips = require "generated.mappy_clips"
 local goro_clips = require "generated.goro_clips"
 local meowky_clips = require "generated.meowky_clips"
+local Effects = require "main.renderer.effects"
 
 local Actors = {}
 
@@ -35,7 +36,7 @@ local function pose_model(offset, rig, cmd, act, clip, loop, flip, floor_offset)
 		rig.cursor = cursor
 	end
 	local x = lround(cmd.rel_x * REF_W) + 8
-	local y = lround(cmd.rel_y * REF_H) + 16 + floor_offset
+	local y = lround(cmd.rel_y * REF_H) + 16 + floor_offset - Effects.lift(cmd, offset)
 	local dir = flip and -1 or 1
 	if cmd.walk_prev_x then
 		-- M02 can walk across the floor while the camera tracks it.

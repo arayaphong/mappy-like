@@ -7,6 +7,7 @@ local round_difficulty = require "mappy.world.round_difficulty"
 local MansionWorld = require "mappy.world.mansion_world"
 local DemoControls = require "mappy.scenes.demo_controls"
 local DemoRounds = require "mappy.scenes.demo_rounds"
+local Skills = require "mappy.world.skills"
 local hud_lib = require "mappy.core.hud"
 local BonusRoundScene = require "mappy.scenes.bonus_round_scene"
 local timing = require "mappy.scenes.play.timing"
@@ -58,6 +59,7 @@ function PlayScene:change_phase(phase)
 		self.ready_from_ = nil
 	end
 	self.phase_, self.phase_sec_ = phase, 0.0
+	self.world_:end_burst()
 end
 
 -- Used for a fresh scene and for a restart on the same scene.
@@ -143,6 +145,7 @@ function PlayScene:start_new_game(high_score, start_round)
 	reset_play_state(self)
 	self.demo_ = false
 	self.single_round_ = false
+	self.skills_ = nil
 	self.death_shock_step_ = timing.kDeathShockStep
 	self:set_start_round(start_round)
 	self:setup_round_layout(self.start_round_, 0, high_score, 2)
@@ -163,7 +166,7 @@ function PlayScene:start_new_game(high_score, start_round)
 end
 
 -- One round from the map, from 0 points. how: high_score, the best of this round; reserve_lives;
--- perfect_gives_coin, for a bonus round not yet perfect; with_story, with the walk
+-- skills, how many the player has won; perfect_gives, the next one, for a bonus round not yet perfect; with_story, with the walk
 -- into the mansion. Points give no life here: those of all rounds together do, on the map.
 function PlayScene:start_single_round(round, how)
 	local high_score, reserve_lives = how.high_score, how.reserve_lives
@@ -172,10 +175,12 @@ function PlayScene:start_single_round(round, how)
 	local no_lives_left = hud_lib.bonus_life_line_count()
 	local hud = self.world_:hud()
 	hud.reserve_lives, hud.bonus_lives_given = reserve_lives, no_lives_left
+	self.skills_ = Skills.new(how.skills or 0)
+	self:hand_skills_to_world()
 	self.blink_base_sec_ = 0.0
 	if is_bonus_round(round) then
 		self.bonus_scene_:start_bonus(round, 0, high_score, reserve_lives, no_lives_left)
-		self.bonus_scene_:play_single(how.perfect_gives_coin)
+		self.bonus_scene_:play_single(how.perfect_gives)
 	elseif not how.with_story then
 		-- The ROUND card, as after a bonus round.
 		self.story_entry_ = false
@@ -184,9 +189,9 @@ function PlayScene:start_single_round(round, how)
 	end
 end
 
--- True once, in the step a perfect bonus round gives a gold coin. The session keeps it.
-function PlayScene:take_coin_won()
-	return self.phase_ == "bonus_round" and self.bonus_scene_:take_coin()
+-- True once, in the step a perfect bonus round gives a skill. The session keeps it.
+function PlayScene:take_skill_won()
+	return self.phase_ == "bonus_round" and self.bonus_scene_:take_skill()
 end
 
 function PlayScene:reset()
@@ -277,6 +282,13 @@ function PlayScene:setup_round_layout(round_number, score_1up, high_score, reser
 	hud.show_lives = true
 	hud.show_1up_label = true
 	hud.score_enabled = true
+	self:hand_skills_to_world()
+end
+
+-- Loading a house clears everything in it. Only the game with the round map has skills.
+function PlayScene:hand_skills_to_world()
+	self.world_:set_skills(self.skills_)
+	self.world_:hud().skills = self.skills_
 end
 
 function PlayScene:spawn_round_cats()

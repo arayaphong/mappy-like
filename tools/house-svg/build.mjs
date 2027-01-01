@@ -2,6 +2,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { house } from '../../assets/svg/house.mjs';
 import { worldMap } from '../../assets/svg/world-map.mjs';
+import { skillSheets } from '../../assets/svg/skills.mjs';
 const art = new URL('../../assets/svg/', import.meta.url);
 
 if (process.argv.length === 2) {
@@ -9,7 +10,7 @@ if (process.argv.length === 2) {
   mkdirSync(out, { recursive: true });
   for (const [name, svg] of Object.entries(house)) writeFileSync(new URL(name + '.svg', out), svg);
 } else if (process.argv.length === 3 && process.argv[2] === '--atlas') {
-  const sheets = { ...house, ...worldMap };
+  const sheets = { ...house, ...worldMap, ...skillSheets };
   const { Resvg } = await import('@resvg/resvg-js');
   const { renderAtlasImage } = await import('./atlas-render.mjs');
   // Keep the original atlas keys so Lua can use the same layouts and colour indices.

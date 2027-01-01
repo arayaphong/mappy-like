@@ -4,6 +4,7 @@ local constants = require "mappy.core.constants"
 local Actors = require "main.renderer.actors"
 local Batch = require "main.renderer.batch"
 local Doors = require "main.renderer.doors"
+local Effects = require "main.renderer.effects"
 local Sprites = require "main.renderer.sprites"
 local Trampolines = require "main.renderer.trampolines"
 local UI = require "main.renderer.ui"
@@ -36,6 +37,12 @@ function Renderer:send_again()
 	for _, batch in pairs(self.batches) do batch.stale = true end
 end
 
+-- The stars stay while the cat blinks.
+local function hidden_cat(batch, cmd, offset)
+	if cmd.daze_sec then Effects.draw_stars(batch, cmd, offset) end
+	return batch
+end
+
 -- During M06 the catcher belongs behind the player. The signs and later
 -- sprites still go in front. Hidden actors never split a sprite batch.
 local function actor(self, batch, cmd, offset)
@@ -46,13 +53,15 @@ local function actor(self, batch, cmd, offset)
 		shown.player = true
 		batch = layers.after_player
 	elseif cmd.goro_act then
-		if not Actors.draw_goro(self.goro, cmd, offset) then return batch end
+		if not Actors.draw_goro(self.goro, cmd, offset) then return hidden_cat(batch, cmd, offset) end
 		shown.goro, shown.goro_first = true, not shown.player or caught
 		if not caught then batch = layers.after_goro end
+		if cmd.daze_sec then Effects.draw_stars(batch, cmd, offset) end
 	elseif cmd.meowky_act then
-		if not Actors.draw_meowky(self.meowkies, cmd, offset) then return batch end
+		if not Actors.draw_meowky(self.meowkies, cmd, offset) then return hidden_cat(batch, cmd, offset) end
 		shown.meowky, shown.meowky_first = true, caught
 		if not caught then batch = layers.after_meowky end
+		if cmd.daze_sec then Effects.draw_stars(batch, cmd, offset) end
 	else
 		Actors.draw_gosenzo(self.gosenzo, cmd, offset)
 		shown.gosenzo, shown.gosenzo_first = true, caught
@@ -74,6 +83,8 @@ local function images(self, batch, cmds, offset)
 			batch = actor(self, batch, cmd, offset)
 		elseif cmd.goro_sign then
 			-- The G06 model already carries this placard.
+		elseif cmd.image == "fx/burst" then
+			if Effects.draw_burst(batch, cmd, offset) then self.interpolating = true end
 		elseif cmd.image == "ui/mappy_logo" then
 			shown.neon = cmd.curtain and "front" or "back"
 			Sprites.neon(layers.neon, cmd)

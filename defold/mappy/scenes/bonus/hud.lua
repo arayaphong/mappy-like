@@ -2,6 +2,7 @@
 -- round changes only the copy sent to the HUD, never the current course.
 local constants = require "mappy.core.constants"
 local dc = require "mappy.core.draw_commands"
+local Skills = require "mappy.world.skills"
 local hud_lib = require "mappy.core.hud"
 local rules = require "mappy.scenes.bonus.rules"
 local idiv = require("mappy.support.numeric").idiv
@@ -175,10 +176,14 @@ function M.emit_tally(self, out)
 		end
 		put_stage_text(f, 20, 21, c.kYellow, "000")
 	end
-	if t >= rules.kTallyAwardStep and self.is_perfect_ and self.perfect_gives_coin_ then
-		put_stage_text(f, 4, 24, c.kYellow, "GOLD COIN")
+	if t >= rules.kTallyAwardStep and self.is_perfect_ and self.perfect_gives_ then
+		local skill = self.perfect_gives_
+		put_stage_text(f, 4, 24, c.kYellow, Skills.kNames[skill])
 		put_stage_text(f, 17, 24, c.kIceWhite, "=")
-		sprite(out, "ui/gold_coin", 0, 0, 166.0, 188.0)
+		sprite(out, "ui/skills", hud_lib.skill_cell(skill), 16, 166.0, 184.0)
+		out.sprites[#out.sprites].src_h = 16
+		local hint = Skills.kHints[skill]
+		hud_lib.put_grid_text(f, (constants.kGridCols - #hint) / 2, 25.25, c.kCyan, hint)
 	end
 	if t >= kTallyTotalLineStep then
 		put_stage_text(f, 11, 27, c.kOrange, "TOTAL")

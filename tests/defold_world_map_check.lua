@@ -312,15 +312,17 @@ local function check_scores()
 	-- Fewer points change nothing, and nothing is added up.
 	play_for(s, 4000)
 	assert(saves.data.best[5] == 5000 and s:progress():total_score() == 5000)
-	-- In the round: its own points and its own best, which follows once it is beaten.
+	-- In the round: the total, which waits for the end of the round, and the points made in it.
 	start_round(s)
 	until_phase(s, "active_play")
 	total, best = top_line(s)
-	assert(total == "00" and best == "5000")
+	assert(total == "5000" and best == "00")
 	s:play_scene():world():award_points(6500)
 	total, best = top_line(s)
-	assert(total == "6500" and best == "6500")
+	assert(total == "5000" and best == "6500")
 	s:end_current_game()
+	total, best = top_line(s)
+	assert(total == "6500" and best == "6500")
 	assert(s:progress():total_score() == 6500)
 	-- Another round has its own.
 	step(s, 25)
@@ -340,6 +342,22 @@ local function check_scores()
 	end
 	s:reset_player()
 	assert(s:progress():total_score() == 0 and Progress.new(saves.data):total_score() == 0)
+end
+
+-- The first round ever with its story, and a bonus round.
+local function check_other_top_lines()
+	local s = new(player(0))
+	push(s)
+	step(s, 25) push(s) step(s, 60)
+	local total, points = top_line(s)
+	assert(s:mode_name() == "story_intro" and total == "00" and points == "00")
+	local data = player(2)
+	data.best = { 3000, 4000 }
+	s = new(data)
+	push(s)
+	start_round(s):bonus_scene():award_points(480)
+	total, points = top_line(s)
+	assert(total == "7000" and points == "480")
 end
 
 local function check_lives()
@@ -609,6 +627,7 @@ check_rounds()
 check_leaving()
 check_menu()
 check_scores()
+check_other_top_lines()
 check_lives()
 check_coins()
 check_ending()

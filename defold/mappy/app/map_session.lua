@@ -211,6 +211,12 @@ function MapSession:collect_draw_commands(out)
 	out.best_label, out.hide_credit = "ROUND SCORE", true
 	-- Before the map no round is chosen yet, and the ending belongs to all of them.
 	out.hide_scores = self.mode_ == "attract" or self.mode_ == "ending"
+	-- In a round the high score of all rounds stands under the name, and ROUND SCORE counts.
+	local mode = self.mode_
+	out.shown_scores = (mode == "play" or mode == "story_intro") and {
+		score_1up = self.progress_:total_score(),
+		high_score = mode == "play" and self.play_scene_:current_hud().score_1up or 0,
+	} or nil
 	current_scene(self):collect_draw_commands(out)
 end
 

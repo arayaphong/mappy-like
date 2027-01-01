@@ -25,7 +25,7 @@ h2{font-size:18px;margin:20px 0 8px;color:var(--cream)}section:first-child>h2{ma
 label.s{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:0 8px;margin:6px 0;align-items:center}
 label.s input{grid-column:1/-1}output{text-align:right;color:var(--hot);font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--hot)}
-label.c{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-right:18px}input[type=checkbox]{width:20px;height:20px;accent-color:var(--hot)}
+[hidden]{display:none!important}label.c{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-right:18px}input[type=checkbox]{width:20px;height:20px;accent-color:var(--hot)}
 p{margin:6px 0;color:var(--dim)}
 pre{white-space:pre-wrap;background:#0d1126;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:14px/1.5 "Noto Sans Thai",sans-serif;margin:8px 0}
 #copy{background:var(--hot);color:#2a1606;border:0;font-weight:600}
@@ -39,7 +39,7 @@ pre{white-space:pre-wrap;background:#0d1126;border:1px solid var(--line);border-
 <section><h2>แบบของเอฟเฟกต์</h2><div class="chips" id="styles"></div><p id="note"></p></section>
 <section><h2>ชุดสี</h2><div class="chips" id="colors"></div></section>
 <section><h2>ปรับละเอียด</h2><div id="sliders"></div><button id="reset">คืนค่าเริ่มต้นของท่านี้</button></section>
-<section><h2>ฉาก</h2><label class="c"><input type="checkbox" id="zoom">ซูมใกล้</label><label class="c"><input type="checkbox" id="goro">ใช้โกโร่แทนเหมียวกี้</label></section>
+<section><h2>ฉาก</h2><label class="c"><input type="checkbox" id="zoom">ซูมใกล้</label><label class="c"><input type="checkbox" id="goro">ใช้โกโร่แทนเหมียวกี้</label><label class="c" id="pairBox"><input type="checkbox" id="pair">แมวตามมา 2 ตัว</label></section>
 <section><h2>ไอคอนมุมขวาล่าง</h2><label class="c"><input type="checkbox" id="two">ได้รางวัลด่าน 15 (ใช้ได้ 2 ครั้ง)</label><label class="c"><input type="checkbox" id="pop">เด้งเมื่อพร้อมใช้อีกครั้ง</label>
 <label class="s"><span>ดูไอคอนหลังใช้ไปกี่วินาที</span><output id="restOut"></output><input id="rest" type="range" min="0" max="11" step="0.1"></label></section>
 <section><h2>ค่าที่เลือก</h2><p>คัดลอกแล้ววางในแชต หรือบอกแค่ว่าชอบแบบไหนและอยากปรับอะไร</p><pre id="text"></pre><button id="copy">คัดลอกค่า</button></section>
@@ -67,13 +67,15 @@ const SKILLS = {
     values:{sign:['ขนาดใบเหนือหัว',.65,0,1.2,.05], leaves:['จำนวนใบหรือประกาย',8,0,20,1], size:['ขนาดใบเล็ก',.3,.12,.6,.02], glow:['แสงเรือง',.5,0,1,.05], spin:['ความเร็วหมุน',1,.2,3,.1], turn:['แมวชะงักก่อนหัน (วินาที)',.15,0,.5,.05]}},
 }
 const KEYS = Object.keys(SKILLS)
-const fresh = k => ({style:Object.keys(SKILLS[k].styles)[0], color:SKILLS[k].colors[0], v:Object.fromEntries(Object.entries(SKILLS[k].values).map(([n,d]) => [n,d[1]]))})
+// What the owner chose on 2027-01-01.
+const CHOSEN = {bomb:['flash','fire'], run:['ghost','police'], luck:['charm','rainbow']}
+const fresh = k => ({style:CHOSEN[k][0], color:CHOSEN[k][1], v:Object.fromEntries(Object.entries(SKILLS[k].values).map(([n,d]) => [n,d[1]]))})
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-let S = {skill:'bomb', speed:1, zoom:false, goro:false, two:false, pop:true, rest:null, ...Object.fromEntries(KEYS.map(k => [k,fresh(k)]))}
+let S = {skill:'bomb', speed:1, zoom:false, goro:false, pair:false, two:false, pop:true, rest:null, ...Object.fromEntries(KEYS.map(k => [k,fresh(k)]))}
 let t = 0, playing = !calm
 function load(d) {
   if (!d) return
-  for (const k of ['speed','zoom','goro','two','pop']) if (typeof d[k] === typeof S[k]) S[k] = d[k]
+  for (const k of ['speed','zoom','goro','pair','two','pop']) if (typeof d[k] === typeof S[k]) S[k] = d[k]
   if (SKILLS[d.skill]) S.skill = d.skill
   for (const k of KEYS) { const o = d[k]; if (!o) continue
     if (SKILLS[k].styles[o.style]) S[k].style = o.style
@@ -177,21 +179,23 @@ const SCENES = {
     beam(6,218,CEIL); beam(6,16,FLOOR); beam(edge,218,FLOOR); beam(edge,218,LOW); trampoline(16,edge,LOW+8)
     // From the shaft onto the floor: a climb, then an arc to the landing place.
     const enter = q => q < .5 ? [36, mix(LOW,FLOOR-7,q/.5)] : [mix(36,land,(q-.5)/.5), FLOOR-7-7*Math.sin(Math.PI*(q-.5)/.5)+7*(q-.5)/.5]
-    const mt = t/.6, ct = (t-hit+.6)/.6, far = land+Math.max(0,t-.6)*PX
-    const wait = e-v.turn, back = wait/.34, fall = wait-.34
-    let cx = land, cyy = FLOOR
-    if (ct < 1) { [cx,cyy] = enter(Math.max(0,ct)) } else if (back > 0) { cx = mix(land,36,clamp(back)); cyy = back < 1 ? FLOOR-10*Math.sin(Math.PI*back*.85) : FLOOR-4.5+fall*110 }
+    const mt = t/.6, far = land+Math.max(0,t-.6)*PX
     const on = clamp(e*8)*clamp((1.5-e)/.4)
-    if (e > 0) {
-      glow(cx,cyy-8,16,14,C,v.glow*.7*on)
-      if (p.style === 'swirl') for (let i = 0; i < v.leaves; i++) { const a = t*9*v.spin+i*TAU/v.leaves, r = 12+3*Math.sin(t*6+i); if (Math.sin(a) < 0) sprite('luck-sign',cx+r*Math.cos(a),cyy-8+5*Math.sin(a)-4*rand(i),v.size*.8,a,on*.7) }
+    // The second cat follows the first from the same shaft; one clover turns both.
+    for (const late of S.pair ? [.28,0] : [0]) {
+      const e2 = e-late, ct = (e2+.6)/.6, wait = e2-v.turn, back = wait/.34, fall = wait-.34, lit = clamp(e2*8)*clamp((1.5-e2)/.4)
+      let cx = land, cyy = FLOOR
+      if (ct < 1) { [cx,cyy] = enter(Math.max(0,ct)) } else if (back > 0) { cx = mix(land,36,clamp(back)); cyy = back < 1 ? FLOOR-10*Math.sin(Math.PI*back*.85) : FLOOR-4.5+fall*110 }
+      const swirl = front => { if (e2 > 0 && p.style === 'swirl') for (let i = 0; i < v.leaves; i++) { const a = t*9*v.spin+i*TAU/v.leaves, r = 12+3*Math.sin(t*6+i); if (Math.sin(a) >= 0 === front) sprite('luck-sign',cx+r*Math.cos(a),cyy-8+5*Math.sin(a)-4*rand(i),v.size*(front?1:.8),a,lit*(front?1:.7)) } }
+      if (e2 > 0) glow(cx,cyy-8,16,14,C,v.glow*.7*lit)
+      swirl(false)
+      if (ct > 0 && cyy < STAGE_H+20) { if (ct < .5 || fall > 0) actor(cat()+'-float',t*3,cx,cyy,true); else if (ct < 1) actor(cat()+'-leap',0,cx,cyy,true); else if (back > 0) actor(cat()+'-leap',0,cx,cyy,false); else actor(cat()+'-walk',0,cx,cyy,e2 < v.turn*.5) }
+      swirl(true)
+      if (e2 > 0 && p.style === 'charm') for (let i = 0; i < v.leaves; i++) { const q = (e2*1.3+i/v.leaves)%1, a = rand(i)*TAU; twinkle(cx+Math.cos(a)*(7+9*q),cyy-8+Math.sin(a)*(6+6*q),2.4*(1-q)+.4,C[i%C.length],lit*(1-q*.6)) }
     }
-    if (ct > 0 && cyy < STAGE_H+20) { if (ct < .5 || fall > 0) actor(cat()+'-float',t*3,cx,cyy,true); else if (ct < 1) actor(cat()+'-leap',0,cx,cyy,true); else if (back > 0) actor(cat()+'-leap',0,cx,cyy,false); else actor(cat()+'-walk',0,cx,cyy,e < v.turn*.5) }
     let mx = far, my = FLOOR
     if (mt < 1) { [mx,my] = enter(mt); actor(mt < .5 ? 'mappy-float' : 'mappy-leap',t*3,mx,my,true) } else actor('mappy-walk',t*2.6,mx,my,true)
     if (e > 0) {
-      if (p.style === 'charm') for (let i = 0; i < v.leaves; i++) { const q = (e*1.3+i/v.leaves)%1, a = rand(i)*TAU; twinkle(cx+Math.cos(a)*(7+9*q),cyy-8+Math.sin(a)*(6+6*q),2.4*(1-q)+.4,C[i%3],on*(1-q*.6)) }
-      if (p.style === 'swirl') for (let i = 0; i < v.leaves; i++) { const a = t*9*v.spin+i*TAU/v.leaves, r = 12+3*Math.sin(t*6+i); if (Math.sin(a) >= 0) sprite('luck-sign',cx+r*Math.cos(a),cyy-8+5*Math.sin(a)-4*rand(i),v.size,a,on) }
       if (p.style === 'rain') inRoom(() => { for (let i = 0; i < v.leaves; i++) { const q = e*(.9+.5*rand(i))-rand(i+5)*.5; if (q > 0 && q < 1.1) sprite('luck-sign',60+rand(i+9)*56+4*Math.sin(t*5+i),CEIL+2+q*30,v.size,t*3*v.spin*(rand(i)-.5)*2,clamp((1.1-q)*4)) } })
       inRoom(() => { const q = clamp(e/.14), y = FLOOR-21.5; glow(mx,y,9,7,C,v.glow*on); sprite('luck-sign',mx,y,v.sign*(.3+.7*q+.25*Math.sin(Math.PI*q)),.25*Math.sin(t*6*v.spin),on) })
     }
@@ -234,10 +238,10 @@ function panel() {
     const l = document.createElement('label'); l.className = 's'; l.innerHTML = `<span>${m[0]}</span><output>${num(p.v[n])}</output><input id="v-${k}-${n}" type="range" min="${m[2]}" max="${m[3]}" step="${m[4]}" value="${p.v[n]}">`
     l.lastChild.oninput = ev => { p.v[n] = +ev.target.value; l.children[1].textContent = num(p.v[n]); $('text').textContent = describe(); save(); if (!playing) paint() }
     return l }))
-  for (const n of ['zoom','goro','two','pop']) $(n).checked = S[n]
-  $('speed').value = S.speed; $('play').textContent = playing ? 'หยุด' : 'เล่น'; $('text').textContent = describe(); save(); paint()
+  for (const n of ['zoom','goro','pair','two','pop']) $(n).checked = S[n]
+  $('pairBox').hidden = k !== 'luck'; $('speed').value = S.speed; $('play').textContent = playing ? 'หยุด' : 'เล่น'; $('text').textContent = describe(); save(); paint()
 }
-for (const n of ['zoom','goro','two','pop']) $(n).onchange = ev => { S[n] = ev.target.checked; panel() }
+for (const n of ['zoom','goro','pair','two','pop']) $(n).onchange = ev => { S[n] = ev.target.checked; panel() }
 $('speed').onchange = ev => { S.speed = +ev.target.value; save() }
 $('play').onclick = () => { playing = !playing; if (playing) S.rest = null; panel() }
 $('scrub').oninput = ev => { playing = false; S.rest = null; t = ev.target.value/1000*SKILLS[S.skill].len; $('play').textContent = 'เล่น'; paint() }

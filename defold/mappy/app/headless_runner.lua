@@ -102,7 +102,7 @@ end
 local POKE_KINDS = {
 	goro = -2, reds = -3, hud = -4, hudpoke = -14, clear = -7, pops = -9, top5 = -10,
 	hurry = -8, bonuslife = -12, course = -11, tramp = -15, fall = -16, stand = -17,
-	gos = -19, trapopen = -20, top5start = -21, caught = -22,
+	gos = -19, trapopen = -20, top5start = -21, caught = -22, leap = -23,
 }
 
 function M.parse_test_pokes(spec)
@@ -178,6 +178,15 @@ local function apply_test_poke(session, p)
 		local index = trunc(p.wx)
 		if index >= 0 and index < #floors then
 			floors[index + 1]:open()
+		end
+	elseif p.cat == -23 then
+		-- Shaft and floor, then the side with who leaps: 1 for Mappy, 2 for the first cat and so on.
+		local world, side, who = ps:world(), p.dir > 0 and 1 or -1, math.abs(p.dir)
+		local shaft = trunc(p.wx)
+		if who == 1 then
+			fixtures.mappy_leave_shaft(world:mappy(), world:layout(), shaft, p.uy, side)
+		elseif world:cats()[who - 1] then
+			fixtures.cat_leave_shaft(world:cats()[who - 1], world:layout(), shaft, p.uy, side)
 		end
 	elseif p.cat == -22 then
 		ps:begin_caught()

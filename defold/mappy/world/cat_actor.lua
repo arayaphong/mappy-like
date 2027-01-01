@@ -38,6 +38,7 @@ local CatActor = {}
 CatActor.__index = CatActor
 CatActor.mappy_side = ai.mappy_side
 CatActor.choose_side = ai.choose_side
+CatActor.turn_back = ai.turn_back
 CatActor.ceiling_floor_uy = ai.ceiling_floor_uy
 CatActor.enter_ceiling_bounce_ai = ai.enter_ceiling_bounce_ai
 CatActor.update_meowky_ai = ai.update_meowky_ai
@@ -145,6 +146,9 @@ function CatActor:reset()
 	self.rise_tick_sec_ = 0.0
 	self.knock_origin_wx_ = 0.0
 	self.knock_dir_ = -1
+	self.landed_sec_ = nil -- Since it came out of a shaft.
+	self.turned_dir_, self.think_sec_ = nil, nil -- While the clover sends it back.
+	self.charm_sec_, self.charm_left_sec_ = nil, nil
 end
 
 function CatActor:spawn(kind, wx, uy, facing_right)
@@ -197,9 +201,9 @@ function CatActor:is_walking() return self.state_ == "walk" and self.move_dir_ ~
 function CatActor:is_active() return self.state_ ~= "inactive" end
 function CatActor:is_live_ai() return self.control_mode_ == "live" end
 function CatActor:is_knockable() return self.state_ == "idle" or self.state_ == "walk" end
--- On its feet and out to catch him. Goro is not while he is busy with an item.
+-- On its feet and out to catch him. Goro is not while he is busy with an item, nor a cat on its way back.
 function CatActor:is_hunting()
-	return self:is_knockable() and not (self:is_goro() and kGoroBusy[self.ai_goal_])
+	return self:is_knockable() and not self.turned_dir_ and not (self:is_goro() and kGoroBusy[self.ai_goal_])
 end
 function CatActor:is_swept() return self.state_ == "swept_by_wave" or self.state_ == "chimney_wait" end
 function CatActor:is_wave_carried() return self.state_ == "swept_by_wave" end
@@ -479,6 +483,14 @@ function CatActor:update_live(dt_sec, ctx)
 	self.prev_step_start_walking_ = self.step_start_walking_
 	self.step_start_wx_ = self.wx_
 	self.step_start_walking_ = self.state_ == "walk"
+	if self.landed_sec_ then self.landed_sec_ = self.landed_sec_ + dt_sec end
+	if self.charm_sec_ then
+		self.charm_sec_ = self.charm_sec_ + dt_sec
+		if self.charm_left_sec_ then
+			self.charm_left_sec_ = self.charm_left_sec_ + dt_sec
+			if self.charm_left_sec_ >= rules.kCharmFadeSec then self.charm_sec_, self.charm_left_sec_ = nil, nil end
+		end
+	end
 
 	local st = self.state_
 	if st ~= "idle" then

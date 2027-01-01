@@ -60,6 +60,7 @@ SVG_SIZES = {
     "ui/life_badge": (16, 16), "ui/skills": (64, 32), "ui/skills_small": (42, 28), "ui/charges": (6, 3),
     "fx/stars": (8, 4), "fx/glow": (68, 36), "fx/wall": (36, 4), "fx/blast": (120, 40),
     "fx/bolt": (16, 16), "fx/streak": (44, 2), "fx/rush": (30, 24), "fx/dust": (6, 6),
+    "fx/clover": (16, 16), "fx/charm": (32, 28), "fx/sparks": (24, 6),
     "map/skills": (48, 12), "map/star": (12, 12),
     "ui/round_rose": (8, 16), "ui/round_five": (16, 16), "ui/round_ten": (16, 16),
     "ui/music_note": (16, 16), "ui/game_over": (32, 16), "ui/hurry": (96, 16),

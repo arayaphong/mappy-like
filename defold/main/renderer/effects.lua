@@ -1,10 +1,11 @@
 -- The looks that need more than one picture from the atlas: the light of the power burst,
--- the rush of a run on adrenaline, and the arc and the stars of a cat knocked by a door or by the
--- burst (D110, D111, D112).
+-- the rush of a run on adrenaline, the leaf and the sparks of the clover, and the arc and the stars of a cat knocked by a door or by the
+-- burst (D110, D111, D112, D114).
 -- Every picture comes from the age in the command alone, so a pause or a repeat draws the same.
 local constants = require "mappy.core.constants"
 local adrenaline = require "mappy.world.adrenaline"
 local burst = require "mappy.world.burst"
+local clover = require "mappy.world.clover"
 local rules = require "mappy.world.cat_rules"
 local atlas = require "generated.atlas_map"
 local REF_W, REF_H = constants.kRefW, constants.kRefH
@@ -27,6 +28,10 @@ local kTailPx, kTailShare = 44.0, 0.8
 local kLines, kDust = 5, 5
 local kRushGlow = 0.4
 local kBolt, kBoltSec = 0.6, 0.45
+
+local kLeaf, kLeafY, kLeafGlow = 0.65, 5.5, 0.5
+local kSparkles, kSparkleR, kCatGlow, kCatGlowW, kCatGlowH = 8, 2.4, 0.35, 16, 14
+local kThinkBlinksPerSec = 5.0
 
 local function clamp01(v) return max(0.0, min(1.0, v)) end
 
@@ -148,6 +153,59 @@ function M.draw_run(batch, cmd, offset)
 		plain(batch, images["fx/bolt"], bx - size, by - size, bx + size, by + size, false, clamp01((kBoltSec - sec) / 0.12))
 	end
 	return not cmd.motion_held
+end
+
+-- Over his head, under the floor above.
+function M.draw_clover(batch, cmd, offset)
+	if cmd.motion_held then offset = 0 end
+	local sec = max(0.0, cmd.motion_sec + offset)
+	local alpha = clamp01(sec * 8) * clamp01((clover.kShowSec - sec) / 0.4)
+	if alpha <= 0 then return end
+	local x = cmd.walk_x + 8
+	if cmd.walk_prev_x then x = x + (cmd.walk_x - cmd.walk_prev_x) * offset / constants.kSimStepSec end
+	local y = cmd.rel_y * REF_H - kLeafY
+	local grown = clamp01(sec / 0.14)
+	plain(batch, atlas.images["fx/charm"], x - 9, y - 7, x + 9, y + 7, false, kLeafGlow * alpha)
+	local size = 8 * kLeaf * (0.3 + 0.7 * grown + 0.25 * sin(pi * grown))
+	local img = atlas.images["fx/clover"]
+	batch:turned_quad(x, y, size, size, 0.25 * sin(6 * sec), img.x, img.y, img.w, img.h, alpha)
+	return not cmd.motion_held
+end
+
+local function charm(cmd, offset)
+	if cmd.charm_held then offset = 0 end
+	local sec = max(0.0, cmd.charm_sec + offset)
+	local left = cmd.charm_left_sec
+	return sec, clamp01(sec * 8) * (left and clamp01((rules.kCharmFadeSec - left - offset) / 0.4) or 1.0)
+end
+
+-- A cat that stands thinking blinks.
+function M.is_blinked_out(cmd, offset)
+	return cmd.thinking and math.floor(charm(cmd, offset) * kThinkBlinksPerSec * 2) % 2 == 1
+end
+
+-- Behind the whole cast, so the light of one cat never covers another.
+function M.draw_charm_glows(batch, cmds, offset)
+	for _, cmd in ipairs(cmds) do
+		if cmd.charm_sec then
+			local _, alpha = charm(cmd, offset)
+			local x, y = cmd.rel_x * REF_W + 8, cmd.rel_y * REF_H + 8
+			plain(batch, atlas.images["fx/charm"], x - kCatGlowW, y - kCatGlowH, x + kCatGlowW, y + kCatGlowH, false,
+				kCatGlow * alpha)
+		end
+	end
+end
+
+function M.draw_charm_sparks(batch, cmd, offset)
+	local sec, alpha = charm(cmd, offset)
+	local x, y = cmd.rel_x * REF_W + 8, cmd.rel_y * REF_H + 8
+	local img = atlas.images["fx/sparks"]
+	for i = 0, kSparkles - 1 do
+		local q, a = (sec * 1.3 + i / kSparkles) % 1, scatter(i) * 2 * pi
+		local sx, sy, r = x + cos(a) * (7 + 9 * q), y + sin(a) * (6 + 6 * q), kSparkleR * (1 - q) + 0.4
+		batch:quad(sx - r, sy - r, sx + r, sy + r, img.x + 6 * (i % 4), img.y, 6, 6, false, false,
+			255, 255, 255, 255 * alpha * (1 - q * 0.6))
+	end
 end
 
 local function daze_time(cmd, offset)

@@ -9,6 +9,7 @@ local wave = require "mappy.world.mansion_wave"
 local cats = require "mappy.world.mansion_cats"
 local burst = require "mappy.world.burst"
 local adrenaline = require "mappy.world.adrenaline"
+local clover = require "mappy.world.clover"
 local mansion_layout = require "mappy.world.mansion_layout"
 local MansionStructure = require "mappy.world.mansion_structure"
 local round_difficulty = require "mappy.world.round_difficulty"
@@ -204,7 +205,7 @@ function MansionWorld:set_hud(h) self.hud_ = h end
 function MansionWorld:set_skills(skills) self.skills_ = skills end
 function MansionWorld:skills() return self.skills_ end
 function MansionWorld:end_skills()
-	self.burst_ = nil
+	self.burst_, self.clover_ = nil, nil
 	adrenaline.stop(self)
 end
 function MansionWorld:clear_catch()
@@ -388,6 +389,7 @@ function MansionWorld:step(dt_sec, input)
 		self.skills_:step(dt_sec)
 		burst.step(self, dt_sec)
 		adrenaline.step(self, dt_sec)
+		clover.step(self, dt_sec)
 	end
 
 	self.items_:step(dt_sec, mappy:wx(), mappy:uy(), mappy:is_on_floor(), self.hud_, self.pending_sfx_)

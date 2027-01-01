@@ -242,6 +242,11 @@ function M.emit(cat, out, cam, held, game_over)
 	cmd.motion_sec, cmd.motion_held, cmd.motion_rate = sec, hold, rate
 	local clips = cat.kind_ == "goro" and goro_clips or meowky_clips
 	cmd.daze_sec, cmd.daze_still = dazed(cat)
+	if cat.charm_sec_ then
+		cmd.charm_sec, cmd.charm_left_sec = cat.charm_sec_, cat.charm_left_sec_
+		cmd.charm_held = held or false
+		cmd.thinking = cat.turned_dir_ ~= nil and st == "idle"
+	end
 	if live and act == clips.walk then
 		-- Keep rel_x on the recorded sprite grid. Only the model uses the
 		-- fractional position and the start of the current step.

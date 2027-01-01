@@ -285,6 +285,7 @@ function M.step_bounce_to_floor(self, dt_sec, ctx)
 		self.anim_count_ = 1
 		self.anim_pose_ = 0
 		self.anim_tick_sec_ = 0.0
+		self.landed_sec_ = 0.0
 		ai.finish_bounce(self, ctx.layout)
 	end
 end

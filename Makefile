@@ -88,6 +88,7 @@ test-defold:
 	luajit tests/defold_world_map_check.lua
 	luajit tests/defold_skills_check.lua
 	luajit tests/defold_adrenaline_check.lua
+	luajit tests/defold_clover_check.lua
 	luajit tests/defold_play_phases_check.lua
 	python3 tests/check_defold_clean_source.py
 	python3 tests/check_defold_schema.py --no-build

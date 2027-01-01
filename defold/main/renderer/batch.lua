@@ -107,9 +107,9 @@ function Batch:raw_quad(x0, y0, x1, y1, u0, v0, u1, v1, r, g, b, a)
 end
 
 -- A square picture turned about its middle and drawn rx by ry, half sizes.
-function Batch:turned_quad(x, y, rx, ry, turn, sx, sy, sw, sh)
+function Batch:turned_quad(x, y, rx, ry, turn, sx, sy, sw, sh, alpha)
 	local n = self.count
-	self:quad(0, 0, 0, 0, sx, sy, sw, sh, false, false, 255, 255, 255, 255)
+	self:quad(0, 0, 0, 0, sx, sy, sw, sh, false, false, 255, 255, 255, 255 * (alpha or 1))
 	local c, s = math.cos(turn), math.sin(turn)
 	local pos, p = self.pos, n * 3
 	-- The corners in the order of raw_quad: two triangles from the top left one.

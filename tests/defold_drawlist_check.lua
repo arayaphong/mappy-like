@@ -715,6 +715,44 @@ local function check_ghosts()
 	end
 end
 
+-- D114: the leaf goes with Mappy and stops with the game. A cat that thinks blinks, with its light
+-- behind everybody and its sparks in front.
+local function check_clover()
+	local r, mesh, list = Renderer.new(URLS), {}, dc.frame_draw_list()
+	local leaf = { image = "fx/clover", rel_x = 100/224, rel_y = 224/288, motion_sec = 0.5, walk_x = 100, walk_prev_x = 98 }
+	list.sprites = { leaf }
+	local function left_edge(fraction)
+		draw(r, mesh, list, fraction)
+		return r.batches.actors.pos[1]
+	end
+	local whole = left_edge(1)
+	assert(r.batches.actors.count == 12 and r.interpolating and math.abs(whole - left_edge(0.5) - 1) < 1e-6)
+	leaf.motion_held, leaf.walk_prev_x = true, nil
+	assert(left_edge(0.5) == whole and not r.interpolating)
+	leaf.motion_sec = 1.6
+	draw(r, mesh, list)
+	assert(r.batches.actors.count == 0)
+
+	for _, kind in ipairs { "meowky", "goro" } do
+		local cat = { image = "sprites/" .. kind, frame_index = 0, rel_x = 100/224, rel_y = 224/288, motion_sec = 0,
+			motion_held = true, charm_sec = 0.05, thinking = true }
+		cat[kind .. "_act"] = kind == "goro" and 2 or 1
+		list.sprites = { cat }
+		for sec, seen in pairs { [0.05] = true, [0.15] = false, [0.25] = true } do
+			cat.charm_sec = sec
+			draw(r, mesh, list)
+			local front = r.batches[seen and "after_" .. kind or "actors"]
+			assert(Renderer.shown[kind] == seen and r.interpolating)
+			assert(front.count == (seen and 48 or 54) and r.batches.actors.count == (seen and 6 or 54))
+		end
+		cat.thinking, cat.charm_sec, cat.charm_left_sec = false, 1.15, 0.5
+		draw(r, mesh, list)
+		assert(Renderer.shown[kind] and r.batches.actors.pos)
+		for i = 4, 24, 4 do assert(r.batches.actors.col[i] == 0) end
+	end
+end
+check_clover()
+
 -- D047: all seven regular cats plus two HURRY arrivals can share a
 -- screen. Stacking them must preserve independent poses and draw order.
 local function check_meowkies()

@@ -322,7 +322,35 @@ function M.update_goro_ai(self, dt_sec, ctx)
 	end
 end
 
+-- Sent back into its shaft by the clover: it thinks, then walks the few steps and hops in.
+function M.turn_back(self, think_sec)
+	local dir = -self.arc_dir_
+	self.turned_dir_, self.think_sec_ = dir, think_sec
+	self.charm_sec_, self.charm_left_sec_ = 0.0, nil
+	self.state_, self.state_sec_ = "idle", 0.0
+	self.move_dir_, self.facing_right_ = dir, dir > 0
+	self.patrol_hdir_ = dir
+	self.waiting_door_idx_ = -1
+	M.resume(self)
+end
+
+-- Returns whether the cat still minds nobody. Anything that takes it off its feet or turns it ends that.
+local function step_turned(self, dt_sec)
+	if self.state_ == "idle" then
+		self.think_sec_ = self.think_sec_ - dt_sec
+		if self.think_sec_ <= 1e-9 then
+			self.state_, self.state_sec_ = "walk", 0.0
+		end
+		return true
+	end
+	if self.state_ == "walk" and self.move_dir_ == self.turned_dir_ then return true end
+	self.turned_dir_, self.think_sec_ = nil, nil
+	self.charm_left_sec_ = 0.0
+	return false
+end
+
 function M.step(self, dt_sec, ctx)
+	if self.turned_dir_ and step_turned(self, dt_sec) then return end
 	local st = self.state_
 	if self:is_swept() or st == "bell_stunned" or st == "trap_fall" or st == "trap_stunned" then return end
 	if self:is_goro() then

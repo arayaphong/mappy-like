@@ -127,6 +127,7 @@ function MappyActor:reset()
 	self.entry_ledge_enabled_ = false
 	self.entry_jump_ = false
 	self.run_speed_px_per_sec_ = nil
+	self.landed_sec_ = nil -- Since he came out of a shaft.
 	self.pending_rumble_ = {}
 	self.ceiling_base_uy_ = 64.0
 	self.walk_speed_px_per_sec_ = kWalkSpeedPxPerSec
@@ -195,6 +196,7 @@ function MappyActor:shaft_idx() return self.shaft_idx_ end
 function MappyActor:update(dt_sec, input, layout, doors, mansion_trampolines, sfx_out)
 	self.walk_dir_ = 0
 	self.door_held_col_ = -1
+	if self.landed_sec_ then self.landed_sec_ = self.landed_sec_ + dt_sec end
 	self.landed_on_trampoline_ = self.land_points_next_step_
 	self.land_points_next_step_ = false
 	if self.state_ == "hidden" or dt_sec <= 0.0 then

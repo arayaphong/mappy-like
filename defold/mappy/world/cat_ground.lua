@@ -78,7 +78,7 @@ local function stands_in_swing(self, d, reach)
 	if d:is_power() or abs(d:floor_uy() - self.uy_) > 2.0 then return false end
 	local shut_dir = d:opens_right() and -1 or 1
 	local dir = self.facing_right_ and 1 or -1
-	if self:is_goro() and self.stood_last_step_ then dir = -1 end
+	if self:is_goro() and self.stood_last_step_ and not self.turned_dir_ then dir = -1 end
 	return dir == shut_dir and in_shut_swing(floor(self.wx_ + 1e-6), shut_dir, d:hinge_wx(), reach), shut_dir
 end
 

@@ -16,6 +16,7 @@ M.kBlinkDurationSec = M.kBlinkSteps * kSimStepSec
 M.kTrapStunSec = 210.0 * kSimStepSec
 M.kGoroSurpriseSec = 90.0 * kSimStepSec
 M.kGoroChimneyRestSec = 256.0 * kSimStepSec
+M.kCharmFadeSec = 0.5 -- The sparks of the clover, after the cat has left the floor.
 M.kChimneyDropWx = 221.0
 M.kChimneySpawnUy = 16.0
 

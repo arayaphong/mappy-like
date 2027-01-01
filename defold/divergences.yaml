@@ -2142,3 +2142,27 @@ divergences:
       - defold/mappy/scenes/bonus/mappy_motion.lua
       - defold/mappy/scenes/bonus/course.lua
     test: tests/defold_bonus_last_fall_check.lua
+  - id: D114
+    date: 2027-01-01
+    title: ดอกโคลเวอร์ แมวที่ออกจากปล่องเดียวกันหันกลับเมื่อวิ่งหนีไม่พ้น
+    why: >-
+      ทักษะที่สามที่เจ้าของงานเลือก (docs/skills-plan.md) เปิดเมื่อแมวกับแมปปี้ลงชั้นเดียวกันจากปล่องเดียวกันฝั่งเดียวกัน
+      ห่างกันไม่เกิน 0.5 วินาที และคำนวณทีละก้าวแล้วว่าวิ่งปกติไปทางที่หันหน้าจะโดนแมวตัวนั้นจับก่อนถึงปล่อง
+      แมวหันกลับ ยืนคิดและกะพริบ แล้วโดดลงปล่อง เวลายืนคิดคือ 2 วินาทีลบเวลาที่กลับขึ้นมาชั้นเดิมได้เร็วสุด ไม่ต่ำกว่า 0.3 วินาที
+      ระหว่างนั้นแมวจับไม่ได้ แต่ประตู คลื่น และกระดิ่งยังโดนแมว ใช้ครั้งเดียวได้ทุกตัวที่ลงในช่วงเดียวกัน
+      ภาพเป็นใบเรืองแสงเหนือหัวแมปปี้ และแสงกับประกายสีรุ้งที่แมว GameSession และเดโมไม่มีทักษะ จึงเล่นเหมือนเดิม
+    files:
+      - defold/mappy/world/clover.lua
+      - defold/mappy/world/cat_ai.lua
+      - defold/mappy/world/cat_actor.lua
+      - defold/mappy/world/cat_ground.lua
+      - defold/mappy/world/cat_shaft.lua
+      - defold/mappy/world/cat_draw.lua
+      - defold/mappy/world/mappy_shaft.lua
+      - defold/mappy/world/mansion_world.lua
+      - defold/main/renderer/effects.lua
+      - defold/main/drawlist_renderer.lua
+      - assets/svg/skills.mjs
+    still:
+      - skill-luck-312
+    test: tests/defold_clover_check.lua

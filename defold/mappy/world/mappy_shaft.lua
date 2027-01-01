@@ -481,6 +481,7 @@ local function step_exit(self, dt_sec, layout, doors, trampolines)
 	self.uy_ = layout.floors[self.floor_index_ + 1].uy
 	local dx = self.entry_jump_ and kBounceArc.x[#kBounceArc.x] or 18.0
 	self.wx_ = self.arc_origin_wx_ + self.arc_dir_ * dx
+	self.landed_sec_ = not self.entry_jump_ and 0.0 or nil
 	self.entry_jump_ = false
 	self.facing_right_ = self.arc_dir_ > 0
 	self.moving_visual_ = true

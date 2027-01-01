@@ -10,9 +10,9 @@ local kCloseUpPx = 8.0
 
 function M.on_floor(actor, uy) return abs(actor:uy() - uy) <= 2.0 end
 
--- From Mappy to the nearest shaft on one side, or nil with a wall at the end of the floor.
-function M.shaft_distance(world, dir)
-	local wx, uy = world.mappy_:wx(), world.mappy_:uy()
+-- From Mappy, or from wx on his floor, to the nearest shaft on one side. nil with a wall at the end.
+function M.shaft_distance(world, dir, from_wx)
+	local wx, uy = from_wx or world.mappy_:wx(), world.mappy_:uy()
 	local nearest
 	for _, s in ipairs(world.layout_.shafts) do
 		if layout.shaft_serves_floor(s, uy) and layout.shaft_has_floor_on_side(s, -dir) then

@@ -4,6 +4,7 @@ local dc = require "mappy.core.draw_commands"
 local hud = require "mappy.core.hud"
 local burst = require "mappy.world.burst"
 local adrenaline = require "mappy.world.adrenaline"
+local clover = require "mappy.world.clover"
 local Camera = require "mappy.world.camera"
 local kRefW = require("mappy.core.constants").kRefW
 local M = {}
@@ -70,6 +71,7 @@ local function emit_sprites(self, out, cam, settled, caught_sec)
 		end
 	end
 	emit_stun_signs(out, cam, self.stun_signs_)
+	clover.emit_draw(self, out, cam, cats_held)
 end
 
 function M.emit_draw(self, out, include_hud, caught_sec)

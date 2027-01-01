@@ -35,7 +35,8 @@ const both = (keys, size) => sheet(size*keys.length, size*2, row(keys, size, 0, 
 // The colours the owner chose for the burst in Skill Lab.
 const fire = ['#ffffff','#ffe95a','#ff9a1a','#ff3b00']
 const police = ['#ffffff','#bfe4ff','#4aa0ff','#1f4dff']
-const twinkle = (x, color) => `<path transform="translate(${x} 2)" d="M0-2Q0 0 2 0Q0 0 0 2Q0 0-2 0Q0 0 0-2Z" fill="${color}"/>`
+const rainbow = ['#ffe95a','#3dff6a','#34c8ff','#ff5af0'] // Of the Power Doors.
+const twinkle = (x, color, s = 1) => `<path transform="translate(${x} ${2*s}) scale(${s})" d="M0-2Q0 0 2 0Q0 0 0 2Q0 0-2 0Q0 0 0-2Z" fill="${color}"/>`
 const stop = (at, color, alpha) => `<stop offset="${at}" stop-color="${color}" stop-opacity="${alpha}"/>`
 // One of the three stars in the burst, 20 across its longest ray.
 const ray = (x, n, color) => `<path transform="translate(${x} 20)" d="${Array.from({length:2*n}, (_, i) => {
@@ -58,5 +59,8 @@ export const skillSheets = {
   'fx/streak': sheet(44, 2, `<defs><linearGradient id="g">${stop(0, police[3], 0)}${stop(1, police[1], 1)}</linearGradient></defs><rect width="44" height="2" fill="url(#g)"/>`),
   'fx/rush': sheet(30, 24, `<defs><radialGradient id="g">${stop(0, police[0], 1)}${stop(.35, police[1], .87)}${stop(.7, police[2], .53)}${stop(1, police[3], 0)}</radialGradient></defs><ellipse cx="15" cy="12" rx="15" ry="12" fill="url(#g)"/>`),
   'fx/dust': sheet(6, 6, '<circle cx="3" cy="3" r="2.9" fill="#e8ecff"/>'),
+  'fx/clover': sheet(16, 16, at(8, 8, 1, symbols.luck)),
+  'fx/charm': sheet(32, 28, `<defs><radialGradient id="g">${stop(0, rainbow[0], 1)}${stop(.35, rainbow[1], .87)}${stop(.7, rainbow[2], .53)}${stop(1, rainbow[3], 0)}</radialGradient></defs><ellipse cx="16" cy="14" rx="16" ry="14" fill="url(#g)"/>`),
+  'fx/sparks': sheet(24, 6, rainbow.map((color, i) => twinkle(3+6*i, color, 1.5)).join('')),
   'fx/blast': sheet(120, 40, ray(20, 14, fire[2])+ray(60, 12, fire[1])+ray(100, 10, fire[0])),
 }

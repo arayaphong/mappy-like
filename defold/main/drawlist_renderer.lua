@@ -81,11 +81,19 @@ local function images(self, batch, cmds, offset)
 		if cmd.roof_hidden then
 			-- Waiting for release or still above the roof.
 		elseif cmd.mappy_act or cmd.goro_act or cmd.meowky_act or cmd.gosenzo_act then
-			batch = actor(self, batch, cmd, offset)
+			if cmd.charm_sec then
+				if not Effects.is_blinked_out(cmd, offset) then batch = actor(self, batch, cmd, offset) end
+				Effects.draw_charm_sparks(batch, cmd, offset)
+				if not cmd.charm_held then self.interpolating = true end
+			else
+				batch = actor(self, batch, cmd, offset)
+			end
 		elseif cmd.goro_sign then
 			-- The G06 model already carries this placard.
 		elseif cmd.image == "fx/burst" then
 			if Effects.draw_burst(batch, cmd, offset) then self.interpolating = true end
+		elseif cmd.image == "fx/clover" then
+			if Effects.draw_clover(batch, cmd, offset) then self.interpolating = true end
 		elseif cmd.image == "fx/run" then
 			if Effects.draw_run(batch, cmd, offset) then self.interpolating = true end
 			shown.ghosts = Actors.draw_ghosts(self.ghosts, cmd, offset)
@@ -124,6 +132,7 @@ function Renderer:frame(draw, fraction)
 	UI.texts(self.labels, "bg_text", background, draw.bg_texts or empty)
 
 	local layer = images(self, layers.actors, draw.hud_images, offset)
+	Effects.draw_charm_glows(layer, draw.sprites or empty, offset)
 	layer = images(self, layer, draw.sprites, offset)
 	layer = images(self, layer, draw.fg_images, offset)
 	UI.texts(self.labels, "fg_text", layer, draw.fg_texts or empty)

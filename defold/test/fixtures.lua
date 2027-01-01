@@ -130,4 +130,25 @@ function M.gosenzo_place_walking(self, wx, uy, dir)
 	self.skip_wait_step_ = false
 end
 
+-- On the last arc out of a shaft onto its floor at uy. shaft: index from one.
+function M.mappy_leave_shaft(mappy, layout, shaft, uy, dir)
+	local sh = layout.shafts[shaft]
+	local wx = sh.actor_center_wx
+	mappy:spawn(wx, uy - 3, dir > 0, 0)
+	for i, f in ipairs(layout.floors) do
+		local edge = dir > 0 and f.x_min or f.x_max
+		if f.uy == uy and (edge - wx) * dir >= 0 and (edge - wx) * dir < 30 then mappy.target_floor_idx_ = i - 1 end
+	end
+	mappy.shaft_idx_, mappy.rise_aim_dir_, mappy.bounce_base_uy_ = shaft - 1, dir, uy
+	mappy:start_bounce_to_floor(wx, uy - 3)
+end
+
+function M.cat_leave_shaft(cat, layout, shaft, uy, dir)
+	cat.shaft_idx_, cat.arc_dir_, cat.catch_floor_uy_ = shaft - 1, dir, uy
+	cat.wx_, cat.uy_ = layout.shafts[shaft].actor_center_wx + 2, uy - 3
+	cat.arc_origin_wx_, cat.arc_origin_uy_ = cat.wx_, cat.uy_
+	cat.behind_items_, cat.sitting_pose_, cat.landed_sec_ = false, false, nil
+	cat.state_, cat.state_sec_ = "bounce_to_floor", 0.0
+end
+
 return M

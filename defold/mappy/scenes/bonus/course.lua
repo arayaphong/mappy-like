@@ -68,6 +68,17 @@ function M.landing(trampolines, wx, uy)
 	end
 end
 
+-- Whether another spring of the shaft still waits under this height. tearing: index from zero, or nil.
+function M.has_spring_below(trampolines, wx, uy, tearing)
+	local shaft = M.shaft_index(wx)
+	for i, tr in ipairs(trampolines) do
+		if i - 1 ~= tearing and not tr:is_broken() and tr:uy() > uy and M.shaft_index(platforms[i].wx + 6.0) == shaft then
+			return true
+		end
+	end
+	return false
+end
+
 function M.goro_limit(trampolines)
 	local cap = trampolines[kGoroCap]
 	local broken = cap:is_broken()

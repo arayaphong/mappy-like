@@ -78,6 +78,7 @@ function BonusRoundScene.new()
 		anim_count_ = 0,
 		mappy_pose_ = 4,
 		tear_steps_left_ = -1,
+		falling_out_ = false,
 		fall_start_pending_ = false,
 		play_step_accum_sec_ = 0.0,
 		arc_origin_wx_ = course.kStartWx,
@@ -150,6 +151,7 @@ function BonusRoundScene:start_bonus(round_number, score_1up, high_score, reserv
 	self.tally_awarded_ = false
 	self.tally_music_started_ = false
 	self.end_pause_sec_ = kEndPauseSec
+	self.falling_out_ = false
 	self.total_bonus_pts_ = 0
 	self.single_round_, self.perfect_gives_, self.skill_won_ = false, nil, false
 	self.pending_sfx_ = {}
@@ -240,7 +242,7 @@ function BonusRoundScene:step_mappy_motion(dt_sec)
 		self:award_points(kTrampolineLandPoints)
 		push(self.pending_rumble_, rumble.trampoline_rumble_for_bounce_count(prior_bounces))
 	elseif result == "fell_out" then
-		push(self.next_step_sfx_, "stop:bgm_bonus_play")
+		if not self.falling_out_ then push(self.next_step_sfx_, "stop:bgm_bonus_play") end
 		self.phase_ = "bonus_end_pause"
 		self.phase_sec_ = 0.0
 		self.end_pause_sec_ = kEndPauseAfterFallSec
@@ -254,7 +256,7 @@ local function stop_reveal_music(self)
 end
 
 function BonusRoundScene:start_goro_run()
-	if self.play_remaining_sec_ <= kTimeEpsilon then
+	if self.play_remaining_sec_ <= kTimeEpsilon and not self.falling_out_ then
 		stop_reveal_music(self)
 	end
 	self.camera_:set_scroll(1)
@@ -318,6 +320,19 @@ function BonusRoundScene:advance(dt_sec)
 	return self.finished_ and max(0.0, remaining) or 0.0
 end
 
+-- The tune is over. A fall through a torn trampoline still goes on to its end, in silence.
+local function end_tune(self)
+	push(self.next_step_sfx_, "stop:bgm_bonus_play")
+	self.play_remaining_sec_ = 0.0
+	if mappy_motion.is_falling_out(self) then
+		self.falling_out_ = true
+		return
+	end
+	self.phase_ = "bonus_end_pause"
+	self.phase_sec_ = 0.0
+	self.end_pause_sec_ = kEndPauseSec
+end
+
 -- Returns the remaining time.
 function BonusRoundScene:advance_phase(remaining)
 	local p = self.phase_
@@ -351,16 +366,14 @@ function BonusRoundScene:advance_phase(remaining)
 			self.play_remaining_sec_ = kBonusPlayMusicSec
 		end
 	elseif p == "bonus_playing" then
-		local step_dt = min(remaining, max(0.0, self.play_remaining_sec_))
+		local left = self.falling_out_ and kSimStepSec - self.play_step_accum_sec_ or self.play_remaining_sec_
+		local step_dt = min(remaining, max(0.0, left))
 		if step_dt <= kTimeEpsilon then
-			push(self.next_step_sfx_, "stop:bgm_bonus_play")
-			self.phase_ = "bonus_end_pause"
-			self.phase_sec_ = 0.0
-			self.end_pause_sec_ = kEndPauseSec
+			end_tune(self)
 			return remaining
 		end
 		self.play_elapsed_sec_ = self.play_elapsed_sec_ + step_dt
-		self.play_remaining_sec_ = self.play_remaining_sec_ - step_dt
+		if not self.falling_out_ then self.play_remaining_sec_ = self.play_remaining_sec_ - step_dt end
 		remaining = remaining - step_dt
 		self.play_step_accum_sec_ = self.play_step_accum_sec_ + step_dt
 		if self.play_step_accum_sec_ + kTimeEpsilon >= kSimStepSec then
@@ -371,11 +384,8 @@ function BonusRoundScene:advance_phase(remaining)
 				self:check_balloon_pops()
 			end
 		end
-		if self.phase_ == "bonus_playing" and self.play_remaining_sec_ <= kTimeEpsilon then
-			push(self.next_step_sfx_, "stop:bgm_bonus_play")
-			self.phase_ = "bonus_end_pause"
-			self.phase_sec_ = 0.0
-			self.end_pause_sec_ = kEndPauseSec
+		if self.phase_ == "bonus_playing" and not self.falling_out_ and self.play_remaining_sec_ <= kTimeEpsilon then
+			end_tune(self)
 		end
 	elseif p == "bonus_goro_reveal" then
 		local step_dt = min(remaining, kSimStepSec - self.goro_step_accum_sec_)

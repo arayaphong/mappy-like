@@ -113,6 +113,14 @@ local function step_dip_path(self, tr)
 	end
 end
 
+-- On his way down with no spring left to catch him. Only the bottom or Goro's balloon ends that.
+function M.is_falling_out(self)
+	local tearing = self.mappy_state_ == "trampoline_dip" and self.tear_steps_left_ >= 0
+	if not tearing and self.mappy_state_ ~= "shaft_fall" then return false end
+	return not course.has_spring_below(self.trampolines_, self.mappy_wx_, self.mappy_uy_,
+		tearing and self.active_tramp_idx_ or nil)
+end
+
 local function step_fall(self, dt_sec)
 	local prev_anim_count = self.anim_count_
 	local prev_pose = self.mappy_pose_

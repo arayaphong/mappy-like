@@ -2130,3 +2130,15 @@ divergences:
       - skill-run-296
       - skill-run-door-300
     test: tests/defold_adrenaline_check.lua
+  - id: D113
+    date: 2027-01-01
+    title: ด่านโบนัส แมปปี้ร่วงต่อจนจบแม้เพลงจบก่อน
+    why: >-
+      เจ้าของงานไม่ให้ภาพค้างกลางอากาศเมื่อเพลงจบตอนแทรมโปลีนขาด
+      มีผลเฉพาะการร่วงที่ไม่มีเส้นไหนรับอีก คือร่วงพ้นก้นปล่องหรือร่วงไปโดนลูกโป่งโกโร่ เพลงหยุดตามเวลาเดิม
+      ถ้ายังมีเส้นล่างรับ หรือกำลังเด้งหรือกระโดดอยู่ ยังหยุดพร้อมเพลงเหมือนเดิม ใช้กับด่านโบนัสทุกโหมด
+    files:
+      - defold/mappy/scenes/bonus_round_scene.lua
+      - defold/mappy/scenes/bonus/mappy_motion.lua
+      - defold/mappy/scenes/bonus/course.lua
+    test: tests/defold_bonus_last_fall_check.lua

@@ -328,7 +328,7 @@ local function check_refresh()
 	local step = require("mappy.core.constants").kSimStepSec
 	local paused, fractions = false, {}
 	local state = {
-		session = {}, sim_accum = 0, controls = require("main.controls").new(),
+		session = { mode_name = function() end }, sim_accum = 0, controls = require("main.controls").new(),
 		pause_menu = { is_open = function() return paused end, selected = function() return 0 end,
 			handle_input = function() end },
 		renderer = { interpolating = true, frame = function(_, _, f) fractions[#fractions + 1] = f end },

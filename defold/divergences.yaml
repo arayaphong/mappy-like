@@ -2219,3 +2219,20 @@ divergences:
       - howto-2197
       - door-opening-2196
     test: tests/defold_demo_map_check.lua
+
+  - id: D118
+    date: 2027-01-02
+    title: หน้าใส่ชื่อเลือกตัวอักษรขึ้นลงได้
+    why: >-
+      เจ้าของงานให้เลือกขึ้นลงได้นอกจากซ้ายขวา ขึ้นลงข้ามทีละแถว สุดแถวบนหรือล่างแล้ววนในคอลัมน์เดิม กดค้างแล้ววิ่งเหมือนซ้ายขวา
+      ใช้ได้ทั้งคีย์บอร์ด จอย และคันโยกบนจอ คันโยกที่เอียงนับเฉพาะทิศที่แรงกว่า หน้า YES / NO ยังใช้ซ้ายขวาเพราะวางข้างกัน
+    files:
+      - defold/main/game_loop.lua
+      - defold/mappy/app/input_script.lua
+      - defold/mappy/app/map_session.lua
+      - defold/mappy/core/control_events.lua
+      - defold/mappy/scenes/player_name_scene.lua
+      - defold/mappy/support/touch_controls.lua
+    still:
+      - name-letter-90
+    test: tests/defold_world_map_check.lua

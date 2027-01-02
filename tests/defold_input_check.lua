@@ -26,7 +26,7 @@ local function check_action(key, start, frames, pause)
 		action_names = { [key] = key }, draw_list = dc.frame_draw_list(), prev_pause = {},
 		pause_menu = { is_open = function() return paused end, selected = no, handle_input = noop,
 			append_draw_commands = noop },
-		session = { in_attract_mode = no, can_end_game = no, step = count,
+		session = { in_attract_mode = no, can_end_game = no, mode_name = noop, step = count,
 			drain_sfx = noop, drain_rumble = noop, is_attract_cycle_finished = no,
 			collect_draw_commands = noop },
 		renderer = { frame = noop },
@@ -61,7 +61,7 @@ local function check_reuse()
 		draw_list = dc.reusable_draw_list(), pause_menu = { is_open = no, append_draw_commands = noop },
 		audio = { dispatch = function(_, cmd) table.insert(sounds, cmd) end },
 		renderer = { frame = noop },
-		session = { in_attract_mode = no, can_end_game = no, is_attract_cycle_finished = no,
+		session = { in_attract_mode = no, can_end_game = no, mode_name = noop, is_attract_cycle_finished = no,
 			collect_draw_commands = noop,
 			step = function(_, _, ev)
 				ticks = ticks + 1
@@ -194,7 +194,7 @@ loop.setup(s)
 loop.start(s, "assets")
 local doors, starts, movement = 0, 0, 0
 s.session = {
-	in_attract_mode = no, can_end_game = no, is_attract_cycle_finished = no,
+	in_attract_mode = no, can_end_game = no, mode_name = noop, is_attract_cycle_finished = no,
 	drain_sfx = noop, drain_rumble = noop, collect_draw_commands = noop,
 	step = function(_, _, ev)
 		if ev.p1_door_pressed then doors = doors + 1 end
@@ -259,7 +259,7 @@ local function check_menu_key(key, combined)
 	w.renderer.frame = noop
 	w.audio.set_paused = noop
 	w.session = {
-		can_end_game = function() return playing end, menu_kind = function() return playing end,
+		can_end_game = function() return playing end, menu_kind = function() return playing end, mode_name = noop,
 		collect_draw_commands = noop, in_attract_mode = no, step = function() steps = steps + 1 end,
 		drain_sfx = noop, drain_rumble = noop, is_attract_cycle_finished = no,
 	}
@@ -319,7 +319,7 @@ do
 	w.renderer.frame = noop
 	w.audio.set_paused = function(_, on) paused = on end
 	w.session = {
-		can_end_game = no, menu_kind = no, collect_draw_commands = noop, in_attract_mode = function() return true end,
+		can_end_game = no, mode_name = noop, menu_kind = no, collect_draw_commands = noop, in_attract_mode = function() return true end,
 		drain_sfx = noop, drain_rumble = noop, is_attract_cycle_finished = no,
 		step = function(_, _, ev)
 			stepped = stepped + 1
@@ -344,6 +344,41 @@ do
 	touch:clear()
 end
 print("ok: the MENU button only opens and closes the menu")
+
+-- D118: every device brings up and down to the name screen, where a slanted stick goes one way.
+local function check_up_down()
+	local w, seen = {}, nil
+	loop.setup(w)
+	loop.start(w, "assets")
+	w.renderer.frame = noop
+	local mode = "player_name"
+	w.session = {
+		can_end_game = no, menu_kind = no, in_attract_mode = no, is_attract_cycle_finished = no,
+		collect_draw_commands = noop, drain_sfx = noop, drain_rumble = noop, mode_name = function() return mode end,
+		step = function(_, _, ev) seen = ev.p1_input.move_x .. "," .. ev.p1_input.move_y end,
+	}
+	local function expect(want, what)
+		for _ = 1, 3 do game.update(w, 1 / 60) end
+		assert(seen == want, what .. ": " .. tostring(seen))
+	end
+	for key, want in pairs({ key_up = "0,-1", key_w = "0,-1", key_down = "0,1", pad_up = "0,-1", pad_down = "0,1",
+		key_left = "-1,0", key_right = "1,0" }) do
+		game.on_input(w, key, { pressed = true, value = 1 })
+		expect(want, key)
+		game.on_input(w, key, { released = true, value = 0 })
+		expect("0,0", key .. " released")
+	end
+	touch.x, touch.y = -0.6, 0.8
+	expect("0,-1", "stick up")
+	touch.x, touch.y = 0.8, -0.6
+	expect("1,0", "stick right")
+	mode = "play"
+	touch.x, touch.y = -0.6, 0.8
+	expect("-1,-1", "a steep push still walks")
+	touch:clear()
+	expect("0,0", "stick let go")
+end
+check_up_down()
 
 -- Simulate SDL, not the gamepad driver: Defold slot 0 is SDL device 1.
 local function check_rumble()

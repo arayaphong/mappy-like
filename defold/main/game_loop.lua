@@ -139,13 +139,16 @@ local function game_frame(self, dt)
 	if not self.buffers then self.buffers = frame_buffers() end
 	local buf = self.buffers
 	local kb, joy = self.controls:evaluate(buf.kb, buf.joy)
-	local screen = touch.controls:evaluate(dt, self.pause_menu:is_open(), buf.screen)
+	local screen = touch.controls:evaluate(dt,
+		self.pause_menu:is_open() or self.session:mode_name() == "player_name", buf.screen)
 	local curr_menu = kb.menu or joy.menu or screen.menu
 	local menu_pressed = curr_menu and not self.prev_menu
 	self.prev_menu = curr_menu
 
 	local curr_keys = ce.combine_control_states(kb.controls, joy.controls, buf.current)
 	ce.combine_control_states(curr_keys, screen.controls, curr_keys)
+	curr_keys.p1_up = kb.menu_up or joy.menu_up or screen.menu_up
+	curr_keys.p1_down = kb.menu_down or joy.menu_down or screen.menu_down
 	if not curr_keys.start1 then
 		self.suppress_start1 = false
 	end
@@ -153,8 +156,8 @@ local function game_frame(self, dt)
 		self.suppress_door = false
 	end
 
-	local curr_menu_up = curr_keys.p1_left or kb.menu_up or joy.menu_up or screen.menu_up
-	local curr_menu_down = curr_keys.p1_right or kb.menu_down or joy.menu_down or screen.menu_down
+	local curr_menu_up = curr_keys.p1_left or curr_keys.p1_up
+	local curr_menu_down = curr_keys.p1_right or curr_keys.p1_down
 	local curr_confirm = curr_keys.p1_button or curr_keys.start1
 	local curr_cancel = curr_menu
 

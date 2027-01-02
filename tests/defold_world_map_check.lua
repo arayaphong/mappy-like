@@ -153,6 +153,25 @@ local function check_name()
 	assert(letter() == "B")
 	step(s, 13, 1)
 	assert(letter() == "E", letter())
+	-- Up and down go a whole row of nine, around the ends, and run when held.
+	local function lean(y, n, x)
+		local ev = event(x or 0)
+		ev.p1_input.move_y = y
+		for _ = 1, n or 1 do s:step(dt, ev) end
+		local now = letter()
+		step(s)
+		return now
+	end
+	step(s)
+	assert(lean(1) == "N" and lean(1) == "W" and lean(1) == "E")
+	assert(lean(-1) == "W" and lean(-1) == "N" and lean(-1) == "E")
+	assert(lean(1, 21) == "W" and lean(1, 1, 1) == "X", "left and right win over up and down")
+	for _ = 1, 3 do push(s) end
+	assert(texts(s)["IS THIS YOUR NAME?"])
+	lean(1) lean(-1)
+	push(s)
+	step(s, 60)
+	assert(s:progress():name() == "XXX", "up and down leave YES and NO alone")
 	-- The same player is not asked again.
 	s = new(saves.data)
 	push(s)

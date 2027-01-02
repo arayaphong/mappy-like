@@ -63,9 +63,9 @@ end
 
 function Touch:release(name) self.held[name] = false end
 
--- { controls, menu, menu_up, menu_down }, like the devices of main/controls.lua. In the menu only
--- the stick's stronger way counts, so that a slanted push does not go up and down at once.
-function Touch:evaluate(dt, menu_open, out)
+-- { controls, menu, menu_up, menu_down }, like the devices of main/controls.lua. In the menu and
+-- on the name screen (one_way) only the stick's stronger way counts, so that a slanted push does not go up and down at once.
+function Touch:evaluate(dt, one_way, out)
 	local function button(name)
 		local on = self.held[name] or self.age[name] < kMinHoldSec
 		self.age[name] = self.age[name] + dt
@@ -77,7 +77,7 @@ function Touch:evaluate(dt, menu_open, out)
 	end
 	local left, right = way("left", -self.x), way("right", self.x)
 	local up, down = way("up", self.y), way("down", -self.y)
-	if menu_open then
+	if one_way then
 		local across = math.abs(self.x) >= math.abs(self.y)
 		left, right = left and across, right and across
 		up, down = up and not across, down and not across

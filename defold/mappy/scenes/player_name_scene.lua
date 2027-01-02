@@ -49,9 +49,11 @@ function PlayerNameScene:has_waited_too_long() return self.idle_sec_ + kTimeEpsi
 
 local function sound(self, name) self.pending_sfx_[#self.pending_sfx_ + 1] = name end
 
+-- way: -1, 1 along a row, or a whole row of letters up or down.
 local function move(self, way)
 	if self:is_asking() then
-		self.yes_ = way < 0
+		-- YES and NO stand side by side.
+		if math.abs(way) == 1 then self.yes_ = way < 0 end
 	else
 		self.letter_ = (self.letter_ - 1 + way) % #kLetters + 1
 	end
@@ -71,27 +73,29 @@ local function confirm(self)
 	end
 end
 
-function PlayerNameScene:advance(dt_sec, move_x, pressed)
+function PlayerNameScene:advance(dt_sec, move_x, pressed, move_y)
+	-- Left and right win over a second direction held with them.
+	local way = move_x ~= 0 and move_x or (move_y or 0) * kLettersPerRow
 	self.clock_sec_ = self.clock_sec_ + dt_sec
 	if self.end_sec_ then
 		self.end_sec_ = self.end_sec_ + dt_sec
 		return
 	end
-	if move_x ~= 0 or pressed then self.idle_sec_ = 0.0 else self.idle_sec_ = self.idle_sec_ + dt_sec end
+	if way ~= 0 or pressed then self.idle_sec_ = 0.0 else self.idle_sec_ = self.idle_sec_ + dt_sec end
 	if pressed then
 		confirm(self)
 		-- The next box starts with a fresh press.
-		self.held_move_, self.repeat_sec_ = move_x, kRepeatDelaySec
+		self.held_move_, self.repeat_sec_ = way, kRepeatDelaySec
 		return
 	end
-	if move_x ~= self.held_move_ then
-		self.held_move_, self.repeat_sec_ = move_x, kRepeatDelaySec
-		if move_x ~= 0 then move(self, move_x) end
-	elseif move_x ~= 0 then
+	if way ~= self.held_move_ then
+		self.held_move_, self.repeat_sec_ = way, kRepeatDelaySec
+		if way ~= 0 then move(self, way) end
+	elseif way ~= 0 then
 		self.repeat_sec_ = self.repeat_sec_ - dt_sec
 		if self.repeat_sec_ <= kTimeEpsilon then
 			self.repeat_sec_ = self.repeat_sec_ + kRepeatSec
-			move(self, move_x)
+			move(self, way)
 		end
 	end
 end
@@ -138,7 +142,7 @@ function PlayerNameScene:collect_draw_commands(out)
 			put_text(out, x, y, i == self.letter_ and kWhite or c.kIceWhite, kLetters:sub(i, i))
 		end
 	end
-	put_middle(out, 226, c.kYellow, "LEFT RIGHT  CHOOSE")
+	put_middle(out, 226, c.kYellow, asking and "LEFT RIGHT  CHOOSE" or "MOVE  CHOOSE")
 	put_middle(out, 239, c.kGreen, "DOOR  OK")
 
 	local goro = dc.image_cmd(out)

@@ -6,7 +6,8 @@ local ce = require "mappy.core.control_events"
 local InputScript = {}
 InputScript.__index = InputScript
 
-local BUTTONS = { start1 = "start1", p1_left = "p1_left", p1_right = "p1_right", p1_button = "p1_button" }
+local BUTTONS = { start1 = "start1", p1_left = "p1_left", p1_right = "p1_right",
+	p1_up = "p1_up", p1_down = "p1_down", p1_button = "p1_button" }
 
 function InputScript.new()
 	return setmetatable({ events_ = {}, cursor_ = 0, held_ = ce.control_state() }, InputScript)
@@ -108,6 +109,7 @@ function InputScript:step_events(step_index)
 	elseif self.held_.p1_right then
 		acc.p1_input.move_x = 1
 	end
+	acc.p1_input.move_y = self.held_.p1_up and -1 or self.held_.p1_down and 1 or 0
 	return acc
 end
 

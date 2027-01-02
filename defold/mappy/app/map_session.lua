@@ -143,9 +143,9 @@ local function step_attract(self, dt_sec, pressed)
 	end
 end
 
-local function step_name(self, dt_sec, move_x, pressed)
+local function step_name(self, dt_sec, input, pressed)
 	local scene = self.name_scene_
-	scene:advance(dt_sec, move_x, pressed)
+	scene:advance(dt_sec, input.move_x, pressed, input.move_y)
 	if scene:is_finished() then
 		self.progress_:set_name(scene:player_name())
 		save(self)
@@ -177,7 +177,7 @@ function MapSession:step(dt_sec, ev)
 	if mode == "attract" then
 		step_attract(self, dt_sec, pressed)
 	elseif mode == "player_name" then
-		step_name(self, dt_sec, ev.p1_input.move_x, pressed)
+		step_name(self, dt_sec, ev.p1_input, pressed)
 	elseif mode == "world_map" then
 		step_map(self, dt_sec, ev.p1_input.move_x, pressed)
 	elseif mode == "ending" then

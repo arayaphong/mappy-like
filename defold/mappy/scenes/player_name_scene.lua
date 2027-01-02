@@ -27,6 +27,7 @@ PlayerNameScene.__index = PlayerNameScene
 function PlayerNameScene.new()
 	local self = setmetatable({}, PlayerNameScene)
 	self:reset()
+	self.pending_sfx_ = {} -- The tune waits until the scene opens.
 	return self
 end
 

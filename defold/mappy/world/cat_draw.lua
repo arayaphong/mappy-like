@@ -181,7 +181,7 @@ local function dazed(cat)
 	if st == "door_knockback" then
 		return max(0, cat.state_sec_), false
 	elseif st == "stunned" then
-		return rules.kKnockbackDurationSec + cat.state_sec_, false
+		return rules.kKnockbackDurationSec + cat.state_sec_ + cat.lying_sec_, false
 	elseif st == "blinking" then
 		return rules.kKnockbackDurationSec + cat.stun_duration_sec_, true
 	end
@@ -242,6 +242,7 @@ function M.emit(cat, out, cam, held, game_over)
 	cmd.motion_sec, cmd.motion_held, cmd.motion_rate = sec, hold, rate
 	local clips = cat.kind_ == "goro" and goro_clips or meowky_clips
 	cmd.daze_sec, cmd.daze_still = dazed(cat)
+	if cmd.daze_sec and held then cmd.daze_still = true end
 	if cat.charm_sec_ then
 		cmd.charm_sec, cmd.charm_left_sec = cat.charm_sec_, cat.charm_left_sec_
 		cmd.charm_held = held or false

@@ -105,4 +105,21 @@ for _ = 1, 400 do step(s) end
 seen = look(s)
 assert(seen.image["ui/game_over"] == 1 and not seen.image["ui/skills"] and not demo:world():skills())
 assert(not demo:world():hud().score_enabled and demo:world():hud().score_1up == 0)
+-- The cat hit by the door in the lesson lies still, and its stars keep turning (D117).
+s = MapSession.new()
+assert(s:init("assets", false, 2))
+s:seek_scene("howto")
+local lying, before = 0, nil
+for _ = 1, 700 do
+	step(s)
+	local out = draws.frame_draw_list()
+	s:collect_draw_commands(out)
+	for _, c in ipairs(out.sprites) do
+		if c.meowky_act and c.daze_sec and c.motion_held then
+			assert(not c.daze_still and (not before or math.abs(c.daze_sec - before - dt) < 1e-6))
+			lying, before = lying + 1, c.daze_sec
+		end
+	end
+end
+assert(lying > 200)
 print(("ok: D116 demo of the round-map game, %d passed, %d caught, skills used %d times, best score %d"):format(passed, died, uses, top))

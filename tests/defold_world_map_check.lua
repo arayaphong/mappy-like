@@ -632,13 +632,17 @@ end
 
 local function check_attract()
 	local s = new(player(3))
-	local seen = {}
+	local seen, sounds = {}, {}
 	for _ = 1, 40000 do
 		if s:is_attract_cycle_finished() then break end
 		step(s)
 		seen[s.attract_:current_scene_name()] = true
 		assert(not texts(s)["CREDIT \226\136\158"])
-		s:drain_sfx(nil)
+		-- The title and the cast are silent: no tune of a scene that is not open yet (D117).
+		s:drain_sfx(sounds)
+		local scene = s.attract_:current_scene_name()
+		if scene == "title" or scene == "starring" then assert(#sounds == 0, sounds[1]) end
+		for i = #sounds, 1, -1 do sounds[i] = nil end
 	end
 	assert(s:is_attract_cycle_finished() and seen.title and seen["demo-play"] and not seen.top5)
 end

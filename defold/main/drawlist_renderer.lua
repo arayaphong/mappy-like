@@ -68,6 +68,7 @@ local function actor(self, batch, cmd, offset)
 		shown.gosenzo, shown.gosenzo_first = true, caught
 		if not caught then batch = layers.after_gosenzo end
 	end
+	if cmd.daze_sec and not cmd.daze_still then self.interpolating = true end
 	if not cmd.motion_held and cmd.gosenzo_act ~= 3 then self.interpolating = true end
 	return batch
 end

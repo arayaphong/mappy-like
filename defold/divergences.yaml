@@ -2201,3 +2201,21 @@ divergences:
       - demo-card-30
       - demo-burst-616
     test: tests/defold_demo_map_check.lua
+
+  - id: D117
+    date: 2027-01-02
+    title: ไตเติ้ลเงียบ และดาวของแมวในฉากสอนเล่นหมุน
+    why: >-
+      เพลงหน้าใส่ชื่อดังตั้งแต่เปิดเกม เพราะหน้าใส่ชื่อกับหน้าจบเกมสั่งเพลงไว้ตอนถูกเตรียม เพลงจึงรอจนหน้านั้นเปิดจริง
+      แมวที่โดนประตูในฉากสอนเล่นมีดาวแต่ดาวค้าง เพราะเวลานอนของแมวตามบทไม่เดิน จึงนับเวลาแยกไว้ใช้วาดดาวเท่านั้น
+    files:
+      - defold/main/drawlist_renderer.lua
+      - defold/main/renderer/effects.lua
+      - defold/mappy/scenes/ending_scene.lua
+      - defold/mappy/scenes/player_name_scene.lua
+      - defold/mappy/world/cat_actor.lua
+      - defold/mappy/world/cat_draw.lua
+    still:
+      - howto-2197
+      - door-opening-2196
+    test: tests/defold_demo_map_check.lua

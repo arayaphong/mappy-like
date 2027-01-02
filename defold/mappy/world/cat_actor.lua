@@ -98,6 +98,7 @@ end
 function CatActor:reset()
 	self.kind_ = "meowky"
 	self.control_mode_ = "scripted"
+	self.lying_sec_ = 0.0 -- Only for the stars of a scripted cat, which never gets up.
 	ai.reset(self)
 	self.anim_count_ = 0
 	self.anim_pose_ = 0
@@ -321,6 +322,8 @@ function CatActor:update_scripted(dt_sec)
 		ground.step_scripted_walk(self, dt_sec)
 	elseif st == "door_knockback" then
 		ground.step_scripted_knockback(self, dt_sec)
+	elseif st == "stunned" then
+		self.lying_sec_ = self.lying_sec_ + dt_sec
 	elseif st == "swept_by_wave" then
 		self.state_sec_ = self.state_sec_ + dt_sec
 		if self.state_sec_ + kTimeEpsilon >= kScriptedSweepDurationSec then

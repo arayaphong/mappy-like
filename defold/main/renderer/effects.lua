@@ -209,8 +209,8 @@ function M.draw_charm_sparks(batch, cmd, offset)
 end
 
 local function daze_time(cmd, offset)
-	local still = cmd.daze_still or cmd.motion_held
-	return max(0.0, cmd.daze_sec + (still and 0 or offset))
+	-- The body of a scripted cat lies still while its stars turn.
+	return max(0.0, cmd.daze_sec + (cmd.daze_still and 0 or offset))
 end
 
 -- How far above the floor the body is while it flies back.

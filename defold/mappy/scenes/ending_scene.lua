@@ -15,6 +15,7 @@ EndingScene.__index = EndingScene
 function EndingScene.new()
 	local self = setmetatable({ cast_ = StarringScene.new() }, EndingScene)
 	self:reset()
+	self.pending_sfx_ = {} -- The tune waits until the scene opens.
 	return self
 end
 

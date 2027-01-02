@@ -30,8 +30,18 @@ function M.collect_draw_commands(self, out)
 		return
 	end
 
+	if p == "demo_card" then
+		hud_lib.emit_hud(out, w:hud())
+		hud_lib.put_stage_text(out.fg_texts, 11, 17, c.kCream, "ROUND " .. w:hud().round_number)
+		return
+	end
+
 	if p == "demo_entry" then
 		local k = steps_of(self.phase_sec_)
+		if self.demo_with_map_ and k < timing.kDemoHouseStep then
+			hud_lib.emit_hud(out, w:hud())
+			return
+		end
 		if k == 0 then
 			local logo = dc.image_cmd(out)
 			logo.image = "ui/mappy_logo"

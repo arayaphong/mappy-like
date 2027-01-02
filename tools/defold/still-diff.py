@@ -94,6 +94,8 @@ MAP_FIXTURES = {
     "skill-luck": ("ZED:12:7000:3", "world-map", PUSH_DOOR + "292 p1_right press\n", 312,
                    "272:leap=4,240,1;278:leap=4,240,3;286:leap=4,240,4;272:cat0=340,80,1;272:cat3=340,112,1;272:cat4=20,144,1;272:cat5=20,112,1;272:cat6=20,144,1"),
     "bonus-under": ("ZED:6:4010:1", "world-map", PUSH_DOOR, 758, "740:bonusrise=412,166,0;746:bonusrise=412,166,0"),
+    "demo-card": ("ZED:6:4010:1", "demo-play", "", 30, ""),
+    "demo-burst": ("ZED:6:4010:1", "demo-play", "", 616, ""),
     "skill-won": ("ZED:6:4010:1", "world-map", PUSH_DOOR, 1494 + 500, "1460:pops=16,1,0"),
     "skill-burst": ("ZED:12:7000:1", "world-map", PUSH_DOOR, 286, "272:m=320,240,1;272:cat0=314,240,1;272:cat1=338,240,-1"),
     "skill-dazed": ("ZED:12:7000:3", "world-map", PUSH_DOOR, 330, "272:m=320,240,1;272:cat0=314,240,1;272:cat1=338,240,-1"),
@@ -102,6 +104,8 @@ MAP_FIXTURES = {
     "ending-makers": ("ZED:16:6550:4", "ending", "", 900, ""),
     "title-no-credit": ("ZED:6:4010:1", "title", "", 200, ""),
 }
+# The demo of seed 1 holds the cats off with a power burst at step 608 (D116).
+MAP_DEMO_SEEDS = {"demo-card": 1, "demo-burst": 1}
 SAMPLE_SET += [(label, None, [spec[3]], None) for label, spec in MAP_FIXTURES.items()]
 
 CAPTURE_SH = r"""
@@ -135,7 +139,7 @@ class Run:
         self.round = None
         self.segments = None
         self.after_catch = False
-        self.world_map = self.scene = None
+        self.world_map = self.scene = self.demo_seed = None
         if case_name:
             case = intent_baseline.load_cases_by_names([case_name])[0]
             spec = intent_baseline.build_case_run_spec(case)
@@ -172,6 +176,8 @@ def defold_picture(run, step, pause, tmp, size=NATIVE, *, unfiltered=False, frac
         lines.append(("still_after_demo_catch", 1))
     if run.world_map:
         lines += [("world_map", run.world_map), ("scene", run.scene)]
+    if run.demo_seed:
+        lines.append(("demo_seed", run.demo_seed))
     if run.cat_choices:
         lines.append(("cat_choices", run.cat_choices))
     if run.round:
@@ -255,6 +261,7 @@ def run_group(case, steps, pause, out_dir, tmp, meant_labels, still_locks, reduc
         run.poke = "4894:top5start=0,0,0"
     if prefix in MAP_FIXTURES:
         run.world_map, run.scene, events, _, run.poke = MAP_FIXTURES[prefix]
+        run.demo_seed = MAP_DEMO_SEEDS.get(prefix)
         run.input.write_text(events)
     steps = steps or run.default_steps()
     ok = 0

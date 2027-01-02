@@ -212,15 +212,18 @@ function MapSession:collect_draw_commands(out)
 	out.player_name = self.progress_:name()
 	out.best_label, out.hide_credit = "ROUND SCORE", true
 	-- Before the map no round is chosen yet, and the ending belongs to all of them.
-	out.hide_scores = self.mode_ == "attract" or self.mode_ == "ending"
+	-- The demo is nobody's game: it counts its round, and no player has a total there.
+	local demo = self:demo_scene()
+	out.hide_scores = not demo and (self.mode_ == "attract" or self.mode_ == "ending")
+	out.score_name, out.only_best = demo and "DEMO" or nil, demo ~= nil
 	-- In a round the high score of all rounds stands under the name, and ROUND SCORE counts.
 	local mode = self.mode_
 	out.shown_scores = (mode == "play" or mode == "story_intro") and {
 		score_1up = self.progress_:total_score(),
 		high_score = mode == "play" and self.play_scene_:current_hud().score_1up or 0,
-	} or nil
+	} or demo and { score_1up = 0, high_score = demo:current_hud().score_1up } or nil
 	-- The skills have the corner of the round flags.
-	out.hide_round = mode == "play" or mode == "story_intro"
+	out.hide_round = mode == "play" or mode == "story_intro" or demo ~= nil
 	current_scene(self):collect_draw_commands(out)
 end
 

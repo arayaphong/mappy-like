@@ -27,8 +27,9 @@ end
 -- Fills sequence (a SceneSequence). Returns true, or false and the error text.
 -- The game opens on the title (defold/divergences.yaml, D001). with_boot_scenes puts the two
 -- start-up check scenes of the original before it: only the runs compared with the baseline ask
--- for them, so that their steps count from the same start. without_top5: the round map keeps no such table.
-function M.build_attract_sequence(assets_dir, sequence, with_boot_scenes, demo_seed, without_top5)
+-- for them, so that their steps count from the same start. with_map: the game with the round map keeps
+-- no score table, and its demo shows that game.
+function M.build_attract_sequence(assets_dir, sequence, with_boot_scenes, demo_seed, with_map)
 	if with_boot_scenes then
 		local sprite_test = SpriteTestScene.new()
 		local ok, err = sprite_test:load(M.join(assets_dir, "data", "boot_sprite_test.tsv"))
@@ -41,8 +42,8 @@ function M.build_attract_sequence(assets_dir, sequence, with_boot_scenes, demo_s
 	sequence:add_scene(TitleScene.new())
 	sequence:add_scene(StarringScene.new())
 	sequence:add_scene(HowtoScene.new())
-	sequence:add_scene(PlayScene.new_demo(demo_seed))
-	if not without_top5 then sequence:add_scene(top5_lib.Top5Scene.new()) end
+	sequence:add_scene(PlayScene.new_demo(demo_seed, with_map))
+	if not with_map then sequence:add_scene(top5_lib.Top5Scene.new()) end
 	return true
 end
 

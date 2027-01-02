@@ -112,14 +112,17 @@ end
 local function emit_scores(out, hud)
 	local best_label = out.best_label or "HIGH SCORE"
 	if hud.show_1up_label then
-		M.put_grid_text(out.fg_texts, 3, 0, colors.kRed, (out.player_name or "1UP") .. "   " .. best_label)
+		M.put_grid_text(out.fg_texts, 3, 0, colors.kRed, format("%-6s%s", out.score_name or out.player_name or "1UP", best_label))
 	else
 		M.put_grid_text(out.fg_texts, 9, 0, colors.kRed, best_label)
 	end
 
 	local scores = out.shown_scores or hud
 	local shown_score = scores.score_1up
-	if shown_score == 0 and scores.high_score == 20000 then
+	if out.only_best then
+		local hi = scores.high_score == 0 and "00" or format("%d", scores.high_score)
+		M.put_grid_text(out.fg_texts, math.max(8, 17 - #hi), 1, colors.kCream, hi)
+	elseif shown_score == 0 and scores.high_score == 20000 then
 		M.put_grid_text(out.fg_texts, 5, 1, colors.kCream, "00     20000")
 	else
 		local p1 = (shown_score == 0) and "00" or format("%d", shown_score)
@@ -176,7 +179,8 @@ local function emit_skills(out, skills)
 end
 
 -- out.hide_scores leaves the top line out. out.player_name, when set, stands in place of 1UP,
--- and out.best_label in place of HIGH SCORE. out.hide_credit leaves the CREDIT line out,
+-- and out.best_label in place of HIGH SCORE. out.score_name stands there for a demo, and
+-- out.only_best leaves the left value out. out.hide_credit leaves the CREDIT line out,
 -- and out.hide_round the round flags.
 -- The top line ("1UP   HIGH SCORE" and the values) and the bottom line (CREDIT / lives / round flags).
 function M.emit_hud(out, hud)

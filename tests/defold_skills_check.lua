@@ -292,7 +292,7 @@ do
 	assert(not w.burst_)
 end
 
--- Neither the demo nor the game without the map knows skills.
+-- Neither the game without the map nor its demo knows skills (tests/defold_demo_map_check.lua has the other).
 do
 	local demo, game = PlayScene.new_demo(3), PlayScene.new()
 	game:start_new_game(20000, 2)

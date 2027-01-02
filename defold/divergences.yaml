@@ -2182,3 +2182,22 @@ divergences:
     still:
       - bonus-under-758
     test: tests/defold_bonus_upper_check.lua
+
+  - id: D116
+    date: 2027-01-02
+    title: เดโมแสดงเกมที่ปรับปรุงแล้ว
+    why: >-
+      เจ้าของงานให้ฉากเดโมเหมือนเกมจริง จึงขึ้นป้าย ROUND ก่อนเริ่ม แถบบนเป็นคำว่า DEMO กับ ROUND SCORE ที่นับจริง
+      ขวาล่างเป็นทักษะ 3 อย่างแทนลูกโป่งบอกด่าน ทักษะเปิดใช้เองตามกติกาของเกม และไม่มีป้าย GAME OVER ทับฉาก
+      คะแนนของเดโมไม่ถูกจำ ไม่ให้ชีวิต และไม่สั่งสั่น เดโมของลำดับเดิมที่ใช้เทียบต้นฉบับคงเดิม
+    files:
+      - defold/mappy/app/attract_sequence.lua
+      - defold/mappy/app/map_session.lua
+      - defold/mappy/core/hud.lua
+      - defold/mappy/scenes/play/entry.lua
+      - defold/mappy/scenes/play/view.lua
+      - defold/mappy/scenes/play_scene.lua
+    still:
+      - demo-card-30
+      - demo-burst-616
+    test: tests/defold_demo_map_check.lua

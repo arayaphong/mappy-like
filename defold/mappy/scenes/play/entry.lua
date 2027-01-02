@@ -28,6 +28,14 @@ local kDemoMappyStandStep = 105
 local kDemoPlayStep = 134
 local kDemoEntryMarks = { timing.kDemoHouseStep, kDemoFlashStep, kDemoCatsStep, kDemoMappyStep, kDemoMappyStandStep, kDemoPlayStep }
 
+-- As long as in a round the player starts.
+function M.step_demo_card(self, remaining)
+	local step_dt = min(remaining, max(0.0, kRoundOnlySec - self.phase_sec_))
+	self.phase_sec_ = self.phase_sec_ + step_dt
+	if self.phase_sec_ + kTimeEpsilon >= kRoundOnlySec then self:change_phase("demo_entry") end
+	return remaining - step_dt
+end
+
 -- Returns the remaining time.
 function M.step_demo_entry(self, remaining)
 	local w = self.world_
@@ -55,7 +63,7 @@ function M.step_demo_entry(self, remaining)
 		w:door_timer():set_running(true)
 	end
 	if reached(kDemoFlashStep) then
-		self.demo_game_over_shown_ = true
+		self.demo_game_over_shown_ = not self.demo_with_map_
 	end
 	if reached(kDemoCatsStep) then
 		self:spawn_round_cats()

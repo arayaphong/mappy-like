@@ -22,11 +22,14 @@ local max, clamp = math.max, numeric.clamp
 local is_bonus_round = round_difficulty.is_bonus_round
 local kStoryBlinkLagSec = 10.0 * kSimStepSec
 local kDemoDeathShockStep = 102
+-- Each of the three, once before it rests.
+local kDemoSkills = 3
 
 local PlayScene = {}
 PlayScene.__index = PlayScene
 
 local steps = {
+	demo_card = entry.step_demo_card,
 	demo_entry = entry.step_demo_entry,
 	first_round_entry = entry.step_first_round_entry,
 	respawn_ready = entry.step_respawn_ready,
@@ -203,11 +206,13 @@ function PlayScene:reset()
 end
 
 -- The sequence constructs scenes up front. Only reset on entry draws a round.
-function PlayScene.new_demo(seed)
+-- with_map: show the game with the round map, its ROUND card, score and skills.
+function PlayScene.new_demo(seed, with_map)
 	local bag = DemoRounds.new(seed)
 	local self = PlayScene.new({ pop = function() return bag:cat_side() end })
 	self.demo_rounds_ = bag
 	self.demo_ = true
+	self.demo_with_map_ = with_map or false
 	return self
 end
 
@@ -215,18 +220,19 @@ function PlayScene:restart_demo()
 	local w = self.world_
 	w:reset_timers()
 	reset_play_state(self)
-	local round = self.demo_rounds_:next_round()
-	self:setup_round_layout(round, 0, 20000, 0)
+	local round, with_map = self.demo_rounds_:next_round(), self.demo_with_map_
+	self.skills_ = with_map and Skills.new(kDemoSkills) or nil
+	self:setup_round_layout(round, 0, with_map and 0 or 20000, 0, with_map and hud_lib.bonus_life_line_count() or 0)
 	self.demo_controls_ = DemoControls.new()
 	self.death_shock_step_ = kDemoDeathShockStep
 	self.demo_game_over_shown_ = false
-	self:change_phase("demo_entry")
+	self:change_phase(with_map and "demo_card" or "demo_entry")
 
 	w:set_trampoline_task(false)
 	w:set_entry_doorway_open(false)
 	w:camera():lock_at(232.0)
 	local hud = w:hud()
-	hud.score_enabled = false
+	hud.score_enabled = with_map
 	hud.show_lives = false
 end
 
@@ -375,7 +381,7 @@ function PlayScene:advance(dt_sec)
 		w:hud().show_1up_label = t < 0.0 or timing.one_up_blink_on(t)
 	elseif (p == "active_play" or p == "round_clear"
 			or ((p == "respawn_ready" or p == "respawn_pre_play") and self.ready_from_ ~= "caught_and_death"))
-		and not self.demo_ then
+		and (not self.demo_ or self.demo_with_map_) then
 		w:hud().show_1up_label = timing.one_up_blink_on(self.play_elapsed_sec_ + self.blink_base_sec_)
 	end
 	return self.finished_ and max(0.0, remaining) or 0.0
